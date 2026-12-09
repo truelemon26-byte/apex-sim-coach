@@ -40,7 +40,7 @@ export default function Analysis() {
   const maxLost = Math.max(0.05, ...cornerRows.map((r) => Math.abs(r.lost)))
 
   if (!s || !report || !trA) return <Page key="empty"><PageHeader eyebrow="Lap analysis" title="Lap" accent="analysis" subtitle="Select a session first." /></Page>
-  const lapOpts = s.laps.map((l) => ({ v: l.number, label: `Lap ${l.number} · ${formatLapTime(l.time)}${l.valid ? '' : ' (inv)'}${l.number === bestNo ? ' ★' : ''}` }))
+  const lapOpts = s.laps.map((l) => ({ v: l.number, label: `Lap ${l.number} · ${formatLapTime(l.time)}${l.kind === 'out' ? ' (out)' : l.kind === 'in' ? ' (in)' : l.timing === 'unreliable' ? ' (timing unreliable)' : l.valid ? '' : ' (inv)'}${l.number === bestNo ? ' ★' : ''}` }))
 
   return (
     <Page>

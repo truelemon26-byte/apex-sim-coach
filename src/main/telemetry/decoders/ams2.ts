@@ -50,6 +50,7 @@ export function parseAms2(b: Buffer, time: number): TelemetryFrame | null {
     lap: b.readUInt32LE(p + AMS2.pCurrentLap),
     lapTime: f(AMS2.currentTime),
     lastLapTime: f(AMS2.lastLapTime) > 0 ? f(AMS2.lastLapTime) : undefined,
+    officialLaps: true, // sim lap counter + sim last-lap time are authoritative
     bestLapTime: f(AMS2.bestLapTime) > 0 ? f(AMS2.bestLapTime) : undefined,
     sector: b.readInt32LE(p + AMS2.pCurrentSector),
     x: f(p + AMS2.pWorldPos), y: f(p + AMS2.pWorldPos + 8), z: f(p + AMS2.pWorldPos + 4),

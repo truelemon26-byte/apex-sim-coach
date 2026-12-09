@@ -11,6 +11,7 @@ import { say, speak } from '../lib/voice'
 import { scaleDrill, LEVELS } from '@shared/profile/levels'
 import { VideoList, videosForWeek } from '../components/YouTube'
 import { LessonQuiz } from '../components/LessonQuiz'
+import { systemsForWeek } from '@shared/mechanics/systems'
 
 export function drillMetrics(s: Session) {
   const r = reportFor(s)
@@ -22,7 +23,7 @@ export function drillMetrics(s: Session) {
 const fmtV = (v: number, unit?: string) => (isNaN(v) ? '—' : `${Math.abs(v) < 10 && !Number.isInteger(v) ? v.toFixed(2) : Math.round(v * 10) / 10}${unit ?? ''}`)
 
 export default function Programme() {
-  const { settings, progress, saveProgress, profile } = useApp()
+  const { settings, progress, saveProgress, profile, openMechanics } = useApp()
   const all = useAllSessions()
   const current = weekForDate(new Date(settings.programmeStart))
   const [month, setMonth] = useState(current.month)
@@ -148,6 +149,12 @@ export default function Programme() {
                       ))}
                     </div>
                   </div>
+                  {systemsForWeek(week.id).length > 0 && (
+                    <div className="row" style={{ gap: 8, flexWrap: 'wrap', marginTop: 14 }}>
+                      <span className="stat-label">Car Mechanics deep-dives</span>
+                      {systemsForWeek(week.id).map((s) => <motion.button key={s.id} className="chip cyan" whileHover={{ y: -2 }} style={{ cursor: 'pointer' }} onClick={() => openMechanics(s.id)} data-narrate={`Explainer: ${s.name}`}>{s.name}</motion.button>)}
+                    </div>
+                  )}
                   {videosForWeek(week.title).length > 0 && <><div className="glow-line" /><VideoList videos={videosForWeek(week.title)} title="Watch · hand-picked for this lesson" /></>}
                   <div className="glow-line" />
                   <LessonQuiz week={week} />

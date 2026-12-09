@@ -11,9 +11,11 @@ import type { DriverProfile, Session, Settings, SimId } from '../shared/types'
 import { clearVoiceCache, installKokoro, installPiper, KOKORO_VOICES, KokoroVoice, kokoroSpeak, kokoroStatus, listPacks, packClip, packsDir, PIPER_VOICES, piperSpeak, piperStatus, PiperVoiceId, stopKokoro, warmKokoro, writeExamplePack } from './voice'
 import { ensurePiperVoice, synthesizeSpeech } from './tts'
 import { TrackLibraryService } from './tracks/service'
+import { CarLibraryService } from './cars/service'
 import { testSimHub } from './telemetry/simhub'
 
 const tracks = new TrackLibraryService()
+const cars = new CarLibraryService()
 
 /**
  * YouTube embeds refuse to play (error 153) when the embedding page sends no HTTP Referer, which is
@@ -72,6 +74,7 @@ app.whenReady().then(async () => {
   await store.ensureSeeded()
   await store.migrate().catch(() => {})
   await store.migrateDrivingTime().catch(() => {})
+  await store.migrateTiming().catch(() => {})
   await writeExamplePack().catch(() => {})
   settings = await store.settings()
   manager = new TelemetryManager(settings, {
@@ -160,6 +163,9 @@ app.whenReady().then(async () => {
     await store.saveSettings(settings)
     return settings
   })
+  // car library
+  ipcMain.handle('cars:list', () => cars.load())
+  ipcMain.handle('cars:rescan', () => cars.rescan(settings.trackFolders ?? []))
   // SimHub
   ipcMain.handle('simhub:test', (_e, host: string, port: number) => testSimHub(host, port))
   ipcMain.handle('voice:clearCache', async () => { await clearVoiceCache(); return true })
@@ -169,6 +175,7 @@ app.whenReady().then(async () => {
   warmKokoro()
   // first run: build the track library in the background
   if (!tracks.lib.scannedAt) tracks.rescan(settings.trackFolders ?? []).then(() => send('tracks:changed', null)).catch(() => {})
+  cars.load().then((l) => { if (!l.scannedAt) return cars.rescan(settings.trackFolders ?? []).then(() => send('cars:changed', null)) }).catch(() => {})
 })
 
 let flushing: Promise<void> | null = null

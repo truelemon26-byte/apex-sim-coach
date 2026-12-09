@@ -62,6 +62,7 @@ export function parseRf2(tel: Buffer, sco: Buffer, sim: 'rf2' | 'lmu' = 'rf2'): 
     lap: tel.readInt32LE(vt + V.lapNumber),
     lapTime: d(V.elapsed) - d(V.lapStartET),
     lastLapTime: last > 0 ? last : undefined,
+    officialLaps: true, // sim lap counter + sim last-lap time are authoritative
     bestLapTime: best > 0 ? best : undefined,
     sector: sco.readInt8(vsOff + RF2.vs.sector),
     x: d(V.pos), y: d(V.pos + 16), z: d(V.pos + 8),

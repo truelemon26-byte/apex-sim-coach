@@ -159,6 +159,7 @@ export class F1Decoder {
           lap: this.lap?.currentLapNum ?? 0,
           lapTime: this.lap ? this.lap.currentLapMs / 1000 : undefined,
           lastLapTime: this.lap && this.lap.lastLapMs > 0 ? this.lap.lastLapMs / 1000 : undefined,
+          officialLaps: true, // sim lap counter + sim last-lap time are authoritative
           sector: this.lap?.sector,
           x: this.motion?.x, y: this.motion?.z, z: this.motion?.y,
           yaw: this.motion?.yaw,

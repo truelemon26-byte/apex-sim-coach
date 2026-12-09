@@ -99,6 +99,7 @@ export function decodeSimHub(body: unknown, clock: number): SimHubState {
     lap: completed ?? (currentLap !== undefined ? Math.max(0, currentLap - 1) : 0),
     lapTime,
     lastLapTime: lastLap && lastLap > 0 ? lastLap : undefined,
+    officialLaps: completed !== undefined || currentLap !== undefined,
     bestLapTime: bestLap && bestLap > 0 ? bestLap : undefined,
     sector: num(d.CurrentSectorIndex) ?? (num(d.CurrentSector) !== undefined ? num(d.CurrentSector)! - 1 : undefined),
     latG: sway !== undefined ? sway / 9.81 : undefined,

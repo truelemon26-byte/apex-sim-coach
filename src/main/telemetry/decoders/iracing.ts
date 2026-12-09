@@ -119,6 +119,7 @@ export function irFrame(buf: Buffer, base: number, ctx: IrContext): TelemetryFra
     lap: g('Lap') ?? 0,
     lapTime: g('LapCurrentLapTime'),
     lastLapTime: (g('LapLastLapTime') ?? 0) > 0 ? g('LapLastLapTime') : undefined,
+    officialLaps: true, // sim lap counter + sim last-lap time are authoritative
     bestLapTime: (g('LapBestLapTime') ?? 0) > 0 ? g('LapBestLapTime') : undefined,
     x: lat !== undefined && lon !== undefined ? lon * 111320 * Math.cos((lat * Math.PI) / 180) : undefined,
     y: lat !== undefined ? lat * 110540 : undefined,

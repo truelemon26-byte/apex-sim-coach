@@ -9,6 +9,7 @@ import { TRACKS } from '@shared/tracks'
 import { computeAcademyScore, computeDriverScore, computeStats, attendanceNudge, DriverScore, AcademyScore, ProfileStats } from '@shared/profile/scores'
 import { WeekAttendance, LEVELS, drivingByDay } from '@shared/profile/levels'
 import { computeAchievements } from '@shared/programme/achievements'
+import { SYSTEMS } from '@shared/mechanics/systems'
 import { PROGRAMME } from '@shared/programme/curriculum'
 
 const refCache = new Map<string, number>()
@@ -46,6 +47,9 @@ export function useProfileData(): ProfileData {
     if (stats.bestWeeklyStreak >= 4) badges.push('month-attendance')
     if (driver.rating >= 2000) badges.push('rating-2000')
     if (academy.score >= 60) badges.push('academy-60')
+    const learned = progress.mechanicsLearned?.length ?? 0
+    if (learned >= 5) badges.push('mechanic-5')
+    if (learned >= SYSTEMS.length) badges.push('mechanic-all')
     return { driver, academy, stats, weeks, nudge: attendanceNudge(weeks, profile.level), badges, level: LEVELS[profile.level], sessions: all }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, summaries, progress, profile.level, settings.programmeStart])

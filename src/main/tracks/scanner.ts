@@ -19,7 +19,7 @@ import { ams2Library, ams2TracksDir } from './ams2'
 import { AMS2_LAYOUTS } from '../../shared/tracklib/ams2'
 import { iracingTrackLooksReal, isEngineFolder, rf2LocationLooksReal } from '../../shared/tracklib/validate'
 
-const STEAM_APPS: Partial<Record<SimId, { folder: string; label: string }>> = {
+export const STEAM_APPS: Partial<Record<SimId, { folder: string; label: string }>> = {
   ac: { folder: 'assettocorsa', label: 'Assetto Corsa' },
   rf2: { folder: 'rFactor 2', label: 'rFactor 2' },
   lmu: { folder: 'Le Mans Ultimate', label: 'Le Mans Ultimate' },
@@ -56,10 +56,10 @@ export async function steamLibraries(): Promise<string[]> {
   return [...roots]
 }
 
-async function dirs(p: string): Promise<string[]> {
+export async function dirs(p: string): Promise<string[]> {
   try { return (await fs.readdir(p, { withFileTypes: true })).filter((d) => d.isDirectory()).map((d) => d.name) } catch { return [] }
 }
-async function files(p: string): Promise<string[]> {
+export async function files(p: string): Promise<string[]> {
   try { return (await fs.readdir(p, { withFileTypes: true })).filter((d) => d.isFile()).map((d) => d.name) } catch { return [] }
 }
 

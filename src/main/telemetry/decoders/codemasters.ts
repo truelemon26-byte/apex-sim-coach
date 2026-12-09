@@ -39,6 +39,7 @@ export function codemastersToFrame(v: Float32Array): TelemetryFrame {
     lap: Math.round(v[F.lap]),
     lapTime: v[F.lapTime],
     lastLapTime: v[F.lastLapTime] || undefined,
+    officialLaps: true, // sim lap counter + sim last-lap time are authoritative
     sector: Math.round(v[F.sector]),
     x: v[F.x], y: v[F.z], z: v[F.y],
     latG: v[F.gLat], lonG: v[F.gLon],

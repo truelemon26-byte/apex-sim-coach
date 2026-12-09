@@ -108,6 +108,7 @@ export function gt7ToFrame(g: GT7Packet, time: number): TelemetryFrame {
     lapDist: NaN, // integrated by the recorder
     lap: g.lap,
     lastLapTime: g.lastLapMs > 0 ? g.lastLapMs / 1000 : undefined,
+    officialLaps: true, // sim lap counter + sim last-lap time are authoritative
     bestLapTime: g.bestLapMs > 0 ? g.bestLapMs / 1000 : undefined,
     x: g.position[0], y: g.position[2], z: g.position[1],
     tyreTemp: g.tyreTemp,

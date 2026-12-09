@@ -92,6 +92,9 @@ describe('lap recorder', () => {
     let session: Session | null = null
     const rec = new LapRecorder({ onLap: (l, ss) => { laps.push(l); session = ss } })
     framesFromLaps(s.laps, s.trackLength).forEach((f) => rec.push(f))
+    // v1.2.0: lap 1 is recorded as an OUT lap (joined at session start) and never counts as timed
+    expect(session!.laps[0].kind).toBe('out')
+    laps.splice(0, laps.length, ...laps.filter((l) => l.kind === 'timed'))
     // first lap starts at d=0 but is not a flying lap from the recorder's point of view -> laps 2..4 complete when lap 5 starts; lap 4 finishes on flush only
     expect(laps.length).toBe(2)
     expect(laps[0].time).toBeCloseTo(s.laps[1].time, 1)
@@ -103,6 +106,11 @@ describe('lap recorder', () => {
     const laps: Lap[] = []
     const rec = new LapRecorder({ onLap: (l) => laps.push(l) })
     frames.forEach((f) => rec.push(f))
+    rec.flush()
+    expect(laps[0].kind).toBe('out')
+    laps.splice(0, laps.length, ...laps.filter((l) => l.kind === 'timed'))
+    // this fixture has no LapLastLapTime channel, so Apex times laps between counter changes
+    expect(laps.every((l) => l.timing === 'estimated')).toBe(true)
     expect(laps.length).toBe(2) // laps 2 and 3 are complete flying laps
     laps.forEach((l) => expect(l.time).toBeCloseTo(35.355, 1))
     expect(laps[0].sectors.length).toBe(3)
@@ -113,6 +121,7 @@ describe('lap recorder', () => {
     const laps: Lap[] = []
     const rec = new LapRecorder({ onLap: (l) => laps.push(l) })
     frames.forEach((f) => rec.push(f))
+    laps.splice(0, laps.length, ...laps.filter((l) => l.kind === 'timed'))
     expect(laps.length).toBe(2)
     expect(laps[0].time).toBeCloseTo(s.laps[1].time, 1)
     expect(Math.abs(laps[0].trace.d[laps[0].trace.d.length - 1] - s.trackLength)).toBeLessThan(40)

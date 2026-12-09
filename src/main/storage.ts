@@ -88,6 +88,19 @@ export const store = {
       if (full) await this.saveSession(full)
     }
   },
+  /** v1.2.0: re-derive / flag lap timing of sessions recorded before laps were timed by the sim. */
+  async migrateTiming(): Promise<{ sessions: number; flagged: number }> {
+    const { repairSessionTiming } = await import('../shared/timing')
+    let sessions = 0, flagged = 0
+    for (const x of await this.index()) {
+      if (x.demo) continue
+      const full = await this.session(x.id)
+      if (!full) continue
+      const r = repairSessionTiming(full)
+      if (r.changed) { await this.saveSession(r.session); sessions++; flagged += r.flagged }
+    }
+    return { sessions, flagged }
+  },
   async saveSession(s: Session) {
     if (!s.trackKey && trackResolver) { try { s.trackKey = await trackResolver(s) } catch { /* keep unmatched */ } }
     await writeJson(join(root(), 'sessions', `${s.id}.json`), s)

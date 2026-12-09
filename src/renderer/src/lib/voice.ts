@@ -194,5 +194,7 @@ export const NAV_LINES: Record<string, string> = {
   'nav.tips': 'Tips library.',
   'nav.garage': 'Garage. Sim setup, field of view and wheel settings.',
   'nav.goals': 'Goals, planner and achievements.',
-  'nav.settings': 'Settings.'
+  'nav.settings': 'Settings.',
+  'nav.legends': 'Legends Challenge. Your laps against the record holders.',
+  'nav.mechanics': 'Car mechanics and setup guide.'
 }

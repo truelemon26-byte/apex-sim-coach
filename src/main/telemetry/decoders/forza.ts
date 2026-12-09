@@ -121,6 +121,7 @@ export function forzaToFrame(p: ForzaPacket): TelemetryFrame | null {
     lap: p.lapNumber ?? 0,
     lapTime: p.currentLap,
     lastLapTime: p.lastLap || undefined,
+    officialLaps: true, // sim lap counter + sim last-lap time are authoritative
     bestLapTime: p.bestLap || undefined,
     x: p.position?.[0], y: p.position?.[2], z: p.position?.[1],
     yaw: p.yaw,

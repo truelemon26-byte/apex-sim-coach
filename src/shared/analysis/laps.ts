@@ -1,8 +1,13 @@
 import type { Lap, Session, SessionSummary } from '../types'
 import { mean, std } from './interp'
 
+/** A lap that counts for times: valid, a real timed lap (not out/in) and with verified timing. */
+export const isTimedLap = (l: Lap) => l.valid && l.time > 0 && l.kind !== 'out' && l.kind !== 'in' && l.timing !== 'unreliable'
+/** Sector times worth showing/comparing (sim splits, or estimated from a trace that matched the lap). */
+export const hasTrustedSectors = (l: Lap) => l.sectors.length > 0 && !l.traceMismatch && l.timing !== 'unreliable'
+
 export function validLaps(s: Session): Lap[] {
-  const v = s.laps.filter((l) => l.valid && l.time > 0)
+  const v = s.laps.filter(isTimedLap)
   if (v.length < 3) return v
   // drop outliers (spins, pit laps) > 107% of best
   const best = Math.min(...v.map((l) => l.time))
@@ -16,7 +21,7 @@ export function bestLap(s: Session): Lap | null {
 }
 
 export function bestSectors(s: Session): number[] {
-  const v = validLaps(s)
+  const v = validLaps(s).filter(hasTrustedSectors)
   if (!v.length) return []
   const n = Math.max(...v.map((l) => l.sectors.length))
   return Array.from({ length: n }, (_, i) => Math.min(...v.map((l) => l.sectors[i] ?? Infinity)))

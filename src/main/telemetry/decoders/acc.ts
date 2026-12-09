@@ -11,7 +11,7 @@ export const STAT = { smVersion: 0, acVersion: 30, carModel: 68, track: 134, sec
 
 const wstr = (b: Buffer, o: number, chars: number) => b.toString('utf16le', o, o + chars * 2).replace(/\0.*$/s, '')
 
-export interface AccStatic { smVersion: string; acVersion: string; car: string; track: string; maxRpm: number; maxFuel: number; trackLength: number; isACC: boolean; trackConfig?: string }
+export interface AccStatic { smVersion: string; acVersion: string; car: string; track: string; sectorCount?: number; maxRpm: number; maxFuel: number; trackLength: number; isACC: boolean; trackConfig?: string }
 export function parseAccStatic(b: Buffer): AccStatic {
   const smVersion = wstr(b, STAT.smVersion, 15)
   const acVersion = wstr(b, STAT.acVersion, 15)
@@ -21,6 +21,7 @@ export function parseAccStatic(b: Buffer): AccStatic {
     smVersion, acVersion,
     car: wstr(b, STAT.carModel, 33),
     track: wstr(b, STAT.track, 33),
+    sectorCount: (() => { const n = b.readInt32LE(STAT.sectorCount); return n > 0 && n < 50 ? n : undefined })(),
     maxRpm: b.readInt32LE(STAT.maxRpm),
     maxFuel: b.readFloatLE(STAT.maxFuel),
     trackLength: b.readFloatLE(STAT.trackSPlineLength),
@@ -49,7 +50,7 @@ export function parseAccPhysics(b: Buffer): AccPhysics {
   }
 }
 
-export interface AccGraphics { packetId: number; status: number; completedLaps: number; iCurrentTime: number; iLastTime: number; iBestTime: number; isInPit: boolean; sector: number; normPos: number; x?: number; y?: number; z?: number; isValidLap?: boolean }
+export interface AccGraphics { packetId: number; status: number; completedLaps: number; iCurrentTime: number; iLastTime: number; iBestTime: number; isInPit: boolean; sector: number; lastSectorTime: number; normPos: number; x?: number; y?: number; z?: number; isValidLap?: boolean }
 export function parseAccGraphics(b: Buffer, isACC: boolean): AccGraphics {
   const g: AccGraphics = {
     packetId: b.readInt32LE(GRAPH.packetId),
@@ -60,6 +61,7 @@ export function parseAccGraphics(b: Buffer, isACC: boolean): AccGraphics {
     iBestTime: b.readInt32LE(GRAPH.iBestTime),
     isInPit: b.readInt32LE(GRAPH.isInPit) !== 0,
     sector: b.readInt32LE(GRAPH.currentSectorIndex),
+    lastSectorTime: b.readInt32LE(GRAPH.lastSectorTime),
     normPos: b.readFloatLE(GRAPH.normalizedCarPosition)
   }
   if (isACC) {
@@ -100,6 +102,10 @@ export function accToFrame(p: AccPhysics, g: AccGraphics, s: AccStatic, time: nu
     lastLapTime: g.iLastTime > 0 ? g.iLastTime / 1000 : undefined,
     bestLapTime: g.iBestTime > 0 && g.iBestTime < 2147483647 ? g.iBestTime / 1000 : undefined,
     sector: g.sector,
+    // the sim is the source of truth for laps: completedLaps increments + iLastTime, split times from lastSectorTime
+    officialLaps: true,
+    lastSectorTime: g.lastSectorTime > 0 ? g.lastSectorTime / 1000 : undefined,
+    sectorCount: s.sectorCount,
     x: g.x, y: g.z, z: g.y,
     yaw: p.heading,
     latG: p.accG[0], lonG: p.accG[2],

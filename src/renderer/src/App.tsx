@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Activity, BarChart3, BookOpen, Brain, Gauge, GraduationCap, History, LayoutDashboard, Map as MapIcon, Settings as Cog, Target, UserRound, Volume2, VolumeX, Wrench } from 'lucide-react'
+import { Activity, BarChart3, BookOpen, Brain, Gauge, GraduationCap, History, LayoutDashboard, Map as MapIcon, Settings as Cog, Target, Trophy, UserRound, Volume2, VolumeX, Wrench, Cog as Gears } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Background, ease } from './components/ui'
 import { Route, useApp } from './lib/store'
@@ -23,13 +23,16 @@ import Tips from './pages/Tips'
 import Garage from './pages/Garage'
 import Goals from './pages/Goals'
 import SettingsPage from './pages/Settings'
+import Legends from './pages/Legends'
+import Mechanics from './pages/Mechanics'
 
 const NAV: { section: string; items: { id: Route; label: string; icon: typeof Gauge }[] }[] = [
   { section: 'Drive', items: [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'profile', label: 'Driver Profile', icon: UserRound },
     { id: 'live', label: 'Live Telemetry', icon: Activity },
-    { id: 'tracks', label: 'Track Library', icon: MapIcon }
+    { id: 'tracks', label: 'Track Library', icon: MapIcon },
+    { id: 'legends', label: 'Legends Challenge', icon: Trophy }
   ] },
   { section: 'Analyse', items: [
     { id: 'sessions', label: 'Sessions', icon: History },
@@ -40,11 +43,12 @@ const NAV: { section: string; items: { id: Route; label: string; icon: typeof Ga
     { id: 'programme', label: '12-Month Programme', icon: GraduationCap },
     { id: 'tips', label: 'Tips Library', icon: BookOpen },
     { id: 'goals', label: 'Goals & Planner', icon: Target },
+    { id: 'mechanics', label: 'Car Mechanics', icon: Gears },
     { id: 'garage', label: 'Garage & Setup', icon: Wrench }
   ] }
 ]
 
-const PAGES: Record<Route, React.ComponentType> = { profile: Profile, tracks: Tracks, track: TrackBreakdown, dashboard: Dashboard, live: Live, sessions: Sessions, analysis: Analysis, coach: Coach, programme: Programme, tips: Tips, garage: Garage, goals: Goals, settings: SettingsPage }
+const PAGES: Record<Route, React.ComponentType> = { profile: Profile, tracks: Tracks, track: TrackBreakdown, dashboard: Dashboard, live: Live, sessions: Sessions, analysis: Analysis, coach: Coach, programme: Programme, tips: Tips, garage: Garage, goals: Goals, settings: SettingsPage, legends: Legends, mechanics: Mechanics }
 
 export default function App() {
   const { route, go, init, ready, settings, saveSettings, detected, statuses, callout, onboarding, profile, sessions, progress } = useApp()

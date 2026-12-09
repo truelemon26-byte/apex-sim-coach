@@ -18,6 +18,8 @@ export const PHRASES: Record<string, string[]> = {
   'nav.tips': ['The tips library.', 'Tips — quick wins and fundamentals.', 'A few tricks of the trade.'],
   'nav.garage': ['The garage. Setup, wheel and SimHub.', 'Garage — let’s get your rig dialled in.', 'Into the garage.'],
   'nav.goals': ['Goals and achievements.', 'Here’s what we’re chasing.', 'Your goals board.'],
+  'nav.legends': ['Legends Challenge. Your laps against the record holders.', 'Legends — see how close you are to the greats.', 'Here are the lap records. Let’s chase one.'],
+  'nav.mechanics': ['Car mechanics and setup.', 'Mechanics — what every setting does, and where to start.', 'Into the workshop. Pick a system, or a track and a car.'],
   'nav.settings': ['Settings.', 'Settings — tweak away.', 'Here’s the settings page.'],
   // ── greetings ───────────────────────────────────────────────
   'greet.morning': ['Morning, {name}.', 'Good morning, {name}. Fancy a few laps?', 'Morning! Coffee first, then laps.'],

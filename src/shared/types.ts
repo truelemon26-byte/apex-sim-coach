@@ -68,6 +68,12 @@ export interface TelemetryFrame {
   car?: string
   /** Game name when the frame arrived through SimHub. */
   game?: string
+  /** The adapter's `lap` is the sim's own lap counter and `lastLapTime` its official lap time. */
+  officialLaps?: boolean
+  /** Sim's time for the sector just completed (seconds), e.g. AC/ACC lastSectorTime. */
+  lastSectorTime?: number
+  /** Number of timing sectors the sim uses on this track. */
+  sectorCount?: number
 }
 
 /** Columnar (struct-of-arrays) lap trace, compact for storage and fast for charts. */
@@ -98,6 +104,20 @@ export interface Lap {
   fuelUsed?: number
   tyreTempAvg?: [number, number, number, number]
   tyreWearEnd?: [number, number, number, number]
+  /** 'out' = left the pits / recording joined mid-lap; 'in' = ended in the pits. Neither counts as a timed lap. */
+  kind?: 'timed' | 'out' | 'in'
+  /**
+   * Where the lap time came from: 'official' = the sim's own last-lap time (AC/ACC iLastTime, iRacing
+   * LapLastLapTime, rF2/LMU mLastLapTime, AMS2 mLastLapTime, SimHub LastLapTime …); 'estimated' = Apex's
+   * own clock between lap-counter increments; 'unreliable' = could not be verified (excluded from bests).
+   */
+  timing?: 'official' | 'estimated' | 'unreliable'
+  /** The recorded samples don't span the official lap (gaps, spline jumps): the trace is partial. */
+  traceMismatch?: boolean
+  /** 'sim' = the sim's own split times; 'estimated' = cut from the trace by distance. */
+  sectorSource?: 'sim' | 'estimated'
+  /** Human-readable reason when timing/trace was flagged. */
+  timingNote?: string
 }
 
 export type SessionType = 'practice' | 'qualifying' | 'race' | 'drill' | 'hotlap'
@@ -120,6 +140,12 @@ export interface Session {
   trackKey?: string
   /** For sessions received through SimHub: the game SimHub reported. */
   game?: string
+  /** Best lap as reported by the sim itself (AC/ACC iBestTime etc.), seconds. */
+  simBestLap?: number
+  /** The sim's lap-distance/position channel jumped (e.g. a mod track's broken AI spline). */
+  splineUnreliable?: boolean
+  /** 2 = laps cut by the sim's own lap counter and timed by the sim (v1.2.0+). */
+  timingVersion?: number
 }
 
 export interface SessionSummary {
@@ -218,6 +244,8 @@ export interface Progress {
   drivingMigrated?: boolean
   /** Quiz answers: lesson id -> correct? */
   quizzes?: Record<string, boolean>
+  /** Car Mechanics explainers marked as learned (system ids). */
+  mechanicsLearned?: string[]
 }
 
 export type LearningLevel = 'casual' | 'semipro' | 'pro'

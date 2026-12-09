@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { CalendarCheck, CalendarDays, Check, Flag, Flame, Gauge, GraduationCap, Map as MapIcon, Plug, Plus, Repeat, ShieldCheck, Target, Timer, Trash2, TrendingDown, Trophy, Zap } from 'lucide-react'
+import { CalendarCheck, CalendarDays, Check, Flag, Flame, Gauge, GraduationCap, Map as MapIcon, Plug, Plus, Repeat, ShieldCheck, Target, Timer, Trash2, TrendingDown, Trophy, Zap, Wrench } from 'lucide-react'
 import { useProfileData } from '../lib/profileData'
 import { useEffect, useMemo, useState } from 'react'
 import { Card, CardHead, Page, PageHeader, Ring, stagger } from '../components/ui'
@@ -12,7 +12,7 @@ import { formatLapTime } from '../lib/format'
 import type { Goal, PlanItem } from '@shared/types'
 import { uid } from '@shared/sim/rng'
 
-export const ICONS: Record<string, typeof Flag> = { Flag, ShieldCheck, Repeat, Gauge, Flame, Map: MapIcon, Timer, TrendingDown, Target, GraduationCap, Plug, CalendarCheck, Zap }
+export const ICONS: Record<string, typeof Flag> = { Flag, ShieldCheck, Repeat, Gauge, Flame, Map: MapIcon, Timer, TrendingDown, Target, GraduationCap, Plug, CalendarCheck, Zap, Wrench }
 const TIER = { bronze: '#d08b4f', silver: '#cfd6e4', gold: '#ffc83d' }
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 

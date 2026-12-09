@@ -4,9 +4,10 @@ import { findVoice } from '@shared/voice/registry'
 import type { ConnectorStatus, DriverProfile, Progress, Session, SessionSummary, Settings, TelemetryFrame } from '@shared/types'
 import { DEFAULT_PROFILE, DEFAULT_SETTINGS } from '@shared/types'
 import type { TrackLibrary } from '@shared/tracklib/library'
+import type { CarLibrary } from '@shared/cars'
 import { api } from './api'
 
-export type Route = 'dashboard' | 'profile' | 'live' | 'sessions' | 'analysis' | 'coach' | 'programme' | 'tracks' | 'track' | 'tips' | 'garage' | 'goals' | 'settings'
+export type Route = 'dashboard' | 'profile' | 'live' | 'sessions' | 'analysis' | 'coach' | 'programme' | 'tracks' | 'track' | 'tips' | 'garage' | 'goals' | 'settings' | 'legends' | 'mechanics'
 
 interface State {
   route: Route
@@ -27,6 +28,11 @@ interface State {
   trackKey: string | null
   onboarding: boolean
   garageTab: string | null
+  carLibrary: CarLibrary
+  carScanning: boolean
+  mechanicsFocus: string | null
+  refreshCars: (rescan?: boolean) => Promise<void>
+  openMechanics: (systemId: string) => void
   go: (r: Route) => void
   openTrack: (key: string) => void
   saveProfile: (p: DriverProfile) => Promise<void>
@@ -62,6 +68,14 @@ export const useApp = create<State>((set, get) => ({
   trackKey: null,
   onboarding: false,
   garageTab: null,
+  carLibrary: { cars: [], reports: [], scannedAt: null },
+  carScanning: false,
+  mechanicsFocus: null,
+  openMechanics: (id) => set({ mechanicsFocus: id, route: 'mechanics' }),
+  refreshCars: async (rescan = false) => {
+    if (rescan) set({ carScanning: true })
+    try { set({ carLibrary: (await (rescan ? api.cars.rescan() : api.cars.list())) as CarLibrary }) } finally { set({ carScanning: false }) }
+  },
   go: (route) => set({ route }),
   openTrack: (key) => set({ trackKey: key, route: 'track' }),
   openGarage: (tab) => set({ garageTab: tab, route: 'garage' }),
@@ -82,6 +96,8 @@ export const useApp = create<State>((set, get) => ({
     }
     set({ settings: st, sessions, progress, statuses: statuses ?? [], detected, profile: prof, library: library as TrackLibrary, onboarding: !prof.onboarded, selectedSessionId: (sessions as SessionSummary[])[0]?.id ?? null, ready: true })
     api.tracks.onChanged(() => get().refreshLibrary())
+    get().refreshCars().catch(() => {})
+    api.cars.onChanged(() => get().refreshCars())
     api.telemetry.onFrame((f) => set({ frame: f as TelemetryFrame }))
     api.telemetry.onStatus((s) => set({ statuses: s as ConnectorStatus[] }))
     api.telemetry.onDetected((d) => set({ detected: d as string | null }))

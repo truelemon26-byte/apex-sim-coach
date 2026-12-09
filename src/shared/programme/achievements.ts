@@ -20,6 +20,8 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'week-target', title: 'Clocked In', description: 'Hit your weekly attendance target', icon: 'CalendarCheck', tier: 'bronze' },
   { id: 'month-attendance', title: 'Committed', description: 'Hit your weekly target 4 weeks running', icon: 'CalendarCheck', tier: 'gold' },
   { id: 'rating-2000', title: 'National Level', description: 'Reach an Apex Rating of 2000', icon: 'Zap', tier: 'gold' },
+  { id: 'mechanic-5', title: 'Spanner in Hand', description: 'Learn 5 Car Mechanics explainers', icon: 'Wrench', tier: 'bronze' },
+  { id: 'mechanic-all', title: 'Race Engineer', description: 'Learn every Car Mechanics explainer', icon: 'Wrench', tier: 'gold' },
   { id: 'academy-60', title: 'Top of the Class', description: 'Academy Score of 60+', icon: 'GraduationCap', tier: 'silver' }
 ]
 

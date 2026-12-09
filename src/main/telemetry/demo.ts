@@ -51,7 +51,7 @@ export class DemoAdapter implements Adapter {
       const frame: TelemetryFrame = {
         sim: 'demo', time: sessionT, speed: g('speed'), throttle: g('throttle'), brake: g('brake'), clutch: 0,
         steer: g('steer'), gear: lap.trace.gear[lo], rpm: g('rpm'), maxRpm: GT3.maxRpm, lapDist: d, lapPct: d / track.length,
-        trackLength: track.length, lap: lapNo, lapTime: lapT, lastLapTime: lastLap || undefined, bestLapTime: isFinite(best) ? best : undefined,
+        trackLength: track.length, officialLaps: true, lap: lapNo, lapTime: lapT, lastLapTime: lastLap || undefined, bestLapTime: isFinite(best) ? best : undefined,
         sector: Math.min(2, Math.floor((d / track.length) * 3)), x: g('x'), y: g('y'), latG: g('latG'), lonG: g('lonG'),
         tyreTemp: [84 + g('latG') * 2, 86 - g('latG') * 2, 80, 81], tyreWear: [0.97, 0.97, 0.98, 0.98], fuel: fuel.v, fuelCapacity: 120,
         lockup: g('lockup'), wheelspin: g('wheelspin'), track: track.def.name, car: GT3.name

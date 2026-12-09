@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { BarChart3, Brain, FileUp, Search, Trash2, Timer, Layers } from 'lucide-react'
+import { BarChart3, Brain, FileUp, Search, Trash2, Timer, Layers, AlertTriangle } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Card, CardHead, Page, PageHeader, Stat, rise, swap } from '../components/ui'
 import { Bars } from '../components/charts'
@@ -7,7 +7,7 @@ import { useApp } from '../lib/store'
 import { useSession } from '../lib/useSession'
 import { api } from '../lib/api'
 import { formatLapTime, relDate, simName } from '../lib/format'
-import { bestSectors, lapStats, theoreticalBest } from '@shared/analysis/laps'
+import { bestSectors, lapStats, theoreticalBest, isTimedLap, hasTrustedSectors } from '@shared/analysis/laps'
 
 export default function Sessions() {
   const { sessions, selectedSessionId, selectSession, go, refreshSessions } = useApp()
@@ -17,7 +17,9 @@ export default function Sessions() {
   const sel = useSession(selectedSessionId)
   const stats = sel ? lapStats(sel) : null
   const bs = sel ? bestSectors(sel) : []
-  const best = sel ? Math.min(...sel.laps.filter((l) => l.valid).map((l) => l.time)) : 0
+  const best = sel ? Math.min(...sel.laps.filter(isTimedLap).map((l) => l.time)) : 0
+  const unreliable = sel ? sel.laps.filter((l) => l.timing === 'unreliable') : []
+  const timedLaps = sel ? sel.laps.filter((l) => l.kind !== 'out' && l.timing !== 'unreliable') : []
 
   const importIbt = async () => {
     try {
@@ -85,24 +87,31 @@ export default function Sessions() {
                   <Stat label="Valid laps" value={`${stats.valid}/${sel.laps.length}`} />
                 </div>
               </Card>
+              {unreliable.length > 0 && (
+                <Card hover={false} glow="rgba(255,200,61,0.10)">
+                  <CardHead icon={<AlertTriangle size={16} color="#ffc83d" />} title="Timing unreliable" right={<span className="chip amber">{unreliable.length} lap{unreliable.length === 1 ? '' : 's'} excluded</span>} />
+                  <div className="muted" style={{ fontSize: 13, lineHeight: 1.6 }}>{unreliable[0].timingNote}</div>
+                  {sel.simBestLap ? <div style={{ fontSize: 13, marginTop: 6 }}>Best reported by the sim: <span className="mono">{formatLapTime(sel.simBestLap)}</span></div> : null}
+                </Card>
+              )}
               <Card>
                 <CardHead icon={<Timer size={16} />} title="Lap times" right={<span className="chip green">best highlighted</span>} />
-                <Bars data={sel.laps.map((l) => ({ label: `L${l.number}`, value: l.time }))} fmt={(v) => v.toFixed(1)} height={150}
-                  highlight={sel.laps.findIndex((l) => l.valid && l.time === best)} color="rgba(255,255,255,0.16)" />
+                <Bars data={timedLaps.map((l) => ({ label: `L${l.number}`, value: l.time }))} fmt={(v) => v.toFixed(1)} height={150}
+                  highlight={timedLaps.findIndex((l) => isTimedLap(l) && l.time === best)} color="rgba(255,255,255,0.16)" />
               </Card>
               <Card>
-                <CardHead icon={<Layers size={16} />} title="Lap & sector breakdown" right={<span className="row" style={{ gap: 8 }}><span className="chip violet">purple = best sector</span><span className="chip green">green = best lap</span></span>} />
+                <CardHead icon={<Layers size={16} />} title="Lap & sector breakdown" right={<span className="row" style={{ gap: 8 }}><span className="chip violet">purple = best sector</span>{sel.laps.some((l) => l.sectorSource === 'sim') ? <span className="chip cyan">sectors: sim splits</span> : bs.length ? <span className="chip">sectors: estimated</span> : null}<span className="chip green">green = best lap</span></span>} />
                 <table className="data">
                   <thead><tr><th>Lap</th><th>Time</th><th>Δ best</th>{bs.map((_, i) => <th key={i}>S{i + 1}</th>)}<th>Fuel</th><th>Status</th></tr></thead>
                   <tbody>
                     {sel.laps.map((l) => (
                       <tr key={l.id} className="clickable" onClick={() => { useApp.getState().setCompare(l.number, null); go('analysis') }}>
                         <td className="mono">{l.number}</td>
-                        <td className={`mono ${l.valid && l.time === best ? 'best' : ''}`} style={{ fontWeight: 600 }}>{formatLapTime(l.time)}</td>
-                        <td className="mono dim">{l.time === best ? '—' : `+${(l.time - best).toFixed(3)}`}</td>
-                        {l.sectors.map((s, i) => <td key={i} className={`mono ${l.valid && Math.abs(s - bs[i]) < 1e-6 ? 'purple' : ''}`}>{s.toFixed(3)}</td>)}
+                        <td className={`mono ${isTimedLap(l) && l.time === best ? 'best' : ''}`} style={{ fontWeight: 600 }} title={l.timingNote}>{l.timing === 'unreliable' ? <span className="chip amber" style={{ padding: '2px 8px' }}>Timing unreliable</span> : <>{formatLapTime(l.time)}{l.timing === 'official' ? '' : l.timing === 'estimated' ? <span className="dim" style={{ fontSize: 10, marginLeft: 4 }}>est.</span> : ''}</>}</td>
+                        <td className="mono dim">{!isTimedLap(l) || l.time === best ? '—' : `+${(l.time - best).toFixed(3)}`}</td>
+                        {bs.map((_, i) => { const sv = hasTrustedSectors(l) ? l.sectors[i] : undefined; return <td key={i} className={`mono ${sv !== undefined && isTimedLap(l) && Math.abs(sv - bs[i]) < 1e-6 ? 'purple' : ''}`}>{sv !== undefined ? sv.toFixed(3) : '—'}</td> })}
                         <td className="mono dim">{l.fuelUsed?.toFixed(2) ?? '—'}</td>
-                        <td>{l.valid ? <span className="chip green" style={{ padding: '2px 8px' }}>valid</span> : <span className="chip red" style={{ padding: '2px 8px' }}>invalid</span>}</td>
+                        <td>{l.kind === 'out' ? <span className="chip" style={{ padding: '2px 8px' }}>out lap</span> : l.kind === 'in' ? <span className="chip" style={{ padding: '2px 8px' }}>in lap</span> : l.timing === 'unreliable' ? <span className="chip amber" style={{ padding: '2px 8px' }}>excluded</span> : l.valid ? <span className="chip green" style={{ padding: '2px 8px' }}>valid</span> : <span className="chip red" style={{ padding: '2px 8px' }}>invalid</span>}{l.traceMismatch && l.timing !== 'unreliable' ? <span className="chip amber" style={{ padding: '2px 8px', marginLeft: 4 }} title={l.timingNote}>partial trace</span> : null}</td>
                       </tr>
                     ))}
                   </tbody>

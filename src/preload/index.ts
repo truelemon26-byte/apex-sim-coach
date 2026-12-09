@@ -53,6 +53,7 @@ const api = {
     pickFolder: (sim: string) => ipcRenderer.invoke('tracks:pickFolder', sim),
     onChanged: on('tracks:changed')
   },
+  cars: { list: () => ipcRenderer.invoke('cars:list'), rescan: () => ipcRenderer.invoke('cars:rescan'), onChanged: on('cars:changed') },
   simhub: { test: (host: string, port: number) => ipcRenderer.invoke('simhub:test', host, port) },
   app: { info: () => ipcRenderer.invoke('app:info') }
 }
