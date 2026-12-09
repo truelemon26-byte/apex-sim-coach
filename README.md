@@ -41,6 +41,25 @@ Screenshots come from the real built app (`npm run screenshots` for v1.0's set i
 - **Voice:** a natural British voice narrates menus and screens and speaks as the coach. Details are in the [Voice](#voice) section.
 - Everything is stored locally as JSON. Six weeks of simulated demo sessions are seeded on first run so every screen has data. You can remove them in Settings → Data.
 
+## New in 1.2.0
+
+### Legends Challenge (Drive → Legends Challenge)
+An animated gallery of every vanilla track/layout in the supported sims. Each card draws the layout outline and shows the real-world lap record (time, driver, car, year) **only where it can be verified** from a pinned English Wikipedia revision (permalink shown on the card, CC BY-SA). Where no record can be verified for that exact layout the card says "No verified record" — nothing is estimated or invented. Your best lap (overall and per car) sits next to the record with the gap. The **Feedback** button appears only when you have a timed lap there; it speaks the advice through the coach voice and shows it as text.
+
+Data: `src/shared/legends/data.json` is built by `node tools/legends/run.mjs build` from the raw sources kept in `tools/legends/wiki-raw` (Wikipedia revisions) and `tools/legends/osm-raw` (OpenStreetMap, © OpenStreetMap contributors, ODbL — outlines drawn by Apex from that data). A record is attached only when the article's layout matches the sim layout (name and length within 3%).
+
+### Car Mechanics (Improve → Car Mechanics)
+21 animated explainers (brake bias, brake pressure/ducts, engine/fuel maps, TC, ABS, differential, gearing, tyre pressures/temps, camber, toe, caster, springs, anti-roll bars, dampers, ride height, wing, splitter, fuel load): what it does, more/less, symptom → fix table, and which sims expose it. Linked from the academy weeks.
+**Setup by track & car:** animated track and car pickers (mods included — car folders are scanned and validated) give a setup direction per system, derived from the track's corner profile and your own telemetry on that track. Exact numbers are shown only when a published source exists (e.g. ACC tyre pressures/temperatures from Kunos' v1.9 physics notes); otherwise it's directions only.
+
+### Lap timing now comes from the sim
+Lap boundaries come from the sim's lap counter, lap times from its last-lap time (AC/ACC `iLastTime`, iRacing `LapLastLapTime`, rF2/LMU `mLastLapTime`, AMS2 `lastLapTime`, SimHub when it provides them) and sectors from the sim's own splits (AC/ACC). If Apex's own trace disagrees by more than 1% the sim time is kept and the trace is flagged. Out laps and in laps are labelled and excluded from bests. A one-off migration rechecks old sessions: laps whose trace doesn't match the track are marked **Timing unreliable** (cause found on Howdon Road: the mod's AI spline jumps mid-lap).
+
+### Wheel & pedals (Garage → Rig & Setup → Wheel & pedals)
+Pick your wheelbase (gear/belt/direct drive, torque and max rotation; custom entry supported), its age, your age and years of sim driving. Apex gives **starting points** per sim in that sim's own terms (AC gain/filter/min force, ACC gain/min force/dynamic damping, iRacing max force Nm with Auto, AMS2, LMU/rF2), the wheel software values (strength %, rotation) and rotation per car type — each adjustable with a slider/stepper. Direct-drive strength is capped for newer, younger and older drivers, with safety notes.
+**Apply to AC** edits only `Documents\Assetto Corsa\cfg\controls.ini` (`[STEER] LOCK, FF_GAIN, FILTER_FF`, `[FF_TWEAKS] MIN_FF`): it shows a diff, asks you to confirm, backs the file up (`controls.ini.apex-backup-<time>`) and refuses while AC or Content Manager is running. Other sims and vendor apps: values are shown to enter by hand (their files are undocumented). AC damping lives in the install folder and is shown, not edited.
+**Refine from telemetry** measures FFB clipping per lap and per corner (AC/ACC `finalFF`, iRacing steering torque), lock hits and steering sawing, suggests a change (e.g. "clipping 18% (T3, T7) — drop gain 10%"), keeps a dated history and applies a suggestion in one click.
+
 ## New in 1.1.2
 
 **Shared memory never connected inside Electron (fixed).** `koffi.view()` returns an external ArrayBuffer, which Electron's V8 memory cage forbids ("This runtime does not support external buffers"). `SharedMemory.read()` therefore always returned null, so iRacing, AC/ACC, rF2/LMU and AMS2 never connected even with the sim running. Reads now copy with `RtlMoveMemory` into a Buffer (offset/length honoured), with `koffi.decode(view, offset, 'uint8_t', len)` as a fallback. iRacing's ~1.1 MB mapping is no longer copied every tick: the header is read first, the variable-header + session-info regions only when the session info changes, and only the latest variable buffer each tick. Read errors are logged (`[shm] …`) and shown in the connector status as "Shared memory read failed: …" instead of a silent "Waiting for the sim". A test fails if `koffi.view` / `k.view` is used anywhere in `src/main`.
