@@ -27,6 +27,8 @@ export interface TrackEntry {
   aiLine?: string
   /** Absolute path to an outline/map image (AC ui/outline.png), when present. */
   outline?: string
+  /** AMS2/PC2: absolute path of the layout's .bff pak in Pakfiles/TRACKS, when found on disk. */
+  pakFile?: string
   circuit?: string     // matching Circuit id
   builtinId?: string   // id in shared/tracks.ts (has a full geometry model)
   aliases: string[]

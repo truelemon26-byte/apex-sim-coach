@@ -41,6 +41,24 @@ Screenshots come from the real built app (`npm run screenshots` for v1.0's set i
 - **Voice:** a natural British voice narrates menus and screens and speaks as the coach. Details are in the [Voice](#voice) section.
 - Everything is stored locally as JSON. Six weeks of simulated demo sessions are seeded on first run so every screen has data. You can remove them in Settings → Data.
 
+## New in 1.1.1
+
+**AMS2 track library.** The v1.1 scanner fell back to the AMS2 install root when there was no `Tracks` folder, so every install folder (Audio, GUI, Pakfiles, Vehicles, x64 …) showed up as a track. AMS2 has no top-level Tracks folder: every layout is a `.bff` pak in `<install>/Pakfiles/TRACKS/`, with a matching `<layout>_Physics.bff`.
+- The AMS2 library is now a **built-in catalogue of 194 layouts** (base game + DLC, file names taken from a full AMS2 v1.6.3 file listing), each mapped to a venue and layout display name.
+- **Disk detection is also used**: the scanner reads `Pakfiles/TRACKS/*.bff` (the install root, the `Pakfiles` folder or the `TRACKS` folder can be added manually). A layout counts as on disk only if it has both its layout pak and its `_Physics.bff`; seasonal copies (`SPR_/SUM_/AUT_/WIN_`), `[Group]` paks and shared assets (`CommonTreeTextures`, `livegrassmeshes`) are ignored. Layouts on disk get a green **On disk** chip; disk layouts that aren't in the catalogue (mods / new DLC) are added as mods. The install root itself is never listed.
+- Tracks seen live through shared memory that aren't in the list still get an auto-created entry.
+
+**Guard for every scanner.** A denylist of engine/system folder names (`src/shared/tracklib/validate.ts`) plus a per-sim content check: rF2/LMU locations must contain `.mas`/`.mft` content and are only read from `Installed/Locations` / `ModDev/Locations`; iRacing tracks (only from `<install>/tracks`) must contain `.dat`/`.trk` files; BeamNG level zips must contain `levels/<name>/`; AC keeps its ui/model checks and only uses `content/tracks`.
+- **Clean-up:** on load, cached library entries that fail the new validation (the AMS2 folder-scan entries, engine folders) are removed and the library is saved. Auto-created live entries are kept unless they are engine folders.
+
+**Attendance is based on driving.** A day only counts while a sim is connected and sending live telemetry.
+- The main process measures connected time from the live frame stream (`DrivingTimeTracker`): sim-clock deltas when the adapter provides a clock (so a paused sim with a frozen clock adds nothing), otherwise wall-clock deltas; gaps over 3 s are ignored. Frames the sim marks as paused / loading / not on track are excluded (GT7 flags; AMS2, ACC/AC, iRacing and Forza already stop emitting frames outside live driving). Demo mode never counts.
+- Attendance, weekly targets, daily/weekly streaks, "days learned", the dashboard practice streak and streak badges all use these minutes. A day counts toward the weekly target when driving time ≥ the level minimum (Casual 20, Semi-Pro 30, Pro 45 min).
+- Recorded real sessions' lap time still counts for days where live tracking wasn't available (imported `.ibt`, older sessions), using the larger of the two so nothing is double counted.
+- Migration: old app-open days (`progress.logins`) no longer count; they're kept as `legacyLogins`. Past days are backfilled from non-demo recorded sessions' lap time.
+
+**Narrator / System Voice.** Settings → Voice (Profile Settings) has a new animated dropdown grouped as *British English — Kokoro*, *British English — Piper* and *Regional UK*, with a **Preview Voice** button. The choice is `{ engine, rawId }`, saved in the profile config, loaded on startup and kept in sync with the engine/voice controls in Settings → Voice. The voice list is one registry (`src/shared/voice/registry.ts`). All narration and coach speech goes through `synthesizeSpeech(text, voiceId, engine)` in the main process. A Piper model that isn't downloaded is fetched automatically from Hugging Face when selected or previewed, with a progress bar and Downloaded / Download / Downloading % badges; on failure a clear error is shown and the fallback chain (other neural engine → system voice) is used.
+
 ## New in 1.1
 
 ### Driver profile
@@ -196,10 +214,14 @@ One voice speaks both the menus and the coach. Lines are varied (several wording
 - **Default engine: Kokoro-82M** (offline neural TTS, **Apache-2.0** model weights by hexgrad; run via `kokoro-js` and Transformers.js on ONNX Runtime, Apache-2.0 / MIT). Four British voices: **Emma** (female, default), **Isabella** (female), **George** (male), **Lewis** (male). Settings → Voice → **Download** fetches the 8-bit model once (~92 MB from Hugging Face, `onnx-community/Kokoro-82M-v1.0-ONNX`) into `apex-data/voice/kokoro`; after that it's fully offline. It runs in a background utility process so the UI never stalls.
   - Measured on the (slow, shared) build server: ~2.3–2.8 s to synthesise a 3–4 s line, and lines are cached, so repeats are instant. A desktop gaming CPU should be noticeably faster.
   - Kokoro's phonemiser bundles **eSpeak NG, which is GPL-3.0**. That's fine for your own copy; if you ever distribute Apex publicly, GPL obligations would apply to that component (or swap the phonemiser).
-- **Fallback engine: Piper** (MIT engine by the Rhasspy project) with two British voices:
+- **Fallback engine: Piper** (MIT engine by the Rhasspy project) with five British voices (v1.1.1):
   - **Cori**, female, `en_GB-cori-high`. Trained on LibriVox recordings, **public domain**.
   - **Northern English male**, `en_GB-northern_english_male-medium`. OpenSLR SLR83 dataset, **CC BY-SA 4.0**. Attribution: *Google, "Crowdsourced high-quality UK and Ireland English Dialect speech data set" (OpenSLR 83)*.
-  - Pinned to the 2023.11.14-2 engine release and `rhasspy/piper-voices` revision `v1.0.0`.
+  - **Alan**, male, `en_GB-alan-medium`. Dataset: Mycroft AI Mimic 3 *apope* voice, whose LICENSE reads "Copyright 2022 Mycroft AI, All Rights Reserved". **Not licensed for commercial use** (marked in the dropdown).
+  - **Alba**, Scottish female, `en_GB-alba-medium`. University of Edinburgh dataset, **CC BY 4.0** (attribution required).
+  - **Jenny (Dioco)**, female, `en_GB-jenny_dioco-medium`. Jenny TTS Dataset licence: attribution required (call the voice "Jenny", where practical "Jenny (Dioco)"); commercial use permitted. The dataset's author describes Jenny as Irish.
+  - The v1.0.0 files of all five voices (`.onnx` and `.onnx.json`) were checked to exist (HTTP 200, 2026-12-09). The app stays on `v1.0.0` because the newer `main` retrains say they need Piper 1.5+, which the bundled 2023.11 engine may not be.
+- **Kokoro voices (v1.1.1):** George, Daniel, Lewis, Fable (male) and Emma, Alice, Lily, Isabella (female). All 8 are in the kokoro-js 1.2.x voice list, and their embeddings (`voices/<id>.bin`) ship inside the kokoro-js package that is bundled with the app, so no extra download is needed for a voice.
 - Order tried for each line: voice-pack clip → chosen engine (Kokoro or Piper) → the other engine → OS voice via Web Speech (en-GB preferred).
 - Synthesised lines are cached as WAV (`apex-data/voice/cache`).
 - No real person's voice is imitated; the Kokoro and Piper voices are stock synthetic voices.

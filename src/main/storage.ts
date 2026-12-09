@@ -5,6 +5,8 @@ import type { DriverProfile, Progress, Session, SessionSummary, Settings } from 
 import { DEFAULT_PROFILE, DEFAULT_SETTINGS } from '../shared/types'
 import { dayKey } from '../shared/profile/levels'
 import { summarise } from '../shared/analysis/laps'
+import { migrateDriving } from '../shared/profile/driving'
+import { normalisePiperId } from '../shared/voice/registry'
 import { demoHistory } from '../shared/sim/synth'
 
 const root = () => {
@@ -33,13 +35,15 @@ export function setTrackResolver(fn: (s: Session) => Promise<string | undefined>
 export const store = {
   async settings(): Promise<Settings> {
     const s = await readJson<Partial<Settings>>(join(root(), 'settings.json'), {})
-    return { ...DEFAULT_SETTINGS, ...s, llm: { ...DEFAULT_SETTINGS.llm, ...(s.llm ?? {}) }, voice: { ...DEFAULT_SETTINGS.voice, ...(s.voice ?? {}) }, ports: { ...DEFAULT_SETTINGS.ports, ...(s.ports ?? {}) }, simhub: { ...DEFAULT_SETTINGS.simhub, ...(s.simhub ?? {}) }, trackFolders: s.trackFolders ?? [] }
+    const voice = { ...DEFAULT_SETTINGS.voice, ...(s.voice ?? {}) }
+    voice.piperVoice = normalisePiperId(voice.piperVoice) as Settings['voice']['piperVoice']
+    if (!voice.narrator) voice.narrator = voice.engine === 'piper' ? { engine: 'piper', rawId: voice.piperVoice } : { engine: 'kokoro', rawId: voice.kokoroVoice }
+    return { ...DEFAULT_SETTINGS, ...s, llm: { ...DEFAULT_SETTINGS.llm, ...(s.llm ?? {}) }, voice, ports: { ...DEFAULT_SETTINGS.ports, ...(s.ports ?? {}) }, simhub: { ...DEFAULT_SETTINGS.simhub, ...(s.simhub ?? {}) }, trackFolders: s.trackFolders ?? [] }
   },
   async saveSettings(s: Settings) { await writeJson(join(root(), 'settings.json'), s) },
   async progress(): Promise<Progress> {
     return readJson<Progress>(join(root(), 'progress.json'), { completedLessons: [], drillResults: [], goals: [], achievements: [], plan: [] })
   },
-  async saveProgress(p: Progress) { await writeJson(join(root(), 'progress.json'), p) },
   async index(): Promise<SessionSummary[]> {
     return readJson<SessionSummary[]>(join(root(), 'index.json'), [])
   },
@@ -48,19 +52,33 @@ export const store = {
     return { ...DEFAULT_PROFILE, created: p.created ?? new Date().toISOString(), ...p, rig: { ...DEFAULT_PROFILE.rig, ...(p.rig ?? {}) } }
   },
   async saveProfile(p: DriverProfile) { await writeJson(join(root(), 'profile.json'), p) },
-  /** Records today's app open for weekly attendance. */
-  async recordLogin(now = new Date()) {
+  /**
+   * The renderer saves progress with a possibly stale copy of the driving-time log (which the main
+   * process updates while you drive), so driving fields always come from disk.
+   */
+  async saveProgress(p: Progress) {
+    const disk = await this.progress()
+    const driving = { ...(p.driving ?? {}) }
+    for (const [k, v] of Object.entries(disk.driving ?? {})) driving[k] = Math.max(driving[k] ?? 0, v)
+    await writeJson(join(root(), 'progress.json'), { ...p, driving, drivingMigrated: disk.drivingMigrated ?? p.drivingMigrated, legacyLogins: disk.legacyLogins ?? p.legacyLogins, logins: undefined })
+  },
+  /** Adds connected/driving seconds (main-process telemetry) to today's driving log. Returns the new progress. */
+  async addDrivingTime(add: { day: string; seconds: number }[]) {
+    const { addDriving } = await import('../shared/profile/driving')
     const p = await this.progress()
-    const k = dayKey(now)
-    const logins = new Set(p.logins ?? [])
-    if (logins.has(k)) return p
-    logins.add(k)
-    p.logins = [...logins].sort().slice(-800)
-    await this.saveProgress(p)
-    return p
+    let next = p
+    for (const a of add) next = addDriving(next, { [a.day]: a.seconds })
+    await writeJson(join(root(), 'progress.json'), next)
+    return next
   },
   async readJson<T>(name: string, fallback: T): Promise<T> { return readJson<T>(join(root(), name), fallback) },
   async writeJson(name: string, data: unknown) { await writeJson(join(root(), name), data) },
+  /** v1.1 -> v1.1.1: attendance moves from app-open days to connected/driving time. */
+  async migrateDrivingTime() {
+    const p = await this.progress()
+    const { progress, changed } = migrateDriving(p, await this.index())
+    if (changed) await writeJson(join(root(), 'progress.json'), progress)
+  },
   /** v1.0 -> v1.1: add seat time and track-library keys to existing sessions. */
   async migrate() {
     const idx = await this.index()

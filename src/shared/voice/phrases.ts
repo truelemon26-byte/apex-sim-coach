@@ -26,11 +26,11 @@ export const PHRASES: Record<string, string[]> = {
   'greet.late': ['Bit late, {name}! Short session, then bed.', 'Burning the midnight oil, eh?'],
   // ── attendance nudges ───────────────────────────────────────
   'nudge.met': ['That’s your {target} days done this week. Lovely stuff.', 'Weekly target smashed — anything extra is a bonus.', 'You’ve hit your target for the week. Nice one.'],
-  'nudge.on-track': ['You’re on track this week — {remaining} more to go.', 'Good rhythm. {remaining} more day{s} and the week’s done.', 'Nicely paced. Just {remaining} more this week.'],
+  'nudge.on-track': ['You’re on track this week — {remaining} more to go.', 'Good rhythm. {remaining} more day{s} and the week’s done.', 'Nicely paced. Just {remaining} more driving days this week.'],
   'nudge.behind': ['You’re a little behind — {remaining} days needed with {daysLeft} left. Fancy a quick one now?', 'We’re slipping a bit this week. Even twenty minutes today counts.', 'Need {remaining} more days this week, so let’s not leave it all for Sunday.'],
   'nudge.at-risk': ['Honestly, we can’t hit {target} days this week now — but every session still helps your streak.', 'This week’s target’s out of reach, but let’s finish strong.'],
   'nudge.missed-last': ['Last week got away from us. No drama — fresh week, fresh start.', 'We missed the target last week, so your academy score took a hit. Let’s win it back.'],
-  'nudge.streak': ['That’s {n} days on the bounce!', '{n}-day streak. Keep it going.', 'Look at that — {n} days in a row.'],
+  'nudge.streak': ['That’s {n} days of driving on the bounce!', '{n}-day driving streak. Keep it going.', 'Look at that — {n} days in a row.'],
   // ── debriefs ────────────────────────────────────────────────
   'debrief.open': ['Right, here’s what I saw.', 'Okay, quick debrief.', 'Good session. Let me walk you through it.', 'So, here’s the story of that run.'],
   'debrief.first': ['First up, {text}', 'The big one: {text}', 'Biggest gain first — {text}'],

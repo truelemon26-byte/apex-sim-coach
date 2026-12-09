@@ -118,17 +118,21 @@ describe('learning levels and attendance', () => {
   const now = new Date(2026, 11, 10, 12) // Thursday
   const sess = (d: Date, min: number): SessionSummary => ({ id: d.toISOString(), sim: 'demo', track: 'x', car: 'y', type: 'practice', date: d.toISOString(), lapCount: 5, seatTime: min * 60, bestLap: 60, theoreticalBest: 59, consistency: 1 })
   it('counts attended and practice days against the level target', () => {
-    const p = emptyProgress(); p.logins = [dayKey(new Date(2026, 11, 7))]
-    const s = [sess(new Date(2026, 11, 8, 19), 35), sess(new Date(2026, 11, 9, 19), 15)]
+    // 7 Dec: 40 min connected (live telemetry); 8 Dec: real 35-min session; 9 Dec: real 15-min session; + demo sessions ignored
+    const p = emptyProgress(); p.driving = { [dayKey(new Date(2026, 11, 7))]: 40 * 60 }
+    const s = [sess(new Date(2026, 11, 8, 19), 35), sess(new Date(2026, 11, 9, 19), 15)].map((x) => ({ ...x, sim: 'ams2' as const }))
     const w = attendanceWeeks(s, p, 'semipro', 4, now)
     const cur = w[w.length - 1]
-    expect(cur.attended).toBe(3)
-    expect(cur.practiceDays).toBe(1) // only the 35-min day beats the 30-min Semi-Pro minimum
+    expect(cur.attended).toBe(2) // 40-min and 35-min days; the 15-min day is under the 30-min Semi-Pro minimum
+    expect(cur.days.find((d) => d.day === dayKey(new Date(2026, 11, 9)))!.drove).toBe(true)
     expect(cur.met).toBe(false)
-    expect(attendanceWeeks(s, p, 'casual', 4, now).at(-1)!.met).toBe(true)
+    const onlyDemo = attendanceWeeks([sess(new Date(2026, 11, 8, 19), 90)], emptyProgress(), 'casual', 4, now).at(-1)!
+    expect(onlyDemo.attended).toBe(0)
+    expect(attendanceWeeks(s, p, 'casual', 4, now).at(-1)!.attended).toBe(2) // 15-min day is under Casual's 20-min minimum too
   })
   it('streaks and nudges', () => {
-    const p = emptyProgress(); p.logins = ['2026-12-08', '2026-12-09', '2026-12-10', '2026-12-05']
+    const p = emptyProgress(); p.logins = ['2026-12-01', '2026-12-02'] // app opens no longer count
+    p.driving = { '2026-12-08': 3600, '2026-12-09': 3000, '2026-12-10': 2700, '2026-12-05': 120 } // Pro minimum is 45 min
     expect(dailyStreak([], p, now)).toEqual({ current: 3, best: 3 })
     const w = attendanceWeeks([], p, 'pro', 3, now)
     expect(weeklyStreak(w).current).toBe(0)
@@ -165,7 +169,8 @@ describe('scores', () => {
     const a0 = computeAcademyScore(p0, attendanceWeeks([], p0, 'semipro', 12, now), start, now)
     const p1 = emptyProgress()
     p1.completedLessons = ALL_WEEKS.slice(0, 10).map((w) => w.lesson.id)
-    for (let i = 0; i < 70; i++) { const d = new Date(now); d.setDate(d.getDate() - i); p1.logins!.push(dayKey(d)) }
+    p1.driving = {}
+    for (let i = 0; i < 70; i++) { const d = new Date(now); d.setDate(d.getDate() - i); p1.driving[dayKey(d)] = 3600 }
     const a1 = computeAcademyScore(p1, attendanceWeeks([], p1, 'semipro', 12, now), start, now)
     expect(a1.score).toBeGreaterThan(a0.score + 30)
   })

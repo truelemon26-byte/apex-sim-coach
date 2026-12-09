@@ -117,9 +117,10 @@ export default function Profile() {
               <div style={{ fontSize: 15, lineHeight: 1.5, marginBottom: 14 }}>{nudgeText}</div>
               <WeekStrip week={thisWeek} />
               <div className="row dim" style={{ gap: 14, fontSize: 11, marginTop: 10 }}>
-                <span className="row" style={{ gap: 5 }}><i style={{ width: 10, height: 10, borderRadius: 3, background: 'var(--grad)' }} /> Practice ≥ {level.minSessionMin} min</span>
-                <span className="row" style={{ gap: 5 }}><i style={{ width: 10, height: 10, borderRadius: 3, background: 'rgba(255,45,85,0.22)' }} /> Attended</span>
+                <span className="row" style={{ gap: 5 }}><i style={{ width: 10, height: 10, borderRadius: 3, background: 'var(--grad)' }} /> Counts: ≥ {level.minSessionMin} min driving</span>
+                <span className="row" style={{ gap: 5 }}><i style={{ width: 10, height: 10, borderRadius: 3, background: 'rgba(255,45,85,0.22)' }} /> Drove, under {level.minSessionMin} min</span>
               </div>
+              <div className="dim" style={{ fontSize: 11, marginTop: 6, lineHeight: 1.5 }}>Time only counts while a sim is connected and driving. Having Apex open, sitting paused or in menus, and demo mode don’t count.</div>
             </div>
           </div>
           <div className="glow-line" />

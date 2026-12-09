@@ -9,6 +9,7 @@ import { parseIbt } from './telemetry/decoders/iracing'
 import { LapRecorder } from '../shared/recorder'
 import type { DriverProfile, Session, Settings, SimId } from '../shared/types'
 import { clearVoiceCache, installKokoro, installPiper, KOKORO_VOICES, KokoroVoice, kokoroSpeak, kokoroStatus, listPacks, packClip, packsDir, PIPER_VOICES, piperSpeak, piperStatus, PiperVoiceId, stopKokoro, warmKokoro, writeExamplePack } from './voice'
+import { ensurePiperVoice, synthesizeSpeech } from './tts'
 import { TrackLibraryService } from './tracks/service'
 import { testSimHub } from './telemetry/simhub'
 
@@ -70,7 +71,7 @@ app.whenReady().then(async () => {
   await tracks.load()
   await store.ensureSeeded()
   await store.migrate().catch(() => {})
-  await store.recordLogin().catch(() => {})
+  await store.migrateDrivingTime().catch(() => {})
   await writeExamplePack().catch(() => {})
   settings = await store.settings()
   manager = new TelemetryManager(settings, {
@@ -82,6 +83,8 @@ app.whenReady().then(async () => {
   })
   manager.start()
   setInterval(() => send('telemetry:status', manager?.statuses()), 1000)
+  // connected/driving time -> attendance, flushed to progress.json every few seconds
+  setInterval(() => { flushDriving().catch(() => {}) }, 5000)
 
   ipcMain.handle('settings:get', () => store.settings())
   ipcMain.handle('settings:set', async (_e, s: Settings) => {
@@ -122,20 +125,24 @@ app.whenReady().then(async () => {
   ipcMain.handle('voice:status', () => ({ piper: piperStatus(), kokoro: kokoroStatus(), kokoroVoices: KOKORO_VOICES, voices: PIPER_VOICES, packs: listPacks().map(({ dir, ...p }) => ({ ...p, dir })), packsDir: packsDir() }))
   ipcMain.handle('voice:install', async (_e, voice: PiperVoiceId) => installPiper(voice, (label, pct) => send('voice:progress', { label, pct })))
   ipcMain.handle('voice:installKokoro', async () => installKokoro((label, pct) => send('voice:progress', { label, pct })))
-  /** Resolution order: voice-pack clip -> preferred engine -> other neural engine -> null (renderer uses Web Speech). */
-  ipcMain.handle('voice:speak', async (_e, req: { text: string; key?: string; voice: PiperVoiceId; rate: number; pack: string; engine?: 'kokoro' | 'piper' | 'system'; kokoroVoice?: KokoroVoice }) => {
-    const clip = req.pack && req.pack !== 'default' ? packClip(req.pack, req.key, req.text) : null
-    let file: string | null = clip
-    let engine: string = clip ? 'pack' : ''
-    if (!file && req.engine !== 'system') {
-      const order = req.engine === 'piper' ? ['piper', 'kokoro'] : ['kokoro', 'piper']
-      for (const e of order) {
-        if (e === 'kokoro' && kokoroStatus().installed) file = await kokoroSpeak(req.text, req.kokoroVoice ?? 'bf_emma', req.rate).catch(() => null)
-        if (e === 'piper' && piperStatus().engine) file = await piperSpeak(req.text, req.voice, req.rate).catch(() => null)
-        if (file) { engine = e; break }
-      }
+  /** Unified TTS: voice-pack clip -> selected narrator -> other neural engine -> null (renderer uses the system voice). */
+  ipcMain.handle('voice:speak', async (_e, req: { text: string; key?: string; voice: PiperVoiceId; rate: number; pack: string; engine?: 'kokoro' | 'piper' | 'system'; kokoroVoice?: KokoroVoice; narrator?: { engine: 'kokoro' | 'piper'; rawId: string } }) => {
+    const narrator = req.engine === 'system' ? undefined : req.narrator
+    const engine = req.engine === 'system' ? 'system' : narrator?.engine ?? req.engine
+    const voiceId = narrator?.rawId ?? (engine === 'piper' ? req.voice : req.kokoroVoice)
+    const r = await synthesizeSpeech(req.text, voiceId, engine, { key: req.key, pack: req.pack, rate: req.rate, kokoroVoice: req.kokoroVoice, piperVoice: req.voice }, (label, pct, voice) => send('voice:download', { label, pct, voice }))
+    return r.file ? { url: `apexaudio://clip/?f=${encodeURIComponent(r.file)}`, engine: r.engine, notes: r.notes } : null
+  })
+  /** Download a Piper voice model on demand (when selected or previewed). */
+  ipcMain.handle('voice:ensurePiper', async (_e, rawId: string) => {
+    try {
+      await ensurePiperVoice(rawId, (label, pct, voice) => send('voice:download', { label, pct, voice, state: 'downloading' }))
+      send('voice:download', { voice: rawId, pct: 1, state: 'done' })
+      return { ok: true, status: piperStatus() }
+    } catch (e) {
+      send('voice:download', { voice: rawId, state: 'error', error: (e as Error).message })
+      return { ok: false, error: (e as Error).message }
     }
-    return file ? { url: `apexaudio://clip/?f=${encodeURIComponent(file)}`, engine } : null
   })
   // profile
   ipcMain.handle('profile:get', () => store.profile())
@@ -164,4 +171,25 @@ app.whenReady().then(async () => {
   if (!tracks.lib.scannedAt) tracks.rescan(settings.trackFolders ?? []).then(() => send('tracks:changed', null)).catch(() => {})
 })
 
+let flushing: Promise<void> | null = null
+async function flushDriving() {
+  if (!manager?.driving.hasPending()) return
+  if (flushing) return flushing
+  flushing = (async () => {
+    const add = manager!.driving.drain()
+    const list = Object.entries(add).map(([day, seconds]) => ({ day, seconds }))
+    if (!list.length) return
+    const p = await store.addDrivingTime(list)
+    send('progress:changed', p)
+  })().finally(() => { flushing = null })
+  return flushing
+}
+
 app.on('window-all-closed', () => { manager?.stop(); stopKokoro(); app.quit() })
+let quitFlushed = false
+app.on('before-quit', (e) => {
+  if (quitFlushed || !manager?.driving.hasPending()) return
+  e.preventDefault()
+  quitFlushed = true
+  flushDriving().catch(() => {}).finally(() => app.quit())
+})

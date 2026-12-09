@@ -5,6 +5,7 @@ import type { TrackEntry, TrackLibrary } from '../../shared/tracklib/library'
 import { resolveTrack } from '../../shared/tracklib/library'
 import { demoEntries, scanTracks } from './scanner'
 import { store } from '../storage'
+import { purgeBadEntries } from '../../shared/tracklib/validate'
 
 const FILE = 'tracklib.json'
 
@@ -17,6 +18,9 @@ export class TrackLibraryService {
     if (this.loaded) return this.lib
     const saved = await store.readJson<TrackLibrary | null>(FILE, null)
     if (saved?.entries?.length) this.lib = saved
+    // v1.1.1: drop engine/install folders cached by the old AMS2 folder scan (AUDIO, GUI, …)
+    const { entries, removed } = purgeBadEntries(this.lib.entries)
+    if (removed.length) { this.lib = { ...this.lib, entries }; await this.save() }
     this.loaded = true
     return this.lib
   }
@@ -27,7 +31,7 @@ export class TrackLibraryService {
     if (this.scanning) return this.scanning
     this.scanning = (async () => {
       await this.load()
-      const autos = this.lib.entries.filter((e) => e.source === 'auto')
+      const autos = purgeBadEntries(this.lib.entries).entries.filter((e) => e.source === 'auto')
       const res = await scanTracks(extra)
       const keys = new Set(res.entries.map((e) => e.key))
       // keep auto-created entries unless a scan now provides the same track

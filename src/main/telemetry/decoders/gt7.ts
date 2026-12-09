@@ -116,6 +116,7 @@ export function gt7ToFrame(g: GT7Packet, time: number): TelemetryFrame {
     lockup: g.brake > 0.2 && sp > 8 ? Math.min(1, front * 2) : 0,
     wheelspin: g.throttle > 0.2 && sp > 3 ? Math.min(1, rear * 2) : 0,
     inPit: !onTrack && g.speed < 1,
+    paused: !onTrack || (g.flags & 0x0006) !== 0, // paused / loading / not on track: no driving time credited
     tcActive: (g.flags & 0x0800) !== 0,
     car: `GT7 car #${g.carCode}`
   }

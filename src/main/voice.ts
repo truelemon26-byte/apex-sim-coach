@@ -6,17 +6,18 @@ import { spawn, execFile } from 'child_process'
 import { createWriteStream, existsSync, mkdirSync, promises as fs, readdirSync } from 'fs'
 import { join } from 'path'
 import { Readable } from 'stream'
+import { normalisePiperId, VOICE_REGISTRY, voiceLabel } from '../shared/voice/registry'
 import { pipeline } from 'stream/promises'
 
 // Piper release and voices pinned to exact versions so downloads stay compatible.
 const PIPER_RELEASE = 'https://github.com/rhasspy/piper/releases/download/2023.11.14-2/'
 const VOICE_BASE = 'https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/en/en_GB/'
 
-export const PIPER_VOICES = {
-  cori: { file: 'en_GB-cori-high', path: 'cori/high/', label: 'Cori — British female (high quality)', licence: 'Public domain (LibriVox recordings)', sizeMb: 109 },
-  northern_male: { file: 'en_GB-northern_english_male-medium', path: 'northern_english_male/medium/', label: 'Northern English male', licence: 'CC BY-SA 4.0 (OpenSLR 83)', sizeMb: 60 }
-} as const
-export type PiperVoiceId = keyof typeof PIPER_VOICES
+/** Piper voices from the central registry, keyed by raw model id (legacy 'cori'/'northern_male' are normalised). */
+export const PIPER_VOICES: Record<string, { file: string; path: string; label: string; licence: string; sizeMb: number }> = Object.fromEntries(
+  VOICE_REGISTRY.filter((v) => v.engine === 'piper').map((v) => [v.rawId, { file: v.rawId, path: `${v.hfPath}/`, label: voiceLabel(v), licence: v.licence, sizeMb: v.sizeMb ?? 60 }])
+)
+export type PiperVoiceId = string
 
 const base = () => {
   const d = process.env.APEX_DATA_DIR || join(app.getPath('userData'), 'apex-data')
@@ -25,7 +26,9 @@ const base = () => {
 }
 const voiceDir = () => join(base(), 'voice')
 const piperExe = () => join(voiceDir(), 'piper', process.platform === 'win32' ? 'piper.exe' : 'piper')
-const modelPath = (v: PiperVoiceId) => join(voiceDir(), `${PIPER_VOICES[v].file}.onnx`)
+const modelPath = (v: PiperVoiceId) => join(voiceDir(), `${normalisePiperId(v)}.onnx`)
+export const piperVoiceInstalled = (v: PiperVoiceId) => existsSync(modelPath(v)) && existsSync(modelPath(v) + '.json')
+export const piperEngineInstalled = () => existsSync(piperExe())
 
 export function packsDir() { return join(base(), 'voice-packs') }
 
@@ -102,6 +105,7 @@ export async function installPiper(voice: PiperVoiceId, onProgress: (label: stri
     await fs.rm(dest, { force: true })
     if (process.platform !== 'win32') await fs.chmod(piperExe(), 0o755).catch(() => {})
   }
+  voice = normalisePiperId(voice)
   const v = PIPER_VOICES[voice]
   if (!existsSync(modelPath(voice))) {
     await download(VOICE_BASE + v.path + v.file + '.onnx.json', modelPath(voice) + '.json')
@@ -158,13 +162,11 @@ export async function writeExamplePack() {
 // Kokoro-82M (Apache-2.0) via kokoro-js + onnxruntime-node, in a utilityProcess worker.
 // The ~88 MB quantised model is downloaded once from Hugging Face into apex-data/voice/kokoro.
 
-export const KOKORO_VOICES = {
-  bf_emma: { label: 'Emma — British female', grade: 'B-' },
-  bf_isabella: { label: 'Isabella — British female', grade: 'C' },
-  bm_george: { label: 'George — British male', grade: 'C' },
-  bm_lewis: { label: 'Lewis — British male', grade: 'D+' }
-} as const
-export type KokoroVoice = keyof typeof KOKORO_VOICES
+const KOKORO_GRADES: Record<string, string> = { bf_emma: 'B-', bf_isabella: 'C', bm_george: 'C', bm_lewis: 'D+', bf_alice: 'D', bf_lily: 'D', bm_daniel: 'D', bm_fable: 'C' }
+export const KOKORO_VOICES: Record<string, { label: string; grade: string }> = Object.fromEntries(
+  VOICE_REGISTRY.filter((v) => v.engine === 'kokoro').map((v) => [v.rawId, { label: voiceLabel(v), grade: KOKORO_GRADES[v.rawId] ?? '' }])
+)
+export type KokoroVoice = string
 
 const kokoroDir = () => join(voiceDir(), 'kokoro')
 const KOKORO_MODEL_FILE = () => join(kokoroDir(), 'onnx-community', 'Kokoro-82M-v1.0-ONNX', 'onnx', 'model_quantized.onnx')

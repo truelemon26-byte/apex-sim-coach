@@ -1,4 +1,6 @@
 import { create } from 'zustand'
+import { applyNarrator } from './narrator'
+import { findVoice } from '@shared/voice/registry'
 import type { ConnectorStatus, DriverProfile, Progress, Session, SessionSummary, Settings, TelemetryFrame } from '@shared/types'
 import { DEFAULT_PROFILE, DEFAULT_SETTINGS } from '@shared/types'
 import type { TrackLibrary } from '@shared/tracklib/library'
@@ -33,6 +35,7 @@ interface State {
   openGarage: (tab: string) => void
   init: () => Promise<void>
   saveSettings: (s: Settings) => Promise<void>
+  setNarrator: (c: { engine: 'kokoro' | 'piper'; rawId: string }) => Promise<void>
   saveProgress: (p: Progress) => Promise<void>
   refreshSessions: () => Promise<void>
   loadSession: (id: string) => Promise<Session | null>
@@ -62,7 +65,7 @@ export const useApp = create<State>((set, get) => ({
   go: (route) => set({ route }),
   openTrack: (key) => set({ trackKey: key, route: 'track' }),
   openGarage: (tab) => set({ garageTab: tab, route: 'garage' }),
-  saveProfile: async (p) => { set({ profile: p }); await api.profile.set(p) },
+  saveProfile: async (p) => { set({ profile: p, settings: p.narrator && findVoice(p.narrator) ? applyNarrator(get().settings, p.narrator) : get().settings }); await api.profile.set(p) },
   setOnboarding: (v) => set({ onboarding: v }),
   refreshLibrary: async (rescan = false) => {
     if (rescan) set({ scanning: true })
@@ -71,15 +74,32 @@ export const useApp = create<State>((set, get) => ({
   init: async () => {
     const [settings, sessions, progress, statuses, detected, profile, library] = await Promise.all([api.settings.get(), api.sessions.list(), api.progress.get(), api.telemetry.status(), api.telemetry.detected(), api.profile.get(), api.tracks.list()])
     const prof = profile as DriverProfile
-    set({ settings, sessions, progress, statuses: statuses ?? [], detected, profile: prof, library: library as TrackLibrary, onboarding: !prof.onboarded, selectedSessionId: (sessions as SessionSummary[])[0]?.id ?? null, ready: true })
+    // narrator voice lives in the profile config; on startup it wins over Settings → Voice
+    let st = settings
+    if (prof.narrator && findVoice(prof.narrator)) {
+      const synced = applyNarrator(settings, prof.narrator)
+      if (JSON.stringify(synced.voice) !== JSON.stringify(settings.voice)) { st = synced; api.settings.set(synced) }
+    }
+    set({ settings: st, sessions, progress, statuses: statuses ?? [], detected, profile: prof, library: library as TrackLibrary, onboarding: !prof.onboarded, selectedSessionId: (sessions as SessionSummary[])[0]?.id ?? null, ready: true })
     api.tracks.onChanged(() => get().refreshLibrary())
     api.telemetry.onFrame((f) => set({ frame: f as TelemetryFrame }))
     api.telemetry.onStatus((s) => set({ statuses: s as ConnectorStatus[] }))
     api.telemetry.onDetected((d) => set({ detected: d as string | null }))
     api.telemetry.onCallout((c) => set({ callout: { ...(c as { text: string; corner: string; lost: number }), at: Date.now() } }))
     api.sessions.onChanged(() => get().refreshSessions())
+    // driving time is accumulated in the main process while a sim is connected
+    api.progress.onChanged((p) => set({ progress: p as Progress }))
   },
   saveSettings: async (s) => { set({ settings: s }); await api.settings.set(s) },
+  /** Picks the narrator voice: saved in the profile config and mirrored into Settings → Voice. */
+  setNarrator: async (c: { engine: 'kokoro' | 'piper'; rawId: string }) => {
+    const v = findVoice(c)
+    if (!v) return
+    const settings = applyNarrator(get().settings, v)
+    const profile = { ...get().profile, narrator: { engine: v.engine, rawId: v.rawId } }
+    set({ settings, profile })
+    await Promise.all([api.settings.set(settings), api.profile.set(profile)])
+  },
   saveProgress: async (p) => { set({ progress: p }); await api.progress.set(p) },
   refreshSessions: async () => {
     const sessions = (await api.sessions.list()) as SessionSummary[]

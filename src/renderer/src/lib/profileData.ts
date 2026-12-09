@@ -7,7 +7,7 @@ import { reportFor, useAllSessions } from './useSession'
 import { idealLap } from '@shared/sim/synth'
 import { TRACKS } from '@shared/tracks'
 import { computeAcademyScore, computeDriverScore, computeStats, attendanceNudge, DriverScore, AcademyScore, ProfileStats } from '@shared/profile/scores'
-import { WeekAttendance, LEVELS } from '@shared/profile/levels'
+import { WeekAttendance, LEVELS, drivingByDay } from '@shared/profile/levels'
 import { computeAchievements } from '@shared/programme/achievements'
 import { PROGRAMME } from '@shared/programme/curriculum'
 
@@ -41,7 +41,7 @@ export function useProfileData(): ProfileData {
     const academy = computeAcademyScore(progress, weeks, settings.programmeStart)
     const drillsPassed = new Set(progress.drillResults.filter((d) => d.passed).map((d) => d.drillId)).size
     const monthsDone = PROGRAMME.filter((m) => m.weeks.every((w) => progress.completedLessons.includes(w.lesson.id))).map((m) => m.month)
-    const badges = computeAchievements(all, drillsPassed, monthsDone)
+    const badges = computeAchievements(all, drillsPassed, monthsDone, [...drivingByDay(summaries, progress).keys()])
     if (weeks.some((w) => w.met)) badges.push('week-target')
     if (stats.bestWeeklyStreak >= 4) badges.push('month-attendance')
     if (driver.rating >= 2000) badges.push('rating-2000')

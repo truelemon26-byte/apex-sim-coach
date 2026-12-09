@@ -4,7 +4,7 @@
 import type { LearningLevel, Progress, Session, SessionSummary } from '../types'
 import type { SessionReport } from '../coach/engine'
 import { ALL_WEEKS } from '../programme/curriculum'
-import { attendanceWeeks, dailyStreak, dayKey, LEVELS, weeklyStreak, WeekAttendance } from './levels'
+import { attendanceWeeks, dailyStreak, dayKey, drivingByDay, LEVELS, weeklyStreak, WeekAttendance } from './levels'
 
 const clamp = (v: number, a = 0, b = 100) => Math.max(a, Math.min(b, v))
 const avg = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0)
@@ -192,7 +192,7 @@ export interface ProfileStats {
 
 export function computeStats(sessions: SessionSummary[], progress: Progress, level: LearningLevel, now = new Date()): { stats: ProfileStats; weeks: WeekAttendance[] } {
   const weeks = attendanceWeeks(sessions, progress, level, 16, now)
-  const days = new Set<string>([...(progress.logins ?? []), ...sessions.map((s) => dayKey(s.date))])
+  const days = new Set<string>([...drivingByDay(sessions, progress).keys()]) // only days with connected/driving time
   const d = dailyStreak(sessions, progress, now)
   const w = weeklyStreak(weeks)
   const sorted = [...days].sort()

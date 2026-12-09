@@ -5,7 +5,8 @@ export type SimId =
   | 'f1' | 'forza' | 'gt7' | 'beamng' | 'dirt' | 'demo' | 'ibt' | 'simhub'
 
 export type VoiceEngine = 'kokoro' | 'piper' | 'system'
-export type KokoroVoiceId = 'bf_emma' | 'bf_isabella' | 'bm_george' | 'bm_lewis'
+export type PiperVoiceRawId = 'en_GB-cori-high' | 'en_GB-northern_english_male-medium' | 'en_GB-alan-medium' | 'en_GB-alba-medium' | 'en_GB-jenny_dioco-medium'
+export type KokoroVoiceId = 'bf_emma' | 'bf_isabella' | 'bf_alice' | 'bf_lily' | 'bm_george' | 'bm_lewis' | 'bm_daniel' | 'bm_fable'
 
 /** One normalised telemetry frame, the common output of every adapter. */
 export interface TelemetryFrame {
@@ -43,6 +44,8 @@ export interface TelemetryFrame {
   z?: number
   /** heading/yaw radians (used to reconstruct a map when XYZ is missing) */
   yaw?: number
+  /** True when the sim reports paused / loading / not on track (used to exclude time from attendance). */
+  paused?: boolean
   latG?: number
   lonG?: number
   /** FL, FR, RL, RR celsius */
@@ -157,7 +160,9 @@ export interface Settings {
     rate: number             // 0.8..1.6 (default 1.2)
     engine: VoiceEngine      // preferred engine; falls back down the chain automatically
     kokoroVoice: KokoroVoiceId
-    piperVoice: 'cori' | 'northern_male'
+    piperVoice: PiperVoiceRawId
+    /** Narrator chosen in Profile Settings: { engine, rawId }. Kept in sync with engine/kokoroVoice/piperVoice. */
+    narrator?: { engine: 'kokoro' | 'piper'; rawId: string }
     pack: string             // voice pack id ('default' = built-in voice)
     nudges: boolean          // attendance reminders and encouragement
   }
@@ -176,7 +181,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   units: 'metric',
   llm: { enabled: false, baseUrl: 'https://api.openai.com/v1', apiKey: '', model: 'gpt-4o-mini' },
-  voice: { menuNarration: true, coachVoice: true, volume: 0.85, rate: 1.2, engine: 'kokoro', kokoroVoice: 'bf_emma', piperVoice: 'cori', pack: 'default', nudges: true },
+  voice: { menuNarration: true, coachVoice: true, volume: 0.85, rate: 1.2, engine: 'kokoro', kokoroVoice: 'bf_emma', piperVoice: 'en_GB-cori-high', pack: 'default', nudges: true },
   simhub: { enabled: true, host: '127.0.0.1', port: 8888, rateHz: 30 },
   trackFolders: [],
   liveCallouts: true,
@@ -204,8 +209,13 @@ export interface Progress {
   goals: Goal[]
   achievements: string[]
   plan: PlanItem[]
-  /** Local dates (YYYY-MM-DD) the app was opened — counts toward weekly attendance. */
+  /** @deprecated v1.1 app-open days; no longer attendance (see legacyLogins). */
+  /** @deprecated v1.1 app-open days; no longer counted. Kept as legacyLogins after migration. */
   logins?: string[]
+  legacyLogins?: string[]
+  /** Local day (YYYY-MM-DD) -> seconds a sim was connected and sending live telemetry (demo excluded). */
+  driving?: Record<string, number>
+  drivingMigrated?: boolean
   /** Quiz answers: lesson id -> correct? */
   quizzes?: Record<string, boolean>
 }
@@ -234,6 +244,8 @@ export interface DriverProfile {
   goals: string[]
   targetLicence?: string
   bio?: string
+  /** Narrator / system voice chosen in Profile Settings ({ engine, rawId }). Loaded on startup and synced with Settings → Voice. */
+  narrator?: { engine: 'kokoro' | 'piper'; rawId: string }
 }
 
 export const DEFAULT_PROFILE: DriverProfile = {

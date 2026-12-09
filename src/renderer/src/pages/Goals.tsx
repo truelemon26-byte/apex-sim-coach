@@ -5,7 +5,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { Card, CardHead, Page, PageHeader, Ring, stagger } from '../components/ui'
 import { useApp } from '../lib/store'
 import { useAllSessions } from '../lib/useSession'
-import { ACHIEVEMENTS, computeAchievements, longestStreak, practiceStreak } from '@shared/programme/achievements'
+import { ACHIEVEMENTS, computeAchievements } from '@shared/programme/achievements'
+import { dailyStreak } from '@shared/profile/levels'
 import { ALL_WEEKS, PROGRAMME } from '@shared/programme/curriculum'
 import { formatLapTime } from '../lib/format'
 import type { Goal, PlanItem } from '@shared/types'
@@ -19,6 +20,7 @@ export default function Goals() {
   const { progress, saveProgress, sessions } = useApp()
   const all = useAllSessions()
   const drillsPassed = new Set(progress.drillResults.filter((d) => d.passed).map((d) => d.drillId)).size
+  const drivingStreak = dailyStreak(sessions, progress) // days with a sim connected and driving
   const monthsDone = PROGRAMME.filter((m) => m.weeks.every((w) => progress.completedLessons.includes(w.lesson.id))).map((m) => m.month)
   const pd = useProfileData()
   const earned = useMemo(() => new Set(all.length ? pd.badges : progress.achievements), [pd.badges, all.length])
@@ -101,7 +103,7 @@ export default function Goals() {
         <Card>
           <CardHead icon={<Flame size={16} />} title="Streaks & stats" />
           <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-            {[['Current streak', `${practiceStreak(sessions)} days`], ['Longest streak', `${longestStreak(sessions)} days`], ['Lessons done', `${progress.completedLessons.length}/${ALL_WEEKS.length}`], ['Drills passed', `${drillsPassed}`], ['Laps', `${sessions.reduce((a, s) => a + s.lapCount, 0)}`], ['Achievements', `${earned.size}/${ACHIEVEMENTS.length}`]].map(([l, v]) => (
+            {[['Current streak', `${drivingStreak.current} days`], ['Longest streak', `${drivingStreak.best} days`], ['Lessons done', `${progress.completedLessons.length}/${ALL_WEEKS.length}`], ['Drills passed', `${drillsPassed}`], ['Laps', `${sessions.reduce((a, s) => a + s.lapCount, 0)}`], ['Achievements', `${earned.size}/${ACHIEVEMENTS.length}`]].map(([l, v]) => (
               <div key={l} style={{ padding: 14, borderRadius: 14, background: 'rgba(255,255,255,0.03)', border: '1px solid var(--line)' }}>
                 <div className="stat-label">{l}</div>
                 <div style={{ fontFamily: 'var(--display)', fontWeight: 700, fontSize: 26, marginTop: 6 }}>{v}</div>

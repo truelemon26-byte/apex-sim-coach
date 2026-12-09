@@ -114,7 +114,7 @@ export default function Onboarding() {
               {S.id === 'level' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                   {(['casual', 'semipro', 'pro'] as LearningLevel[]).map((l) => <LevelCard key={l} level={l} active={p.level === l} onClick={() => pickLevel(l)} />)}
-                  <div className="dim" style={{ fontSize: 12, lineHeight: 1.6 }}>A day counts when you open Apex or drive. Missing your weekly target lowers your Academy Score and breaks your weekly streak. Higher levels also scale drills up and tighten targets.</div>
+                  <div className="dim" style={{ fontSize: 12, lineHeight: 1.6 }}>A day only counts while a sim is connected and driving. Time is counted in minutes connected, not how long Apex is open, and demo mode doesn't count. Missing your weekly target lowers your Academy Score and breaks your weekly streak. Higher levels also scale drills up and tighten targets.</div>
                 </div>
               )}
               {S.id === 'goals' && (

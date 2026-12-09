@@ -19,7 +19,7 @@ const api = {
     restoreDemo: () => ipcRenderer.invoke('sessions:restoreDemo'),
     onChanged: on('sessions:changed')
   },
-  progress: { get: () => ipcRenderer.invoke('progress:get'), set: (p: unknown) => ipcRenderer.invoke('progress:set', p) },
+  progress: { get: () => ipcRenderer.invoke('progress:get'), set: (p: unknown) => ipcRenderer.invoke('progress:set', p), onChanged: on('progress:changed') },
   telemetry: {
     status: () => ipcRenderer.invoke('telemetry:status'),
     startDemo: (trackId: string) => ipcRenderer.invoke('telemetry:startDemo', trackId),
@@ -39,7 +39,9 @@ const api = {
     clearCache: () => ipcRenderer.invoke('voice:clearCache'),
     openPacks: () => ipcRenderer.invoke('voice:openPacks'),
     installKokoro: () => ipcRenderer.invoke('voice:installKokoro'),
-    onProgress: on('voice:progress')
+    ensurePiper: (rawId: string) => ipcRenderer.invoke('voice:ensurePiper', rawId),
+    onProgress: on('voice:progress'),
+    onDownload: on('voice:download')
   },
   profile: { get: () => ipcRenderer.invoke('profile:get'), set: (p: unknown) => ipcRenderer.invoke('profile:set', p) },
   tracks: {

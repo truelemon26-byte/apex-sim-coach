@@ -7,7 +7,7 @@ import { useApp } from '../lib/store'
 import { reportFor, useAllSessions } from '../lib/useSession'
 import { formatLapTime, relDate, simName } from '../lib/format'
 import { ALL_WEEKS, weekForDate, PROGRAMME } from '@shared/programme/curriculum'
-import { practiceStreak } from '@shared/programme/achievements'
+import { dailyStreak, dayKey, drivingByDay } from '@shared/profile/levels'
 import { tipOfTheDay } from '@shared/programme/tips'
 import { SKILL_LABELS, skillValues } from '../lib/skills'
 import { useProfileData } from '../lib/profileData'
@@ -27,7 +27,8 @@ export default function Dashboard() {
   const week = weekForDate(new Date(settings.programmeStart))
   const weekIdx = ALL_WEEKS.indexOf(week)
   const month = PROGRAMME[week.month - 1]
-  const streak = practiceStreak(sessions)
+  const streak = dailyStreak(sessions, progress).current // days with a sim connected and driving
+  const droveDays = drivingByDay(sessions, progress)
   const totalLaps = sessions.reduce((a, s) => a + s.lapCount, 0)
   const tip = tipOfTheDay()
   const overall = report ? Math.round(skillValues(report.skills).reduce((a, b) => a + b, 0) / 6) : 0
@@ -78,7 +79,7 @@ export default function Dashboard() {
           <div className="row" style={{ gap: 4, marginTop: 12 }}>
             {Array.from({ length: 14 }, (_, i) => {
               const d = new Date(); d.setDate(d.getDate() - (13 - i))
-              const on = sessions.some((s) => new Date(s.date).toDateString() === d.toDateString())
+              const on = droveDays.has(dayKey(d))
               return <motion.div key={i} initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ delay: 0.3 + i * 0.03 }} style={{ flex: 1, height: 16, borderRadius: 4, background: on ? 'var(--grad)' : 'rgba(255,255,255,0.06)' }} />
             })}
           </div>
@@ -113,6 +114,7 @@ export default function Dashboard() {
             <div style={{ flex: 1 }}>
               <div style={{ fontSize: 13.5, lineHeight: 1.5 }}>{nudgeText}</div>
               <div style={{ marginTop: 12 }}><WeekStrip week={curWeek} /></div>
+              <div className="dim" style={{ fontSize: 11, marginTop: 8, lineHeight: 1.5 }}>Only minutes with a sim connected and driving count toward attendance.</div>
               <div className="dim" style={{ fontSize: 11.5, marginTop: 8 }}>Streak {pd.stats.currentStreak}d · best {pd.stats.bestStreak}d · {pd.stats.daysLearned} days learned</div>
             </div>
           </div>

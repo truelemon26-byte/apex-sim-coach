@@ -1,6 +1,7 @@
 // Owns all connectors, auto-detects the running sim, records laps and produces live coaching callouts.
 import { execFile } from 'child_process'
 import type { ConnectorStatus, Lap, Session, Settings, SimId, TelemetryFrame } from '../../shared/types'
+import { DrivingTimeTracker } from '../../shared/profile/driving'
 import { LapRecorder } from '../../shared/recorder'
 import { detectCorners } from '../../shared/analysis/corners'
 import { liveCallout } from '../../shared/coach/engine'
@@ -29,6 +30,7 @@ export class TelemetryManager {
   adapters: Adapter[] = []
   demo = new DemoAdapter()
   private recorder: LapRecorder
+  readonly driving = new DrivingTimeTracker()
   private lastFrameAt = 0
   private frameThrottle = 0
   detected: SimId | null = null
@@ -79,6 +81,7 @@ export class TelemetryManager {
     this.activeSource = source as SimId
     this.lastFrameAt = performance.now()
     this.recorder.push(f)
+    this.driving.frame({ source, sim: f.sim, paused: f.paused, simTime: isFinite(f.time) ? f.time : undefined })
     // ~30 Hz to the renderer
     if (++this.frameThrottle % 2 === 0) this.ev.frame(f)
   }

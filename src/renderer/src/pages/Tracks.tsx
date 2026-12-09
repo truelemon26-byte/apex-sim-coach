@@ -134,6 +134,7 @@ function TrackTile({ e, stats, onOpen }: { e: TrackEntry; stats?: { n: number; b
         {e.builtinId && <span className="chip amber">Circuit model</span>}
         {e.source === 'list' && e.sim !== 'demo' && <span className="chip">List</span>}
         {e.source === 'auto' && <span className="chip">Auto-added</span>}
+        {e.pakFile && <span className="chip green" title={e.pakFile}>On disk</span>}
         {stats && <span className="chip green">{stats.n} session{stats.n > 1 ? 's' : ''}{stats.best ? ` · ${formatLapTime(stats.best)}` : ''}</span>}
       </div>
     </motion.button>

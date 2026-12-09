@@ -7,6 +7,8 @@ import { Card, CardHead, Page, PageHeader, Tabs, Toggle, stagger } from '../comp
 import { useApp } from '../lib/store'
 import { api } from '../lib/api'
 import { say, speak, stopSpeaking } from '../lib/voice'
+import { VoicePicker } from '../components/VoicePicker'
+import { voicesInGroup } from '@shared/voice/registry'
 import type { LearningLevel, Settings } from '@shared/types'
 
 interface VoiceStatus {
@@ -60,23 +62,28 @@ export default function SettingsPage() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {(['casual', 'semipro', 'pro'] as LearningLevel[]).map((l) => <LevelCard key={l} level={l} compact active={profile.level === l} onClick={() => { saveProfile({ ...profile, level: l }); say('level.set', { level: LEVELS[l].name, days: LEVELS[l].daysPerWeek }) }} />)}
             </div>
-            <div className="dim" style={{ fontSize: 12, lineHeight: 1.55, marginTop: 12 }}>A day counts when you open Apex or drive; a <i>practice</i> day needs a {LEVELS[profile.level].minSessionMin}+ minute session. Missing the weekly target lowers your Academy Score and resets your weekly streak. Drills scale ×{LEVELS[profile.level].drillLapFactor} and targets tighten at higher levels.</div>
+            <div className="dim" style={{ fontSize: 12, lineHeight: 1.55, marginTop: 12 }}>A day only counts while a sim is connected and sending live telemetry. Time is measured in minutes connected/driving: it doesn't include time with just Apex open, time paused or in menus, or demo mode. A day counts toward your weekly target once you've driven {LEVELS[profile.level].minSessionMin}+ minutes that day. Missing the weekly target lowers your Academy Score and resets your weekly streak. Drills scale ×{LEVELS[profile.level].drillLapFactor} and targets tighten at higher levels.</div>
             <Row label="Coach nudges" hint="Spoken reminders about your weekly target and streaks when you open the app."><Toggle on={v.nudges} onChange={(x) => setVoice({ nudges: x })} label="Coach nudges" /></Row>
           </Card>
 
           <Card hover={false}>
-            <CardHead icon={<Mic size={16} />} title="Voice" right={activeEngine === 'kokoro' ? <span className="chip green">Kokoro ready</span> : activeEngine === 'piper' ? <span className="chip green">Piper ready</span> : <span className="chip amber">Using system voice</span>} />
+            <CardHead icon={<Mic size={16} />} title="Voice · Profile Settings" right={activeEngine === 'kokoro' ? <span className="chip green">Kokoro ready</span> : activeEngine === 'piper' ? <span className="chip green">Piper ready</span> : <span className="chip amber">Using system voice</span>} />
+            <div style={{ padding: '4px 0 16px', borderBottom: '1px solid var(--line)', marginBottom: 4 }}>
+              <div style={{ fontWeight: 600, fontSize: 13.5, marginBottom: 4 }}>Narrator / System Voice</div>
+              <div className="dim" style={{ fontSize: 12, marginBottom: 10, lineHeight: 1.45 }}>The voice for menu narration and the coach. Saved to your profile and kept in sync with the engine and voice choices below. Piper voices download automatically the first time you pick or preview them.</div>
+              <VoicePicker />
+            </div>
             <Row label="Menu narration" hint="Speaks screens, menus and buttons as you navigate."><Toggle on={v.menuNarration} onChange={(x) => setVoice({ menuNarration: x })} label="Menu narration" /></Row>
             <Row label="Coach voice" hint="Speaks debriefs, lesson read-outs and live corner callouts."><Toggle on={v.coachVoice} onChange={(x) => setVoice({ coachVoice: x })} label="Coach voice" /></Row>
             <Row label={`Volume · ${Math.round(v.volume * 100)}%`}><input type="range" min={0} max={1} step={0.05} value={v.volume} onChange={(e) => setVoice({ volume: +e.target.value })} style={{ width: 200 }} /></Row>
             <Row label={`Speed · ${v.rate.toFixed(2)}×`} hint="1.2× sounds natural for coaching; go higher for snappier callouts."><input type="range" min={0.8} max={1.6} step={0.05} value={v.rate} onChange={(e) => setVoice({ rate: +e.target.value })} style={{ width: 200 }} /></Row>
             <Row label="Engine" hint="Kokoro is the most natural. Piper is lighter. Both run offline on your PC; the system voice is the fallback.">
-              <Tabs id="eng" value={v.engine} onChange={(x) => setVoice({ engine: x })} options={[{ value: 'kokoro', label: 'Kokoro' }, { value: 'piper', label: 'Piper' }, { value: 'system', label: 'System' }]} />
+              <Tabs id="eng" value={v.engine} onChange={(x) => setVoice({ engine: x, narrator: x === 'system' ? v.narrator : x === 'piper' ? { engine: 'piper', rawId: v.piperVoice } : { engine: 'kokoro', rawId: v.kokoroVoice } })} options={[{ value: 'kokoro', label: 'Kokoro' }, { value: 'piper', label: 'Piper' }, { value: 'system', label: 'System' }]} />
             </Row>
             {v.engine !== 'piper' && (
               <>
                 <Row label="Kokoro voice" hint={vs?.kokoroVoices ? `${vs.kokoroVoices[v.kokoroVoice]?.label} · quality grade ${vs.kokoroVoices[v.kokoroVoice]?.grade} (Kokoro’s own rating)` : undefined}>
-                  <select className="input" style={{ width: 220 }} value={v.kokoroVoice} onChange={(e) => setVoice({ kokoroVoice: e.target.value as Settings['voice']['kokoroVoice'] })}>
+                  <select className="input" style={{ width: 220 }} value={v.kokoroVoice} onChange={(e) => { const id = e.target.value as Settings['voice']['kokoroVoice']; setVoice({ kokoroVoice: id, narrator: { engine: 'kokoro', rawId: id } }); saveProfile({ ...profile, narrator: { engine: 'kokoro', rawId: id } }) }}>
                     {Object.entries(vs?.kokoroVoices ?? { bf_emma: { label: 'Emma — British female' } }).map(([id, x]) => <option key={id} value={id}>{x.label}</option>)}
                   </select>
                 </Row>
@@ -97,7 +104,7 @@ export default function SettingsPage() {
             {v.engine === 'piper' && (
               <>
                 <Row label="Piper voice" hint={vs ? `${vs.voices[v.piperVoice]?.label} · ${vs.voices[v.piperVoice]?.licence}` : undefined}>
-                  <Tabs id="pv" value={v.piperVoice} onChange={(x) => setVoice({ piperVoice: x })} options={[{ value: 'cori', label: 'Female · Cori' }, { value: 'northern_male', label: 'Male · Northern' }]} />
+                  <Tabs id="pv" value={v.piperVoice} onChange={(x) => { setVoice({ piperVoice: x as Settings['voice']['piperVoice'], narrator: { engine: 'piper', rawId: x } }); saveProfile({ ...profile, narrator: { engine: 'piper', rawId: x } }) }} options={voicesInGroup('British English — Piper').map((x) => ({ value: x.rawId, label: x.name }))} />
                 </Row>
                 <div style={{ padding: '14px 0', borderBottom: '1px solid var(--line)' }}>
                   <div className="spread">
@@ -177,7 +184,7 @@ export default function SettingsPage() {
             </Row>
             <div className="dim" style={{ fontSize: 12, marginTop: 12, lineHeight: 1.6 }}>Apex Sim Coach {info?.version} · {info?.platform}<br />Data folder: <span className="mono" style={{ userSelect: 'text' }}>{info?.dataDir}</span></div>
           </Card>
-          <div className="row dim" style={{ gap: 8, fontSize: 11.5 }}><Volume2 size={13} />Voices: Kokoro-82M (Apache-2.0, hexgrad) via kokoro-js; Piper voices Cori (public domain) and Northern English Male (CC BY-SA 4.0). Phonemes by espeak-ng (GPL-3.0).</div>
+          <div className="row dim" style={{ gap: 8, fontSize: 11.5 }}><Volume2 size={13} />Voices: Kokoro-82M (Apache-2.0, hexgrad) via kokoro-js; Piper voices Cori (public domain), Northern English Male (CC BY-SA 4.0), Alba (CC BY 4.0), Jenny (Dioco) (attribution required, commercial use OK) and Alan (Mycroft AI, all rights reserved — non-commercial). Phonemes by espeak-ng (GPL-3.0).</div>
         </div>
       </motion.div>
     </Page>

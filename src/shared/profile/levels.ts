@@ -33,11 +33,18 @@ export function weekStart(d: Date): Date {
   return x
 }
 
-export interface DayAttendance { day: string; login: boolean; seatMin: number; practice: boolean; sessions: number }
+export interface DayAttendance {
+  day: string
+  /** Any connected/driving time that day (sim sending live telemetry, demo excluded). */
+  drove: boolean
+  seatMin: number        // connected/driving minutes
+  practice: boolean      // driving minutes ≥ level minimum
+  sessions: number
+}
 export interface WeekAttendance {
   start: string
   days: DayAttendance[]
-  attended: number        // days with a login or any session
+  attended: number        // days with connected/driving time ≥ level minimum
   practiceDays: number    // days with seat time ≥ level minimum
   seatMin: number
   target: number
@@ -45,17 +52,27 @@ export interface WeekAttendance {
   complete: boolean       // week is in the past
 }
 
+/** Per-day connected/driving seconds: tracked live (progress.driving) plus recorded real-session lap time not yet covered. */
+export function drivingByDay(sessions: SessionSummary[], progress: Progress): Map<string, number> {
+  const m = new Map<string, number>()
+  for (const [k, v] of Object.entries(progress.driving ?? {})) if (v > 0) m.set(k, v)
+  // Sessions recorded before live tracking existed / imported .ibt files: use their lap time, but never
+  // double count a day that already has tracked time (tracked time includes the laps).
+  const fromSessions = new Map<string, number>()
+  for (const s of sessions) {
+    if (s.demo || s.sim === 'demo') continue
+    const k = dayKey(s.date)
+    fromSessions.set(k, (fromSessions.get(k) ?? 0) + (s.seatTime ?? 0))
+  }
+  for (const [k, v] of fromSessions) m.set(k, Math.max(m.get(k) ?? 0, v))
+  return m
+}
+
 export function attendanceWeeks(sessions: SessionSummary[], progress: Progress, level: LearningLevel, weeks = 12, now = new Date()): WeekAttendance[] {
   const L = LEVELS[level]
-  const logins = new Set(progress.logins ?? [])
-  const seat = new Map<string, { min: number; n: number }>()
-  for (const s of sessions) {
-    const k = dayKey(s.date)
-    const cur = seat.get(k) ?? { min: 0, n: 0 }
-    cur.min += (s.seatTime ?? 0) / 60
-    cur.n += 1
-    seat.set(k, cur)
-  }
+  const driving = drivingByDay(sessions, progress)
+  const sessCount = new Map<string, number>()
+  for (const s of sessions) if (!s.demo && s.sim !== 'demo') { const k = dayKey(s.date); sessCount.set(k, (sessCount.get(k) ?? 0) + 1) }
   const out: WeekAttendance[] = []
   const thisWeek = weekStart(now)
   for (let w = weeks - 1; w >= 0; w--) {
@@ -64,12 +81,12 @@ export function attendanceWeeks(sessions: SessionSummary[], progress: Progress, 
     for (let i = 0; i < 7; i++) {
       const d = new Date(start); d.setDate(d.getDate() + i)
       const k = dayKey(d)
-      const st = seat.get(k)
-      const seatMin = st?.min ?? 0
-      days.push({ day: k, login: logins.has(k), seatMin, practice: seatMin >= L.minSessionMin, sessions: st?.n ?? 0 })
+      const seatMin = (driving.get(k) ?? 0) / 60
+      days.push({ day: k, drove: seatMin > 0, seatMin, practice: seatMin >= L.minSessionMin, sessions: sessCount.get(k) ?? 0 })
     }
-    const attended = days.filter((d) => d.login || d.sessions > 0).length
-    const practiceDays = days.filter((d) => d.practice).length
+    // A day counts toward the weekly target only when the connected/driving time reaches the level minimum.
+    const attended = days.filter((d) => d.practice).length
+    const practiceDays = attended
     out.push({ start: dayKey(start), days, attended, practiceDays, seatMin: days.reduce((a, d) => a + d.seatMin, 0), target: L.daysPerWeek, met: attended >= L.daysPerWeek, complete: w > 0 })
   }
   return out
@@ -90,9 +107,9 @@ export function weeklyStreak(weeks: WeekAttendance[]): { current: number; best: 
   return { current, best }
 }
 
-/** Daily streak of attended days (login or session). Missing today doesn't break it until tomorrow. */
+/** Daily streak of driving days (any connected time). Missing today doesn't break it until tomorrow. */
 export function dailyStreak(sessions: SessionSummary[], progress: Progress, now = new Date()): { current: number; best: number } {
-  const days = new Set<string>([...(progress.logins ?? []), ...sessions.map((s) => dayKey(s.date))])
+  const days = new Set<string>([...drivingByDay(sessions, progress).keys()])
   const d = new Date(now)
   if (!days.has(dayKey(d))) d.setDate(d.getDate() - 1)
   let current = 0

@@ -7,6 +7,7 @@
 // Long text is split into sentences; the next sentence is synthesised while the current one plays.
 import { api } from './api'
 import { useApp } from './store'
+import { narratorOf } from './narrator'
 import { humanise, pick, sentenceChunks, Vars } from '@shared/voice/phrases'
 
 export type Priority = 'nav' | 'coach' | 'callout'
@@ -66,10 +67,10 @@ async function play(item: Item) {
 const pending = new Map<string, Promise<string | null>>()
 function synth(item: Item): Promise<string | null> {
   const s = useApp.getState().settings.voice
-  const k = `${s.engine}|${s.kokoroVoice}|${s.piperVoice}|${s.rate}|${s.pack}|${item.key ?? ''}|${item.text}`
+  const k = `${s.narrator?.engine ?? ''}|${s.narrator?.rawId ?? ''}|${s.engine}|${s.kokoroVoice}|${s.piperVoice}|${s.rate}|${s.pack}|${item.key ?? ''}|${item.text}`
   let p = pending.get(k)
   if (!p) {
-    p = (api.voice.speak({ text: item.text, key: item.key, voice: s.piperVoice, rate: s.rate, pack: s.pack, engine: s.engine, kokoroVoice: s.kokoroVoice }) as Promise<{ url: string; engine: string } | null>)
+    p = (api.voice.speak({ text: item.text, key: item.key, voice: s.piperVoice, rate: s.rate, pack: s.pack, engine: s.engine, kokoroVoice: s.kokoroVoice, narrator: s.engine === 'system' ? undefined : narratorOf(s) }) as Promise<{ url: string; engine: string } | null>)
       .then((r) => { if (r) lastEngine = r.engine; return r?.url ?? null })
       .catch(() => null)
     pending.set(k, p)
@@ -83,7 +84,7 @@ function webSpeak(item: Item, done: () => void) {
   const s = useApp.getState().settings.voice
   const u = new SpeechSynthesisUtterance(item.text)
   u.lang = 'en-GB'
-  const v = pickWebVoice(s.piperVoice === 'northern_male')
+  const v = pickWebVoice(s.piperVoice === 'en_GB-northern_english_male-medium')
   if (v) u.voice = v
   u.volume = s.volume
   u.rate = Math.min(2, s.rate * 1.05)

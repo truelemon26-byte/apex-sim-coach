@@ -39,7 +39,7 @@ export function longestStreak(sessions: { date: string }[]): number {
   return best
 }
 
-export function computeAchievements(sessions: Session[], drillsPassed: number, monthsDone: number[]): string[] {
+export function computeAchievements(sessions: Session[], drillsPassed: number, monthsDone: number[], drivingDays?: string[]): string[] {
   const got = new Set<string>()
   if (sessions.length) got.add('first-session')
   const laps = sessions.reduce((a, s) => a + s.laps.length, 0)
@@ -59,8 +59,11 @@ export function computeAchievements(sessions: Session[], drillsPassed: number, m
     if (s.sim !== 'demo') got.add('live-session')
   }
   if (new Set(sessions.map((s) => s.track)).size >= 2) got.add('two-tracks')
-  if (longestStreak(sessions) >= 3) got.add('streak-3')
-  if (longestStreak(sessions) >= 7) got.add('streak-7')
+  // streaks count days with a sim connected and driving only (demo never counts)
+  const real = sessions.filter((s) => !s.demo && s.sim !== 'demo')
+  const bestStreak = drivingDays ? longestStreak(drivingDays.map((d) => ({ date: `${d}T12:00:00` }))) : longestStreak(real)
+  if (bestStreak >= 3) got.add('streak-3')
+  if (bestStreak >= 7) got.add('streak-7')
   const byTrack = new Map<string, number[]>()
   for (const s of [...sessions].sort((a, b) => a.date.localeCompare(b.date))) {
     const b = bestLap(s)

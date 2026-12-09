@@ -3,7 +3,7 @@
 //
 //  Assetto Corsa  content/tracks/<id>/ui[/<layout>]/ui_track.json (+ ai/fast_lane.ai, outline.png)
 //  rFactor 2/LMU  Installed/Locations/<location>
-//  AMS2           Tracks/<track>
+//  AMS2 / PC2     Pakfiles/TRACKS/<layout>.bff (+ <layout>_Physics.bff) — built-in layout list, marked on disk
 //  BeamNG.drive   content/levels/*.zip + user levels folders
 //  iRacing        <install>/tracks/<track>
 //  F1/Forza/GT7/ACC: built-in lists (archived/encrypted content or console games)
@@ -15,6 +15,9 @@ import os from 'os'
 import type { SimId } from '../../shared/types'
 import { builtinEntries, builtinFor, matchCircuit, parseLengthString, parseLibraryFolders, prettyName, ScanReport, TrackEntry, trackKey } from '../../shared/tracklib/library'
 import { BUILTIN_LISTS } from '../../shared/tracklib/circuits'
+import { ams2Library, ams2TracksDir } from './ams2'
+import { AMS2_LAYOUTS } from '../../shared/tracklib/ams2'
+import { iracingTrackLooksReal, isEngineFolder, rf2LocationLooksReal } from '../../shared/tracklib/validate'
 
 const STEAM_APPS: Partial<Record<SimId, { folder: string; label: string }>> = {
   ac: { folder: 'assettocorsa', label: 'Assetto Corsa' },
@@ -74,6 +77,7 @@ const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.replace(/<[^>
 export async function scanAcTracks(tracksDir: string): Promise<TrackEntry[]> {
   const out: TrackEntry[] = []
   for (const id of await dirs(tracksDir)) {
+    if (isEngineFolder(id)) continue
     const root = join(tracksDir, id)
     const uiRoot = join(root, 'ui')
     const layouts: { layout?: string; ui: string }[] = []
@@ -109,28 +113,96 @@ export async function scanAcTracks(tracksDir: string): Promise<TrackEntry[]> {
   return out
 }
 
-async function scanFolderList(sim: SimId, dir: string, source: 'scanned' | 'mod' = 'scanned'): Promise<TrackEntry[]> {
+/**
+ * One entry per sub-folder of a genuine content folder (rF2/LMU Installed/Locations). A folder only
+ * counts when it isn't an engine/system name AND contains track data (see `looksReal`).
+ */
+/** Installed/Locations (or ModDev/Locations) for an rF2/LMU install; the folder itself if it is a Locations folder. Never the install root. */
+function rf2LocationsDir(p: string): string[] {
+  const out = [join(p, 'Installed', 'Locations'), join(p, 'ModDev', 'Locations')].filter((x) => existsSync(x))
+  if (!out.length && /locations[\\/]?$/i.test(p) && existsSync(p)) out.push(p)
+  return out
+}
+
+async function scanFolderList(sim: SimId, dir: string, looksReal: (files: string[], dirs: string[]) => boolean, source: 'scanned' | 'mod' = 'scanned'): Promise<TrackEntry[]> {
   const out: TrackEntry[] = []
   for (const id of await dirs(dir)) {
-    if (/^(_|\.)/.test(id)) continue
+    if (/^(_|\.)/.test(id) || isEngineFolder(id)) continue
+    const p = join(dir, id)
+    if (!looksReal(await files(p), await dirs(p))) continue
     const name = prettyName(id)
     const c = matchCircuit(name)
-    out.push({ key: trackKey(sim, id), sim, name, folder: id, path: join(dir, id), source, circuit: c?.id, country: c?.country, lengthM: c?.length, lengthSource: c?.length ? 'published' : undefined, builtinId: builtinFor(name, c?.id), aliases: [id, name, ...(c ? [c.name, ...c.aliases] : [])], isMod: source === 'mod' ? true : undefined })
+    out.push({ key: trackKey(sim, id), sim, name, folder: id, path: p, source, circuit: c?.id, country: c?.country, lengthM: c?.length, lengthSource: c?.length ? 'published' : undefined, builtinId: builtinFor(name, c?.id), aliases: [id, name, ...(c ? [c.name, ...c.aliases] : [])], isMod: source === 'mod' ? true : undefined })
   }
   return out
 }
 
-async function scanBeamNG(install: string | null): Promise<TrackEntry[]> {
+/** Lists the entries of a zip archive from its central directory (no decompression). */
+export async function zipEntries(zipPath: string): Promise<string[]> {
+  try {
+    const fh = await fs.open(zipPath, 'r')
+    try {
+      const { size } = await fh.stat()
+      const tailLen = Math.min(size, 65557)
+      const tail = Buffer.alloc(tailLen)
+      await fh.read(tail, 0, tailLen, size - tailLen)
+      let eocd = -1
+      for (let i = tailLen - 22; i >= 0; i--) if (tail.readUInt32LE(i) === 0x06054b50) { eocd = i; break }
+      if (eocd < 0) return []
+      const count = tail.readUInt16LE(eocd + 10)
+      const cdSize = tail.readUInt32LE(eocd + 12)
+      const cdOff = tail.readUInt32LE(eocd + 16)
+      const cd = Buffer.alloc(cdSize)
+      await fh.read(cd, 0, cdSize, cdOff)
+      const out: string[] = []
+      let o = 0
+      for (let i = 0; i < count && o + 46 <= cd.length; i++) {
+        if (cd.readUInt32LE(o) !== 0x02014b50) break
+        const nLen = cd.readUInt16LE(o + 28), xLen = cd.readUInt16LE(o + 30), cLen = cd.readUInt16LE(o + 32)
+        out.push(cd.subarray(o + 46, o + 46 + nLen).toString('utf8'))
+        o += 46 + nLen + xLen + cLen
+      }
+      return out
+    } finally { await fh.close() }
+  } catch { return [] }
+}
+
+/** A BeamNG level zip contains levels/<name>/… */
+export const zipHasLevel = (names: string[]) => names.some((n) => /^levels[\\/][^\\/]+[\\/]/i.test(n.replace(/\\/g, '/')))
+
+async function scanBeamNG(installs: string[], manual: string[] = []): Promise<TrackEntry[]> {
   const out: TrackEntry[] = []
   const add = (id: string, path: string, mod: boolean) => {
-    const name = prettyName(id.replace(/\.zip$/i, ''))
-    out.push({ key: trackKey('beamng', id.replace(/\.zip$/i, '')), sim: 'beamng', name, folder: id.replace(/\.zip$/i, ''), path, source: mod ? 'mod' : 'scanned', isMod: mod, aliases: [id, name], tags: ['map'] })
+    const clean = id.replace(/\.zip$/i, '')
+    if (isEngineFolder(clean) || /^(_|\.)/.test(clean)) return
+    const name = prettyName(clean)
+    if (out.some((e) => e.folder === clean)) return
+    out.push({ key: trackKey('beamng', clean), sim: 'beamng', name, folder: clean, path, source: mod ? 'mod' : 'scanned', isMod: mod, aliases: [id, name], tags: ['map'] })
   }
-  if (install) for (const f of await files(join(install, 'content', 'levels'))) if (f.toLowerCase().endsWith('.zip')) add(f, join(install, 'content', 'levels', f), false)
-  const local = process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, 'BeamNG.drive') : null
-  if (local) for (const v of await dirs(local)) {
-    for (const l of await dirs(join(local, v, 'levels'))) add(l, join(local, v, 'levels', l), true)
-    for (const z of await files(join(local, v, 'mods', 'levels'))) if (z.endsWith('.zip')) add(z, join(local, v, 'mods', 'levels', z), true)
+  const addZips = async (dir: string, mod: boolean) => {
+    for (const f of await files(dir)) if (f.toLowerCase().endsWith('.zip') && zipHasLevel(await zipEntries(join(dir, f)))) add(f, join(dir, f), mod)
+  }
+  const addLevelDirs = async (dir: string, mod: boolean) => {
+    for (const l of await dirs(dir)) {
+      const p = join(dir, l)
+      if (existsSync(join(p, 'info.json')) || (await dirs(p)).some((d) => d.toLowerCase() === 'main')) add(l, p, mod)
+    }
+  }
+  for (const install of installs) await addZips(join(install, 'content', 'levels'), false)
+  // user folders: old %LOCALAPPDATA%\BeamNG.drive\<ver>, new %LOCALAPPDATA%\BeamNG\BeamNG.drive\current
+  const la = process.env.LOCALAPPDATA
+  const userRoots = la ? [join(la, 'BeamNG.drive'), join(la, 'BeamNG', 'BeamNG.drive')].filter((p) => existsSync(p)) : []
+  for (const ur of userRoots) for (const v of await dirs(ur)) {
+    await addLevelDirs(join(ur, v, 'levels'), true)
+    await addZips(join(ur, v, 'mods'), true)
+    await addZips(join(ur, v, 'mods', 'repo'), true)
+    await addZips(join(ur, v, 'mods', 'levels'), true)
+  }
+  for (const m of manual) {
+    // a manually added folder may be the install, the user folder, or a levels folder itself
+    await addZips(join(m, 'content', 'levels'), false)
+    await addZips(m, true)
+    await addLevelDirs(m, true)
   }
   return out
 }
@@ -154,32 +226,35 @@ export async function scanTracks(extra: { sim: SimId; path: string }[] = []): Pr
 
   // Assetto Corsa
   {
-    const roots = [...installs('ac').map((p) => join(p, 'content', 'tracks')), ...manual('ac').map((p) => (existsSync(join(p, 'content', 'tracks')) ? join(p, 'content', 'tracks') : p))].filter((p) => existsSync(p))
+    const roots = [...installs('ac').map((p) => join(p, 'content', 'tracks')), ...manual('ac').flatMap((p) => acTracksDir(p))].filter((p) => existsSync(p))
     const list = (await Promise.all(roots.map((r) => safe(() => scanAcTracks(r), [])))).flat()
     report('ac', 'Assetto Corsa', roots, dedupe(list), list.some((e) => e.aiLine) ? `${list.filter((e) => e.aiLine).length} layouts have an AI line (fast_lane.ai)` : undefined)
   }
   // rFactor 2 and Le Mans Ultimate
   for (const sim of ['rf2', 'lmu'] as SimId[]) {
-    const roots = [...installs(sim), ...manual(sim)].map((p) => (existsSync(join(p, 'Installed', 'Locations')) ? join(p, 'Installed', 'Locations') : p)).filter((p) => existsSync(p))
-    const list = (await Promise.all(roots.map((r) => safe(() => scanFolderList(sim, r), [])))).flat()
+    const roots = [...installs(sim), ...manual(sim)].flatMap((p) => rf2LocationsDir(p)).filter((p, i, a) => a.indexOf(p) === i)
+    const list = (await Promise.all(roots.map((r) => safe(() => scanFolderList(sim, r, rf2LocationLooksReal), [])))).flat()
     report(sim, STEAM_APPS[sim]!.label, roots, dedupe(list), 'One entry per location — layouts live inside encrypted .mas files and are matched when you drive them.')
   }
-  // AMS2
+  // AMS2: built-in layout catalogue (base game + DLC), marked "on disk" from Pakfiles/TRACKS/*.bff
   {
-    const roots = [...installs('ams2'), ...manual('ams2')].map((p) => (existsSync(join(p, 'Tracks')) ? join(p, 'Tracks') : p)).filter((p) => existsSync(p))
-    const list = (await Promise.all(roots.map((r) => safe(() => scanFolderList('ams2', r), [])))).flat()
-    report('ams2', 'Automobilista 2', roots, dedupe(list), 'Track folders are read by name; layouts are matched when you drive them.')
+    const dirsFound: string[] = []
+    for (const p of [...installs('ams2'), ...manual('ams2')]) { const d = await ams2TracksDir(p); if (d && !dirsFound.includes(d)) dirsFound.push(d) }
+    const res = await ams2Library('ams2', dirsFound)
+    reports.push({ sim: 'ams2', label: 'Automobilista 2', roots: dirsFound, found: res.entries.length, mods: res.extra, method: dirsFound.length ? 'scanned' : 'list',
+      note: dirsFound.length ? `Built-in layout list (${AMS2_LAYOUTS.length} layouts); ${res.onDisk} found on disk in Pakfiles/TRACKS${res.extra ? `, ${res.extra} not in the list (mods/new DLC)` : ''}.` : 'Built-in layout list (base game + DLC). Install not found — add the AMS2 folder to check which tracks are on disk.' })
+    entries.push(...res.entries)
   }
   // BeamNG
   {
     const roots = [...installs('beamng'), ...manual('beamng')]
-    const list = await safe(() => scanBeamNG(roots[0] ?? null), [])
+    const list = await safe(() => scanBeamNG(installs('beamng'), manual('beamng')), [])
     report('beamng', 'BeamNG.drive', roots, dedupe(list), 'BeamNG maps are listed; dedicated circuits work best for the coach.')
   }
   // iRacing (owned content lives in the tracks folder)
   {
-    const roots = [...installs('iracing', ['C:\\Program Files (x86)\\iRacing', 'C:\\Program Files\\iRacing']), ...manual('iracing')].map((p) => (existsSync(join(p, 'tracks')) ? join(p, 'tracks') : p)).filter((p) => existsSync(p))
-    let list = (await Promise.all(roots.map((r) => safe(() => scanFolderList('iracing', r), [])))).flat()
+    const roots = [...installs('iracing', ['C:\\Program Files (x86)\\iRacing', 'C:\\Program Files\\iRacing']), ...manual('iracing')].flatMap((p) => subDir(p, 'tracks', 'tracks')).filter((p, i, a) => a.indexOf(p) === i)
+    let list = (await Promise.all(roots.map((r) => safe(() => scanIracingTracks(r), [])))).flat()
     if (!list.length) list = builtinEntries('iracing')
     reports.push({ sim: 'iracing', label: 'iRacing', roots, found: list.length, mods: 0, method: roots.length && list.some((e) => e.source === 'scanned') ? 'scanned' : 'list', note: BUILTIN_LISTS.iracing!.note })
     entries.push(...list)
@@ -209,3 +284,31 @@ function dedupe(list: TrackEntry[]): TrackEntry[] {
 }
 
 export const _test = { basename }
+
+/** Returns <p>/<name> if it exists; if p itself is named <name>, returns p. Never falls back to an arbitrary root. */
+function subDir(p: string, name: string, selfName: string): string[] {
+  const c = join(p, name)
+  if (existsSync(c)) return [c]
+  if (basename(p.replace(/[\\/]+$/, '')).toLowerCase() === selfName && existsSync(p)) return [p]
+  return []
+}
+const acTracksDir = (p: string) => {
+  const c = join(p, 'content', 'tracks')
+  if (existsSync(c)) return [c]
+  return basename(p.replace(/[\\/]+$/, '')).toLowerCase() === 'tracks' && existsSync(p) ? [p] : []
+}
+
+/** iRacing tracks folder: one entry per track; each must contain .dat/.trk content (directly or in a layout sub-folder). */
+export async function scanIracingTracks(tracksDir: string): Promise<TrackEntry[]> {
+  const out: TrackEntry[] = []
+  for (const id of await dirs(tracksDir)) {
+    if (/^(_|\.)/.test(id) || isEngineFolder(id)) continue
+    const p = join(tracksDir, id)
+    const subs = await Promise.all((await dirs(p)).map((d) => files(join(p, d))))
+    if (!iracingTrackLooksReal(await files(p), subs)) continue
+    const name = prettyName(id)
+    const c = matchCircuit(name)
+    out.push({ key: trackKey('iracing', id), sim: 'iracing', name: c?.name ?? name, folder: id, path: p, source: 'scanned', circuit: c?.id, country: c?.country, lengthM: c?.length, lengthSource: c?.length ? 'published' : undefined, builtinId: builtinFor(name, c?.id), aliases: [id, name, ...(c ? [c.name, ...c.aliases] : [])] })
+  }
+  return out
+}

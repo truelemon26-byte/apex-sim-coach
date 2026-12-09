@@ -142,11 +142,11 @@ export function WeekStrip({ week }: { week: WeekAttendance | undefined }) {
   return (
     <div className="row" style={{ gap: 6 }}>
       {week.days.map((d, i) => {
-        const on = d.login || d.sessions > 0
+        const on = d.drove
         const isToday = d.day === today
         return (
           <motion.div key={d.day} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 * i }}
-            title={`${d.day}${d.sessions ? ` · ${d.sessions} session${d.sessions > 1 ? 's' : ''}, ${Math.round(d.seatMin)} min` : on ? ' · opened the app' : ''}`}
+            title={`${d.day}${on ? ` · ${Math.round(d.seatMin)} min connected/driving${d.sessions ? `, ${d.sessions} session${d.sessions > 1 ? 's' : ''}` : ''}` : ' · no driving'}`}
             style={{ flex: 1, textAlign: 'center' }}>
             <div className="dim" style={{ fontSize: 10, marginBottom: 5, fontWeight: 600 }}>{'MTWTFSS'[i]}</div>
             <div style={{ height: 26, borderRadius: 8, border: `1px solid ${isToday ? 'rgba(255,255,255,0.4)' : 'var(--line)'}`, background: d.practice ? 'var(--grad)' : on ? 'rgba(255,45,85,0.22)' : 'rgba(255,255,255,0.03)', boxShadow: d.practice ? '0 0 14px -2px var(--accent-glow)' : 'none' }} />
