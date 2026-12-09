@@ -74,6 +74,8 @@ export interface TelemetryFrame {
   lastSectorTime?: number
   /** Number of timing sectors the sim uses on this track. */
   sectorCount?: number
+  /** FFB output -1..1 (|1| = clipping) where the sim exposes it. */
+  ffb?: number
 }
 
 /** Columnar (struct-of-arrays) lap trace, compact for storage and fast for charts. */
@@ -92,6 +94,8 @@ export interface LapTrace {
   wheelspin?: number[]
   latG?: number[]
   lonG?: number[]
+  /** FFB output sent to the wheel, -1..1 (|1| = clipping): AC/ACC finalFF, iRacing SteeringWheelPctTorqueSign */
+  ffb?: number[]
 }
 
 export interface Lap {
@@ -274,6 +278,8 @@ export interface DriverProfile {
   bio?: string
   /** Narrator / system voice chosen in Profile Settings ({ engine, rawId }). Loaded on startup and synced with Settings → Voice. */
   narrator?: { engine: 'kokoro' | 'piper'; rawId: string }
+  /** Wheel & FFB profile (Garage → Wheel & pedals). */
+  wheel?: import('./wheel').WheelProfile
 }
 
 export const DEFAULT_PROFILE: DriverProfile = {

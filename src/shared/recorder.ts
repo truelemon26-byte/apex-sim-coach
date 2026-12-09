@@ -183,6 +183,7 @@ export class LapRecorder {
       tr.wheelspin!.push(Math.round((f.wheelspin ?? 0) * 100) / 100)
       tr.latG!.push(Math.round((f.latG ?? 0) * 100) / 100)
       tr.lonG!.push(Math.round((f.lonG ?? 0) * 100) / 100)
+      if (f.ffb !== undefined && isFinite(f.ffb)) { if (!tr.ffb) tr.ffb = new Array(tr.d.length - 1).fill(NaN); tr.ffb.push(Math.round(f.ffb * 1000) / 1000) } else if (tr.ffb) tr.ffb.push(NaN)
     }
     this.lastFrame = f
   }

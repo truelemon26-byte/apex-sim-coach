@@ -5,6 +5,7 @@ import { Card, CardHead, Page, PageHeader, Tabs, rise, stagger, swap } from '../
 import { useApp } from '../lib/store'
 import { simGuides, WHEEL_ROTATION } from '../lib/simGuides'
 import { SimHubGuide } from '../components/SimHubGuide'
+import { WheelSetup } from '../components/WheelSetup'
 
 type Tab = 'sims' | 'simhub' | 'fov' | 'wheel' | 'setup'
 
@@ -134,23 +135,13 @@ function Fov() {
 
 function WheelGuide() {
   const items = [
-    { t: 'Force feedback strength', b: 'Avoid clipping: in iRacing, run auto-FFB after a few laps; in ACC aim for 60–80% gain with a direct drive, higher on belt/gear wheels. If the wheel feels like a brick in fast corners, it is clipping — turn it down.' },
-    { t: 'Minimum force / deadzone', b: 'Gear-driven wheels (Logitech G29/G923): add 5–10% minimum force to overcome the dead spot. Direct drive and belt wheels: 0%.' },
     { t: 'Brake pedal', b: 'Set the brake so 100% is reached at a firm push you can hold — around 70–80% of your maximum leg force. A load cell brake is the single best hardware upgrade for consistency.' },
-    { t: 'Damping & filters', b: 'Keep damping low (0–10%). Too much filtering hides the information you need — like the front going light before understeer.' },
     { t: 'Seating position', b: 'Elbows slightly bent at the top of the wheel, knees bent at full brake, screen as close as possible with its centre at eye height.' }
   ]
   return (
-    <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', alignItems: 'start' }}>
-      <Card hover={false}>
-        <CardHead icon={<Settings2 size={16} />} title="Steering rotation by car" />
-        <table className="data">
-          <thead><tr><th>Car type</th><th>Rotation</th><th>Notes</th></tr></thead>
-          <tbody>{WHEEL_ROTATION.map((w) => <tr key={w.car}><td style={{ fontWeight: 600 }}>{w.car}</td><td className="mono" style={{ color: 'var(--accent)' }}>{w.deg}</td><td className="dim" style={{ fontSize: 12 }}>{w.note}</td></tr>)}</tbody>
-        </table>
-        <div className="dim" style={{ fontSize: 12, marginTop: 12, lineHeight: 1.6 }}>Best practice: set the wheel driver to 900–1080° and let each sim apply the real car's lock (soft lock). Make sure the in-game wheel rotation matches so a 90° turn of your wheel is 90° in the car.</div>
-      </Card>
-      <motion.div variants={stagger} initial="hidden" animate="show" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+      <WheelSetup />
+      <motion.div variants={stagger} initial="hidden" animate="show" className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 12 }}>
         {items.map((x) => (
           <Card key={x.t} style={{ padding: 18 }}>
             <div style={{ fontWeight: 700 }}>{x.t}</div>

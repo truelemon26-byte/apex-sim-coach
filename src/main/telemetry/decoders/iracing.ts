@@ -131,6 +131,7 @@ export function irFrame(buf: Buffer, base: number, ctx: IrContext): TelemetryFra
     tyreWear: wears.every((w) => w !== undefined) ? (wears as [number, number, number, number]) : undefined,
     fuel: g('FuelLevel'),
     absActive: (g('BrakeABSactive') ?? 0) > 0,
+    ffb: g('SteeringWheelPctTorqueSign'),
     inPit: (g('OnPitRoad') ?? 0) > 0,
     track: ctx.trackName,
     car: ctx.carName

@@ -13,6 +13,7 @@ import { ensurePiperVoice, synthesizeSpeech } from './tts'
 import { TrackLibraryService } from './tracks/service'
 import { CarLibraryService } from './cars/service'
 import { testSimHub } from './telemetry/simhub'
+import { applyAc, previewAc } from './wheel'
 
 const tracks = new TrackLibraryService()
 const cars = new CarLibraryService()
@@ -166,6 +167,9 @@ app.whenReady().then(async () => {
   // car library
   ipcMain.handle('cars:list', () => cars.load())
   ipcMain.handle('cars:rescan', () => cars.rescan(settings.trackFolders ?? []))
+  // wheel: AC controls.ini (preview → confirm → backup → write, only while AC is closed)
+  ipcMain.handle('wheel:acPreview', (_e, values) => previewAc(values))
+  ipcMain.handle('wheel:acApply', (_e, values) => applyAc(values))
   // SimHub
   ipcMain.handle('simhub:test', (_e, host: string, port: number) => testSimHub(host, port))
   ipcMain.handle('voice:clearCache', async () => { await clearVoiceCache(); return true })

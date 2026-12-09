@@ -5,7 +5,7 @@ import type { TelemetryFrame } from '../../../shared/types'
 export const ACC_MAPS = { physics: 'Local\\acpmf_physics', graphics: 'Local\\acpmf_graphics', static: 'Local\\acpmf_static' }
 export const ACC_SIZES = { physics: 800, graphics: 1588, static: 820 }
 
-export const PHYS = { packetId: 0, gas: 4, brake: 8, fuel: 12, gear: 16, rpms: 20, steerAngle: 24, speedKmh: 28, velocity: 32, accG: 44, wheelSlip: 56, tyreWear: 120, tyreCoreTemp: 152, tc: 204, heading: 208, abs: 252, brakeTemp: 348, clutch: 364 }
+export const PHYS = { packetId: 0, gas: 4, brake: 8, fuel: 12, gear: 16, rpms: 20, steerAngle: 24, speedKmh: 28, velocity: 32, accG: 44, wheelSlip: 56, tyreWear: 120, tyreCoreTemp: 152, tc: 204, heading: 208, abs: 252, brakeTemp: 348, clutch: 364, finalFF: 308 }
 export const GRAPH = { packetId: 0, status: 4, session: 8, completedLaps: 132, position: 136, iCurrentTime: 140, iLastTime: 144, iBestTime: 148, isInPit: 160, currentSectorIndex: 164, lastSectorTime: 168, normalizedCarPosition: 248, activeCars: 252, carCoordinatesACC: 256, carIDACC: 976, playerCarIDACC: 1216, isValidLapACC: 1408, carCoordinatesAC: 252 }
 export const STAT = { smVersion: 0, acVersion: 30, carModel: 68, track: 134, sectorCount: 400, maxRpm: 412, maxFuel: 416, trackSPlineLength: 520, trackConfiguration: 524 }
 
@@ -31,7 +31,7 @@ export function parseAccStatic(b: Buffer): AccStatic {
   }
 }
 
-export interface AccPhysics { packetId: number; gas: number; brake: number; fuel: number; gear: number; rpm: number; steerAngle: number; speedKmh: number; accG: number[]; wheelSlip: number[]; tyreWear: number[]; tyreCoreTemp: number[]; tc: number; heading: number; abs: number; clutch: number }
+export interface AccPhysics { packetId: number; gas: number; brake: number; fuel: number; gear: number; rpm: number; steerAngle: number; speedKmh: number; accG: number[]; wheelSlip: number[]; tyreWear: number[]; tyreCoreTemp: number[]; tc: number; heading: number; abs: number; clutch: number; finalFF?: number }
 export function parseAccPhysics(b: Buffer): AccPhysics {
   const f = (o: number) => b.readFloatLE(o)
   const f4 = (o: number) => [f(o), f(o + 4), f(o + 8), f(o + 12)]
@@ -46,7 +46,8 @@ export function parseAccPhysics(b: Buffer): AccPhysics {
     wheelSlip: f4(PHYS.wheelSlip),
     tyreWear: f4(PHYS.tyreWear),
     tyreCoreTemp: f4(PHYS.tyreCoreTemp),
-    tc: f(PHYS.tc), heading: f(PHYS.heading), abs: f(PHYS.abs), clutch: f(PHYS.clutch)
+    tc: f(PHYS.tc), heading: f(PHYS.heading), abs: f(PHYS.abs), clutch: f(PHYS.clutch),
+    finalFF: f(PHYS.finalFF)
   }
 }
 
@@ -116,6 +117,7 @@ export function accToFrame(p: AccPhysics, g: AccGraphics, s: AccStatic, time: nu
     lockup: p.brake > 0.2 ? Math.min(1, Math.max(slip[0], slip[1]) / 2) : 0,
     wheelspin: p.gas > 0.2 ? Math.min(1, Math.max(slip[2], slip[3]) / 2) : 0,
     absActive: p.abs > 0, tcActive: p.tc > 0,
+    ffb: p.finalFF !== undefined && isFinite(p.finalFF) ? p.finalFF : undefined,
     inPit: g.isInPit,
     lapInvalid: g.isValidLap === false,
     track: s.track, car: s.car,
