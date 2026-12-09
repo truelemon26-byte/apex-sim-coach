@@ -28,7 +28,7 @@ export default function Coach() {
   const [showAll, setShowAll] = useState(false)
   useEffect(() => { setMsgs([]); setOpen(null) }, [selectedSessionId])
   useEffect(() => { if (r && !open) setOpen(r.findings[0]?.id ?? null) }, [r])
-  useEffect(() => { const el = chatRef.current; if (el && msgs.length) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' }) }, [msgs, busy])
+  useEffect(() => { const el = chatRef.current; if (!el || !msgs.length) return; const all = el.querySelectorAll<HTMLElement>('[data-msg]'); const prev = all.length > 1 ? all[all.length - 2] : null; const target = msgs[msgs.length - 1].role === 'assistant' && prev ? prev.offsetTop - 6 : el.scrollHeight; el.scrollTo({ top: target, behavior: 'smooth' }) }, [msgs, busy])
   const llmOn = settings.llm.enabled && !!settings.llm.apiKey
 
   if (!s || !r) return <Page key="empty"><PageHeader eyebrow="Race coach" title="Your" accent="debrief" subtitle="Drive a session to get coaching." /></Page>
@@ -163,7 +163,7 @@ export default function Coach() {
           </Card>
           <Card hover={false} style={{ display: 'flex', flexDirection: 'column' }}>
             <CardHead icon={<MessageSquare size={16} />} title="Ask the coach" right={llmOn ? <span className="chip green"><Cloud size={12} /> AI · {settings.llm.model}</span> : <span className="chip"><CloudOff size={12} /> Offline engine</span>} />
-            <div ref={chatRef} style={{ height: 300, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 10, paddingRight: 4 }}>
+            <div ref={chatRef} style={{ position: 'relative', height: 300, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 10, paddingRight: 4 }}>
               {!msgs.length && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   <div className="dim" style={{ fontSize: 12.5, marginBottom: 4 }}>Answers are grounded in this session's telemetry. Try:</div>
@@ -173,7 +173,7 @@ export default function Coach() {
                 </div>
               )}
               {msgs.map((m, i) => (
-                <motion.div key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+                <motion.div key={i} data-msg initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
                   style={{ alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start', maxWidth: '92%', padding: '10px 13px', borderRadius: 14, fontSize: 13, lineHeight: 1.55, whiteSpace: 'pre-wrap', userSelect: 'text',
                     background: m.role === 'user' ? 'var(--grad)' : 'rgba(255,255,255,0.05)', border: m.role === 'user' ? 'none' : '1px solid var(--line)' }}>
                   {m.content.replace(/\*\*/g, '')}
