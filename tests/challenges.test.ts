@@ -225,3 +225,16 @@ describe('progression', () => {
     expect(carClassOf('ac', 'ks_porsche_cayman_gt4_std', [{ key: 'k', sim: 'ac', id: 'ks_porsche_cayman_gt4_std', name: 'Porsche Cayman GT4', class: 'road-sport', source: 'scanned' }])).toBe('road-sport')
   })
 })
+
+describe('academy score tie-in', () => {
+  it('programme tests add a capped bonus to the academy score', async () => {
+    const { computeAcademyScore } = await import('../src/shared/profile/scores')
+    const progress = { completedLessons: [], drillResults: [], quizzes: {} } as never
+    const start = new Date(Date.now() - 3 * 86400000).toISOString()
+    const base = computeAcademyScore(progress, [], start)
+    const plus = computeAcademyScore(progress, [], start, new Date(), 2.5)
+    expect(plus.testBonus).toBe(2.5)
+    expect(plus.score - base.score).toBeGreaterThanOrEqual(2)
+    expect(plus.score - base.score).toBeLessThanOrEqual(3)
+  })
+})

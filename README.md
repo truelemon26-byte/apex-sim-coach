@@ -41,6 +41,22 @@ Screenshots come from the real built app (`npm run screenshots` for v1.0's set i
 - **Voice:** a natural British voice narrates menus and screens and speaks as the coach. Details are in the [Voice](#voice) section.
 - Everything is stored locally as JSON. Six weeks of simulated demo sessions are seeded on first run so every screen has data. You can remove them in Settings → Data.
 
+## New in 1.3.0 — Challenges
+
+- **Challenges hub** (sidebar → Challenges; also a "Next challenge" card on the Race Coach and a test card on each Programme month). Animated tier map with locked / unlocked / passed nodes, stage detail with requirements, track outline, target working and attempt history, animated Start/End buttons, a floating live HUD during an attempt, and a reward celebration (XP count-up, badge, title, unlocks) on a pass. The narrator announces arming, resets, passes and fails.
+- **Ladder:** 34 stages over 5 tiers — Rookie (road / track-day cars), Bronze (GT4), Silver (GT3), Gold (GT3 on hard tracks, wet, 30–60 min), Pro (formula cars, Nordschleife). Difficulty ramps by car speed, track type (flowing → technical → street-style → Nordschleife), weather (dry → changing → wet), and distance (sprints → 30-minute stint → 1-hour endurance). Any car the sim classes the same way counts.
+- **12 programme tests**, one per month (e.g. Month 3: one lap of Monza in a GT4). Passing a test opens the next programme month. Months that were already open when you installed 1.3.0 stay open. Each passed test adds +0.5 to the academy score (max +5). The driver score stays telemetry-only; XP shows as a separate level.
+- **How targets are set** (shown on every stage):
+  - *Record method:* published lap record for the layout × class pace factor (record class → stage class, Apex estimates) × tier factor (Rookie 1.12, Bronze 1.08, Silver 1.05, Gold 1.03, Pro 1.015). Programme tests are also scaled by level (Casual 1.03, Semi-Pro 1.00, Pro 0.985). Total limits = laps × lap target × 1.01.
+  - *Baseline method:* once you have a session of 3+ laps on that layout in the right class, the target becomes your best lap improved by 1–3% (by tier). A baseline can ease a record target by no more than 8%.
+  - When you pass a stage, its target is frozen. Targets on stages you haven't passed only change when your data changes. Every change is logged on the stage and shown as a toast.
+- **Live validation** uses the 1.2 timing model. Only laps with official timing count, and demo laps and "timing unreliable" laps never count. On consecutive stages, an invalid lap, a pit visit or an out-lap resets the count. There are lap budgets, total time limits, consistency bands, pit and no-pit rules, and fuel saving (relative to two calibration laps).
+- **What can be verified:**
+  - Assetto Corsa publishes no weather data and no lap-validity flag. On AC, a lap is counted as a cut when 3 or more wheels are off the track, and weather works on the honour system (labelled as such).
+  - ACC weather is checked from rain intensity and track grip. Wet and changing-weather stages are ACC-only.
+  - AMS2 reports rain density only. LMU and rF2 need the rF2 shared-memory plugin.
+- **Career mode** is planned and not built yet. See the release notes.
+
 ## New in 1.2.0
 
 ### Legends Challenge (Drive → Legends Challenge)
