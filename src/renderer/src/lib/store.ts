@@ -7,7 +7,7 @@ import type { TrackLibrary } from '@shared/tracklib/library'
 import type { CarLibrary } from '@shared/cars'
 import { api } from './api'
 
-export type Route = 'dashboard' | 'profile' | 'live' | 'sessions' | 'analysis' | 'coach' | 'programme' | 'tracks' | 'track' | 'tips' | 'garage' | 'goals' | 'settings' | 'legends' | 'mechanics'
+export type Route = 'dashboard' | 'profile' | 'live' | 'sessions' | 'analysis' | 'coach' | 'programme' | 'tracks' | 'track' | 'tips' | 'garage' | 'goals' | 'settings' | 'legends' | 'mechanics' | 'challenges'
 
 interface State {
   route: Route

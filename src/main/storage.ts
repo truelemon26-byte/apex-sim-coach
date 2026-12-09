@@ -8,6 +8,8 @@ import { summarise } from '../shared/analysis/laps'
 import { migrateDriving } from '../shared/profile/driving'
 import { normalisePiperId } from '../shared/voice/registry'
 import { demoHistory } from '../shared/sim/synth'
+import { EMPTY_STATE, type ChallengeState } from '../shared/challenges/engine'
+import { weekForDate } from '../shared/programme/curriculum'
 
 const root = () => {
   const dir = process.env.APEX_DATA_DIR || join(app.getPath('userData'), 'apex-data')
@@ -44,6 +46,19 @@ export const store = {
   async progress(): Promise<Progress> {
     return readJson<Progress>(join(root(), 'progress.json'), { completedLessons: [], drillResults: [], goals: [], achievements: [], plan: [] })
   },
+  /** Challenges state. First read (1.3.0 install): months already reached by the programme calendar stay open. */
+  async challenges(): Promise<ChallengeState> {
+    const file = join(root(), 'challenges.json')
+    if (!existsSync(file)) {
+      const st = await this.settings()
+      const month = weekForDate(new Date(st.programmeStart)).month
+      const fresh: ChallengeState = { ...EMPTY_STATE, grandfatheredMonth: month }
+      await writeJson(file, fresh)
+      return fresh
+    }
+    return { ...EMPTY_STATE, ...(await readJson<Partial<ChallengeState>>(file, {})) }
+  },
+  async saveChallenges(c: ChallengeState) { await writeJson(join(root(), 'challenges.json'), c) },
   async index(): Promise<SessionSummary[]> {
     return readJson<SessionSummary[]>(join(root(), 'index.json'), [])
   },

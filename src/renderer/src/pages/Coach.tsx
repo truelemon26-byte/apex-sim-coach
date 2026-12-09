@@ -17,6 +17,7 @@ import { spokenDebrief } from '@shared/voice/phrases'
 import { isEstimate, PROVENANCE_LABEL } from '@shared/tracklib/breakdown'
 import { Map as MapIcon, CalendarCheck } from 'lucide-react'
 import type { Finding } from '@shared/coach/engine'
+import { NextChallengeCard } from '../components/challenges'
 
 const CAT_COLOUR: Record<string, string> = { braking: 'red', 'trail-braking': 'violet', coasting: 'amber', throttle: 'green', exit: 'green', apex: 'cyan', 'min-speed': 'cyan', lockup: 'red', wheelspin: 'amber', gear: 'violet', consistency: 'cyan', 'car-control': 'amber', session: '' }
 
@@ -40,7 +41,7 @@ export default function Coach() {
   const bd = useBreakdown(s?.trackKey)
   const ctx: CoachContext = { profile, level: pd.level, week: pd.weeks[pd.weeks.length - 1], nudge: pd.nudge, driver: pd.driver, academy: pd.academy, breakdown: bd }
 
-  if (!s || !r) return <Page key="empty"><PageHeader eyebrow="Race coach" title="Your" accent="debrief" subtitle="Drive a session to get coaching." /></Page>
+  if (!s || !r) return <Page key="empty"><PageHeader eyebrow="Race coach" title="Your" accent="debrief" subtitle="Drive a session to get coaching." /><div style={{ maxWidth: 520 }}><NextChallengeCard /></div></Page>
 
   const readAloud = () => {
     stopSpeaking()
@@ -161,6 +162,7 @@ export default function Coach() {
         </Card>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          <NextChallengeCard />
           <Card glow="rgba(34,211,238,0.08)">
             <CardHead icon={<CalendarCheck size={16} />} title="Your plan" right={<span className="chip" style={{ color: pd.level.colour, borderColor: pd.level.colour }}>{pd.level.name}</span>} />
             <div className="grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>

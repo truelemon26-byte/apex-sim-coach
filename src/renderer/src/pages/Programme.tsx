@@ -12,6 +12,9 @@ import { scaleDrill, LEVELS } from '@shared/profile/levels'
 import { VideoList, videosForWeek } from '../components/YouTube'
 import { LessonQuiz } from '../components/LessonQuiz'
 import { systemsForWeek } from '@shared/mechanics/systems'
+import { GateTestCard } from '../components/challenges'
+import { useChallenges } from '../lib/challenges'
+import { unlockedMonth } from '@shared/challenges'
 
 export function drillMetrics(s: Session) {
   const r = reportFor(s)
@@ -25,6 +28,8 @@ const fmtV = (v: number, unit?: string) => (isNaN(v) ? '—' : `${Math.abs(v) < 
 export default function Programme() {
   const { settings, progress, saveProgress, profile, openMechanics } = useApp()
   const all = useAllSessions()
+  const chSt = useChallenges((s) => s.st)
+  const openTo = unlockedMonth(chSt)
   const current = weekForDate(new Date(settings.programmeStart))
   const [month, setMonth] = useState(current.month)
   const [weekId, setWeekId] = useState(current.id)
@@ -71,7 +76,7 @@ export default function Programme() {
               <motion.button key={mm.month} onClick={() => { setMonth(mm.month); setWeekId(mm.weeks[0].id) }} whileHover={{ y: -3 }} whileTap={{ scale: 0.97 }}
                 data-narrate={`Month ${mm.month}. ${mm.title}`}
                 style={{ position: 'relative', border: `1px solid ${active ? mm.colour : 'var(--line)'}`, background: active ? `${mm.colour}22` : 'rgba(255,255,255,0.02)', borderRadius: 14, padding: '12px 10px', cursor: 'pointer', textAlign: 'left', overflow: 'hidden' }}>
-                <div className="spread"><span className="mono" style={{ fontSize: 11, color: mm.colour }}>M{String(mm.month).padStart(2, '0')}</span>{isNow && <span className="dot pulse" style={{ color: mm.colour }} />}{mm.month > current.month + 1 && <Lock size={11} className="dim" />}</div>
+                <div className="spread"><span className="mono" style={{ fontSize: 11, color: mm.colour }}>M{String(mm.month).padStart(2, '0')}</span>{isNow && <span className="dot pulse" style={{ color: mm.colour }} />}{(mm.month > current.month + 1 || mm.month > openTo) && <Lock size={11} className="dim" />}</div>
                 <div style={{ fontFamily: 'var(--display)', fontWeight: 700, fontSize: 14, textTransform: 'uppercase', marginTop: 6, lineHeight: 1.05, minHeight: 30 }}>{mm.title}</div>
                 <div style={{ height: 3, borderRadius: 3, background: 'rgba(255,255,255,0.08)', marginTop: 8 }}><motion.div initial={{ width: 0 }} animate={{ width: `${done * 100}%` }} transition={{ duration: 0.9, delay: mm.month * 0.04 }} style={{ height: '100%', borderRadius: 3, background: mm.colour }} /></div>
               </motion.button>
@@ -82,6 +87,11 @@ export default function Programme() {
 
       <AnimatePresence mode="wait">
         <motion.div key={month} variants={swap} initial="hidden" animate="show" exit="exit">
+          {m.month > openTo && (
+            <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="row" style={{ gap: 10, marginTop: 18, padding: '12px 16px', borderRadius: 14, border: '1px solid rgba(167,139,250,0.4)', background: 'rgba(167,139,250,0.08)', fontSize: 13 }}>
+              <Lock size={16} color="#a78bfa" /> <span><b>Month {m.month} is locked.</b> Pass the Month {m.month - 1} test to open it — you can still preview the lessons below.</span>
+            </motion.div>
+          )}
           <div className="grid" style={{ gridTemplateColumns: '330px 1fr', marginTop: 18, alignItems: 'start' }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
               <Card glow={`${m.colour}22`} style={{ background: `linear-gradient(150deg, ${m.colour}26, rgba(18,21,30,0.6) 60%)` }}>
@@ -91,6 +101,7 @@ export default function Programme() {
                 <div className="row" style={{ gap: 8, alignItems: 'flex-start', fontSize: 12.5 }}><Target size={14} color={m.colour} style={{ marginTop: 2, flex: 'none' }} /><span><b>Goal:</b> {m.goal}</span></div>
                 <div className="row" style={{ gap: 8, alignItems: 'flex-start', fontSize: 12.5, marginTop: 8 }}><Flag size={14} color={m.colour} style={{ marginTop: 2, flex: 'none' }} /><span><b>Milestone:</b> {m.milestone}</span></div>
               </Card>
+              <GateTestCard month={m.month} />
               <Card hover={false} style={{ padding: 10 }}>
                 {m.weeks.map((w) => {
                   const active = w.id === week.id

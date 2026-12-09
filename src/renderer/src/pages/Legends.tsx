@@ -91,7 +91,7 @@ export default function Legends() {
   )
 }
 
-function Outline({ card, size, stroke = 3, id, delay = 0 }: { card: LegendCard; size: number; stroke?: number; id?: string; delay?: number }) {
+export function Outline({ card, size, stroke = 3, id, delay = 0 }: { card: LegendCard; size: number; stroke?: number; id?: string; delay?: number }) {
   const o = outlineOf(card)
   if (!o) {
     return (

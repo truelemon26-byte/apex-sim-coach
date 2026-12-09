@@ -145,9 +145,11 @@ export interface AcademyScore {
   currentWeekIndex: number
   /** Points deducted because weekly targets were missed (for the UI). */
   missedPenalty: number
+  /** Bonus points from passed programme tests (Challenges), already included in score. */
+  testBonus: number
 }
 
-export function computeAcademyScore(progress: Progress, weeks: WeekAttendance[], programmeStart: string, now = new Date()): AcademyScore {
+export function computeAcademyScore(progress: Progress, weeks: WeekAttendance[], programmeStart: string, now = new Date(), testBonus = 0): AcademyScore {
   const weekIdx = Math.max(0, Math.min(ALL_WEEKS.length - 1, Math.floor((now.getTime() - new Date(programmeStart).getTime()) / (7 * 86400000))))
   const due = weekIdx + 1
   const lessonsDone = progress.completedLessons.length
@@ -169,7 +171,7 @@ export function computeAcademyScore(progress: Progress, weeks: WeekAttendance[],
   const attendance = clamp(base * 90 + curBonus * 10)
   const s = lessons * 0.3 + drills * 0.25 + quizzes * 0.15 + attendance * 0.3
   return {
-    score: Math.round(s), parts: { lessons, drills, quizzes, attendance }, lessonsDone, lessonsDue: due, drillsPassed: passed, drillsDue: due,
+    score: Math.round(clamp(s + testBonus)), testBonus, parts: { lessons, drills, quizzes, attendance }, lessonsDone, lessonsDue: due, drillsPassed: passed, drillsDue: due,
     quizAccuracy, weeksMet: counted.filter((w) => w.met).length, weeksMissed, currentWeekIndex: weekIdx,
     missedPenalty: Math.round((100 - base * 100) * 0.9 * 0.3)
   }

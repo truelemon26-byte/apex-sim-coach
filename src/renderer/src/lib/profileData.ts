@@ -1,3 +1,5 @@
+import { useChallenges } from './challenges'
+import { academyBonus } from '@shared/challenges'
 // Derives everything the profile, dashboard and coach show about the driver: Driver Score,
 // Apex Rating, Academy Score, attendance and stats. Pure computation over local data.
 import { useMemo } from 'react'
@@ -34,12 +36,13 @@ export interface ProfileData {
 export function useProfileData(): ProfileData {
   const { sessions: summaries, progress, profile, settings } = useApp()
   const all = useAllSessions()
+  const chSt = useChallenges((s) => s.st)
   const key = all.map((s) => `${s.id}:${s.laps.length}`).join('|')
   return useMemo(() => {
     const inputs = all.map((s) => ({ session: s, report: reportFor(s), reference: referenceFor(s) }))
     const driver = computeDriverScore(inputs)
     const { stats, weeks } = computeStats(summaries, progress, profile.level)
-    const academy = computeAcademyScore(progress, weeks, settings.programmeStart)
+    const academy = computeAcademyScore(progress, weeks, settings.programmeStart, new Date(), academyBonus(chSt))
     const drillsPassed = new Set(progress.drillResults.filter((d) => d.passed).map((d) => d.drillId)).size
     const monthsDone = PROGRAMME.filter((m) => m.weeks.every((w) => progress.completedLessons.includes(w.lesson.id))).map((m) => m.month)
     const badges = computeAchievements(all, drillsPassed, monthsDone, [...drivingByDay(summaries, progress).keys()])
@@ -52,5 +55,5 @@ export function useProfileData(): ProfileData {
     if (learned >= SYSTEMS.length) badges.push('mechanic-all')
     return { driver, academy, stats, weeks, nudge: attendanceNudge(weeks, profile.level), badges, level: LEVELS[profile.level], sessions: all }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, summaries, progress, profile.level, settings.programmeStart])
+  }, [key, summaries, progress, profile.level, settings.programmeStart, chSt.passes])
 }

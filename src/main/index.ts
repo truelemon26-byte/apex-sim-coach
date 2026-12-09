@@ -80,7 +80,12 @@ app.whenReady().then(async () => {
   settings = await store.settings()
   manager = new TelemetryManager(settings, {
     frame: (f) => send('telemetry:frame', f),
-    lap: async (lap, session) => { send('telemetry:lap', { lap: { ...lap, trace: undefined }, sessionId: session.id, laps: session.laps.length }); await store.saveSession(session); send('sessions:changed', null) },
+    lap: async (lap, session) => {
+      await store.saveSession(session)
+      // challenges validate from this event: the sim's lap counter/time/validity plus where and in what it was driven
+      send('telemetry:lap', { lap: { ...lap, trace: undefined }, sessionId: session.id, laps: session.laps.length, sim: session.sim, track: session.track, trackKey: session.trackKey, car: session.car, demo: !!session.demo || session.sim === 'demo' })
+      send('sessions:changed', null)
+    },
     callout: (c) => send('telemetry:callout', c),
     session: async (s) => { if (s.laps.length) { await store.saveSession(s); send('sessions:changed', null) } },
     detected: (sim) => send('telemetry:detected', sim)
@@ -148,6 +153,9 @@ app.whenReady().then(async () => {
       return { ok: false, error: (e as Error).message }
     }
   })
+  // challenges
+  ipcMain.handle('challenges:get', () => store.challenges())
+  ipcMain.handle('challenges:set', async (_e, c) => { await store.saveChallenges(c); return true })
   // profile
   ipcMain.handle('profile:get', () => store.profile())
   ipcMain.handle('profile:set', async (_e, p: DriverProfile) => { await store.saveProfile(p); return p })

@@ -12,6 +12,7 @@ import { ACHIEVEMENTS } from '@shared/programme/achievements'
 import { LEVELS } from '@shared/profile/levels'
 import { ICONS } from './Goals'
 import { pick } from '@shared/voice/phrases'
+import { TrophyCabinet } from '../components/challenges'
 
 const COMP_LABELS: [keyof ReturnType<typeof useProfileData>['driver']['components'], string][] = [
   ['pace', 'Pace'], ['consistency', 'Consistency'], ['cleanliness', 'Clean driving'], ['braking', 'Braking'], ['throttle', 'Throttle'], ['cornering', 'Cornering'], ['carControl', 'Car control'], ['racecraft', 'Racecraft'], ['trend', 'Trend']
@@ -159,9 +160,12 @@ export default function Profile() {
               <Bar value={v / 100} delay={0.08 * i} color="linear-gradient(90deg,#35f29a,#22d3ee)" />
             </div>
           ))}
+          {academy.testBonus > 0 && <div className="chip violet" style={{ marginTop: 4, marginRight: 6 }}>+{academy.testBonus} pts from programme tests passed</div>}
           {academy.missedPenalty > 0 && <div className="chip red" style={{ marginTop: 4 }}>−{academy.missedPenalty} pts from missed weekly targets</div>}
         </Card>
       </div>
+
+      <div style={{ marginTop: 18 }}><TrophyCabinet /></div>
 
       <div className="grid" style={{ gridTemplateColumns: 'minmax(0,1.6fr) minmax(0,1fr)', marginTop: 18 }}>
         <Card>

@@ -53,6 +53,9 @@ const api = {
     pickFolder: (sim: string) => ipcRenderer.invoke('tracks:pickFolder', sim),
     onChanged: on('tracks:changed')
   },
+  /** True only when launched by the screenshot scripts (APEX_SCREENSHOT=1): enables the fixture hook. */
+  screenshotMode: process.env.APEX_SCREENSHOT === '1',
+  challenges: { get: () => ipcRenderer.invoke('challenges:get'), set: (c: unknown) => ipcRenderer.invoke('challenges:set', c) },
   wheel: { acPreview: (v: unknown) => ipcRenderer.invoke('wheel:acPreview', v), acApply: (v: unknown) => ipcRenderer.invoke('wheel:acApply', v) },
   cars: { list: () => ipcRenderer.invoke('cars:list'), rescan: () => ipcRenderer.invoke('cars:rescan'), onChanged: on('cars:changed') },
   simhub: { test: (host: string, port: number) => ipcRenderer.invoke('simhub:test', host, port) },
