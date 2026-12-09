@@ -4,7 +4,7 @@
 
 import type { Lap, LapTrace, Session } from '../types'
 import { CornerMetrics, CornerZone, cornerMetrics, detectCorners } from '../analysis/corners'
-import { bestLap, consistency, theoreticalBest, validLaps } from '../analysis/laps'
+import { bestLap, consistency, formatLapTime, theoreticalBest, validLaps } from '../analysis/laps'
 import { mean, median, std } from '../analysis/interp'
 
 export type FindingCategory =
@@ -149,8 +149,8 @@ export function analyseSession(s: Session, opts: AnalyseOptions = {}): SessionRe
       id: 'session-theoretical', zone: null, corner: null, category: 'session', severity: 1,
       gain: (best.time - theo) * 0.4,
       title: 'Your best sectors are already faster than your best lap',
-      advice: `Stitching your best sectors together gives ${theo.toFixed(3)} s, ${(best.time - theo).toFixed(2)} s quicker than your best lap. The speed is already in you — it's about putting it together on the same lap. Treat each sector as its own target and don't try to win back a mistake in the next corner.`,
-      evidence: [{ label: 'Theoretical best', yours: best.time.toFixed(3), target: theo.toFixed(3) }]
+      advice: `Stitching your best sectors together gives ${formatLapTime(theo)}, ${(best.time - theo).toFixed(2)} s quicker than your best lap. The speed is already in you — it's about putting it together on the same lap. Treat each sector as its own target and don't try to win back a mistake in the next corner.`,
+      evidence: [{ label: 'Theoretical best', yours: formatLapTime(best.time), target: formatLapTime(theo) }]
     })
   }
   const invalid = s.laps.filter((l) => !l.valid).length
@@ -172,8 +172,8 @@ export function analyseSession(s: Session, opts: AnalyseOptions = {}): SessionRe
   const headline = topCorner
     ? `Biggest gain: ${topCorner.corner} (~${topCorner.gain.toFixed(2)} s)`
     : 'Clean, consistent session — time to push the limits'
-  const summary = `Best ${best.time.toFixed(3)} on lap ${best.number}` +
-    (theo ? `, theoretical ${theo.toFixed(3)}` : '') +
+  const summary = `Best ${formatLapTime(best.time)} on lap ${best.number}` +
+    (theo ? `, theoretical ${formatLapTime(theo)}` : '') +
     `. Matching your own best through every corner on every lap is worth ~${potential.toFixed(2)} s per lap on average.` +
     (top.length ? ` Focus first on ${findings.filter((f) => f.corner).map((f) => f.corner as string).filter((x, i, a) => a.indexOf(x) === i).slice(0, 2).join(' and ')}.` : '')
   return {

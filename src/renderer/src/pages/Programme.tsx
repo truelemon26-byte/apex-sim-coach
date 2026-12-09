@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { BookOpen, Check, CheckCircle2, Circle, Flag, Lock, Medal, Target, Volume2, XCircle } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Bar, Card, CardHead, Page, PageHeader, rise, stagger } from '../components/ui'
+import { Bar, Card, CardHead, Page, PageHeader, rise, stagger, swap } from '../components/ui'
 import { useApp } from '../lib/store'
 import { reportFor, useAllSessions } from '../lib/useSession'
 import { relDate } from '../lib/format'
@@ -76,7 +76,7 @@ export default function Programme() {
       </Card>
 
       <AnimatePresence mode="wait">
-        <motion.div key={month} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.35 }}>
+        <motion.div key={month} variants={swap} initial="hidden" animate="show" exit="exit">
           <div className="grid" style={{ gridTemplateColumns: '330px 1fr', marginTop: 18, alignItems: 'start' }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
               <Card glow={`${m.colour}22`} style={{ background: `linear-gradient(150deg, ${m.colour}26, rgba(18,21,30,0.6) 60%)` }}>

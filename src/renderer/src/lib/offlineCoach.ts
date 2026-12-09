@@ -4,6 +4,11 @@ import type { SessionReport, Finding } from '@shared/coach/engine'
 import type { Session } from '@shared/types'
 import { TIPS } from '@shared/programme/tips'
 import { formatLapTime } from '@shared/analysis/laps'
+import { TRACKS } from '@shared/tracks'
+
+const STOP = new Set(['variante', 'curva', 'della', 'delle', 'bend', 'curve', 'corner', 'turn', 'hill', 'exit'])
+const keyWords = (name: string) => name.toLowerCase().replace(/[()]/g, ' ').split(/\s+/).filter((w) => w.length > 3 && !STOP.has(w))
+const mentions = (q: string, name: string) => { const l = q.toLowerCase(); return l.includes(name.toLowerCase()) || keyWords(name).some((w) => new RegExp(`\\b${w}\\b`).test(l)) }
 
 const TOPICS: { re: RegExp; cats: Finding['category'][]; tip?: string }[] = [
   { re: /brak|stop|lock/i, cats: ['braking', 'lockup', 'trail-braking'], tip: 'Braking' },
@@ -18,7 +23,11 @@ const TOPICS: { re: RegExp; cats: Finding['category'][]; tip?: string }[] = [
 
 export function offlineAnswer(q: string, r: SessionReport, s: Session): string {
   const lower = q.toLowerCase()
-  const corner = r.zones.find((z) => lower.includes(z.name.toLowerCase()) || new RegExp(`\\b(t|turn ?)${z.index + 1}\\b`, 'i').test(q))
+  const corner = r.zones.find((z) => mentions(q, z.name) || new RegExp(`\\b(t|turn ?)${z.index + 1}\\b`, 'i').test(q))
+  if (!corner) {
+    const other = TRACKS.filter((t) => t.id !== s.trackId).flatMap((t) => t.segments.filter((g) => g.name).map((g) => ({ track: t.name, name: g.group ?? g.name! }))).find((c) => mentions(q, c.name))
+    if (other) return `${other.name} is at ${other.track}, but this session is at ${s.track}. Pick a ${other.track} session in the selector above and ask again — or ask me about ${r.corners.slice(0, 2).map((c) => c.zone.name).join(' or ')} here.`
+  }
   if (corner) {
     const cr = r.corners.find((c) => c.zone.index === corner.index)
     if (!cr) return `${corner.name} is taken flat on the reference, so there's nothing to fix there — keep it pinned.`

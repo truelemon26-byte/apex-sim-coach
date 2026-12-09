@@ -96,8 +96,10 @@ export default function Live() {
                 <div className="spread" style={{ marginTop: 6 }}>{['S1', 'S2', 'S3'].map((s) => <span key={s} className="stat-label">{s}</span>)}</div>
                 <div style={{ marginTop: 14 }}>
                   <LineChart height={130} series={[
-                    { x: buf.current.map((p) => p.t), y: buf.current.map((p) => p.speed), color: '#22d3ee', label: 'Speed' }
-                  ]} label="Speed · last 12s" xLabel={() => ''} />
+                    { x: buf.current.map((p) => p.t - (frame.time - 12)), y: buf.current.map((p) => p.speed), color: '#22d3ee', label: 'Speed', fill: true },
+                    { x: buf.current.map((p) => p.t - (frame.time - 12)), y: buf.current.map((p) => p.thr * 2.5), color: '#35f29a', label: 'Throttle', dashed: true },
+                    { x: buf.current.map((p) => p.t - (frame.time - 12)), y: buf.current.map((p) => p.brk * 2.5), color: '#ff2d55', label: 'Brake' }
+                  ]} xMax={12} yMin={0} yMax={300} label="Speed · throttle · brake — last 12 s" xLabel={() => ''} />
                 </div>
               </Card>
               <Card>

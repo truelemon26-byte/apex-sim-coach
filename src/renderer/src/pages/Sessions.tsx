@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { BarChart3, Brain, FileUp, Search, Trash2, Timer, Layers } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Card, CardHead, Page, PageHeader, Stat, rise } from '../components/ui'
+import { Card, CardHead, Page, PageHeader, Stat, rise, swap } from '../components/ui'
 import { Bars } from '../components/charts'
 import { useApp } from '../lib/store'
 import { useSession } from '../lib/useSession'
@@ -62,7 +62,7 @@ export default function Sessions() {
 
         <AnimatePresence mode="wait">
           {sel && stats ? (
-            <motion.div key={sel.id} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.35 }} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+            <motion.div key={sel.id} variants={swap} initial="hidden" animate="show" exit="exit" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
               <Card>
                 <div className="spread">
                   <div>

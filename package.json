@@ -13,7 +13,7 @@
     "preview": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
-    "screenshots": "electron-vite build && node scripts/screenshots.mjs",
+    "screenshots": "electron-vite build && xvfb-run -a -s \"-screen 0 1600x1000x24\" node scripts/screenshots.mjs",
     "dist:win": "electron-vite build && electron-builder --win nsis --x64",
     "dist:linux": "electron-vite build && electron-builder --linux AppImage --x64",
     "postinstall": "electron-builder install-app-deps"

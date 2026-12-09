@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { CheckCircle2, CircleDashed, Monitor, Settings2, SlidersHorizontal, Wrench } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Card, CardHead, Page, PageHeader, Tabs, rise, stagger } from '../components/ui'
+import { Card, CardHead, Page, PageHeader, Tabs, rise, stagger, swap } from '../components/ui'
 import { useApp } from '../lib/store'
 import { simGuides, WHEEL_ROTATION } from '../lib/simGuides'
 
@@ -14,7 +14,7 @@ export default function Garage() {
       <PageHeader eyebrow="Garage" title="Rig &" accent="setup" subtitle="Get every sim talking to Apex, dial in a correct field of view, and set your wheel and pedals like the pros."
         right={<Tabs id="garage" value={tab} onChange={setTab} options={[{ value: 'sims', label: 'Sim connections' }, { value: 'fov', label: 'FOV calculator' }, { value: 'wheel', label: 'Wheel & pedals' }, { value: 'setup', label: 'Car setup basics' }]} />} />
       <AnimatePresence mode="wait">
-        <motion.div key={tab} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.3 }}>
+        <motion.div key={tab} variants={swap} initial="hidden" animate="show" exit="exit">
           {tab === 'sims' && <Sims />}
           {tab === 'fov' && <Fov />}
           {tab === 'wheel' && <WheelGuide />}
@@ -88,7 +88,7 @@ function Fov() {
     { sim: 'Assetto Corsa / ACC', value: `${r.vf.toFixed(1)}°`, note: 'Vertical FOV' },
     { sim: 'rFactor 2 / LMU', value: `${r.vf.toFixed(0)}°`, note: 'Vertical FOV (Ctrl +/- in car)' },
     { sim: 'Automobilista 2 / PC2', value: `${r.vf.toFixed(0)}°`, note: 'Vertical FOV' },
-    { sim: 'F1 23/24/25', value: `${Math.max(-20, Math.min(20, Math.round((r.vf - 77) / 2.2)))}`, note: 'Approx. slider steps (move seat forward, lower)' },
+    { sim: 'F1 23/24/25', value: '—', note: 'Relative FOV slider, no degrees: set it to the minimum, then move the seat forward and down' },
     { sim: 'Gran Turismo 7 / Forza', value: 'n/a', note: 'No true FOV control — use the closest cockpit camera' }
   ]
   const field = (label: string, el: React.ReactNode) => <label className="field">{label}{el}</label>
@@ -111,7 +111,7 @@ function Fov() {
             <div><div className="stat-label">Vertical FOV</div><div className="stat-value mono">{r.vf.toFixed(1)}°</div></div>
             <svg viewBox="-110 -10 220 120" style={{ width: '100%', height: 130 }}>
               <defs><linearGradient id="fovg" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stopColor="#ff2d55" stopOpacity={0.6} /><stop offset="100%" stopColor="#ff7a1a" stopOpacity={0.05} /></linearGradient></defs>
-              {(() => { const a = (Math.min(r.total, 200) / 2) * (Math.PI / 180); const L = 100; return <motion.path animate={{ d: `M0,100 L${-Math.sin(a) * L},${100 - Math.cos(a) * L} A${L},${L} 0 0 1 ${Math.sin(a) * L},${100 - Math.cos(a) * L} Z` }} transition={{ type: 'spring', stiffness: 120, damping: 18 }} fill="url(#fovg)" stroke="#ff2d55" /> })()}
+              {(() => { const a = (Math.min(r.total, 200) / 2) * (Math.PI / 180); const L = 100; return <path d={`M0,100 L${(-Math.sin(a) * L).toFixed(2)},${(100 - Math.cos(a) * L).toFixed(2)} A${L},${L} 0 ${r.total > 180 ? 1 : 0} 1 ${(Math.sin(a) * L).toFixed(2)},${(100 - Math.cos(a) * L).toFixed(2)} Z`} fill="url(#fovg)" stroke="#ff2d55" /> })()}
               <circle cx={0} cy={100} r={5} fill="#fff" />
             </svg>
           </div>

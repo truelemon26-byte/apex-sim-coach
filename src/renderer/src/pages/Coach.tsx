@@ -24,13 +24,14 @@ export default function Coach() {
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
-  const endRef = useRef<HTMLDivElement>(null)
+  const chatRef = useRef<HTMLDivElement>(null)
+  const [showAll, setShowAll] = useState(false)
   useEffect(() => { setMsgs([]); setOpen(null) }, [selectedSessionId])
   useEffect(() => { if (r && !open) setOpen(r.findings[0]?.id ?? null) }, [r])
-  useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [msgs])
+  useEffect(() => { const el = chatRef.current; if (el && msgs.length) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' }) }, [msgs, busy])
   const llmOn = settings.llm.enabled && !!settings.llm.apiKey
 
-  if (!s || !r) return <Page><PageHeader eyebrow="Race coach" title="Your" accent="debrief" subtitle="Drive a session to get coaching." /></Page>
+  if (!s || !r) return <Page key="empty"><PageHeader eyebrow="Race coach" title="Your" accent="debrief" subtitle="Drive a session to get coaching." /></Page>
 
   const readAloud = () => {
     stopSpeaking()
@@ -103,9 +104,9 @@ export default function Coach() {
 
       <div className="grid" style={{ gridTemplateColumns: '1.6fr 1fr', marginTop: 18, alignItems: 'start' }}>
         <Card hover={false}>
-          <CardHead icon={<Crosshair size={16} />} title={`Findings · ${r.findings.length}`} right={<span className="chip green">≈ {totalGain.toFixed(2)}s total</span>} />
+          <CardHead icon={<Crosshair size={16} />} title={`Findings · ${r.findings.length}`} right={<span className="chip green">≈ {r.potential.toFixed(2)}s / lap potential</span>} />
           <motion.div variants={stagger} initial="hidden" animate="show" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {r.findings.map((f, i) => {
+            {(showAll ? r.findings : r.findings.slice(0, 7)).map((f, i) => {
               const isOpen = open === f.id
               return (
                 <motion.div key={f.id} variants={rise} layout style={{ borderRadius: 14, border: `1px solid ${isOpen ? 'rgba(255,45,85,0.35)' : 'var(--line)'}`, background: isOpen ? 'rgba(255,45,85,0.05)' : 'rgba(255,255,255,0.02)', overflow: 'hidden' }}>
@@ -148,6 +149,7 @@ export default function Coach() {
               )
             })}
           </motion.div>
+          {r.findings.length > 7 && <button className="btn sm ghost" style={{ marginTop: 12 }} onClick={() => setShowAll(!showAll)} data-narrate={showAll ? 'Show fewer findings' : 'Show all findings'}>{showAll ? 'Show top findings only' : `Show all ${r.findings.length} findings`}</button>}
         </Card>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
@@ -161,7 +163,7 @@ export default function Coach() {
           </Card>
           <Card hover={false} style={{ display: 'flex', flexDirection: 'column' }}>
             <CardHead icon={<MessageSquare size={16} />} title="Ask the coach" right={llmOn ? <span className="chip green"><Cloud size={12} /> AI · {settings.llm.model}</span> : <span className="chip"><CloudOff size={12} /> Offline engine</span>} />
-            <div style={{ height: 300, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 10, paddingRight: 4 }}>
+            <div ref={chatRef} style={{ height: 300, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 10, paddingRight: 4 }}>
               {!msgs.length && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   <div className="dim" style={{ fontSize: 12.5, marginBottom: 4 }}>Answers are grounded in this session's telemetry. Try:</div>
@@ -178,8 +180,7 @@ export default function Coach() {
                 </motion.div>
               ))}
               {busy && <div className="speaking-wave" style={{ padding: 10 }}><i /><i /><i /><i /></div>}
-              <div ref={endRef} />
-            </div>
+                          </div>
             <form className="row" style={{ marginTop: 12 }} onSubmit={(e) => { e.preventDefault(); ask(input) }}>
               <input className="input" placeholder="Ask about a corner, braking, throttle…" value={input} onChange={(e) => setInput(e.target.value)} />
               <button className="btn primary" type="submit" disabled={busy} data-narrate="Send"><Send size={15} /></button>

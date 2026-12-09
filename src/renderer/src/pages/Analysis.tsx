@@ -39,7 +39,7 @@ export default function Analysis() {
   }, [trA, traceB, zones.length])
   const maxLost = Math.max(0.05, ...cornerRows.map((r) => Math.abs(r.lost)))
 
-  if (!s || !report || !trA) return <Page><PageHeader eyebrow="Lap analysis" title="Lap" accent="analysis" subtitle="Select a session first." /></Page>
+  if (!s || !report || !trA) return <Page key="empty"><PageHeader eyebrow="Lap analysis" title="Lap" accent="analysis" subtitle="Select a session first." /></Page>
   const lapOpts = s.laps.map((l) => ({ v: l.number, label: `Lap ${l.number} · ${formatLapTime(l.time)}${l.valid ? '' : ' (inv)'}${l.number === bestNo ? ' ★' : ''}` }))
 
   return (
@@ -76,7 +76,7 @@ export default function Analysis() {
         </Card>
       </motion.div>
 
-      <div className="grid" style={{ gridTemplateColumns: '1.7fr 1fr', alignItems: 'start' }}>
+      <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1.55fr) minmax(0, 1fr)', alignItems: 'start' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           <Card hover={false}>
             <CardHead icon={<TrendingUp size={16} />} title="Time delta" right={<span className="dim" style={{ fontSize: 12 }}>above zero = A losing time</span>} />
@@ -95,11 +95,11 @@ export default function Analysis() {
           <Card hover={false}>
             <CardHead icon={<CornerDownRight size={16} />} title="Corner by corner" right={<GitCompare size={15} className="dim" />} />
             <table className="data">
-              <thead><tr><th>Corner</th><th>Brake</th><th>Min</th><th>Exit</th><th style={{ width: 110 }}>Δ time</th></tr></thead>
+              <thead><tr><th>Corner</th><th>Brake</th><th>Min</th><th>Exit</th><th style={{ width: 96 }}>Δ time</th></tr></thead>
               <tbody>
                 {cornerRows.map((r) => (
                   <tr key={r.z.index} className={`clickable ${hl === r.z.index ? 'sel' : ''}`} onMouseEnter={() => setHl(r.z.index)} onMouseLeave={() => setHl(null)} onClick={() => setCursor(r.z.apex)}>
-                    <td><div style={{ fontWeight: 600, fontSize: 12.5 }}>T{r.z.index + 1} {r.z.name}</div></td>
+                    <td><div style={{ fontWeight: 600, fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 150 }} title={r.z.name}><span className="mono" style={{ color: 'var(--accent)' }}>T{r.z.index + 1}</span> {r.z.name}</div></td>
                     <td className="mono" style={{ fontSize: 12 }}>{r.a.brakePoint != null ? `${Math.round(r.a.brakePoint)}` : '—'}<span className="dim">{r.b.brakePoint != null && r.a.brakePoint != null ? ` ${r.a.brakePoint - r.b.brakePoint >= 0 ? '+' : ''}${Math.round(r.a.brakePoint - r.b.brakePoint)}` : ''}</span></td>
                     <td className="mono" style={{ fontSize: 12 }}>{Math.round(r.a.minSpeed * 3.6)}<span className={r.a.minSpeed < r.b.minSpeed ? 'down' : 'up'}> {Math.round((r.a.minSpeed - r.b.minSpeed) * 3.6) >= 0 ? '+' : ''}{Math.round((r.a.minSpeed - r.b.minSpeed) * 3.6)}</span></td>
                     <td className="mono" style={{ fontSize: 12 }}>{Math.round(r.a.exitSpeed * 3.6)}</td>
@@ -108,7 +108,7 @@ export default function Analysis() {
                         <div style={{ flex: 1, height: 6, borderRadius: 6, background: 'rgba(255,255,255,0.05)', position: 'relative' }}>
                           <motion.div initial={{ width: 0 }} animate={{ width: `${(Math.abs(r.lost) / maxLost) * 100}%` }} transition={{ duration: 0.8 }} style={{ height: '100%', borderRadius: 6, background: r.lost > 0 ? 'var(--grad)' : 'var(--green)' }} />
                         </div>
-                        <span className={`mono ${r.lost > 0 ? 'down' : 'up'}`} style={{ fontSize: 11.5, width: 46, textAlign: 'right' }}>{r.lost >= 0 ? '+' : ''}{r.lost.toFixed(2)}</span>
+                        <span className={`mono ${r.lost > 0 ? 'down' : 'up'}`} style={{ fontSize: 11, width: 40, textAlign: 'right' }}>{r.lost >= 0 ? '+' : ''}{r.lost.toFixed(2)}</span>
                       </div>
                     </td>
                   </tr>

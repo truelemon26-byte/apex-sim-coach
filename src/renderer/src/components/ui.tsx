@@ -4,6 +4,7 @@ import { ReactNode, useEffect, useRef, useState } from 'react'
 export const ease = [0.22, 1, 0.36, 1] as const
 
 export const stagger = { hidden: {}, show: { transition: { staggerChildren: 0.06, delayChildren: 0.05 } } }
+export const swap = { hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0, transition: { duration: 0.35, ease, staggerChildren: 0.05 } }, exit: { opacity: 0, y: -10, transition: { duration: 0.2 } } }
 export const rise = { hidden: { opacity: 0, y: 18, filter: 'blur(6px)' }, show: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.6, ease } } }
 
 export function Card({ children, className = '', hover = true, glow, ...rest }: HTMLMotionProps<'div'> & { hover?: boolean; glow?: string; children?: ReactNode }) {
