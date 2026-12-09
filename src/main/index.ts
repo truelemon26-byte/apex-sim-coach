@@ -14,6 +14,7 @@ import { TrackLibraryService } from './tracks/service'
 import { CarLibraryService } from './cars/service'
 import { testSimHub } from './telemetry/simhub'
 import { applyAc, previewAc } from './wheel'
+import { carMedia, isAllowedImage, trackMedia } from './cars/media'
 import { listAcSkins } from './cars/skins'
 
 const tracks = new TrackLibraryService()
@@ -35,7 +36,7 @@ function installYouTubeReferer() {
   })
 }
 
-protocol.registerSchemesAsPrivileged([{ scheme: 'apexaudio', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: true } }])
+protocol.registerSchemesAsPrivileged([{ scheme: 'apexaudio', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: true } }, { scheme: 'apeximg', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true } }])
 
 let win: BrowserWindow | null = null
 let manager: TelemetryManager | null = null
@@ -68,6 +69,12 @@ async function createWindow() {
 app.whenReady().then(async () => {
   protocol.handle('apexaudio', (req) => {
     const file = decodeURIComponent(new URL(req.url).searchParams.get('f') ?? '')
+    return net.fetch(pathToFileURL(file).toString())
+  })
+  // career imagery: only previews/outlines resolved by career:media from the user's AC install
+  protocol.handle('apeximg', (req) => {
+    const file = decodeURIComponent(new URL(req.url).searchParams.get('f') ?? '')
+    if (!isAllowedImage(file)) return new Response('not found', { status: 404 })
     return net.fetch(pathToFileURL(file).toString())
   })
   installYouTubeReferer()
@@ -161,6 +168,8 @@ app.whenReady().then(async () => {
   ipcMain.handle('career:get', () => store.career())
   ipcMain.handle('career:set', async (_e, c) => { await store.saveCareer(c); return true })
   ipcMain.handle('career:skins', async (_e, carId: string) => listAcSkins(carId, (await cars.load()).cars))
+  ipcMain.handle('career:carMedia', async (_e, carId: string, skin?: string | null) => carMedia(carId, (await cars.load()).cars, skin))
+  ipcMain.handle('career:trackMedia', async (_e, folder: string, layout?: string) => trackMedia(folder, layout, (await tracks.load()).entries))
   // profile
   ipcMain.handle('profile:get', () => store.profile())
   ipcMain.handle('profile:set', async (_e, p: DriverProfile) => { await store.saveProfile(p); return p })

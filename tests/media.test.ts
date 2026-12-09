@@ -1,0 +1,38 @@
+import { describe, expect, it, vi } from 'vitest'
+import { mkdtempSync, mkdirSync, writeFileSync } from 'fs'
+import { tmpdir } from 'os'
+import { join } from 'path'
+vi.mock('electron', () => ({}))
+import { carMedia, isAllowedImage, trackMedia } from '../src/main/cars/media'
+
+describe('career media from the user\'s AC install', () => {
+  const root = mkdtempSync(join(tmpdir(), 'apexmedia-'))
+  const carDir = join(root, 'content', 'cars', 'test_car_x')
+  for (const s of ['a_red', 'b_blue']) { mkdirSync(join(carDir, 'skins', s), { recursive: true }); writeFileSync(join(carDir, 'skins', s, 'preview.jpg'), 'x') }
+  mkdirSync(join(carDir, 'skins', 'c_nopreview'), { recursive: true })
+  mkdirSync(join(carDir, 'ui'), { recursive: true }); writeFileSync(join(carDir, 'ui', 'badge.png'), 'x')
+  const trDir = join(root, 'content', 'tracks', 'test_track_y')
+  mkdirSync(join(trDir, 'ui', 'short'), { recursive: true }); writeFileSync(join(trDir, 'ui', 'short', 'preview.png'), 'x'); writeFileSync(join(trDir, 'ui', 'short', 'outline.png'), 'x')
+  const cars = [{ key: 'ac:car:test_car_x', sim: 'ac' as const, id: 'test_car_x', name: 'X', class: 'road' as const, source: 'scanned' as const, path: carDir }]
+  const tracks = [{ key: 'ac:test_track_y:short', sim: 'ac' as const, name: 'Y', folder: 'test_track_y', layout: 'short', path: trDir, source: 'scanned' as const, aliases: [] }]
+
+  it('lists skin previews, picks the active skin, skips skins with no preview', async () => {
+    const m = await carMedia('test_car_x', cars, 'b_blue')
+    expect(m.skins.map((s) => s.id)).toEqual(['a_red', 'b_blue'])
+    expect(m.preview).toBe(join(carDir, 'skins', 'b_blue', 'preview.jpg'))
+    expect((await carMedia('test_car_x', cars)).preview).toBe(join(carDir, 'skins', 'a_red', 'preview.jpg'))
+    expect(await carMedia('not_installed', cars)).toEqual({ skins: [] })
+  })
+  it('track preview + outline per layout', () => {
+    const t = trackMedia('test_track_y', 'short', tracks as never)
+    expect(t.preview).toBe(join(trDir, 'ui', 'short', 'preview.png'))
+    expect(t.outline).toBe(join(trDir, 'ui', 'short', 'outline.png'))
+    expect(trackMedia('nope', undefined, tracks as never)).toEqual({})
+  })
+  it('the image protocol only serves resolved previews/outlines, never badges or other files', async () => {
+    await carMedia('test_car_x', cars)
+    expect(isAllowedImage(join(carDir, 'skins', 'a_red', 'preview.jpg'))).toBe(true)
+    expect(isAllowedImage(join(carDir, 'ui', 'badge.png'))).toBe(false)
+    expect(isAllowedImage('/etc/passwd')).toBe(false)
+  })
+})
