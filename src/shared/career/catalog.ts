@@ -1,0 +1,323 @@
+// Career mode catalogue: series, career cars and how they map to real drivable content, garages,
+// upgrades, liveries, racewear, licences, staff, transport, sponsors, teams and rivals.
+// Everything here is fictional career content priced in Apex Credits (AC¢ — no real money).
+// Car availability claims are limited to what we could verify:
+//   • Assetto Corsa stock folders: see acStock.ts (assetto-server-manager list).
+//   • AMS2 cars: Traxion "Automobilista 2 complete car list" (6 Jul 2026), base vs DLC as listed there.
+// A car with no verified stock version in a sim is marked "needs mod / other sim" and can be linked to a
+// scanned mod car. Series names are editable placeholders (see SERIES[].editableName).
+import type { SimId } from '../types'
+import type { CarClass } from '../cars'
+
+export const CURRENCY = 'Apex Credits'
+export const CUR = 'AC¢'
+export const fmtCr = (n: number) => `${n < 0 ? '−' : ''}${Math.abs(Math.round(n)).toLocaleString('en-GB')} ${CUR}`
+
+export type SeriesId = 'hothatch' | 'kart' | 'vwclub' | 'rally'
+export type TrackType = 'street' | 'club' | 'kart' | 'gp' | 'rally' | 'hillclimb' | 'rallycross'
+export const TRACK_TYPE_LABEL: Record<TrackType, string> = { street: 'Street / town', club: 'Short club circuit', kart: 'Kart track', gp: 'GP circuit', rally: 'Rally stage', hillclimb: 'Hillclimb', rallycross: 'Rallycross' }
+
+export interface Series {
+  id: SeriesId
+  name: string
+  /** Liam's own wording kept as a fan name; editable in the app. Not an official/trademarked series. */
+  editableName: true
+  short: string
+  blurb: string
+  colour: string
+  discipline: 'circuit' | 'rally'
+  /** Track types the series races on, in order of preference. */
+  trackTypes: TrackType[]
+  /** Fallback track types used (and labelled) when no track of the preferred type is installed. */
+  fallbackTypes: TrackType[]
+  roundsPerSeason: { casual: number; semipro: number; pro: number }
+  licencePath: 'circuit' | 'rally'
+}
+
+export const SERIES: Series[] = [
+  { id: 'hothatch', name: 'Hot Hatch Max Power Cup', editableName: true, short: 'Hot Hatch', colour: '#ff2d55', discipline: 'circuit',
+    blurb: 'Modern and 90s–00s hot hatches on tight street and town circuits. Front-drive, kerb-hopping, door-to-door.',
+    trackTypes: ['street'], fallbackTypes: ['club'], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
+  { id: 'kart', name: 'Apex Kart Championship', editableName: true, short: 'Karting', colour: '#22d3ee', discipline: 'circuit',
+    blurb: 'Rental 4-strokes up to 125cc shifters and superkarts on dedicated kart tracks. The purest racecraft school.',
+    trackTypes: ['kart'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
+  { id: 'vwclub', name: 'Classic Dub Club Challenge', editableName: true, short: 'VW Club', colour: '#35f29a', discipline: 'circuit',
+    blurb: 'Club racing for classic Volkswagens — Golf Mk1/Mk2 GTI, Polo, Scirocco, Beetle and Lupo GTI — on short club circuits.',
+    trackTypes: ['club'], fallbackTypes: ['street', 'gp'], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
+  { id: 'rally', name: 'Gravel & Tarmac Rally Trophy', editableName: true, short: 'Rally', colour: '#ffb020', discipline: 'rally',
+    blurb: 'Point-to-point stages against the clock, from a cheap classic on tarmac to gravel specials. Stage times vs targets.',
+    trackTypes: ['rally', 'hillclimb'], fallbackTypes: ['rallycross'], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'rally' }
+]
+export const seriesById = (id: string) => SERIES.find((s) => s.id === id)
+
+// ───────────────────────────── career cars and in-sim mappings
+
+export type Stage = 'street' | 'stage1' | 'stage2' | 'race'
+export const STAGES: Stage[] = ['street', 'stage1', 'stage2', 'race']
+export const STAGE_LABEL: Record<Stage, string> = { street: 'Street', stage1: 'Stage 1', stage2: 'Stage 2', race: 'Race' }
+
+export interface SimMapping {
+  sim: SimId
+  /** Exact folder ids (AC) or display names (AMS2) of the car in that sim. */
+  ids: string[]
+  /** For sims that report a car name rather than a folder: keywords that must all appear (normalised). */
+  match?: string[][]
+  ownership: 'base' | 'dlc' | 'mod'
+  dlcName?: string
+  /** Real in-sim tuned variants (AC "S1/S2/S3" step cars, or a race version) mapped to upgrade stages. */
+  variants?: Partial<Record<Stage, string>>
+  note?: string
+}
+
+export interface CareerCar {
+  id: string
+  series: SeriesId
+  tier: 1 | 2 | 3
+  name: string
+  era: string
+  price: number
+  drivetrain: 'FWD' | 'RWD' | 'AWD'
+  class: CarClass
+  /** Silhouette used for the livery preview. */
+  body: 'hatch' | 'kart' | 'beetle' | 'coupe' | 'rally'
+  surfaces?: ('tarmac' | 'gravel')[]
+  sims: SimMapping[]
+  /** Shown when no stock version exists in any sim Liam owns. */
+  modNote?: string
+  /** From an external recommended mod list (JSON plug-in). */
+  modUrl?: string
+  acFolderGuess?: string
+}
+
+const AC = (ids: string[], ownership: 'base' | 'dlc', extra: Partial<SimMapping> = {}): SimMapping => ({ sim: 'ac', ids, ownership, ...extra })
+const AMS2 = (name: string, match: string[][], ownership: 'base' | 'dlc' = 'base', extra: Partial<SimMapping> = {}): SimMapping => ({ sim: 'ams2', ids: [name], match, ownership, ...extra })
+
+export const CAREER_CARS: CareerCar[] = [
+  // Hot hatches
+  { id: 'hh-abarth500', series: 'hothatch', tier: 1, name: 'Abarth 500 EsseEsse', era: '2008', price: 6400, drivetrain: 'FWD', class: 'road', body: 'hatch',
+    sims: [AC(['abarth500'], 'base', { variants: { stage1: 'abarth500_s1', race: 'ks_abarth500_assetto_corse' }, note: 'Stage 1 = Kunos "EsseEsse Step1" (abarth500_s1). Race = Abarth 500 Assetto Corse (ks_abarth500_assetto_corse, paid DLC).' })] },
+  { id: 'hh-mito', series: 'hothatch', tier: 1, name: 'Alfa Romeo MiTo QV', era: '2014', price: 7200, drivetrain: 'FWD', class: 'road', body: 'hatch',
+    sims: [AC(['ks_alfa_mito_qv'], 'base')] },
+  { id: 'hh-giulietta', series: 'hothatch', tier: 2, name: 'Alfa Romeo Giulietta QV', era: '2014', price: 15500, drivetrain: 'FWD', class: 'road', body: 'hatch',
+    sims: [AC(['alfa_romeo_giulietta_qv', 'alfa_romeo_giulietta_qv_le'], 'base', { note: 'Launch Edition (alfa_romeo_giulietta_qv_le) also counts.' })] },
+  { id: 'hh-mini-jcw', series: 'hothatch', tier: 2, name: 'MINI Cooper JCW', era: '2014', price: 14500, drivetrain: 'FWD', class: 'road', body: 'hatch',
+    sims: [AMS2('MINI Cooper JCW', [['mini', 'jcw'], ['mini', 'john cooper']], 'base', { note: 'AMS2 "MINI JCW UK" class.' })],
+    modNote: 'No stock MINI in Assetto Corsa — link a mod, or drive it in AMS2.' },
+  { id: 'hh-polo-gts', series: 'hothatch', tier: 2, name: 'Volkswagen Polo GTS (TS Cup)', era: '2020', price: 16500, drivetrain: 'FWD', class: 'road', body: 'hatch',
+    sims: [AMS2('VW Polo GTS', [['polo', 'gts']], 'base', { note: 'AMS2 "TS Cup" class.' })], modNote: 'Not stock in Assetto Corsa — link a mod, or drive it in AMS2.' },
+  { id: 'hh-civic-ek9', series: 'hothatch', tier: 2, name: 'Honda Civic Type R (EK9)', era: '1997', price: 15000, drivetrain: 'FWD', class: 'road', body: 'hatch',
+    sims: [], modNote: 'No stock version in AC or AMS2 — link an installed mod car.' },
+  { id: 'hh-205', series: 'hothatch', tier: 1, name: 'Peugeot 205 GTI', era: '1988', price: 6600, drivetrain: 'FWD', class: 'road', body: 'hatch',
+    sims: [], modNote: 'No stock version in AC or AMS2 — link an installed mod car.' },
+  { id: 'hh-audi-s1', series: 'hothatch', tier: 3, name: 'Audi S1 quattro (A1)', era: '2015', price: 27000, drivetrain: 'AWD', class: 'road', body: 'hatch',
+    sims: [AC(['ks_audi_a1s1'], 'dlc')] },
+
+  // Karts
+  { id: 'kart-rental', series: 'kart', tier: 1, name: 'Rental 4-stroke kart', era: 'GX390', price: 6000, drivetrain: 'RWD', class: 'kart', body: 'kart',
+    sims: [AMS2('Kart 4-Stroke Rental', [['kart', 'rental'], ['gx390', 'rental']])], modNote: 'No stock karts in Assetto Corsa — link a kart mod, or drive in AMS2.' },
+  { id: 'kart-race4t', series: 'kart', tier: 1, name: 'Race 4-stroke kart', era: 'GX390', price: 8500, drivetrain: 'RWD', class: 'kart', body: 'kart',
+    sims: [AMS2('Kart 4-Stroke Race', [['kart', '4', 'race'], ['gx390', 'race']])], modNote: 'No stock karts in Assetto Corsa — link a kart mod, or drive in AMS2.' },
+  { id: 'kart-125', series: 'kart', tier: 2, name: '125cc direct-drive kart', era: '2-stroke', price: 15000, drivetrain: 'RWD', class: 'kart', body: 'kart',
+    sims: [AMS2('Kart 2-Stroke 125cc Direct', [['kart', '125'], ['125cc']])], modNote: 'No stock karts in Assetto Corsa — link a kart mod, or drive in AMS2.' },
+  { id: 'kart-shifter', series: 'kart', tier: 3, name: '125cc shifter kart', era: '2-stroke', price: 24000, drivetrain: 'RWD', class: 'kart', body: 'kart',
+    sims: [AMS2('Kart 2-Stroke 125cc Shifter', [['kart', 'shifter'], ['125cc', 'shifter']])], modNote: 'No stock karts in Assetto Corsa — link a kart mod, or drive in AMS2.' },
+  { id: 'kart-super', series: 'kart', tier: 3, name: '250cc Superkart', era: '2-stroke', price: 34000, drivetrain: 'RWD', class: 'kart', body: 'kart',
+    sims: [AMS2('Superkart 250cc', [['superkart']])], modNote: 'No stock karts in Assetto Corsa — link a kart mod, or drive in AMS2.' },
+
+  // Classic VW
+  { id: 'vw-beetle', series: 'vwclub', tier: 1, name: 'VW Beetle club racer', era: '1960s–80s', price: 6200, drivetrain: 'RWD', class: 'touring', body: 'beetle',
+    sims: [AMS2('Volkswagen Fusca', [['fusca']], 'base', { note: 'AMS2 "Copa Fusca", "Fusca Classic FL" or "Fusca Hot Cars" (the Brazilian Beetle).' })], modNote: 'No stock VW in Assetto Corsa — link a mod, or drive the Fusca in AMS2.' },
+  { id: 'vw-gol', series: 'vwclub', tier: 1, name: 'VW Gol classic', era: '1980s', price: 6500, drivetrain: 'FWD', class: 'touring', body: 'hatch',
+    sims: [AMS2('Volkswagen Gol', [['gol']], 'base', { note: 'AMS2 "Gol Classic B/FL" or "Gol Hot Cars".' })], modNote: 'No stock VW in Assetto Corsa — link a mod, or drive in AMS2.' },
+  { id: 'vw-polo-classic', series: 'vwclub', tier: 1, name: 'VW Polo (classic)', era: '1980s–90s', price: 6300, drivetrain: 'FWD', class: 'road', body: 'hatch',
+    sims: [], modNote: 'No stock classic Polo in AC or AMS2 — link an installed mod car.' },
+  { id: 'vw-lupo', series: 'vwclub', tier: 1, name: 'VW Lupo GTI', era: '2000s', price: 6800, drivetrain: 'FWD', class: 'road', body: 'hatch',
+    sims: [], modNote: 'No stock Lupo in AC or AMS2 — link an installed mod car.' },
+  { id: 'vw-golf-mk1', series: 'vwclub', tier: 2, name: 'VW Golf Mk1 GTI', era: '1976–83', price: 12500, drivetrain: 'FWD', class: 'road', body: 'hatch',
+    sims: [], modNote: 'No stock Golf in AC or AMS2 — link an installed mod car.' },
+  { id: 'vw-golf-mk2', series: 'vwclub', tier: 2, name: 'VW Golf Mk2 GTI 16V', era: '1985–91', price: 14000, drivetrain: 'FWD', class: 'road', body: 'hatch',
+    sims: [], modNote: 'No stock Golf in AC or AMS2 — link an installed mod car.' },
+  { id: 'vw-passat', series: 'vwclub', tier: 2, name: 'VW Passat classic', era: '1980s', price: 11000, drivetrain: 'FWD', class: 'touring', body: 'coupe',
+    sims: [AMS2('Volkswagen Passat Classic', [['passat']], 'base', { note: 'AMS2 "Passat Classic B/FL" or "Passat Hot Cars".' })], modNote: 'No stock VW in Assetto Corsa — link a mod, or drive in AMS2.' },
+  { id: 'vw-scirocco', series: 'vwclub', tier: 3, name: 'VW Scirocco (Mk1/Mk2)', era: '1974–92', price: 19000, drivetrain: 'FWD', class: 'road', body: 'coupe',
+    sims: [], modNote: 'No stock Scirocco in AC or AMS2 — link an installed mod car.' },
+
+  // Rally
+  { id: 'rally-595', series: 'rally', tier: 1, name: 'Fiat-Abarth 595 (classic tarmac)', era: '1960s', price: 6300, drivetrain: 'RWD', class: 'road', body: 'rally', surfaces: ['tarmac'],
+    sims: [AC(['ks_abarth_595ss'], 'base', { variants: { stage1: 'ks_abarth_595ss_s1', stage2: 'ks_abarth_595ss_s2' }, note: 'A cheap tarmac / hillclimb starter. Stage 1/2 = Kunos 595 SS Step 1 / Step 2.' })] },
+  { id: 'rally-205', series: 'rally', tier: 1, name: 'Peugeot 205 Rallye (gravel)', era: '1988', price: 6900, drivetrain: 'FWD', class: 'road', body: 'rally', surfaces: ['gravel', 'tarmac'],
+    sims: [], modNote: 'No stock gravel rally car in AC or AMS2 — link an installed rally mod.' },
+  { id: 'rally-escort', series: 'rally', tier: 2, name: 'Ford Escort RS1600 (Mk1)', era: '1970', price: 15500, drivetrain: 'RWD', class: 'road', body: 'rally', surfaces: ['tarmac'],
+    sims: [AC(['ks_ford_escort_mk1'], 'dlc', { note: 'Kunos car (paid DLC) — tarmac only in stock AC.' })] },
+  { id: 'rally-polo-rx', series: 'rally', tier: 3, name: 'Volkswagen Polo RX', era: '2018', price: 36000, drivetrain: 'AWD', class: 'other', body: 'rally', surfaces: ['gravel', 'tarmac'],
+    sims: [AMS2('Volkswagen Polo RX', [['polo', 'rx']], 'dlc', { dlcName: 'Adrenaline Pack Pt 1', note: 'Rallycross car; races AMS2 rallycross layouts.' })], modNote: 'Not stock in Assetto Corsa.' },
+  { id: 'rally-quattro', series: 'rally', tier: 3, name: 'Audi Sport quattro (rally)', era: '1985', price: 39000, drivetrain: 'AWD', class: 'other', body: 'rally', surfaces: ['tarmac'],
+    sims: [AC(['ks_audi_sport_quattro_rally'], 'base', { note: 'Kunos base-game folder ks_audi_sport_quattro_rally. The car scanner shows its exact name once scanned.' })] }
+]
+export const careerCarById = (id: string) => CAREER_CARS.find((c) => c.id === id)
+
+// ───────────────────────────── garages & facilities
+
+export type GarageTier = 'lockup' | 'unit' | 'workshop'
+export interface GarageDef { id: GarageTier; name: string; price: number; slots: number; maxSlots: number; slotPrice: number; blurb: string }
+export const GARAGES: GarageDef[] = [
+  { id: 'lockup', name: 'Lock-up garage', price: 12000, slots: 1, maxSlots: 2, slotPrice: 6000, blurb: 'A rented single lock-up behind a row of shops. Room for one car and a toolbox.' },
+  { id: 'unit', name: 'Industrial unit', price: 45000, slots: 3, maxSlots: 5, slotPrice: 12000, blurb: 'A proper unit on a trading estate: three bays, a ramp and space to grow.' },
+  { id: 'workshop', name: 'Race workshop', price: 140000, slots: 6, maxSlots: 10, slotPrice: 25000, blurb: 'A full race workshop with transporter parking, a data room and a parts store.' }
+]
+export const garageById = (id: string) => GARAGES.find((g) => g.id === id)!
+
+export type FacilityId = 'simroom' | 'partsstore' | 'paintbooth' | 'tyrebay'
+export interface FacilityDef { id: FacilityId; name: string; price: number; minGarage: GarageTier; effect: string }
+export const FACILITIES: FacilityDef[] = [
+  { id: 'simroom', name: 'Sim & data room', price: 18000, minGarage: 'unit', effect: '+25% training XP from lessons, challenges and practice.' },
+  { id: 'partsstore', name: 'Parts store', price: 15000, minGarage: 'unit', effect: '−20% maintenance and repair costs.' },
+  { id: 'paintbooth', name: 'Paint booth', price: 9000, minGarage: 'lockup', effect: '−30% on Apex livery designs.' },
+  { id: 'tyrebay', name: 'Tyre bay', price: 11000, minGarage: 'unit', effect: 'Store up to 12 tyre sets; bulk sets 15% cheaper.' }
+]
+
+// ───────────────────────────── upgrades
+
+/** Cost of each stage as a fraction of the car's price (paid when moving to that stage). */
+export const STAGE_COST: Record<Stage, number> = { street: 0, stage1: 0.35, stage2: 0.55, race: 0.9 }
+/** Highest event tier a car at this stage may enter. */
+export const STAGE_EVENT_TIER: Record<Stage, 1 | 2 | 3 | 4> = { street: 1, stage1: 2, stage2: 3, race: 4 }
+/** Recommended in-sim AI strength for the stage (AC race.ini AI_LEVEL / AMS2 opponent skill). */
+export const STAGE_AI: Record<Stage, number> = { street: 80, stage1: 85, stage2: 90, race: 95 }
+/** Career-only effect: rival pace targets are multiplied by this (smaller = faster rivals). */
+export const STAGE_RIVAL_PACE: Record<Stage, number> = { street: 1.0, stage1: 0.985, stage2: 0.97, race: 0.955 }
+export const STAGE_SETUP_FOCUS: Record<Stage, { systems: string[]; circuit: string; rally: string }> = {
+  street: { systems: ['tyre-pressures'], circuit: 'Stock setup. Only tyre pressures, to get into the window.', rally: 'Stock setup. Tyre pressures for the surface: lower on gravel, higher on tarmac.' },
+  stage1: { systems: ['tyre-pressures', 'brake-bias', 'tyre-temps'], circuit: 'Pressures, brake bias and camber for the track.', rally: 'Surface kit: gravel = raise ride height and soften springs/dampers; tarmac = lower and stiffen. Set brake bias for the surface.' },
+  stage2: { systems: ['diff', 'gearing', 'arb'], circuit: 'Differential, gearing and anti-roll bars for the corner mix.', rally: 'Differential locking (more preload on gravel for traction), gear ratios for the stage length, anti-roll bars.' },
+  race: { systems: ['aero', 'dampers', 'springs'], circuit: 'Full race setup: dampers, springs, and aero where the car has it.', rally: 'Full rally spec: dampers per surface, springs, final drive for the fastest section.' }
+}
+export const AI_LEVEL_FOR = (stage: Stage, level: 'casual' | 'semipro' | 'pro') => Math.min(100, STAGE_AI[stage] + (level === 'casual' ? -3 : level === 'pro' ? 3 : 0))
+
+// ───────────────────────────── liveries
+
+export interface LiveryDesign { id: string; name: string; price: number; base: string; stripe: string; accent: string; pattern: 'solid' | 'stripes' | 'halves' | 'chevron' | 'racing-number' | 'sponsor' }
+export const LIVERIES: LiveryDesign[] = [
+  { id: 'apex-red', name: 'Apex Signature', price: 900, base: '#ff2d55', stripe: '#ffffff', accent: '#12151e', pattern: 'stripes' },
+  { id: 'gulfish', name: 'Powder & Marigold', price: 1400, base: '#7fc3e6', stripe: '#ff8a1a', accent: '#1b1f2b', pattern: 'chevron' },
+  { id: 'midnight', name: 'Midnight Run', price: 1100, base: '#141a2e', stripe: '#22d3ee', accent: '#a78bfa', pattern: 'halves' },
+  { id: 'lime-dub', name: 'Lime Dub', price: 800, base: '#b9f227', stripe: '#111111', accent: '#ffffff', pattern: 'racing-number' },
+  { id: 'heritage', name: 'Heritage Green', price: 1600, base: '#0f5132', stripe: '#f5e6b3', accent: '#c9a227', pattern: 'stripes' },
+  { id: 'chequer', name: 'Chequered Past', price: 2200, base: '#f2f2f2', stripe: '#111111', accent: '#ff2d55', pattern: 'chevron' },
+  { id: 'sunset', name: 'Sunset Strip', price: 1800, base: '#ff6a3d', stripe: '#ffd23f', accent: '#5b1e4f', pattern: 'halves' },
+  { id: 'gravel-hero', name: 'Gravel Hero', price: 2000, base: '#ffffff', stripe: '#1d4ed8', accent: '#e11d48', pattern: 'sponsor' }
+]
+export const SKIN_UNLOCK_PRICE = 300
+
+// ───────────────────────────── racewear
+
+export type WearSlot = 'helmet' | 'suit' | 'gloves' | 'boots'
+export interface WearItem { id: string; slot: WearSlot; name: string; price: number; primary: string; secondary: string; design: 'plain' | 'stripe' | 'halo' | 'chequer' | 'flame' | 'split' }
+export const RACEWEAR: WearItem[] = [
+  { id: 'h-basic', slot: 'helmet', name: 'Club open-face (white)', price: 0, primary: '#e8ebf2', secondary: '#9aa3b5', design: 'plain' },
+  { id: 'h-stripe', slot: 'helmet', name: 'Stripe full-face', price: 1200, primary: '#ff2d55', secondary: '#ffffff', design: 'stripe' },
+  { id: 'h-halo', slot: 'helmet', name: 'Halo full-face', price: 1800, primary: '#12151e', secondary: '#22d3ee', design: 'halo' },
+  { id: 'h-chequer', slot: 'helmet', name: 'Chequer carbon', price: 3200, primary: '#1a1a1a', secondary: '#f2f2f2', design: 'chequer' },
+  { id: 'h-flame', slot: 'helmet', name: 'Flame tribute', price: 2600, primary: '#ffb020', secondary: '#ff2d55', design: 'flame' },
+  { id: 's-basic', slot: 'suit', name: 'Club overalls (navy)', price: 0, primary: '#24324f', secondary: '#4b5d82', design: 'plain' },
+  { id: 's-red', slot: 'suit', name: 'Race suit — Apex red', price: 1500, primary: '#ff2d55', secondary: '#12151e', design: 'split' },
+  { id: 's-cyan', slot: 'suit', name: 'Race suit — Ice', price: 1500, primary: '#e8f7fb', secondary: '#22d3ee', design: 'stripe' },
+  { id: 's-gold', slot: 'suit', name: 'FIA-style pro suit — gold', price: 4200, primary: '#c9a227', secondary: '#12151e', design: 'split' },
+  { id: 'g-basic', slot: 'gloves', name: 'Club gloves', price: 0, primary: '#2a2f3c', secondary: '#5d6475', design: 'plain' },
+  { id: 'g-red', slot: 'gloves', name: 'Race gloves — red', price: 450, primary: '#ff2d55', secondary: '#111111', design: 'plain' },
+  { id: 'g-white', slot: 'gloves', name: 'Race gloves — white', price: 450, primary: '#f2f2f2', secondary: '#22d3ee', design: 'stripe' },
+  { id: 'b-basic', slot: 'boots', name: 'Club boots', price: 0, primary: '#1d212b', secondary: '#3c4252', design: 'plain' },
+  { id: 'b-red', slot: 'boots', name: 'Race boots — red', price: 600, primary: '#ff2d55', secondary: '#ffffff', design: 'plain' },
+  { id: 'b-gold', slot: 'boots', name: 'Race boots — gold', price: 900, primary: '#c9a227', secondary: '#111111', design: 'stripe' }
+]
+export const wearById = (id: string) => RACEWEAR.find((w) => w.id === id)
+export const SKIN_TONES = ['#f1d3bd', '#e0b394', '#c68a62', '#9a6440', '#6b4129', '#3f2617']
+
+// ───────────────────────────── licences (fictional)
+
+export type LicenceId = 'novice' | 'club' | 'national' | 'international' | 'rally-novice' | 'rally-club' | 'rally-national'
+export interface LicenceDef {
+  id: LicenceId; path: 'circuit' | 'rally'; name: string; grade: number; price: number; eventTier: 1 | 2 | 3 | 4
+  req: { programmeTests?: number; challenges?: number; cleanRaces?: number; rallyStages?: number; challengeTier?: string }
+  blurb: string
+}
+export const LICENCES: LicenceDef[] = [
+  { id: 'novice', path: 'circuit', name: 'Apex Novice Permit', grade: 1, price: 0, eventTier: 1, req: {}, blurb: 'Free with your first garage. Tier 1 club events.' },
+  { id: 'club', path: 'circuit', name: 'Apex Club Licence', grade: 2, price: 1500, eventTier: 2, req: { programmeTests: 1, challenges: 2, cleanRaces: 3 }, blurb: 'Tier 2 events.' },
+  { id: 'national', path: 'circuit', name: 'Apex National Licence', grade: 3, price: 6000, eventTier: 3, req: { programmeTests: 3, challenges: 6, cleanRaces: 8 }, blurb: 'Tier 3 events and team contracts.' },
+  { id: 'international', path: 'circuit', name: 'Apex International Licence', grade: 4, price: 18000, eventTier: 4, req: { programmeTests: 6, challenges: 12, cleanRaces: 20, challengeTier: 'silver' }, blurb: 'Tier 4 Masters events.' },
+  { id: 'rally-novice', path: 'rally', name: 'Stage Rally Novice Card', grade: 1, price: 0, eventTier: 1, req: {}, blurb: 'Free. Tier 1 tarmac events.' },
+  { id: 'rally-club', path: 'rally', name: 'Stage Rally Club Licence', grade: 2, price: 1800, eventTier: 2, req: { programmeTests: 1, rallyStages: 6 }, blurb: 'Tier 2 events, gravel stages.' },
+  { id: 'rally-national', path: 'rally', name: 'National Rally Licence', grade: 3, price: 7000, eventTier: 4, req: { programmeTests: 3, rallyStages: 20, challenges: 4 }, blurb: 'Tier 3–4 events.' }
+]
+export const licenceById = (id: string) => LICENCES.find((l) => l.id === id)!
+
+// ───────────────────────────── staff, transport, sponsors, teams, rivals
+
+export type StaffId = 'engineer' | 'mechanic' | 'codriver' | 'trainer'
+export interface StaffDef { id: StaffId; role: string; name: string; hire: number; wage: number; effect: string; rallyOnly?: boolean }
+export const STAFF: StaffDef[] = [
+  { id: 'engineer', role: 'Race engineer', name: 'Sam Hollis', hire: 2500, wage: 260, effect: 'Full briefings and debriefs with setup changes from your telemetry. +5% prize money.' },
+  { id: 'mechanic', role: 'Mechanic', name: 'Dee Okafor', hire: 1500, wage: 150, effect: '−15% maintenance and repairs.' },
+  { id: 'codriver', role: 'Co-driver', name: 'Rhys Penhallow', hire: 1800, wage: 180, effect: 'Stage calls and pacenote-style flavour (spoken). +3% rally prize money.', rallyOnly: true },
+  { id: 'trainer', role: 'Driver coach', name: 'Mara Lindqvist', hire: 2200, wage: 160, effect: '+15% training XP; fitness work between rounds.' }
+]
+
+export type TransportId = 'trailer' | 'van' | 'transporter'
+export interface TransportDef { id: TransportId; name: string; price: number; travelFactor: number; tyreStock: number; blurb: string }
+export const TRANSPORT: TransportDef[] = [
+  { id: 'trailer', name: 'Borrowed trailer', price: 0, travelFactor: 1, tyreStock: 2, blurb: 'Free, slow and fragile. Room for 2 spare tyre sets.' },
+  { id: 'van', name: 'Race van', price: 9000, travelFactor: 0.85, tyreStock: 4, blurb: '−15% travel costs. 4 tyre sets.' },
+  { id: 'transporter', name: 'Team transporter', price: 32000, travelFactor: 0.7, tyreStock: 8, blurb: '−30% travel costs. 8 tyre sets. Looks the part.' }
+]
+
+export interface SponsorDef { id: string; name: string; colour: string; retainer: number; objectives: { id: string; label: string; pay: number; kind: 'clean-run' | 'top-n' | 'spread' | 'all-rounds' | 'stage-target'; n: number }[]; minLicenceGrade: number }
+export const SPONSORS: SponsorDef[] = [
+  { id: 'brakeline', name: 'Brakeline Pads', colour: '#ff2d55', retainer: 400, minLicenceGrade: 1, objectives: [{ id: 'clean5', label: '5 clean laps in a row in a race', pay: 300, kind: 'clean-run', n: 5 }, { id: 'top5', label: 'Finish top 5 vs pace targets', pay: 400, kind: 'top-n', n: 5 }] },
+  { id: 'kerbside', name: 'Kerbside Coffee', colour: '#c68a62', retainer: 300, minLicenceGrade: 1, objectives: [{ id: 'spread', label: 'Race lap spread under 1.2 s', pay: 350, kind: 'spread', n: 1.2 }, { id: 'all', label: 'Start every round this season', pay: 1200, kind: 'all-rounds', n: 0 }] },
+  { id: 'gridlock', name: 'Gridlock Insurance', colour: '#22d3ee', retainer: 700, minLicenceGrade: 2, objectives: [{ id: 'clean8', label: '8 clean laps in a row in a race', pay: 500, kind: 'clean-run', n: 8 }, { id: 'podium', label: 'Podium vs pace targets', pay: 700, kind: 'top-n', n: 3 }] },
+  { id: 'dustdevil', name: 'Dust Devil Tyres', colour: '#ffb020', retainer: 500, minLicenceGrade: 1, objectives: [{ id: 'stage', label: 'Beat the stage target on every stage of a rally', pay: 600, kind: 'stage-target', n: 0 }, { id: 'top3', label: 'Rally podium vs targets', pay: 600, kind: 'top-n', n: 3 }] }
+]
+
+export interface TeamDef { id: string; name: string; colour: string; series: SeriesId[]; minGrade: number; salary: number; coversEntry: boolean; clause: string }
+export const TEAMS: TeamDef[] = [
+  { id: 'redline', name: 'Redline Motorsport', colour: '#ff2d55', series: ['hothatch', 'vwclub'], minGrade: 2, salary: 600, coversEntry: true, clause: 'Average finish P6 or better vs pace targets.' },
+  { id: 'northern', name: 'Northern Lights Racing', colour: '#22d3ee', series: ['kart', 'hothatch'], minGrade: 2, salary: 500, coversEntry: true, clause: 'No more than 2 races with incidents per season.' },
+  { id: 'gravelworks', name: 'Gravelworks Rally Team', colour: '#ffb020', series: ['rally'], minGrade: 2, salary: 650, coversEntry: true, clause: 'Beat the stage target on half the stages.' },
+  { id: 'apexworks', name: 'Apex Works', colour: '#a78bfa', series: ['hothatch', 'kart', 'vwclub', 'rally'], minGrade: 3, salary: 1400, coversEntry: true, clause: 'Podium in the championship vs pace targets.' }
+]
+
+export const RIVAL_NAMES = ['Tommy Vance', 'Priya Halden', 'Jonah Krell', 'Ana Ruiz', 'Callum Reid', 'Niamh Doyle', 'Felix Brandt', 'Sofia Marchetti', 'Owen Pryce', 'Kenji Arai', 'Lena Vos', 'Marcus Hale', 'Isla Fenwick', 'Dario Conti', 'Freya Lund']
+
+// ───────────────────────────── events
+
+export interface EventTierDef { tier: 1 | 2 | 3 | 4; name: string; entry: number; prize: number[]; raceLaps: number; qualiLaps: number; practiceLaps: number; stages: number }
+/** prize[] = credits for P1..P12 vs pace targets. */
+export const EVENT_TIERS: EventTierDef[] = [
+  { tier: 1, name: 'Clubman', entry: 150, prize: [1600, 1200, 1000, 850, 750, 650, 560, 480, 400, 340, 280, 240], raceLaps: 8, qualiLaps: 3, practiceLaps: 5, stages: 3 },
+  { tier: 2, name: 'Intermediate', entry: 400, prize: [3200, 2400, 1900, 1600, 1400, 1200, 1000, 860, 720, 600, 500, 420], raceLaps: 10, qualiLaps: 3, practiceLaps: 6, stages: 4 },
+  { tier: 3, name: 'Expert', entry: 900, prize: [6200, 4600, 3700, 3100, 2600, 2200, 1900, 1600, 1350, 1150, 950, 800], raceLaps: 12, qualiLaps: 3, practiceLaps: 6, stages: 5 },
+  { tier: 4, name: 'Masters', entry: 1800, prize: [11000, 8200, 6600, 5500, 4700, 4000, 3400, 2900, 2450, 2050, 1700, 1400], raceLaps: 15, qualiLaps: 3, practiceLaps: 8, stages: 6 }
+]
+export const POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1, 0, 0]
+export const CLEAN_LAP_BONUS = 25
+export const CONSISTENCY_BONUS = 200
+/** Per-event consumables by series: tyres (one set) and fuel. */
+export const CONSUMABLES: Record<SeriesId, { tyreSet: number; fuel: number }> = {
+  hothatch: { tyreSet: 220, fuel: 60 }, kart: { tyreSet: 140, fuel: 20 }, vwclub: { tyreSet: 180, fuel: 50 }, rally: { tyreSet: 260, fuel: 70 }
+}
+/** Wear per event as a fraction of car price (plus repairs per incident). */
+export const MAINTENANCE_RATE = 0.012
+export const REPAIR_PER_INCIDENT = 0.004
+
+/** Travel bands from Liam's UK base. Venue regions come from the track's country; unknown/fictional = domestic (labelled nominal). */
+export const TRAVEL = { domestic: { km: 250, cost: 90 }, europe: { km: 1300, cost: 380 }, far: { km: 9000, cost: 900 } }
+export const EU = new Set(['IE', 'FR', 'BE', 'NL', 'DE', 'IT', 'ES', 'PT', 'AT', 'CH', 'DK', 'SE', 'NO', 'FI', 'PL', 'CZ', 'HU', 'SK', 'SI', 'HR', 'LU', 'MC', 'GR', 'EE', 'LV', 'LT'])
+
+/** Starting money: cheapest garage + cheapest starter car + small change (3–8%). */
+export const STARTING_CREDITS = 19000
+export const ROOKIE_LOAN = { amount: 5000, repayRate: 0.15, maxPerSeason: 1 }
+export const SPONSOR_BAILOUT = { amount: 2500, threshold: 400 }
+export const RESALE = { car: 0.7, upgrades: 0.5 }
+/** Travel multiplier by series: karts fit in a van with no trailer. */
+export const SERIES_TRAVEL: Record<SeriesId, number> = { hothatch: 1, kart: 0.5, vwclub: 1, rally: 1.1 }

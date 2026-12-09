@@ -1,0 +1,563 @@
+// Career engine: pure functions over CareerState. Every credit movement goes through tx(), so the
+// ledger always replays to the balance (verifyLedger). Race results are scored against pace targets
+// built from Liam's own recorded laps (or a record-based estimate), never against an invented AI race.
+import type { LearningLevel } from '../types'
+import type { SimId } from '../types'
+import {
+  CLEAN_LAP_BONUS, CONSISTENCY_BONUS, CONSUMABLES, EVENT_TIERS, FACILITIES, GARAGES, LICENCES, LIVERIES, MAINTENANCE_RATE, POINTS, RACEWEAR, REPAIR_PER_INCIDENT,
+  RESALE, RIVAL_NAMES, ROOKIE_LOAN, SERIES, SERIES_TRAVEL, SKIN_UNLOCK_PRICE, SPONSORS, SPONSOR_BAILOUT, STAFF, STAGES, STAGE_COST, STAGE_EVENT_TIER, STAGE_RIVAL_PACE,
+  STARTING_CREDITS, TEAMS, TRANSPORT, TRAVEL, fmtCr, garageById, licenceById,
+  type CareerCar, type FacilityId, type GarageTier, type LicenceDef, type LicenceId, type SeriesId, type Stage, type StaffId, type TransportId, type WearSlot
+} from './catalog'
+import type { CarLink, ModListEntry } from './mapping'
+import { travelBand, type PoolTrack } from './tracks'
+
+export const CAREER_VERSION = 2
+
+export type LedgerKind = 'start' | 'garage' | 'car' | 'upgrade' | 'livery' | 'racewear' | 'licence' | 'entry' | 'travel' | 'tyres' | 'fuel' | 'maintenance' | 'repair'
+  | 'wages' | 'staff' | 'transport' | 'facility' | 'prize' | 'bonus' | 'sponsor' | 'salary' | 'challenge' | 'loan' | 'repayment' | 'bailout' | 'sale' | 'migration'
+export interface LedgerEntry { id: string; at: string; amount: number; kind: LedgerKind; label: string; balanceAfter: number; ref?: string }
+
+export interface OwnedCar { uid: string; carId: string; stage: Stage; livery: string | null; skins: string[]; activeSkin: string | null; boughtAt: string; spent: number; events: number }
+export interface Avatar { skin: string; helmet: string; suit: string; gloves: string; boots: string; number: number }
+export interface CareerLap { n: number; time: number; valid: boolean; timing: 'official' | 'estimated' | 'unreliable'; sessionId: string; car: string; sim: SimId; fixture?: boolean }
+export type SessionKind = 'practice' | 'qualifying' | 'race' | 'stage'
+export interface SessionResult { kind: SessionKind; laps: CareerLap[]; best: number | null; avg: number | null; spread: number | null; invalid: number; cleanRun: number; total: number | null; position?: number; at: string; fixture?: boolean; variantUsed?: boolean }
+export interface Rival { id: string; name: string; pace: number; cons: number; colour: string; points: number }
+export interface RoundResult { position: number; points: number; prize: number; bonuses: { label: string; amount: number }[]; costs: number; basis: 'pace-target'; stageTargetsMet?: number; fixture?: boolean }
+export interface Round {
+  id: string; index: number; track: PoolTrack; date: string; fallback: boolean
+  status: 'upcoming' | 'entered' | 'done'
+  stage?: Stage; enteredAt?: string
+  reference?: { lap: number; source: 'baseline' | 'record' | 'practice' | 'qualifying'; note: string }
+  practice?: SessionResult; qualifying?: SessionResult; race?: SessionResult; stages?: SessionResult[]
+  result?: RoundResult
+  rivalResults?: { id: string; quali: number; race: number; position: number; points: number }[]
+}
+export interface Season { id: string; number: number; series: SeriesId; carUid: string; tier: 1 | 2 | 3 | 4; startDate: string; rounds: Round[]; rivals: Rival[]; done: boolean; points: number; finalPosition?: number }
+export interface NewsItem { id: string; at: string; kind: 'result' | 'purchase' | 'contract' | 'sponsor' | 'licence' | 'season' | 'pb' | 'info'; text: string; sessionId?: string }
+export interface Trophy { id: string; at: string; title: string; detail: string; tier: 'gold' | 'silver' | 'bronze' | 'special'; seasonId?: string }
+export interface ActiveSession { seasonId: string; roundId: string; kind: SessionKind; stageIndex?: number; laps: CareerLap[]; startedAt: string; target: number; fixture?: boolean }
+
+export interface CareerState {
+  version: number
+  started: boolean
+  startedAt: string | null
+  credits: number
+  ledger: LedgerEntry[]
+  garage: { tier: GarageTier; slots: number; facilities: FacilityId[] } | null
+  cars: OwnedCar[]
+  activeCar: string | null
+  liveries: string[]
+  avatar: Avatar
+  wardrobe: string[]
+  licences: LicenceId[]
+  staff: StaffId[]
+  transport: TransportId
+  tyreStock: number
+  loan: { balance: number; season: number } | null
+  bailouts: { season: number; at: string }[]
+  seasons: Season[]
+  currentSeason: string | null
+  sponsors: { id: string; since: string; met: string[] }[]
+  team: { id: string; since: string } | null
+  news: NewsItem[]
+  trophies: Trophy[]
+  training: { claimed: Record<string, { xp: number; attr: Attr; at: string }> }
+  trackTypes: Record<string, string>
+  links: Record<string, CarLink>
+  modList: ModListEntry[]
+  seriesNames: Partial<Record<SeriesId, string>>
+  active: ActiveSession | null
+  stats: { races: number; cleanRaces: number; podiums: number; wins: number; rallyStages: number; seasons: number }
+  seq: number
+}
+export type Attr = 'pace' | 'consistency' | 'racecraft' | 'wet' | 'fitness'
+
+export const RALLY_PRIZE_FACTOR = 1.3
+export const CLEAN_STAGE_BONUS = 80
+export const STAGE_TARGET_BONUS = 120
+
+export class CareerError extends Error {}
+const fail = (msg: string): never => { throw new CareerError(msg) }
+
+export const DEFAULT_AVATAR: Avatar = { skin: '#e0b394', helmet: 'h-basic', suit: 's-basic', gloves: 'g-basic', boots: 'b-basic', number: 27 }
+
+export function emptyCareer(): CareerState {
+  return {
+    version: CAREER_VERSION, started: false, startedAt: null, credits: 0, ledger: [], garage: null, cars: [], activeCar: null, liveries: [], avatar: { ...DEFAULT_AVATAR },
+    wardrobe: RACEWEAR.filter((w) => w.price === 0).map((w) => w.id), licences: [], staff: [], transport: 'trailer', tyreStock: 0, loan: null, bailouts: [], seasons: [],
+    currentSeason: null, sponsors: [], team: null, news: [], trophies: [], training: { claimed: {} }, trackTypes: {}, links: {}, modList: [], seriesNames: {}, active: null,
+    stats: { races: 0, cleanRaces: 0, podiums: 0, wins: 0, rallyStages: 0, seasons: 0 }, seq: 0
+  }
+}
+
+/**
+ * Migrations. v1 = the shape sketched in the career plan draft (credits, licence {grade, points},
+ * reputation, team, offers, sponsors, seasons, rivals, news, trophies). It carries over credits (as a
+ * single ledger entry), licence grade, news and trophies; old seasons/rivals have no garage or car and
+ * are dropped (listed in a news item).
+ */
+export function migrateCareer(raw: unknown): CareerState {
+  const base = emptyCareer()
+  if (!raw || typeof raw !== 'object') return base
+  const r = raw as Record<string, unknown>
+  const v = typeof r.version === 'number' ? r.version : ('credits' in r || 'division' in r ? 1 : 0)
+  if (v >= 2) {
+    const merged = { ...base, ...(r as Partial<CareerState>), version: CAREER_VERSION } as CareerState
+    merged.stats = { ...base.stats, ...(merged.stats ?? {}) }
+    merged.training = { claimed: { ...(merged.training?.claimed ?? {}) } }
+    merged.avatar = { ...DEFAULT_AVATAR, ...(merged.avatar ?? {}) }
+    return merged
+  }
+  if (v === 1) {
+    let st: CareerState = { ...base }
+    const credits = typeof r.credits === 'number' && r.credits > 0 ? Math.round(r.credits) : 0
+    st = tx({ ...st, started: true, startedAt: new Date().toISOString() }, STARTING_CREDITS, 'start', 'Starting credits')
+    if (credits) st = tx(st, credits, 'migration', 'Credits carried over from the career plan prototype (v1)')
+    const grade = Number((r.licence as { grade?: unknown } | undefined)?.grade ?? 0)
+    const lic = LICENCES.filter((l) => l.path === 'circuit' && l.grade <= Math.min(4, grade)).map((l) => l.id)
+    st.licences = lic
+    st.news = Array.isArray(r.news) ? (r.news as NewsItem[]).filter((n) => n && typeof n.text === 'string').slice(0, 50) : []
+    st.trophies = Array.isArray(r.trophies) ? (r.trophies as Trophy[]).filter((t) => t && typeof t.title === 'string') : []
+    const dropped = Array.isArray(r.seasons) ? r.seasons.length : 0
+    st = news(st, 'info', `Career save upgraded from v1 to v${CAREER_VERSION}.${dropped ? ` ${dropped} prototype season(s) had no garage or car and weren't carried over.` : ''}`)
+    return { ...st, version: CAREER_VERSION }
+  }
+  return base
+}
+
+// ───────────────────────────── ledger
+
+const nextId = (st: CareerState, p: string): [string, number] => [`${p}${(st.seq + 1).toString(36)}`, st.seq + 1]
+
+export function tx(st: CareerState, amount: number, kind: LedgerKind, label: string, ref?: string, at = new Date().toISOString()): CareerState {
+  amount = Math.round(amount)
+  if (st.credits + amount < 0) fail(`Not enough credits: ${label} costs ${fmtCr(-amount)}, you have ${fmtCr(st.credits)}.`)
+  const [id, seq] = nextId(st, 'tx')
+  const credits = st.credits + amount
+  return { ...st, seq, credits, ledger: [...st.ledger, { id, at, amount, kind, label, balanceAfter: credits, ref }] }
+}
+
+export function verifyLedger(st: CareerState): { ok: boolean; problems: string[] } {
+  const problems: string[] = []
+  let bal = 0
+  const ids = new Set<string>()
+  for (const e of st.ledger) {
+    if (ids.has(e.id)) problems.push(`Duplicate entry ${e.id}`)
+    ids.add(e.id)
+    if (!Number.isInteger(e.amount)) problems.push(`${e.id}: non-integer amount`)
+    bal += e.amount
+    if (bal !== e.balanceAfter) problems.push(`${e.id}: balance ${e.balanceAfter} ≠ replayed ${bal}`)
+    if (bal < 0) problems.push(`${e.id}: balance went negative`)
+  }
+  if (bal !== st.credits) problems.push(`Balance ${st.credits} ≠ ledger total ${bal}`)
+  if (st.ledger.filter((e) => e.kind === 'start').length > 1) problems.push('More than one starting grant')
+  return { ok: problems.length === 0, problems }
+}
+
+export function news(st: CareerState, kind: NewsItem['kind'], text: string, sessionId?: string, at = new Date().toISOString()): CareerState {
+  const [id, seq] = nextId(st, 'n')
+  return { ...st, seq, news: [{ id, at, kind, text, sessionId }, ...st.news].slice(0, 120) }
+}
+
+// ───────────────────────────── start, garage, cars
+
+export function startCareer(st: CareerState, at?: string): CareerState {
+  if (st.started) return st
+  const s = tx({ ...st, started: true, startedAt: at ?? new Date().toISOString() }, STARTING_CREDITS, 'start', 'Starting credits', undefined, at)
+  return news(s, 'info', `Career started with ${fmtCr(STARTING_CREDITS)}. First job: find a garage.`, undefined, at)
+}
+
+const facilityOk = (tier: GarageTier, min: GarageTier) => GARAGES.findIndex((g) => g.id === tier) >= GARAGES.findIndex((g) => g.id === min)
+
+export function buyGarage(st: CareerState, tier: GarageTier): CareerState {
+  if (!st.started) fail('Start your career first.')
+  const g = garageById(tier)
+  const cur = st.garage ? garageById(st.garage.tier) : null
+  if (cur && GARAGES.indexOf(g) <= GARAGES.indexOf(cur)) fail(`You already have a ${cur.name}.`)
+  const tradeIn = cur ? Math.round(cur.price * 0.5) : 0
+  let s = tx(st, -(g.price - tradeIn), 'garage', cur ? `${g.name} (minus ${fmtCr(tradeIn)} trade-in on the ${cur.name})` : g.name)
+  const extra = st.garage ? Math.max(0, st.garage.slots - (cur?.slots ?? 0)) : 0
+  s = { ...s, garage: { tier, slots: Math.min(g.maxSlots, g.slots + extra), facilities: st.garage?.facilities ?? [] } }
+  if (!cur) s = { ...s, licences: [...new Set([...s.licences, 'novice' as LicenceId, 'rally-novice' as LicenceId])], tyreStock: s.tyreStock + 1 }
+  return news(s, 'purchase', cur ? `Moved up to a ${g.name}.` : `Signed the lease on a ${g.name}. Novice permits issued.`)
+}
+
+export function buySlot(st: CareerState): CareerState {
+  if (!st.garage) fail('Buy a garage first.')
+  const g = garageById(st.garage!.tier)
+  if (st.garage!.slots >= g.maxSlots) fail(`The ${g.name} is full — upgrade the garage for more space.`)
+  const s = tx(st, -g.slotPrice, 'garage', `Extra car bay (${g.name})`)
+  return { ...s, garage: { ...s.garage!, slots: s.garage!.slots + 1 } }
+}
+
+export function buyFacility(st: CareerState, id: FacilityId): CareerState {
+  const f = FACILITIES.find((x) => x.id === id)!
+  if (!st.garage) fail('Buy a garage first.')
+  if (st.garage!.facilities.includes(id)) fail(`You already have a ${f.name}.`)
+  if (!facilityOk(st.garage!.tier, f.minGarage)) fail(`A ${f.name} needs at least a ${garageById(f.minGarage).name}.`)
+  const s = tx(st, -f.price, 'facility', f.name)
+  return news({ ...s, garage: { ...s.garage!, facilities: [...s.garage!.facilities, id] } }, 'purchase', `New facility: ${f.name}.`)
+}
+
+export function buyCar(st: CareerState, car: CareerCar, at?: string): CareerState {
+  if (!st.garage) fail('You need a garage before you can buy a car.')
+  if (st.cars.length >= st.garage!.slots) fail(`No free bay: your ${garageById(st.garage!.tier).name} holds ${st.garage!.slots} car${st.garage!.slots > 1 ? 's' : ''}.`)
+  let s = tx(st, -car.price, 'car', car.name, car.id, at)
+  const [uid, seq] = nextId(s, 'car')
+  s = { ...s, seq, cars: [...s.cars, { uid, carId: car.id, stage: 'street', livery: null, skins: [], activeSkin: null, boughtAt: at ?? new Date().toISOString(), spent: car.price, events: 0 }], activeCar: s.activeCar ?? uid }
+  return news(s, 'purchase', `Bought a ${car.name}.`, undefined, at)
+}
+
+export function sellCar(st: CareerState, uid: string, car: CareerCar): CareerState {
+  const c = st.cars.find((x) => x.uid === uid) ?? fail('Car not found.')
+  const season = st.seasons.find((x) => x.id === st.currentSeason && !x.done)
+  if (season?.carUid === uid) fail('That car is entered in the current season.')
+  const upgrades = c.spent - car.price
+  const value = Math.round(car.price * RESALE.car + Math.max(0, upgrades) * RESALE.upgrades)
+  let s = tx(st, value, 'sale', `Sold ${car.name}`, car.id)
+  s = { ...s, cars: s.cars.filter((x) => x.uid !== uid), activeCar: s.activeCar === uid ? (s.cars.find((x) => x.uid !== uid)?.uid ?? null) : s.activeCar }
+  return news(s, 'purchase', `Sold the ${car.name} for ${fmtCr(value)}.`)
+}
+
+export const nextStage = (s: Stage): Stage | null => STAGES[STAGES.indexOf(s) + 1] ?? null
+export const upgradeCost = (car: CareerCar, to: Stage) => Math.round(car.price * STAGE_COST[to])
+
+export function upgradeCar(st: CareerState, uid: string, car: CareerCar): CareerState {
+  const c = st.cars.find((x) => x.uid === uid) ?? fail('Car not found.')
+  const to = nextStage(c.stage) ?? fail('Already at full race spec.')
+  const cost = upgradeCost(car, to)
+  const s = tx(st, -cost, 'upgrade', `${car.name}: ${to === 'race' ? 'Race' : to.replace('stage', 'Stage ')} upgrade`, car.id)
+  return news({ ...s, cars: s.cars.map((x) => (x.uid === uid ? { ...x, stage: to, spent: x.spent + cost } : x)) }, 'purchase', `${car.name} upgraded to ${to === 'race' ? 'race spec' : to.replace('stage', 'Stage ')}. The competition steps up too.`)
+}
+
+export function liveryPrice(st: CareerState, id: string) {
+  const d = LIVERIES.find((l) => l.id === id) ?? fail('Unknown livery.')
+  return Math.round(d.price * (st.garage?.facilities.includes('paintbooth') ? 0.7 : 1))
+}
+export function buyLivery(st: CareerState, id: string): CareerState {
+  if (st.liveries.includes(id)) fail('You already own this design.')
+  const d = LIVERIES.find((l) => l.id === id)!
+  const s = tx(st, -liveryPrice(st, id), 'livery', `Livery design: ${d.name}`)
+  return { ...s, liveries: [...s.liveries, id] }
+}
+export function applyLivery(st: CareerState, uid: string, id: string | null): CareerState {
+  if (id && !st.liveries.includes(id)) fail('Buy the design first.')
+  return { ...st, cars: st.cars.map((c) => (c.uid === uid ? { ...c, livery: id } : c)) }
+}
+export function unlockSkin(st: CareerState, uid: string, skin: string): CareerState {
+  const c = st.cars.find((x) => x.uid === uid) ?? fail('Car not found.')
+  if (c.skins.includes(skin)) fail('Skin already unlocked.')
+  const s = tx(st, -SKIN_UNLOCK_PRICE, 'livery', `Unlocked in-game skin "${skin}"`)
+  return { ...s, cars: s.cars.map((x) => (x.uid === uid ? { ...x, skins: [...x.skins, skin], activeSkin: skin } : x)) }
+}
+export function setSkin(st: CareerState, uid: string, skin: string | null): CareerState {
+  const c = st.cars.find((x) => x.uid === uid) ?? fail('Car not found.')
+  if (skin && !c.skins.includes(skin)) fail('Unlock the skin first.')
+  return { ...st, cars: st.cars.map((x) => (x.uid === uid ? { ...x, activeSkin: skin } : x)) }
+}
+
+export function buyWear(st: CareerState, id: string): CareerState {
+  const w = RACEWEAR.find((x) => x.id === id) ?? fail('Unknown item.')
+  if (st.wardrobe.includes(id)) fail('Already in your kit bag.')
+  const s = tx(st, -w.price, 'racewear', w.name)
+  return equip({ ...s, wardrobe: [...s.wardrobe, id] }, w.slot, id)
+}
+export function equip(st: CareerState, slot: WearSlot, id: string): CareerState {
+  if (!st.wardrobe.includes(id)) fail('Buy it first.')
+  return { ...st, avatar: { ...st.avatar, [slot]: id } }
+}
+
+// ───────────────────────────── licences
+
+export interface LicenceContext { programmeTests: number; challenges: number; passedTiers: string[] }
+export function licenceProgress(st: CareerState, l: LicenceDef, ctx: LicenceContext) {
+  const rows: { label: string; have: number; need: number; ok: boolean }[] = []
+  const add = (label: string, have: number, need?: number) => { if (need) rows.push({ label, have, need, ok: have >= need }) }
+  add('Programme tests passed', ctx.programmeTests, l.req.programmeTests)
+  add('Challenges passed', ctx.challenges, l.req.challenges)
+  add('Clean race finishes', st.stats.cleanRaces, l.req.cleanRaces)
+  add('Rally stages completed', st.stats.rallyStages, l.req.rallyStages)
+  if (l.req.challengeTier) rows.push({ label: `A ${l.req.challengeTier} tier challenge passed`, have: ctx.passedTiers.includes(l.req.challengeTier) ? 1 : 0, need: 1, ok: ctx.passedTiers.includes(l.req.challengeTier) })
+  const prev = LICENCES.find((x) => x.path === l.path && x.grade === l.grade - 1)
+  if (prev) rows.unshift({ label: `Hold the ${prev.name}`, have: st.licences.includes(prev.id) ? 1 : 0, need: 1, ok: st.licences.includes(prev.id) })
+  return { rows, ok: rows.every((r) => r.ok) }
+}
+export function buyLicence(st: CareerState, id: LicenceId, ctx: LicenceContext): CareerState {
+  const l = licenceById(id)
+  if (st.licences.includes(id)) fail('Already held.')
+  const p = licenceProgress(st, l, ctx)
+  if (!p.ok) fail(`Requirements not met: ${p.rows.filter((r) => !r.ok).map((r) => `${r.label} ${r.have}/${r.need}`).join('; ')}`)
+  const s = tx(st, -l.price, 'licence', l.name)
+  return news({ ...s, licences: [...s.licences, id] }, 'licence', `Licence upgraded: ${l.name}.`)
+}
+export const licenceTier = (st: CareerState, path: 'circuit' | 'rally') => Math.max(0, ...LICENCES.filter((l) => l.path === path && st.licences.includes(l.id)).map((l) => l.eventTier))
+export const licenceGrade = (st: CareerState) => Math.max(0, ...LICENCES.filter((l) => st.licences.includes(l.id)).map((l) => l.grade))
+
+// ───────────────────────────── staff, transport, tyres, sponsors, teams, loans
+
+export function hireStaff(st: CareerState, id: StaffId): CareerState {
+  const d = STAFF.find((x) => x.id === id)!
+  if (st.staff.includes(id)) fail(`${d.name} already works for you.`)
+  if (!st.garage) fail('Buy a garage first.')
+  const s = tx(st, -d.hire, 'staff', `Hired ${d.name} (${d.role})`)
+  return news({ ...s, staff: [...s.staff, id] }, 'contract', `${d.name} joins as ${d.role.toLowerCase()}.`)
+}
+export const fireStaff = (st: CareerState, id: StaffId): CareerState => ({ ...st, staff: st.staff.filter((x) => x !== id) })
+export function buyTransport(st: CareerState, id: TransportId): CareerState {
+  const t = TRANSPORT.find((x) => x.id === id)!
+  if (TRANSPORT.findIndex((x) => x.id === st.transport) >= TRANSPORT.indexOf(t)) fail('You already have this or better.')
+  const s = tx(st, -t.price, 'transport', t.name)
+  return news({ ...s, transport: id }, 'purchase', `New wheels for the paddock: ${t.name}.`)
+}
+export const tyreCapacity = (st: CareerState) => TRANSPORT.find((t) => t.id === st.transport)!.tyreStock + (st.garage?.facilities.includes('tyrebay') ? 12 : 0)
+export function tyreSetPrice(st: CareerState, series: SeriesId, bulk: boolean) { return Math.round(CONSUMABLES[series].tyreSet * (bulk && st.garage?.facilities.includes('tyrebay') ? 0.85 : 1)) }
+export function buyTyres(st: CareerState, series: SeriesId, n: number): CareerState {
+  if (st.tyreStock + n > tyreCapacity(st)) fail(`Only room for ${tyreCapacity(st)} sets.`)
+  const s = tx(st, -tyreSetPrice(st, series, n >= 3) * n, 'tyres', `${n} tyre set${n > 1 ? 's' : ''} for stock`)
+  return { ...s, tyreStock: s.tyreStock + n }
+}
+export function signSponsor(st: CareerState, id: string): CareerState {
+  const sp = SPONSORS.find((x) => x.id === id)!
+  if (st.sponsors.some((x) => x.id === id)) fail('Already sponsored.')
+  if (st.sponsors.length >= 2) fail('Two sponsors maximum — drop one first.')
+  if (licenceGrade(st) < sp.minLicenceGrade) fail(`${sp.name} wants a grade ${sp.minLicenceGrade} licence.`)
+  return news({ ...st, sponsors: [...st.sponsors, { id, since: new Date().toISOString(), met: [] }] }, 'sponsor', `${sp.name} come on board as a sponsor.`)
+}
+export const dropSponsor = (st: CareerState, id: string): CareerState => ({ ...st, sponsors: st.sponsors.filter((x) => x.id !== id) })
+export function teamOffers(st: CareerState): typeof TEAMS {
+  const done = st.seasons.flatMap((s) => s.rounds.filter((r) => r.result && !r.result.fixture))
+  if (done.length < 4) return []
+  const avg = done.slice(-8).reduce((a, r) => a + r.result!.position, 0) / Math.min(8, done.length)
+  return TEAMS.filter((t) => licenceGrade(st) >= t.minGrade && avg <= (t.minGrade >= 3 ? 4 : 7) && st.team?.id !== t.id)
+}
+export function signTeam(st: CareerState, id: string): CareerState {
+  const t = TEAMS.find((x) => x.id === id)!
+  if (!teamOffers(st).some((x) => x.id === id)) fail('No offer from this team yet.')
+  return news({ ...st, team: { id, since: new Date().toISOString() } }, 'contract', `Contract signed with ${t.name}: ${fmtCr(t.salary)} a round${t.coversEntry ? ', entry fees covered' : ''}.`)
+}
+export function takeLoan(st: CareerState): CareerState {
+  const season = currentSeasonNo(st)
+  if (st.loan && st.loan.balance > 0) fail('Repay your current loan first.')
+  if (st.ledger.filter((e) => e.kind === 'loan' && (e.ref ?? '') === `s${season}`).length >= ROOKIE_LOAN.maxPerSeason) fail('One rookie loan per season.')
+  const s = tx(st, ROOKIE_LOAN.amount, 'loan', `Rookie loan (repaid from ${Math.round(ROOKIE_LOAN.repayRate * 100)}% of prize money)`, `s${season}`)
+  return news({ ...s, loan: { balance: ROOKIE_LOAN.amount, season } }, 'info', `Took a ${fmtCr(ROOKIE_LOAN.amount)} rookie loan.`)
+}
+export function canBailout(st: CareerState) { const season = currentSeasonNo(st); return st.started && st.credits < SPONSOR_BAILOUT.threshold && !st.bailouts.some((b) => b.season === season) }
+export function bailout(st: CareerState): CareerState {
+  if (!canBailout(st)) fail(`A bailout is only offered once a season when you're under ${fmtCr(SPONSOR_BAILOUT.threshold)}.`)
+  const season = currentSeasonNo(st)
+  const s = tx(st, SPONSOR_BAILOUT.amount, 'bailout', 'Sponsor bailout — "keep the show on the road"')
+  return news({ ...s, bailouts: [...s.bailouts, { season, at: new Date().toISOString() }] }, 'sponsor', 'A sponsor stepped in with an emergency grant.')
+}
+export const currentSeasonNo = (st: CareerState) => st.seasons.length ? st.seasons[st.seasons.length - 1].number : 0
+
+// ───────────────────────────── seasons & calendar
+
+export const EVENTS_PER_WEEK: Record<LearningLevel, number> = { casual: 1, semipro: 2, pro: 3 }
+
+/** Seeded RNG (mulberry32) so a season's rivals and pace spread are reproducible. */
+export function rng(seed: string) {
+  let h = 1779033703 ^ seed.length
+  for (let i = 0; i < seed.length; i++) { h = Math.imul(h ^ seed.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19) }
+  let a = h >>> 0
+  return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
+}
+const RIVAL_COLOURS = ['#ff6f8a', '#22d3ee', '#ffb020', '#35f29a', '#a78bfa', '#f472b6', '#60a5fa', '#facc15', '#fb7185', '#34d399', '#c084fc']
+
+export function maxEventTier(st: CareerState, carUid: string, series: SeriesId): number {
+  const c = st.cars.find((x) => x.uid === carUid)
+  if (!c) return 0
+  return Math.min(STAGE_EVENT_TIER[c.stage], licenceTier(st, SERIES.find((s) => s.id === series)!.licencePath))
+}
+
+export function newSeason(st: CareerState, o: { series: SeriesId; car: CareerCar; carUid: string; tier: 1 | 2 | 3 | 4; tracks: PoolTrack[]; fallback: boolean; level: LearningLevel; startDate: string; seed?: string }): CareerState {
+  if (st.seasons.some((s) => !s.done)) fail('Finish the current season first.')
+  if (o.car.series !== o.series) fail(`The ${o.car.name} isn't eligible for this series.`)
+  if (!st.cars.some((c) => c.uid === o.carUid)) fail('You don’t own that car.')
+  const max = maxEventTier(st, o.carUid, o.series)
+  if (o.tier > max) fail(`Tier ${o.tier} needs ${STAGE_EVENT_TIER.race >= o.tier ? 'a higher upgrade stage and/or licence' : ''} — your car + licence allow tier ${max}.`)
+  if (!o.tracks.length) fail('No tracks of the right type are available for this series in your sims.')
+  const series = SERIES.find((s) => s.id === o.series)!
+  const n = series.roundsPerSeason[o.level]
+  const number = currentSeasonNo(st) + 1
+  const seed = o.seed ?? `${o.series}-${number}-${o.startDate}`
+  const r = rng(seed)
+  const tracks = [...o.tracks].sort((a, b) => a.key.localeCompare(b.key)).map((t) => ({ t, k: r() })).sort((a, b) => a.k - b.k).map((x) => x.t)
+  const gapDays = Math.round(7 / EVENTS_PER_WEEK[o.level])
+  const start = new Date(o.startDate)
+  const rounds: Round[] = Array.from({ length: n }, (_, i) => ({
+    id: `s${number}r${i + 1}`, index: i + 1, track: tracks[i % tracks.length], fallback: o.fallback || !series.trackTypes.includes(tracks[i % tracks.length].type),
+    date: new Date(start.getTime() + i * gapDays * 86400000).toISOString(), status: 'upcoming'
+  }))
+  const names = [...RIVAL_NAMES].map((x) => ({ x, k: r() })).sort((a, b) => a.k - b.k).map((x) => x.x).slice(0, 11)
+  const shift = o.level === 'casual' ? 0.01 : o.level === 'pro' ? -0.008 : 0
+  const rivals: Rival[] = names.map((name, i) => ({ id: `rv${i}`, name, pace: +(0.975 + (i / 10) * 0.075 + (r() - 0.5) * 0.006 + shift).toFixed(4), cons: +(0.002 + r() * 0.006).toFixed(4), colour: RIVAL_COLOURS[i], points: 0 }))
+  const season: Season = { id: `season${number}`, number, series: o.series, carUid: o.carUid, tier: o.tier, startDate: o.startDate, rounds, rivals, done: false, points: 0 }
+  return news({ ...st, seasons: [...st.seasons, season], currentSeason: season.id }, 'season', `Season ${number} of the ${st.seriesNames[o.series] ?? series.name} is on: ${n} rounds, ${EVENT_TIERS[o.tier - 1].name} tier.`)
+}
+
+export interface CostLine { kind: LedgerKind; label: string; amount: number; note?: string }
+export function eventCosts(st: CareerState, season: Season, round: Round, car: CareerCar): CostLine[] {
+  const ev = EVENT_TIERS[season.tier - 1]
+  const team = st.team ? TEAMS.find((t) => t.id === st.team!.id) : undefined
+  const lines: CostLine[] = []
+  lines.push({ kind: 'entry', label: `Entry fee (${ev.name})`, amount: team?.coversEntry ? 0 : ev.entry, note: team?.coversEntry ? `Covered by ${team.name}` : undefined })
+  const band = travelBand(round.track.country)
+  const tf = TRANSPORT.find((t) => t.id === st.transport)!.travelFactor
+  lines.push({ kind: 'travel', label: `Travel & logistics (${band.band}, ~${TRAVEL[band.band].km} km)`, amount: Math.round(TRAVEL[band.band].cost * tf * SERIES_TRAVEL[season.series]), note: band.nominal ? 'Fictional/unknown venue — nominal domestic cost.' : undefined })
+  const cons = CONSUMABLES[season.series]
+  lines.push({ kind: 'tyres', label: st.tyreStock > 0 ? 'Tyres (1 set from stock)' : 'Tyres (1 set, bought at the track)', amount: st.tyreStock > 0 ? 0 : cons.tyreSet })
+  lines.push({ kind: 'fuel', label: 'Fuel', amount: Math.round(cons.fuel * (1 + (season.tier - 1) * 0.25)) })
+  const red = (st.garage?.facilities.includes('partsstore') ? 0.8 : 1) * (st.staff.includes('mechanic') ? 0.85 : 1)
+  lines.push({ kind: 'maintenance', label: 'Maintenance & wear', amount: Math.round(car.price * MAINTENANCE_RATE * red) })
+  const wages = st.staff.filter((id) => !(id === 'codriver' && season.series !== 'rally')).reduce((a, id) => a + STAFF.find((x) => x.id === id)!.wage, 0)
+  if (wages) lines.push({ kind: 'wages', label: 'Staff wages', amount: wages })
+  return lines
+}
+export const costTotal = (lines: CostLine[]) => lines.reduce((a, l) => a + l.amount, 0)
+
+const weekStart = (d: Date) => { const x = new Date(d); const day = (x.getDay() + 6) % 7; x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - day); return x.getTime() }
+
+export function enterRound(st: CareerState, roundId: string, car: CareerCar, level: LearningLevel, now = new Date()): CareerState {
+  const season = st.seasons.find((s) => !s.done && s.rounds.some((r) => r.id === roundId)) ?? fail('Round not found in the current season.')
+  const round = season.rounds.find((r) => r.id === roundId)!
+  if (round.status !== 'upcoming') fail('Already entered.')
+  const prev = season.rounds.find((r) => r.index === round.index - 1)
+  if (prev && prev.status !== 'done') fail(`Finish round ${prev.index} first.`)
+  const ws = weekStart(now)
+  const thisWeek = st.seasons.flatMap((s) => s.rounds).filter((r) => r.enteredAt && weekStart(new Date(r.enteredAt)) === ws).length
+  if (thisWeek >= EVENTS_PER_WEEK[level]) fail(`Your ${level === 'semipro' ? 'Semi-Pro' : level[0].toUpperCase() + level.slice(1)} plan allows ${EVENTS_PER_WEEK[level]} race weekend${EVENTS_PER_WEEK[level] > 1 ? 's' : ''} a week. Next one from Monday.`)
+  const lines = eventCosts(st, season, round, car)
+  if (st.credits < costTotal(lines)) fail(`This weekend costs ${fmtCr(costTotal(lines))} and you have ${fmtCr(st.credits)}. Take a rookie loan, a sponsor bailout, or sell something.`)
+  let s = st
+  const at = now.toISOString()
+  for (const l of lines) if (l.amount) s = tx(s, -l.amount, l.kind, `R${round.index} ${round.track.name}: ${l.label}`, round.id, at)
+  if (st.tyreStock > 0) s = { ...s, tyreStock: s.tyreStock - 1 }
+  for (const sp of s.sponsors) { const d = SPONSORS.find((x) => x.id === sp.id)!; s = tx(s, d.retainer, 'sponsor', `${d.name} retainer (R${round.index})`, round.id, at) }
+  if (s.team) { const t = TEAMS.find((x) => x.id === s.team!.id)!; s = tx(s, t.salary, 'salary', `${t.name} salary (R${round.index})`, round.id, at) }
+  const c = s.cars.find((x) => x.uid === season.carUid)!
+  return mapRound({ ...s, cars: s.cars.map((x) => (x.uid === c.uid ? { ...x, events: x.events + 1 } : x)) }, roundId, (r) => ({ ...r, status: 'entered', enteredAt: at, stage: c.stage }))
+}
+
+export function mapRound(st: CareerState, roundId: string, f: (r: Round, s: Season) => Round): CareerState {
+  return { ...st, seasons: st.seasons.map((s) => (s.rounds.some((r) => r.id === roundId) ? { ...s, rounds: s.rounds.map((r) => (r.id === roundId ? f(r, s) : r)) } : s)) }
+}
+export const findRound = (st: CareerState, roundId: string) => { for (const s of st.seasons) { const r = s.rounds.find((x) => x.id === roundId); if (r) return { season: s, round: r } } return null }
+
+// ───────────────────────────── scoring
+
+export function summarise(kind: SessionKind, laps: CareerLap[]): SessionResult {
+  const counted = laps.filter((l) => l.timing !== 'unreliable')
+  const valid = counted.filter((l) => l.valid && l.timing === 'official')
+  const times = valid.map((l) => l.time)
+  let run = 0, best = 0
+  for (const l of counted) { if (l.valid && l.timing === 'official') { run++; best = Math.max(best, run) } else run = 0 }
+  const avg = times.length ? times.reduce((a, b) => a + b, 0) / times.length : null
+  const spread = times.length >= 2 ? Math.max(...times) - Math.min(...times) : null
+  const invalid = counted.filter((l) => !l.valid).length
+  const total = counted.length ? counted.reduce((a, l) => a + l.time, 0) + invalid * 5 : null
+  return { kind, laps, best: times.length ? Math.min(...times) : null, avg, spread, invalid, cleanRun: best, total, at: new Date().toISOString(), fixture: laps.some((l) => l.fixture) }
+}
+
+/** Rival times for a round (deterministic). quali = best lap; race = total for `laps` laps (or stage total for rally). */
+export function rivalTimes(season: Season, round: Round, ref: number, laps: number) {
+  const stageF = STAGE_RIVAL_PACE[round.stage ?? 'street']
+  return season.rivals.map((rv) => {
+    const r = rng(`${season.id}-${round.id}-${rv.id}`)
+    const mean = ref * rv.pace * stageF * (1 + (r() - 0.5) * 0.008)
+    const quali = mean * (1 - 0.004 + (r() - 0.5) * 0.004)
+    let race = 0
+    for (let i = 0; i < laps; i++) race += mean * (1 + Math.abs(r() - 0.5) * 2 * rv.cons + (i === 0 ? 0.03 : 0))
+    return { id: rv.id, name: rv.name, colour: rv.colour, quali, race }
+  })
+}
+
+export interface Outcome { position: number; cleanLaps: number; spreadOk: boolean; incidents: number; cleanRun: number; spread: number | null; stageTargetsMet?: number; stagesTotal?: number; fixture?: boolean; sessionId?: string }
+
+/** Settle a race: points, prize, bonuses, repairs, loan repayment, sponsor objectives, standings, news. */
+export function settleRound(st: CareerState, roundId: string, o: Outcome, car: CareerCar, rivalOrder: { id: string; position: number }[] = [], at = new Date().toISOString()): CareerState {
+  const found = findRound(st, roundId) ?? fail('Round not found.')
+  const { season, round } = found
+  if (round.status === 'done') fail('Round already settled.')
+  if (round.status !== 'entered') fail('Enter the round first.')
+  const ev = EVENT_TIERS[season.tier - 1]
+  const pos = Math.max(1, Math.min(12, Math.round(o.position)))
+  const points = POINTS[pos - 1]
+  const rally = season.series === 'rally'
+  let prize = ev.prize[pos - 1] * (rally ? RALLY_PRIZE_FACTOR : 1) * (1 + (st.staff.includes('engineer') ? 0.05 : 0) + (rally && st.staff.includes('codriver') ? 0.03 : 0))
+  const bonuses: { label: string; amount: number }[] = []
+  const per = rally ? CLEAN_STAGE_BONUS : CLEAN_LAP_BONUS
+  if (o.cleanLaps) bonuses.push({ label: `${o.cleanLaps} clean ${rally ? 'stage' : 'lap'}${o.cleanLaps > 1 ? 's' : ''} × ${per}`, amount: o.cleanLaps * per })
+  if (rally && o.stageTargetsMet) bonuses.push({ label: `${o.stageTargetsMet} stage target${o.stageTargetsMet > 1 ? 's' : ''} beaten`, amount: o.stageTargetsMet * STAGE_TARGET_BONUS })
+  if (o.spreadOk) bonuses.push({ label: 'Consistency bonus', amount: CONSISTENCY_BONUS })
+  let s = st
+  if (o.fixture) {
+    // fixture outcomes are shown but never paid
+    return mapRound(s, roundId, (r) => ({ ...r, result: { position: pos, points, prize: Math.round(prize), bonuses, costs: 0, basis: 'pace-target', fixture: true } }))
+  }
+  s = tx(s, prize, 'prize', `R${round.index} ${round.track.name}: P${pos} vs pace targets`, roundId, at)
+  for (const b of bonuses) s = tx(s, b.amount, 'bonus', `R${round.index}: ${b.label}`, roundId, at)
+  if (o.incidents > 0) {
+    const red = (s.garage?.facilities.includes('partsstore') ? 0.8 : 1) * (s.staff.includes('mechanic') ? 0.85 : 1)
+    const cost = Math.round(car.price * REPAIR_PER_INCIDENT * o.incidents * red)
+    s = tx(s, -Math.min(cost, s.credits), 'repair', `R${round.index}: repairs after ${o.incidents} incident${o.incidents > 1 ? 's' : ''}`, roundId, at)
+  }
+  if (s.loan && s.loan.balance > 0) {
+    const pay = Math.min(s.loan.balance, Math.round(prize * ROOKIE_LOAN.repayRate), s.credits)
+    if (pay > 0) { s = tx(s, -pay, 'repayment', `Loan repayment (R${round.index})`, roundId, at); s = { ...s, loan: { ...s.loan!, balance: s.loan!.balance - pay } } }
+    if (s.loan!.balance <= 0) s = news({ ...s, loan: null }, 'info', 'Rookie loan fully repaid.', undefined, at)
+  }
+  // sponsor objectives (per race)
+  for (const sp of s.sponsors) {
+    const d = SPONSORS.find((x) => x.id === sp.id)!
+    for (const ob of d.objectives) {
+      const met = ob.kind === 'clean-run' ? o.cleanRun >= ob.n : ob.kind === 'top-n' ? pos <= ob.n : ob.kind === 'spread' ? (o.spread ?? 99) <= ob.n : ob.kind === 'stage-target' ? !!o.stagesTotal && o.stageTargetsMet === o.stagesTotal : false
+      if (met) s = tx(s, ob.pay, 'sponsor', `${d.name}: ${ob.label}`, roundId, at)
+    }
+  }
+  const clean = o.incidents === 0
+  s = { ...s, stats: { ...s.stats, races: s.stats.races + 1, cleanRaces: s.stats.cleanRaces + (clean ? 1 : 0), podiums: s.stats.podiums + (pos <= 3 ? 1 : 0), wins: s.stats.wins + (pos === 1 ? 1 : 0), rallyStages: s.stats.rallyStages + (rally ? o.stagesTotal ?? 0 : 0) } }
+  const result: RoundResult = { position: pos, points, prize: Math.round(prize), bonuses, costs: 0, basis: 'pace-target', stageTargetsMet: o.stageTargetsMet }
+  const rivalPts = new Map(rivalOrder.map((x) => [x.id, POINTS[x.position - 1] ?? 0]))
+  s = { ...s, seasons: s.seasons.map((ss) => (ss.id !== season.id ? ss : { ...ss, points: ss.points + points, rivals: ss.rivals.map((rv) => ({ ...rv, points: rv.points + (rivalPts.get(rv.id) ?? 0) })), rounds: ss.rounds.map((r) => (r.id === roundId ? { ...r, status: 'done' as const, result } : r)) })) }
+  if (pos <= 3) {
+    const [id, seq] = nextId(s, 'tr')
+    s = { ...s, seq, trophies: [...s.trophies, { id, at, title: `${pos === 1 ? 'Win' : pos === 2 ? '2nd place' : '3rd place'} — ${round.track.name}`, detail: `Season ${season.number}, round ${round.index} (vs pace targets)`, tier: pos === 1 ? 'gold' : pos === 2 ? 'silver' : 'bronze', seasonId: season.id }] }
+  }
+  return news(s, 'result', `${pos <= 3 ? 'Podium! ' : ''}P${pos} vs the pace targets at ${round.track.name}${clean ? ', clean race' : ` with ${o.incidents} incident${o.incidents > 1 ? 's' : ''}`}. +${fmtCr(Math.round(prize))}.`, o.sessionId, at)
+}
+
+export function standings(season: Season) {
+  return [{ id: 'me', name: 'You', points: season.points, colour: '#ffffff' }, ...season.rivals.map((r) => ({ id: r.id, name: r.name, points: r.points, colour: r.colour }))].sort((a, b) => b.points - a.points)
+}
+
+export function endSeason(st: CareerState, seasonId: string, at = new Date().toISOString()): CareerState {
+  const season = st.seasons.find((s) => s.id === seasonId) ?? fail('Season not found.')
+  if (season.done) fail('Season already finished.')
+  const table = standings(season)
+  const pos = table.findIndex((x) => x.id === 'me') + 1
+  const ev = EVENT_TIERS[season.tier - 1]
+  let s: CareerState = { ...st, seasons: st.seasons.map((x) => (x.id === seasonId ? { ...x, done: true, finalPosition: pos } : x)), currentSeason: null, stats: { ...st.stats, seasons: st.stats.seasons + 1 } }
+  const allDone = season.rounds.every((r) => r.status === 'done')
+  const champBonus = pos <= 3 ? Math.round(ev.prize[0] * [2, 1.2, 0.8][pos - 1]) : 0
+  if (champBonus) s = tx(s, champBonus, 'prize', `Season ${season.number} championship: P${pos}`, seasonId, at)
+  if (allDone) for (const sp of s.sponsors) { const d = SPONSORS.find((x) => x.id === sp.id)!; for (const ob of d.objectives.filter((o) => o.kind === 'all-rounds')) s = tx(s, ob.pay, 'sponsor', `${d.name}: ${ob.label}`, seasonId, at) }
+  if (pos <= 3) { const [id, seq] = nextId(s, 'tr'); s = { ...s, seq, trophies: [...s.trophies, { id, at, title: pos === 1 ? `Champion — Season ${season.number}` : `Championship P${pos} — Season ${season.number}`, detail: `${SERIES.find((x) => x.id === season.series)!.name}, ${ev.name} tier (vs pace targets)`, tier: pos === 1 ? 'gold' : pos === 2 ? 'silver' : 'bronze', seasonId }] } }
+  return news(s, 'season', `Season ${season.number} over: P${pos} in the championship with ${season.points} points.`, undefined, at)
+}
+
+// ───────────────────────────── training & attributes
+
+export const TRAINING_PER_ATTR = 300
+export function trainingMultiplier(st: CareerState) { return 1 + (st.garage?.facilities.includes('simroom') ? 0.25 : 0) + (st.staff.includes('trainer') ? 0.15 : 0) }
+export function claimTraining(st: CareerState, sources: { id: string; xp: number; attr: Attr }[], at = new Date().toISOString()): { state: CareerState; gained: number } {
+  const m = trainingMultiplier(st)
+  const claimed = { ...st.training.claimed }
+  let gained = 0
+  for (const src of sources) if (!claimed[src.id]) { const xp = Math.round(src.xp * m); claimed[src.id] = { xp, attr: src.attr, at }; gained += xp }
+  return { state: { ...st, training: { claimed } }, gained }
+}
+export function trainingXp(st: CareerState) { const by: Record<Attr, number> = { pace: 0, consistency: 0, racecraft: 0, wet: 0, fitness: 0 }; for (const c of Object.values(st.training.claimed)) by[c.attr] += c.xp; return by }
+export function trainingBonus(st: CareerState): Record<Attr, number> { const xp = trainingXp(st); return Object.fromEntries(Object.entries(xp).map(([k, v]) => [k, Math.min(5, Math.floor(v / TRAINING_PER_ATTR))])) as Record<Attr, number> }

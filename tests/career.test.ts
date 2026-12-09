@@ -1,0 +1,275 @@
+import { describe, expect, it } from 'vitest'
+import {
+  AI_LEVEL_FOR, CAREER_CARS, GARAGES, STAGE_AI, STAGE_EVENT_TIER, STAGE_RIVAL_PACE, STARTING_CREDITS, STRUGGLING, STRONG, TYPICAL, acStockStatus, allCareerCars, autoLinks, buildPool,
+  buyCar, buyGarage, buyLicence, buySlot, buyWear, careerCarById, carMatches, classify, drivable, emptyCareer, enterRound, guessTrackType, idForStage, lapAccepted, licenceById,
+  licenceProgress, mappingRows, maxEventTier, migrateCareer, newSeason, poolForSeries, seriesById, settleRound, simulate, startCareer, summarise, upgradeCar, validateModList,
+  verifyLedger, CareerError, STOCK_TRACKS, type CareerState
+} from '../src/shared/career'
+import type { CarEntry } from '../src/shared/cars'
+
+const car = (id: string) => careerCarById(id)!
+const started = () => buyGarage(startCareer(emptyCareer(), '2027-01-04T10:00:00Z'), 'lockup')
+const acCar = (id: string, name = id, isMod = false): CarEntry => ({ key: `ac:car:${id}`, sim: 'ac', id, name, class: 'road', source: 'scanned', isMod })
+const ctx0 = { programmeTests: 0, challenges: 0, passedTiers: [] as string[] }
+
+describe('starting credits', () => {
+  it('cheapest garage + cheapest starter car leaves 3–8% change', () => {
+    const cheapestCar = Math.min(...CAREER_CARS.filter((c) => c.tier === 1).map((c) => c.price))
+    const spend = GARAGES[0].price + cheapestCar
+    const change = STARTING_CREDITS - spend
+    expect(change).toBeGreaterThan(0)
+    expect(change / spend).toBeGreaterThanOrEqual(0.03)
+    expect(change / spend).toBeLessThanOrEqual(0.08)
+  })
+  it('every series has a tier-1 car affordable with the lock-up', () => {
+    for (const s of ['hothatch', 'kart', 'vwclub', 'rally']) {
+      const c = Math.min(...CAREER_CARS.filter((x) => x.series === s && x.tier === 1).map((x) => x.price))
+      expect(STARTING_CREDITS - GARAGES[0].price - c).toBeGreaterThan(0)
+    }
+  })
+})
+
+describe('purchase gating', () => {
+  it('no car without a garage', () => {
+    const st = startCareer(emptyCareer())
+    expect(() => buyCar(st, car('kart-rental'))).toThrow(/garage/)
+  })
+  it('slot limits: the lock-up holds one car until a bay is added', () => {
+    let st = started()
+    st = buyCar(st, car('kart-rental'))
+    expect(() => buyCar(st, car('vw-beetle'))).toThrow(/No free bay/)
+    st = { ...st, credits: st.credits } // still poor
+    expect(() => buySlot(st)).toThrow(CareerError)
+    const rich = { ...st, ledger: [...st.ledger], credits: st.credits }
+    const funded: CareerState = { ...rich, credits: rich.credits + 20000, ledger: [...rich.ledger, { id: 'gift', at: '', amount: 20000, kind: 'bonus', label: 'test', balanceAfter: rich.credits + 20000 }] }
+    const more = buySlot(funded)
+    expect(more.garage!.slots).toBe(2)
+    expect(() => buySlot(more)).toThrow(/full/)
+    expect(buyCar(more, car('vw-beetle')).cars).toHaveLength(2)
+  })
+  it('cannot overspend and racewear is credits-only', () => {
+    const st = buyCar(started(), car('hh-abarth500'))
+    expect(() => buyWear(st, 'h-chequer')).toThrow(/Not enough credits/)
+  })
+})
+
+describe('upgrades', () => {
+  it('each stage raises the event tier, AI level and rival pace', () => {
+    expect(STAGE_EVENT_TIER).toEqual({ street: 1, stage1: 2, stage2: 3, race: 4 })
+    expect(STAGE_AI.street).toBeLessThan(STAGE_AI.stage1)
+    expect(STAGE_AI.stage2).toBeLessThan(STAGE_AI.race)
+    expect(STAGE_RIVAL_PACE.race).toBeLessThan(STAGE_RIVAL_PACE.street)
+    expect(AI_LEVEL_FOR('race', 'pro')).toBeLessThanOrEqual(100)
+    expect(AI_LEVEL_FOR('street', 'casual')).toBe(77)
+  })
+  it('upgrade costs credits and the event tier is capped by the licence', () => {
+    let st = buyCar(started(), car('hh-abarth500'))
+    st = { ...st, credits: st.credits + 10000, ledger: [...st.ledger, { id: 'g', at: '', amount: 10000, kind: 'bonus', label: 't', balanceAfter: st.credits + 10000 }] }
+    const before = st.credits
+    st = upgradeCar(st, st.cars[0].uid, car('hh-abarth500'))
+    expect(st.cars[0].stage).toBe('stage1')
+    expect(before - st.credits).toBe(Math.round(6400 * 0.35))
+    expect(maxEventTier(st, st.cars[0].uid, 'hothatch')).toBe(1) // Novice permit only
+    expect(verifyLedger(st).ok).toBe(true)
+  })
+  it('real in-sim variants map to stages (AC Abarth 500 Step1, 595 SS S1/S2)', () => {
+    const ab = car('hh-abarth500').sims[0]
+    expect(idForStage(ab, 'street')).toBe('abarth500')
+    expect(idForStage(ab, 'stage1')).toBe('abarth500_s1')
+    expect(idForStage(ab, 'stage2')).toBe('abarth500_s1')
+    expect(idForStage(ab, 'race')).toBe('ks_abarth500_assetto_corse')
+    expect(idForStage(car('rally-595').sims[0], 'stage2')).toBe('ks_abarth_595ss_s2')
+  })
+})
+
+describe('licences', () => {
+  it('club licence needs programme tests, challenges and clean races', () => {
+    const st = buyCar(started(), car('kart-rental'))
+    const p = licenceProgress(st, licenceById('club'), ctx0)
+    expect(p.ok).toBe(false)
+    expect(() => buyLicence(st, 'club', ctx0)).toThrow(/Requirements not met/)
+    const ready: CareerState = { ...st, stats: { ...st.stats, cleanRaces: 3 }, credits: st.credits + 2000, ledger: [...st.ledger, { id: 'g', at: '', amount: 2000, kind: 'bonus', label: 't', balanceAfter: st.credits + 2000 }] }
+    const ok = buyLicence(ready, 'club', { programmeTests: 1, challenges: 2, passedTiers: [] })
+    expect(ok.licences).toContain('club')
+    expect(() => buyLicence(ok, 'international', { programmeTests: 9, challenges: 20, passedTiers: ['silver'] })).toThrow(/National/)
+  })
+  it('rally has its own path', () => {
+    const st = started()
+    expect(st.licences).toContain('rally-novice')
+    expect(licenceProgress(st, licenceById('rally-club'), ctx0).rows.map((r) => r.label)).toContain('Rally stages completed')
+  })
+})
+
+describe('car ↔ sim mapping', () => {
+  it('AC stock ids come from the verified list', () => {
+    expect(acStockStatus('abarth500')).toBe('base')
+    expect(acStockStatus('ks_audi_a1s1')).toBe('dlc')
+    expect(acStockStatus('ks_vw_golf_mk2')).toBeNull()
+    for (const c of CAREER_CARS) for (const m of c.sims.filter((x) => x.sim === 'ac')) for (const id of [...m.ids, ...Object.values(m.variants ?? {})]) expect(acStockStatus(id as string), id as string).not.toBeNull()
+  })
+  it('karts and classic VWs need a mod in AC, but map to AMS2', () => {
+    const rows = mappingRows(car('kart-rental'), [], ['ac', 'ams2'])
+    expect(rows[0].sim).toBe('ams2')
+    expect(drivable(car('kart-rental'), [], ['ac']).ok).toBe(false)
+    expect(drivable(car('vw-golf-mk2'), [], ['ac', 'ams2']).ok).toBe(false)
+    expect(drivable(car('vw-golf-mk2'), [], ['ac'], { sim: 'ac', carId: 'vdub_golf_mk2', name: 'Golf Mk2' }).ok).toBe(true)
+  })
+  it('scanner status: installed / missing / DLC', () => {
+    const lib = [acCar('abarth500', 'Abarth 500 EsseEsse'), acCar('ks_porsche_cayman_gt4_std')]
+    expect(mappingRows(car('hh-abarth500'), lib, ['ac'])[0].status).toBe('installed')
+    expect(mappingRows(car('hh-audi-s1'), lib, ['ac'])[0].status).toBe('dlc-missing')
+    expect(mappingRows(car('hh-mito'), lib, ['ac'])[0].status).toBe('stock-missing')
+    expect(mappingRows(car('hh-mito'), [], ['ac'])[0].status).toBe('stock-not-scanned')
+  })
+  it('telemetry car id verification', () => {
+    expect(carMatches(car('hh-abarth500'), 'stage1', 'ac', 'abarth500_s1').ok).toBe(true)
+    expect(carMatches(car('hh-abarth500'), 'stage1', 'ac', 'abarth500').variantUsed).toBe(false)
+    expect(carMatches(car('hh-abarth500'), 'street', 'ac', 'ks_mazda_miata').ok).toBe(false)
+    expect(carMatches(car('kart-125'), 'street', 'ams2', 'Kart 2-Stroke 125cc Direct').ok).toBe(true)
+    expect(carMatches(car('kart-shifter'), 'street', 'ams2', 'Kart 2-Stroke 125cc Shifter').ok).toBe(true)
+    expect(carMatches(car('vw-beetle'), 'street', 'ams2', 'Fusca Classic FL').ok).toBe(true)
+  })
+  it('mod list plug-in: validation, new cars and auto-link by folder', () => {
+    const v = validateModList([{ series: 'vwclub', tier: 2, carName: 'VW Golf Mk2 GTI 16V', acFolderGuess: 'vdub_golf2_16v', url: 'https://example.org/golf' }, { series: 'kart', tier: 1, carName: 'Rotax Max kart', acFolderGuess: 'rotax_max' }, { series: 'x', carName: 'bad' }])
+    expect(v.entries).toHaveLength(2)
+    expect(v.errors[0]).toMatch(/series/)
+    const cars = allCareerCars(v.entries)
+    expect(cars.find((c) => c.id === 'vw-golf-mk2')!.acFolderGuess).toBe('vdub_golf2_16v')
+    expect(CAREER_CARS.find((c) => c.id === 'vw-golf-mk2')!.acFolderGuess).toBeUndefined()
+    expect(cars.some((c) => c.id === 'mod-rotax-max-kart')).toBe(true)
+    const links = autoLinks(cars, [acCar('VDUB_GOLF2_16V', 'Golf II GTI 16V', true), acCar('rotax_max', 'Rotax Max', true)], {})
+    expect(links['vw-golf-mk2']).toMatchObject({ carId: 'VDUB_GOLF2_16V', auto: true })
+    expect(links['mod-rotax-max-kart'].carId).toBe('rotax_max')
+    const manual = autoLinks(cars, [], { 'vw-golf-mk2': { sim: 'ac', carId: 'my_golf', name: 'Mine' } })
+    expect(manual['vw-golf-mk2'].carId).toBe('my_golf')
+  })
+})
+
+describe('track pools', () => {
+  it('series race on their track types; hot hatch falls back to club when no street track is in the sim', () => {
+    const pool = buildPool([])
+    const hh = poolForSeries(seriesById('hothatch')!, pool, ['ac'])
+    expect(hh.usingFallback).toBe(true)
+    expect(hh.tracks.every((t) => t.type === 'club')).toBe(true)
+    expect(poolForSeries(seriesById('hothatch')!, pool, ['ams2']).tracks.every((t) => t.type === 'street')).toBe(true)
+    expect(poolForSeries(seriesById('kart')!, pool, ['ams2']).tracks.every((t) => t.type === 'kart')).toBe(true)
+    expect(poolForSeries(seriesById('kart')!, pool, ['ac']).tracks).toHaveLength(0)
+    expect(poolForSeries(seriesById('rally')!, pool, ['ac']).tracks.map((t) => t.folder)).toEqual(['trento-bondone'])
+  })
+  it('mod tracks are tagged by name and the tag can be overridden', () => {
+    expect(guessTrackType({ name: 'Pista Kartodromo Lonato', folder: 'lonato' })).toBe('kart')
+    expect(guessTrackType({ name: 'Rally Sardegna SS3', folder: 'rally_sardegna' })).toBe('rally')
+    expect(guessTrackType({ name: 'Old Town Street Circuit', folder: 'oldtown' })).toBe('street')
+    expect(guessTrackType({ name: 'Bergrennen Osnabrück', folder: 'osna' })).toBe('hillclimb')
+    const mod = { key: 'ac:highforce', sim: 'ac' as const, name: 'Some Mod', folder: 'somemod', source: 'mod' as const, isMod: true, aliases: [], lengthM: 2000 }
+    const pool = buildPool([mod], { 'ac:highforce': 'street' })
+    expect(pool.find((t) => t.key === 'ac:highforce')).toMatchObject({ type: 'street', overridden: true, origin: 'mod' })
+    expect(poolForSeries(seriesById('hothatch')!, buildPool([mod, { ...mod, key: 'ac:b', folder: 'b' }], { 'ac:highforce': 'street', 'ac:b': 'street' }), ['ac']).usingFallback).toBe(false)
+  })
+  it('stock AC folders exist in the Legends catalogue data', () => {
+    expect(STOCK_TRACKS.filter((t) => t.sim === 'ac').length).toBeGreaterThan(15)
+  })
+})
+
+function seasonState(level: 'casual' | 'semipro' | 'pro' = 'casual') {
+  let st = buyCar(started(), car('hh-abarth500'))
+  const tracks = poolForSeries(seriesById('hothatch')!, buildPool([]), ['ac']).tracks
+  st = newSeason(st, { series: 'hothatch', car: car('hh-abarth500'), carUid: st.cars[0].uid, tier: 1, tracks, fallback: true, level, startDate: '2027-01-04T09:00:00Z', seed: 't' })
+  return st
+}
+
+describe('race weekends', () => {
+  it('weekly frequency: casual = one race weekend per week', () => {
+    let st = seasonState('casual')
+    const s = st.seasons[0]
+    st = { ...st, credits: st.credits + 5000, ledger: [...st.ledger, { id: 'g', at: '', amount: 5000, kind: 'bonus', label: 't', balanceAfter: st.credits + 5000 }] }
+    st = enterRound(st, s.rounds[0].id, car('hh-abarth500'), 'casual', new Date('2027-01-05T10:00:00Z'))
+    st = settleRound(st, s.rounds[0].id, { position: 5, cleanLaps: 8, spreadOk: false, incidents: 0, cleanRun: 8, spread: 1.4 }, car('hh-abarth500'))
+    expect(() => enterRound(st, s.rounds[1].id, car('hh-abarth500'), 'casual', new Date('2027-01-07T10:00:00Z'))).toThrow(/a week/)
+    expect(() => enterRound(st, s.rounds[1].id, car('hh-abarth500'), 'casual', new Date('2027-01-11T10:00:00Z'))).not.toThrow()
+    expect(verifyLedger(st).ok).toBe(true)
+  })
+  it('laps are only accepted from the right car, track and timing', () => {
+    const st = seasonState()
+    const r = { ...st.seasons[0].rounds[0], stage: 'street' as const }
+    const ok = { sim: 'ac' as const, car: 'abarth500', track: r.track.folder, trackKey: r.track.key, timing: 'official' as const, kind: 'timed' }
+    expect(lapAccepted(r, car('hh-abarth500'), undefined, ok).ok).toBe(true)
+    expect(lapAccepted(r, car('hh-abarth500'), undefined, { ...ok, demo: true }).reason).toMatch(/Demo/)
+    expect(lapAccepted(r, car('hh-abarth500'), undefined, { ...ok, car: 'ks_mazda_miata' }).reason).toMatch(/Wrong car/)
+    expect(lapAccepted(r, car('hh-abarth500'), undefined, { ...ok, timing: 'unreliable' }).reason).toMatch(/unreliable/)
+    expect(lapAccepted(r, car('hh-abarth500'), undefined, { ...ok, track: 'spa', trackKey: 'ac:spa' }).reason).toMatch(/Wrong track/)
+  })
+  it('classification vs pace targets and fixture results are never paid', () => {
+    let st = seasonState()
+    const s = st.seasons[0]
+    st = { ...st, credits: st.credits + 5000, ledger: [...st.ledger, { id: 'g', at: '', amount: 5000, kind: 'bonus', label: 't', balanceAfter: st.credits + 5000 }] }
+    st = enterRound(st, s.rounds[0].id, car('hh-abarth500'), 'casual', new Date('2027-01-05T10:00:00Z'))
+    const round = st.seasons[0].rounds[0]
+    const fast = summarise('race', Array.from({ length: 8 }, (_, i) => ({ n: i + 1, time: 60 * 0.95, valid: true, timing: 'official' as const, sessionId: 'x', car: 'abarth500', sim: 'ac' as const })))
+    expect(classify(st.seasons[0], round, 60, fast, 'race').position).toBe(1)
+    const slow = summarise('race', Array.from({ length: 8 }, (_, i) => ({ n: i + 1, time: 60 * 1.1, valid: true, timing: 'official' as const, sessionId: 'x', car: 'abarth500', sim: 'ac' as const })))
+    expect(classify(st.seasons[0], round, 60, slow, 'race').position).toBe(12)
+    const before = st.credits
+    const fx = settleRound(st, round.id, { position: 1, cleanLaps: 8, spreadOk: true, incidents: 0, cleanRun: 8, spread: 0.2, fixture: true }, car('hh-abarth500'))
+    expect(fx.credits).toBe(before)
+    expect(fx.seasons[0].rounds[0].result!.fixture).toBe(true)
+  })
+})
+
+describe('economy balance simulation', () => {
+  it('a typical player affords the next tier after about 1–2 seasons in every series', () => {
+    for (const series of ['hothatch', 'kart', 'vwclub', 'rally'] as const) for (const seed of ['a', 'b', 'c']) {
+      const r = simulate({ series, driver: TYPICAL, seasons: 4, seed })
+      expect(r.reachedAt, `${series}/${seed}`).not.toBeNull()
+      expect(r.reachedAt!).toBeGreaterThanOrEqual(1)
+      expect(r.reachedAt!).toBeLessThanOrEqual(2)
+      expect(r.ledgerOk).toBe(true)
+    }
+  })
+  it('a struggling player never goes bankrupt in an unrecoverable way', () => {
+    for (const series of ['hothatch', 'kart', 'vwclub', 'rally'] as const) {
+      const r = simulate({ series, driver: STRUGGLING, seasons: 4, seed: 'z' })
+      expect(r.stuck).toBe(false)
+      expect(r.minBalance).toBeGreaterThanOrEqual(0)
+      expect(r.perSeason.slice(1).every((x) => x > 0)).toBe(true)
+    }
+  })
+  it('a strong player is faster but not instant', () => {
+    const r = simulate({ series: 'hothatch', driver: STRONG, seasons: 3, seed: 'q' })
+    expect(r.reachedAt).toBe(1)
+  })
+})
+
+describe('ledger integrity', () => {
+  it('replays to the balance and spots tampering', () => {
+    const st = buyCar(started(), car('vw-beetle'))
+    expect(verifyLedger(st)).toEqual({ ok: true, problems: [] })
+    expect(verifyLedger({ ...st, credits: st.credits + 1 }).ok).toBe(false)
+    const bad = { ...st, ledger: st.ledger.map((e, i) => (i === 1 ? { ...e, amount: e.amount + 100 } : e)) }
+    expect(verifyLedger(bad).ok).toBe(false)
+  })
+})
+
+describe('save migration', () => {
+  it('empty or junk input gives a fresh career', () => {
+    expect(migrateCareer(null).started).toBe(false)
+    expect(migrateCareer('x').version).toBe(2)
+  })
+  it('v1 (career plan prototype) → v2 keeps credits in the ledger, licence grade, news and trophies', () => {
+    const v1 = { version: 1, division: 'rookie', licence: { grade: 2, points: 40 }, reputation: 10, credits: 1250, offers: [], sponsors: [], seasons: [{ id: 'old' }], rivals: [], news: [{ id: 'n1', at: '2026-12-01', kind: 'info', text: 'Hello' }], trophies: [{ id: 't1', at: '2026-12-01', title: 'Old cup', detail: '', tier: 'gold' }] }
+    const st = migrateCareer(v1)
+    expect(st.version).toBe(2)
+    expect(st.credits).toBe(STARTING_CREDITS + 1250)
+    expect(verifyLedger(st).ok).toBe(true)
+    expect(st.licences).toEqual(['novice', 'club'])
+    expect(st.trophies[0].title).toBe('Old cup')
+    expect(st.news[0].text).toMatch(/upgraded from v1/)
+    expect(st.garage).toBeNull()
+  })
+  it('v2 saves get new default fields', () => {
+    const st = migrateCareer({ version: 2, started: true, credits: 0, ledger: [], stats: { races: 3 } })
+    expect(st.stats.cleanRaces).toBe(0)
+    expect(st.stats.races).toBe(3)
+    expect(st.avatar.helmet).toBe('h-basic')
+  })
+})
