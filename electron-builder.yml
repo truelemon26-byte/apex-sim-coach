@@ -26,6 +26,18 @@ win:
       arch: [x64]
   icon: resources/icon.png
   files:
+    - out/**/*
+    - package.json
+    - resources/icon.png
+    - "!**/*.map"
+    - "!src/**"
+    - "!node_modules/onnxruntime-web/**"
+    - "!node_modules/@huggingface/transformers/dist/*.web*"
+    - "!node_modules/@huggingface/transformers/dist/transformers.js"
+    - "!node_modules/@huggingface/transformers/dist/ort-wasm*"
+    - "!node_modules/@huggingface/transformers/dist/*.min.*"
+    - "!node_modules/kokoro-js/dist/kokoro.web.js"
+    - "!node_modules/@koromix/koffi-linux-x64/**"
     - "!node_modules/onnxruntime-node/bin/napi-v3/linux/**"
     - "!node_modules/onnxruntime-node/bin/napi-v3/darwin/**"
     - "!node_modules/onnxruntime-node/bin/napi-v3/win32/arm64/**"
@@ -38,6 +50,13 @@ linux:
   target: [AppImage]
   category: Game
   files:
+    - out/**/*
+    - package.json
+    - resources/icon.png
+    - "!**/*.map"
+    - "!src/**"
+    - "!node_modules/onnxruntime-web/**"
+    - "!node_modules/@koromix/koffi-win32-x64/**"
     - "!node_modules/onnxruntime-node/bin/napi-v3/win32/**"
     - "!node_modules/onnxruntime-node/bin/napi-v3/darwin/**"
   icon: resources/icon.png

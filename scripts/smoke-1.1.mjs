@@ -13,7 +13,8 @@ writeFileSync(join(dataDir, 'profile.json'), JSON.stringify({ created: new Date(
 const seed = process.argv[2]
 if (seed && existsSync(seed)) { cpSync(seed, join(dataDir, 'voice', 'kokoro'), { recursive: true }); console.log('seeded kokoro cache') }
 
-const app = await electron.launch({ args: [join(root, 'out/main/index.js'), '--no-sandbox', '--disable-gpu-sandbox'], env: { ...process.env, APEX_DATA_DIR: dataDir, APEX_SCREENSHOT: '1' } })
+const packaged = process.env.APEX_EXE // optional: path to a packaged binary (tests asar + unpacked native modules)
+const app = await electron.launch({ ...(packaged ? { executablePath: packaged, args: ['--no-sandbox', '--disable-gpu-sandbox'] } : { args: [join(root, 'out/main/index.js'), '--no-sandbox', '--disable-gpu-sandbox'] }), env: { ...process.env, APEX_DATA_DIR: dataDir, APEX_SCREENSHOT: '1' } })
 const page = await app.firstWindow()
 page.on('pageerror', (e) => console.log('[pageerror]', e.message))
 page.on('console', (m) => { if (m.type() === 'error') console.log('[renderer]', m.text().slice(0, 200)) })
