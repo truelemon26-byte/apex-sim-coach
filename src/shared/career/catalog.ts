@@ -222,7 +222,7 @@ export const AI_LEVEL_FOR = (stage: Stage, level: 'casual' | 'semipro' | 'pro') 
 
 // ───────────────────────────── liveries
 
-export interface LiveryDesign { id: string; name: string; price: number; base: string; stripe: string; accent: string; pattern: 'solid' | 'stripes' | 'halves' | 'chevron' | 'racing-number' | 'sponsor' }
+export interface LiveryDesign { id: string; name: string; price: number; base: string; stripe: string; accent: string; pattern: 'solid' | 'stripes' | 'halves' | 'chevron' | 'racing-number' | 'sponsor'; unlock?: true }
 export const LIVERIES: LiveryDesign[] = [
   { id: 'apex-red', name: 'Apex Signature', price: 900, base: '#ff2d55', stripe: '#ffffff', accent: '#12151e', pattern: 'stripes' },
   { id: 'gulfish', name: 'Powder & Marigold', price: 1400, base: '#7fc3e6', stripe: '#ff8a1a', accent: '#1b1f2b', pattern: 'chevron' },
@@ -231,14 +231,19 @@ export const LIVERIES: LiveryDesign[] = [
   { id: 'heritage', name: 'Heritage Green', price: 1600, base: '#0f5132', stripe: '#f5e6b3', accent: '#c9a227', pattern: 'stripes' },
   { id: 'chequer', name: 'Chequered Past', price: 2200, base: '#f2f2f2', stripe: '#111111', accent: '#ff2d55', pattern: 'chevron' },
   { id: 'sunset', name: 'Sunset Strip', price: 1800, base: '#ff6a3d', stripe: '#ffd23f', accent: '#5b1e4f', pattern: 'halves' },
-  { id: 'gravel-hero', name: 'Gravel Hero', price: 2000, base: '#ffffff', stripe: '#1d4ed8', accent: '#e11d48', pattern: 'sponsor' }
+  { id: 'gravel-hero', name: 'Gravel Hero', price: 2000, base: '#ffffff', stripe: '#1d4ed8', accent: '#e11d48', pattern: 'sponsor' },
+  // unlock-only (earned through career events, never sold)
+  { id: 'lv-first-win', name: 'First Win Gold', price: 0, base: '#c9a227', stripe: '#12151e', accent: '#ffffff', pattern: 'stripes', unlock: true },
+  { id: 'lv-clean-sheet', name: 'Clean Sheet', price: 0, base: '#f5f7fb', stripe: '#35f29a', accent: '#12151e', pattern: 'racing-number', unlock: true },
+  { id: 'lv-champion', name: 'Champion Chequer', price: 0, base: '#12151e', stripe: '#c9a227', accent: '#ffffff', pattern: 'chevron', unlock: true },
+  { id: 'lv-stage-master', name: 'Stage Master', price: 0, base: '#ffb020', stripe: '#12151e', accent: '#ff2d55', pattern: 'sponsor', unlock: true }
 ]
 export const SKIN_UNLOCK_PRICE = 300
 
 // ───────────────────────────── racewear
 
 export type WearSlot = 'helmet' | 'suit' | 'gloves' | 'boots'
-export interface WearItem { id: string; slot: WearSlot; name: string; price: number; primary: string; secondary: string; design: 'plain' | 'stripe' | 'halo' | 'chequer' | 'flame' | 'split' }
+export interface WearItem { id: string; slot: WearSlot; name: string; price: number; primary: string; secondary: string; design: 'plain' | 'stripe' | 'halo' | 'chequer' | 'flame' | 'split'; unlock?: true }
 export const RACEWEAR: WearItem[] = [
   { id: 'h-basic', slot: 'helmet', name: 'Club open-face (white)', price: 0, primary: '#e8ebf2', secondary: '#9aa3b5', design: 'plain' },
   { id: 'h-stripe', slot: 'helmet', name: 'Stripe full-face', price: 1200, primary: '#ff2d55', secondary: '#ffffff', design: 'stripe' },
@@ -254,7 +259,14 @@ export const RACEWEAR: WearItem[] = [
   { id: 'g-white', slot: 'gloves', name: 'Race gloves — white', price: 450, primary: '#f2f2f2', secondary: '#22d3ee', design: 'stripe' },
   { id: 'b-basic', slot: 'boots', name: 'Club boots', price: 0, primary: '#1d212b', secondary: '#3c4252', design: 'plain' },
   { id: 'b-red', slot: 'boots', name: 'Race boots — red', price: 600, primary: '#ff2d55', secondary: '#ffffff', design: 'plain' },
-  { id: 'b-gold', slot: 'boots', name: 'Race boots — gold', price: 900, primary: '#c9a227', secondary: '#111111', design: 'stripe' }
+  { id: 'b-gold', slot: 'boots', name: 'Race boots — gold', price: 900, primary: '#c9a227', secondary: '#111111', design: 'stripe' },
+  // unlock-only helmet designs and racewear
+  { id: 'h-first-win', slot: 'helmet', name: 'Helmet — First Win laurel', price: 0, primary: '#f5f7fb', secondary: '#c9a227', design: 'halo', unlock: true },
+  { id: 'h-champion', slot: 'helmet', name: 'Helmet — Champion gold chequer', price: 0, primary: '#c9a227', secondary: '#12151e', design: 'chequer', unlock: true },
+  { id: 'h-rally', slot: 'helmet', name: 'Helmet — Gravel flame', price: 0, primary: '#1d4ed8', secondary: '#ffb020', design: 'flame', unlock: true },
+  { id: 's-podium', slot: 'suit', name: 'Podium suit — silver', price: 0, primary: '#c0c6d4', secondary: '#12151e', design: 'stripe', unlock: true },
+  { id: 'g-clean', slot: 'gloves', name: 'Clean-hands gloves', price: 0, primary: '#35f29a', secondary: '#12151e', design: 'stripe', unlock: true },
+  { id: 'b-veteran', slot: 'boots', name: 'Veteran boots', price: 0, primary: '#5b1e4f', secondary: '#c9a227', design: 'stripe', unlock: true }
 ]
 export const wearById = (id: string) => RACEWEAR.find((w) => w.id === id)
 export const SKIN_TONES = ['#f1d3bd', '#e0b394', '#c68a62', '#9a6440', '#6b4129', '#3f2617']

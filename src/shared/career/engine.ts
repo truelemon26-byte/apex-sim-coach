@@ -24,7 +24,7 @@ export interface CareerLap { n: number; time: number; valid: boolean; timing: 'o
 export type SessionKind = 'practice' | 'qualifying' | 'race' | 'stage'
 export interface SessionResult { kind: SessionKind; laps: CareerLap[]; best: number | null; avg: number | null; spread: number | null; invalid: number; cleanRun: number; total: number | null; position?: number; at: string; fixture?: boolean; variantUsed?: boolean }
 export interface Rival { id: string; name: string; pace: number; cons: number; colour: string; points: number }
-export interface RoundResult { position: number; points: number; prize: number; bonuses: { label: string; amount: number }[]; costs: number; basis: 'pace-target'; stageTargetsMet?: number; fixture?: boolean }
+export interface RoundResult { position: number; points: number; prize: number; bonuses: { label: string; amount: number }[]; costs: number; basis: 'pace-target'; stageTargetsMet?: number; fixture?: boolean; clean?: boolean }
 export interface Round {
   id: string; index: number; track: PoolTrack; date: string; fallback: boolean
   status: 'upcoming' | 'entered' | 'done'
@@ -36,7 +36,7 @@ export interface Round {
 }
 export interface Season { id: string; number: number; series: SeriesId; carUid: string; tier: 1 | 2 | 3 | 4; startDate: string; rounds: Round[]; rivals: Rival[]; done: boolean; points: number; finalPosition?: number }
 export interface NewsItem { id: string; at: string; kind: 'result' | 'purchase' | 'contract' | 'sponsor' | 'licence' | 'season' | 'pb' | 'info'; text: string; sessionId?: string }
-export interface Trophy { id: string; at: string; title: string; detail: string; tier: 'gold' | 'silver' | 'bronze' | 'special'; seasonId?: string }
+export interface Trophy { id: string; at: string; title: string; detail: string; tier: 'gold' | 'silver' | 'bronze' | 'championship' | 'special'; seasonId?: string }
 export interface ActiveSession { seasonId: string; roundId: string; kind: SessionKind; stageIndex?: number; laps: CareerLap[]; startedAt: string; target: number; fixture?: boolean }
 
 export interface CareerState {
@@ -70,6 +70,9 @@ export interface CareerState {
   seriesNames: Partial<Record<SeriesId, string>>
   active: ActiveSession | null
   stats: { races: number; cleanRaces: number; podiums: number; wins: number; rallyStages: number; seasons: number }
+  /** v1.4.1 unlockables earned from real career events (ids from unlocks.ts) */
+  unlocked: { id: string; at: string }[]
+  cosmetics: { title: string | null; badge: string | null; theme: string | null; decor: string[] }
   seq: number
 }
 export type Attr = 'pace' | 'consistency' | 'racecraft' | 'wet' | 'fitness'
@@ -86,8 +89,8 @@ export const DEFAULT_AVATAR: Avatar = { skin: '#e0b394', helmet: 'h-basic', suit
 export function emptyCareer(): CareerState {
   return {
     version: CAREER_VERSION, started: false, startedAt: null, credits: 0, ledger: [], garage: null, cars: [], activeCar: null, liveries: [], avatar: { ...DEFAULT_AVATAR },
-    wardrobe: RACEWEAR.filter((w) => w.price === 0).map((w) => w.id), licences: [], staff: [], transport: 'trailer', tyreStock: 0, loan: null, bailouts: [], seasons: [],
-    currentSeason: null, sponsors: [], team: null, news: [], trophies: [], training: { claimed: {} }, trackTypes: {}, links: {}, modList: [], seriesNames: {}, active: null,
+    wardrobe: RACEWEAR.filter((w) => w.price === 0 && !w.unlock).map((w) => w.id), licences: [], staff: [], transport: 'trailer', tyreStock: 0, loan: null, bailouts: [], seasons: [],
+    currentSeason: null, sponsors: [], team: null, news: [], trophies: [], training: { claimed: {} }, trackTypes: {}, links: {}, modList: [], seriesNames: {}, active: null, unlocked: [], cosmetics: { title: null, badge: null, theme: null, decor: [] },
     stats: { races: 0, cleanRaces: 0, podiums: 0, wins: 0, rallyStages: 0, seasons: 0 }, seq: 0
   }
 }
@@ -108,6 +111,8 @@ export function migrateCareer(raw: unknown): CareerState {
     merged.stats = { ...base.stats, ...(merged.stats ?? {}) }
     merged.training = { claimed: { ...(merged.training?.claimed ?? {}) } }
     merged.avatar = { ...DEFAULT_AVATAR, ...(merged.avatar ?? {}) }
+    merged.unlocked = Array.isArray(merged.unlocked) ? merged.unlocked.filter((u) => u && typeof u.id === 'string') : []
+    merged.cosmetics = { ...base.cosmetics, ...(merged.cosmetics ?? {}), decor: Array.isArray(merged.cosmetics?.decor) ? merged.cosmetics.decor : [] }
     return merged
   }
   if (v === 1) {
@@ -238,7 +243,8 @@ export function liveryPrice(st: CareerState, id: string) {
 }
 export function buyLivery(st: CareerState, id: string): CareerState {
   if (st.liveries.includes(id)) fail('You already own this design.')
-  const d = LIVERIES.find((l) => l.id === id)!
+  const d = LIVERIES.find((l) => l.id === id) ?? fail('Unknown livery.')
+  if (d.unlock) fail('This design is earned in the career, not sold. Check the trophy cabinet for how to unlock it.')
   const s = tx(st, -liveryPrice(st, id), 'livery', `Livery design: ${d.name}`)
   return { ...s, liveries: [...s.liveries, id] }
 }
@@ -261,6 +267,7 @@ export function setSkin(st: CareerState, uid: string, skin: string | null): Care
 export function buyWear(st: CareerState, id: string): CareerState {
   const w = RACEWEAR.find((x) => x.id === id) ?? fail('Unknown item.')
   if (st.wardrobe.includes(id)) fail('Already in your kit bag.')
+  if (w.unlock) fail('This item is earned in the career, not sold. Check the trophy cabinet for how to unlock it.')
   const s = tx(st, -w.price, 'racewear', w.name)
   return equip({ ...s, wardrobe: [...s.wardrobe, id] }, w.slot, id)
 }
@@ -521,7 +528,7 @@ export function settleRound(st: CareerState, roundId: string, o: Outcome, car: C
   }
   const clean = o.incidents === 0
   s = { ...s, stats: { ...s.stats, races: s.stats.races + 1, cleanRaces: s.stats.cleanRaces + (clean ? 1 : 0), podiums: s.stats.podiums + (pos <= 3 ? 1 : 0), wins: s.stats.wins + (pos === 1 ? 1 : 0), rallyStages: s.stats.rallyStages + (rally ? o.stagesTotal ?? 0 : 0) } }
-  const result: RoundResult = { position: pos, points, prize: Math.round(prize), bonuses, costs: 0, basis: 'pace-target', stageTargetsMet: o.stageTargetsMet }
+  const result: RoundResult = { position: pos, points, prize: Math.round(prize), bonuses, costs: 0, basis: 'pace-target', stageTargetsMet: o.stageTargetsMet, clean }
   const rivalPts = new Map(rivalOrder.map((x) => [x.id, POINTS[x.position - 1] ?? 0]))
   s = { ...s, seasons: s.seasons.map((ss) => (ss.id !== season.id ? ss : { ...ss, points: ss.points + points, rivals: ss.rivals.map((rv) => ({ ...rv, points: rv.points + (rivalPts.get(rv.id) ?? 0) })), rounds: ss.rounds.map((r) => (r.id === roundId ? { ...r, status: 'done' as const, result } : r)) })) }
   if (pos <= 3) {
@@ -543,10 +550,12 @@ export function endSeason(st: CareerState, seasonId: string, at = new Date().toI
   const ev = EVENT_TIERS[season.tier - 1]
   let s: CareerState = { ...st, seasons: st.seasons.map((x) => (x.id === seasonId ? { ...x, done: true, finalPosition: pos } : x)), currentSeason: null, stats: { ...st.stats, seasons: st.stats.seasons + 1 } }
   const allDone = season.rounds.every((r) => r.status === 'done')
-  const champBonus = pos <= 3 ? Math.round(ev.prize[0] * [2, 1.2, 0.8][pos - 1]) : 0
+  // a championship position only counts when at least one real (non-fixture) round was settled
+  const settled = season.rounds.some((r) => r.status === 'done' && r.result && !r.result.fixture)
+  const champBonus = pos <= 3 && settled ? Math.round(ev.prize[0] * [2, 1.2, 0.8][pos - 1]) : 0
   if (champBonus) s = tx(s, champBonus, 'prize', `Season ${season.number} championship: P${pos}`, seasonId, at)
   if (allDone) for (const sp of s.sponsors) { const d = SPONSORS.find((x) => x.id === sp.id)!; for (const ob of d.objectives.filter((o) => o.kind === 'all-rounds')) s = tx(s, ob.pay, 'sponsor', `${d.name}: ${ob.label}`, seasonId, at) }
-  if (pos <= 3) { const [id, seq] = nextId(s, 'tr'); s = { ...s, seq, trophies: [...s.trophies, { id, at, title: pos === 1 ? `Champion — Season ${season.number}` : `Championship P${pos} — Season ${season.number}`, detail: `${SERIES.find((x) => x.id === season.series)!.name}, ${ev.name} tier (vs pace targets)`, tier: pos === 1 ? 'gold' : pos === 2 ? 'silver' : 'bronze', seasonId }] } }
+  if (pos <= 3 && settled) { const [id, seq] = nextId(s, 'tr'); s = { ...s, seq, trophies: [...s.trophies, { id, at, title: pos === 1 ? `Champion — Season ${season.number}` : `Championship P${pos} — Season ${season.number}`, detail: `${SERIES.find((x) => x.id === season.series)!.name}, ${ev.name} tier (vs pace targets)`, tier: pos === 1 ? 'championship' : pos === 2 ? 'silver' : 'bronze', seasonId }] } }
   return news(s, 'season', `Season ${season.number} over: P${pos} in the championship with ${season.points} points.`, undefined, at)
 }
 
