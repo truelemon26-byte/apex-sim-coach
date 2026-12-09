@@ -2,7 +2,10 @@
 
 export type SimId =
   | 'iracing' | 'acc' | 'ac' | 'rf2' | 'lmu' | 'ams2' | 'pcars2'
-  | 'f1' | 'forza' | 'gt7' | 'beamng' | 'dirt' | 'demo' | 'ibt'
+  | 'f1' | 'forza' | 'gt7' | 'beamng' | 'dirt' | 'demo' | 'ibt' | 'simhub'
+
+export type VoiceEngine = 'kokoro' | 'piper' | 'system'
+export type KokoroVoiceId = 'bf_emma' | 'bf_isabella' | 'bm_george' | 'bm_lewis'
 
 /** One normalised telemetry frame, the common output of every adapter. */
 export interface TelemetryFrame {
@@ -57,7 +60,11 @@ export interface TelemetryFrame {
   inPit?: boolean
   lapInvalid?: boolean
   track?: string
+  /** Track layout/config when the sim reports one separately. */
+  trackConfig?: string
   car?: string
+  /** Game name when the frame arrived through SimHub. */
+  game?: string
 }
 
 /** Columnar (struct-of-arrays) lap trace, compact for storage and fast for charts. */
@@ -106,6 +113,10 @@ export interface Session {
   drillId?: string
   notes?: string
   demo?: boolean
+  /** Track-library key this session was matched to (see shared/tracklib). */
+  trackKey?: string
+  /** For sessions received through SimHub: the game SimHub reported. */
+  game?: string
 }
 
 export interface SessionSummary {
@@ -116,6 +127,9 @@ export interface SessionSummary {
   type: SessionType
   date: string
   lapCount: number
+  trackKey?: string
+  /** Seat time in seconds (sum of recorded lap times). */
+  seatTime?: number
   bestLap: number | null
   theoreticalBest: number | null
   consistency: number | null
@@ -125,10 +139,12 @@ export interface SessionSummary {
 export interface ConnectorStatus {
   id: SimId
   name: string
-  kind: 'shared-memory' | 'udp' | 'file' | 'demo'
+  kind: 'shared-memory' | 'udp' | 'file' | 'demo' | 'http'
   state: 'idle' | 'listening' | 'connected' | 'unsupported' | 'error'
   detail?: string
   port?: number
+  /** For SimHub: the game currently reported. */
+  game?: string
 }
 
 export interface Settings {
@@ -138,10 +154,16 @@ export interface Settings {
     menuNarration: boolean   // speak screens, menus and buttons as you navigate
     coachVoice: boolean      // speak coaching debriefs and live callouts
     volume: number           // 0..1
-    rate: number             // 0.7..1.4
+    rate: number             // 0.8..1.6 (default 1.2)
+    engine: VoiceEngine      // preferred engine; falls back down the chain automatically
+    kokoroVoice: KokoroVoiceId
     piperVoice: 'cori' | 'northern_male'
-    pack: string             // voice pack id ('default' = Piper British voice)
+    pack: string             // voice pack id ('default' = built-in voice)
+    nudges: boolean          // attendance reminders and encouragement
   }
+  simhub: { enabled: boolean; host: string; port: number; rateHz: number }
+  /** Extra folders the track scanner should look in (e.g. a second Steam library or a mods folder). */
+  trackFolders: { sim: SimId; path: string }[]
   liveCallouts: boolean
   autoDetect: boolean
   ports: { f1: number; forza: number; gt7: number; outgauge: number; dirt: number }
@@ -154,7 +176,9 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   units: 'metric',
   llm: { enabled: false, baseUrl: 'https://api.openai.com/v1', apiKey: '', model: 'gpt-4o-mini' },
-  voice: { menuNarration: true, coachVoice: true, volume: 0.85, rate: 1.0, piperVoice: 'cori', pack: 'default' },
+  voice: { menuNarration: true, coachVoice: true, volume: 0.85, rate: 1.2, engine: 'kokoro', kokoroVoice: 'bf_emma', piperVoice: 'cori', pack: 'default', nudges: true },
+  simhub: { enabled: true, host: '127.0.0.1', port: 8888, rateHz: 30 },
+  trackFolders: [],
   liveCallouts: true,
   autoDetect: true,
   ports: { f1: 20777, forza: 5300, gt7: 33740, outgauge: 4444, dirt: 20778 },
@@ -180,6 +204,51 @@ export interface Progress {
   goals: Goal[]
   achievements: string[]
   plan: PlanItem[]
+  /** Local dates (YYYY-MM-DD) the app was opened — counts toward weekly attendance. */
+  logins?: string[]
+  /** Quiz answers: lesson id -> correct? */
+  quizzes?: Record<string, boolean>
+}
+
+export type LearningLevel = 'casual' | 'semipro' | 'pro'
+export type Discipline = 'gt' | 'formula' | 'prototype' | 'touring' | 'rally' | 'oval' | 'drift' | 'endurance'
+export type InputDevice = 'wheel-dd' | 'wheel-belt' | 'wheel-gear' | 'pad'
+
+export interface DriverProfile {
+  created: string
+  onboarded: boolean
+  name: string
+  nickname?: string
+  /** Up to 3 characters shown in the avatar when no photo is set. */
+  initials: string
+  avatarColour: string
+  /** Optional photo as a data: URL (kept locally). */
+  avatarImage?: string
+  /** ISO 3166-1 alpha-2 code, e.g. "GB". */
+  nationality: string
+  sims: SimId[]
+  rig: { input: InputDevice; wheel?: string; pedals?: string; loadCell: boolean; screens: 'single' | 'ultrawide' | 'triple' | 'vr' | 'tv' }
+  disciplines: Discipline[]
+  experience: 'none' | 'casual' | 'some-racing'
+  level: LearningLevel
+  goals: string[]
+  targetLicence?: string
+  bio?: string
+}
+
+export const DEFAULT_PROFILE: DriverProfile = {
+  created: new Date().toISOString(),
+  onboarded: false,
+  name: '',
+  initials: '',
+  avatarColour: '#ff2d55',
+  nationality: 'GB',
+  sims: [],
+  rig: { input: 'wheel-belt', loadCell: false, screens: 'single' },
+  disciplines: ['gt'],
+  experience: 'none',
+  level: 'semipro',
+  goals: []
 }
 
 export interface Goal {

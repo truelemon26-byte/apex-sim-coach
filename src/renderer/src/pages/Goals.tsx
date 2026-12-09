@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { CalendarDays, Check, Flag, Flame, Gauge, GraduationCap, Map as MapIcon, Plug, Plus, Repeat, ShieldCheck, Target, Timer, Trash2, TrendingDown, Trophy } from 'lucide-react'
+import { CalendarCheck, CalendarDays, Check, Flag, Flame, Gauge, GraduationCap, Map as MapIcon, Plug, Plus, Repeat, ShieldCheck, Target, Timer, Trash2, TrendingDown, Trophy, Zap } from 'lucide-react'
+import { useProfileData } from '../lib/profileData'
 import { useEffect, useMemo, useState } from 'react'
 import { Card, CardHead, Page, PageHeader, Ring, stagger } from '../components/ui'
 import { useApp } from '../lib/store'
@@ -10,7 +11,7 @@ import { formatLapTime } from '../lib/format'
 import type { Goal, PlanItem } from '@shared/types'
 import { uid } from '@shared/sim/rng'
 
-const ICONS: Record<string, typeof Flag> = { Flag, ShieldCheck, Repeat, Gauge, Flame, Map: MapIcon, Timer, TrendingDown, Target, GraduationCap, Plug }
+export const ICONS: Record<string, typeof Flag> = { Flag, ShieldCheck, Repeat, Gauge, Flame, Map: MapIcon, Timer, TrendingDown, Target, GraduationCap, Plug, CalendarCheck, Zap }
 const TIER = { bronze: '#d08b4f', silver: '#cfd6e4', gold: '#ffc83d' }
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
@@ -19,7 +20,8 @@ export default function Goals() {
   const all = useAllSessions()
   const drillsPassed = new Set(progress.drillResults.filter((d) => d.passed).map((d) => d.drillId)).size
   const monthsDone = PROGRAMME.filter((m) => m.weeks.every((w) => progress.completedLessons.includes(w.lesson.id))).map((m) => m.month)
-  const earned = useMemo(() => new Set(all.length ? computeAchievements(all, drillsPassed, monthsDone) : progress.achievements), [all.length, drillsPassed, monthsDone.length])
+  const pd = useProfileData()
+  const earned = useMemo(() => new Set(all.length ? pd.badges : progress.achievements), [pd.badges, all.length])
   useEffect(() => { if (all.length && earned.size !== progress.achievements.length) saveProgress({ ...progress, achievements: [...earned] }) }, [earned.size])
   const [title, setTitle] = useState('')
   const [kind, setKind] = useState<Goal['kind']>('laptime')

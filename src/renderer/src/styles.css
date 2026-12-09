@@ -197,3 +197,34 @@ table.data tr.sel td { background: rgba(255,45,85,0.08); }
 .shimmer-text { background: linear-gradient(90deg, var(--text) 0%, #fff 40%, var(--text-2) 60%, var(--text) 100%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 6s linear infinite; }
 @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 .reduced * { animation: none !important; transition: none !important; }
+
+/* ---------- Onboarding ---------- */
+.onboard-backdrop { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: radial-gradient(ellipse at 30% 20%, rgba(255,45,85,0.14), transparent 60%), rgba(3,4,7,0.82); backdrop-filter: blur(16px); }
+.onboard { width: min(1120px, 94vw); height: min(720px, 90vh); display: grid; grid-template-columns: 270px 1fr; border-radius: 26px; overflow: hidden; border: 1px solid var(--line-hi); background: rgba(12,14,20,0.92); box-shadow: 0 60px 140px -30px rgba(0,0,0,0.9), 0 0 80px -30px var(--accent-glow); }
+.onboard-side { padding: 30px 22px; display: flex; flex-direction: column; gap: 4px; background: linear-gradient(180deg, rgba(255,45,85,0.08), rgba(0,0,0,0.2)); border-right: 1px solid var(--line); }
+.onboard-main { padding: 34px 40px 28px; display: flex; flex-direction: column; min-width: 0; overflow-y: auto; }
+.onboard-step { display: flex; align-items: center; gap: 12px; padding: 10px 10px; border: 0; background: none; color: var(--text-3); font-size: 13.5px; font-weight: 600; cursor: pointer; border-radius: 10px; text-align: left; }
+.onboard-step.done { color: var(--text-2); }
+.onboard-step.now { color: #fff; background: rgba(255,255,255,0.04); }
+.onboard-step-ico { position: relative; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; border: 1px solid var(--line-hi); background: rgba(255,255,255,0.03); }
+.onboard-step.done .onboard-step-ico { color: var(--green); border-color: rgba(53,242,154,0.35); }
+.onboard-step-glow { position: absolute; inset: -1px; border-radius: 9px; background: var(--grad); z-index: -1; box-shadow: 0 0 20px -4px var(--accent-glow); }
+.onboard-step.now .onboard-step-ico { border-color: transparent; z-index: 0; }
+
+/* ---------- Profile ---------- */
+.hero-card { position: relative; overflow: hidden; }
+.hero-card .hero-stripes { position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(115deg, rgba(255,255,255,0.025) 0 2px, transparent 2px 22px); mask-image: linear-gradient(90deg, transparent, black 60%); }
+.badge-tile { position: relative; padding: 14px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,0.02); text-align: center; }
+.badge-tile.on { border-color: rgba(255,176,32,0.35); background: linear-gradient(160deg, rgba(255,176,32,0.12), rgba(255,255,255,0.02)); }
+.badge-tile.locked { opacity: 0.38; filter: grayscale(1); }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; font-size: 13px; }
+.kv > span:nth-child(odd) { color: var(--text-3); }
+.prov { display: inline-flex; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; padding: 3px 8px; border-radius: 6px; }
+.prov.measured { color: var(--green); background: rgba(53,242,154,0.1); border: 1px solid rgba(53,242,154,0.3); }
+.prov.ai-line { color: var(--cyan); background: rgba(34,211,238,0.1); border: 1px solid rgba(34,211,238,0.3); }
+.prov.estimate { color: var(--amber); background: rgba(255,176,32,0.1); border: 1px solid rgba(255,176,32,0.3); }
+.prov.none { color: var(--text-3); background: rgba(255,255,255,0.04); border: 1px solid var(--line-hi); }
+.track-tile { position: relative; text-align: left; padding: 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; color: inherit; overflow: hidden; }
+.track-tile:hover { border-color: var(--line-hi); }
+.step-num { width: 30px; height: 30px; flex: none; border-radius: 9px; display: grid; place-items: center; font-family: var(--display); font-weight: 800; font-style: italic; background: var(--grad); color: #fff; box-shadow: 0 0 18px -4px var(--accent-glow); }
+.spin { animation: spin 1s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } }

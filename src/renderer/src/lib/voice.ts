@@ -1,15 +1,21 @@
 // Renderer voice service. One voice speaks both the menus and the coach.
 // Resolution order for every line:
-//   1. active voice pack clip (by line key, then by exact text)   — handled in main
-//   2. Piper British voice (offline neural TTS, cached WAV)       — handled in main
-//   3. OS / Web Speech fallback, preferring an en-GB voice
+//   1. active voice pack clip (by line key, then base key, then exact text) — main
+//   2. Kokoro British voice (offline neural TTS, cached WAV)                 — main
+//   3. Piper British voice (lighter offline fallback)                        — main
+//   4. OS / Web Speech fallback, preferring an en-GB voice
+// Long text is split into sentences; the next sentence is synthesised while the current one plays.
 import { api } from './api'
 import { useApp } from './store'
+import { humanise, pick, sentenceChunks, Vars } from '@shared/voice/phrases'
 
 export type Priority = 'nav' | 'coach' | 'callout'
 const RANK: Record<Priority, number> = { nav: 0, coach: 1, callout: 2 }
 
-interface Item { text: string; key?: string; priority: Priority }
+interface Item { text: string; key?: string; priority: Priority; group?: number }
+let groupSeq = 0
+let lastEngine = ''
+export const currentEngine = () => lastEngine
 
 let current: { item: Item; audio?: HTMLAudioElement } | null = null
 const queue: Item[] = []
@@ -42,9 +48,10 @@ async function play(item: Item) {
   const s = useApp.getState().settings.voice
   current = { item }
   emit(true)
-  let url: string | null = null
-  try { url = await api.voice.speak({ text: item.text, key: item.key, voice: s.piperVoice, rate: s.rate, pack: s.pack }) } catch { url = null }
+  const url = await synth(item)
   if (current?.item !== item) return // superseded while synthesising
+  // prefetch the next queued chunk so there's no gap between sentences
+  if (queue[0]) synth(queue[0])
   const done = () => { if (current?.item === item) { current = null; emit(false); next() } }
   if (url) {
     const audio = new Audio(url)
@@ -56,6 +63,21 @@ async function play(item: Item) {
   } else webSpeak(item, done)
 }
 
+const pending = new Map<string, Promise<string | null>>()
+function synth(item: Item): Promise<string | null> {
+  const s = useApp.getState().settings.voice
+  const k = `${s.engine}|${s.kokoroVoice}|${s.piperVoice}|${s.rate}|${s.pack}|${item.key ?? ''}|${item.text}`
+  let p = pending.get(k)
+  if (!p) {
+    p = (api.voice.speak({ text: item.text, key: item.key, voice: s.piperVoice, rate: s.rate, pack: s.pack, engine: s.engine, kokoroVoice: s.kokoroVoice }) as Promise<{ url: string; engine: string } | null>)
+      .then((r) => { if (r) lastEngine = r.engine; return r?.url ?? null })
+      .catch(() => null)
+    pending.set(k, p)
+    if (pending.size > 40) pending.delete(pending.keys().next().value as string)
+  }
+  return p
+}
+
 function webSpeak(item: Item, done: () => void) {
   if (!('speechSynthesis' in window)) return done()
   const s = useApp.getState().settings.voice
@@ -64,7 +86,7 @@ function webSpeak(item: Item, done: () => void) {
   const v = pickWebVoice(s.piperVoice === 'northern_male')
   if (v) u.voice = v
   u.volume = s.volume
-  u.rate = s.rate
+  u.rate = Math.min(2, s.rate * 1.05)
   u.onend = done
   u.onerror = done
   window.speechSynthesis.speak(u)
@@ -75,12 +97,33 @@ function next() {
   if (item) play(item)
 }
 
-export function speak(text: string, opts: { key?: string; priority?: Priority } = {}) {
+export function speak(text: string, opts: { key?: string; priority?: Priority; raw?: boolean } = {}) {
   const st = useApp.getState().settings.voice
   const priority = opts.priority ?? 'coach'
   if (priority === 'nav' ? !st.menuNarration : !st.coachVoice) return
   if (!text.trim() || st.volume <= 0) return
-  const item: Item = { text, key: opts.key, priority }
+  const spoken = opts.raw || opts.key ? text : humanise(text)
+  const chunks = priority === 'coach' && !opts.key ? sentenceChunks(spoken) : [spoken]
+  if (chunks.length > 1) {
+    const group = ++groupSeq
+    const [first, ...rest] = chunks
+    enqueue({ text: first, priority, group })
+    for (const c of rest) queue.push({ text: c, priority, group })
+    if (queue[0]) synth(queue[0])
+    return
+  }
+  enqueue({ text: chunks[0], key: opts.key, priority })
+}
+
+/** Speak a randomised conversational line from the phrase bank. */
+export function say(key: string, vars: Vars = {}, priority: Priority = 'coach') {
+  const p = pick(key, vars)
+  if (p.text) speak(p.text, { key: p.key, priority })
+  return p.text
+}
+
+function enqueue(item: Item) {
+  const priority = item.priority
   if (!current) return play(item)
   const cur = current.item.priority
   if (priority === 'nav') {
@@ -90,7 +133,12 @@ export function speak(text: string, opts: { key?: string; priority?: Priority } 
     queue.push(item)
     return
   }
-  if (RANK[priority] > RANK[cur] || cur === 'nav') { stopCurrent(); return play(item) }
+  if (RANK[priority] > RANK[cur] || cur === 'nav') {
+    // drop the rest of an interrupted multi-sentence line too
+    const g = current.item.group
+    if (g) for (let i = queue.length - 1; i >= 0; i--) if (queue[i].group === g) queue.splice(i, 1)
+    stopCurrent(); return play(item)
+  }
   if (priority === 'callout') { // keep only the freshest callout waiting
     for (let i = queue.length - 1; i >= 0; i--) if (queue[i].priority === 'callout') queue.splice(i, 1)
   }
@@ -102,6 +150,12 @@ export function narrate(text: string, key?: string) {
   if (text === lastNav && now - lastNavAt < 1500) return
   lastNav = text; lastNavAt = now
   speak(text, { key, priority: 'nav' })
+}
+
+/** Narrate a screen with a varied, natural line (falls back to the fixed NAV_LINES text). */
+export function narrateRoute(route: string, vars: Vars = {}) {
+  const p = pick(`nav.${route}`, vars)
+  narrate(p.text || NAV_LINES[`nav.${route}`] || '', p.text ? p.key : `nav.${route}`)
 }
 
 export function stopSpeaking() { queue.length = 0; stopCurrent(); emit(false) }
@@ -128,6 +182,9 @@ export function installNarration() {
 /** Standard line keys a voice pack can provide. Documented in the README. */
 export const NAV_LINES: Record<string, string> = {
   'nav.dashboard': 'Dashboard. Your progress at a glance.',
+  'nav.profile': 'Your driver profile.',
+  'nav.tracks': 'Your track library.',
+  'nav.track': 'Track breakdown.',
   'nav.live': 'Live telemetry. Connect a sim or start the demo.',
   'nav.sessions': 'Sessions. Every outing you have recorded.',
   'nav.analysis': 'Lap analysis. Overlays, delta and corners.',

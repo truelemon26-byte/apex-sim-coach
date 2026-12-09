@@ -1,8 +1,9 @@
 import { app } from 'electron'
 import { promises as fs, existsSync, mkdirSync } from 'fs'
 import { join } from 'path'
-import type { Progress, Session, SessionSummary, Settings } from '../shared/types'
-import { DEFAULT_SETTINGS } from '../shared/types'
+import type { DriverProfile, Progress, Session, SessionSummary, Settings } from '../shared/types'
+import { DEFAULT_PROFILE, DEFAULT_SETTINGS } from '../shared/types'
+import { dayKey } from '../shared/profile/levels'
 import { summarise } from '../shared/analysis/laps'
 import { demoHistory } from '../shared/sim/synth'
 
@@ -23,10 +24,16 @@ async function writeJson(file: string, data: unknown) {
   await fs.rename(tmp, file)
 }
 
+export const dataDir = () => root()
+
+/** Set by the main process: maps a session to its track-library key (creating auto entries). */
+let trackResolver: ((s: Session) => Promise<string | undefined>) | null = null
+export function setTrackResolver(fn: (s: Session) => Promise<string | undefined>) { trackResolver = fn }
+
 export const store = {
   async settings(): Promise<Settings> {
     const s = await readJson<Partial<Settings>>(join(root(), 'settings.json'), {})
-    return { ...DEFAULT_SETTINGS, ...s, llm: { ...DEFAULT_SETTINGS.llm, ...(s.llm ?? {}) }, voice: { ...DEFAULT_SETTINGS.voice, ...(s.voice ?? {}) }, ports: { ...DEFAULT_SETTINGS.ports, ...(s.ports ?? {}) } }
+    return { ...DEFAULT_SETTINGS, ...s, llm: { ...DEFAULT_SETTINGS.llm, ...(s.llm ?? {}) }, voice: { ...DEFAULT_SETTINGS.voice, ...(s.voice ?? {}) }, ports: { ...DEFAULT_SETTINGS.ports, ...(s.ports ?? {}) }, simhub: { ...DEFAULT_SETTINGS.simhub, ...(s.simhub ?? {}) }, trackFolders: s.trackFolders ?? [] }
   },
   async saveSettings(s: Settings) { await writeJson(join(root(), 'settings.json'), s) },
   async progress(): Promise<Progress> {
@@ -36,7 +43,35 @@ export const store = {
   async index(): Promise<SessionSummary[]> {
     return readJson<SessionSummary[]>(join(root(), 'index.json'), [])
   },
+  async profile(): Promise<DriverProfile> {
+    const p = await readJson<Partial<DriverProfile>>(join(root(), 'profile.json'), {})
+    return { ...DEFAULT_PROFILE, created: p.created ?? new Date().toISOString(), ...p, rig: { ...DEFAULT_PROFILE.rig, ...(p.rig ?? {}) } }
+  },
+  async saveProfile(p: DriverProfile) { await writeJson(join(root(), 'profile.json'), p) },
+  /** Records today's app open for weekly attendance. */
+  async recordLogin(now = new Date()) {
+    const p = await this.progress()
+    const k = dayKey(now)
+    const logins = new Set(p.logins ?? [])
+    if (logins.has(k)) return p
+    logins.add(k)
+    p.logins = [...logins].sort().slice(-800)
+    await this.saveProgress(p)
+    return p
+  },
+  async readJson<T>(name: string, fallback: T): Promise<T> { return readJson<T>(join(root(), name), fallback) },
+  async writeJson(name: string, data: unknown) { await writeJson(join(root(), name), data) },
+  /** v1.0 -> v1.1: add seat time and track-library keys to existing sessions. */
+  async migrate() {
+    const idx = await this.index()
+    if (!idx.some((x) => x.seatTime === undefined || x.trackKey === undefined)) return
+    for (const x of idx) {
+      const full = await this.session(x.id)
+      if (full) await this.saveSession(full)
+    }
+  },
   async saveSession(s: Session) {
+    if (!s.trackKey && trackResolver) { try { s.trackKey = await trackResolver(s) } catch { /* keep unmatched */ } }
     await writeJson(join(root(), 'sessions', `${s.id}.json`), s)
     const idx = (await this.index()).filter((x) => x.id !== s.id)
     idx.push(summarise(s))

@@ -10,9 +10,15 @@ import { ALL_WEEKS, weekForDate, PROGRAMME } from '@shared/programme/curriculum'
 import { practiceStreak } from '@shared/programme/achievements'
 import { tipOfTheDay } from '@shared/programme/tips'
 import { SKILL_LABELS, skillValues } from '../lib/skills'
+import { useProfileData } from '../lib/profileData'
+import { AttendanceRing, Avatar, Flag, ScoreGauge, WeekStrip } from '../components/profile'
+import { pick } from '@shared/voice/phrases'
 
 export default function Dashboard() {
-  const { settings, sessions, progress, go, selectSession } = useApp()
+  const { settings, sessions, progress, go, selectSession, profile } = useApp()
+  const pd = useProfileData()
+  const curWeek = pd.weeks[pd.weeks.length - 1]
+  const nudgeText = useMemo(() => pick(`nudge.${pd.nudge.kind}`, { target: pd.level.daysPerWeek, remaining: pd.nudge.remaining, daysLeft: pd.nudge.daysLeft }).text, [pd.nudge.kind, pd.nudge.remaining, pd.nudge.daysLeft, pd.level.daysPerWeek])
   const all = useAllSessions()
   const sorted = useMemo(() => [...all].sort((a, b) => a.date.localeCompare(b.date)), [all])
   const latest = sorted[sorted.length - 1]
@@ -81,6 +87,35 @@ export default function Dashboard() {
           <div className="stat-label row" style={{ gap: 6 }}><Trophy size={13} /> Laps logged</div>
           <div className="stat-value" style={{ marginTop: 12 }}><AnimatedNumber value={totalLaps} /></div>
           <div className="stat-delta muted" style={{ marginTop: 8 }}>{sessions.length} sessions · {progress.achievements.length} achievements</div>
+        </Card>
+      </motion.div>
+
+      <motion.div className="grid" style={{ gridTemplateColumns: '1.45fr 1fr', marginTop: 18 }} variants={stagger}>
+        <Card glow="rgba(255,45,85,0.07)" onClick={() => go('profile')} style={{ cursor: 'pointer' }} data-narrate="Open driver profile">
+          <div className="row" style={{ gap: 22, alignItems: 'center' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, minWidth: 120 }}>
+              <Avatar profile={profile} size={84} />
+              <div style={{ textAlign: 'center' }}>
+                <div style={{ fontWeight: 700 }}>{profile.name || settings.driverName || 'Driver'}</div>
+                <div className="row dim" style={{ gap: 6, justifyContent: 'center', fontSize: 11.5, marginTop: 3 }}><Flag code={profile.nationality} height={11} /> {pd.driver.ratingClass}</div>
+              </div>
+            </div>
+            <ScoreGauge value={pd.driver.score} size={140} label="Driver Score" sub={pd.driver.sessionsUsed ? `${pd.driver.sessionsUsed} sessions` : 'Drive to unlock'} />
+            <ScoreGauge value={pd.driver.rating} max={5000} size={140} label="Rating" colour="cool" sub={pd.driver.ratingClass} />
+            <ScoreGauge value={pd.academy.score} size={140} label="Academy" colour="green" sub={`${pd.academy.lessonsDone} lessons`} />
+            <ArrowRight size={18} className="dim" style={{ marginLeft: 'auto' }} />
+          </div>
+        </Card>
+        <Card onClick={() => go('profile')} style={{ cursor: 'pointer' }}>
+          <CardHead icon={<Flame size={16} />} title={`${pd.level.name} · this week`} right={<span className={`chip ${pd.nudge.kind === 'met' ? 'green' : pd.nudge.kind === 'on-track' ? 'cyan' : 'amber'}`}>{curWeek?.attended ?? 0}/{pd.level.daysPerWeek} days</span>} />
+          <div className="row" style={{ gap: 18 }}>
+            <AttendanceRing week={curWeek} size={118} level={profile.level} />
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 13.5, lineHeight: 1.5 }}>{nudgeText}</div>
+              <div style={{ marginTop: 12 }}><WeekStrip week={curWeek} /></div>
+              <div className="dim" style={{ fontSize: 11.5, marginTop: 8 }}>Streak {pd.stats.currentStreak}d · best {pd.stats.bestStreak}d · {pd.stats.daysLearned} days learned</div>
+            </div>
+          </div>
         </Card>
       </motion.div>
 

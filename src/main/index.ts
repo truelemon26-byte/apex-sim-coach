@@ -1,14 +1,34 @@
-import { app, BrowserWindow, dialog, ipcMain, net, protocol, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, net, protocol, session as eSession, shell } from 'electron'
 import { join } from 'path'
 import { pathToFileURL } from 'url'
 import { readFileSync } from 'fs'
-import { store } from './storage'
+import { setTrackResolver, store } from './storage'
 import { chat, ChatMessage } from './llm'
 import { TelemetryManager } from './telemetry/manager'
 import { parseIbt } from './telemetry/decoders/iracing'
 import { LapRecorder } from '../shared/recorder'
-import type { Session, Settings } from '../shared/types'
-import { clearVoiceCache, installPiper, listPacks, packClip, packsDir, PIPER_VOICES, piperSpeak, piperStatus, PiperVoiceId, writeExamplePack } from './voice'
+import type { DriverProfile, Session, Settings, SimId } from '../shared/types'
+import { clearVoiceCache, installKokoro, installPiper, KOKORO_VOICES, KokoroVoice, kokoroSpeak, kokoroStatus, listPacks, packClip, packsDir, PIPER_VOICES, piperSpeak, piperStatus, PiperVoiceId, stopKokoro, warmKokoro, writeExamplePack } from './voice'
+import { TrackLibraryService } from './tracks/service'
+import { testSimHub } from './telemetry/simhub'
+
+const tracks = new TrackLibraryService()
+
+/**
+ * YouTube embeds refuse to play (error 153) when the embedding page sends no HTTP Referer, which is
+ * what happens for a file:// page in Electron. We give requests to YouTube's embed hosts a
+ * referrer + origin so the player initialises; everything else is untouched.
+ */
+export const YT_REFERER = 'https://apex-sim-coach.app/'
+function installYouTubeReferer() {
+  const filter = { urls: ['https://www.youtube-nocookie.com/*', 'https://www.youtube.com/*', 'https://*.youtube.com/*', 'https://*.googlevideo.com/*', 'https://*.ytimg.com/*'] }
+  eSession.defaultSession.webRequest.onBeforeSendHeaders(filter, (details, cb) => {
+    const h = details.requestHeaders
+    if (!h.Referer || h.Referer.startsWith('file:') || h.Referer === 'null') h.Referer = YT_REFERER
+    if (h.Origin === 'null' || h.Origin?.startsWith('file:')) h.Origin = YT_REFERER.replace(/\/$/, '')
+    cb({ requestHeaders: h })
+  })
+}
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'apexaudio', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: true } }])
 
@@ -45,7 +65,12 @@ app.whenReady().then(async () => {
     const file = decodeURIComponent(new URL(req.url).searchParams.get('f') ?? '')
     return net.fetch(pathToFileURL(file).toString())
   })
+  installYouTubeReferer()
+  setTrackResolver((s) => tracks.resolve(s))
+  await tracks.load()
   await store.ensureSeeded()
+  await store.migrate().catch(() => {})
+  await store.recordLogin().catch(() => {})
   await writeExamplePack().catch(() => {})
   settings = await store.settings()
   manager = new TelemetryManager(settings, {
@@ -60,7 +85,7 @@ app.whenReady().then(async () => {
 
   ipcMain.handle('settings:get', () => store.settings())
   ipcMain.handle('settings:set', async (_e, s: Settings) => {
-    const portsChanged = JSON.stringify(s.ports) !== JSON.stringify(settings.ports) || s.gt7Ip !== settings.gt7Ip || s.autoDetect !== settings.autoDetect
+    const portsChanged = JSON.stringify(s.ports) !== JSON.stringify(settings.ports) || s.gt7Ip !== settings.gt7Ip || s.autoDetect !== settings.autoDetect || JSON.stringify(s.simhub) !== JSON.stringify(settings.simhub)
     settings = s
     await store.saveSettings(s)
     if (portsChanged) manager?.restart(s)
@@ -94,17 +119,49 @@ app.whenReady().then(async () => {
   ipcMain.handle('telemetry:detected', () => manager?.detected ?? null)
   ipcMain.handle('coach:chat', async (_e, messages: ChatMessage[]) => chat(settings, messages))
   // voice
-  ipcMain.handle('voice:status', () => ({ piper: piperStatus(), voices: PIPER_VOICES, packs: listPacks().map(({ dir, ...p }) => ({ ...p, dir })), packsDir: packsDir() }))
+  ipcMain.handle('voice:status', () => ({ piper: piperStatus(), kokoro: kokoroStatus(), kokoroVoices: KOKORO_VOICES, voices: PIPER_VOICES, packs: listPacks().map(({ dir, ...p }) => ({ ...p, dir })), packsDir: packsDir() }))
   ipcMain.handle('voice:install', async (_e, voice: PiperVoiceId) => installPiper(voice, (label, pct) => send('voice:progress', { label, pct })))
-  ipcMain.handle('voice:speak', async (_e, req: { text: string; key?: string; voice: PiperVoiceId; rate: number; pack: string }) => {
+  ipcMain.handle('voice:installKokoro', async () => installKokoro((label, pct) => send('voice:progress', { label, pct })))
+  /** Resolution order: voice-pack clip -> preferred engine -> other neural engine -> null (renderer uses Web Speech). */
+  ipcMain.handle('voice:speak', async (_e, req: { text: string; key?: string; voice: PiperVoiceId; rate: number; pack: string; engine?: 'kokoro' | 'piper' | 'system'; kokoroVoice?: KokoroVoice }) => {
     const clip = req.pack && req.pack !== 'default' ? packClip(req.pack, req.key, req.text) : null
-    const file = clip ?? (await piperSpeak(req.text, req.voice, req.rate).catch(() => null))
-    return file ? `apexaudio://clip/?f=${encodeURIComponent(file)}` : null
+    let file: string | null = clip
+    let engine: string = clip ? 'pack' : ''
+    if (!file && req.engine !== 'system') {
+      const order = req.engine === 'piper' ? ['piper', 'kokoro'] : ['kokoro', 'piper']
+      for (const e of order) {
+        if (e === 'kokoro' && kokoroStatus().installed) file = await kokoroSpeak(req.text, req.kokoroVoice ?? 'bf_emma', req.rate).catch(() => null)
+        if (e === 'piper' && piperStatus().engine) file = await piperSpeak(req.text, req.voice, req.rate).catch(() => null)
+        if (file) { engine = e; break }
+      }
+    }
+    return file ? { url: `apexaudio://clip/?f=${encodeURIComponent(file)}`, engine } : null
   })
+  // profile
+  ipcMain.handle('profile:get', () => store.profile())
+  ipcMain.handle('profile:set', async (_e, p: DriverProfile) => { await store.saveProfile(p); return p })
+  // track library
+  ipcMain.handle('tracks:list', () => tracks.load())
+  ipcMain.handle('tracks:rescan', () => tracks.rescan(settings.trackFolders ?? []))
+  ipcMain.handle('tracks:aiLine', (_e, key: string) => tracks.aiLine(key))
+  ipcMain.handle('tracks:outline', (_e, key: string) => tracks.outline(key))
+  ipcMain.handle('tracks:rename', (_e, key: string, patch) => tracks.rename(key, patch))
+  ipcMain.handle('tracks:pickFolder', async (_e, sim: SimId) => {
+    const r = await dialog.showOpenDialog(win!, { title: 'Add a track folder', properties: ['openDirectory'] })
+    if (r.canceled || !r.filePaths[0]) return null
+    settings = { ...settings, trackFolders: [...(settings.trackFolders ?? []).filter((f) => !(f.sim === sim && f.path === r.filePaths[0])), { sim, path: r.filePaths[0] }] }
+    await store.saveSettings(settings)
+    return settings
+  })
+  // SimHub
+  ipcMain.handle('simhub:test', (_e, host: string, port: number) => testSimHub(host, port))
   ipcMain.handle('voice:clearCache', async () => { await clearVoiceCache(); return true })
   ipcMain.handle('voice:openPacks', () => shell.openPath(packsDir()))
   ipcMain.handle('app:info', () => ({ version: app.getVersion(), platform: process.platform, dataDir: app.getPath('userData') }))
   await createWindow()
+  warmKokoro()
+  // first run: build the track library in the background
+  if (!tracks.lib.scannedAt) tracks.rescan(settings.trackFolders ?? []).then(() => send('tracks:changed', null)).catch(() => {})
 })
 
-app.on('window-all-closed', () => { manager?.stop(); app.quit() })
+app.on('window-all-closed', () => { manager?.stop(); stopKokoro(); app.quit() })

@@ -56,6 +56,8 @@ export function summarise(s: Session): SessionSummary {
   return {
     id: s.id, sim: s.sim, track: s.track, car: s.car, type: s.type, date: s.date,
     lapCount: s.laps.length,
+    trackKey: s.trackKey,
+    seatTime: Math.round(s.laps.reduce((a, l) => a + l.time, 0)),
     bestLap: b ? b.time : null,
     theoreticalBest: theoreticalBest(s),
     consistency: consistency(s),

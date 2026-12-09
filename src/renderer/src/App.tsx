@@ -1,9 +1,17 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Activity, BarChart3, BookOpen, Brain, Gauge, GraduationCap, History, LayoutDashboard, Settings as Cog, Target, Volume2, VolumeX, Wrench } from 'lucide-react'
+import { Activity, BarChart3, BookOpen, Brain, Gauge, GraduationCap, History, LayoutDashboard, Map as MapIcon, Settings as Cog, Target, UserRound, Volume2, VolumeX, Wrench } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Background, ease } from './components/ui'
 import { Route, useApp } from './lib/store'
-import { installNarration, narrate, NAV_LINES, onSpeaking, speak } from './lib/voice'
+import { installNarration, narrateRoute, onSpeaking, say, speak } from './lib/voice'
+import { greetingKey } from '@shared/voice/phrases'
+import { attendanceWeeks } from '@shared/profile/levels'
+import { attendanceNudge } from '@shared/profile/scores'
+import { Avatar, Flag } from './components/profile'
+import Onboarding from './components/Onboarding'
+import Profile from './pages/Profile'
+import Tracks from './pages/Tracks'
+import TrackBreakdown from './pages/TrackBreakdown'
 import { simName } from './lib/format'
 import Dashboard from './pages/Dashboard'
 import Live from './pages/Live'
@@ -19,7 +27,9 @@ import SettingsPage from './pages/Settings'
 const NAV: { section: string; items: { id: Route; label: string; icon: typeof Gauge }[] }[] = [
   { section: 'Drive', items: [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'live', label: 'Live Telemetry', icon: Activity }
+    { id: 'profile', label: 'Driver Profile', icon: UserRound },
+    { id: 'live', label: 'Live Telemetry', icon: Activity },
+    { id: 'tracks', label: 'Track Library', icon: MapIcon }
   ] },
   { section: 'Analyse', items: [
     { id: 'sessions', label: 'Sessions', icon: History },
@@ -34,13 +44,29 @@ const NAV: { section: string; items: { id: Route; label: string; icon: typeof Ga
   ] }
 ]
 
-const PAGES: Record<Route, React.ComponentType> = { dashboard: Dashboard, live: Live, sessions: Sessions, analysis: Analysis, coach: Coach, programme: Programme, tips: Tips, garage: Garage, goals: Goals, settings: SettingsPage }
+const PAGES: Record<Route, React.ComponentType> = { profile: Profile, tracks: Tracks, track: TrackBreakdown, dashboard: Dashboard, live: Live, sessions: Sessions, analysis: Analysis, coach: Coach, programme: Programme, tips: Tips, garage: Garage, goals: Goals, settings: SettingsPage }
 
 export default function App() {
-  const { route, go, init, ready, settings, saveSettings, detected, statuses, callout } = useApp()
+  const { route, go, init, ready, settings, saveSettings, detected, statuses, callout, onboarding, profile, sessions, progress } = useApp()
   const [speaking, setSpeaking] = useState(false)
   useEffect(() => { init(); const off = installNarration(); const off2 = onSpeaking(setSpeaking); return () => { off(); off2() } }, [])
-  useEffect(() => { if (ready) narrate(NAV_LINES[`nav.${route}`], `nav.${route}`) }, [route, ready])
+  useEffect(() => { if (ready && route !== 'track' && !onboarding) narrateRoute(route) }, [route, ready])
+  // greeting + weekly attendance nudge, once per launch (after onboarding)
+  const [greeted, setGreeted] = useState(false)
+  useEffect(() => {
+    if (!ready || onboarding || greeted || !profile.onboarded) return
+    setGreeted(true)
+    const name = profile.nickname || profile.name.split(' ')[0] || settings.driverName || 'driver'
+    const t = setTimeout(() => {
+      say(greetingKey(), { name })
+      if (settings.voice.nudges) {
+        const n = attendanceNudge(attendanceWeeks(sessions, progress, profile.level, 3), profile.level)
+        const days = { casual: 2, semipro: 4, pro: 6 }[profile.level]
+        say(`nudge.${n.kind}`, { target: days, remaining: n.remaining, daysLeft: n.daysLeft })
+      }
+    }, 1400)
+    return () => clearTimeout(t)
+  }, [ready, onboarding])
   useEffect(() => { if (callout && settings.liveCallouts) speak(callout.text, { priority: 'callout' }) }, [callout?.at])
   useEffect(() => { document.body.classList.toggle('reduced', settings.reducedMotion) }, [settings.reducedMotion])
   const connected = statuses.find((s) => s.state === 'connected')
@@ -66,7 +92,7 @@ export default function App() {
               <div className="nav-section">{g.section}</div>
               {g.items.map((it) => {
                 const Icon = it.icon
-                const active = route === it.id
+                const active = route === it.id || (it.id === 'tracks' && route === 'track')
                 return (
                   <motion.button key={it.id} className={`nav-item ${active ? 'active' : ''}`} onClick={() => go(it.id)} whileTap={{ scale: 0.97 }} data-narrate={it.label} data-narrate-key={`menu.${it.id}`}>
                     {active && <motion.span layoutId="nav-bg" className="nav-bg" transition={{ type: 'spring', stiffness: 420, damping: 36 }} />}
@@ -80,6 +106,15 @@ export default function App() {
             </div>
           ))}
           <div className="sidebar-foot">
+            {profile.onboarded && (
+              <button className="row" onClick={() => go('profile')} data-narrate="Your driver profile" style={{ gap: 10, padding: 6, borderRadius: 12, border: '1px solid var(--line)', background: 'rgba(255,255,255,0.02)', cursor: 'pointer', textAlign: 'left' }}>
+                <Avatar profile={profile} size={34} ring={false} />
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div className="row" style={{ gap: 6, fontSize: 12.5, fontWeight: 700 }}><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{profile.name}</span><Flag code={profile.nationality} height={9} /></div>
+                  <div className="dim" style={{ fontSize: 10.5, textTransform: 'uppercase', letterSpacing: '0.12em' }}>{{ casual: 'Casual', semipro: 'Semi-Pro', pro: 'Professional' }[profile.level]}</div>
+                </div>
+              </button>
+            )}
             <div className="row" style={{ gap: 10, fontSize: 12 }}>
               <span className="dot pulse" style={{ color: connected ? 'var(--green)' : detected ? 'var(--amber)' : 'var(--text-3)' }} />
               <span className="muted">{connected ? `${connected.name} connected` : detected ? `${simName[detected] ?? detected} detected` : 'No sim running'}</span>
@@ -105,6 +140,7 @@ export default function App() {
           </AnimatePresence>
         </main>
       </div>
+      <AnimatePresence>{ready && onboarding && <Onboarding key="onboarding" />}</AnimatePresence>
       <AnimatePresence>
         {showCallout && (
           <motion.div className="callout-toast" key={callout!.at} initial={{ opacity: 0, y: 30, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 20 }} transition={{ type: 'spring', stiffness: 300, damping: 26 }}>

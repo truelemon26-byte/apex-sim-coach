@@ -7,6 +7,8 @@ import { liveCallout } from '../../shared/coach/engine'
 import { bestLap } from '../../shared/analysis/laps'
 import { AccAdapter, Adapter, Ams2Adapter, DirtAdapter, F1Adapter, ForzaAdapter, GT7Adapter, IRacingAdapter, OutGaugeAdapter, Rf2Adapter } from './adapters'
 import { DemoAdapter } from './demo'
+import { pick } from '../../shared/voice/phrases'
+import { SimHubAdapter } from './simhub'
 
 export interface ManagerEvents {
   frame: (f: TelemetryFrame) => void
@@ -41,9 +43,14 @@ export class TelemetryManager {
         if (best && best.id !== lap.id && lap.valid) {
           const zones = detectCorners(best.trace, session.track, session.trackId)
           const c = liveCallout(lap, best, zones)
-          if (c) ev.callout(c)
+          if (c) {
+            // vary the phrasing so repeated callouts sound like a person, not a loop
+            if (c.corner && c.why) c.text = pick('call.corner', { corner: c.corner, lost: `${c.lost.toFixed(1)}`, why: c.why }).text
+            else if (c.delta !== undefined && c.delta > 0) c.text = pick('call.clean', { delta: c.delta.toFixed(1) }).text
+            ev.callout(c)
+          }
         } else if (best && best.id === lap.id && session.laps.length > 1) {
-          ev.callout({ text: `New best lap, ${lap.time.toFixed(2)}. Great work.`, corner: '', lost: 0 })
+          ev.callout({ text: `${pick('call.pb').text} ${lap.time.toFixed(2)}.`, corner: '', lost: 0 })
         }
       },
       onSession: (s) => ev.session(s)
@@ -58,11 +65,18 @@ export class TelemetryManager {
       new F1Adapter(p.f1), new ForzaAdapter(p.forza), new GT7Adapter(p.gt7, this.settings.gt7Ip),
       new OutGaugeAdapter(p.outgauge), new DirtAdapter(p.dirt)
     ]
+    const sh = this.settings.simhub
+    if (sh?.enabled) this.adapters.push(new SimHubAdapter(sh.host || '127.0.0.1', sh.port || 8888, sh.rateHz || 30))
   }
 
-  private onFrame = (f: TelemetryFrame) => {
-    if (this.activeSource && this.activeSource !== f.sim && performance.now() - this.lastFrameAt < 1500) return // one source at a time
-    this.activeSource = f.sim
+  /** One source at a time. Native connectors win over SimHub (more channels, higher rate). */
+  private onFrame = (f: TelemetryFrame, source: string = f.sim) => {
+    const fresh = performance.now() - this.lastFrameAt < 1500
+    if (this.activeSource && this.activeSource !== source && fresh) {
+      if (!(this.activeSource === 'simhub' && source !== 'simhub' && source !== 'demo')) return
+      this.recorder.flush() // native connector took over from SimHub
+    }
+    this.activeSource = source as SimId
     this.lastFrameAt = performance.now()
     this.recorder.push(f)
     // ~30 Hz to the renderer
@@ -70,7 +84,7 @@ export class TelemetryManager {
   }
 
   start() {
-    for (const a of this.adapters) a.start(this.onFrame)
+    for (const a of this.adapters) a.start((f) => this.onFrame(f, a.id))
     if (this.settings.autoDetect) {
       const scan = () => this.scanProcesses()
       scan()
@@ -96,7 +110,7 @@ export class TelemetryManager {
     this.recorder.flush()
     this.activeSource = null
     this.demo.trackId = trackId
-    this.demo.start(this.onFrame)
+    this.demo.start((f) => this.onFrame(f, 'demo'))
   }
 
   stopDemo() {

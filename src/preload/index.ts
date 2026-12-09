@@ -38,8 +38,20 @@ const api = {
     speak: (req: unknown) => ipcRenderer.invoke('voice:speak', req),
     clearCache: () => ipcRenderer.invoke('voice:clearCache'),
     openPacks: () => ipcRenderer.invoke('voice:openPacks'),
+    installKokoro: () => ipcRenderer.invoke('voice:installKokoro'),
     onProgress: on('voice:progress')
   },
+  profile: { get: () => ipcRenderer.invoke('profile:get'), set: (p: unknown) => ipcRenderer.invoke('profile:set', p) },
+  tracks: {
+    list: () => ipcRenderer.invoke('tracks:list'),
+    rescan: () => ipcRenderer.invoke('tracks:rescan'),
+    aiLine: (key: string) => ipcRenderer.invoke('tracks:aiLine', key),
+    outline: (key: string) => ipcRenderer.invoke('tracks:outline', key),
+    rename: (key: string, patch: unknown) => ipcRenderer.invoke('tracks:rename', key, patch),
+    pickFolder: (sim: string) => ipcRenderer.invoke('tracks:pickFolder', sim),
+    onChanged: on('tracks:changed')
+  },
+  simhub: { test: (host: string, port: number) => ipcRenderer.invoke('simhub:test', host, port) },
   app: { info: () => ipcRenderer.invoke('app:info') }
 }
 

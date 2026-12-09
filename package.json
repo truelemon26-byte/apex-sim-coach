@@ -1,7 +1,7 @@
 {
   "name": "apex-sim-coach",
   "productName": "Apex Sim Coach",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Zero-to-pro sim racing coach: multi-sim telemetry, lap analysis, AI coaching and a 12-month programme.",
   "main": "out/main/index.js",
   "author": "Liam Gate",
@@ -19,7 +19,9 @@
     "postinstall": "node node_modules/electron/install.js && electron-builder install-app-deps"
   },
   "dependencies": {
-    "koffi": "^3.5.0"
+    "@huggingface/transformers": "3.8.1",
+    "koffi": "^3.5.0",
+    "kokoro-js": "^1.2.1"
   },
   "devDependencies": {
     "@fontsource/barlow-condensed": "^5.3.1",
@@ -29,6 +31,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "country-flag-icons": "^1.6.20",
     "electron": "^45.6.2",
     "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
@@ -44,6 +47,11 @@
   },
   "allowScripts": {
     "koffi@3.5.0": true,
-    "electron-winstaller@5.4.0": true
+    "electron-winstaller@5.4.0": true,
+    "onnxruntime-node@1.21.0": false,
+    "protobufjs@7.6.6": false
+  },
+  "overrides": {
+    "sharp": "file:./stubs/sharp"
   }
 }

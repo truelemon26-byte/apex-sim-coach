@@ -435,7 +435,7 @@ function deriveStrengths(sk: SkillScores, corners: CornerReport[]): string[] {
 }
 
 /** Quick lap-vs-best comparison used for live in-session callouts. */
-export function liveCallout(lap: Lap, best: Lap, zones: CornerZone[]): { text: string; corner: string; lost: number } | null {
+export function liveCallout(lap: Lap, best: Lap, zones: CornerZone[]): { text: string; corner: string; lost: number; why?: string; delta?: number } | null {
   if (!zones.length) return null
   let worst: { z: CornerZone; lost: number; m: CornerMetrics; b: CornerMetrics } | null = null
   for (const z of zones) {
@@ -445,7 +445,7 @@ export function liveCallout(lap: Lap, best: Lap, zones: CornerZone[]): { text: s
   }
   if (!worst || worst.lost < 0.06) {
     const d = lap.time - best.time
-    return { text: d <= 0 ? 'New best lap. Great work, keep that rhythm.' : `Plus ${d.toFixed(1)}. Clean lap, keep building.`, corner: '', lost: 0 }
+    return { text: d <= 0 ? 'New best lap. Great work, keep that rhythm.' : `Plus ${d.toFixed(1)}. Clean lap, keep building.`, corner: '', lost: 0, delta: d }
   }
   const { z, m, b, lost } = worst
   let why = 'carry more speed through the middle'
@@ -455,5 +455,5 @@ export function liveCallout(lap: Lap, best: Lap, zones: CornerZone[]): { text: s
   else if (m.coastTime > 0.3) why = `${m.coastTime.toFixed(1)} seconds coasting, trail the brake in`
   else if (m.throttlePickup !== null && b.throttlePickup !== null && m.throttlePickup - b.throttlePickup > 12) why = 'late on the throttle'
   else if ((b.minSpeed - m.minSpeed) * KMH > 3) why = `apex speed ${Math.round((b.minSpeed - m.minSpeed) * KMH)} k p h down`
-  return { text: `${z.name}: ${lost.toFixed(1)} lost, ${why}.`, corner: z.name, lost }
+  return { text: `${z.name}: ${lost.toFixed(1)} lost, ${why}.`, corner: z.name, lost, why }
 }

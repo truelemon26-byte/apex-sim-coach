@@ -10,6 +10,12 @@ import { SKILL_LABELS, skillValues } from '../lib/skills'
 import { offlineAnswer, systemPrompt } from '../lib/offlineCoach'
 import { api } from '../lib/api'
 import { speak, stopSpeaking } from '../lib/voice'
+import { useProfileData } from '../lib/profileData'
+import { useBreakdown } from '../lib/useBreakdown'
+import type { CoachContext } from '../lib/offlineCoach'
+import { spokenDebrief } from '@shared/voice/phrases'
+import { isEstimate, PROVENANCE_LABEL } from '@shared/tracklib/breakdown'
+import { Map as MapIcon, CalendarCheck } from 'lucide-react'
 import type { Finding } from '@shared/coach/engine'
 
 const CAT_COLOUR: Record<string, string> = { braking: 'red', 'trail-braking': 'violet', coasting: 'amber', throttle: 'green', exit: 'green', apex: 'cyan', 'min-speed': 'cyan', lockup: 'red', wheelspin: 'amber', gear: 'violet', consistency: 'cyan', 'car-control': 'amber', session: '' }
@@ -17,7 +23,7 @@ const CAT_COLOUR: Record<string, string> = { braking: 'red', 'trail-braking': 'v
 interface Msg { role: 'user' | 'assistant'; content: string; source?: 'offline' | 'llm' }
 
 export default function Coach() {
-  const { selectedSessionId, settings, go, setCompare, sessions, selectSession } = useApp()
+  const { selectedSessionId, settings, go, setCompare, sessions, selectSession, profile, openTrack } = useApp()
   const s = useSession(selectedSessionId)
   const r = useReport(s)
   const [open, setOpen] = useState<string | null>(null)
@@ -30,13 +36,15 @@ export default function Coach() {
   useEffect(() => { if (r && !open) setOpen(r.findings[0]?.id ?? null) }, [r])
   useEffect(() => { const el = chatRef.current; if (!el || !msgs.length) return; const all = el.querySelectorAll<HTMLElement>('[data-msg]'); const prev = all.length > 1 ? all[all.length - 2] : null; const target = msgs[msgs.length - 1].role === 'assistant' && prev ? prev.offsetTop - 6 : el.scrollHeight; el.scrollTo({ top: target, behavior: 'smooth' }) }, [msgs, busy])
   const llmOn = settings.llm.enabled && !!settings.llm.apiKey
+  const pd = useProfileData()
+  const bd = useBreakdown(s?.trackKey)
+  const ctx: CoachContext = { profile, level: pd.level, week: pd.weeks[pd.weeks.length - 1], nudge: pd.nudge, driver: pd.driver, academy: pd.academy, breakdown: bd }
 
   if (!s || !r) return <Page key="empty"><PageHeader eyebrow="Race coach" title="Your" accent="debrief" subtitle="Drive a session to get coaching." /></Page>
 
   const readAloud = () => {
     stopSpeaking()
-    speak(`${r.headline}. ${r.summary}`, { priority: 'coach' })
-    r.findings.slice(0, 3).forEach((f, i) => speak(`Priority ${i + 1}. ${f.corner ? f.corner + '. ' : ''}${f.advice}`, { priority: 'coach' }))
+    for (const line of spokenDebrief(r.headline, r.findings.slice(0, 3))) speak(line, { priority: 'coach', raw: true })
   }
 
   const ask = async (q: string) => {
@@ -46,12 +54,12 @@ export default function Coach() {
     let answer: Msg
     if (llmOn) {
       try {
-        const content = (await api.coach.chat([{ role: 'system', content: systemPrompt(r, s) }, ...next.map(({ role, content }) => ({ role, content }))])) as string
+        const content = (await api.coach.chat([{ role: 'system', content: systemPrompt(r, s, ctx) }, ...next.map(({ role, content }) => ({ role, content }))])) as string
         answer = { role: 'assistant', content, source: 'llm' }
       } catch (e) {
-        answer = { role: 'assistant', content: `(AI coach unavailable: ${(e as Error).message.replace(/^Error invoking remote method '[^']+': /, '')} — answering offline.)\n\n${offlineAnswer(q, r, s)}`, source: 'offline' }
+        answer = { role: 'assistant', content: `(AI coach unavailable: ${(e as Error).message.replace(/^Error invoking remote method '[^']+': /, '')} — answering offline.)\n\n${offlineAnswer(q, r, s, ctx)}`, source: 'offline' }
       }
-    } else answer = { role: 'assistant', content: offlineAnswer(q, r, s), source: 'offline' }
+    } else answer = { role: 'assistant', content: offlineAnswer(q, r, s, ctx), source: 'offline' }
     setMsgs([...next, answer]); setBusy(false)
     speak(answer.content.replace(/\*\*/g, '').split('\n\n')[0], { priority: 'coach' })
   }
@@ -153,6 +161,23 @@ export default function Coach() {
         </Card>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          <Card glow="rgba(34,211,238,0.08)">
+            <CardHead icon={<CalendarCheck size={16} />} title="Your plan" right={<span className="chip" style={{ color: pd.level.colour, borderColor: pd.level.colour }}>{pd.level.name}</span>} />
+            <div className="grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
+              <div><div className="stat-label">This week</div><div className="mono" style={{ fontSize: 20, marginTop: 4 }}>{ctx.week?.attended ?? 0}<span className="dim" style={{ fontSize: 13 }}>/{pd.level.daysPerWeek}</span></div></div>
+              <div><div className="stat-label">Driver</div><div className="mono" style={{ fontSize: 20, marginTop: 4 }}>{Math.round(pd.driver.score)}</div></div>
+              <div><div className="stat-label">Rating</div><div className="mono" style={{ fontSize: 20, marginTop: 4 }}>{Math.round(pd.driver.rating)}</div></div>
+            </div>
+            {bd && bd.strategy.length > 0 && <>
+              <div className="glow-line" />
+              <div className="spread" style={{ marginBottom: 8 }}>
+                <div className="card-title row" style={{ gap: 6 }}><MapIcon size={13} /> {bd.name} strategy</div>
+                <span className={`prov ${isEstimate(bd.provenance) ? 'estimate' : bd.provenance}`}>{PROVENANCE_LABEL[bd.provenance]}</span>
+              </div>
+              {bd.strategy.slice(0, 3).map((x, i) => <div key={i} className="row" style={{ gap: 10, padding: '5px 0', fontSize: 12.5, alignItems: 'flex-start' }}><span className="mono" style={{ color: 'var(--cyan)' }}>{i + 1}</span><span><b>{x.title}</b>{x.gain ? <span className="dim"> · ≈{x.gain.toFixed(2)}s</span> : null}</span></div>)}
+              <button className="btn sm ghost" style={{ marginTop: 6, paddingLeft: 0 }} onClick={() => openTrack(bd.key)} data-narrate="Open track breakdown">Full track breakdown →</button>
+            </>}
+          </Card>
           <Card>
             <CardHead icon={<ThumbsUp size={16} />} title="Strengths" />
             {r.strengths.map((x) => <div key={x} className="row" style={{ gap: 10, padding: '6px 0', fontSize: 13 }}><span className="dot" style={{ color: 'var(--green)' }} />{x}</div>)}
@@ -167,7 +192,7 @@ export default function Coach() {
               {!msgs.length && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   <div className="dim" style={{ fontSize: 12.5, marginBottom: 4 }}>Answers are grounded in this session's telemetry. Try:</div>
-                  {[`How do I go faster through ${r.corners[0]?.zone.name ?? 'turn 1'}?`, 'What should I focus on next?', 'Am I braking too early?', 'What am I doing well?'].map((q) => (
+                  {[`How do I go faster through ${r.corners[0]?.zone.name ?? 'turn 1'}?`, 'What should I focus on next?', 'Am I braking too early?', ...(bd ? ['What gears and brake boards here?'] : []), 'How is my attendance this week?'].map((q) => (
                     <button key={q} className="btn sm" style={{ justifyContent: 'flex-start', whiteSpace: 'normal', textAlign: 'left' }} onClick={() => ask(q)} data-narrate={q}>{q}</button>
                   ))}
                 </div>

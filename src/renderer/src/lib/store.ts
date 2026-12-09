@@ -1,9 +1,10 @@
 import { create } from 'zustand'
-import type { ConnectorStatus, Progress, Session, SessionSummary, Settings, TelemetryFrame } from '@shared/types'
-import { DEFAULT_SETTINGS } from '@shared/types'
+import type { ConnectorStatus, DriverProfile, Progress, Session, SessionSummary, Settings, TelemetryFrame } from '@shared/types'
+import { DEFAULT_PROFILE, DEFAULT_SETTINGS } from '@shared/types'
+import type { TrackLibrary } from '@shared/tracklib/library'
 import { api } from './api'
 
-export type Route = 'dashboard' | 'live' | 'sessions' | 'analysis' | 'coach' | 'programme' | 'tips' | 'garage' | 'goals' | 'settings'
+export type Route = 'dashboard' | 'profile' | 'live' | 'sessions' | 'analysis' | 'coach' | 'programme' | 'tracks' | 'track' | 'tips' | 'garage' | 'goals' | 'settings'
 
 interface State {
   route: Route
@@ -18,7 +19,18 @@ interface State {
   detected: string | null
   callout: { text: string; corner: string; lost: number; at: number } | null
   ready: boolean
+  profile: DriverProfile
+  library: TrackLibrary
+  scanning: boolean
+  trackKey: string | null
+  onboarding: boolean
+  garageTab: string | null
   go: (r: Route) => void
+  openTrack: (key: string) => void
+  saveProfile: (p: DriverProfile) => Promise<void>
+  setOnboarding: (v: boolean) => void
+  refreshLibrary: (rescan?: boolean) => Promise<void>
+  openGarage: (tab: string) => void
   init: () => Promise<void>
   saveSettings: (s: Settings) => Promise<void>
   saveProgress: (p: Progress) => Promise<void>
@@ -41,10 +53,26 @@ export const useApp = create<State>((set, get) => ({
   detected: null,
   callout: null,
   ready: false,
+  profile: DEFAULT_PROFILE,
+  library: { entries: [], reports: [], scannedAt: null },
+  scanning: false,
+  trackKey: null,
+  onboarding: false,
+  garageTab: null,
   go: (route) => set({ route }),
+  openTrack: (key) => set({ trackKey: key, route: 'track' }),
+  openGarage: (tab) => set({ garageTab: tab, route: 'garage' }),
+  saveProfile: async (p) => { set({ profile: p }); await api.profile.set(p) },
+  setOnboarding: (v) => set({ onboarding: v }),
+  refreshLibrary: async (rescan = false) => {
+    if (rescan) set({ scanning: true })
+    try { set({ library: (await (rescan ? api.tracks.rescan() : api.tracks.list())) as TrackLibrary }) } finally { set({ scanning: false }) }
+  },
   init: async () => {
-    const [settings, sessions, progress, statuses, detected] = await Promise.all([api.settings.get(), api.sessions.list(), api.progress.get(), api.telemetry.status(), api.telemetry.detected()])
-    set({ settings, sessions, progress, statuses: statuses ?? [], detected, selectedSessionId: (sessions as SessionSummary[])[0]?.id ?? null, ready: true })
+    const [settings, sessions, progress, statuses, detected, profile, library] = await Promise.all([api.settings.get(), api.sessions.list(), api.progress.get(), api.telemetry.status(), api.telemetry.detected(), api.profile.get(), api.tracks.list()])
+    const prof = profile as DriverProfile
+    set({ settings, sessions, progress, statuses: statuses ?? [], detected, profile: prof, library: library as TrackLibrary, onboarding: !prof.onboarded, selectedSessionId: (sessions as SessionSummary[])[0]?.id ?? null, ready: true })
+    api.tracks.onChanged(() => get().refreshLibrary())
     api.telemetry.onFrame((f) => set({ frame: f as TelemetryFrame }))
     api.telemetry.onStatus((s) => set({ statuses: s as ConnectorStatus[] }))
     api.telemetry.onDetected((d) => set({ detected: d as string | null }))

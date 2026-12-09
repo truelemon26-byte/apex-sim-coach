@@ -1,6 +1,6 @@
 // Offline British voice engine: Piper neural TTS (downloaded once from Settings), a drop-in voice-pack
 // format for recorded clips, and a permanent on-disk cache so every line is synthesised only once.
-import { app } from 'electron'
+import { app, utilityProcess, type UtilityProcess } from 'electron'
 import { createHash } from 'crypto'
 import { spawn, execFile } from 'child_process'
 import { createWriteStream, existsSync, mkdirSync, promises as fs, readdirSync } from 'fs'
@@ -59,7 +59,9 @@ export function listPacks(): VoicePackInfo[] {
 export function packClip(packId: string, key: string | undefined, text: string): string | null {
   const p = listPacks().find((x) => x.id === packId)
   if (!p) return null
-  const rel = (key && p.lines?.[key]) || p.phrases?.[text]
+  // variant keys look like "nav.dashboard.2"; fall back to the base key "nav.dashboard"
+  const baseKey = key?.replace(/\.\d+$/, '')
+  const rel = (key && p.lines?.[key]) || (baseKey && p.lines?.[baseKey]) || p.phrases?.[text]
   if (!rel) return null
   const file = join(p.dir, rel)
   return existsSync(file) ? file : null
@@ -145,9 +147,111 @@ export async function writeExamplePack() {
     name: 'Example pack (template)',
     author: 'You',
     licence: 'Your own recordings',
-    description: 'Copy this folder, record clips for any keys below and list them here. Missing clips fall back to the British Piper voice.',
+    description: 'Copy this folder, record clips for any keys below and list them here. Missing clips fall back to the built-in British voice (Kokoro or Piper).',
     lines: {},
     phrases: {}
   }
   await fs.writeFile(join(dir, 'manifest.json'), JSON.stringify(manifest, null, 2))
 }
+
+// ───────────────────────── Kokoro (default engine) ─────────────────────────
+// Kokoro-82M (Apache-2.0) via kokoro-js + onnxruntime-node, in a utilityProcess worker.
+// The ~88 MB quantised model is downloaded once from Hugging Face into apex-data/voice/kokoro.
+
+export const KOKORO_VOICES = {
+  bf_emma: { label: 'Emma — British female', grade: 'B-' },
+  bf_isabella: { label: 'Isabella — British female', grade: 'C' },
+  bm_george: { label: 'George — British male', grade: 'C' },
+  bm_lewis: { label: 'Lewis — British male', grade: 'D+' }
+} as const
+export type KokoroVoice = keyof typeof KOKORO_VOICES
+
+const kokoroDir = () => join(voiceDir(), 'kokoro')
+const KOKORO_MODEL_FILE = () => join(kokoroDir(), 'onnx-community', 'Kokoro-82M-v1.0-ONNX', 'onnx', 'model_quantized.onnx')
+
+export function kokoroStatus() {
+  return { installed: existsSync(KOKORO_MODEL_FILE()), loaded: workerReady, loading: !!workerStarting, error: workerError, sizeMb: 92 }
+}
+
+let worker: UtilityProcess | null = null
+let workerReady = false
+let workerStarting: Promise<void> | null = null
+let workerError: string | null = null
+let jobId = 0
+const jobs = new Map<number, { resolve: (p: string) => void; reject: (e: Error) => void }>()
+let progressCb: ((label: string, pct: number) => void) | null = null
+const fileProgress = new Map<string, { loaded: number; total: number }>()
+
+function startWorker(allowDownload: boolean): Promise<void> {
+  if (workerReady && worker) return Promise.resolve()
+  if (workerStarting) return workerStarting
+  workerError = null
+  workerStarting = new Promise<void>((resolve, reject) => {
+    const w = utilityProcess.fork(join(__dirname, 'kokoroWorker.js'), [], { serviceName: 'Apex Kokoro TTS', stdio: 'pipe' })
+    worker = w
+    w.stderr?.on('data', (d: Buffer) => { const t = d.toString(); if (/error/i.test(t)) workerError = t.slice(0, 300) })
+    w.on('message', (m: { type: string; id?: number; out?: string; message?: string; file?: string; loaded?: number; total?: number }) => {
+      if (m.type === 'ready') { workerReady = true; resolve() }
+      else if (m.type === 'progress' && m.file) {
+        fileProgress.set(m.file, { loaded: m.loaded ?? 0, total: m.total ?? 0 })
+        let l = 0, t = 0
+        for (const v of fileProgress.values()) { l += v.loaded; t += v.total }
+        progressCb?.('Downloading Kokoro voice model', t ? l / t : 0)
+      } else if (m.type === 'done' && m.id !== undefined) { jobs.get(m.id)?.resolve(m.out!); jobs.delete(m.id) }
+      else if (m.type === 'error') {
+        if (m.id !== undefined) { jobs.get(m.id)?.reject(new Error(m.message)); jobs.delete(m.id) }
+        else { workerError = m.message ?? 'Kokoro failed to load'; reject(new Error(workerError)) }
+      }
+    })
+    w.on('exit', (code) => {
+      workerReady = false; worker = null
+      for (const j of jobs.values()) j.reject(new Error(`kokoro worker exited (${code})`))
+      jobs.clear()
+      if (workerStarting) reject(new Error(workerError ?? `kokoro worker exited (${code})`))
+    })
+    w.postMessage({ type: 'init', cacheDir: kokoroDir(), allowDownload })
+  }).finally(() => { workerStarting = null })
+  return workerStarting
+}
+
+/** Downloads (first time) and loads the Kokoro model. */
+export async function installKokoro(onProgress: (label: string, pct: number) => void) {
+  mkdirSync(kokoroDir(), { recursive: true })
+  progressCb = onProgress
+  fileProgress.clear()
+  try {
+    if (worker && !workerReady) { worker.kill(); worker = null }
+    await startWorker(true)
+    onProgress('Ready', 1)
+  } finally { progressCb = null }
+  return kokoroStatus()
+}
+
+/** Loads Kokoro in the background at startup (only if already downloaded) so the first line is quick. */
+export function warmKokoro() {
+  if (existsSync(KOKORO_MODEL_FILE())) startWorker(false).catch(() => {})
+}
+
+const kInflight = new Map<string, Promise<string>>()
+export function kokoroSpeak(text: string, voice: KokoroVoice, speed: number): Promise<string> {
+  const clean = text.replace(/\s+/g, ' ').trim()
+  const key = createHash('sha1').update(`kokoro|${voice}|${speed.toFixed(2)}|${clean}`).digest('hex')
+  const out = join(base(), 'voice', 'cache', `${key}.wav`)
+  if (existsSync(out)) return Promise.resolve(out)
+  const running = kInflight.get(key)
+  if (running) return running
+  const p = (async () => {
+    if (!existsSync(KOKORO_MODEL_FILE())) throw new Error('kokoro-not-installed')
+    await startWorker(false)
+    const id = ++jobId
+    return new Promise<string>((resolve, reject) => {
+      jobs.set(id, { resolve, reject })
+      worker!.postMessage({ type: 'speak', id, text: clean, voice, speed: Math.max(0.6, Math.min(1.8, speed)), out })
+      setTimeout(() => { if (jobs.has(id)) { jobs.delete(id); reject(new Error('kokoro timeout')) } }, 30000)
+    })
+  })().finally(() => kInflight.delete(key))
+  kInflight.set(key, p)
+  return p
+}
+
+export function stopKokoro() { worker?.kill(); worker = null; workerReady = false }

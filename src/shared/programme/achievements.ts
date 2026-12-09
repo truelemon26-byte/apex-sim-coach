@@ -16,7 +16,11 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'drill-first', title: 'Drill Sergeant', description: 'Pass your first drill', icon: 'Target', tier: 'bronze' },
   { id: 'drill-ten', title: 'Drill Master', description: 'Pass 10 drills', icon: 'Target', tier: 'gold' },
   { id: 'month-1', title: 'Foundations Laid', description: 'Complete Month 1 of the programme', icon: 'GraduationCap', tier: 'silver' },
-  { id: 'live-session', title: 'Plugged In', description: 'Record a session from a real sim', icon: 'Plug', tier: 'bronze' }
+  { id: 'live-session', title: 'Plugged In', description: 'Record a session from a real sim', icon: 'Plug', tier: 'bronze' },
+  { id: 'week-target', title: 'Clocked In', description: 'Hit your weekly attendance target', icon: 'CalendarCheck', tier: 'bronze' },
+  { id: 'month-attendance', title: 'Committed', description: 'Hit your weekly target 4 weeks running', icon: 'CalendarCheck', tier: 'gold' },
+  { id: 'rating-2000', title: 'National Level', description: 'Reach an Apex Rating of 2000', icon: 'Zap', tier: 'gold' },
+  { id: 'academy-60', title: 'Top of the Class', description: 'Academy Score of 60+', icon: 'GraduationCap', tier: 'silver' }
 ]
 
 export function practiceStreak(sessions: { date: string }[], now = new Date()): number {

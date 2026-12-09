@@ -32,18 +32,19 @@ export class LapRecorder {
 
   private ensureSession(f: TelemetryFrame) {
     const stale = this.lastFrame && (f.time < this.lastFrame.time - 5 || f.time - this.lastFrame.time > 300)
-    const changed = this.session && (this.session.sim !== f.sim || (f.track && this.session.track !== f.track))
+    const changed = this.session && (this.session.sim !== f.sim || (f.track && !this.session.track.startsWith(f.track)))
     if (!this.session || stale || changed) {
       if (this.session && this.session.laps.length) this.ev.onSession?.(this.session)
       this.session = {
         id: `${f.sim}_${Date.now().toString(36)}`,
         sim: f.sim as SimId,
-        track: f.track || 'Unknown track',
+        track: (f.track ? (f.trackConfig && !f.track.includes(f.trackConfig) ? `${f.track} - ${f.trackConfig}` : f.track) : 'Unknown track'),
         trackLength: f.trackLength ?? 0,
         car: f.car || 'Unknown car',
         type: 'practice',
         date: new Date().toISOString(),
-        laps: []
+        laps: [],
+        game: f.game
       }
       this.resetLap(f, false)
       this.lapNo = f.lap

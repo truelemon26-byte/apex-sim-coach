@@ -1,0 +1,574 @@
+{
+ "weeks": {
+  "Your rig and seating position": [
+   {
+    "id": "tDslF6JU9Ro",
+    "title": "Pro GT Driver Sim Seating Position: Make Your Sim Feel Like A GT3 Car!",
+    "author": "Daniel Morad"
+   },
+   {
+    "id": "vCWOsAvZUio",
+    "title": "QUICK TIPS - How to set up Correct Seating Position in a Driving Simulator Cockpit",
+    "author": "Boosted Media"
+   }
+  ],
+  "Field of view and wheel settings": [
+   {
+    "id": "ucZPf1rbEuY",
+    "title": "FOV GUIDE: Turn YOUR Sim Into a Real Race Car",
+    "author": "Daniel Morad"
+   },
+   {
+    "id": "IY1_WTI34yM",
+    "title": "Here's Why You Shouldn't Use 100% Force Feedback",
+    "author": "Jimmy Broadbent"
+   }
+  ],
+  "Learning a track": [
+   {
+    "id": "9DYleLSf1pA",
+    "title": "How To Learn Tracks Easily in Sim Racing",
+    "author": "Danny Lee"
+   }
+  ],
+  "Ten clean laps": [
+   {
+    "id": "Z4L9B_9ODvA",
+    "title": "5 Easy to Fix Mistakes that Cost iRacing Rookies Serious Lap Time",
+    "author": "Driver61 Sim Racing"
+   },
+   {
+    "id": "ay5vWQhn__o",
+    "title": "5 Things I Wish I Knew When I Started Sim Racing",
+    "author": "Jimmy Broadbent"
+   }
+  ],
+  "Out-in-out": [
+   {
+    "id": "aZlOkt1oU2k",
+    "title": "The Racing Line - How to Drive the Perfect Corner (Actionable Tutorial)",
+    "author": "Driver61"
+   }
+  ],
+  "Late apex, early throttle": [
+   {
+    "id": "yICk61NscbU",
+    "title": "How to Get a Great Corner Exit (Actionable Tutorial)",
+    "author": "Driver61"
+   }
+  ],
+  "Corner types": [
+   {
+    "id": "p94CyIDFNBo",
+    "title": "How to Drive Slow, Medium & Fast Corners (Actionable Tutorial)",
+    "author": "Driver61"
+   },
+   {
+    "id": "bOw9nMbHDIQ",
+    "title": "The 6 Phases of a Corner: a Step-by-Step Guide",
+    "author": "Driver61"
+   }
+  ],
+  "Consistency on the line": [
+   {
+    "id": "zfaPTvqJ8zs",
+    "title": "How to be a CONSISTENT racing driver - Part 2. Line",
+    "author": "Suellio Almeida"
+   }
+  ],
+  "Threshold braking": [
+   {
+    "id": "z-eFpAu50rs",
+    "title": "The Ultimate Guide to Braking on Track",
+    "author": "Driver61"
+   }
+  ],
+  "Brake markers": [
+   {
+    "id": "sZG1P5hS5u4",
+    "title": "Are You Braking Early? Find MASSIVE Lap Time on the Brakes.",
+    "author": "Driver61"
+   }
+  ],
+  "Lock-ups and ABS": [
+   {
+    "id": "fonXd097vks",
+    "title": "Are you making these MISTAKES when braking [Sim Racing]",
+    "author": "Driver61 Sim Racing"
+   }
+  ],
+  "Braking on the limit": [
+   {
+    "id": "jFbHC5jupUk",
+    "title": "How F1 Drivers Brake SO LATE",
+    "author": "Driver61"
+   },
+   {
+    "id": "uceoiawBBcM",
+    "title": "How to be a CONSISTENT racing driver - Part 1. Braking",
+    "author": "Suellio Almeida"
+   }
+  ],
+  "Weight transfer": [
+   {
+    "id": "qCE54-H2zkM",
+    "title": "Weight (or Load) Transfer Explained (Actionable Tutorial)",
+    "author": "Driver61"
+   }
+  ],
+  "Trail braking": [
+   {
+    "id": "tvcuGoVhpxw",
+    "title": "How to Trail Brake: A Step-by-Step Guide",
+    "author": "Driver61"
+   },
+   {
+    "id": "RK6kE0ftFA0",
+    "title": "5 Steps to FINALLY Master TRAIL BRAKING in Racing",
+    "author": "Suellio Almeida"
+   }
+  ],
+  "Killing the coast": [
+   {
+    "id": "eUdaWbr1KB4",
+    "title": "Trail Braking: 5 Mistakes DESTROYING Your Laptime",
+    "author": "Driver61"
+   }
+  ],
+  "Rotation on entry": [
+   {
+    "id": "hvRH11WfRag",
+    "title": "Corner Entry: How to Turn-in Like Schumacher",
+    "author": "Driver61"
+   },
+   {
+    "id": "0cX116actow",
+    "title": "The Biggest Trail Braking MISTAKE in Racing",
+    "author": "Suellio Almeida"
+   }
+  ],
+  "Throttle application": [
+   {
+    "id": "YQV3zZuCtkw",
+    "title": "Are You Using The Throttle all WRONG? [Sim Racing]",
+    "author": "Driver61 Sim Racing"
+   }
+  ],
+  "Traction and wheelspin": [
+   {
+    "id": "0A7pTrlSy34",
+    "title": "Grip on Track Explained: Grip Circle & Driving on the Edge",
+    "author": "Driver61"
+   }
+  ],
+  "Gear choice": [
+   {
+    "id": "f6yAO1ziQ8o",
+    "title": "How to Heel and Toe Like Senna: Rev-Matching Tutorial",
+    "author": "Driver61"
+   }
+  ],
+  "Exit speed": [
+   {
+    "id": "CBmphCzUi5s",
+    "title": "Maximising the Mid-Corner on Track (Step-by-Step)",
+    "author": "Driver61"
+   }
+  ],
+  "Understeer vs oversteer": [
+   {
+    "id": "Jz0v9A1UP7Q",
+    "title": "Understeer Explained: What is Understeer & How to Control It (Actionable)",
+    "author": "Driver61"
+   },
+   {
+    "id": "RvHErTheI9w",
+    "title": "Oversteer Explained (Actionable Tutorial)",
+    "author": "Driver61"
+   }
+  ],
+  "Catching slides": [
+   {
+    "id": "tmnlQOfjDKI",
+    "title": "This Will Stop Your Fear of Spins in Racing",
+    "author": "Suellio Almeida"
+   }
+  ],
+  "Smooth hands": [
+   {
+    "id": "Tfp2SVz_J0M",
+    "title": "Why Smooth is FASTER - Jenson Button",
+    "author": "Driver61"
+   },
+   {
+    "id": "WrbV_vmuq_A",
+    "title": "The Most Successful Racing Pro Tip - Light Hands Technique",
+    "author": "Suellio Almeida"
+   }
+  ],
+  "Driving on the limit": [
+   {
+    "id": "kKYCCTQxyBc",
+    "title": "How to Drive the Limit on Track (Definitive Guide)",
+    "author": "Driver61"
+   },
+   {
+    "id": "P8foknv2O5w",
+    "title": "Find the Limit on Track (Quickly & Predictably)",
+    "author": "Driver61"
+   }
+  ],
+  "Clean racing and safety rating": [
+   {
+    "id": "jxBXu_Fr1Uk",
+    "title": "iRacing Safety Rating: The Ultimate Guide to Fast SR Gains",
+    "author": "JACKZER"
+   },
+   {
+    "id": "hKJBrhJ0RFI",
+    "title": "iRacing - Safety Rating & iRating: How Do Licenses Work? | TUTORIAL ENG",
+    "author": "UniSimRacing"
+   }
+  ],
+  "Starts and the first lap": [
+   {
+    "id": "2l_0HZHdCao",
+    "title": "How To Improve Your iRacing Standing Starts and Launches",
+    "author": "Danny Lee"
+   }
+  ],
+  "Overtaking": [
+   {
+    "id": "YkrMdFCVF1s",
+    "title": "Do You Make These 5 Overtaking Mistakes? [Sim Racing]",
+    "author": "Driver61 Sim Racing"
+   },
+   {
+    "id": "o2WFz5DCoKk",
+    "title": "Overtaking Tips from a Pro",
+    "author": "Driver61"
+   }
+  ],
+  "Defending": [
+   {
+    "id": "QapYvqt7uyU",
+    "title": "How To Defend - Become Harder To Pass in Sim Racing",
+    "author": "Danny Lee"
+   },
+   {
+    "id": "q-KDXKQrIo8",
+    "title": "DEFEND LIKE A PRO: 3 STEPS TO DEFEND YOUR RACING POSITION",
+    "author": "Daniel Morad"
+   }
+  ],
+  "Reading telemetry": [
+   {
+    "id": "45I_XjxnAgw",
+    "title": "5 Racing Mistakes Visualized in Telemetry",
+    "author": "Suellio Almeida"
+   },
+   {
+    "id": "ojnnMrPfoSU",
+    "title": "Drive like a PRO Using Telemetry! | For Beginners",
+    "author": "TraxionGG"
+   }
+  ],
+  "Comparing to faster laps": [
+   {
+    "id": "IQTP2LN9oNg",
+    "title": "Professional Racing Drivers Open Secret | Data Analysis 🧠",
+    "author": "High Performance Academy"
+   }
+  ],
+  "Setup basics": [
+   {
+    "id": "zxyVJii7It8",
+    "title": "Top 5 Setup Changes to Start with in Sim Racing | Basics changes that have an impact",
+    "author": "Driver61 Sim Racing"
+   },
+   {
+    "id": "v_n_gCwOZ74",
+    "title": "The Ultimate Car Setup Guide For Beginners - Part I",
+    "author": "Suellio Almeida"
+   }
+  ],
+  "Data-driven practice": [
+   {
+    "id": "xRrGjTvkjGY",
+    "title": "How To Practice Like a PRO Sim Racer",
+    "author": "James Baldwin"
+   }
+  ],
+  "Tyre temperatures": [
+   {
+    "id": "zcc0C-dEDYY",
+    "title": "Sim Racing Setup Guide 02 – Tyres [Temperature, Pressure & Compound]",
+    "author": "Chris Haye"
+   },
+   {
+    "id": "WJJ_6NVCKhY",
+    "title": "Setting Tyre Pressures Correctly in Assetto Corsa Competizione",
+    "author": "TraxionGG"
+   }
+  ],
+  "Tyre management": [
+   {
+    "id": "V650gkPxLgI",
+    "title": "Sim Racing School: Tire Management",
+    "author": "G Challenge"
+   }
+  ],
+  "Fuel saving": [
+   {
+    "id": "j1u_Tb3X08I",
+    "title": "How Racing Drivers Save Fuel (Whilst Driving FAST)",
+    "author": "Coach Dave Academy"
+   }
+  ],
+  "Strategy": [
+   {
+    "id": "6VaTB_UQAL8",
+    "title": "F1 Undercut vs Overcut Explained",
+    "author": "F1Education"
+   }
+  ],
+  "Stint fitness": [
+   {
+    "id": "urAOfBe4-cU",
+    "title": "How We Prepare For Any Endurance Race On iRacing (Tips & Advice)",
+    "author": "Basic Ollie"
+   }
+  ],
+  "Multiclass traffic": [
+   {
+    "id": "NMfVcwxNvkI",
+    "title": "Nobody Tells You This About Endurance Racing in iRacing",
+    "author": "Coach Dave iRacing"
+   }
+  ],
+  "Night and rain": [
+   {
+    "id": "Gpge3w87yME",
+    "title": "How To Win in the Wet - iRacing Rain Tutorial",
+    "author": "Danny Lee"
+   },
+   {
+    "id": "8fosUeaEYTo",
+    "title": "Why Most Drivers Are Slow in the Rain (GT3 Pro Explains)",
+    "author": "Daniel Morad"
+   }
+  ],
+  "Endurance assessment": [
+   {
+    "id": "yxjXqJiUlT8",
+    "title": "How To Guide: Endurance Racing On iRacing",
+    "author": "Basic Ollie"
+   }
+  ],
+  "Pre-race routine": [
+   {
+    "id": "hHiDdrgpTGQ",
+    "title": "What Makes You A Fast Driver? - Racing Psychology",
+    "author": "Suellio Almeida"
+   }
+  ],
+  "Pressure and mistakes": [
+   {
+    "id": "prPX9HAwI7E",
+    "title": "Mental Preparation - The Mental Edge",
+    "author": "SAFEisFAST - Online Driver Development"
+   }
+  ],
+  "iRating and leagues": [
+   {
+    "id": "i37niz-pVcU",
+    "title": "iRacing's RANKING System EXPLAINED",
+    "author": "CK Sim Racing"
+   },
+   {
+    "id": "y6OWU9NJp6E",
+    "title": "Safety Rating, Licenses, and Planning your iRacing Career | iRacing Basics",
+    "author": "PowerQ"
+   }
+  ],
+  "Competition assessment": [
+   {
+    "id": "AXAV6wvjHoo",
+    "title": "Focus: The Mental Game of Driving – How to Consistently Drive Faster",
+    "author": "Speed Secrets"
+   }
+  ],
+  "The esports pathway": [
+   {
+    "id": "JVYiXyMrUd0",
+    "title": "The Secret To Becoming A Professional Sim Racer",
+    "author": "Markus Soholm"
+   },
+   {
+    "id": "9BJrYOelCA0",
+    "title": "Can You Really Become a PRO Through Sim Racing?",
+    "author": "James Baldwin"
+   }
+  ],
+  "Working with a team": [
+   {
+    "id": "EM3GIOmT9K0",
+    "title": "How to prepare for an ACC Endurance Race ft. @Jardier",
+    "author": "OverTake_gg"
+   }
+  ],
+  "Coaching yourself": [
+   {
+    "id": "MkoFQqBNgTg",
+    "title": "Most Racing Drivers FAIL To Do This One Thing",
+    "author": "Suellio Almeida"
+   }
+  ],
+  "Final assessment": [
+   {
+    "id": "PDsNPRJxjd8",
+    "title": "The 5 Best Racing Tips for Beginners",
+    "author": "Suellio Almeida"
+   }
+  ]
+ },
+ "tips": {
+  "Rig & Settings": [
+   {
+    "id": "IY1_WTI34yM",
+    "title": "Here's Why You Shouldn't Use 100% Force Feedback",
+    "author": "Jimmy Broadbent"
+   },
+   {
+    "id": "ucZPf1rbEuY",
+    "title": "FOV GUIDE: Turn YOUR Sim Into a Real Race Car",
+    "author": "Daniel Morad"
+   }
+  ],
+  "Racing Line": [
+   {
+    "id": "aZlOkt1oU2k",
+    "title": "The Racing Line - How to Drive the Perfect Corner (Actionable Tutorial)",
+    "author": "Driver61"
+   }
+  ],
+  "Braking": [
+   {
+    "id": "tvcuGoVhpxw",
+    "title": "How to Trail Brake: A Step-by-Step Guide",
+    "author": "Driver61"
+   }
+  ],
+  "Throttle & Traction": [
+   {
+    "id": "YQV3zZuCtkw",
+    "title": "Are You Using The Throttle all WRONG? [Sim Racing]",
+    "author": "Driver61 Sim Racing"
+   }
+  ],
+  "Car Control": [
+   {
+    "id": "Jz0v9A1UP7Q",
+    "title": "Understeer Explained: What is Understeer & How to Control It (Actionable)",
+    "author": "Driver61"
+   }
+  ],
+  "Racecraft": [
+   {
+    "id": "YkrMdFCVF1s",
+    "title": "Do You Make These 5 Overtaking Mistakes? [Sim Racing]",
+    "author": "Driver61 Sim Racing"
+   }
+  ],
+  "Consistency": [
+   {
+    "id": "D5MXQR63M54",
+    "title": "How Better Consistency Unlocked More Speed",
+    "author": "Suellio Almeida"
+   }
+  ],
+  "Setup": [
+   {
+    "id": "zxyVJii7It8",
+    "title": "Top 5 Setup Changes to Start with in Sim Racing | Basics changes that have an impact",
+    "author": "Driver61 Sim Racing"
+   }
+  ],
+  "Tyres & Fuel": [
+   {
+    "id": "V650gkPxLgI",
+    "title": "Sim Racing School: Tire Management",
+    "author": "G Challenge"
+   }
+  ],
+  "Mental Game": [
+   {
+    "id": "hHiDdrgpTGQ",
+    "title": "What Makes You A Fast Driver? - Racing Psychology",
+    "author": "Suellio Almeida"
+   }
+  ],
+  "iRacing & Licences": [
+   {
+    "id": "hKJBrhJ0RFI",
+    "title": "iRacing - Safety Rating & iRating: How Do Licenses Work? | TUTORIAL ENG",
+    "author": "UniSimRacing"
+   }
+  ],
+  "Practice": [
+   {
+    "id": "xRrGjTvkjGY",
+    "title": "How To Practice Like a PRO Sim Racer",
+    "author": "James Baldwin"
+   }
+  ],
+  "Data & Telemetry": [
+   {
+    "id": "45I_XjxnAgw",
+    "title": "5 Racing Mistakes Visualized in Telemetry",
+    "author": "Suellio Almeida"
+   }
+  ]
+ },
+ "tracks": {
+  "brands": [
+   {
+    "id": "JhFVqTskao4",
+    "title": "Brands Hatch Indy: The Definitive Circuit Guide (Onboard)",
+    "author": "Driver61"
+   },
+   {
+    "id": "xsdqWB3OUds",
+    "title": "How To Drive Brands Hatch Indy Circuit",
+    "author": "Ben Collins Drives"
+   }
+  ],
+  "monza": [
+   {
+    "id": "jC6sz9DIwBk",
+    "title": "Monza In-Depth Track Guide",
+    "author": "Yorkie065"
+   },
+   {
+    "id": "dMnmmQ7TcjI",
+    "title": "HOW TO DO MONZA IN iRacing | GT3 Track Guide & Tips",
+    "author": "HYMO Academy"
+   }
+  ],
+  "silverstone": [
+   {
+    "id": "JzMNZKlBK74",
+    "title": "Silverstone GP: The Definitive Circuit Guide (Onboard)",
+    "author": "Driver61"
+   }
+  ],
+  "donington": [
+   {
+    "id": "RW4v6wchRwU",
+    "title": "Donington Park: The Definitive Circuit Guide by Driver 61",
+    "author": "Driver61"
+   }
+  ]
+ },
+ "verifiedAt": "2026-12-09"
+}

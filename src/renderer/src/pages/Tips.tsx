@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { Card, Page, PageHeader, Tabs } from '../components/ui'
 import { TIPS, TIP_CATEGORIES } from '@shared/programme/tips'
 import { speak } from '../lib/voice'
+import { VideoList, videosForTip } from '../components/YouTube'
 
 const LEVEL_COL = { Beginner: 'green', Intermediate: 'amber', Advanced: 'red' } as const
 
@@ -31,6 +32,13 @@ export default function Tips() {
           </motion.button>
         ))}
       </div>
+      <AnimatePresence mode="wait">
+        {cat !== 'All' && videosForTip(cat).length > 0 && (
+          <motion.div key={cat} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} style={{ marginBottom: 18 }}>
+            <Card hover={false}><VideoList videos={videosForTip(cat)} title={`Watch · ${cat}`} /></Card>
+          </motion.div>
+        )}
+      </AnimatePresence>
       <motion.div layout className="grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
         <AnimatePresence mode="popLayout">
           {list.map((t, i) => (

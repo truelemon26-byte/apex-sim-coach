@@ -1,0 +1,7 @@
+{
+  "name": "sharp",
+  "version": "0.34.5",
+  "description": "Stub: Apex Sim Coach only uses transformers.js for text-to-speech, never image processing, so the native sharp module is replaced to keep the app small.",
+  "main": "index.js",
+  "license": "Apache-2.0"
+}

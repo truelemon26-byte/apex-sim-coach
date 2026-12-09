@@ -7,7 +7,10 @@ import { reportFor, useAllSessions } from '../lib/useSession'
 import { relDate } from '../lib/format'
 import { ALL_WEEKS, evaluateDrill, LICENCE_PATH, PROGRAMME, weekForDate, type Week } from '@shared/programme/curriculum'
 import type { Session } from '@shared/types'
-import { speak } from '../lib/voice'
+import { say, speak } from '../lib/voice'
+import { scaleDrill, LEVELS } from '@shared/profile/levels'
+import { VideoList, videosForWeek } from '../components/YouTube'
+import { LessonQuiz } from '../components/LessonQuiz'
 
 export function drillMetrics(s: Session) {
   const r = reportFor(s)
@@ -19,7 +22,7 @@ export function drillMetrics(s: Session) {
 const fmtV = (v: number, unit?: string) => (isNaN(v) ? '—' : `${Math.abs(v) < 10 && !Number.isInteger(v) ? v.toFixed(2) : Math.round(v * 10) / 10}${unit ?? ''}`)
 
 export default function Programme() {
-  const { settings, progress, saveProgress } = useApp()
+  const { settings, progress, saveProgress, profile } = useApp()
   const all = useAllSessions()
   const current = weekForDate(new Date(settings.programmeStart))
   const [month, setMonth] = useState(current.month)
@@ -32,7 +35,8 @@ export default function Programme() {
   const sortedSessions = useMemo(() => [...all].sort((a, b) => b.date.localeCompare(a.date)), [all])
   const [evalId, setEvalId] = useState<string | null>(null)
   const evalSession = sortedSessions.find((s) => s.id === evalId) ?? sortedSessions[0]
-  const evaluation = useMemo(() => (evalSession ? evaluateDrill(week.drill, drillMetrics(evalSession)) : null), [evalSession, week])
+  const drill = useMemo(() => scaleDrill(week.drill, profile.level), [week, profile.level])
+  const evaluation = useMemo(() => (evalSession ? evaluateDrill(drill, drillMetrics(evalSession)) : null), [evalSession, drill])
 
   const toggleLesson = (w: Week) => {
     const set = new Set(progress.completedLessons)
@@ -46,7 +50,7 @@ export default function Programme() {
       drillId: week.drill.id, sessionId: evalSession.id, date: new Date().toISOString(), passed: evaluation.passed, value: first?.value ?? 0, target: first?.target.value ?? 0,
       detail: evaluation.results.map((r) => `${r.target.label}: ${fmtV(r.value, r.target.unit)}`).join('; ')
     }] })
-    speak(evaluation.passed ? `Drill passed. ${week.drill.title}. Brilliant work.` : `Not quite yet. Keep at ${week.drill.title}.`, { priority: 'coach' })
+    say(evaluation.passed ? 'drill.pass' : 'drill.fail', { drill: week.drill.title })
   }
   const overall = (lessonsDone.size + drillsPassed.size) / (ALL_WEEKS.length * 2)
 
@@ -144,10 +148,13 @@ export default function Programme() {
                       ))}
                     </div>
                   </div>
+                  {videosForWeek(week.title).length > 0 && <><div className="glow-line" /><VideoList videos={videosForWeek(week.title)} title="Watch · hand-picked for this lesson" /></>}
+                  <div className="glow-line" />
+                  <LessonQuiz week={week} />
                 </Card>
 
                 <Card hover={false} glow="rgba(53,242,154,0.08)">
-                  <CardHead icon={<Target size={16} />} title={`Drill · ${week.drill.title}`} right={drillsPassed.has(week.drill.id) ? <span className="chip green"><CheckCircle2 size={12} /> Passed</span> : <span className="chip">{week.drill.laps} laps</span>} />
+                  <CardHead icon={<Target size={16} />} title={`Drill · ${week.drill.title}`} right={<span className="row" style={{ gap: 6 }}><span className="chip" style={{ color: LEVELS[profile.level].colour, borderColor: LEVELS[profile.level].colour }}>Scaled · {LEVELS[profile.level].name}</span>{drillsPassed.has(week.drill.id) ? <span className="chip green"><CheckCircle2 size={12} /> Passed</span> : <span className="chip">{drill.laps} laps</span>}</span>} />
                   <p className="muted" style={{ lineHeight: 1.6, marginTop: 0 }}>{week.drill.brief}</p>
                   <div className="spread" style={{ marginBottom: 12 }}>
                     <span className="stat-label">Auto-check against session</span>

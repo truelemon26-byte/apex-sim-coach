@@ -4,18 +4,21 @@ import { useMemo, useState } from 'react'
 import { Card, CardHead, Page, PageHeader, Tabs, rise, stagger, swap } from '../components/ui'
 import { useApp } from '../lib/store'
 import { simGuides, WHEEL_ROTATION } from '../lib/simGuides'
+import { SimHubGuide } from '../components/SimHubGuide'
 
-type Tab = 'sims' | 'fov' | 'wheel' | 'setup'
+type Tab = 'sims' | 'simhub' | 'fov' | 'wheel' | 'setup'
 
 export default function Garage() {
-  const [tab, setTab] = useState<Tab>('sims')
+  const { garageTab } = useApp()
+  const [tab, setTab] = useState<Tab>((garageTab as Tab) ?? 'sims')
   return (
     <Page>
       <PageHeader eyebrow="Garage" title="Rig &" accent="setup" subtitle="Get every sim talking to Apex, dial in a correct field of view, and set your wheel and pedals like the pros."
-        right={<Tabs id="garage" value={tab} onChange={setTab} options={[{ value: 'sims', label: 'Sim connections' }, { value: 'fov', label: 'FOV calculator' }, { value: 'wheel', label: 'Wheel & pedals' }, { value: 'setup', label: 'Car setup basics' }]} />} />
+        right={<Tabs id="garage" value={tab} onChange={setTab} options={[{ value: 'sims', label: 'Sim connections' }, { value: 'simhub', label: 'SimHub' }, { value: 'fov', label: 'FOV calculator' }, { value: 'wheel', label: 'Wheel & pedals' }, { value: 'setup', label: 'Car setup basics' }]} />} />
       <AnimatePresence mode="wait">
         <motion.div key={tab} variants={swap} initial="hidden" animate="show" exit="exit">
           {tab === 'sims' && <Sims />}
+          {tab === 'simhub' && <SimHubGuide />}
           {tab === 'fov' && <Fov />}
           {tab === 'wheel' && <WheelGuide />}
           {tab === 'setup' && <SetupBasics />}

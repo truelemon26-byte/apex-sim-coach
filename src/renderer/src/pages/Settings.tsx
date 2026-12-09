@@ -1,13 +1,17 @@
 import { motion } from 'framer-motion'
-import { Bot, Database, Download, FolderOpen, Mic, Play, Radio, Sparkles, Trash2, User, Volume2 } from 'lucide-react'
+import { Bot, Cable, Database, Download, FolderOpen, GraduationCap, Mic, Play, Radio, Sparkles, Trash2, User, Volume2 } from 'lucide-react'
+import { LevelCard } from '../components/profile'
+import { LEVELS } from '@shared/profile/levels'
 import { useEffect, useState } from 'react'
 import { Card, CardHead, Page, PageHeader, Tabs, Toggle, stagger } from '../components/ui'
 import { useApp } from '../lib/store'
 import { api } from '../lib/api'
-import { speak, stopSpeaking } from '../lib/voice'
-import type { Settings } from '@shared/types'
+import { say, speak, stopSpeaking } from '../lib/voice'
+import type { LearningLevel, Settings } from '@shared/types'
 
 interface VoiceStatus {
+  kokoro: { installed: boolean; loaded: boolean; loading: boolean; error: string | null; sizeMb: number }
+  kokoroVoices: Record<string, { label: string; grade: string }>
   piper: { engine: boolean; voices: Record<string, boolean>; platformSupported: boolean }
   voices: Record<string, { label: string; licence: string; sizeMb: number }>
   packs: { id: string; name: string; author?: string; licence?: string; description?: string; clipCount: number }[]
@@ -24,7 +28,7 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
 }
 
 export default function SettingsPage() {
-  const { settings, saveSettings, refreshSessions } = useApp()
+  const { settings, saveSettings, refreshSessions, profile, saveProfile, openGarage } = useApp()
   const [vs, setVs] = useState<VoiceStatus | null>(null)
   const [prog, setProg] = useState<{ label: string; pct: number } | null>(null)
   const [err, setErr] = useState<string | null>(null)
@@ -34,14 +38,17 @@ export default function SettingsPage() {
   const set = (patch: Partial<Settings>) => saveSettings({ ...settings, ...patch })
   const setVoice = (patch: Partial<Settings['voice']>) => saveSettings({ ...settings, voice: { ...settings.voice, ...patch } })
   const v = settings.voice
-  const installed = vs?.piper.engine && vs.piper.voices[v.piperVoice]
-
-  const install = async () => {
+  const piperInstalled = !!(vs?.piper.engine && vs.piper.voices[v.piperVoice])
+  const activeEngine = v.engine === 'system' ? 'system' : vs?.kokoro.installed && v.engine === 'kokoro' ? 'kokoro' : piperInstalled ? 'piper' : vs?.kokoro.installed ? 'kokoro' : 'system'
+  const test = () => { stopSpeaking(); speak('Right, nice lap. You’re braking about ten metres early into the hairpin, so try the next board and trail it in. Lovely.', { priority: 'coach' }) }
+  const run = async (fn: () => Promise<unknown>) => {
     setErr(null); setProg({ label: 'Starting…', pct: 0 })
-    try { await api.voice.install(v.piperVoice); await refresh(); speak('Hello. I am your Apex coach. Let\u2019s go racing.', { priority: 'coach' }) }
+    try { await fn(); await refresh(); say('greet.afternoon', { name: profile.nickname || profile.name.split(' ')[0] || 'driver' }) }
     catch (e) { setErr((e as Error).message.replace(/^Error invoking remote method '[^']+': /, '')) }
     setProg(null)
   }
+  const install = () => run(() => api.voice.install(v.piperVoice))
+  const installK = () => run(() => api.voice.installKokoro())
 
   return (
     <Page>
@@ -49,36 +56,73 @@ export default function SettingsPage() {
       <motion.div className="grid" style={{ gridTemplateColumns: '1fr 1fr', alignItems: 'start' }} variants={stagger}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           <Card hover={false}>
-            <CardHead icon={<Mic size={16} />} title="Voice" right={installed ? <span className="chip green">Piper voice ready</span> : <span className="chip amber">Using system voice</span>} />
+            <CardHead icon={<GraduationCap size={16} />} title="Learning level" right={<span className="chip" style={{ color: LEVELS[profile.level].colour, borderColor: LEVELS[profile.level].colour }}>{LEVELS[profile.level].daysPerWeek} days / week</span>} />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {(['casual', 'semipro', 'pro'] as LearningLevel[]).map((l) => <LevelCard key={l} level={l} compact active={profile.level === l} onClick={() => { saveProfile({ ...profile, level: l }); say('level.set', { level: LEVELS[l].name, days: LEVELS[l].daysPerWeek }) }} />)}
+            </div>
+            <div className="dim" style={{ fontSize: 12, lineHeight: 1.55, marginTop: 12 }}>A day counts when you open Apex or drive; a <i>practice</i> day needs a {LEVELS[profile.level].minSessionMin}+ minute session. Missing the weekly target lowers your Academy Score and resets your weekly streak. Drills scale ×{LEVELS[profile.level].drillLapFactor} and targets tighten at higher levels.</div>
+            <Row label="Coach nudges" hint="Spoken reminders about your weekly target and streaks when you open the app."><Toggle on={v.nudges} onChange={(x) => setVoice({ nudges: x })} label="Coach nudges" /></Row>
+          </Card>
+
+          <Card hover={false}>
+            <CardHead icon={<Mic size={16} />} title="Voice" right={activeEngine === 'kokoro' ? <span className="chip green">Kokoro ready</span> : activeEngine === 'piper' ? <span className="chip green">Piper ready</span> : <span className="chip amber">Using system voice</span>} />
             <Row label="Menu narration" hint="Speaks screens, menus and buttons as you navigate."><Toggle on={v.menuNarration} onChange={(x) => setVoice({ menuNarration: x })} label="Menu narration" /></Row>
             <Row label="Coach voice" hint="Speaks debriefs, lesson read-outs and live corner callouts."><Toggle on={v.coachVoice} onChange={(x) => setVoice({ coachVoice: x })} label="Coach voice" /></Row>
             <Row label={`Volume · ${Math.round(v.volume * 100)}%`}><input type="range" min={0} max={1} step={0.05} value={v.volume} onChange={(e) => setVoice({ volume: +e.target.value })} style={{ width: 200 }} /></Row>
-            <Row label={`Speaking rate · ${v.rate.toFixed(2)}×`}><input type="range" min={0.7} max={1.4} step={0.05} value={v.rate} onChange={(e) => setVoice({ rate: +e.target.value })} style={{ width: 200 }} /></Row>
-            <Row label="British voice" hint={vs ? `${vs.voices[v.piperVoice]?.label} · ${vs.voices[v.piperVoice]?.licence}` : undefined}>
-              <Tabs id="pv" value={v.piperVoice} onChange={(x) => setVoice({ piperVoice: x })} options={[{ value: 'cori', label: 'Female · Cori' }, { value: 'northern_male', label: 'Male · Northern English' }]} />
+            <Row label={`Speed · ${v.rate.toFixed(2)}×`} hint="1.2× sounds natural for coaching; go higher for snappier callouts."><input type="range" min={0.8} max={1.6} step={0.05} value={v.rate} onChange={(e) => setVoice({ rate: +e.target.value })} style={{ width: 200 }} /></Row>
+            <Row label="Engine" hint="Kokoro is the most natural. Piper is lighter. Both run offline on your PC; the system voice is the fallback.">
+              <Tabs id="eng" value={v.engine} onChange={(x) => setVoice({ engine: x })} options={[{ value: 'kokoro', label: 'Kokoro' }, { value: 'piper', label: 'Piper' }, { value: 'system', label: 'System' }]} />
             </Row>
-            <div style={{ padding: '14px 0', borderBottom: '1px solid var(--line)' }}>
-              <div className="spread">
-                <div>
-                  <div style={{ fontWeight: 600, fontSize: 13.5 }}>Offline neural voice (Piper)</div>
-                  <div className="dim" style={{ fontSize: 12, marginTop: 3, lineHeight: 1.45, maxWidth: 420 }}>Free, runs entirely on your PC. One-time download of the engine (~25 MB) and the selected voice (~{vs?.voices[v.piperVoice]?.sizeMb ?? 100} MB).</div>
+            {v.engine !== 'piper' && (
+              <>
+                <Row label="Kokoro voice" hint={vs?.kokoroVoices ? `${vs.kokoroVoices[v.kokoroVoice]?.label} · quality grade ${vs.kokoroVoices[v.kokoroVoice]?.grade} (Kokoro’s own rating)` : undefined}>
+                  <select className="input" style={{ width: 220 }} value={v.kokoroVoice} onChange={(e) => setVoice({ kokoroVoice: e.target.value as Settings['voice']['kokoroVoice'] })}>
+                    {Object.entries(vs?.kokoroVoices ?? { bf_emma: { label: 'Emma — British female' } }).map(([id, x]) => <option key={id} value={id}>{x.label}</option>)}
+                  </select>
+                </Row>
+                <div style={{ padding: '14px 0', borderBottom: '1px solid var(--line)' }}>
+                  <div className="spread">
+                    <div>
+                      <div style={{ fontWeight: 600, fontSize: 13.5 }}>Kokoro neural voice {vs?.kokoro.installed && <span className="chip green" style={{ marginLeft: 6 }}>Installed</span>}</div>
+                      <div className="dim" style={{ fontSize: 12, marginTop: 3, lineHeight: 1.45, maxWidth: 420 }}>Kokoro-82M (Apache-2.0). One-time ~{vs?.kokoro.sizeMb ?? 92} MB download from Hugging Face, then fully offline. Lines are cached so menus speak instantly.</div>
+                    </div>
+                    <div className="row">
+                      <button className="btn sm" onClick={test} data-narrate="Test voice"><Play size={14} /> Test</button>
+                      <button className={`btn sm ${vs?.kokoro.installed ? '' : 'primary'}`} onClick={installK} disabled={!!prog} data-narrate="Download Kokoro voice"><Download size={14} /> {vs?.kokoro.installed ? 'Reload' : 'Download'}</button>
+                    </div>
+                  </div>
                 </div>
-                <div className="row">
-                  <button className="btn sm" onClick={() => { stopSpeaking(); speak('Brake at the 100 metre board, trail off as you turn in, and be patient with the throttle.', { priority: 'coach' }) }} data-narrate="Test voice"><Play size={14} /> Test</button>
-                  <button className={`btn sm ${installed ? '' : 'primary'}`} onClick={install} disabled={!!prog} data-narrate="Download voice"><Download size={14} /> {installed ? 'Reinstall' : 'Download'}</button>
+              </>
+            )}
+            {v.engine === 'piper' && (
+              <>
+                <Row label="Piper voice" hint={vs ? `${vs.voices[v.piperVoice]?.label} · ${vs.voices[v.piperVoice]?.licence}` : undefined}>
+                  <Tabs id="pv" value={v.piperVoice} onChange={(x) => setVoice({ piperVoice: x })} options={[{ value: 'cori', label: 'Female · Cori' }, { value: 'northern_male', label: 'Male · Northern' }]} />
+                </Row>
+                <div style={{ padding: '14px 0', borderBottom: '1px solid var(--line)' }}>
+                  <div className="spread">
+                    <div>
+                      <div style={{ fontWeight: 600, fontSize: 13.5 }}>Piper (lighter fallback)</div>
+                      <div className="dim" style={{ fontSize: 12, marginTop: 3, lineHeight: 1.45, maxWidth: 420 }}>Engine (~25 MB) + voice (~{vs?.voices[v.piperVoice]?.sizeMb ?? 100} MB), runs on your PC.</div>
+                    </div>
+                    <div className="row">
+                      <button className="btn sm" onClick={test} data-narrate="Test voice"><Play size={14} /> Test</button>
+                      <button className={`btn sm ${piperInstalled ? '' : 'primary'}`} onClick={install} disabled={!!prog} data-narrate="Download voice"><Download size={14} /> {piperInstalled ? 'Reinstall' : 'Download'}</button>
+                    </div>
+                  </div>
                 </div>
+              </>
+            )}
+            {prog && (
+              <div style={{ margin: '12px 0' }}>
+                <div className="spread" style={{ fontSize: 12 }}><span className="muted">{prog.label}</span><span className="mono">{Math.round(prog.pct * 100)}%</span></div>
+                <div style={{ height: 6, borderRadius: 6, background: 'rgba(255,255,255,0.06)', marginTop: 6, overflow: 'hidden' }}><motion.div animate={{ width: `${prog.pct * 100}%` }} style={{ height: '100%', background: 'var(--grad)' }} /></div>
               </div>
-              {prog && (
-                <div style={{ marginTop: 12 }}>
-                  <div className="spread" style={{ fontSize: 12 }}><span className="muted">{prog.label}</span><span className="mono">{Math.round(prog.pct * 100)}%</span></div>
-                  <div style={{ height: 6, borderRadius: 6, background: 'rgba(255,255,255,0.06)', marginTop: 6, overflow: 'hidden' }}><motion.div animate={{ width: `${prog.pct * 100}%` }} style={{ height: '100%', background: 'var(--grad)' }} /></div>
-                </div>
-              )}
-              {err && <div className="chip red" style={{ marginTop: 10, whiteSpace: 'normal' }}>{err}</div>}
-            </div>
-            <Row label="Voice pack" hint="Drop recorded clips into the voice-packs folder (see README for the manifest format). Missing lines fall back to the Piper voice, then the system voice.">
+            )}
+            {err && <div className="chip red" style={{ marginTop: 10, whiteSpace: 'normal' }}>{err}</div>}
+            <Row label="Voice pack" hint="Drop recorded clips into the voice-packs folder (see README for the manifest format). Missing lines fall back to Kokoro, then Piper, then the system voice.">
               <select className="input" style={{ width: 190 }} value={v.pack} onChange={(e) => setVoice({ pack: e.target.value })}>
-                <option value="default">British voice (Piper)</option>
+                <option value="default">Built-in voice</option>
                 {vs?.packs.map((p) => <option key={p.id} value={p.id}>{p.name} · {p.clipCount} clips</option>)}
               </select>
               <button className="btn sm" onClick={() => api.voice.openPacks()} title="Open voice-packs folder" data-narrate="Open voice packs folder"><FolderOpen size={14} /></button>
@@ -118,6 +162,14 @@ export default function SettingsPage() {
           </Card>
 
           <Card hover={false}>
+            <CardHead icon={<Cable size={16} />} title="SimHub" right={<button className="btn sm" onClick={() => openGarage('simhub')} data-narrate="SimHub setup guide">Setup guide</button>} />
+            <Row label="Use SimHub" hint="Reads SimHub’s web API so any game SimHub supports can feed Apex. Native connectors take priority when both are running."><Toggle on={settings.simhub.enabled} onChange={(x) => set({ simhub: { ...settings.simhub, enabled: x } })} label="SimHub" /></Row>
+            <Row label="Host"><input className="input mono" style={{ width: 160 }} value={settings.simhub.host} onChange={(e) => set({ simhub: { ...settings.simhub, host: e.target.value } })} /></Row>
+            <Row label="Port" hint="SimHub’s web server port (default 8888)."><input className="input mono" style={{ width: 110 }} type="number" value={settings.simhub.port} onChange={(e) => set({ simhub: { ...settings.simhub, port: Number(e.target.value) } })} /></Row>
+            <Row label={`Poll rate · ${settings.simhub.rateHz} Hz`}><input type="range" min={10} max={60} step={5} value={settings.simhub.rateHz} onChange={(e) => set({ simhub: { ...settings.simhub, rateHz: +e.target.value } })} style={{ width: 160 }} /></Row>
+          </Card>
+
+          <Card hover={false}>
             <CardHead icon={<Database size={16} />} title="Data" />
             <Row label="Demo sessions" hint="The app ships with 6 weeks of simulated practice so you can explore every feature.">
               <button className="btn sm" onClick={async () => { await api.sessions.removeDemo(); refreshSessions() }} data-narrate="Remove demo data"><Trash2 size={14} /> Remove</button>
@@ -125,7 +177,7 @@ export default function SettingsPage() {
             </Row>
             <div className="dim" style={{ fontSize: 12, marginTop: 12, lineHeight: 1.6 }}>Apex Sim Coach {info?.version} · {info?.platform}<br />Data folder: <span className="mono" style={{ userSelect: 'text' }}>{info?.dataDir}</span></div>
           </Card>
-          <div className="row dim" style={{ gap: 8, fontSize: 11.5 }}><Volume2 size={13} />Voices: Cori (public domain) and Northern English Male (CC BY-SA 4.0), via Piper by the Rhasspy project.</div>
+          <div className="row dim" style={{ gap: 8, fontSize: 11.5 }}><Volume2 size={13} />Voices: Kokoro-82M (Apache-2.0, hexgrad) via kokoro-js; Piper voices Cori (public domain) and Northern English Male (CC BY-SA 4.0). Phonemes by espeak-ng (GPL-3.0).</div>
         </div>
       </motion.div>
     </Page>

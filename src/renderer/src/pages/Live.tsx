@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Card, CardHead, Page, PageHeader, rise, stagger } from '../components/ui'
 import { DeltaBar, GForce, Pedals, Tacho, Wheel } from '../components/gauges'
 import { LineChart, TrackMap } from '../components/charts'
+import { matchLive } from '@shared/tracklib/library'
 import { useApp } from '../lib/store'
 import { api } from '../lib/api'
 import { formatLapTime } from '../lib/format'
@@ -44,6 +45,9 @@ export default function Live() {
     while (buf.current.length && buf.current[0].t < cut) buf.current.shift()
   }
   const trackDef = frame?.track ? trackByName(frame.track) : undefined
+  const library = useApp((st) => st.library)
+  const openTrack = useApp((st) => st.openTrack)
+  const liveTrack = useMemo(() => (frame?.track ? matchLive(library.entries, { sim: frame.sim, track: frame.trackConfig ? `${frame.track} - ${frame.trackConfig}` : frame.track, length: frame.trackLength })?.entry ?? null : null), [frame?.track, frame?.sim, library])
   const mapTrace: LapTrace | null = useMemo(() => {
     if (!trackDef) return null
     const t = buildTrack(trackDef.id)
@@ -81,7 +85,7 @@ export default function Live() {
               <Card>
                 <div className="spread">
                   <div>
-                    <div className="stat-label">Lap {frame.lap} · {frame.track}</div>
+                    <div className="stat-label">Lap {frame.lap} · {liveTrack?.name ?? frame.track}{frame.game ? ` · via SimHub (${frame.game})` : ''}{liveTrack && <button className="btn ghost sm" style={{ marginLeft: 6, padding: '2px 8px' }} onClick={() => openTrack(liveTrack.key)} data-narrate="Open track breakdown">Breakdown →</button>}</div>
                     <div className="mono" style={{ fontSize: 46, fontWeight: 600, letterSpacing: '-0.03em', marginTop: 6 }}>{formatLapTime(frame.lapTime ?? 0)}</div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
