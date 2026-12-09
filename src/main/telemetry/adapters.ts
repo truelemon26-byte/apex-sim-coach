@@ -1,7 +1,7 @@
 // Connectors: one per sim, all producing normalised TelemetryFrames.
 import dgram from 'dgram'
 import type { ConnectorStatus, SimId, TelemetryFrame } from '../../shared/types'
-import { SharedMemory } from './shm'
+import { SharedMemory, shmErrors } from './shm'
 import { F1Decoder } from './decoders/f1'
 import { forzaToFrame, parseForza } from './decoders/forza'
 import { GT7_SEND_PORT, gt7Decrypt, gt7ToFrame, parseGT7 } from './decoders/gt7'
@@ -10,7 +10,7 @@ import { codemastersToFrame, parseCodemasters } from './decoders/codemasters'
 import { ACC_MAPS, ACC_SIZES, accToFrame, parseAccGraphics, parseAccPhysics, parseAccStatic, AccStatic } from './decoders/acc'
 import { AMS2_MAP, AMS2_SIZE, parseAms2 } from './decoders/ams2'
 import { RF2_MAPS, RF2_SCO_SIZE, RF2_TEL_SIZE, parseRf2 } from './decoders/rf2'
-import { IRSDK_HEADER_SIZE, IRSDK_MAP, IrContext, irContext, irFrame, latestBuf, parseIrHeader } from './decoders/iracing'
+import { IRSDK_HEADER_SIZE, IRSDK_MAP, IRSDK_VARHEADER_SIZE, IrContext, irContext, irFrame, latestBuf, parseIrHeader } from './decoders/iracing'
 
 export type Emit = (f: TelemetryFrame) => void
 
@@ -94,16 +94,27 @@ abstract class ShmAdapter implements Adapter {
   protected timer: NodeJS.Timeout | null = null
   protected lastFrame = 0
   protected opened = false
+  /** Shared-memory mapping names this connector reads (for error reporting). */
+  protected abstract maps(): string[]
   abstract poll(emit: Emit): void
   start(emit: Emit) {
     if (this.timer || !SharedMemory.supported()) return
-    this.timer = setInterval(() => { try { this.poll(emit) } catch { /* sim closed mid-read */ } }, 1000 / 60)
+    this.timer = setInterval(() => {
+      try { this.poll(emit) } catch (e) {
+        const msg = (e as Error).message
+        if (this.pollError !== msg) console.error(`[${this.id}] shared-memory poll failed:`, msg)
+        this.pollError = msg
+      }
+    }, 1000 / 60)
   }
+  protected pollError: string | null = null
   stop() { if (this.timer) clearInterval(this.timer); this.timer = null; this.close() }
   protected close() {}
   status(): ConnectorStatus {
     if (!SharedMemory.supported()) return { id: this.id, name: this.name, kind: 'shared-memory', state: 'unsupported', detail: 'Shared memory requires Windows' }
     const live = now() - this.lastFrame < 2
+    const err = live ? undefined : (shmErrors.get(this.maps()) ?? this.pollError ?? undefined)
+    if (err) return { id: this.id, name: this.name, kind: 'shared-memory', state: 'error', detail: `Shared memory read failed: ${err}` }
     return { id: this.id, name: this.name, kind: 'shared-memory', state: live ? 'connected' : this.timer ? 'listening' : 'idle', detail: live ? 'Reading shared memory' : 'Waiting for the sim' }
   }
 }
@@ -114,19 +125,46 @@ export class IRacingAdapter extends ShmAdapter {
   private ctx: IrContext | null = null
   private infoUpdate = -1
   private lastTick = -1
+  protected maps() { return [IRSDK_MAP] }
   poll(emit: Emit) {
     const head = this.mem.read(0, IRSDK_HEADER_SIZE)
     if (!head) return
     const h = parseIrHeader(head)
     if (!(h.status & 1)) return // irsdk_stConnected
-    const all = this.mem.read()
-    if (!all) return
-    if (!this.ctx || h.sessionInfoUpdate !== this.infoUpdate) { this.ctx = irContext(all, h); this.infoUpdate = h.sessionInfoUpdate }
+    // The mapping is ~1.1 MB; only copy the regions we need (60 Hz).
+    if (!this.ctx || h.sessionInfoUpdate !== this.infoUpdate) {
+      const varBytes = h.numVars * IRSDK_VARHEADER_SIZE
+      const meta = this.readSpan([
+        [h.varHeaderOffset, varBytes],
+        [h.sessionInfoOffset, h.sessionInfoLen]
+      ])
+      if (!meta) return
+      this.ctx = irContext(meta.buf, { ...h, varHeaderOffset: meta.at(h.varHeaderOffset), sessionInfoOffset: meta.at(h.sessionInfoOffset) })
+      this.infoUpdate = h.sessionInfoUpdate
+    }
     const vb = latestBuf(h)
     if (vb.tickCount === this.lastTick) return
     this.lastTick = vb.tickCount
+    const data = this.mem.read(vb.bufOffset, h.bufLen)
+    if (!data) return
     this.lastFrame = now()
-    emit(irFrame(all, vb.bufOffset, this.ctx))
+    emit(irFrame(data, 0, this.ctx))
+  }
+  /** Reads several regions and concatenates them; `at(origOffset)` maps an original offset into the result. */
+  private readSpan(regions: [number, number][]) {
+    const parts: { orig: number; buf: Buffer }[] = []
+    for (const [o, l] of regions) {
+      if (l <= 0 || o < 0) continue
+      const b = this.mem.read(o, l)
+      if (!b) return null
+      parts.push({ orig: o, buf: b })
+    }
+    let pos = 0
+    const map = parts.map((p) => { const m = { orig: p.orig, len: p.buf.length, pos }; pos += p.buf.length; return m })
+    return {
+      buf: Buffer.concat(parts.map((p) => p.buf)),
+      at: (orig: number) => { const m = map.find((x) => orig >= x.orig && orig < x.orig + x.len); return m ? m.pos + (orig - m.orig) : orig }
+    }
   }
   protected close() { this.mem.close(); this.ctx = null }
 }
@@ -139,6 +177,7 @@ export class AccAdapter extends ShmAdapter {
   private st: AccStatic | null = null
   private lastPid = -1
   private t0 = now()
+  protected maps() { return [ACC_MAPS.physics, ACC_MAPS.graphics, ACC_MAPS.static] }
   poll(emit: Emit) {
     const pb = this.phys.read(); const gb = this.graph.read()
     if (!pb || !gb) return
@@ -159,6 +198,7 @@ export class Ams2Adapter extends ShmAdapter {
   private mem = new SharedMemory(AMS2_MAP, AMS2_SIZE)
   private lastSeq = -1
   private t0 = now()
+  protected maps() { return [AMS2_MAP] }
   poll(emit: Emit) {
     const b = this.mem.read()
     if (!b) return
@@ -176,6 +216,7 @@ export class Rf2Adapter extends ShmAdapter {
   private tel = new SharedMemory(RF2_MAPS.telemetry, RF2_TEL_SIZE)
   private sco = new SharedMemory(RF2_MAPS.scoring, RF2_SCO_SIZE)
   public lmu = false
+  protected maps() { return [RF2_MAPS.telemetry, RF2_MAPS.scoring] }
   poll(emit: Emit) {
     const t = this.tel.read(); const s = this.sco.read()
     if (!t || !s) return

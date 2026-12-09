@@ -7,11 +7,11 @@ export const ACC_SIZES = { physics: 800, graphics: 1588, static: 820 }
 
 export const PHYS = { packetId: 0, gas: 4, brake: 8, fuel: 12, gear: 16, rpms: 20, steerAngle: 24, speedKmh: 28, velocity: 32, accG: 44, wheelSlip: 56, tyreWear: 120, tyreCoreTemp: 152, tc: 204, heading: 208, abs: 252, brakeTemp: 348, clutch: 364 }
 export const GRAPH = { packetId: 0, status: 4, session: 8, completedLaps: 132, position: 136, iCurrentTime: 140, iLastTime: 144, iBestTime: 148, isInPit: 160, currentSectorIndex: 164, lastSectorTime: 168, normalizedCarPosition: 248, activeCars: 252, carCoordinatesACC: 256, carIDACC: 976, playerCarIDACC: 1216, isValidLapACC: 1408, carCoordinatesAC: 252 }
-export const STAT = { smVersion: 0, acVersion: 30, carModel: 68, track: 134, sectorCount: 400, maxRpm: 412, maxFuel: 416, trackSPlineLength: 520 }
+export const STAT = { smVersion: 0, acVersion: 30, carModel: 68, track: 134, sectorCount: 400, maxRpm: 412, maxFuel: 416, trackSPlineLength: 520, trackConfiguration: 524 }
 
 const wstr = (b: Buffer, o: number, chars: number) => b.toString('utf16le', o, o + chars * 2).replace(/\0.*$/s, '')
 
-export interface AccStatic { smVersion: string; acVersion: string; car: string; track: string; maxRpm: number; maxFuel: number; trackLength: number; isACC: boolean }
+export interface AccStatic { smVersion: string; acVersion: string; car: string; track: string; maxRpm: number; maxFuel: number; trackLength: number; isACC: boolean; trackConfig?: string }
 export function parseAccStatic(b: Buffer): AccStatic {
   const smVersion = wstr(b, STAT.smVersion, 15)
   const acVersion = wstr(b, STAT.acVersion, 15)
@@ -24,6 +24,8 @@ export function parseAccStatic(b: Buffer): AccStatic {
     maxRpm: b.readInt32LE(STAT.maxRpm),
     maxFuel: b.readFloatLE(STAT.maxFuel),
     trackLength: b.readFloatLE(STAT.trackSPlineLength),
+    // AC 1.7.2+ / ACC static page: layout folder name for multi-layout tracks (empty for single-layout)
+    trackConfig: b.length >= STAT.trackConfiguration + 66 ? wstr(b, STAT.trackConfiguration, 33).trim() || undefined : undefined,
     isACC: parseFloat(smVersion) >= 1.8
   }
 }
@@ -110,6 +112,7 @@ export function accToFrame(p: AccPhysics, g: AccGraphics, s: AccStatic, time: nu
     absActive: p.abs > 0, tcActive: p.tc > 0,
     inPit: g.isInPit,
     lapInvalid: g.isValidLap === false,
-    track: s.track, car: s.car
+    track: s.track, car: s.car,
+    trackConfig: s.trackConfig
   }
 }

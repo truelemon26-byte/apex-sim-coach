@@ -41,6 +41,12 @@ Screenshots come from the real built app (`npm run screenshots` for v1.0's set i
 - **Voice:** a natural British voice narrates menus and screens and speaks as the coach. Details are in the [Voice](#voice) section.
 - Everything is stored locally as JSON. Six weeks of simulated demo sessions are seeded on first run so every screen has data. You can remove them in Settings → Data.
 
+## New in 1.1.2
+
+**Shared memory never connected inside Electron (fixed).** `koffi.view()` returns an external ArrayBuffer, which Electron's V8 memory cage forbids ("This runtime does not support external buffers"). `SharedMemory.read()` therefore always returned null, so iRacing, AC/ACC, rF2/LMU and AMS2 never connected even with the sim running. Reads now copy with `RtlMoveMemory` into a Buffer (offset/length honoured), with `koffi.decode(view, offset, 'uint8_t', len)` as a fallback. iRacing's ~1.1 MB mapping is no longer copied every tick: the header is read first, the variable-header + session-info regions only when the session info changes, and only the latest variable buffer each tick. Read errors are logged (`[shm] …`) and shown in the connector status as "Shared memory read failed: …" instead of a silent "Waiting for the sim". A test fails if `koffi.view` / `k.view` is used anywhere in `src/main`.
+
+**AC mod track IDs.** AC's static `track` is the `content/tracks` folder name (e.g. `s2s_howdon_road_north_3d406fd3`). Live matching now compares that against the library entry's folder directly, and the layout comes from the static page's `trackConfiguration` field (offset 524) when present. Unknown tracks still auto-create an entry.
+
 ## New in 1.1.1
 
 **AMS2 track library.** The v1.1 scanner fell back to the AMS2 install root when there was no `Tracks` folder, so every install folder (Audio, GUI, Pakfiles, Vehicles, x64 …) showed up as a track. AMS2 has no top-level Tracks folder: every layout is a `.bff` pak in `<install>/Pakfiles/TRACKS/`, with a matching `<layout>_Physics.bff`.

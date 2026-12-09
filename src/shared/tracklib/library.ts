@@ -112,6 +112,9 @@ export function matchLive(lib: TrackEntry[], info: LiveTrackInfo): { entry: Trac
   if (!raw) return null
   const [base, cfg] = raw.split(/\s+[-–]\s+|\s*\|\s*/) as [string, string | undefined]
   const layout = info.layout ?? cfg
+  // Exact folder match (AC mod folders such as "s2s_howdon_road_north_3d406fd3"), compared raw and
+  // lower-cased so prefix stripping in normTrack can't change the result.
+  const rawLc = base.trim().toLowerCase()
   const n = normTrack(raw)
   let best: { entry: TrackEntry; score: number } | null = null
   for (const e of lib) {
@@ -120,6 +123,9 @@ export function matchLive(lib: TrackEntry[], info: LiveTrackInfo): { entry: Trac
     // exact folder / key hits (AC & ACC report the folder name)
     if (e.folder && normTrack(e.folder) === normTrack(base)) s = 1.3
     if (e.folder && normTrack(e.folder) === n) s = 1.4
+    if (e.folder && e.folder.trim().toLowerCase() === rawLc) s = Math.max(s, 1.5)
+    // AC multi-layout mods: folder "<track>/<layout>" reported as track + trackConfiguration
+    if (layout && e.folder && e.layout && `${e.folder}/${e.layout}`.toLowerCase() === `${rawLc}/${layout.trim().toLowerCase()}`) s = Math.max(s, 1.6)
     if (s === 0) {
       const names = [e.name, e.layoutName ? `${e.name} ${e.layoutName}` : '', ...e.aliases].filter(Boolean)
       s = Math.max(...names.map((x) => (normTrack(x) === n ? 1.2 : similarity(raw, x))))
