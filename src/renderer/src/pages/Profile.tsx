@@ -13,6 +13,8 @@ import { LEVELS } from '@shared/profile/levels'
 import { ICONS } from './Goals'
 import { pick } from '@shared/voice/phrases'
 import { TrophyCabinet } from '../components/challenges'
+import { DriverAvatar } from '../components/career/art'
+import { useCareer } from '../lib/career'
 
 const COMP_LABELS: [keyof ReturnType<typeof useProfileData>['driver']['components'], string][] = [
   ['pace', 'Pace'], ['consistency', 'Consistency'], ['cleanliness', 'Clean driving'], ['braking', 'Braking'], ['throttle', 'Throttle'], ['cornering', 'Cornering'], ['carControl', 'Car control'], ['racecraft', 'Racecraft'], ['trend', 'Trend']
@@ -29,6 +31,7 @@ export default function Profile() {
   const nudgeText = pick(`nudge.${d.nudge.kind}`, { target: level.daysPerWeek, remaining: d.nudge.remaining, daysLeft: d.nudge.daysLeft }).text
   const first = profile.name.split(' ')[0] || 'Driver'
   const rest = profile.name.split(' ').slice(1).join(' ')
+  const career = useCareer((x) => x.st)
 
   return (
     <Page>
@@ -41,6 +44,7 @@ export default function Profile() {
         <div className="row" style={{ gap: 30, alignItems: 'center', flexWrap: 'wrap' }}>
           <div className="row" style={{ gap: 22, flex: '1 1 340px', minWidth: 0 }}>
             <Avatar profile={profile} size={128} />
+            {career.started && <button onClick={() => go('career')} title="Your career driver" style={{ background: 'none', border: 0, cursor: 'pointer', padding: 0 }} data-narrate="Career driver"><DriverAvatar avatar={career.avatar} size={128} id="prof" /></button>}
             <div style={{ minWidth: 0 }}>
               <div className="row" style={{ gap: 10 }}>
                 <Flag code={profile.nationality} height={16} />

@@ -1,0 +1,133 @@
+import { AnimatePresence, motion } from 'framer-motion'
+import { Flag, Gamepad2, Headphones, Play, Square, Timer, Volume2 } from 'lucide-react'
+import { Fragment, useMemo } from 'react'
+import { ENGINEER, EVENT_TIERS, SERIES, briefing, classify, debrief, findRound, fmtCr, type SessionKind } from '@shared/career'
+import { Card, CardHead } from '../../components/ui'
+import { DriverAvatar } from '../../components/career/art'
+import { FixtureBadge } from '../../components/career/parts'
+import { useCareer } from '../../lib/career'
+import { useApp } from '../../lib/store'
+import { speak } from '../../lib/voice'
+import { stageSetup, useCtx } from './ctx'
+
+const fmtLap = (t: number | null | undefined) => (t == null ? '—' : `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, '0')}`)
+
+export function Weekend() {
+  const { st, cars, startSession, endSession, lastTable, enter } = useCareer()
+  const { sel, go } = useCtx()
+  const { profile, library } = useApp()
+  const season = st.seasons.find((s) => !s.done) ?? st.seasons[st.seasons.length - 1]
+  const round = (sel && findRound(st, sel)?.round) || season?.rounds.find((r) => r.status === 'entered') || season?.rounds.find((r) => r.status !== 'done') || season?.rounds[season.rounds.length - 1]
+  const f = round ? findRound(st, round.id) : null
+  const catalog = cars()
+  const own = f ? st.cars.find((c) => c.uid === f.season.carUid) : undefined
+  const def = own ? catalog.find((c) => c.id === own.carId) : undefined
+  const setup = useMemo(() => (def && own && round ? stageSetup(def, round.stage ?? own.stage, round, library.entries, profile.level === 'casual') : null), [def?.id, own?.stage, round?.id])
+  if (!f || !round || !def || !own) return <Card style={{ padding: 22 }}><div className="dim">No race weekend yet — start a season and enter a round.</div><button className="btn primary" style={{ marginTop: 10 }} onClick={() => go('season')}>Calendar</button></Card>
+  const rally = f.season.series === 'rally'
+  const ev = EVENT_TIERS[f.season.tier - 1]
+  const stage = round.stage ?? own.stage
+  const b = briefing({ season: f.season, round, car: def, stage, level: profile.level, ref: round.reference ?? null, skin: own.activeSkin, link: st.links[def.id], setup: setup?.items.map((i) => ({ title: i.title, direction: i.direction })), hasEngineer: st.staff.includes('engineer'), hasCodriver: st.staff.includes('codriver') })
+  const active = st.active?.roundId === round.id ? st.active : null
+  const sessions: { kind: SessionKind; label: string; done: boolean; index?: number }[] = rally
+    ? Array.from({ length: ev.stages }, (_, i) => ({ kind: 'stage' as const, label: `SS${i + 1}`, done: !!round.stages?.[i], index: i }))
+    : [{ kind: 'practice', label: 'Practice', done: !!round.practice }, { kind: 'qualifying', label: 'Qualifying', done: !!round.qualifying }, { kind: 'race', label: 'Race', done: !!round.race }]
+  const table = lastTable?.roundId === round.id ? lastTable.rows : round.qualifying && round.reference && !round.result ? classify(f.season, round, round.reference.lap, round.qualifying, 'qualifying').table : null
+  const db = round.status === 'done' ? debrief({ season: f.season, round, car: def, state: st, ref: round.reference?.lap ?? null }) : null
+  const sName = st.seriesNames[f.season.series] ?? SERIES.find((s) => s.id === f.season.series)!.name
+  const fixture = !!(round.result?.fixture || active?.fixture || round.race?.fixture)
+  return (
+    <div>
+      <Card hover={false} style={{ padding: 20, background: 'linear-gradient(120deg, rgba(255,45,85,0.12), rgba(10,12,20,0.6))' }}>
+        <div className="row spread">
+          <div>
+            <div className="eyebrow">{sName} · Round {round.index} · {ev.name}</div>
+            <h2 style={{ margin: '4px 0', fontSize: 28 }}>{round.track.name}</h2>
+            <div className="dim" style={{ fontSize: 12.5 }}>{def.name} · {stage === 'street' ? 'Street' : stage} spec · {rally ? `${ev.stages} stages` : `${ev.practiceLaps} practice / ${ev.qualiLaps} quali / ${ev.raceLaps} race laps`} · results vs pace targets</div>
+          </div>
+          <div className="row" style={{ gap: 8 }}>{fixture && <FixtureBadge />}<span className={`chip ${round.status === 'done' ? 'green' : round.status === 'entered' ? 'red' : ''}`}>{round.status}</span></div>
+        </div>
+        {round.status === 'upcoming' && <button className="btn primary" style={{ marginTop: 12 }} onClick={() => enter(round.id)}>Enter this round</button>}
+      </Card>
+
+      <div className="grid" style={{ gridTemplateColumns: '1.1fr 1fr', gap: 16, marginTop: 16 }}>
+        <Card hover={false} style={{ padding: 18 }}>
+          <CardHead icon={<Headphones size={16} />} title={`Briefing · ${ENGINEER.name}${rally && st.staff.includes('codriver') ? ' & co-driver' : ''}`} right={<button className="btn sm" onClick={() => speak(b.speech, { priority: 'coach' })}><Volume2 size={13} /> Play</button>} />
+          {b.lines.map((l, i) => <motion.div key={i} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} style={{ fontSize: 13, padding: '4px 0', lineHeight: 1.5 }}>{l}</motion.div>)}
+          <div style={{ marginTop: 10, padding: 12, borderRadius: 12, background: 'rgba(53,242,154,0.06)', border: '1px solid rgba(53,242,154,0.25)' }}>
+            <div className="row" style={{ gap: 6, fontWeight: 700, fontSize: 12.5 }}><Gamepad2 size={14} color="var(--green)" /> Set up in the sim</div>
+            {b.inSim.map((l, i) => <div key={i} style={{ fontSize: 12.5, marginTop: 4 }}>• {l}</div>)}
+          </div>
+          <div className="dim" style={{ fontSize: 11, marginTop: 8 }}>Reference: {round.reference ? `${fmtLap(round.reference.lap)} (${round.reference.note})` : 'none yet — practice/qualifying sets it'}</div>
+        </Card>
+
+        <Card hover={false} style={{ padding: 18 }}>
+          <CardHead icon={<Timer size={16} />} title="Sessions" />
+          <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+            {sessions.map((s, i) => {
+              const live = active && active.kind === s.kind && (s.kind !== 'stage' || active.stageIndex === s.index)
+              const prevDone = i === 0 || sessions[i - 1].done || (s.kind === 'race' && !!round.qualifying) || s.kind === 'qualifying'
+              return (
+                <button key={s.label} className={`btn sm ${live ? 'primary' : ''}`} disabled={round.status !== 'entered' || s.done || (!!active && !live) || (!prevDone && s.kind === 'stage')}
+                  onClick={() => (live ? endSession() : startSession(round.id, s.kind, s.index))}>
+                  {live ? <Square size={12} /> : s.done ? <Flag size={12} /> : <Play size={12} />} {s.label}{s.done ? ' ✓' : live ? ' · end' : ''}
+                </button>
+              )
+            })}
+          </div>
+          <AnimatePresence>
+            {active && (
+              <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} style={{ marginTop: 12 }}>
+                <div className="row spread"><span className="row" style={{ gap: 6 }}><span className="dot pulse" style={{ color: 'var(--accent)' }} /> Live — drive it in {round.track.sim.toUpperCase()}</span><span className="mono">{active.laps.length}/{active.target} laps</span></div>
+                <div style={{ height: 6, borderRadius: 3, background: 'rgba(255,255,255,0.08)', marginTop: 8, overflow: 'hidden' }}><motion.div animate={{ width: `${Math.min(100, (active.laps.length / active.target) * 100)}%` }} style={{ height: '100%', background: 'var(--grad)' }} /></div>
+                {active.laps.slice(-6).map((l) => <div key={l.n + l.sessionId} className="row spread mono" style={{ fontSize: 12, padding: '3px 0', color: l.valid ? undefined : '#ff6f8a' }}><span>Lap {l.n}</span><span>{fmtLap(l.time)}{l.valid ? '' : ' (invalid)'}</span></div>)}
+                <div className="dim" style={{ fontSize: 11, marginTop: 6 }}>Only laps on {round.track.name} in the {def.name} count (checked from telemetry: track + car id). Out/in laps and demo laps are ignored.</div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+          {(round.practice || round.qualifying) && (
+            <div className="kv" style={{ marginTop: 12, fontSize: 12.5 }}>
+              {round.practice && <><span>Practice best</span><span className="mono">{fmtLap(round.practice.best)} · {round.practice.laps.length} laps</span></>}
+              {round.qualifying && <><span>Qualifying</span><span className="mono">{fmtLap(round.qualifying.best)}{round.qualifying.position ? ` · P${round.qualifying.position}` : ''}</span></>}
+              {round.race && <><span>Race</span><span className="mono">avg {fmtLap(round.race.avg)} · {round.race.invalid} invalid</span></>}
+            </div>
+          )}
+        </Card>
+      </div>
+
+      {table && (
+        <Card hover={false} style={{ padding: 18, marginTop: 16 }}>
+          <CardHead icon={<Flag size={16} />} title={`Classification vs pace targets${lastTable?.kind ? ` · ${lastTable.kind}` : ''}`} right={<span className="dim" style={{ fontSize: 11 }}>Rivals are Apex's fictional field timed from the reference — not sim positions</span>} />
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '2px 22px' }}>
+            {table.map((r, i) => (
+              <motion.div key={r.id} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.03 }} className="row spread" style={{ fontSize: 12.5, padding: '4px 6px', borderRadius: 6, background: r.me ? 'rgba(255,45,85,0.14)' : undefined, fontWeight: r.me ? 800 : 500 }}>
+                <span>P{r.position} <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 2, background: r.colour, margin: '0 6px' }} />{r.me ? 'You' : r.name}</span>
+                <span className="mono">{fmtLap(r.time)}{r.gap > 0 ? ` +${r.gap.toFixed(2)}` : ''}</span>
+              </motion.div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {db && round.result && (
+        <Card hover={false} style={{ padding: 18, marginTop: 16 }}>
+          <CardHead icon={<Headphones size={16} />} title={`Engineering debrief · ${ENGINEER.name}`} right={<button className="btn sm" onClick={() => speak(db.speech, { priority: 'coach' })}><Volume2 size={13} /> Play</button>} />
+          <div className="grid" style={{ gridTemplateColumns: '140px 1fr 260px', gap: 18, alignItems: 'center' }}>
+            <DriverAvatar avatar={st.avatar} size={170} pose={round.result.position <= 3 ? 'celebrate' : 'idle'} id="db" />
+            <div>{db.lines.map((l, i) => <div key={i} style={{ fontSize: 13, padding: '4px 0', lineHeight: 1.5 }}>{l}</div>)}</div>
+            <div>
+              <div className="kv" style={{ fontSize: 12.5 }}>
+                <span>Result</span><span><b>P{round.result.position}</b> · {round.result.points} pts</span>
+                <span>Prize</span><span className="mono">{fmtCr(round.result.prize)}</span>
+                {round.result.bonuses.map((x) => <Fragment key={x.label}><span>{x.label}</span><span className="mono">+{fmtCr(x.amount)}</span></Fragment>)}
+                <span>Weekend costs</span><span className="mono">−{fmtCr(round.result.costs)}</span>
+              </div>
+              {round.result.fixture && <div style={{ marginTop: 8 }}><FixtureBadge /> <span className="dim" style={{ fontSize: 11 }}>not paid</span></div>}
+              {db.recommendUpgrade && <button className="btn sm primary" style={{ marginTop: 10 }} onClick={() => go('garage', own.uid)}>Look at upgrades</button>}
+            </div>
+          </div>
+        </Card>
+      )}
+    </div>
+  )
+}

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Activity, BarChart3, BookOpen, Brain, Gauge, GraduationCap, History, LayoutDashboard, Map as MapIcon, Settings as Cog, Target, Trophy, UserRound, Volume2, VolumeX, Wrench, Cog as Gears, Medal } from 'lucide-react'
+import { Activity, BarChart3, BookOpen, Brain, Gauge, GraduationCap, History, LayoutDashboard, Map as MapIcon, Settings as Cog, Target, Trophy, UserRound, Volume2, VolumeX, Wrench, Cog as Gears, Medal, Briefcase } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Background, ease } from './components/ui'
 import { Route, useApp } from './lib/store'
@@ -28,6 +28,9 @@ import Mechanics from './pages/Mechanics'
 import Challenges from './pages/Challenges'
 import { installChallenges } from './lib/challenges'
 import { ChallengeHud, ChallengeToast, RewardCelebration } from './components/challenges'
+import Career from './pages/Career'
+import { installCareer } from './lib/career'
+import { CareerToast, CelebrationLayer } from './components/career/parts'
 
 const NAV: { section: string; items: { id: Route; label: string; icon: typeof Gauge }[] }[] = [
   { section: 'Drive', items: [
@@ -35,6 +38,7 @@ const NAV: { section: string; items: { id: Route; label: string; icon: typeof Ga
     { id: 'profile', label: 'Driver Profile', icon: UserRound },
     { id: 'live', label: 'Live Telemetry', icon: Activity },
     { id: 'tracks', label: 'Track Library', icon: MapIcon },
+    { id: 'career', label: 'Career Mode', icon: Briefcase },
     { id: 'challenges', label: 'Challenges', icon: Medal },
     { id: 'legends', label: 'Legends Challenge', icon: Trophy }
   ] },
@@ -52,13 +56,14 @@ const NAV: { section: string; items: { id: Route; label: string; icon: typeof Ga
   ] }
 ]
 
-const PAGES: Record<Route, React.ComponentType> = { profile: Profile, tracks: Tracks, track: TrackBreakdown, dashboard: Dashboard, live: Live, sessions: Sessions, analysis: Analysis, coach: Coach, programme: Programme, tips: Tips, garage: Garage, goals: Goals, settings: SettingsPage, legends: Legends, mechanics: Mechanics, challenges: Challenges }
+const PAGES: Record<Route, React.ComponentType> = { profile: Profile, tracks: Tracks, track: TrackBreakdown, dashboard: Dashboard, live: Live, sessions: Sessions, analysis: Analysis, coach: Coach, programme: Programme, tips: Tips, garage: Garage, goals: Goals, settings: SettingsPage, legends: Legends, mechanics: Mechanics, challenges: Challenges, career: Career }
 
 export default function App() {
   const { route, go, init, ready, settings, saveSettings, detected, statuses, callout, onboarding, profile, sessions, progress } = useApp()
   const [speaking, setSpeaking] = useState(false)
   useEffect(() => { init(); const off = installNarration(); const off2 = onSpeaking(setSpeaking); return () => { off(); off2() } }, [])
   useEffect(() => { if (ready) return installChallenges() }, [ready])
+  useEffect(() => { if (ready) return installCareer() }, [ready])
   useEffect(() => { if (ready && route !== 'track' && !onboarding) narrateRoute(route) }, [route, ready])
   // greeting + weekly attendance nudge, once per launch (after onboarding)
   const [greeted, setGreeted] = useState(false)
@@ -152,6 +157,8 @@ export default function App() {
       <AnimatePresence>{ready && !onboarding && <ChallengeHud key="hud" />}</AnimatePresence>
       {ready && <RewardCelebration />}
       {ready && <ChallengeToast />}
+      {ready && <CelebrationLayer />}
+      {ready && <CareerToast />}
       <AnimatePresence>{ready && onboarding && <Onboarding key="onboarding" />}</AnimatePresence>
       <AnimatePresence>
         {showCallout && (

@@ -197,5 +197,6 @@ export const NAV_LINES: Record<string, string> = {
   'nav.settings': 'Settings.',
   'nav.legends': 'Legends Challenge. Your laps against the record holders.',
   'nav.challenges': 'Challenges. Pick your next stage.',
+  'nav.career': 'Career mode. Let’s see what’s in the garage.',
   'nav.mechanics': 'Car mechanics and setup guide.'
 }

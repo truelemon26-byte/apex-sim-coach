@@ -19,6 +19,7 @@ export const PHRASES: Record<string, string[]> = {
   'nav.garage': ['The garage. Setup, wheel and SimHub.', 'Garage — let’s get your rig dialled in.', 'Into the garage.'],
   'nav.goals': ['Goals and achievements.', 'Here’s what we’re chasing.', 'Your goals board.'],
   'nav.legends': ['Legends Challenge. Your laps against the record holders.', 'Legends — see how close you are to the greats.', 'Here are the lap records. Let’s chase one.'],
+  'nav.career': ['Career mode. Let’s see what’s in the garage.', 'Your career. Credits, cars and the next round.', 'Career mode — from lock-up to the big time.'],
   'nav.challenges': ['Challenges. Pick your next stage.', 'The challenge ladder — every stage gets a little harder.', 'Challenges. Clean laps, real targets, earned rewards.'],
   'nav.mechanics': ['Car mechanics and setup.', 'Mechanics — what every setting does, and where to start.', 'Into the workshop. Pick a system, or a track and a car.'],
   'nav.settings': ['Settings.', 'Settings — tweak away.', 'Here’s the settings page.'],
