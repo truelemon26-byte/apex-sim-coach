@@ -98,8 +98,10 @@ export default function Tracks() {
             </button>
           ))}
         </div>
-        <span className="row" style={{ gap: 8, fontSize: 12.5 }}><Toggle on={modsOnly} onChange={setModsOnly} label="Mods only" /> Mods</span>
-        <span className="row" style={{ gap: 8, fontSize: 12.5 }}><Toggle on={drivenOnly} onChange={setDrivenOnly} label="Driven only" /> Driven</span>
+        <span className="row" style={{ gap: 14, fontSize: 12.5, whiteSpace: 'nowrap' }}>
+          <span className="row" style={{ gap: 8 }}><Toggle on={modsOnly} onChange={setModsOnly} label="Mods only" /> Mods</span>
+          <span className="row" style={{ gap: 8 }}><Toggle on={drivenOnly} onChange={setDrivenOnly} label="Driven only" /> Driven</span>
+        </span>
       </div>
 
       <AnimatePresence mode="popLayout">

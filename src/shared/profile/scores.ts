@@ -62,7 +62,7 @@ function sessionComponents(x: ScoreInput): { c: Omit<DriverComponents, 'trend'>;
   if (best && x.reference && x.reference > 0) {
     paceSource = 'reference'
     const gapPct = ((best - x.reference) / x.reference) * 100
-    pace = clamp(100 - Math.max(0, gapPct) * 11)
+    pace = clamp(100 - Math.max(0, gapPct) * 8) // ~2% off the reference ≈ 84, 5% ≈ 60, 10% ≈ 20
   } else {
     // No reference: judge pace from how close the best lap is to the driver's own theoretical
     // best and how much corner potential is left — a weaker but honest signal.

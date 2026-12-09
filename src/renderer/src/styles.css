@@ -228,3 +228,10 @@ table.data tr.sel td { background: rgba(255,45,85,0.08); }
 .track-tile:hover { border-color: var(--line-hi); }
 .step-num { width: 30px; height: 30px; flex: none; border-radius: 9px; display: grid; place-items: center; font-family: var(--display); font-weight: 800; font-style: italic; background: var(--grad); color: #fff; box-shadow: 0 0 18px -4px var(--accent-glow); }
 .spin { animation: spin 1s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } }
+
+/* links */
+a { color: var(--cyan); text-decoration: none; }
+a:hover { text-decoration: underline; }
+a.btn { color: var(--text); text-decoration: none; }
+a.btn.ghost { color: var(--text-2); }
+a.btn:hover { text-decoration: none; color: var(--text); }

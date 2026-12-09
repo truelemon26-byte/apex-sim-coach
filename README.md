@@ -1,15 +1,16 @@
 # Apex Sim Coach
 
-**Zero to pro sim racing driver in 12 months.** A desktop app that reads live telemetry from your sim, records every lap, breaks each session down corner by corner, and coaches you with specific advice based on the data. A 48-week programme with drills that are checked automatically keeps you progressing.
+**Zero to pro sim racing driver in 12 months.** *(v1.1)* A desktop app that reads live telemetry from your sim, records every lap, breaks each session down corner by corner, and coaches you with specific advice based on the data. A 48-week programme with drills that are checked automatically keeps you progressing.
 
-![Dashboard](screenshots-final/01-dashboard.png)
+![Driver profile](screenshots-1.1/03-profile.png)
 
 | | |
 |---|---|
-| ![Lap analysis](screenshots-final/02-lap-analysis.png) | ![Coach](screenshots-final/03-coach.png) |
-| ![Programme](screenshots-final/05-programme.png) | ![Live](screenshots-final/13-live-demo.png) |
+| ![Track breakdown](screenshots-1.1/10-track-breakdown.png) | ![Track library](screenshots-1.1/09-track-library.png) |
+| ![Lesson with video](screenshots-1.1/14-lesson-video.png) | ![SimHub](screenshots-1.1/16-simhub-setup.png) |
+| ![Onboarding](screenshots-1.1/01-onboarding.png) | ![Lap analysis](screenshots-final/02-lap-analysis.png) |
 
-All screenshots in `screenshots-final/` come from the real app running in demo mode (`npm run screenshots`).
+Screenshots come from the real built app (`npm run screenshots` for v1.0's set in `screenshots-final/`, `scripts/screenshots-1.1.mjs` for `screenshots-1.1/`). The data is the seeded demo history; the AC mod tracks shown in the library are a **generated fixture folder** (“Fixture Raceway”/“Fixture Park”), because the build machine has no sims installed.
 
 ---
 
@@ -39,6 +40,58 @@ All screenshots in `screenshots-final/` come from the real app running in demo m
 - **Garage:** per-sim connection guides, an FOV calculator (single or triple screens, in each sim's own FOV convention), wheel rotation and FFB/pedal guidance, and a symptom → setup-change table.
 - **Voice:** a natural British voice narrates menus and screens and speaks as the coach. Details are in the [Voice](#voice) section.
 - Everything is stored locally as JSON. Six weeks of simulated demo sessions are seeded on first run so every screen has data. You can remove them in Settings → Data.
+
+## New in 1.1
+
+### Driver profile
+- First-run **onboarding** (6 animated steps: you, nation, sims & rig, racing style, learning level, goals). Edit it any time from the profile page. Optional photo is downscaled and stored locally.
+- **Driver Score (0–100)** from your telemetry, weighted: pace 24 %, consistency 18 %, clean driving 14 %, braking 12 %, throttle 9 %, cornering 9 %, car control 6 %, racecraft 4 %, trend 4 %. Recency-weighted over your last 10 sessions.
+  - Pace is measured against a reference lap where one exists (built-in circuits); otherwise it's *estimated* from your own theoretical best, and the profile says so.
+  - Racecraft is estimated from consistency and clean driving until you record race sessions — also labelled.
+- **Apex Rating**: an iRating-*style* number (1350 = new driver), Elo-smoothed per session, with classes Rookie / Club / National / International / Pro. It's Apex's own scale, not an official iRacing figure.
+- **Academy Score** = lessons due 30 % + drills passed 25 % + lesson quizzes 15 % + weekly attendance 30 %, minus a penalty for missed weekly targets.
+- Stats: days learned, current/best daily streak, seat time, laps, sessions, tracks. Skill radar, rating/score timeline, 16-week attendance bars and 18 badges.
+
+### Learning level
+- **Casual** 2 days/week (20 min+ sessions), **Semi-Pro** 4 days/week (30 min+), **Professional** 6 days/week (45 min+). Pick it in onboarding or Settings → Learning level.
+- A day counts when you open Apex or drive; a *practice* day needs a session of at least the level's minimum. Missing a week's target costs Academy Score and resets your weekly streak.
+- Drills scale with the level (lap counts ×0.7 / ×1 / ×1.5, targets loosened or tightened). The coach pitches its plans at your level.
+- Optional spoken nudges at launch ("one more day to hit your target…").
+
+### Track library
+- **Auto-detects installs** from Steam (registry, `libraryfolders.vdf`, common paths on C–H) and lets you add folders manually per sim.
+- **Scanned from disk** (including mods): Assetto Corsa (`content/tracks`, every layout's `ui_track.json`, mod vs Kunos detection, `fast_lane.ai`, `outline.png`), rFactor 2 and Le Mans Ultimate (`Installed/Locations`), Automobilista 2 (`Tracks`), BeamNG.drive (levels + mod zips), iRacing (`tracks` folder).
+- **Built-in lists** for sims whose tracks can't be read from disk: ACC, EA SPORTS F1, Forza Motorsport, Gran Turismo 7 and iRacing (as a fallback). ~60 real circuits with published lengths are used for matching.
+- Live sessions are matched to library entries (folder id, name, layout, length); unknown tracks get an entry automatically.
+
+### Track breakdown
+Animated, speed-coloured ideal line with brake points and a ghost car; length, sectors, average/top/slowest speed, full-throttle and braking share; a corner table with type, gear, entry/apex/exit speed, brake point and marker board, next-straight length, your numbers and loss vs reference; and a personalised **strategy** ranked by time gain plus a level-scaled practice plan.
+
+Every breakdown carries a **data label**, best source first:
+1. **Measured — your telemetry** (your best laps / best sectors stitched together).
+2. **AC AI line** — speeds from the track's own `fast_lane.ai`.
+3. **Estimated — physics on the AI-line geometry** (GT3-class car model) when the AI file has no speed data.
+4. **Estimated — circuit model** for built-in circuits you haven't driven.
+5. No data — drive it and the breakdown fills in.
+
+### SimHub
+Apex reads SimHub's own web API (`GET http://127.0.0.1:8888/api/getgamedata`, keep-alive polling at up to 30 Hz, backs off when SimHub isn't running), so any of SimHub's 90+ games can feed Apex. Native connectors take priority if both run. Garage → SimHub has a step-by-step guide, a live **Test connection** and UDP-forwarding notes. Limits: SimHub's feed has no normalised steering angle or world position, so maps are rebuilt from heading.
+
+### YouTube in lessons and tips
+Every lesson, tip category and the two built-in circuits have hand-picked videos. **Every video ID was checked against YouTube's oEmbed endpoint** (`tools/youtube/verify.py`, result in `src/shared/programme/videos.json`); nothing is invented. Videos load only when you click (privacy-enhanced `youtube-nocookie.com`), and every player has an **Open on YouTube** fallback. Electron's "error 153" (missing Referer from `file://`) is fixed by adding a Referer/Origin to YouTube requests in the main process; verified in the built app under Xvfb — the player loaded and played.
+
+### Lesson quick checks
+Each lesson ends with a three-question check generated from its own key points (wrong answers are key points from other lessons). Results count toward the Academy Score.
+
+### Coach
+The offline coach and the optional AI chat now know your profile, level, attendance, scores and the current track's breakdown (gears, brake boards, speeds, strategy), and say when numbers are estimates. The debrief is read out conversationally rather than as a numbered list.
+
+### Honest limitations (1.1)
+- No sim, Steam install or SimHub was available on the build machine. The scanners, SimHub client and live track matching are unit-tested against fixtures, but **untested on a real Windows install**. Expect the odd path or field to need a tweak.
+- The track map for AC AI lines uses the x / −z plane; whether it appears mirrored or rotated compared with AC's own outline hasn't been checked against a real track.
+- Gears in breakdowns are *measured* only from your own laps; otherwise they're estimates for a GT3-class car (labelled “est.”). Marker boards are the nearest 50/100/150/200 m to the reference brake point, not surveyed boards.
+- ACC, F1, Forza, GT7 tracks come from built-in lists (those games don't expose track files). iRacing is scanned from its `tracks` folder when present, otherwise listed.
+- Kokoro speed depends on your CPU; the first line after launch takes a few seconds while the model loads.
 
 ## Stack and why
 
@@ -70,8 +123,8 @@ If Electron complains its binary is missing (e.g. after `npm install --ignore-sc
 ### Packaging
 
 ```bash
-npm run dist:win     # Windows x64 NSIS installer  -> release-artifacts/ApexSimCoach-Setup-1.0.0.exe
-npm run dist:linux   # Linux x64 AppImage          -> release-artifacts/ApexSimCoach-1.0.0.AppImage
+npm run dist:win     # Windows x64 NSIS installer  -> release-artifacts/ApexSimCoach-Setup-1.1.0.exe
+npm run dist:linux   # Linux x64 AppImage          -> release-artifacts/ApexSimCoach-1.1.0.AppImage
 ```
 
 - On **Windows**, `npm run dist:win` works as is.
@@ -89,13 +142,16 @@ npm run screenshots  # builds, launches the app under xvfb with a temp data dir,
 
 ## Installing on Windows (for Liam)
 
-1. Run `release-artifacts/ApexSimCoach-Setup-1.0.0.exe`. The installer is unsigned, so SmartScreen will warn: click **More info → Run anyway**.
+1. Run `release-artifacts/ApexSimCoach-Setup-1.1.0.exe`. The installer is unsigned, so SmartScreen will warn: click **More info → Run anyway**.
 2. Choose an install folder and launch **Apex Sim Coach** from the desktop shortcut.
 3. When Windows Firewall asks, **allow private networks**. UDP sims (F1, Forza, GT7, BeamNG, DiRT) need this.
-4. Settings → Voice → **Download** to install the offline British voice (one-off, about 85–135 MB).
-5. Start any sim, using the setup below. Apex detects it and starts recording when you leave the pits. With no sim to hand, go to Live → **Start demo**.
+4. Fill in the driver-profile onboarding (or skip it and come back from Driver Profile → Edit profile).
+5. Settings → Voice → Kokoro → **Download** to install the offline British voice (one-off, ~92 MB). Until then the app uses the Windows voice.
+6. Track Library → **Rescan** runs automatically on first launch; use **Add folder** if a sim lives somewhere unusual.
+7. Optional: install SimHub and follow Garage → SimHub.
+8. Start any sim, using the setup below. Apex detects it and starts recording when you leave the pits. With no sim to hand, go to Live → **Start demo**.
 
-Your data is kept in `%APPDATA%\Apex Sim Coach\apex-data`.
+Your data is kept in `%APPDATA%\Apex Sim Coach\apex-data` (profile.json, progress.json, sessions, tracklib.json, voice). Upgrading from 1.0 keeps all of it.
 
 ## Per-sim setup
 
@@ -126,7 +182,8 @@ You can change every port in Settings → Telemetry.
 | rF2 / LMU shared memory | Real | Offsets verified with `offsetof` against the real `rF2State.h` (pack 4); fixtures generated from the real structs | **Untested on Windows** |
 | AMS2 / PC2 shared memory | Real (v14 layout) | Offsets verified against `SharedMemory.h`; fixture from the real struct | **Untested on Windows** |
 | iRacing shared memory + .ibt | Real (irsdk header, var headers, triple buffers; .ibt parser) | Unit test on a synthetic .ibt laid out per irsdk spec | **Untested on Windows** (`.ibt` import works on any OS) |
-| EA SPORTS WRC | Not specifically supported | — | Only the legacy Codemasters format |
+| SimHub (any SimHub game) | Real (`/api/getgamedata` JSON; TimeSpan/percent/gear normalisation) | Unit tests on a sample body; connection test against a closed port | **Untested** against a running SimHub |
+| EA SPORTS WRC | Not specifically supported | — | Only the legacy Codemasters format, or via SimHub |
 
 The Windows installer was cross-built on Linux. Under Wine, the packaged `Apex Sim Coach.exe` started: the main process loaded, including koffi's Windows binary, and created and seeded its data folder. Wine can't render Electron's window, though, so the first real Windows launch is on you.
 
@@ -134,16 +191,18 @@ All of this was developed on Linux without the games. The decoders follow the of
 
 ## Voice
 
-One voice speaks both the menus and the coach.
+One voice speaks both the menus and the coach. Lines are varied (several wordings per event, never the same one twice in a row), contractions and lap times are rewritten for speech ("1:23.4" → "one twenty-three point four"), long text is split into sentences and the next sentence is synthesised while the current one plays. Default speed is **1.2×**, adjustable 0.8–1.6× in Settings.
 
-- **Default and only built-in voice: Piper** (offline neural TTS, MIT-licensed engine by the Rhasspy project), with two natural British English voices you can pick in Settings:
+- **Default engine: Kokoro-82M** (offline neural TTS, **Apache-2.0** model weights by hexgrad; run via `kokoro-js` and Transformers.js on ONNX Runtime, Apache-2.0 / MIT). Four British voices: **Emma** (female, default), **Isabella** (female), **George** (male), **Lewis** (male). Settings → Voice → **Download** fetches the 8-bit model once (~92 MB from Hugging Face, `onnx-community/Kokoro-82M-v1.0-ONNX`) into `apex-data/voice/kokoro`; after that it's fully offline. It runs in a background utility process so the UI never stalls.
+  - Measured on the (slow, shared) build server: ~2.3–2.8 s to synthesise a 3–4 s line, and lines are cached, so repeats are instant. A desktop gaming CPU should be noticeably faster.
+  - Kokoro's phonemiser bundles **eSpeak NG, which is GPL-3.0**. That's fine for your own copy; if you ever distribute Apex publicly, GPL obligations would apply to that component (or swap the phonemiser).
+- **Fallback engine: Piper** (MIT engine by the Rhasspy project) with two British voices:
   - **Cori**, female, `en_GB-cori-high`. Trained on LibriVox recordings, **public domain**.
   - **Northern English male**, `en_GB-northern_english_male-medium`. OpenSLR SLR83 dataset, **CC BY-SA 4.0**. Attribution: *Google, "Crowdsourced high-quality UK and Ireland English Dialect speech data set" (OpenSLR 83)*.
-- Settings → Voice → **Download** fetches the Piper engine (2023.11.14-2 release, from GitHub) and the chosen voice. The voice is pinned to `rhasspy/piper-voices` revision `v1.0.0` on Hugging Face, because newer model revisions are incompatible with that engine build. Everything then runs offline.
-- Synthesised lines are cached as WAV files (`apex-data/voice/cache`), so menus speak instantly the second time.
-- Settings let you toggle menu narration and coach voice separately, and set volume and rate.
-- **Fallback only:** if Piper isn't installed or fails, the app uses the OS voice through Web Speech, preferring an en-GB voice.
-- No real person's voice is imitated.
+  - Pinned to the 2023.11.14-2 engine release and `rhasspy/piper-voices` revision `v1.0.0`.
+- Order tried for each line: voice-pack clip → chosen engine (Kokoro or Piper) → the other engine → OS voice via Web Speech (en-GB preferred).
+- Synthesised lines are cached as WAV (`apex-data/voice/cache`).
+- No real person's voice is imitated; the Kokoro and Piper voices are stock synthetic voices.
 
 ### Voice packs (drop-in recorded clips)
 
@@ -170,34 +229,40 @@ Then pick the pack in Settings → Voice. For each line, the app tries:
 
 1. A pack clip by **key**.
 2. A pack clip by exact **text**.
-3. The Piper British voice.
+3. The chosen engine (Kokoro by default), then the other one.
 4. OS / Web Speech (en-GB).
 
 Any audio format Chromium plays works: mp3, wav, ogg, m4a. An `example-pack` template is created on first run.
 
 **Line keys**
 
-- Screens: `nav.dashboard`, `nav.live`, `nav.sessions`, `nav.analysis`, `nav.coach`, `nav.programme`, `nav.tips`, `nav.garage`, `nav.goals`, `nav.settings`. These are spoken on page change; default text is in `src/renderer/src/lib/voice.ts`.
+- Screens: `nav.dashboard`, `nav.profile`, `nav.tracks`, `nav.live`, `nav.sessions`, `nav.analysis`, `nav.coach`, `nav.programme`, `nav.tips`, `nav.garage`, `nav.goals`, `nav.settings`. These are spoken on page change; default text is in `src/renderer/src/lib/voice.ts`.
 - Sidebar hover/focus: `menu.<page>`, using the same page ids.
+- Coach lines use keys from `src/shared/voice/phrases.ts` (e.g. `drill.pass`, `quiz.right`, `nudge.at-risk`, `greet.morning`). Each variant has its own key (`drill.pass.2`); a pack can supply the base key (`drill.pass`) to cover all variants.
 - Any other narrated element can carry a `data-narrate-key`. Unkeyed buttons are matched by their spoken text through `phrases`.
 
 ## AI coach (optional)
 
-Settings → AI coach chat. Enter any OpenAI-compatible base URL, your own API key and a model name. When enabled, the chat sends only a system prompt containing the engine's findings and metrics for the selected session, plus your messages. The key is stored only in your local `settings.json` and is never hard-coded. Without a key, the offline engine answers.
+Settings → AI coach chat. Enter any OpenAI-compatible base URL, your own API key and a model name. When enabled, the chat sends only a system prompt containing the engine's findings and metrics for the selected session, your profile basics (name, rig, level, goals, scores) and the track breakdown, plus your messages. The key is stored only in your local `settings.json` and is never hard-coded. Without a key, the offline engine answers.
 
 ## Project layout
 
 ```
 src/shared/      data model, tracks, physics sim, analysis, coach engine, curriculum, tips, achievements
-src/main/        Electron main: telemetry decoders + adapters + manager, storage, Piper voice, LLM bridge
+src/main/        Electron main: telemetry decoders + adapters (incl. SimHub) + manager, storage, track scanner,
+                 Kokoro worker + Piper voice, YouTube referer fix, LLM bridge
+src/shared/profile/   scores, levels, attendance
+src/shared/tracklib/  circuits, library matching, fast_lane.ai reader, breakdown + strategy
+src/shared/voice/     varied coach phrases and speech text shaping
 src/preload/     typed IPC bridge (window.apex)
 src/renderer/    React UI (pages, components, voice service)
 tests/           vitest suites + binary fixtures
 tools/headers/   SDK headers and offset/fixture generators used to verify struct layouts
-scripts/         screenshot automation
+scripts/         screenshot automation and the v1.1 built-app smoke test (YouTube + Kokoro)
+tools/youtube/   oEmbed verifier for every video ID
 release-artifacts/  installers (git-ignored)
 ```
 
 ## Licences
 
-App code © Liam Gate. Piper engine: MIT. Voices: see above. Fonts: Inter, Barlow Condensed and JetBrains Mono (SIL OFL). Icons: Lucide (ISC). rF2 and AMS2 headers in `tools/headers` belong to their respective authors and are used only to verify struct offsets.
+App code © Liam Gate. Kokoro-82M: Apache-2.0; kokoro-js, Transformers.js, phonemizer.js: Apache-2.0; ONNX Runtime: MIT; eSpeak NG (inside phonemizer): GPL-3.0. Piper engine: MIT. Voices: see above. Flags: country-flag-icons (MIT). YouTube videos belong to their creators and are embedded, not downloaded. Fonts: Inter, Barlow Condensed and JetBrains Mono (SIL OFL). Icons: Lucide (ISC). rF2 and AMS2 headers in `tools/headers` belong to their respective authors and are used only to verify struct offsets.

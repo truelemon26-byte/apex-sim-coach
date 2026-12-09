@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { BookOpen, Search, Volume2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Card, Page, PageHeader, Tabs } from '../components/ui'
+import { Card, Page, PageHeader, Tabs, swap } from '../components/ui'
 import { TIPS, TIP_CATEGORIES } from '@shared/programme/tips'
 import { speak } from '../lib/voice'
 import { VideoList, videosForTip } from '../components/YouTube'
@@ -35,7 +35,7 @@ export default function Tips() {
       <AnimatePresence mode="wait">
         {cat !== 'All' && videosForTip(cat).length > 0 && (
           <motion.div key={cat} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} style={{ marginBottom: 18 }}>
-            <Card hover={false}><VideoList videos={videosForTip(cat)} title={`Watch · ${cat}`} /></Card>
+            <Card hover={false} variants={swap} initial="hidden" animate="show"><VideoList videos={videosForTip(cat)} title={`Watch · ${cat}`} /></Card>
           </motion.div>
         )}
       </AnimatePresence>
