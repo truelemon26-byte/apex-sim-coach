@@ -1,0 +1,10 @@
+node_modules/
+out/
+dist/
+release-artifacts/
+*.log
+tools/headers/off_*
+!tools/headers/*.cpp
+tools/headers/acc
+tools/headers/off_rf2
+tools/headers/off_ams2

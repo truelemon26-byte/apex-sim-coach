@@ -1,0 +1,27 @@
+appId: com.liamgate.apexsimcoach
+productName: Apex Sim Coach
+directories:
+  output: release-artifacts
+  buildResources: resources
+files:
+  - out/**/*
+  - package.json
+  - "!**/*.map"
+asarUnpack:
+  - "**/node_modules/koffi/**"
+  - "**/node_modules/@koromix/**"
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: resources/icon.png
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  artifactName: ApexSimCoach-Setup-${version}.${ext}
+linux:
+  target: [AppImage]
+  category: Game
+  icon: resources/icon.png
+  artifactName: ApexSimCoach-${version}.${ext}

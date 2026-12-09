@@ -1,0 +1,76 @@
+import type { Lap, Session, SessionSummary } from '../types'
+import { mean, std } from './interp'
+
+export function validLaps(s: Session): Lap[] {
+  const v = s.laps.filter((l) => l.valid && l.time > 0)
+  if (v.length < 3) return v
+  // drop outliers (spins, pit laps) > 107% of best
+  const best = Math.min(...v.map((l) => l.time))
+  return v.filter((l) => l.time <= best * 1.07)
+}
+
+export function bestLap(s: Session): Lap | null {
+  const v = validLaps(s)
+  if (!v.length) return null
+  return v.reduce((a, b) => (b.time < a.time ? b : a))
+}
+
+export function bestSectors(s: Session): number[] {
+  const v = validLaps(s)
+  if (!v.length) return []
+  const n = Math.max(...v.map((l) => l.sectors.length))
+  return Array.from({ length: n }, (_, i) => Math.min(...v.map((l) => l.sectors[i] ?? Infinity)))
+}
+
+export function theoreticalBest(s: Session): number | null {
+  const bs = bestSectors(s)
+  if (!bs.length || bs.some((x) => !isFinite(x))) return null
+  return bs.reduce((a, b) => a + b, 0)
+}
+
+/** Consistency score 0..100 from the coefficient of variation of valid lap times. */
+export function consistency(s: Session): number | null {
+  const v = validLaps(s)
+  if (v.length < 3) return null
+  const times = v.map((l) => l.time)
+  const cv = std(times) / mean(times)
+  return Math.round(Math.max(0, Math.min(100, 100 - (cv * 100 - 0.2) * 45)))
+}
+
+export function lapStats(s: Session) {
+  const v = validLaps(s)
+  const times = v.map((l) => l.time)
+  return {
+    valid: v.length,
+    total: s.laps.length,
+    best: times.length ? Math.min(...times) : null,
+    average: times.length ? mean(times) : null,
+    std: times.length > 1 ? std(times) : null,
+    theoretical: theoreticalBest(s),
+    consistency: consistency(s)
+  }
+}
+
+export function summarise(s: Session): SessionSummary {
+  const b = bestLap(s)
+  return {
+    id: s.id, sim: s.sim, track: s.track, car: s.car, type: s.type, date: s.date,
+    lapCount: s.laps.length,
+    bestLap: b ? b.time : null,
+    theoreticalBest: theoreticalBest(s),
+    consistency: consistency(s),
+    demo: s.demo
+  }
+}
+
+export function formatLapTime(t: number | null | undefined, digits = 3): string {
+  if (t == null || !isFinite(t) || t <= 0) return '--:--.---'
+  const m = Math.floor(t / 60)
+  const s = t - m * 60
+  return `${m}:${s.toFixed(digits).padStart(digits + 3, '0')}`
+}
+
+export function formatDelta(d: number, digits = 3): string {
+  if (!isFinite(d)) return '—'
+  return `${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(digits)}`
+}

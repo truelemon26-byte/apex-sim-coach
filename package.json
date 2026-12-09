@@ -1,0 +1,49 @@
+{
+  "name": "apex-sim-coach",
+  "productName": "Apex Sim Coach",
+  "version": "1.0.0",
+  "description": "Zero-to-pro sim racing coach: multi-sim telemetry, lap analysis, AI coaching and a 12-month programme.",
+  "main": "out/main/index.js",
+  "author": "Liam Gate",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "preview": "electron-vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "screenshots": "electron-vite build && node scripts/screenshots.mjs",
+    "dist:win": "electron-vite build && electron-builder --win nsis --x64",
+    "dist:linux": "electron-vite build && electron-builder --linux AppImage --x64",
+    "postinstall": "electron-builder install-app-deps"
+  },
+  "dependencies": {
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/inter": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "framer-motion": "^15.0.2",
+    "koffi": "^3.5.0",
+    "lucide-react": "^1.89.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.6.2",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "playwright": "^1.65.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  },
+  "allowScripts": {
+    "koffi@3.5.0": true,
+    "electron-winstaller@5.4.0": true
+  }
+}
