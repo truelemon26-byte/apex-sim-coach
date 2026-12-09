@@ -8,14 +8,27 @@ files:
   - package.json
   - resources/icon.png
   - "!**/*.map"
+  # Kokoro runs on onnxruntime-node in the main-side worker; the web/WASM runtime is never loaded.
+  - "!node_modules/onnxruntime-web/**"
+  - "!node_modules/@huggingface/transformers/dist/*.web*"
+  - "!node_modules/@huggingface/transformers/dist/transformers.js"
+  - "!node_modules/@huggingface/transformers/dist/transformers.min.js"
+  - "!node_modules/kokoro-js/dist/kokoro.web.js"
+  - "!node_modules/@huggingface/transformers/dist/ort-wasm*"
+  - "!node_modules/@huggingface/transformers/dist/*.min.*"
 asarUnpack:
   - "**/node_modules/koffi/**"
   - "**/node_modules/@koromix/**"
+  - "**/node_modules/onnxruntime-node/**"
 win:
   target:
     - target: nsis
       arch: [x64]
   icon: resources/icon.png
+  files:
+    - "!node_modules/onnxruntime-node/bin/napi-v3/linux/**"
+    - "!node_modules/onnxruntime-node/bin/napi-v3/darwin/**"
+    - "!node_modules/onnxruntime-node/bin/napi-v3/win32/arm64/**"
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
@@ -24,5 +37,8 @@ nsis:
 linux:
   target: [AppImage]
   category: Game
+  files:
+    - "!node_modules/onnxruntime-node/bin/napi-v3/win32/**"
+    - "!node_modules/onnxruntime-node/bin/napi-v3/darwin/**"
   icon: resources/icon.png
   artifactName: ApexSimCoach-${version}.${ext}
