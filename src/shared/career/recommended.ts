@@ -1,0 +1,213 @@
+// Recommended career content (career-mods.json): Assetto World picks + stock Kunos entries per series,
+// minus the flagged/excluded list. Matching to installed content is deliberately loose and labelled;
+// acFolderGuess is null for almost every entry, so folder names are never invented — an entry with no
+// confident match stays "not found / unknown".
+import recRaw from './data/career-mods.json'
+import flaggedRaw from './data/career-mods-flagged.json'
+import { classifyCar, drivetrainOf, type CarEntry } from '../cars'
+import type { TrackEntry } from '../tracklib/library'
+import type { SimId } from '../types'
+import { BODY, CAREER_CARS, SERIES, norm, type CareerCar, type RecInfo, type Series, type SeriesId, type TrackType } from './catalog'
+import { STOCK_TRACKS, poolForSeries, type PoolTrack, type SeriesPool } from './tracks'
+
+export interface RecEntry { series: string; tier: string; kind: 'car' | 'track'; name: string; url: string; free: boolean; acFolderGuess: string | null; notes: string }
+export interface FlaggedEntry { series: string; kind: string; name: string; url: string; reason: string; authors?: string[] }
+export interface Rec extends RecEntry { seriesId: SeriesId; stock: boolean; csp: boolean; cleanName: string; tierNo: 1 | 2 | 3; thumbHint?: string; author?: string; order: number }
+
+export const FLAGGED: FlaggedEntry[] = flaggedRaw as FlaggedEntry[]
+const flaggedKey = new Set(FLAGGED.flatMap((f) => [f.url.toLowerCase(), `${f.kind}:${norm(f.name)}`]))
+export const isFlagged = (e: Pick<RecEntry, 'url' | 'name' | 'kind'>) => flaggedKey.has(e.url.toLowerCase()) || flaggedKey.has(`${e.kind}:${norm(e.name)}`)
+
+const TIER_NO: Record<string, 1 | 2 | 3> = {
+  'Hot hatch - 90s/00s': 1, 'Hot hatch - modern': 2,
+  'Rally - R2 / starter': 1, 'Rally - Rally4/Rally3': 1, 'Rally - R5/Rally2': 2, 'Rally - WRC / Rally1': 3,
+  'Formula - F4': 1, 'Formula - F3': 2, 'Formula - F2/F1': 3
+}
+function tierFor(seriesId: SeriesId, tier: string, name: string): 1 | 2 | 3 {
+  if (TIER_NO[tier]) return TIER_NO[tier]
+  if (seriesId === 'kart') return /superkart|250/i.test(name) ? 3 : /shifter|dd2/i.test(name) ? 2 : 1
+  if (seriesId === 'vwclub') return /corrado|scirocco|rallye turbo|quattro/i.test(name) ? 3 : /mk2/i.test(name) ? 2 : 1
+  return 1
+}
+/** Career prices (AC¢) for recommended-list cars, by series and tier. */
+export const REC_PRICE: Record<SeriesId, Record<1 | 2 | 3, number>> = {
+  kart: { 1: 6400, 2: 14500, 3: 30000 }, hothatch: { 1: 6800, 2: 15000, 3: 26000 }, vwclub: { 1: 6600, 2: 13000, 3: 19500 },
+  rally: { 1: 7200, 2: 22000, 3: 42000 }, touring: { 1: 28000, 2: 34000, 3: 42000 }, gt4: { 1: 52000, 2: 60000, 3: 68000 },
+  gt3: { 1: 125000, 2: 140000, 3: 155000 }, endurance: { 1: 190000, 2: 220000, 3: 250000 }, formula: { 1: 30000, 2: 65000, 3: 160000 }
+}
+
+export function loadRecommended(raw: unknown = recRaw): { recs: Rec[]; excluded: number; errors: string[] } {
+  const errors: string[] = []
+  const recs: Rec[] = []
+  let excluded = 0
+  if (!Array.isArray(raw)) return { recs, excluded, errors: ['career-mods.json is not an array'] }
+  raw.forEach((r, i) => {
+    const o = r as RecEntry
+    const s = SERIES.find((x) => x.recSeries === o?.series)
+    if (!o || typeof o.name !== 'string' || !s || (o.kind !== 'car' && o.kind !== 'track') || typeof o.url !== 'string') { errors.push(`#${i + 1}: unrecognised entry`); return }
+    if (isFlagged(o)) { excluded++; return }
+    const stock = /\(stock\)\s*$/i.test(o.name) || /^STOCK Kunos/i.test(o.notes ?? '')
+    const cleanName = o.name.replace(/\s*\(stock\)\s*$/i, '').trim()
+    recs.push({ ...o, seriesId: s.id, stock, cleanName, csp: /needs CSP|CSP needed|requires CSP|CSP required/i.test(o.notes ?? ''), tierNo: tierFor(s.id, o.tier, cleanName),
+      thumbHint: /thumbnail path:\s*([a-z0-9_\-]+)/i.exec(o.notes ?? '')?.[1], author: /author:\s*([^;]+?);/i.exec(o.notes ?? '')?.[1]?.replace(/^not named on page$/i, '') || undefined, order: i })
+  })
+  return { recs, excluded, errors }
+}
+export const RECS = loadRecommended().recs
+
+/** Recommended list entries that are the same car as a hand-built catalogue car (attach info instead of duplicating). */
+export const REC_ALIASES: Record<string, string> = {
+  'Abarth 500 EsseEsse / 595 EsseEsse': 'hh-abarth500', 'Abarth 500 Assetto Corse': 'hh-abarth500', 'Audi S1': 'hh-audi-s1', 'Alfa Romeo Giulietta QV': 'hh-giulietta',
+  'VOLKSWAGEN GOLF GTI MK1': 'vw-golf-mk1', 'Volkswagen Golf Mk2 GTI': 'vw-golf-mk2', 'Volkswagen Scirocco MK1 Street': 'vw-scirocco', 'Volkswagen Polo 6N': 'vw-polo-classic',
+  'Audi Sport quattro S1 E2': 'rally-quattro', 'Ford Escort RS1600': 'rally-escort'
+}
+
+const slug = (s: string) => norm(s).replace(/ /g, '-')
+const recInfo = (r: Rec): RecInfo => ({ url: r.url, free: r.free, stock: r.stock, csp: r.csp, notes: r.notes, tierLabel: r.tier, author: r.author, thumbHint: r.thumbHint, listName: r.name })
+function drivetrainFor(series: SeriesId, name: string): CareerCar['drivetrain'] {
+  const d = drivetrainOf(name)
+  if (d) return d
+  if (series === 'kart' || series === 'formula' || series === 'gt3' || series === 'gt4') return 'RWD' // true of every car in these classes
+  if (/quattro|wrc|\br5\b|rally2|rally1|rally3|impreza|celica/i.test(name)) return 'AWD'
+  return undefined
+}
+
+/** Career cars from the recommended list. Aliased entries enrich the matching catalogue car. */
+export function recCars(recs: Rec[] = RECS, base: CareerCar[] = CAREER_CARS): CareerCar[] {
+  const out = base.map((c) => ({ ...c }))
+  for (const r of recs.filter((x) => x.kind === 'car')) {
+    const alias = REC_ALIASES[r.cleanName]
+    const i = alias ? out.findIndex((c) => c.id === alias) : -1
+    if (i >= 0) { if (!out[i].rec || (out[i].rec!.stock && !r.stock)) out[i] = { ...out[i], rec: recInfo(r), modUrl: r.stock ? out[i].modUrl : r.url }; continue }
+    const id = `rec-${r.seriesId}-${slug(r.cleanName)}`
+    if (out.some((c) => c.id === id)) continue
+    const body = r.seriesId === 'vwclub' && /beetle|k[äa]fer|fusca/i.test(r.cleanName) ? 'beetle' : /scirocco|corrado/i.test(r.cleanName) ? 'coupe' : BODY[r.seriesId]
+    out.push({ id, series: r.seriesId, tier: r.tierNo, name: r.cleanName, era: r.stock ? 'Kunos stock' : 'Mod', price: REC_PRICE[r.seriesId][r.tierNo],
+      drivetrain: drivetrainFor(r.seriesId, r.cleanName), class: r.seriesId === 'kart' ? 'kart' : classifyCar(r.cleanName), body, sims: [],
+      surfaces: r.seriesId === 'rally' ? ['gravel', 'tarmac'] : undefined,
+      modNote: r.stock ? `Kunos ${r.free ? 'base game' : 'paid DLC'} car — its folder is found by scanning your cars.` : `Free mod on Assetto World${r.csp ? ' (needs Custom Shaders Patch)' : ''} — install it, then rescan cars.`,
+      modUrl: r.stock ? undefined : r.url, acFolderGuess: r.acFolderGuess ?? undefined, rec: recInfo(r) })
+  }
+  return out
+}
+
+/** Flagged/excluded mods that look like a given car — shown so Liam knows why a popular mod isn't suggested. */
+export function flaggedFor(car: Pick<CareerCar, 'name'>): FlaggedEntry[] {
+  const want = tokens(car.name)
+  return FLAGGED.filter((f) => f.kind === 'car' && want.length >= 2 && want.filter((w) => tokens(f.name).includes(w)).length >= Math.min(2, want.length))
+}
+
+// ---------- loose matching ----------
+const STOP = new Set(['the', 'a', 'and', 'of', 'by', 'vw', 'volkswagen', 'classic', 'club', 'racer', 'kart', 'track', 'layout', 'circuit', 'stock', 'gp', 'grand', 'prix', 'international', 'national', 'version', 'edition', 'mod'])
+export function tokens(s: string): string[] {
+  return [...new Set(norm(s.replace(/\([^)]*\)/g, ' ')).split(' ').filter((w) => w.length > 1 && !STOP.has(w)))]
+}
+const STOP_T = new Set(['the', 'a', 'and', 'of', 'by', 'circuit', 'track', 'layout', 'stock', 'raceway', 'race'])
+/** Track tokens: keeps layout words (national, gp…), joins "hill climb". */
+export function trackTokens(s: string): string[] {
+  return [...new Set(norm(s.replace(/\([^)]*\)/g, ' ')).replace(/\bhill climb\b/g, 'hillclimb').split(' ').filter((w) => w.length > 1 && !STOP_T.has(w)))]
+}
+/** Best loose match: every meaningful token of the wanted name appears in the candidate; fewest extra tokens wins. Needs ≥2 tokens (one-word names stay unknown). */
+export function looseBest<T>(want: string, items: T[], text: (t: T) => string): T | undefined {
+  const w = tokens(want)
+  if (w.length < 2) return undefined
+  let best: { t: T; extra: number } | undefined
+  for (const t of items) {
+    const have = tokens(text(t))
+    if (!w.every((x) => have.includes(x))) continue
+    const extra = have.length - w.length
+    if (!best || extra < best.extra) best = { t, extra }
+  }
+  return best?.t
+}
+
+function looseBestT<T>(want: string, items: T[], text: (t: T) => string): T | undefined {
+  const w = trackTokens(want)
+  if (w.length < 2) return undefined
+  let best: { t: T; extra: number } | undefined
+  for (const t of items) { const have = trackTokens(text(t)); if (!w.every((x) => have.includes(x))) continue; const extra = have.length - w.length; if (!best || extra < best.extra) best = { t, extra } }
+  return best?.t
+}
+export type RecCarMatch = { car: CarEntry; how: 'folder-guess' | 'thumbnail-hint' | 'name' } | null
+/** Find a scanned AC car for a recommended car. Exact acFolderGuess, then the Assetto World thumbnail folder hint, then loose name. */
+export function matchRecCar(car: Pick<CareerCar, 'name' | 'acFolderGuess' | 'rec'>, library: CarEntry[]): RecCarMatch {
+  const ac = library.filter((c) => c.sim === 'ac' && c.source === 'scanned')
+  const exact = (id?: string) => (id ? ac.find((c) => c.id.toLowerCase() === id.toLowerCase()) : undefined)
+  const g = exact(car.acFolderGuess); if (g) return { car: g, how: 'folder-guess' }
+  const h = exact(car.rec?.thumbHint); if (h) return { car: h, how: 'thumbnail-hint' }
+  const pool = car.rec?.stock ? ac : ac.filter((c) => c.isMod !== false)
+  const n = looseBest(car.rec?.listName.replace(/\s*\(stock\)\s*$/i, '') ?? car.name, pool, (c) => `${c.name} ${c.id} ${c.brand ?? ''}`)
+  return n ? { car: n, how: 'name' } : null
+}
+
+// ---------- tracks ----------
+/** Track type implied by a series' recommendation (the list is per-series), unless the name says otherwise. */
+function recTrackType(series: Series, r: Rec): TrackType {
+  if (/hill\s*climb/i.test(r.name) || /hillclimb/i.test(r.tier)) return 'hillclimb'
+  return series.trackTypes[0]
+}
+export interface RecTrack { rec: Rec; type: TrackType; matches: PoolTrack[]; how: 'stock' | 'name' | null; layoutNote?: string }
+const opts = (lay: string) => lay.split('/').map((x) => norm(x.replace(/layout/i, ''))).filter(Boolean)
+/** Recommended tracks for a series, matched loosely to stock/scanned content. Hot hatch leads with High Force (Hotel, then Langdon Beck). */
+export function recTracksFor(seriesId: SeriesId, pool: PoolTrack[], recs: Rec[] = RECS): RecTrack[] {
+  const series = SERIES.find((s) => s.id === seriesId)!
+  const list = recs.filter((r) => r.kind === 'track' && r.seriesId === seriesId)
+  const rank = (r: Rec) => (/^high force - hotel$/i.test(r.name) ? 0 : /^high force - langdon beck$/i.test(r.name) ? 1 : /high force/i.test(r.name) ? 2 : 10)
+  list.sort((a, b) => rank(a) - rank(b) || a.order - b.order)
+  return list.map((r) => {
+    const type = recTrackType(series, r)
+    let matches: PoolTrack[] = []
+    let how: RecTrack['how'] = null
+    let layoutNote: string | undefined
+    if (r.stock) {
+      const w = trackTokens(r.cleanName)
+      matches = STOCK_TRACKS.filter((t) => t.sim === 'ac' && w.length > 0 && w.every((x) => trackTokens(`${t.name} ${t.folder}`).includes(x)))
+      if (!matches.length) {
+        const LAYOUT = new Set(['gp', 'national', 'international', 'club', 'short', 'long', 'normal', 'full'])
+        const core = w.filter((x) => !LAYOUT.has(x))
+        if (core.length && core.length < w.length) {
+          matches = STOCK_TRACKS.filter((t) => t.sim === 'ac' && core.every((x) => trackTokens(`${t.name} ${t.folder}`).includes(x)))
+          const gp = matches.filter((t) => t.type === 'gp')
+          if (w.includes('gp') && gp.length) matches = gp
+          if (matches.length && !matches.some((t) => w.every((x) => trackTokens(t.name).includes(x) || t.type === x))) layoutNote = `The ${w.filter((x) => LAYOUT.has(x)).join('/')} layout isn't in Apex's stock table — using ${matches.map((m) => m.name).join(', ')}; pick the layout in-game.`
+        }
+      }
+      const exactSet = matches.filter((t) => trackTokens(t.name).length === w.length)
+      if (exactSet.length && !/\(/.test(r.cleanName)) matches = exactSet
+      // layouts in brackets, e.g. "Brands Hatch (Indy / GP)": keep only the named layouts when they match
+      const lay = /\(([^)]*)\)/.exec(r.cleanName)?.[1]
+      if (lay && matches.length > 1) {
+        const keep = matches.filter((t) => opts(lay).some((o) => o.split(' ').every((wd) => norm(t.name).includes(wd))))
+        if (keep.length) matches = keep
+        else if (matches.length) layoutNote = `Layout ${lay} isn't in Apex's stock table — using ${matches.map((m) => m.name).join(', ')}; pick the layout in-game.`
+      } else if (lay && matches.length === 1 && !opts(lay).some((o) => o.split(' ').every((wd) => norm(matches[0].name).includes(wd)))) layoutNote = `Layout ${lay} isn't in Apex's stock table — using ${matches[0].name}; pick the layout in-game.`
+      how = matches.length ? 'stock' : null
+    } else {
+      const scanned = pool.filter((t) => t.origin === 'mod' && t.sim === 'ac')
+      const m = looseBestT(r.name.replace(/^winter\s*-\s*/i, 'winter '), scanned, (t) => `${t.name} ${t.folder} ${t.layout ?? ''}`)
+      if (m) { matches = [m]; how = 'name' }
+    }
+    return { rec: r, type, matches, how, layoutNote }
+  })
+}
+
+/** Season track pool: matched recommended tracks first (typed for the series), then the type-tagged pool with labelled fallbacks. */
+export function seasonPool(seriesId: SeriesId, pool: PoolTrack[], sims: SimId[], overrides: Record<string, string> = {}): SeriesPool & { recommended: RecTrack[] } {
+  const series = SERIES.find((s) => s.id === seriesId)!
+  const recommended = recTracksFor(seriesId, pool)
+  const recTracks: PoolTrack[] = []
+  for (const rt of recommended) for (const m of rt.matches) {
+    if (!sims.includes(m.sim) || recTracks.some((t) => t.key === m.key)) continue
+    recTracks.push(overrides[m.key] ? { ...m, type: overrides[m.key] as TrackType, overridden: true } : { ...m, type: rt.how === 'stock' && !series.trackTypes.includes(m.type) ? m.type : rt.type, note: `Recommended for ${series.short}${rt.rec.csp ? ' · needs CSP' : ''}` })
+  }
+  const base = poolForSeries(series, pool, sims)
+  const preferredRec = recTracks.filter((t) => series.trackTypes.includes(t.type))
+  if (preferredRec.length >= 2 || (preferredRec.length && !base.usingFallback)) {
+    const rest = base.usingFallback ? [] : base.tracks.filter((t) => !recTracks.some((r) => r.key === t.key))
+    return { tracks: [...recTracks.filter((t) => series.trackTypes.includes(t.type)), ...rest], usingFallback: false, preferredMissing: [], recommended }
+  }
+  const merged = [...preferredRec, ...base.tracks.filter((t) => !preferredRec.some((r) => r.key === t.key))]
+  // stock recommendations that are fallback types (e.g. Black Cat County for hot hatch) lead the fallback list
+  const fbRec = recTracks.filter((t) => !series.trackTypes.includes(t.type))
+  return { ...base, tracks: [...merged.filter((t) => series.trackTypes.includes(t.type)), ...fbRec, ...merged.filter((t) => !series.trackTypes.includes(t.type) && !fbRec.some((r) => r.key === t.key))], recommended }
+}

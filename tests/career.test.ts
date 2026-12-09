@@ -273,3 +273,89 @@ describe('save migration', () => {
     expect(st.avatar.helmet).toBe('h-basic')
   })
 })
+
+// ---------- recommended content (career-mods.json) ----------
+import { FLAGGED, RECS, loadRecommended, recCars, recTracksFor, seasonPool, matchRecCar, isFlagged, SERIES } from '../src/shared/career'
+import type { TrackEntry } from '../src/shared/tracklib/library'
+// Test fixtures only: folder names below are made up for the test and are NOT real mod folders.
+const acTrack = (folder: string, name: string, layout?: string, layoutName?: string): TrackEntry => ({ key: `ac:${folder}${layout ? '/' + layout : ''}`, sim: 'ac', name, folder, layout, layoutName, source: 'scanned', isMod: true, aliases: [] }) as TrackEntry
+
+describe('recommended list', () => {
+  it('loads all 179 entries, none flagged, every series covered', () => {
+    const r = loadRecommended()
+    expect(r.errors).toEqual([])
+    expect(r.recs.length).toBe(179)
+    expect(RECS.some((x) => isFlagged(x))).toBe(false)
+    for (const s of SERIES) {
+      expect(RECS.filter((x) => x.seriesId === s.id && x.kind === 'car').length).toBeGreaterThan(0)
+      expect(RECS.filter((x) => x.seriesId === s.id && x.kind === 'track').length).toBeGreaterThan(0)
+    }
+  })
+  it('a flagged entry injected into the list is dropped', () => {
+    const f = FLAGGED[0]
+    const r = loadRecommended([{ series: 'Hot hatch street', tier: 'Hot hatch - modern', kind: 'car', name: f.name, url: f.url, free: true, acFolderGuess: null, notes: '' }])
+    expect(r.recs.length).toBe(0)
+    expect(r.excluded).toBe(1)
+  })
+  it('never invents folder names: acFolderGuess only where the list gives one', () => {
+    const cars = recCars()
+    const withGuess = cars.filter((c) => c.rec && c.acFolderGuess)
+    expect(withGuess.map((c) => c.acFolderGuess)).toEqual(['peugeot_208_gti_2016'])
+  })
+  it('aliased entries enrich catalogue cars instead of duplicating them', () => {
+    const cars = recCars()
+    expect(cars.find((c) => c.id === 'vw-golf-mk2')!.rec!.listName).toBe('Volkswagen Golf Mk2 GTI')
+    expect(cars.filter((c) => /golf mk2 gti$/i.test(c.name)).length).toBe(0)
+  })
+  it('hot hatch street leads with High Force Hotel then Langdon Beck, flagged as needing CSP', () => {
+    const t = recTracksFor('hothatch', buildPool([]))
+    expect(t[0].rec.name).toBe('High Force - Hotel')
+    expect(t[1].rec.name).toBe('High Force - Langdon Beck')
+    expect(t[0].rec.csp && t[1].rec.csp).toBe(true)
+    expect(t[0].matches).toEqual([]) // not installed → unknown, no guessed folder
+  })
+  it('an installed High Force (loose name match) becomes the first street track of the hot hatch season pool', () => {
+    const entries = [acTrack('test_hf_a', 'High Force', 'hotel', 'Hotel'), acTrack('test_hf_b', 'High Force', 'langdon', 'Langdon Beck')]
+    const p = seasonPool('hothatch', buildPool(entries), ['ac'])
+    expect(p.usingFallback).toBe(false)
+    expect(p.tracks[0].key).toBe('ac:test_hf_a/hotel')
+    expect(p.tracks[0].type).toBe('street')
+    expect(p.tracks[1].key).toBe('ac:test_hf_b/langdon')
+  })
+  it('without street content the hot hatch pool falls back to stock tracks, labelled', () => {
+    const p = seasonPool('hothatch', buildPool([]), ['ac'])
+    expect(p.usingFallback).toBe(true)
+    expect(p.tracks.length).toBeGreaterThan(0)
+  })
+  it('stock recommendations map to the stock table; missing layouts are noted, not guessed', () => {
+    const gt3 = recTracksFor('gt3', buildPool([]))
+    const nring = gt3.find((x) => x.rec.name.startsWith('Nurburgring GP'))!
+    expect(nring.matches[0].name).toMatch(/rburgring/)
+    expect(nring.layoutNote).toBeTruthy()
+    expect(gt3.find((x) => x.rec.name.startsWith('Barcelona'))!.matches).toEqual([])
+  })
+  it('loose car matching: thumbnail hint, multi-token names; one-word names stay unknown', () => {
+    const cars = recCars()
+    const shifter = cars.find((c) => c.rec?.listName === 'Kart 125 Shifter')!
+    expect(matchRecCar(shifter, [acCar('gokart125s', 'Some kart', true)])!.how).toBe('thumbnail-hint')
+    const i20 = cars.find((c) => c.rec?.listName === 'Hyundai i20N')!
+    expect(matchRecCar(i20, [acCar('test_folder_x', 'Hyundai i20N 2021', true)])!.how).toBe('name')
+    const kart125 = cars.find((c) => c.rec?.listName === 'Kart 125')!
+    expect(matchRecCar(kart125, [acCar('test_k', 'Kart 125 club', true)])).toBeNull()
+  })
+  it('a recommended stock car only counts as drivable once a scanned car is linked', () => {
+    const bmw = recCars().find((c) => c.rec?.listName === 'BMW 1M (stock)')!
+    expect(drivable(bmw, [], ['ac']).ok).toBe(false)
+    const links = autoLinks([bmw], [acCar('test_bmw_folder', 'BMW 1M', false)], {})
+    expect(links[bmw.id]).toMatchObject({ carId: 'test_bmw_folder', auto: true })
+    expect(drivable(bmw, [], ['ac'], links[bmw.id]).ok).toBe(true)
+  })
+  it('later-career series need their licence', () => {
+    let st = started()
+    const gt4 = recCars().find((c) => c.series === 'gt4')!
+    st = { ...st, credits: 1e6, garage: { tier: 'workshop', slots: 6, facilities: [] } }
+    st = buyCar(st, gt4)
+    const uid = st.cars[st.cars.length - 1].uid
+    expect(() => newSeason(st, { series: 'gt4', car: gt4, carUid: uid, tier: 1, tracks: STOCK_TRACKS.slice(0, 3), fallback: false, level: 'casual', startDate: '2027-01-04' })).toThrow(/licence/i)
+  })
+})

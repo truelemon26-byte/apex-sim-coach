@@ -376,6 +376,8 @@ export function newSeason(st: CareerState, o: { series: SeriesId; car: CareerCar
   if (st.seasons.some((s) => !s.done)) fail('Finish the current season first.')
   if (o.car.series !== o.series) fail(`The ${o.car.name} isn't eligible for this series.`)
   if (!st.cars.some((c) => c.uid === o.carUid)) fail('You don’t own that car.')
+  const ser = SERIES.find((x) => x.id === o.series)
+  if (ser?.minLicence && !st.licences.includes(ser.minLicence)) fail(`${ser.name} needs the ${licenceById(ser.minLicence).name} first.`)
   const max = maxEventTier(st, o.carUid, o.series)
   if (o.tier > max) fail(`Tier ${o.tier} needs ${STAGE_EVENT_TIER.race >= o.tier ? 'a higher upgrade stage and/or licence' : ''} — your car + licence allow tier ${max}.`)
   if (!o.tracks.length) fail('No tracks of the right type are available for this series in your sims.')

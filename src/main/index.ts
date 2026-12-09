@@ -14,6 +14,7 @@ import { TrackLibraryService } from './tracks/service'
 import { CarLibraryService } from './cars/service'
 import { testSimHub } from './telemetry/simhub'
 import { applyAc, previewAc } from './wheel'
+import { listAcSkins } from './cars/skins'
 
 const tracks = new TrackLibraryService()
 const cars = new CarLibraryService()
@@ -156,6 +157,10 @@ app.whenReady().then(async () => {
   // challenges
   ipcMain.handle('challenges:get', () => store.challenges())
   ipcMain.handle('challenges:set', async (_e, c) => { await store.saveChallenges(c); return true })
+  // career
+  ipcMain.handle('career:get', () => store.career())
+  ipcMain.handle('career:set', async (_e, c) => { await store.saveCareer(c); return true })
+  ipcMain.handle('career:skins', async (_e, carId: string) => listAcSkins(carId, (await cars.load()).cars))
   // profile
   ipcMain.handle('profile:get', () => store.profile())
   ipcMain.handle('profile:set', async (_e, p: DriverProfile) => { await store.saveProfile(p); return p })

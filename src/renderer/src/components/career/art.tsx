@@ -1,0 +1,159 @@
+// Career art: stylised animated SVG driver avatar, car silhouettes with livery previews, and the
+// isometric garage scene. All drawn in SVG/CSS — no external images.
+import { motion } from 'framer-motion'
+import { LIVERIES, wearById, type Avatar, type CareerCar, type GarageTier, type LiveryDesign, type OwnedCar } from '@shared/career'
+
+const pat = (id: string, d: { primary: string; secondary: string; design: string }) => {
+  if (d.design === 'chequer') return <pattern id={id} width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill={d.primary} /><rect width="4" height="4" fill={d.secondary} /><rect x="4" y="4" width="4" height="4" fill={d.secondary} /></pattern>
+  return <linearGradient id={id} x1="0" x2="1"><stop offset="0" stopColor={d.primary} /><stop offset="1" stopColor={d.primary} /></linearGradient>
+}
+
+/** Driver avatar. pose: idle (breathing), celebrate (arms up, bounce), sign (pen arm). */
+export function DriverAvatar({ avatar, size = 180, pose = 'idle', id = 'av' }: { avatar: Avatar; size?: number; pose?: 'idle' | 'celebrate' | 'sign'; id?: string }) {
+  const h = wearById(avatar.helmet) ?? wearById('h-basic')!
+  const s = wearById(avatar.suit) ?? wearById('s-basic')!
+  const g = wearById(avatar.gloves) ?? wearById('g-basic')!
+  const b = wearById(avatar.boots) ?? wearById('b-basic')!
+  const up = pose === 'celebrate'
+  return (
+    <motion.svg viewBox="0 0 120 200" width={size * 0.6} height={size} style={{ overflow: 'visible' }}
+      animate={up ? { y: [0, -10, 0] } : { y: [0, -1.5, 0] }} transition={{ repeat: Infinity, duration: up ? 0.7 : 3, ease: 'easeInOut' }}>
+      <defs>
+        {pat(`${id}-h`, h)}
+        <linearGradient id={`${id}-visor`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#7dd3fc" stopOpacity="0.9" /><stop offset="1" stopColor="#0b1020" /></linearGradient>
+        <radialGradient id={`${id}-shadow`}><stop offset="0" stopColor="#000" stopOpacity="0.45" /><stop offset="1" stopColor="#000" stopOpacity="0" /></radialGradient>
+      </defs>
+      <ellipse cx="60" cy="194" rx="38" ry="6" fill={`url(#${id}-shadow)`} />
+      {/* legs */}
+      <rect x="40" y="120" width="16" height="58" rx="7" fill={s.primary} />
+      <rect x="64" y="120" width="16" height="58" rx="7" fill={s.primary} />
+      {s.design === 'stripe' && <><rect x="46" y="122" width="4" height="54" fill={s.secondary} /><rect x="70" y="122" width="4" height="54" fill={s.secondary} /></>}
+      {/* boots */}
+      <path d="M38 176 h20 v8 q0 4 -4 4 h-20 q-2 0 -2 -3 z" fill={b.primary} /><path d="M62 176 h20 v8 q0 4 -4 4 h-16 q-2 0 0 -3 z" fill={b.primary} />
+      {b.design === 'stripe' && <><rect x="38" y="180" width="20" height="2" fill={b.secondary} /><rect x="62" y="180" width="20" height="2" fill={b.secondary} /></>}
+      {/* torso */}
+      <path d="M34 70 q26 -10 52 0 l4 54 q-30 8 -60 0 z" fill={s.primary} />
+      {s.design === 'split' && <path d="M60 64 L60 130 L90 124 L86 70 Q74 65 60 64 z" fill={s.secondary} />}
+      {s.design === 'stripe' && <rect x="56" y="64" width="8" height="64" fill={s.secondary} />}
+      <rect x="50" y="88" width="20" height="14" rx="3" fill="#fff" opacity="0.92" />
+      <text x="60" y="99" textAnchor="middle" fontSize="11" fontWeight="800" fill="#12151e" fontFamily="monospace">{avatar.number}</text>
+      {/* arms */}
+      <motion.g style={{ originX: '36px', originY: '74px' }} animate={{ rotate: up ? -150 : pose === 'sign' ? -20 : 8 }} transition={{ type: 'spring', stiffness: 120, damping: 12 }}>
+        <rect x="26" y="72" width="13" height="46" rx="6" fill={s.primary} /><circle cx="32.5" cy="121" r="7" fill={g.primary} />
+      </motion.g>
+      <motion.g style={{ originX: '84px', originY: '74px' }} animate={{ rotate: up ? 150 : pose === 'sign' ? -55 : -8 }} transition={{ type: 'spring', stiffness: 120, damping: 12 }}>
+        <rect x="81" y="72" width="13" height="46" rx="6" fill={s.primary} /><circle cx="87.5" cy="121" r="7" fill={g.primary} />
+        {pose === 'sign' && <rect x="85" y="124" width="3" height="16" rx="1" fill="#c9a227" />}
+      </motion.g>
+      {/* neck + helmet */}
+      <rect x="52" y="56" width="16" height="14" rx="4" fill={avatar.skin} />
+      <ellipse cx="60" cy="38" rx="24" ry="26" fill={`url(#${id}-h)`} />
+      {h.design === 'stripe' && <rect x="56" y="12" width="8" height="52" fill={h.secondary} />}
+      {h.design === 'halo' && <ellipse cx="60" cy="38" rx="24" ry="26" fill="none" stroke={h.secondary} strokeWidth="4" />}
+      {h.design === 'flame' && <path d="M38 50 q6 -16 10 -6 q4 -14 9 -2 q5 -12 9 0 q5 -10 9 4 q4 -4 3 8 z" fill={h.secondary} opacity="0.9" />}
+      {h.design === 'plain' && <ellipse cx="60" cy="38" rx="24" ry="26" fill="none" stroke={h.secondary} strokeWidth="1.5" />}
+      <path d="M40 34 q20 -8 40 0 v10 q-20 8 -40 0 z" fill={`url(#${id}-visor)`} />
+      <path d="M44 36 q8 -3 14 -2" stroke="#fff" strokeOpacity="0.7" strokeWidth="2" fill="none" strokeLinecap="round" />
+    </motion.svg>
+  )
+}
+
+export const liveryOf = (id: string | null | undefined): LiveryDesign | null => (id ? LIVERIES.find((l) => l.id === id) ?? null : null)
+const DEFAULT_LIVERY: LiveryDesign = { id: 'plain', name: 'Factory', price: 0, base: '#c9ced9', stripe: '#8b93a5', accent: '#2a2f3c', pattern: 'solid' }
+
+/** Side-view car silhouette with a livery painted on. */
+export function CarArt({ body, livery, width = 220, number, id = 'car', drive = false }: { body: CareerCar['body']; livery?: LiveryDesign | null; width?: number; number?: number; id?: string; drive?: boolean }) {
+  const L = livery ?? DEFAULT_LIVERY
+  const shapes: Record<CareerCar['body'], string> = {
+    hatch: 'M14 62 L20 44 Q24 38 34 36 L62 34 Q72 22 92 20 L134 20 Q150 22 158 36 L184 40 Q196 44 198 56 L198 64 Q196 68 190 68 L20 68 Q14 68 14 62 Z',
+    coupe: 'M10 62 L18 46 Q26 40 44 38 L74 36 Q92 22 118 22 L140 24 Q160 30 170 40 L192 44 Q200 48 200 58 L200 64 Q198 68 192 68 L18 68 Q10 68 10 62 Z',
+    beetle: 'M16 64 Q14 50 30 46 Q44 20 96 16 Q150 18 168 46 Q192 50 192 62 Q192 68 186 68 L22 68 Q16 68 16 64 Z',
+    rally: 'M12 60 L20 42 Q24 36 34 34 L60 32 Q70 18 92 16 L134 16 Q152 18 160 34 L186 38 Q198 42 200 54 L200 62 Q198 66 192 66 L18 66 Q12 66 12 60 Z',
+    kart: 'M20 60 L60 56 L80 44 L118 42 L130 50 L180 52 Q196 54 196 60 L196 64 L20 64 Z',
+    formula: 'M4 58 L4 50 L18 50 L22 56 L70 54 L92 42 L112 40 L124 48 L170 48 L178 34 L204 34 L204 46 L196 50 L196 62 L10 62 Z',
+    proto: 'M6 60 Q8 52 30 48 L70 44 Q96 26 126 26 L150 28 Q170 34 182 42 L204 44 L206 56 Q204 64 196 64 L14 64 Q6 64 6 60 Z'
+  }
+  const wheelsY = body === 'kart' ? 64 : body === 'formula' ? 62 : 68
+  const wheels = body === 'kart' ? [44, 172] : body === 'beetle' ? [52, 158] : body === 'formula' ? [40, 172] : [50, 162]
+  const clip = `${id}-clip`
+  return (
+    <motion.svg viewBox="0 0 212 88" width={width} height={width * 0.415} style={{ overflow: 'visible' }} animate={drive ? { x: [0, 2, 0] } : undefined} transition={{ repeat: Infinity, duration: 0.6 }}>
+      <defs>
+        <clipPath id={clip}><path d={shapes[body]} /></clipPath>
+        <linearGradient id={`${id}-shine`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity="0.35" /><stop offset="0.5" stopColor="#fff" stopOpacity="0" /><stop offset="1" stopColor="#000" stopOpacity="0.25" /></linearGradient>
+      </defs>
+      <ellipse cx="106" cy={wheelsY + 10} rx="96" ry="6" fill="#000" opacity="0.4" />
+      <g clipPath={`url(#${clip})`}>
+        <rect x="0" y="0" width="212" height="88" fill={L.base} />
+        {L.pattern === 'stripes' && <><rect x="0" y="44" width="212" height="6" fill={L.stripe} /><rect x="0" y="53" width="212" height="3" fill={L.accent} /></>}
+        {L.pattern === 'halves' && <rect x="0" y="46" width="212" height="40" fill={L.stripe} />}
+        {L.pattern === 'chevron' && <path d="M60 0 L110 44 L60 88 L84 88 L134 44 L84 0 Z" fill={L.stripe} />}
+        {L.pattern === 'racing-number' && <circle cx="110" cy="48" r="13" fill={L.accent} />}
+        {L.pattern === 'sponsor' && <><rect x="0" y="40" width="212" height="18" fill={L.stripe} /><rect x="0" y="58" width="212" height="4" fill={L.accent} /></>}
+        <rect x="0" y="0" width="212" height="88" fill={`url(#${id}-shine)`} />
+      </g>
+      {body !== 'kart' && body !== 'formula' && <path d={body === 'beetle' ? 'M60 42 Q76 24 104 22 L104 42 Z M110 22 Q140 24 152 42 L110 42 Z' : 'M70 36 Q78 26 94 24 L112 24 L112 36 Z M118 24 L134 24 Q146 26 152 36 L118 36 Z'} fill="#0b1020" opacity="0.85" />}
+      {body === 'formula' && <g><circle cx="104" cy="36" r="8" fill="#e8ebf2" /><path d="M92 44 Q104 30 118 44" stroke="#111" strokeWidth="3" fill="none" /></g>}
+      {body === 'kart' && <g><circle cx="100" cy="30" r="10" fill="#e8ebf2" /><rect x="92" y="38" width="16" height="10" rx="3" fill={L.accent} /></g>}
+      {number != null && body !== 'kart' && body !== 'formula' && <text x="110" y="53" textAnchor="middle" fontSize="12" fontWeight="900" fill={L.pattern === 'racing-number' ? '#fff' : L.accent} fontFamily="monospace">{number}</text>}
+      {wheels.map((x) => (
+        <motion.g key={x} animate={drive ? { rotate: 360 } : undefined} transition={{ repeat: Infinity, duration: 0.5, ease: 'linear' }} style={{ originX: `${x}px`, originY: `${wheelsY}px` }}>
+          <circle cx={x} cy={wheelsY} r={body === 'kart' ? 9 : 13} fill="#111" />
+          <circle cx={x} cy={wheelsY} r={body === 'kart' ? 4 : 7} fill="#9aa3b5" />
+          <rect x={x - 1} y={wheelsY - (body === 'kart' ? 4 : 7)} width="2" height={body === 'kart' ? 8 : 14} fill="#5d6475" />
+        </motion.g>
+      ))}
+    </motion.svg>
+  )
+}
+
+/** Isometric garage: floor with one bay per slot, owned cars parked, facilities shown as props. */
+export function GarageScene({ tier, slots, cars, catalog, facilities, selected, onSelect }: { tier: GarageTier; slots: number; cars: OwnedCar[]; catalog: CareerCar[]; facilities: string[]; selected?: string | null; onSelect?: (uid: string) => void }) {
+  const cols = Math.min(5, Math.max(2, Math.ceil(slots / 2)))
+  const rows = Math.ceil(slots / cols)
+  const bayW = 150, bayH = 110
+  const W = cols * bayW, H = rows * bayH
+  const wall = tier === 'lockup' ? '#2a2f3c' : tier === 'unit' ? '#1f2a3a' : '#2a1f33'
+  const floor = tier === 'workshop' ? '#e8ebf2' : tier === 'unit' ? '#9aa3b5' : '#6b7280'
+  return (
+    <div style={{ position: 'relative', height: 120 + rows * 120, perspective: 1600, overflow: 'hidden', borderRadius: 18, background: `radial-gradient(ellipse at 50% 20%, ${wall}, #0a0c12 75%)` }}>
+      {/* back wall */}
+      <div style={{ position: 'absolute', left: '50%', top: 18, transform: 'translateX(-50%)', width: W * 0.9, height: 70, borderRadius: 10, background: `linear-gradient(180deg, ${wall}, #0f121a)`, border: '1px solid rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 18, color: 'rgba(255,255,255,0.5)', fontSize: 11, letterSpacing: '0.18em', textTransform: 'uppercase' }}>
+        {tier === 'lockup' && <div style={{ width: 120, height: 50, background: 'repeating-linear-gradient(0deg, #3a4150 0 6px, #2b313d 6px 8px)', borderRadius: 4 }} />}
+        <span>{tier === 'lockup' ? 'Lock-up' : tier === 'unit' ? 'Unit 7' : 'Race workshop'}</span>
+        {facilities.includes('simroom') && <span title="Sim & data room" style={{ display: 'inline-flex', gap: 4 }}>{[0, 1, 2].map((i) => <motion.span key={i} animate={{ opacity: [0.5, 1, 0.5] }} transition={{ repeat: Infinity, duration: 2, delay: i * 0.3 }} style={{ width: 22, height: 14, borderRadius: 2, background: '#22d3ee', boxShadow: '0 0 10px #22d3ee' }} />)}</span>}
+        {facilities.includes('partsstore') && <span title="Parts store" style={{ width: 40, height: 36, background: 'repeating-linear-gradient(180deg, #ffb020 0 3px, transparent 3px 12px)', border: '2px solid #5d6475' }} />}
+        {facilities.includes('paintbooth') && <span title="Paint booth" style={{ width: 34, height: 34, borderRadius: 4, background: 'conic-gradient(#ff2d55, #ffb020, #35f29a, #22d3ee, #a78bfa, #ff2d55)' }} />}
+        {facilities.includes('tyrebay') && <span title="Tyre bay" style={{ display: 'inline-flex', gap: 2 }}>{[0, 1, 2, 3].map((i) => <span key={i} style={{ width: 10, height: 30, borderRadius: 4, background: '#111', border: '2px solid #333' }} />)}</span>}
+      </div>
+      {/* floor */}
+      <div style={{ position: 'absolute', left: '50%', top: 70, width: W, height: H, marginLeft: -W / 2, transform: 'rotateX(58deg) rotateZ(0deg)', transformOrigin: '50% 0', transformStyle: 'preserve-3d' }}>
+        <div style={{ position: 'absolute', inset: -20, borderRadius: 16, background: `linear-gradient(180deg, ${floor}55, ${floor}22)`, border: '1px solid rgba(255,255,255,0.08)' }} />
+        {Array.from({ length: slots }).map((_, i) => (
+          <div key={i} style={{ position: 'absolute', left: (i % cols) * bayW + 8, top: Math.floor(i / cols) * bayH + 8, width: bayW - 16, height: bayH - 16, border: '2px dashed rgba(255,214,10,0.45)', borderRadius: 8 }} />
+        ))}
+      </div>
+      {/* cars (billboards) */}
+      {Array.from({ length: slots }).map((_, i) => {
+        const c = cars[i]
+        const def = c ? catalog.find((x) => x.id === c.carId) : undefined
+        const x = (i % cols) * bayW + bayW / 2 - W / 2
+        const yRow = Math.floor(i / cols)
+        const y = 96 + yRow * (bayH * 0.55) + 20
+        return (
+          <div key={i} style={{ position: 'absolute', left: `calc(50% + ${x}px)`, top: y, transform: `translateX(-50%) scale(${0.9 + yRow * 0.12})`, zIndex: 2 + yRow }}>
+            {c && def ? (
+              <motion.button onClick={() => onSelect?.(c.uid)} initial={{ x: -260, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 70, damping: 14, delay: 0.15 * i }} whileHover={{ y: -4 }}
+                style={{ background: 'none', border: 0, cursor: 'pointer', padding: 0, filter: selected === c.uid ? 'drop-shadow(0 0 14px rgba(255,45,85,0.8))' : 'none' }} data-narrate={def.name}>
+                <CarArt body={def.body} livery={liveryOf(c.livery)} width={130} id={`g${i}`} number={27} />
+                <div style={{ fontSize: 10.5, fontWeight: 700, color: '#fff', textShadow: '0 1px 4px #000', marginTop: 2 }}>{def.name}</div>
+              </motion.button>
+            ) : (
+              <div style={{ width: 130, height: 54, display: 'grid', placeItems: 'center', color: 'rgba(255,255,255,0.3)', fontSize: 10.5, letterSpacing: '0.14em', textTransform: 'uppercase' }}>Empty bay</div>
+            )}
+          </div>
+        )
+      })}
+    </div>
+  )
+}

@@ -1,0 +1,1792 @@
+[
+ {
+  "series": "Karts",
+  "tier": "Karts",
+  "kind": "car",
+  "name": "Kart 125 Shifter",
+  "url": "https://www.assettoworld.com/car/kart-125-shifter",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Most-used kart on AW (5 stars, 58 votes); page says it is inspired by Gran Turismo karts and credits community physics work (not stated as a port). Signals (Assetto World, as of 9 Dec 2026): author: not named on page; updated Mar 17, 2024; rating 5 stars (58 votes); 79.0k downloads; CSP not flagged. Folder name suggested by AW thumbnail path: gokart125s (not stated on the page)."
+ },
+ {
+  "series": "Karts",
+  "tier": "Karts",
+  "kind": "car",
+  "name": "Kart 125",
+  "url": "https://www.assettoworld.com/car/kart-125-1",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Plain 125 kart; same description text as the Shifter listing (inspired by Gran Turismo karts), a gearless step before it. Signals (Assetto World, as of 9 Dec 2026): author: not named on page; updated Jul 21, 2024; rating 4.5 stars (8 votes); 22.0k downloads; CSP not flagged. Folder name suggested by AW thumbnail path: gokart125 (not stated on the page)."
+ },
+ {
+  "series": "Karts",
+  "tier": "Karts",
+  "kind": "car",
+  "name": "Rental Kart Outdoor",
+  "url": "https://www.assettoworld.com/car/rental-kart-outdoor",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Rental-style outdoor kart for the first races; no description on the page. Signals (Assetto World, as of 9 Dec 2026): author: Legion; version 20221127; updated Oct 17, 2024; rating 4.5 stars (8 votes); 10.5k downloads; CSP not flagged. Folder name suggested by AW thumbnail path: legion_rental_kart_outdoor (not stated on the page)."
+ },
+ {
+  "series": "Karts",
+  "tier": "Karts",
+  "kind": "car",
+  "name": "Shifter Kart 125",
+  "url": "https://www.assettoworld.com/car/shifter-kart-125",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Alternative shifter kart by a different author; still marked 0.8.3 (unfinished). Signals (Assetto World, as of 9 Dec 2026): author: Esotic; version 0.8.3; updated Sep 5, 2024; rating 5 stars (3 votes); 4.4k downloads; CSP not flagged. Folder name suggested by AW thumbnail path: shifter_kart (not stated on the page)."
+ },
+ {
+  "series": "Karts",
+  "tier": "Karts",
+  "kind": "car",
+  "name": "Modular Kart Class 3 - DD2",
+  "url": "https://www.assettoworld.com/car/modular-kart-class-3-dd2",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Newest option (2025): modular DD2 kart; marked \"Open Alpha\", so expect rough edges. Signals (Assetto World, as of 9 Dec 2026): author: Slip Angle Modding, Development, ohyeah2389; version 0.6.3 Open Alpha; updated Sep 6, 2025; rating 4.5 stars (3 votes); 10.5k downloads; needs CSP. Folder name suggested by AW thumbnail path: ohyeah2389_modkart_dd2 (not stated on the page)."
+ },
+ {
+  "series": "Karts",
+  "tier": "Karts",
+  "kind": "car",
+  "name": "Superkart 250cc International",
+  "url": "https://www.assettoworld.com/car/superkart-250cc-international-1",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Top of the kart tier: 250cc superkart for the last kart rung. Signals (Assetto World, as of 9 Dec 2026): author: Legion; version 20240719; updated Aug 15, 2024; rating 5 stars (3 votes); 6.3k downloads; needs CSP. Folder name suggested by AW thumbnail path: legion_superkart_250 (not stated on the page)."
+ },
+ {
+  "series": "Karts",
+  "tier": "Karts",
+  "kind": "track",
+  "name": "Lutech Karting Arena",
+  "url": "https://www.assettoworld.com/track/lutech-karting-arena",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: UK kart circuit, best rated of the kart tracks. Signals (Assetto World, as of 9 Dec 2026): author: Lutech; version 1.6; updated Oct 27, 2024; rating 5 stars (3 votes); 15.9k downloads; needs CSP."
+ },
+ {
+  "series": "Karts",
+  "tier": "Karts",
+  "kind": "track",
+  "name": "Kart - Green Kart Echirolles",
+  "url": "https://www.assettoworld.com/track/kart-green-kart-echirolles",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Outdoor kart circuit, v1.2. Signals (Assetto World, as of 9 Dec 2026): author: alpadev; version 1.2; updated Mar 17, 2025; rating 5 stars (1 votes); 7.1k downloads; needs CSP."
+ },
+ {
+  "series": "Karts",
+  "tier": "Karts",
+  "kind": "track",
+  "name": "Adria kart",
+  "url": "https://www.assettoworld.com/track/adria-kart",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Outdoor kart circuit, 5 stars (1 vote). Signals (Assetto World, as of 9 Dec 2026): author: LuisB; updated Jul 7, 2024; rating 5 stars (1 votes); 6.8k downloads; needs CSP."
+ },
+ {
+  "series": "Karts",
+  "tier": "Karts",
+  "kind": "track",
+  "name": "Wackersdorf Karting Indoor",
+  "url": "https://www.assettoworld.com/track/wackersdorf-karting-indoor",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Indoor kart layout for tight racing. Signals (Assetto World, as of 9 Dec 2026): author: shin956; version 1.0; updated Jan 11, 2025; rating 5 stars (2 votes); 4.0k downloads; needs CSP."
+ },
+ {
+  "series": "Karts",
+  "tier": "Karts",
+  "kind": "track",
+  "name": "Karting Genk",
+  "url": "https://www.assettoworld.com/track/karting_genk",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Extra kart circuit (no CSP needed). Signals (Assetto World, as of 9 Dec 2026): author: not named on page; updated Jul 18, 2024; rating 5 stars (1 votes); 4.1k downloads; CSP not flagged."
+ },
+ {
+  "series": "Karts",
+  "tier": "Karts",
+  "kind": "track",
+  "name": "Vallelunga (Club layout) (stock)",
+  "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: base game. Short club layout, closest stock thing to a kart circuit. No stock karts exist in AC. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+ },
+ {
+  "series": "Karts",
+  "tier": "Karts",
+  "kind": "track",
+  "name": "Highlands (Short layout) (stock)",
+  "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: base game (free update). Fictional Scottish-style venue with a short layout. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+ },
+ {
+  "series": "Hot hatch street",
+  "tier": "Hot hatch - modern",
+  "kind": "car",
+  "name": "Honda Civic Type-R (FL5)",
+  "url": "https://www.assettoworld.com/car/honda-civic-type-r-fl5-1",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Current Type R, the top of the front-drive hatch ladder. Signals (Assetto World, as of 9 Dec 2026): author: Yuki; version 0.114; updated Jun 7, 2024; rating 5 stars (5 votes); 10.3k downloads; needs CSP. Folder name suggested by AW thumbnail path: yk_honda_typer_fl5 (not stated on the page)."
+ },
+ {
+  "series": "Hot hatch street",
+  "tier": "Hot hatch - modern",
+  "kind": "car",
+  "name": "Volkswagen Golf GTI DSG MrN",
+  "url": "https://www.assettoworld.com/car/volkswagen-golf-gti-dsg-mrn-desings",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Mk7 Golf GTI with DSG, the usual Civic rival. Signals (Assetto World, as of 9 Dec 2026): author: MrN designs; version 1.0; updated Feb 5, 2025; rating 5 stars (13 votes); 12.6k downloads; needs CSP. Page credits MrN designs for re-design/re-work/tuning; original model author not named. Folder name suggested by AW thumbnail path: MRN_Desings_vw_golf_gti_5door_dsg (not stated on the page)."
+ },
+ {
+  "series": "Hot hatch street",
+  "tier": "Hot hatch - modern",
+  "kind": "car",
+  "name": "Hyundai i20N",
+  "url": "https://www.assettoworld.com/car/hyundai-i20n",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Small, light (1,190 kg per page), 201 hp hot hatch: suits tight roads. Signals (Assetto World, as of 9 Dec 2026): author: S Drift Workshop; version 1.1; updated Nov 7, 2022; rating 5 stars (20 votes); 57.0k downloads; needs CSP. Folder name suggested by AW thumbnail path: sdw_hyundai_i20n (not stated on the page)."
+ },
+ {
+  "series": "Hot hatch street",
+  "tier": "Hot hatch - modern",
+  "kind": "car",
+  "name": "Renault Clio IV RS EDC Trophy 2016 Track",
+  "url": "https://www.assettoworld.com/car/renault-clio-iv-rs-edc-trophy-2016-track",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Clio RS Trophy (220 PS per page), track-trimmed version. Signals (Assetto World, as of 9 Dec 2026): author: 101Creative; version 1.0; updated Jan 18, 2024; rating 5 stars (10 votes); 9.5k downloads; needs CSP. Folder name suggested by AW thumbnail path: clio_220_edc_2016_track (not stated on the page)."
+ },
+ {
+  "series": "Hot hatch street",
+  "tier": "Hot hatch - modern",
+  "kind": "car",
+  "name": "Peugeot 208 GTi by Peugeot Sport 2016",
+  "url": "https://www.assettoworld.com/car/peugeot-208-gti-by-peugeot-sport-2016",
+  "free": true,
+  "acFolderGuess": "peugeot_208_gti_2016",
+  "notes": "Why: 208 GTi by Peugeot Sport (1,160 kg per page); the only page that states its folder name. Signals (Assetto World, as of 9 Dec 2026): author: 101Creative; version 0.9.1; updated Jun 28, 2023; rating 5 stars (5 votes); 14.1k downloads; needs CSP."
+ },
+ {
+  "series": "Hot hatch street",
+  "tier": "Hot hatch - modern",
+  "kind": "car",
+  "name": "Ford Focus RS MK2",
+  "url": "https://www.assettoworld.com/car/ford-focus-rs-mk2",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Focus RS Mk2, big-power front-drive hatch (page: 305 PS five-cylinder); no CSP needed. Signals (Assetto World, as of 9 Dec 2026): author: Beto FR; version 2.0; updated May 26, 2022; rating 4.5 stars (12 votes); 27.1k downloads; CSP not flagged. Folder name suggested by AW thumbnail path: bfr_focus_rs_mk2 (not stated on the page)."
+ },
+ {
+  "series": "Hot hatch street",
+  "tier": "Hot hatch - 90s/00s",
+  "kind": "car",
+  "name": "Peugeot 106 Rallye S2",
+  "url": "https://www.assettoworld.com/car/peugeot-106-rallye-s2",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Light 90s hot hatch; also a natural rally starter. Signals (Assetto World, as of 9 Dec 2026): author: Daniel Jimenez, Arch; version 1.2; updated Jul 9, 2022; rating 5 stars (7 votes); 19.1k downloads; CSP not flagged. Folder name suggested by AW thumbnail path: dj_peugeot_106_rallye_s2_1996 (not stated on the page)."
+ },
+ {
+  "series": "Hot hatch street",
+  "tier": "Hot hatch - 90s/00s",
+  "kind": "car",
+  "name": "Renault Clio Williams",
+  "url": "https://www.assettoworld.com/car/renault-clio-williams",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Clio Williams, the classic 90s French hot hatch; AW lists the Japanese Pack as required. Signals (Assetto World, as of 9 Dec 2026): author: Wack; updated Apr 25, 2024; rating 4.5 stars (6 votes); 7.5k downloads; CSP not flagged; requires DLC: Japanese Pack. Folder name suggested by AW thumbnail path: renault_clio_williams (not stated on the page)."
+ },
+ {
+  "series": "Hot hatch street",
+  "tier": "Hot hatch - 90s/00s",
+  "kind": "car",
+  "name": "Renault Clio III RS Track Spec",
+  "url": "https://www.assettoworld.com/car/renault-clio-iii-rs-track-spec",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: 2000s Clio RS in a lighter track spec (Megane 250 engine per page). Signals (Assetto World, as of 9 Dec 2026): author: 𝔾𝕊𝕄, Jet399; version 1.0; updated Apr 4, 2023; rating 4.5 stars (3 votes); 10.7k downloads; needs CSP. Folder name suggested by AW thumbnail path: gsm_renault_clio_197_f1_trackspec (not stated on the page)."
+ },
+ {
+  "series": "Hot hatch street",
+  "tier": "Hot hatch - 90s/00s",
+  "kind": "car",
+  "name": "Honda Civic Type R EP3 Track",
+  "url": "https://www.assettoworld.com/car/honda-civic-type-r-ep3-track",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: EP3 Type R, the 2001-05 UK-built hatch, in track trim. Signals (Assetto World, as of 9 Dec 2026): author: Patrick Melo Modesto 101creative&RVZ; version 3.1; updated Aug 23, 2022; rating 5 stars (6 votes); 15.2k downloads; needs CSP. Folder name suggested by AW thumbnail path: honda_civic_ep3_track (not stated on the page)."
+ },
+ {
+  "series": "Hot hatch street",
+  "tier": "Hot hatch - 90s/00s",
+  "kind": "car",
+  "name": "Fiat Uno Turbo i.e 1985",
+  "url": "https://www.assettoworld.com/car/fiat-uno-turbo-ie-1985-1",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: 1985 Uno Turbo i.e.: an 80s turbo hot hatch for the oldest rung. Signals (Assetto World, as of 9 Dec 2026): author: Simaothekid; version 1.1; updated May 29, 2022; rating 4.5 stars (8 votes); 9.1k downloads; needs CSP. Folder name suggested by AW thumbnail path: fiat_uno_turbo_ie_mk1 (not stated on the page)."
+ },
+ {
+  "series": "Hot hatch street",
+  "tier": "Hot hatch - 90s/00s",
+  "kind": "car",
+  "name": "GA Opel Corsa B 1.4i 16v",
+  "url": "https://www.assettoworld.com/car/ga-opel-corsa-b-14i-16v",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Small 90s Corsa; the page lists the GA Modding rework (real wheelbase, tyres, new engine); AW lists the Japanese Pack as required. Signals (Assetto World, as of 9 Dec 2026): author: 1ST Racing Studio, GA Modding; version 2.0; updated Nov 19, 2022; rating 4.5 stars (13 votes); 32.5k downloads; needs CSP; requires DLC: Japanese Pack. Folder name suggested by AW thumbnail path: ga_opel_corsa_b (not stated on the page)."
+ },
+ {
+  "series": "Hot hatch street",
+  "tier": "Hot hatch - 90s/00s",
+  "kind": "car",
+  "name": "Peugeot 206 GTI Turbo",
+  "url": "https://www.assettoworld.com/car/peugeot-206-gti-turbo",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Very popular 206 GTi; the page has no description. Signals (Assetto World, as of 9 Dec 2026): author: Redlex; updated Jul 8, 2022; rating 5 stars (9 votes); 71.0k downloads; needs CSP. Folder name suggested by AW thumbnail path: rd_peugeot_206_gti_turbo (not stated on the page)."
+ },
+ {
+  "series": "Hot hatch street",
+  "tier": "Hot hatch - road tracks",
+  "kind": "track",
+  "name": "High Force - Hotel",
+  "url": "https://www.assettoworld.com/track/high-force-hotel",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: High Force: North Pennines roads around Middleton-in-Teesdale (County Durham), the touge-style road network this career option should use. Hotel start. Signals (Assetto World, as of 9 Dec 2026): author: Brun; updated Mar 5, 2025; no rating yet; 4.8k downloads; needs CSP."
+ },
+ {
+  "series": "Hot hatch street",
+  "tier": "Hot hatch - road tracks",
+  "kind": "track",
+  "name": "High Force - Langdon Beck",
+  "url": "https://www.assettoworld.com/track/high-force-langdon-beck",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Same High Force road network, Langdon Beck start. Signals (Assetto World, as of 9 Dec 2026): author: Brun; updated Oct 27, 2024; no rating yet; 9.9k downloads; needs CSP."
+ },
+ {
+  "series": "Hot hatch street",
+  "tier": "Hot hatch - road tracks",
+  "kind": "track",
+  "name": "WINTER - High Force - Hotel",
+  "url": "https://www.assettoworld.com/track/winter-high-force-hotel",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Winter/snow version of High Force, Hotel start. Signals (Assetto World, as of 9 Dec 2026): author: Brun; updated Mar 29, 2025; rating 5 stars (1 votes); 7.2k downloads; needs CSP."
+ },
+ {
+  "series": "Hot hatch street",
+  "tier": "Hot hatch - road tracks",
+  "kind": "track",
+  "name": "Tamworth UK Streets",
+  "url": "https://www.assettoworld.com/track/tamworth-uk-streets-full",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: UK town street circuit (Tamworth). Signals (Assetto World, as of 9 Dec 2026): author: CToretto; version 1.0; updated Apr 7, 2024; rating 4.5 stars (6 votes); 24.2k downloads; needs CSP."
+ },
+ {
+  "series": "Hot hatch street",
+  "tier": "Hot hatch - road tracks",
+  "kind": "track",
+  "name": "Yorkshire Moors",
+  "url": "https://www.assettoworld.com/track/yorkshire-moors",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: UK moorland road; no description or author named on the page. Signals (Assetto World, as of 9 Dec 2026): author: not named on page; updated May 29, 2022; rating 5 stars (4 votes); 9.5k downloads; CSP not flagged."
+ },
+ {
+  "series": "Hot hatch street",
+  "tier": "Hot hatch - road tracks",
+  "kind": "track",
+  "name": "west yorkshire loop",
+  "url": "https://www.assettoworld.com/track/west-yorkshire-loop",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: UK road loop; early version (0.1). Signals (Assetto World, as of 9 Dec 2026): author: Assaultz; version 0.1; updated Jul 14, 2025; rating 5 stars (4 votes); 4.9k downloads; needs CSP."
+ },
+ {
+  "series": "Hot hatch street",
+  "tier": "Hot hatch - road tracks",
+  "kind": "track",
+  "name": "Okawa Touge Outbound",
+  "url": "https://www.assettoworld.com/track/okawa-touge-outbound",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Japanese touge mountain road, the tight and twisty alternative to the UK roads. Signals (Assetto World, as of 9 Dec 2026): author: Zeeko; updated Mar 14, 2024; rating 4 stars (2 votes); 16.6k downloads; needs CSP."
+ },
+ {
+  "series": "Hot hatch street",
+  "tier": "Hot hatch - modern",
+  "kind": "car",
+  "name": "Abarth 500 EsseEsse / 595 EsseEsse (stock)",
+  "url": "https://solox.gg/assetto-corsa-cars-list/",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (solox.gg, checked 8 Oct 2026), not Kunos."
+ },
+ {
+  "series": "Hot hatch street",
+  "tier": "Hot hatch - modern",
+  "kind": "car",
+  "name": "Audi S1 (stock)",
+  "url": "https://solox.gg/assetto-corsa-cars-list/",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (solox.gg, checked 8 Oct 2026), not Kunos."
+ },
+ {
+  "series": "Hot hatch street",
+  "tier": "Hot hatch - modern",
+  "kind": "car",
+  "name": "BMW 1M (stock)",
+  "url": "https://solox.gg/assetto-corsa-cars-list/",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (solox.gg, checked 8 Oct 2026), not Kunos."
+ },
+ {
+  "series": "Hot hatch street",
+  "tier": "Hot hatch - modern",
+  "kind": "car",
+  "name": "Alfa Romeo Giulietta QV (stock)",
+  "url": "https://solox.gg/assetto-corsa-cars-list/",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (solox.gg, checked 8 Oct 2026), not Kunos."
+ },
+ {
+  "series": "Hot hatch street",
+  "tier": "Hot hatch - 90s/00s",
+  "kind": "car",
+  "name": "Abarth 500 Assetto Corse (stock)",
+  "url": "https://solox.gg/assetto-corsa-cars-list/",
+  "free": false,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: Dream Pack 3 (paid DLC). Track-prepped small hatch. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (solox.gg, checked 8 Oct 2026), not Kunos."
+ },
+ {
+  "series": "Hot hatch street",
+  "tier": "Hot hatch - road tracks",
+  "kind": "track",
+  "name": "Highlands (Normal / Long) (stock)",
+  "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: base game (free update). Fictional Scottish road venue; the closest stock thing to High Force. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+ },
+ {
+  "series": "Hot hatch street",
+  "tier": "Hot hatch - road tracks",
+  "kind": "track",
+  "name": "Black Cat County (stock)",
+  "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: base game (free update). Fictional desert road course with short/long routes. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+ },
+ {
+  "series": "Hot hatch street",
+  "tier": "Hot hatch - road tracks",
+  "kind": "track",
+  "name": "Trento-Bondone Hill Climb (stock)",
+  "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: base game. Point-to-point mountain road. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+ },
+ {
+  "series": "VW Club Classic",
+  "tier": "VW Club Classic",
+  "kind": "car",
+  "name": "VOLKSWAGEN GOLF GTI MK1",
+  "url": "https://www.assettoworld.com/car/volkswagen-golf-gti-mk1-1",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Mk1 Golf GTI, the original hot hatch and the first rung of the class. Signals (Assetto World, as of 9 Dec 2026): author: Uncle M; version 1.1; updated May 29, 2022; rating 5 stars (5 votes); 14.5k downloads; CSP not flagged. Folder name suggested by AW thumbnail path: vw_golf_gti_mk1 (not stated on the page)."
+ },
+ {
+  "series": "VW Club Classic",
+  "tier": "VW Club Classic",
+  "kind": "car",
+  "name": "Volkswagen Golf Mk2 GTI",
+  "url": "https://www.assettoworld.com/car/volkswagen-golf-mk2-gti",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Mk2 Golf GTI; AW lists the Japanese Pack as required. Signals (Assetto World, as of 9 Dec 2026): author: Matty.L., Wack; version 1; updated May 29, 2022; rating 4.5 stars (5 votes); 16.4k downloads; needs CSP; requires DLC: Japanese Pack. Folder name suggested by AW thumbnail path: vw_golf_mk2_gti (not stated on the page)."
+ },
+ {
+  "series": "VW Club Classic",
+  "tier": "VW Club Classic",
+  "kind": "car",
+  "name": "Volkswagen Golf Mk2 Tuned",
+  "url": "https://www.assettoworld.com/car/volkswagen-golf-mk2-tuned",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Mk2 Golf, tuned; highest vote count of the Golf Mk2s. Signals (Assetto World, as of 9 Dec 2026): author: not named on page; version 1.1; updated Dec 7, 2023; rating 5 stars (16 votes); 16.9k downloads; needs CSP. Folder name suggested by AW thumbnail path: golf_2_tuned (not stated on the page)."
+ },
+ {
+  "series": "VW Club Classic",
+  "tier": "VW Club Classic",
+  "kind": "car",
+  "name": "Volkswagen Scirocco MK1 Street",
+  "url": "https://www.assettoworld.com/car/volkswagen-scirocco-mk1-street-1",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Scirocco Mk1 street car. Signals (Assetto World, as of 9 Dec 2026): author: Masscot, Pfalzdriver; version 1.3; updated Jun 1, 2023; rating 5 stars (6 votes); 3.6k downloads; needs CSP. Folder name suggested by AW thumbnail path: pfa_volkswagen_scirocco (not stated on the page)."
+ },
+ {
+  "series": "VW Club Classic",
+  "tier": "VW Club Classic",
+  "kind": "car",
+  "name": "Volkswagen Corrado 2.9 VR6 Rieger",
+  "url": "https://www.assettoworld.com/car/volkswagen-corrado-29-vr6-rieger",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Corrado VR6 (2.9) with Rieger kit; top of the classic VW ladder. Signals (Assetto World, as of 9 Dec 2026): author: Wolf24h; version 1.2; updated Jun 28, 2023; rating 4.5 stars (7 votes); 10.4k downloads; needs CSP. Folder name suggested by AW thumbnail path: wlf_vw_corrado1 (not stated on the page)."
+ },
+ {
+  "series": "VW Club Classic",
+  "tier": "VW Club Classic",
+  "kind": "car",
+  "name": "Volkswagen Polo 6N",
+  "url": "https://www.assettoworld.com/car/volkswagen-polo-6n-1",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Polo 6N GTI 1.6; small 90s step. Signals (Assetto World, as of 9 Dec 2026): author: RICAS; version v1.1; updated Jul 2, 2022; rating 5 stars (2 votes); 6.7k downloads; needs CSP. Folder name suggested by AW thumbnail path: polo6n (not stated on the page)."
+ },
+ {
+  "series": "VW Club Classic",
+  "tier": "VW Club Classic",
+  "kind": "car",
+  "name": "Volkswagen Golf Mk2 GTI Rallye Turbo Quattro",
+  "url": "https://www.assettoworld.com/car/volkswagen-golf-mk2-gti-rallye-turbo-quattro",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Wild-card: AWD Golf Mk2 Rallye turbo quattro. Signals (Assetto World, as of 9 Dec 2026): author: Photonwerks; version 1.1; updated Nov 24, 2022; rating 5 stars (13 votes); 24.5k downloads; needs CSP. Folder name suggested by AW thumbnail path: vw_golf_mk2_gti_rallyeturboquattro (not stated on the page)."
+ },
+ {
+  "series": "VW Club Classic",
+  "tier": "VW Club Classic",
+  "kind": "track",
+  "name": "Cadwell Park 2022",
+  "url": "https://www.assettoworld.com/track/cadwell-park-2022",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Classic UK club circuit, a good home for small classics. Signals (Assetto World, as of 9 Dec 2026): author: Terra21; updated Dec 27, 2024; rating 5 stars (1 votes); 2.5k downloads; needs CSP."
+ },
+ {
+  "series": "VW Club Classic",
+  "tier": "VW Club Classic",
+  "kind": "track",
+  "name": "Thruxton 1990s",
+  "url": "https://www.assettoworld.com/track/thruxton-1990s",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Thruxton as it ran in the 1990s, matching the era of the cars. Signals (Assetto World, as of 9 Dec 2026): author: James Skinner; version 1.02; updated Apr 25, 2024; rating 4 stars (2 votes); 1.1k downloads; needs CSP."
+ },
+ {
+  "series": "VW Club Classic",
+  "tier": "VW Club Classic",
+  "kind": "track",
+  "name": "Oulton Park - International 2022",
+  "url": "https://www.assettoworld.com/track/oulton-park-international-2022-2",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: UK club/national circuit with the Mk2-era cars. Signals (Assetto World, as of 9 Dec 2026): author: Reboot Team; version 1.7; updated Mar 20, 2024; no rating yet; 8.4k downloads; needs CSP."
+ },
+ {
+  "series": "VW Club Classic",
+  "tier": "VW Club Classic",
+  "kind": "track",
+  "name": "Donington Park GP",
+  "url": "https://www.assettoworld.com/track/donington-park-gp-1",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: UK national circuit; wider and faster than the clubs. Signals (Assetto World, as of 9 Dec 2026): author: EShglz; updated Aug 4, 2025; rating 4.5 stars (3 votes); 2.2k downloads; needs CSP."
+ },
+ {
+  "series": "VW Club Classic",
+  "tier": "VW Club Classic",
+  "kind": "track",
+  "name": "Lydden Hill Race Circuit",
+  "url": "https://www.assettoworld.com/track/lydden-hill-race-circuit",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Short UK club circuit; no description and no author named. Signals (Assetto World, as of 9 Dec 2026): author: not named on page; updated May 29, 2022; no rating yet; 1.7k downloads; CSP not flagged."
+ },
+ {
+  "series": "VW Club Classic",
+  "tier": "VW Club Classic",
+  "kind": "track",
+  "name": "Brands Hatch (Indy / GP) (stock)",
+  "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
+  "free": false,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: Dream Pack 3 (paid DLC). Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+ },
+ {
+  "series": "VW Club Classic",
+  "tier": "VW Club Classic",
+  "kind": "track",
+  "name": "Silverstone National (stock)",
+  "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+ },
+ {
+  "series": "VW Club Classic",
+  "tier": "VW Club Classic",
+  "kind": "track",
+  "name": "Magione (stock)",
+  "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+ },
+ {
+  "series": "Rally",
+  "tier": "Rally - R2 / starter",
+  "kind": "car",
+  "name": "Peugeot 208 R2",
+  "url": "https://www.assettoworld.com/car/peugeot-208-r2",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Cheap R2 starter for a rally career; the page has no description. Signals (Assetto World, as of 9 Dec 2026): author: Rally Legends Modders; updated May 27, 2022; no rating yet; 23.0k downloads; CSP not flagged. Folder name suggested by AW thumbnail path: rw_peugeot208_r2 (not stated on the page)."
+ },
+ {
+  "series": "Rally",
+  "tier": "Rally - R2 / starter",
+  "kind": "car",
+  "name": "R2 Opel Adam Sport",
+  "url": "https://www.assettoworld.com/car/r2-opel-adam-sport",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Second R2 starter option, an Opel Adam. Signals (Assetto World, as of 9 Dec 2026): author: RallyWorld; updated Sep 5, 2022; rating 5 stars (2 votes); 1.5k downloads; CSP not flagged. Folder name suggested by AW thumbnail path: R2_Opel_Adam (not stated on the page)."
+ },
+ {
+  "series": "Rally",
+  "tier": "Rally - R2 / starter",
+  "kind": "car",
+  "name": "Peugeot 106 Rallye S2",
+  "url": "https://www.assettoworld.com/car/peugeot-106-rallye-s2",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Classic cheap rally starter (106 Rallye). Signals (Assetto World, as of 9 Dec 2026): author: Daniel Jimenez, Arch; version 1.2; updated Jul 9, 2022; rating 5 stars (7 votes); 19.1k downloads; CSP not flagged. Folder name suggested by AW thumbnail path: dj_peugeot_106_rallye_s2_1996 (not stated on the page)."
+ },
+ {
+  "series": "Rally",
+  "tier": "Rally - R2 / starter",
+  "kind": "car",
+  "name": "Citroen Saxo KitCar",
+  "url": "https://www.assettoworld.com/car/citroen-saxo-kitcar",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Saxo kit car: the classic cheap front-drive rally step. AW lists Dream Pack 2 as required. Signals (Assetto World, as of 9 Dec 2026): author: Umberto Giuffrida; updated Jul 8, 2022; rating 4 stars (9 votes); 12.8k downloads; CSP not flagged; requires DLC: Dream Pack 2. Folder name suggested by AW thumbnail path: kitcar_citroen_saxo (not stated on the page)."
+ },
+ {
+  "series": "Rally",
+  "tier": "Rally - Rally4/Rally3",
+  "kind": "car",
+  "name": "Peugeot 208 Rally 4",
+  "url": "https://www.assettoworld.com/car/peugeot-208-rally-4-1",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Rally4 step after R2, best rated of the group (5 stars from 14 votes). Signals (Assetto World, as of 9 Dec 2026): author: Simrally; version 1.1; updated Jun 9, 2023; rating 5 stars (14 votes); 13.1k downloads; CSP not flagged. Folder name suggested by AW thumbnail path: sr_peugeot208_rally4 (not stated on the page)."
+ },
+ {
+  "series": "Rally",
+  "tier": "Rally - Rally4/Rally3",
+  "kind": "car",
+  "name": "R2 Ford Fiesta Rally3",
+  "url": "https://www.assettoworld.com/car/r2-ford-fiesta-rally3",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Fiesta with a Rally3 class tag (4WD turbo per page) though the title says R2; check it on install. Signals (Assetto World, as of 9 Dec 2026): author: Team Assetto Rally; version 1.0; updated Sep 5, 2022; rating 4.5 stars (4 votes); 3.9k downloads; CSP not flagged. Folder name suggested by AW thumbnail path: r2_ford_fiesta_rally3 (not stated on the page)."
+ },
+ {
+  "series": "Rally",
+  "tier": "Rally - R5/Rally2",
+  "kind": "car",
+  "name": "Citroen C3 R5 Rally",
+  "url": "https://www.assettoworld.com/car/citroen-c3-r5-rally",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: C3 R5, a Rally2-class car. Signals (Assetto World, as of 9 Dec 2026): author: umbertomodder; updated May 29, 2022; rating 4 stars (5 votes); 7.8k downloads; needs CSP. Folder name suggested by AW thumbnail path: r5_citroen_c3 (not stated on the page)."
+ },
+ {
+  "series": "Rally",
+  "tier": "Rally - R5/Rally2",
+  "kind": "car",
+  "name": "Peugeot 208 R5 Track Edition",
+  "url": "https://www.assettoworld.com/car/peugeot-208-r5-track-edition",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: 208 R5 (Rally2 class), track edition. Signals (Assetto World, as of 9 Dec 2026): author: not named on page; version 1.1; updated Jul 7, 2023; rating 4 stars (6 votes); 10.3k downloads; needs CSP. Folder name suggested by AW thumbnail path: peugeot208_r5_te (not stated on the page)."
+ },
+ {
+  "series": "Rally",
+  "tier": "Rally - R5/Rally2",
+  "kind": "car",
+  "name": "R5 Hyundai i20",
+  "url": "https://www.assettoworld.com/car/r5-hyundai-i20",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: i20 R5, Rally2 class. Signals (Assetto World, as of 9 Dec 2026): author: Gabriel GR-evolution; updated May 27, 2022; rating 4.5 stars (3 votes); 4.3k downloads; CSP not flagged. Folder name suggested by AW thumbnail path: R5_Hyundai_i20 (not stated on the page)."
+ },
+ {
+  "series": "Rally",
+  "tier": "Rally - R5/Rally2",
+  "kind": "car",
+  "name": "Skoda fabia R5",
+  "url": "https://www.assettoworld.com/car/skoda-fabia-r5",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Fabia R5; very widely downloaded. Signals (Assetto World, as of 9 Dec 2026): author: not named on page; updated May 27, 2022; rating 4 stars (2 votes); 33.0k downloads; CSP not flagged. Folder name suggested by AW thumbnail path: rw_skodafabia_r5 (not stated on the page)."
+ },
+ {
+  "series": "Rally",
+  "tier": "Rally - R5/Rally2",
+  "kind": "car",
+  "name": "Ford Fiesta Rally2",
+  "url": "https://www.assettoworld.com/car/ford-fiesta-rally2-1",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Fiesta Rally2 (SRD); the changes in the page text mention editing drivetrain and suspension files. Signals (Assetto World, as of 9 Dec 2026): author: SRD; version 1.1; updated Dec 13, 2022; rating 5 stars (1 votes); 7.8k downloads; needs CSP. Folder name suggested by AW thumbnail path: ford_fiesta_rally2 (not stated on the page)."
+ },
+ {
+  "series": "Rally",
+  "tier": "Rally - WRC / Rally1",
+  "kind": "car",
+  "name": "WRC Subaru Impreza 99",
+  "url": "https://www.assettoworld.com/car/wrc-subaru-impreza-99",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: 1999 Impreza WRC; 5 stars from 16 votes. Signals (Assetto World, as of 9 Dec 2026): author: not named on page; updated Nov 6, 2022; rating 5 stars (16 votes); 40.3k downloads; CSP not flagged. Folder name suggested by AW thumbnail path: WRC_Subaru_Impreza_99 (not stated on the page)."
+ },
+ {
+  "series": "Rally",
+  "tier": "Rally - WRC / Rally1",
+  "kind": "car",
+  "name": "Subaru Impreza S12 WRC",
+  "url": "https://www.assettoworld.com/car/subaru-impreza-s12-wrc",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: S12 Impreza WRC, 4.5 stars from 14 votes. Signals (Assetto World, as of 9 Dec 2026): author: not named on page; updated Jul 25, 2024; rating 4.5 stars (14 votes); 11.9k downloads; CSP not flagged. Folder name suggested by AW thumbnail path: rw_subaru_imprezaS12_wrc (not stated on the page)."
+ },
+ {
+  "series": "Rally",
+  "tier": "Rally - WRC / Rally1",
+  "kind": "car",
+  "name": "Toyota Yaris 2017 WRC",
+  "url": "https://www.assettoworld.com/car/toyota-yaris-2017-wrc-2",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: 2017 Yaris WRC, newest of the WRC picks (updated May 2025). Signals (Assetto World, as of 9 Dec 2026): author: not named on page; version 1.2; updated May 15, 2025; rating 5 stars (9 votes); 8.5k downloads; needs CSP. Folder name suggested by AW thumbnail path: rw_toyota_yaris_2017_wrc (not stated on the page)."
+ },
+ {
+  "series": "Rally",
+  "tier": "Rally - WRC / Rally1",
+  "kind": "car",
+  "name": "Ford Fiesta WRC+ 2019 / Extralights",
+  "url": "https://www.assettoworld.com/car/ford-fiesta-wrc-2019-extralights",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: 2019 Fiesta WRC+; marked Beta 0.2, so expect rough edges. Signals (Assetto World, as of 9 Dec 2026): author: GR-Evolution, Assetto-Rally; version Beta 0.2; updated Sep 11, 2022; rating 4.5 stars (3 votes); 9.2k downloads; CSP not flagged. Folder name suggested by AW thumbnail path: wrc_ford_fiesta_2019 (not stated on the page)."
+ },
+ {
+  "series": "Rally",
+  "tier": "Rally - stages",
+  "kind": "track",
+  "name": "Alpine Rally",
+  "url": "https://www.assettoworld.com/track/alpine-rally",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Most downloaded stage mod here; the page has no description or author, and AW lists its country as Canada despite the name. Signals (Assetto World, as of 9 Dec 2026): author: not named on page; updated May 4, 2023; rating 4.5 stars (9 votes); 56.0k downloads; CSP not flagged."
+ },
+ {
+  "series": "Rally",
+  "tier": "Rally - stages",
+  "kind": "track",
+  "name": "Shakedown Rally La Nucia",
+  "url": "https://www.assettoworld.com/track/shakedown-rally-la-nucia",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Rally shakedown stage (La Nucia, Spain by name), version 0.99. Signals (Assetto World, as of 9 Dec 2026): author: Genis Valls; version 0.99; updated Jan 18, 2025; rating 5 stars (3 votes); 9.8k downloads; needs CSP."
+ },
+ {
+  "series": "Rally",
+  "tier": "Rally - stages",
+  "kind": "track",
+  "name": "Rally Islas Canarias - Las Vallas",
+  "url": "https://www.assettoworld.com/track/rally-islas-canarias-las-vallas",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Canary Islands rally stage, new in 2025. Signals (Assetto World, as of 9 Dec 2026): author: not named on page; version 1.0; updated May 4, 2025; rating 5 stars (2 votes); 10.3k downloads; needs CSP."
+ },
+ {
+  "series": "Rally",
+  "tier": "Rally - stages",
+  "kind": "track",
+  "name": "Puy du Lac / Rally 2 (SIM TRAXX)",
+  "url": "https://www.assettoworld.com/track/puy-du-lac-rally-2-sim-traxx",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Stage by the Sim Traxx team. Signals (Assetto World, as of 9 Dec 2026): author: not named on page; updated May 26, 2022; rating 5 stars (1 votes); 14.7k downloads; needs CSP."
+ },
+ {
+  "series": "Rally",
+  "tier": "Rally - stages",
+  "kind": "track",
+  "name": "Forest Rally: Stage 2",
+  "url": "https://www.assettoworld.com/track/fr-s2",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: \"Forest Rally: Stage 2\" (AW lists Finland); no CSP needed. Signals (Assetto World, as of 9 Dec 2026): author: not named on page; updated Oct 24, 2024; rating 5 stars (2 votes); 7.2k downloads; CSP not flagged."
+ },
+ {
+  "series": "Rally",
+  "tier": "Rally - hillclimb",
+  "kind": "track",
+  "name": "Goodwood Hillclimb HQ",
+  "url": "https://www.assettoworld.com/track/goodwood-hillclimb-hq",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Goodwood hillclimb (AW lists the UK), a short hill stage for the rally career. Signals (Assetto World, as of 9 Dec 2026): author: gunnar333; version 1.13; updated Jul 28, 2024; no rating yet; 6.9k downloads; needs CSP."
+ },
+ {
+  "series": "Rally",
+  "tier": "Rally - hillclimb",
+  "kind": "track",
+  "name": "Batang Kali Hillclimb",
+  "url": "https://www.assettoworld.com/track/batang-kali-hillclimb",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Hillclimb in Malaysia (AW country tag), 70k downloads. Signals (Assetto World, as of 9 Dec 2026): author: Project Kaido; updated May 10, 2023; rating 5 stars (1 votes); 70.6k downloads; needs CSP."
+ },
+ {
+  "series": "Rally",
+  "tier": "Rally - hillclimb",
+  "kind": "track",
+  "name": "Transfagarasan North DN7C / Hill Climb",
+  "url": "https://www.assettoworld.com/track/transfagarasan-north-dn7c-hill-climb",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Transfagarasan mountain road as a hillclimb; 47k downloads, no description. Signals (Assetto World, as of 9 Dec 2026): author: not named on page; updated Mar 31, 2023; rating 5 stars (2 votes); 46.9k downloads; needs CSP."
+ },
+ {
+  "series": "Rally",
+  "tier": "Rally - WRC / Rally1",
+  "kind": "car",
+  "name": "Audi Sport quattro S1 E2 (stock)",
+  "url": "https://solox.gg/assetto-corsa-cars-list/",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: base game. Group B era stock rally car. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (solox.gg, checked 8 Oct 2026), not Kunos."
+ },
+ {
+  "series": "Rally",
+  "tier": "Rally - R2 / starter",
+  "kind": "car",
+  "name": "Ford Escort RS1600 (stock)",
+  "url": "https://solox.gg/assetto-corsa-cars-list/",
+  "free": false,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: Dream Pack 3 (paid DLC). Classic rally-style car. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (solox.gg, checked 8 Oct 2026), not Kunos."
+ },
+ {
+  "series": "Rally",
+  "tier": "Rally - R5/Rally2",
+  "kind": "car",
+  "name": "Toyota Celica ST185 Turbo (stock)",
+  "url": "https://solox.gg/assetto-corsa-cars-list/",
+  "free": false,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: Ready To Race Pack (paid DLC). Group A era rally car. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (solox.gg, checked 8 Oct 2026), not Kunos."
+ },
+ {
+  "series": "Rally",
+  "tier": "Rally - hillclimb",
+  "kind": "track",
+  "name": "Trento-Bondone Hill Climb (stock)",
+  "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "car",
+  "name": "Renault Laguna BTCC",
+  "url": "https://www.assettoworld.com/car/renault-laguna-btcc",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: 1990s Super Touring Laguna in BTCC livery. Signals (Assetto World, as of 9 Dec 2026): author: Cyril Cherry; version 1.2.1; updated Oct 6, 2024; rating 5 stars (12 votes); 7.0k downloads; needs CSP. Folder name suggested by AW thumbnail path: tcc_renault_laguna_btcc (not stated on the page)."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "car",
+  "name": "Ford Mondeo BTCC",
+  "url": "https://www.assettoworld.com/car/btcc-ford-mondeo",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Mondeo BTCC; highest vote count of the touring picks (5 stars from 17). Signals (Assetto World, as of 9 Dec 2026): author: not named on page; version 1.1; updated Jan 5, 2025; rating 5 stars (17 votes); 6.7k downloads; needs CSP. Folder name suggested by AW thumbnail path: btcc_ford_mondeo_stw (not stated on the page)."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "car",
+  "name": "Honda Accord BTCC",
+  "url": "https://www.assettoworld.com/car/honda-accord-btcc",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: 1990s Accord BTCC, same author as the Laguna and 850. Signals (Assetto World, as of 9 Dec 2026): author: Cyril Cherry; version 1.2.1; updated Jan 3, 2025; rating 5 stars (7 votes); 6.0k downloads; needs CSP. Folder name suggested by AW thumbnail path: tcc_honda_accord_mk5 (not stated on the page)."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "car",
+  "name": "Volvo 850 BTCC",
+  "url": "https://www.assettoworld.com/car/volvo-850-btcc",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: The 850 estate in BTCC trim, same author as the Laguna. Signals (Assetto World, as of 9 Dec 2026): author: Cyril Cherry; version 1.2.2; updated Jan 5, 2025; rating 5 stars (11 votes); 5.9k downloads; needs CSP. Folder name suggested by AW thumbnail path: tcc_volvo_850_btcc (not stated on the page)."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "car",
+  "name": "Ford Sierra RS500 Cosworth BTCC",
+  "url": "https://www.assettoworld.com/car/ford-sierra-rs500-cosworth-btcc",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Group A era Sierra RS500 Cosworth for the oldest touring rung. Signals (Assetto World, as of 9 Dec 2026): author: Tommy78; version V1.0; updated Mar 5, 2025; rating 5 stars (5 votes); 6.7k downloads; needs CSP. Folder name suggested by AW thumbnail path: t78_rs500_btcc89 (not stated on the page)."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "car",
+  "name": "Honda Civic Type R",
+  "url": "https://www.assettoworld.com/car/honda-civic-type-r-5",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Civic Type R in modern BTCC trim (page: FK8-based). Signals (Assetto World, as of 9 Dec 2026): author: FR Mods; version 1.03; updated Aug 4, 2025; rating 5 stars (4 votes); 6.8k downloads; needs CSP. Folder name suggested by AW thumbnail path: fr_honda_btcc (not stated on the page)."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "Oulton Park - International 2022",
+  "url": "https://www.assettoworld.com/track/oulton-park-international-2022-2",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: BTCC regular, International layout. Signals (Assetto World, as of 9 Dec 2026): author: Reboot Team; version 1.7; updated Mar 20, 2024; no rating yet; 8.4k downloads; needs CSP."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "Donington Park GP",
+  "url": "https://www.assettoworld.com/track/donington-park-gp-1",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: BTCC regular, GP layout. Signals (Assetto World, as of 9 Dec 2026): author: EShglz; updated Aug 4, 2025; rating 4.5 stars (3 votes); 2.2k downloads; needs CSP."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "Thruxton",
+  "url": "https://www.assettoworld.com/track/thruxton",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: BTCC regular (v2.02). Signals (Assetto World, as of 9 Dec 2026): author: James Skinner; version 2.02; updated Mar 14, 2024; rating 5 stars (1 votes); 3.1k downloads; needs CSP."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "Knockhill 2017",
+  "url": "https://www.assettoworld.com/track/knockhill2017",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: BTCC regular in Scotland; the page has no description or author. Signals (Assetto World, as of 9 Dec 2026): author: not named on page; updated Jan 7, 2025; no rating yet; 1.6k downloads; needs CSP."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "Snetterton 200",
+  "url": "https://www.assettoworld.com/track/snetterton-200-2",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: BTCC regular, 200 layout; only 589 downloads. Signals (Assetto World, as of 9 Dec 2026): author: Rainmaker; version 2.0; updated Jan 16, 2025; rating 5 stars (1 votes); 589 downloads; needs CSP."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "car",
+  "name": "BMW M3 E30 Group A (stock)",
+  "url": "https://solox.gg/assetto-corsa-cars-list/",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (solox.gg, checked 8 Oct 2026), not Kunos."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "car",
+  "name": "BMW M3 E30 DTM (stock)",
+  "url": "https://solox.gg/assetto-corsa-cars-list/",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (solox.gg, checked 8 Oct 2026), not Kunos."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "car",
+  "name": "Alfa Romeo 155 Ti V6 1993 (stock)",
+  "url": "https://solox.gg/assetto-corsa-cars-list/",
+  "free": false,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: Dream Pack 1 (paid DLC). Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (solox.gg, checked 8 Oct 2026), not Kunos."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "car",
+  "name": "Mercedes-Benz 190E Evo II (stock)",
+  "url": "https://solox.gg/assetto-corsa-cars-list/",
+  "free": false,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: Dream Pack 1 (paid DLC). Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (solox.gg, checked 8 Oct 2026), not Kunos."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "car",
+  "name": "BMW M235i Racing (stock)",
+  "url": "https://solox.gg/assetto-corsa-cars-list/",
+  "free": false,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: Dream Pack 1 (paid DLC). Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (solox.gg, checked 8 Oct 2026), not Kunos."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "Brands Hatch (GP / Indy) (stock)",
+  "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
+  "free": false,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: Dream Pack 3 (paid DLC). Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "Silverstone (International / National) (stock)",
+  "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "car",
+  "name": "Ford Mustang GT4",
+  "url": "https://www.assettoworld.com/car/ford-mustang-gt4-2",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Mustang GT4, v3.14 so heavily iterated. Signals (Assetto World, as of 9 Dec 2026): author: BTM AutoSport; version 3.14; updated Feb 16, 2025; rating 5 stars (6 votes); 5.7k downloads; needs CSP. Folder name suggested by AW thumbnail path: mustang_fp_gt4 (not stated on the page)."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "car",
+  "name": "BMW M4 GT4 Evo",
+  "url": "https://www.assettoworld.com/car/bmw-m4-gt4-evo",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: M4 GT4 Evo; early version (0.1). Signals (Assetto World, as of 9 Dec 2026): author: not named on page; version 0.1; updated Mar 17, 2026; rating 5 stars (6 votes); 6.7k downloads; needs CSP. Folder name suggested by AW thumbnail path: bmw_m4_gt4_evo_2025 (not stated on the page)."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "car",
+  "name": "Lotus LM GT4 Emira 2024",
+  "url": "https://www.assettoworld.com/car/lotus-lm-gt4-emira-2024",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Lotus Emira GT4 (2024). Signals (Assetto World, as of 9 Dec 2026): author: Sim Dream; version 1.0.1; updated Jan 3, 2025; rating 4.5 stars (6 votes); 5.5k downloads; needs CSP. Folder name suggested by AW thumbnail path: lm_gt4_emira_gt4 (not stated on the page)."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "car",
+  "name": "McLaren 570S GT4",
+  "url": "https://www.assettoworld.com/car/mclaren-570s-gt4",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: 570S GT4. Signals (Assetto World, as of 9 Dec 2026): author: GUERILLA Mods; version 0.83; updated May 26, 2022; rating 4.5 stars (5 votes); 8.9k downloads; needs CSP. Same author has other GT4 listings whose files are encrypted; this one is not. Folder name suggested by AW thumbnail path: gt4_mclaren_570s (not stated on the page)."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "car",
+  "name": "Ginetta GT4 SuperCup",
+  "url": "https://www.assettoworld.com/car/ginetta-gt4-supercup-1",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Ginetta GT4 SuperCup, the British one-make series car; no CSP needed. Signals (Assetto World, as of 9 Dec 2026): author: not named on page; updated Sep 26, 2024; rating 5 stars (4 votes); 2.0k downloads; CSP not flagged. Folder name suggested by AW thumbnail path: ginetta_gt4_supercup (not stated on the page)."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "car",
+  "name": "Mercedes-Benz AMG GT4",
+  "url": "https://www.assettoworld.com/car/mercedes-benz-amg-gt4-1",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Mercedes-AMG GT4; the page does not name its author. Signals (Assetto World, as of 9 Dec 2026): author: not named on page; version 1.0; updated Nov 30, 2024; rating 5 stars (4 votes); 6.7k downloads; needs CSP. Folder name suggested by AW thumbnail path: mercedes_amg_gt4 (not stated on the page)."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "track",
+  "name": "Suzuka International Circuit GP - GT4",
+  "url": "https://www.assettoworld.com/track/suzuka-international-circuit-gp-gt4",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Suzuka, 5 stars from 21 votes. Signals (Assetto World, as of 9 Dec 2026): author: Reboot Team; version 1.3; updated May 4, 2023; rating 5 stars (21 votes); 35.0k downloads; needs CSP."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "track",
+  "name": "Donington Park GP",
+  "url": "https://www.assettoworld.com/track/donington-park-gp-1",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: UK GT4 venue, GP layout. Signals (Assetto World, as of 9 Dec 2026): author: EShglz; updated Aug 4, 2025; rating 4.5 stars (3 votes); 2.2k downloads; needs CSP."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "track",
+  "name": "Oulton Park - International 2022",
+  "url": "https://www.assettoworld.com/track/oulton-park-international-2022-2",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: UK GT4 venue, International layout. Signals (Assetto World, as of 9 Dec 2026): author: Reboot Team; version 1.7; updated Mar 20, 2024; no rating yet; 8.4k downloads; needs CSP."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "track",
+  "name": "Snetterton 200",
+  "url": "https://www.assettoworld.com/track/snetterton-200-2",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: UK GT4 venue, 200 layout. Signals (Assetto World, as of 9 Dec 2026): author: Rainmaker; version 2.0; updated Jan 16, 2025; rating 5 stars (1 votes); 589 downloads; needs CSP."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "track",
+  "name": "Thruxton",
+  "url": "https://www.assettoworld.com/track/thruxton",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: UK GT4 venue, v2.02. Signals (Assetto World, as of 9 Dec 2026): author: James Skinner; version 2.02; updated Mar 14, 2024; rating 5 stars (1 votes); 3.1k downloads; needs CSP."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "car",
+  "name": "Porsche Cayman GT4 (stock)",
+  "url": "https://solox.gg/assetto-corsa-cars-list/",
+  "free": false,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: Porsche Pack II (paid DLC). This is the Kunos car Liam already uses (ks_porsche_cayman_gt4_std in the project). Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (solox.gg, checked 8 Oct 2026), not Kunos."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "car",
+  "name": "Porsche Cayman GT4 Clubsport (stock)",
+  "url": "https://solox.gg/assetto-corsa-cars-list/",
+  "free": false,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: Porsche Pack I (paid DLC). Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (solox.gg, checked 8 Oct 2026), not Kunos."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "car",
+  "name": "Lotus 2-Eleven GT4 (stock)",
+  "url": "https://solox.gg/assetto-corsa-cars-list/",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (solox.gg, checked 8 Oct 2026), not Kunos."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "car",
+  "name": "Maserati GranTurismo MC GT4 (stock)",
+  "url": "https://solox.gg/assetto-corsa-cars-list/",
+  "free": false,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: Red Pack (paid DLC). Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (solox.gg, checked 8 Oct 2026), not Kunos."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "track",
+  "name": "Brands Hatch (GP / Indy) (stock)",
+  "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
+  "free": false,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: Dream Pack 3 (paid DLC). Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "track",
+  "name": "Silverstone (GP / International / National) (stock)",
+  "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "track",
+  "name": "Zandvoort (stock)",
+  "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: base game (free update). Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "car",
+  "name": "BMW M4 GT3 EVO",
+  "url": "https://www.assettoworld.com/car/bmw-m4-gt3-evo",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: M4 GT3 EVO, 5 stars from 44 votes, updated June 2025. Signals (Assetto World, as of 9 Dec 2026): author: TRR; version 2.0.6; updated Jun 26, 2025; rating 5 stars (44 votes); 35.0k downloads; needs CSP. Folder name suggested by AW thumbnail path: trr_gt3_bmw_m4_gt3_evo (not stated on the page)."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "car",
+  "name": "Porsche 992 GT3 R",
+  "url": "https://www.assettoworld.com/car/porsche-992-gt3-r-2",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: 992 GT3 R; most votes of the TRR cars. Signals (Assetto World, as of 9 Dec 2026): author: TRR; version 2.0; updated Mar 29, 2026; rating 4.5 stars (73 votes); 53.3k downloads; needs CSP. Folder name suggested by AW thumbnail path: TRR_GT3_porsche_992_gt3_r (not stated on the page)."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "car",
+  "name": "Ferrari 296 GT3",
+  "url": "https://www.assettoworld.com/car/ferrari-296-gt3-1",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: 296 GT3, 4.5 stars from 26 votes. Signals (Assetto World, as of 9 Dec 2026): author: TRR; version V2.4; updated Sep 15, 2024; rating 4.5 stars (26 votes); 34.6k downloads; needs CSP. Folder name suggested by AW thumbnail path: trr_ferrari_296_gt3 (not stated on the page)."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "car",
+  "name": "McLaren 720S GT3",
+  "url": "https://www.assettoworld.com/car/mclaren-720s-gt3-2",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: 720S GT3, 5 stars from 43 votes. Signals (Assetto World, as of 9 Dec 2026): author: TRR; version V1.2; updated Jul 7, 2024; rating 5 stars (43 votes); 32.8k downloads; needs CSP. Folder name suggested by AW thumbnail path: trr_mclaren_720_gt3 (not stated on the page)."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "car",
+  "name": "Mercedes-AMG GT3 EVO",
+  "url": "https://www.assettoworld.com/car/mercedes-amg-gt3-evo",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: AMG GT3 EVO (needs Dream Pack 3). Signals (Assetto World, as of 9 Dec 2026): author: TRR; version 2.0.5; updated Apr 23, 2026; rating 5 stars (42 votes); 25.6k downloads; needs CSP; requires DLC: Dream Pack 3. Folder name suggested by AW thumbnail path: TRR_GT3_mercedes-amg_gt3_evo (not stated on the page)."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "car",
+  "name": "Chevrolet Corvette Z06 GT3R 2024",
+  "url": "https://www.assettoworld.com/car/chevrolet-corvette-z06-gt3r-2024",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Corvette Z06 GT3.R, 5 stars from 26 votes. Signals (Assetto World, as of 9 Dec 2026): author: Sim Dream; version 1.1; updated Jan 3, 2025; rating 5 stars (26 votes); 16.8k downloads; needs CSP. Folder name suggested by AW thumbnail path: lm_z06_gt3r_2024 (not stated on the page)."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "car",
+  "name": "BMW M4 GT3",
+  "url": "https://www.assettoworld.com/car/bmw-m4-gt3-5",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Most-downloaded GT3 on AW (5 stars from 278 votes); the page does not name its author. Signals (Assetto World, as of 9 Dec 2026): author: not named on page; version 1.1; updated May 5, 2024; rating 5 stars (278 votes); 210.3k downloads; needs CSP. Folder name suggested by AW thumbnail path: bmw_m4_gt3_acc (not stated on the page)."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "track",
+  "name": "Bathurst (Mount Panorama)",
+  "url": "https://www.assettoworld.com/track/bathurst-mount-panorama",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Mount Panorama, 5 stars from 15 votes, 58k downloads. Signals (Assetto World, as of 9 Dec 2026): author: Reboot Team; version 1.1.2; updated Oct 24, 2024; rating 5 stars (15 votes); 58.3k downloads; needs CSP."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "track",
+  "name": "ACF Portimao 2021",
+  "url": "https://www.assettoworld.com/track/acf-portimao-2021",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Portimao, a GT3 calendar staple. Signals (Assetto World, as of 9 Dec 2026): author: gunnar333; version 3.11; updated May 22, 2023; rating 5 stars (6 votes); 17.3k downloads; needs CSP."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "track",
+  "name": "Circuit of The Americas",
+  "url": "https://www.assettoworld.com/track/circuit-of-the-americas-national",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: COTA, 5 stars from 6 votes. Signals (Assetto World, as of 9 Dec 2026): author: Reboot Team; version 1.16; updated Mar 14, 2024; rating 5 stars (6 votes); 32.6k downloads; needs CSP."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "track",
+  "name": "Interlagos - National",
+  "url": "https://www.assettoworld.com/track/interlagos-national",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Interlagos National layout, 5 stars from 18 votes. Signals (Assetto World, as of 9 Dec 2026): author: VheEth; version 1.1; updated May 31, 2022; rating 5 stars (18 votes); 68.1k downloads; needs CSP."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "track",
+  "name": "Suzuka International Circuit GP - GT4",
+  "url": "https://www.assettoworld.com/track/suzuka-international-circuit-gp-gt4",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Suzuka GP, 5 stars from 21 votes. Signals (Assetto World, as of 9 Dec 2026): author: Reboot Team; version 1.3; updated May 4, 2023; rating 5 stars (21 votes); 35.0k downloads; needs CSP."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "car",
+  "name": "Mercedes SLS GT3 (stock)",
+  "url": "https://solox.gg/assetto-corsa-cars-list/",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (solox.gg, checked 8 Oct 2026), not Kunos."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "car",
+  "name": "BMW Z4 GT3 (stock)",
+  "url": "https://solox.gg/assetto-corsa-cars-list/",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (solox.gg, checked 8 Oct 2026), not Kunos."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "car",
+  "name": "McLaren MP4-12C GT3 (stock)",
+  "url": "https://solox.gg/assetto-corsa-cars-list/",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (solox.gg, checked 8 Oct 2026), not Kunos."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "car",
+  "name": "Ferrari 488 GT3 (stock)",
+  "url": "https://solox.gg/assetto-corsa-cars-list/",
+  "free": false,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: Red Pack (paid DLC). Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (solox.gg, checked 8 Oct 2026), not Kunos."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "car",
+  "name": "Lamborghini Huracan GT3 (stock)",
+  "url": "https://solox.gg/assetto-corsa-cars-list/",
+  "free": false,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: Dream Pack 2 (paid DLC). Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (solox.gg, checked 8 Oct 2026), not Kunos."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "car",
+  "name": "Porsche 911 GT3 R 2016 (stock)",
+  "url": "https://solox.gg/assetto-corsa-cars-list/",
+  "free": false,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: Porsche Pack III (paid DLC). Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (solox.gg, checked 8 Oct 2026), not Kunos."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "track",
+  "name": "Spa-Francorchamps (stock)",
+  "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "track",
+  "name": "Nurburgring GP (stock)",
+  "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "track",
+  "name": "Monza (stock)",
+  "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "track",
+  "name": "Barcelona-Catalunya (stock)",
+  "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
+  "free": false,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: Dream Pack 2 (paid DLC). Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+ },
+ {
+  "series": "Endurance / prototype",
+  "tier": "Endurance / prototype",
+  "kind": "car",
+  "name": "Adess Nissan 03 LMP3",
+  "url": "https://www.assettoworld.com/car/adess-nissan-03-lmp3",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: LMP3 entry step; no CSP needed. Signals (Assetto World, as of 9 Dec 2026): author: AC Forum SK; version 1; updated Feb 6, 2025; rating 4.5 stars (4 votes); 2.2k downloads; CSP not flagged. Folder name suggested by AW thumbnail path: acfsk_adess_03 (not stated on the page)."
+ },
+ {
+  "series": "Endurance / prototype",
+  "tier": "Endurance / prototype",
+  "kind": "car",
+  "name": "Oreca 07 LMP2",
+  "url": "https://www.assettoworld.com/car/oreca-07-lmp2",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Oreca 07 LMP2, 5 stars from 11 votes. Signals (Assetto World, as of 9 Dec 2026): author: not named on page; updated Jan 10, 2025; rating 5 stars (11 votes); 7.3k downloads; needs CSP. Folder name suggested by AW thumbnail path: oreca_07_lmu (not stated on the page)."
+ },
+ {
+  "series": "Endurance / prototype",
+  "tier": "Endurance / prototype",
+  "kind": "car",
+  "name": "Ferrari 499P LMH 2023",
+  "url": "https://www.assettoworld.com/car/ferrari-499p-lmh-2023",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Ferrari 499P; most-voted of the prototypes I checked (5 stars from 271 votes). Signals (Assetto World, as of 9 Dec 2026): author: AC Forum SK Team; version 1.1; updated May 17, 2023; rating 5 stars (271 votes); 223.2k downloads; needs CSP. Folder name suggested by AW thumbnail path: ac_friends_ferrari_499p_lmh (not stated on the page)."
+ },
+ {
+  "series": "Endurance / prototype",
+  "tier": "Endurance / prototype",
+  "kind": "car",
+  "name": "D_Peugeot 9X8 2022 LMH",
+  "url": "https://www.assettoworld.com/car/d_peugeot-9x8-2022-lmh",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Peugeot 9X8 2022 Hypercar, 4.5 stars from 44 votes. Signals (Assetto World, as of 9 Dec 2026): author: Flashsacs, Yezhrod, Thegost; version 2.1; updated Jan 27, 2023; rating 4.5 stars (44 votes); 54.8k downloads; needs CSP. Folder name suggested by AW thumbnail path: tg_peugeot_9x8_2022 (not stated on the page)."
+ },
+ {
+  "series": "Endurance / prototype",
+  "tier": "Endurance / prototype",
+  "kind": "car",
+  "name": "Toyota GR010 Hybrid",
+  "url": "https://www.assettoworld.com/car/toyota-gr010-hybrid",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Toyota GR010 Hybrid Hypercar by TRR, 5 stars from 9 votes. Signals (Assetto World, as of 9 Dec 2026): author: TRR; version V3.4; updated Jun 30, 2024; rating 5 stars (9 votes); 11.1k downloads; needs CSP. Folder name suggested by AW thumbnail path: trr_toyota_gr010 (not stated on the page)."
+ },
+ {
+  "series": "Endurance / prototype",
+  "tier": "Endurance / prototype",
+  "kind": "car",
+  "name": "Cadillac V-LMDh",
+  "url": "https://www.assettoworld.com/car/cadillac-v-lmdh",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Cadillac V-LMDh (needs Ready To Race Pack). Signals (Assetto World, as of 9 Dec 2026): author: not named on page; version 1.1; updated Apr 1, 2023; rating 5 stars (91 votes); 71.0k downloads; needs CSP; requires DLC: Ready To Race. Folder name suggested by AW thumbnail path: cadillac_v-lmdh_rp (not stated on the page)."
+ },
+ {
+  "series": "Endurance / prototype",
+  "tier": "Endurance / prototype",
+  "kind": "track",
+  "name": "Circuit de la Sarthe - Le Mans",
+  "url": "https://www.assettoworld.com/track/circuit-de-la-sarthe-le-mans",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Le Mans (Circuit de la Sarthe); version 0.6 so still unfinished. Signals (Assetto World, as of 9 Dec 2026): author: Fenryr; version 0.6; updated Dec 5, 2024; rating 5 stars (4 votes); 21.3k downloads; needs CSP."
+ },
+ {
+  "series": "Endurance / prototype",
+  "tier": "Endurance / prototype",
+  "kind": "track",
+  "name": "Le Mans 24h ACF",
+  "url": "https://www.assettoworld.com/track/acf-le-mans-24h",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Le Mans 24h layout, version 3.1 (updated Aug 2025). Signals (Assetto World, as of 9 Dec 2026): author: Reboot Team; version 3.1; updated Aug 12, 2025; rating 4.5 stars (3 votes); 16.4k downloads; needs CSP."
+ },
+ {
+  "series": "Endurance / prototype",
+  "tier": "Endurance / prototype",
+  "kind": "track",
+  "name": "Spa-Francorchamps - Endurance",
+  "url": "https://www.assettoworld.com/track/spa-francorchamps-endurance",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Spa for the 24-hour/endurance setup (Sep 2025). Signals (Assetto World, as of 9 Dec 2026): author: Fenryr; version 1.05; updated Sep 19, 2025; rating 5 stars (4 votes); 12.4k downloads; needs CSP."
+ },
+ {
+  "series": "Endurance / prototype",
+  "tier": "Endurance / prototype",
+  "kind": "track",
+  "name": "Daytona 2024 - Nascar Road Course",
+  "url": "https://www.assettoworld.com/track/daytona-2024-nascar-road-course",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Daytona road course for the IMSA-style rung. Signals (Assetto World, as of 9 Dec 2026): author: JohnR; version 1.0; updated Jul 14, 2025; rating 4.5 stars (3 votes); 16.9k downloads; needs CSP."
+ },
+ {
+  "series": "Endurance / prototype",
+  "tier": "Endurance / prototype",
+  "kind": "track",
+  "name": "ACF Portimao 2021",
+  "url": "https://www.assettoworld.com/track/acf-portimao-2021",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Portimao, a WEC/IMSA-style stop. Signals (Assetto World, as of 9 Dec 2026): author: gunnar333; version 3.11; updated May 22, 2023; rating 5 stars (6 votes); 17.3k downloads; needs CSP."
+ },
+ {
+  "series": "Endurance / prototype",
+  "tier": "Endurance / prototype",
+  "kind": "car",
+  "name": "Audi R18 e-tron quattro (stock)",
+  "url": "https://solox.gg/assetto-corsa-cars-list/",
+  "free": false,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: Ready To Race Pack (paid DLC). Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (solox.gg, checked 8 Oct 2026), not Kunos."
+ },
+ {
+  "series": "Endurance / prototype",
+  "tier": "Endurance / prototype",
+  "kind": "car",
+  "name": "Toyota TS040 Hybrid (stock)",
+  "url": "https://solox.gg/assetto-corsa-cars-list/",
+  "free": false,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: Ready To Race Pack (paid DLC). Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (solox.gg, checked 8 Oct 2026), not Kunos."
+ },
+ {
+  "series": "Endurance / prototype",
+  "tier": "Endurance / prototype",
+  "kind": "car",
+  "name": "Porsche 919 Hybrid 2015 / 2016 (stock)",
+  "url": "https://solox.gg/assetto-corsa-cars-list/",
+  "free": false,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: Porsche Pack II / III (paid DLC). Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (solox.gg, checked 8 Oct 2026), not Kunos."
+ },
+ {
+  "series": "Endurance / prototype",
+  "tier": "Endurance / prototype",
+  "kind": "car",
+  "name": "Mazda 787B (stock)",
+  "url": "https://solox.gg/assetto-corsa-cars-list/",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (solox.gg, checked 8 Oct 2026), not Kunos."
+ },
+ {
+  "series": "Endurance / prototype",
+  "tier": "Endurance / prototype",
+  "kind": "car",
+  "name": "Mercedes-Benz C9 (stock)",
+  "url": "https://solox.gg/assetto-corsa-cars-list/",
+  "free": false,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: Dream Pack 1 (paid DLC). Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (solox.gg, checked 8 Oct 2026), not Kunos."
+ },
+ {
+  "series": "Endurance / prototype",
+  "tier": "Endurance / prototype",
+  "kind": "track",
+  "name": "Nurburgring Nordschleife (stock)",
+  "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
+  "free": false,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: Dream Pack 1 (paid DLC). Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+ },
+ {
+  "series": "Endurance / prototype",
+  "tier": "Endurance / prototype",
+  "kind": "track",
+  "name": "Spa-Francorchamps (stock)",
+  "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+ },
+ {
+  "series": "Endurance / prototype",
+  "tier": "Endurance / prototype",
+  "kind": "track",
+  "name": "Monza (stock)",
+  "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - F4",
+  "kind": "car",
+  "name": "Tatuus SMP Formula 4",
+  "url": "https://www.assettoworld.com/car/smp-formula-4",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: FIA Formula 4 car (page describes the SMP F4 series). Signals (Assetto World, as of 9 Dec 2026): author: SMP Esports; version 1.0; updated Sep 5, 2024; rating 5 stars (2 votes); 10.0k downloads; CSP not flagged. Folder name suggested by AW thumbnail path: smp_f4 (not stated on the page)."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - F4",
+  "kind": "car",
+  "name": "Mygale-21 Formule 4 GEN 2",
+  "url": "https://www.assettoworld.com/car/mygale-21-formule-4-gen-2",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Mygale Gen 2 F4; version 0.1.1 so early. Signals (Assetto World, as of 9 Dec 2026): author: Thegost; version 0.1.1; updated Feb 19, 2025; rating 4.5 stars (18 votes); 18.0k downloads; needs CSP. Folder name suggested by AW thumbnail path: mygale_21_gen_2 (not stated on the page)."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - F4",
+  "kind": "car",
+  "name": "Skip Barber Formula 2000 (Regional)",
+  "url": "https://www.assettoworld.com/car/skip-barber-formula-2000-regional-1",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Skip Barber Formula 2000: a steel space-frame entry car; updated Feb 2026. Signals (Assetto World, as of 9 Dec 2026): author: Arch, Daniel Jimenez; version 1.7.3; updated Feb 3, 2026; rating 5 stars (1 votes); 1.3k downloads; CSP not flagged. Folder name suggested by AW thumbnail path: dj_skipbarber_f2000 (not stated on the page)."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - F3",
+  "kind": "car",
+  "name": "Dallara 320",
+  "url": "https://www.assettoworld.com/car/dallara-320-1",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Dallara 320 F3 car (tagged F3), 5 stars from 10 votes. Signals (Assetto World, as of 9 Dec 2026): author: ZENKAIRACING; version 1.1; updated Feb 15, 2024; rating 5 stars (10 votes); 10.1k downloads; needs CSP. Folder name suggested by AW thumbnail path: zr_zallara_z320 (not stated on the page)."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - F2/F1",
+  "kind": "car",
+  "name": "Dallara F2 2018",
+  "url": "https://www.assettoworld.com/car/dallara-f2-2018",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Dallara F2 2018 (needs Ferrari 70th Anniversary Pack); only 1 vote. Signals (Assetto World, as of 9 Dec 2026): author: TRR The Racing Rats; version v1.0; updated Aug 1, 2024; rating 4 stars (1 votes); 6.4k downloads; needs CSP; requires DLC: Ferrari 70th Anniversary Pack. Folder name suggested by AW thumbnail path: trr_dallara_f2_2018 (not stated on the page)."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - F2/F1",
+  "kind": "car",
+  "name": "Ferrari SF-25",
+  "url": "https://www.assettoworld.com/car/f1-2025-ferrari-sf-25",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Ferrari SF-25, the top-rung 2025 F1 car; 154 votes. Signals (Assetto World, as of 9 Dec 2026): author: Deploy,Senna F1 mods; version 1.0; updated Mar 26, 2025; rating 4.5 stars (154 votes); 191.2k downloads; needs CSP. Folder name suggested by AW thumbnail path: ferrari_sf25 (not stated on the page)."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - tracks",
+  "kind": "track",
+  "name": "Monaco F1 Grand Prix 2022",
+  "url": "https://www.assettoworld.com/track/2022-monaco-f1-grand-prix",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Monaco street circuit with 109k downloads; the page has no description, so origin is not stated. Signals (Assetto World, as of 9 Dec 2026): author: Pyyer; version 1.0; updated Aug 1, 2024; rating 5 stars (27 votes); 109.7k downloads; needs CSP."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - tracks",
+  "kind": "track",
+  "name": "Suzuka F1 2023",
+  "url": "https://www.assettoworld.com/track/suzuka-f1-2023",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Suzuka 2023 for the top rungs; same author as Monaco and no description. Signals (Assetto World, as of 9 Dec 2026): author: Pyyer; version 2.0; updated Nov 14, 2024; rating 5 stars (3 votes); 22.9k downloads; needs CSP."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - tracks",
+  "kind": "track",
+  "name": "Interlagos - GP",
+  "url": "https://www.assettoworld.com/track/interlagos-gp",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Interlagos GP layout, 68k downloads. Signals (Assetto World, as of 9 Dec 2026): author: VheEth; version 1.1; updated May 31, 2022; rating 5 stars (2 votes); 68.1k downloads; needs CSP."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - tracks",
+  "kind": "track",
+  "name": "Circuit of The Americas",
+  "url": "https://www.assettoworld.com/track/circuit-of-the-americas-national",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: COTA, F1 calendar staple. Signals (Assetto World, as of 9 Dec 2026): author: Reboot Team; version 1.16; updated Mar 14, 2024; rating 5 stars (6 votes); 32.6k downloads; needs CSP."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - tracks",
+  "kind": "track",
+  "name": "Silverstone 2005 Grand Prix",
+  "url": "https://www.assettoworld.com/track/silverstone-2005-grand-prix",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: Silverstone 2005 GP layout, a period-correct option for older cars. Signals (Assetto World, as of 9 Dec 2026): author: Kniker97; version 1.01; updated Aug 1, 2024; rating 4.5 stars (3 votes); 3.6k downloads; needs CSP."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - F4",
+  "kind": "car",
+  "name": "Tatuus FA01 (stock)",
+  "url": "https://solox.gg/assetto-corsa-cars-list/",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: base game. Closest stock thing to an F4 car. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (solox.gg, checked 8 Oct 2026), not Kunos."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - F3",
+  "kind": "car",
+  "name": "Lotus Exos T125 (stock)",
+  "url": "https://solox.gg/assetto-corsa-cars-list/",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (solox.gg, checked 8 Oct 2026), not Kunos."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - F2/F1",
+  "kind": "car",
+  "name": "Ferrari SF15-T (stock)",
+  "url": "https://solox.gg/assetto-corsa-cars-list/",
+  "free": false,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: Red Pack (paid DLC). Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (solox.gg, checked 8 Oct 2026), not Kunos."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - F2/F1",
+  "kind": "car",
+  "name": "Ferrari F2004 (stock)",
+  "url": "https://solox.gg/assetto-corsa-cars-list/",
+  "free": false,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: Ferrari 70th Anniversary Pack (paid DLC). Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (solox.gg, checked 8 Oct 2026), not Kunos."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - F2/F1",
+  "kind": "car",
+  "name": "Ferrari SF70H (stock)",
+  "url": "https://solox.gg/assetto-corsa-cars-list/",
+  "free": false,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: Ferrari 70th Anniversary Pack (paid DLC). Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (solox.gg, checked 8 Oct 2026), not Kunos."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - tracks",
+  "kind": "track",
+  "name": "Silverstone GP (stock)",
+  "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - tracks",
+  "kind": "track",
+  "name": "Monza GP (stock)",
+  "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - tracks",
+  "kind": "track",
+  "name": "Red Bull Ring (stock)",
+  "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
+  "free": false,
+  "acFolderGuess": null,
+  "notes": "STOCK Kunos content: Red Pack (paid DLC). Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+ }
+]

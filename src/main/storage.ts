@@ -9,6 +9,7 @@ import { migrateDriving } from '../shared/profile/driving'
 import { normalisePiperId } from '../shared/voice/registry'
 import { demoHistory } from '../shared/sim/synth'
 import { EMPTY_STATE, type ChallengeState } from '../shared/challenges/engine'
+import { migrateCareer, CAREER_VERSION, type CareerState } from '../shared/career/engine'
 import { weekForDate } from '../shared/programme/curriculum'
 
 const root = () => {
@@ -59,6 +60,18 @@ export const store = {
     return { ...EMPTY_STATE, ...(await readJson<Partial<ChallengeState>>(file, {})) }
   },
   async saveChallenges(c: ChallengeState) { await writeJson(join(root(), 'challenges.json'), c) },
+  /** Career save (career.json). Older versions are migrated; the pre-migration file is kept as career.v<N>.bak.json. */
+  async career(): Promise<CareerState> {
+    const file = join(root(), 'career.json')
+    const raw = await readJson<Record<string, unknown> | null>(file, null)
+    const st = migrateCareer(raw)
+    if (raw && raw.version !== CAREER_VERSION) {
+      await writeJson(join(root(), `career.v${typeof raw.version === 'number' ? raw.version : 0}.bak.json`), raw)
+      await writeJson(file, st)
+    }
+    return st
+  },
+  async saveCareer(c: CareerState) { await writeJson(join(root(), 'career.json'), { ...c, version: CAREER_VERSION }) },
   async index(): Promise<SessionSummary[]> {
     return readJson<SessionSummary[]>(join(root(), 'index.json'), [])
   },

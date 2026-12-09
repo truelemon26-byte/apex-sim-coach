@@ -3,16 +3,17 @@
 import type { SimId } from '../types'
 import type { CarEntry } from '../cars'
 import { acStockStatus } from './acStock'
-import { CAREER_CARS, type CareerCar, type SeriesId, type SimMapping, type Stage } from './catalog'
+import { recCars, matchRecCar } from './recommended'
+import { BODY, SERIES, norm, type CareerCar, type SeriesId, type SimMapping, type Stage } from './catalog'
 
-export interface CarLink { sim: SimId; carId: string; name: string; auto?: boolean; source?: 'scanner' | 'manual' | 'modlist' }
+export interface CarLink { sim: SimId; carId: string; name: string; auto?: boolean; source?: 'scanner' | 'manual' | 'modlist'; how?: 'folder-guess' | 'thumbnail-hint' | 'name' }
 /** Recommended mod list plug-in format (e.g. from Assetto World research). */
 export interface ModListEntry { series: SeriesId; tier: 1 | 2 | 3; carName: string; acFolderGuess?: string; url?: string }
 
 export type MapStatus = 'installed' | 'stock-not-scanned' | 'stock-missing' | 'dlc-missing' | 'other-sim' | 'linked-mod' | 'needs-mod'
 export interface MapRow { sim: SimId; label: string; status: MapStatus; ids: string[]; note?: string; ownership?: string; installedId?: string }
 
-export const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+export { norm, BODY }
 const SIM_NAME: Partial<Record<SimId, string>> = { ac: 'Assetto Corsa', ams2: 'AMS2', acc: 'ACC', rf2: 'rFactor 2', lmu: 'LMU', iracing: 'iRacing' }
 
 /** Per-sim availability rows for one career car. `ownedSims` = sims Liam listed in his profile. */
@@ -34,14 +35,20 @@ export function mappingRows(car: CareerCar, library: CarEntry[], ownedSims: SimI
     }
   }
   if (link) rows.unshift({ sim: link.sim, label: SIM_NAME[link.sim] ?? link.sim, ids: [link.carId], status: 'linked-mod', note: `Linked: ${link.name}${link.auto ? ' (auto-linked by the scanner)' : ''}`, installedId: link.carId })
-  if (!car.sims.length && !link) rows.push({ sim: 'ac', label: 'Assetto Corsa', ids: [], status: 'needs-mod', note: car.modNote })
+  if (!car.sims.length && !link) {
+    const r = car.rec
+    rows.push({ sim: 'ac', label: 'Assetto Corsa', ids: [], note: car.modNote,
+      ownership: r?.stock ? (r.free ? 'Kunos base game (per list)' : 'Kunos paid DLC (per list)') : r ? `Free mod${r.csp ? ' · needs CSP' : ''}` : 'Mod',
+      status: r?.stock ? (!ownedSims.includes('ac') ? 'other-sim' : !acScanned ? 'stock-not-scanned' : r.free ? 'stock-missing' : 'dlc-missing') : 'needs-mod' })
+  }
   return rows
 }
 
 /** Can this career car be driven at all with what Liam has (stock in an owned sim, or a linked mod)? */
 export function drivable(car: CareerCar, library: CarEntry[], ownedSims: SimId[], link?: CarLink): { ok: boolean; why: string; sims: SimId[] } {
   const rows = mappingRows(car, library, ownedSims, link)
-  const good = rows.filter((r) => r.status === 'installed' || r.status === 'linked-mod' || r.status === 'stock-not-scanned')
+  // a row with no known in-sim id can't be verified from telemetry, so it only counts once linked
+  const good = rows.filter((r) => r.status === 'installed' || r.status === 'linked-mod' || (r.status === 'stock-not-scanned' && r.ids.length > 0))
   if (good.length) return { ok: true, why: good.map((r) => `${r.label}${r.status === 'stock-not-scanned' ? ' (stock — not confirmed by a scan)' : ''}`).join(', '), sims: [...new Set(good.map((r) => r.sim))] }
   return { ok: false, why: car.modNote ?? 'Needs a mod or another sim.', sims: [] }
 }
@@ -69,11 +76,10 @@ export function idForStage(m: SimMapping, stage: Stage): string {
 
 const slug = (s: string) => norm(s).replace(/ /g, '-')
 const DEFAULT_PRICE = { 1: 6600, 2: 14000, 3: 26000 } as const
-const BODY: Record<SeriesId, CareerCar['body']> = { hothatch: 'hatch', kart: 'kart', vwclub: 'hatch', rally: 'rally' }
 
 /** Career cars = catalogue + mod-list entries that don't duplicate a catalogue car. */
 export function allCareerCars(modList: ModListEntry[] = []): CareerCar[] {
-  const out = [...CAREER_CARS]
+  const out = recCars()
   for (const m of modList) {
     if (!m || !m.carName || !m.series) continue
     const idx = out.findIndex((c) => norm(c.name) === norm(m.carName))
@@ -91,7 +97,7 @@ export function validateModList(raw: unknown): { entries: ModListEntry[]; errors
   raw.forEach((r, i) => {
     const o = r as Record<string, unknown>
     if (!o || typeof o.carName !== 'string' || !o.carName.trim()) { errors.push(`#${i + 1}: carName missing`); return }
-    if (!['hothatch', 'kart', 'vwclub', 'rally'].includes(String(o.series))) { errors.push(`#${i + 1}: series must be hothatch, kart, vwclub or rally`); return }
+    if (!SERIES.some((s) => s.id === o.series)) { errors.push(`#${i + 1}: series must be one of ${SERIES.map((s) => s.id).join(', ')}`); return }
     const tier = Number(o.tier ?? 1)
     if (![1, 2, 3].includes(tier)) { errors.push(`#${i + 1}: tier must be 1, 2 or 3`); return }
     if (o.url !== undefined && (typeof o.url !== 'string' || !/^https?:\/\//.test(o.url))) { errors.push(`#${i + 1}: url must be http(s)`); return }
@@ -108,6 +114,12 @@ export function autoLinks(cars: CareerCar[], library: CarEntry[], existing: Reco
     if (out[car.id] && !out[car.id].auto) continue
     const stockAc = car.sims.find((m) => m.sim === 'ac')
     if (stockAc && acCars.some((c) => stockAc.ids.includes(c.id))) continue // stock car present — no link needed
+    if (car.rec && !stockAc) {
+      const m = matchRecCar(car, library)
+      if (m) out[car.id] = { sim: 'ac', carId: m.car.id, name: m.car.name, auto: true, source: m.how === 'name' ? 'scanner' : 'modlist', how: m.how }
+      else if (out[car.id]?.auto) delete out[car.id]
+      continue
+    }
     let hit = car.acFolderGuess ? acCars.find((c) => c.id.toLowerCase() === car.acFolderGuess!.toLowerCase()) : undefined
     if (!hit && !stockAc) {
       const want = norm(car.name).split(' ').filter((w) => w.length > 1 && !['vw', 'the', 'classic', 'club', 'racer', 'kart'].includes(w))

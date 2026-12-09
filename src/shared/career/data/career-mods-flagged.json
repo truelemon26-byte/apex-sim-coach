@@ -1,0 +1,383 @@
+[
+ {
+  "series": "Hot hatch street",
+  "kind": "car",
+  "name": "Ford Fiesta ST",
+  "url": "https://www.assettoworld.com/car/ford-fiesta-st",
+  "authors": [
+   "Lynxkenny"
+  ],
+  "rating": 4.5,
+  "votes": 7,
+  "downloads": 28183,
+  "reason": "Page says \"3D: Forza Horizon 4 importée\" (3D model imported from a commercial game). Also needs Dream Pack 3."
+ },
+ {
+  "series": "Hot hatch street",
+  "kind": "car",
+  "name": "Mini Cooper S R53",
+  "url": "https://www.assettoworld.com/car/mini-cooper-s-r53",
+  "authors": [
+   "Assettoland",
+   "Lynxkenny"
+  ],
+  "rating": 5,
+  "votes": 7,
+  "downloads": 14727,
+  "reason": "Page says 3D from Forza Horizon 4 (imported)."
+ },
+ {
+  "series": "Hot hatch street",
+  "kind": "car",
+  "name": "Seat Ibiza Cupra Phase 1.5",
+  "url": "https://www.assettoworld.com/car/seat-ibiza-cupra-phase-15",
+  "authors": [
+   "Lynxkenny"
+  ],
+  "rating": 5,
+  "votes": 2,
+  "downloads": 8749,
+  "reason": "Page says 3D from Forza Horizon 4 (imported)."
+ },
+ {
+  "series": "Hot hatch street",
+  "kind": "car",
+  "name": "Volkswagen Polo GTI",
+  "url": "https://www.assettoworld.com/car/volkswagen-polo-gti-2",
+  "authors": [
+   "KIngStriker",
+   "Creative101",
+   "Shamz"
+  ],
+  "rating": 4.5,
+  "votes": 18,
+  "downloads": 24956,
+  "reason": "Page says base and body are from Gran Turismo 7 (converted by Creative101)."
+ },
+ {
+  "series": "Hot hatch street",
+  "kind": "car",
+  "name": "Honda Civic type R (EK9) Touring",
+  "url": "https://www.assettoworld.com/car/honda-civic-type-r-ek9-touring",
+  "authors": [
+   "101Creative"
+  ],
+  "rating": 5,
+  "votes": 7,
+  "downloads": 11267,
+  "reason": "Page tags it \"GT7\" with no credits; looks Gran Turismo-derived. Early Access."
+ },
+ {
+  "series": "Hot hatch street / Rally",
+  "kind": "car",
+  "name": "Peugeot 205 GTI gr A",
+  "url": "https://www.assettoworld.com/car/peugeot-205-gti-gr-a",
+  "authors": [
+   "Verdes Garage",
+   "Koldo83"
+  ],
+  "rating": 5,
+  "votes": 4,
+  "downloads": 7142,
+  "reason": "Page credits the 3D model to Codemasters (DiRT 2.0), reworked by Koldo83."
+ },
+ {
+  "series": "Hot hatch street",
+  "kind": "car",
+  "name": "Citroen Saxo Cup (VTS)",
+  "url": "https://www.assettoworld.com/car/citroen-saxo-cup-vts-1",
+  "authors": [
+   "STK"
+  ],
+  "rating": 2,
+  "votes": 4,
+  "downloads": 7957,
+  "reason": "Rated 2 stars (4 votes); the page itself warns the 3D model \"isn't the best or most accurate\". No better Saxo VTS found."
+ },
+ {
+  "series": "Hot hatch street",
+  "kind": "car",
+  "name": "Peugeot 306 XS",
+  "url": "https://www.assettoworld.com/car/peugeot-306-xs",
+  "authors": [
+   "Lynxkenny"
+  ],
+  "rating": 1,
+  "votes": 2,
+  "downloads": 5143,
+  "reason": "Rated 1 star (2 votes). It is the only 306 hit."
+ },
+ {
+  "series": "Hot hatch street",
+  "kind": "car",
+  "name": "Renault Clio RS 4 S2",
+  "url": "https://www.assettoworld.com/car/renault-clio-rs-4-s2",
+  "authors": [
+   "Dareks's Car Mods Assetto Corsa"
+  ],
+  "rating": 2,
+  "votes": 3,
+  "downloads": 38179,
+  "reason": "Rated 2 stars (3 votes); files are encrypted and the page has no description."
+ },
+ {
+  "series": "Rally",
+  "kind": "car",
+  "name": "R2 Volkswagen Polo",
+  "url": "https://www.assettoworld.com/car/r2-volkswagen-polo",
+  "authors": [],
+  "rating": 1,
+  "votes": 1,
+  "downloads": 3587,
+  "reason": "Rated 1 star (1 vote)."
+ },
+ {
+  "series": "Rally",
+  "kind": "car",
+  "name": "Hyundai i20 WRC 2021",
+  "url": "https://www.assettoworld.com/car/lf-hyundai-i20-wrc-2021",
+  "authors": [
+   "LF SimRacing"
+  ],
+  "rating": 5,
+  "votes": 6,
+  "downloads": 12271,
+  "reason": "Page says \"3D Converted from RBR\" (Richard Burns Rally); 5 stars from 6 votes."
+ },
+ {
+  "series": "Formula",
+  "kind": "car",
+  "name": "Formula Mazda",
+  "url": "https://www.assettoworld.com/car/formula-mazda",
+  "authors": [
+   "Blaze"
+  ],
+  "rating": 4.5,
+  "votes": 8,
+  "downloads": 11734,
+  "reason": "Page credits the model to Forza Motorsport 7."
+ },
+ {
+  "series": "Endurance",
+  "kind": "track",
+  "name": "Le Mans FM7",
+  "url": "https://www.assettoworld.com/track/le-mans-fm7",
+  "authors": null,
+  "rating": 4.5,
+  "votes": 4,
+  "downloads": 93170,
+  "reason": "Name says Forza Motorsport 7 (FM7); author not named. Pick Fenryr/Reboot Le Mans instead."
+ },
+ {
+  "series": "Rally",
+  "kind": "track",
+  "name": "Monte Carlo Rally DiRT3 (Beta 0.3) (CHiQuiFReaKy)",
+  "url": "https://www.assettoworld.com/track/monte-carlo-rally-dirt3-beta-03-chiquifreaky",
+  "authors": null,
+  "rating": 4.5,
+  "votes": 4,
+  "downloads": 22515,
+  "reason": "Name says it is a DiRT 3 port (beta 0.3); page has no description."
+ },
+ {
+  "series": "Rally",
+  "kind": "track",
+  "name": "Finland [Dirt Rally]",
+  "url": "https://www.assettoworld.com/track/dirt-rally-finland",
+  "authors": null,
+  "rating": 4.5,
+  "votes": 3,
+  "downloads": 11307,
+  "reason": "AW shows \"Mod removed due to takedown request\" (HTTP 200 but no download)."
+ },
+ {
+  "series": "Karts",
+  "kind": "track",
+  "name": "Karting Spa-Francorchamps",
+  "url": "https://www.assettoworld.com/track/karting-spa-francorchamps",
+  "authors": null,
+  "rating": 3,
+  "votes": 1,
+  "downloads": 12291,
+  "reason": "Rated 3 stars (1 vote)."
+ },
+ {
+  "series": "GT3",
+  "kind": "track",
+  "name": "Fuji Speedway GP",
+  "url": "https://www.assettoworld.com/track/fuji-speedway-gp",
+  "authors": null,
+  "rating": 2,
+  "votes": 1,
+  "downloads": 16461,
+  "reason": "Rated 2 stars (1 vote)."
+ },
+ {
+  "series": "GT4",
+  "kind": "car",
+  "name": "BMW M4 GT4",
+  "url": "https://www.assettoworld.com/car/bmw-m4-gt4",
+  "authors": [
+   "GUERILLA Mods"
+  ],
+  "rating": 4.5,
+  "votes": 12,
+  "downloads": 17037,
+  "reason": "Encrypted files (GUERILLA Mods). Left out because encrypted uploads can be repacked paid mods; I cannot tell."
+ },
+ {
+  "series": "GT4",
+  "kind": "car",
+  "name": "Toyota Supra GT4",
+  "url": "https://www.assettoworld.com/car/toyota-supra-gt4",
+  "authors": [
+   "GUERILLA Mods"
+  ],
+  "rating": 4.5,
+  "votes": 9,
+  "downloads": 16639,
+  "reason": "Encrypted files (GUERILLA Mods); same reason."
+ },
+ {
+  "series": "GT4",
+  "kind": "car",
+  "name": "Mercedes AMG GT4",
+  "url": "https://www.assettoworld.com/car/mercedes-amg-gt4",
+  "authors": [
+   "GUERILLA Mods"
+  ],
+  "rating": 5,
+  "votes": 11,
+  "downloads": 15544,
+  "reason": "Encrypted files (GUERILLA Mods); same reason."
+ },
+ {
+  "series": "Endurance",
+  "kind": "car",
+  "name": "Ligier JS P320 LMP3",
+  "url": "https://www.assettoworld.com/car/ligier-js-p320-lmp3",
+  "authors": [
+   "First Studio Race"
+  ],
+  "rating": 5,
+  "votes": 5,
+  "downloads": 2636,
+  "reason": "Encrypted files (First Studio Race); same reason."
+ },
+ {
+  "series": "Formula",
+  "kind": "car",
+  "name": "Tatuus Formula 3",
+  "url": "https://www.assettoworld.com/car/formula-3-1",
+  "authors": [],
+  "rating": 4.5,
+  "votes": 6,
+  "downloads": 7828,
+  "reason": "Encrypted files; same reason."
+ },
+ {
+  "series": "Formula",
+  "kind": "car",
+  "name": "Tatuus Formula 3",
+  "url": "https://www.assettoworld.com/car/formula-3-2",
+  "authors": [
+   "First Studio Race"
+  ],
+  "rating": 4.5,
+  "votes": 14,
+  "downloads": 17547,
+  "reason": "Not encrypted, but the page links the author's Patreon, and the same author encrypts other uploads. Dallara 320 used instead."
+ },
+ {
+  "series": "Touring",
+  "kind": "car",
+  "name": "BMW M4 DTM",
+  "url": "https://www.assettoworld.com/car/bmw-m4-dtm",
+  "authors": [
+   "First Studio Racing"
+  ],
+  "rating": 4,
+  "votes": 14,
+  "downloads": 24287,
+  "reason": "Page says \"Converted by First Studio Racing\" and links their Patreon; left out as a possible paid-mod re-upload. Audi A4 DTM R14 (F302) is an alternative DTM option."
+ },
+ {
+  "series": "GT4",
+  "kind": "car",
+  "name": "Nissan Z GT4",
+  "url": "https://www.assettoworld.com/car/nissan-z-gt4",
+  "authors": [
+   "First Studio Race"
+  ],
+  "rating": 4.5,
+  "votes": 7,
+  "downloads": 5163,
+  "reason": "First Studio Race: unencrypted but they run a Patreon and encrypt other uploads; left out of the picks. Works as an extra if you accept that."
+ },
+ {
+  "series": "GT4",
+  "kind": "car",
+  "name": "Aston Martin Vantage GT4 Evo",
+  "url": "https://www.assettoworld.com/car/aston-martin-vantage-gt4-evo",
+  "authors": [
+   "First Studio Racing"
+  ],
+  "rating": 4.5,
+  "votes": 6,
+  "downloads": 4063,
+  "reason": "First Studio Racing: same as the Nissan Z GT4 note."
+ },
+ {
+  "series": "GT3",
+  "kind": "car",
+  "name": "Toyota GR GT3",
+  "url": "https://www.assettoworld.com/car/toyota-gr-gt3",
+  "authors": [
+   "FSR"
+  ],
+  "rating": 5,
+  "votes": 27,
+  "downloads": 18309,
+  "reason": "First Studio Race (FSR): same note; no description on the page. 5 stars from 27 votes."
+ },
+ {
+  "series": "GT3",
+  "kind": "car",
+  "name": "Lamborghini Huracan GT3 Evo2",
+  "url": "https://www.assettoworld.com/car/lamborghini-huracan-gt3-evo2",
+  "authors": [
+   "First Studio Race"
+  ],
+  "rating": 4.5,
+  "votes": 30,
+  "downloads": 25690,
+  "reason": "First Studio Race: same note; also needs Dream Pack 2."
+ },
+ {
+  "series": "GT3",
+  "kind": "car",
+  "name": "Ferrari 488 GT3 ACC",
+  "url": "https://www.assettoworld.com/car/ferrari-488-gt3-acc",
+  "authors": [
+   "MasterKey",
+   "Kunos"
+  ],
+  "rating": 5,
+  "votes": 55,
+  "downloads": 45377,
+  "reason": "Title says \"ACC\"; the page does not say whether the model came from Assetto Corsa Competizione. Skipped because the stock Ferrari 488 GT3 (Red Pack) covers it."
+ },
+ {
+  "series": "GT3",
+  "kind": "car",
+  "name": "Honda NSX GT3 ACC",
+  "url": "https://www.assettoworld.com/car/honda-nsx-gt3-acc",
+  "authors": [
+   "GTPlanet Modding Team"
+  ],
+  "rating": 5,
+  "votes": 17,
+  "downloads": 17484,
+  "reason": "Title says \"ACC\"; the page does not say whether it is an ACC port. Skipped."
+ }
+]
