@@ -93,7 +93,13 @@ export function simulateLap(track: BuiltTrack, car: CarModel, habits: CornerHabi
   const inArc = new Uint8Array(N)
   const afterApex = new Float32Array(N).fill(-1)
   const coastZone = new Uint8Array(N)
-  for (let i = 0; i < N; i++) ctxCorner[i] = nextCornerIdx(track.corners, pts[i].d, L)
+  const prevCorner = new Int16Array(N)
+  for (let i = 0; i < N; i++) {
+    ctxCorner[i] = nextCornerIdx(track.corners, pts[i].d, L)
+    let best = track.corners.length - 1, gap = Infinity
+    track.corners.forEach((c, ci) => { let g = pts[i].d - c.apex; if (g < 0) g += L; if (g < gap) { gap = g; best = ci } })
+    prevCorner[i] = best
+  }
   track.corners.forEach((c, ci) => {
     const h = habits[ci]
     for (let i = 0; i < N; i++) {
@@ -193,6 +199,7 @@ export function simulateLap(track: BuiltTrack, car: CarModel, habits: CornerHabi
     const powerAcc = car.power / (car.mass * Math.max(vi, 3))
     let thr = 0, brk = 0
     if (need > 0.05) thr = clamp(Math.sqrt(need / Math.min(powerAcc, G * car.traction * 1.08)), 0, 1)
+    if (afterApex[i] >= 0) thr = Math.min(thr, 0.12) // waiting to commit: light maintenance throttle
     else if (need < -car.engineBrake - 0.25) brk = clamp((-need - car.engineBrake * 0.4) / brkMax(vi), 0, 1)
     // light pedal smoothing (driver foot dynamics) — faster on application than release
     thrS += (thr - thrS) * (thr > thrS ? 0.55 : 0.75)
@@ -205,8 +212,9 @@ export function simulateLap(track: BuiltTrack, car: CarModel, habits: CornerHabi
       brakeOnsetCorner = ci
       if (lockCorner[ci]) lockLeft = 8 + Math.floor(rnd() * 10)
     }
-    if (afterApex[i] < 0 && inArc[i] === 0 && thrS > 0.6 && gear <= 3 && spinCorner[ci] && spinLeft === 0) {
-      spinLeft = 6 + Math.floor(rnd() * 8); spinCorner[ci] = false
+    const pc = prevCorner[i]
+    if (afterApex[i] < 0 && thrS > 0.6 && gear <= 3 && spinCorner[pc] && spinLeft === 0) {
+      spinLeft = 6 + Math.floor(rnd() * 8); spinCorner[pc] = false
     }
     const lock = lockLeft > 0 ? clamp(0.55 + rnd() * 0.45, 0, 1) : 0
     const spin = spinLeft > 0 ? clamp(0.5 + rnd() * 0.5, 0, 1) : 0

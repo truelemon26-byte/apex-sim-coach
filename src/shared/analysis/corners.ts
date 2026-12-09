@@ -108,7 +108,11 @@ export function cornerMetrics(tr: LapTrace, z: CornerZone, maxRpm = 8000): Corne
   for (let i = a; i <= b; i++) if (Math.abs(tr.steer[i]) > Math.max(0.03, maxSteer * 0.3)) { turnIn = tr.d[i]; break }
   // braking: search from zone start to a little past apex
   const searchEnd = Math.min(b, apexI + Math.round((b - apexI) * 0.5))
-  for (let i = a; i <= searchEnd; i++) {
+  // a lap that brakes earlier than the reference starts braking before the zone: walk back to the real onset
+  let a0 = a
+  const back = Math.max(0, idxAt(tr.d, z.start - 250))
+  while (a0 > back && (tr.brake[a0] > 0.1 || tr.throttle[a0] < 0.85) && (tr.brake[a0 - 1] > 0.1 || tr.throttle[a0 - 1] < 0.85)) a0--
+  for (let i = a0; i <= searchEnd; i++) {
     if (brakePoint === null && tr.brake[i] > 0.1) brakePoint = tr.d[i]
     if (liftPoint === null && tr.throttle[i] < 0.85) liftPoint = tr.d[i]
     brakePeak = Math.max(brakePeak, tr.brake[i])
@@ -126,9 +130,15 @@ export function cornerMetrics(tr: LapTrace, z: CornerZone, maxRpm = 8000): Corne
   // throttle pickup after brake release / min speed
   const pickupFrom = brakeRelease !== null ? idxAt(tr.d, brakeRelease) : Math.max(a, mi - 10)
   let throttlePickup: number | null = null, fullThrottle: number | null = null
-  for (let i = pickupFrom; i <= b; i++) {
-    if (throttlePickup === null && tr.throttle[i] > 0.2) throttlePickup = tr.d[i]
-    if (throttlePickup !== null && tr.throttle[i] > 0.95) { fullThrottle = tr.d[i]; break }
+  // commit point: walk back from the first full-throttle point while the throttle stays applied
+  let fi = -1
+  for (let i = pickupFrom; i <= b; i++) if (tr.throttle[i] > 0.95) { fi = i; break }
+  if (fi < 0) { let mx = pickupFrom; for (let i = pickupFrom; i <= b; i++) if (tr.throttle[i] > tr.throttle[mx]) mx = i; if (tr.throttle[mx] > 0.25) fi = mx }
+  if (fi >= 0) {
+    fullThrottle = tr.throttle[fi] > 0.95 ? tr.d[fi] : null
+    let pi = fi
+    while (pi > pickupFrom && tr.throttle[pi - 1] > 0.25) pi--
+    throttlePickup = tr.d[pi]
   }
   // coasting: between first lift/brake and pickup, neither pedal
   let coastTime = 0
@@ -162,7 +172,7 @@ export function cornerMetrics(tr: LapTrace, z: CornerZone, maxRpm = 8000): Corne
   return {
     zone: z.index,
     time: timeAt(tr, z.end) - timeAt(tr, z.start),
-    entrySpeed: tr.speed[a],
+    entrySpeed: Math.max(tr.speed[a0], tr.speed[a]),
     brakePoint, liftPoint, brakePeak, brakeRelease, turnIn, trailM, trailRatio,
     coastTime,
     minSpeed: tr.speed[mi],

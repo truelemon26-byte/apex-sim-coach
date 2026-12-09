@@ -1,0 +1,115 @@
+// Assetto Corsa / Assetto Corsa Competizione shared memory (Local\acpmf_physics, acpmf_graphics, acpmf_static).
+// Offsets verified against the official SPageFile* structs (#pragma pack(4), wchar_t = 2 bytes on Windows).
+import type { TelemetryFrame } from '../../../shared/types'
+
+export const ACC_MAPS = { physics: 'Local\\acpmf_physics', graphics: 'Local\\acpmf_graphics', static: 'Local\\acpmf_static' }
+export const ACC_SIZES = { physics: 800, graphics: 1588, static: 820 }
+
+export const PHYS = { packetId: 0, gas: 4, brake: 8, fuel: 12, gear: 16, rpms: 20, steerAngle: 24, speedKmh: 28, velocity: 32, accG: 44, wheelSlip: 56, tyreWear: 120, tyreCoreTemp: 152, tc: 204, heading: 208, abs: 252, brakeTemp: 348, clutch: 364 }
+export const GRAPH = { packetId: 0, status: 4, session: 8, completedLaps: 132, position: 136, iCurrentTime: 140, iLastTime: 144, iBestTime: 148, isInPit: 160, currentSectorIndex: 164, lastSectorTime: 168, normalizedCarPosition: 248, activeCars: 252, carCoordinatesACC: 256, carIDACC: 976, playerCarIDACC: 1216, isValidLapACC: 1408, carCoordinatesAC: 252 }
+export const STAT = { smVersion: 0, acVersion: 30, carModel: 68, track: 134, sectorCount: 400, maxRpm: 412, maxFuel: 416, trackSPlineLength: 520 }
+
+const wstr = (b: Buffer, o: number, chars: number) => b.toString('utf16le', o, o + chars * 2).replace(/\0.*$/s, '')
+
+export interface AccStatic { smVersion: string; acVersion: string; car: string; track: string; maxRpm: number; maxFuel: number; trackLength: number; isACC: boolean }
+export function parseAccStatic(b: Buffer): AccStatic {
+  const smVersion = wstr(b, STAT.smVersion, 15)
+  const acVersion = wstr(b, STAT.acVersion, 15)
+  // ACC reports smVersion 1.7+ and acVersion "1.x" for ACC; AC reports 1.x as well — ACC exposes 60-car arrays,
+  // detected reliably by the process name; here we fall back to the static string heuristic.
+  return {
+    smVersion, acVersion,
+    car: wstr(b, STAT.carModel, 33),
+    track: wstr(b, STAT.track, 33),
+    maxRpm: b.readInt32LE(STAT.maxRpm),
+    maxFuel: b.readFloatLE(STAT.maxFuel),
+    trackLength: b.readFloatLE(STAT.trackSPlineLength),
+    isACC: parseFloat(smVersion) >= 1.8
+  }
+}
+
+export interface AccPhysics { packetId: number; gas: number; brake: number; fuel: number; gear: number; rpm: number; steerAngle: number; speedKmh: number; accG: number[]; wheelSlip: number[]; tyreWear: number[]; tyreCoreTemp: number[]; tc: number; heading: number; abs: number; clutch: number }
+export function parseAccPhysics(b: Buffer): AccPhysics {
+  const f = (o: number) => b.readFloatLE(o)
+  const f4 = (o: number) => [f(o), f(o + 4), f(o + 8), f(o + 12)]
+  return {
+    packetId: b.readInt32LE(PHYS.packetId),
+    gas: f(PHYS.gas), brake: f(PHYS.brake), fuel: f(PHYS.fuel),
+    gear: b.readInt32LE(PHYS.gear) - 1, // 0=R,1=N,2=1st -> -1,0,1
+    rpm: b.readInt32LE(PHYS.rpms),
+    steerAngle: f(PHYS.steerAngle),
+    speedKmh: f(PHYS.speedKmh),
+    accG: [f(PHYS.accG), f(PHYS.accG + 4), f(PHYS.accG + 8)],
+    wheelSlip: f4(PHYS.wheelSlip),
+    tyreWear: f4(PHYS.tyreWear),
+    tyreCoreTemp: f4(PHYS.tyreCoreTemp),
+    tc: f(PHYS.tc), heading: f(PHYS.heading), abs: f(PHYS.abs), clutch: f(PHYS.clutch)
+  }
+}
+
+export interface AccGraphics { packetId: number; status: number; completedLaps: number; iCurrentTime: number; iLastTime: number; iBestTime: number; isInPit: boolean; sector: number; normPos: number; x?: number; y?: number; z?: number; isValidLap?: boolean }
+export function parseAccGraphics(b: Buffer, isACC: boolean): AccGraphics {
+  const g: AccGraphics = {
+    packetId: b.readInt32LE(GRAPH.packetId),
+    status: b.readInt32LE(GRAPH.status),
+    completedLaps: b.readInt32LE(GRAPH.completedLaps),
+    iCurrentTime: b.readInt32LE(GRAPH.iCurrentTime),
+    iLastTime: b.readInt32LE(GRAPH.iLastTime),
+    iBestTime: b.readInt32LE(GRAPH.iBestTime),
+    isInPit: b.readInt32LE(GRAPH.isInPit) !== 0,
+    sector: b.readInt32LE(GRAPH.currentSectorIndex),
+    normPos: b.readFloatLE(GRAPH.normalizedCarPosition)
+  }
+  if (isACC) {
+    const active = b.readInt32LE(GRAPH.activeCars)
+    const player = b.readInt32LE(GRAPH.playerCarIDACC)
+    for (let i = 0; i < Math.min(60, active); i++) {
+      if (b.readInt32LE(GRAPH.carIDACC + i * 4) === player) {
+        const o = GRAPH.carCoordinatesACC + i * 12
+        g.x = b.readFloatLE(o); g.y = b.readFloatLE(o + 4); g.z = b.readFloatLE(o + 8)
+        break
+      }
+    }
+    if (b.length >= GRAPH.isValidLapACC + 4) g.isValidLap = b.readInt32LE(GRAPH.isValidLapACC) !== 0
+  } else {
+    g.x = b.readFloatLE(GRAPH.carCoordinatesAC); g.y = b.readFloatLE(GRAPH.carCoordinatesAC + 4); g.z = b.readFloatLE(GRAPH.carCoordinatesAC + 8)
+  }
+  return g
+}
+
+export function accToFrame(p: AccPhysics, g: AccGraphics, s: AccStatic, time: number): TelemetryFrame {
+  const slip = p.wheelSlip
+  return {
+    sim: s.isACC ? 'acc' : 'ac',
+    time,
+    speed: p.speedKmh / 3.6,
+    throttle: p.gas,
+    brake: p.brake,
+    clutch: s.isACC ? 1 - p.clutch : p.clutch,
+    steer: Math.max(-1, Math.min(1, p.steerAngle)),
+    gear: p.gear,
+    rpm: p.rpm,
+    maxRpm: s.maxRpm || undefined,
+    lapDist: g.normPos * s.trackLength,
+    lapPct: g.normPos,
+    trackLength: s.trackLength || undefined,
+    lap: g.completedLaps + 1,
+    lapTime: g.iCurrentTime / 1000,
+    lastLapTime: g.iLastTime > 0 ? g.iLastTime / 1000 : undefined,
+    bestLapTime: g.iBestTime > 0 && g.iBestTime < 2147483647 ? g.iBestTime / 1000 : undefined,
+    sector: g.sector,
+    x: g.x, y: g.z, z: g.y,
+    yaw: p.heading,
+    latG: p.accG[0], lonG: p.accG[2],
+    tyreTemp: p.tyreCoreTemp as [number, number, number, number],
+    tyreWear: s.isACC ? undefined : (p.tyreWear.map((w) => w / 100) as [number, number, number, number]),
+    fuel: p.fuel,
+    fuelCapacity: s.maxFuel || undefined,
+    lockup: p.brake > 0.2 ? Math.min(1, Math.max(slip[0], slip[1]) / 2) : 0,
+    wheelspin: p.gas > 0.2 ? Math.min(1, Math.max(slip[2], slip[3]) / 2) : 0,
+    absActive: p.abs > 0, tcActive: p.tc > 0,
+    inPit: g.isInPit,
+    lapInvalid: g.isValidLap === false,
+    track: s.track, car: s.car
+  }
+}
