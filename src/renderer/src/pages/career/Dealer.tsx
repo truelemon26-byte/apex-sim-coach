@@ -95,6 +95,7 @@ export function Dealer() {
                   {c.rec && (
                     <div className="row" style={{ gap: 6, fontSize: 11.5, flexWrap: 'wrap' }}>
                       {c.rec.csp && <span className="chip violet" style={{ fontSize: 10 }}>Needs CSP</span>}
+                      {c.rec.needsDlc && <span className="chip amber" style={{ fontSize: 10 }}>Needs Kunos DLC: {c.rec.needsDlc}</span>}
                       {!c.rec.stock && <a href={c.rec.url} target="_blank" rel="noreferrer" className="chip cyan" style={{ fontSize: 10 }}><ExternalLink size={10} /> Assetto World</a>}
                       {c.rec.author && <span className="dim">by {c.rec.author}</span>}
                     </div>
@@ -126,7 +127,7 @@ export function Dealer() {
             <div key={t.rec.url + t.rec.name} className="row" style={{ gap: 8, fontSize: 12.5, padding: '6px 8px', borderRadius: 10, background: i < 2 && series === 'hothatch' ? 'rgba(255,45,85,0.08)' : 'rgba(255,255,255,0.02)', alignItems: 'flex-start' }}>
               <span className={`chip ${t.matches.length ? 'green' : t.rec.stock ? 'amber' : ''}`} style={{ fontSize: 10, flex: 'none' }}>{t.matches.length ? (t.how === 'stock' ? 'Stock' : 'Installed') : t.rec.stock ? 'Stock · not in table' : 'Not installed'}</span>
               <div>
-                <div style={{ fontWeight: 700 }}>{t.rec.name.replace(/\s*\(stock\)$/i, '')}{t.rec.csp ? ' · needs CSP' : ''}{!t.rec.free ? ' · paid DLC' : ''}</div>
+                <div style={{ fontWeight: 700 }}>{t.rec.name.replace(/\s*\(stock\)$/i, '')}{t.rec.csp ? ' · needs CSP' : ''}{t.rec.needsDlc ? ` · needs ${t.rec.needsDlc}` : ''}{!t.rec.free ? ' · paid DLC' : ''}</div>
                 <div className="dim" style={{ fontSize: 11 }}>{t.matches.length ? `Uses: ${t.matches.map((m) => m.name).join(', ')}.` : t.rec.stock ? 'Kunos content Apex has no folder id for yet.' : 'Install it, then rescan tracks.'}{t.layoutNote ? ` ${t.layoutNote}` : ''}</div>
               </div>
               {!t.rec.stock && <a href={t.rec.url} target="_blank" rel="noreferrer" style={{ marginLeft: 'auto' }} aria-label="Open on Assetto World"><ExternalLink size={13} /></a>}

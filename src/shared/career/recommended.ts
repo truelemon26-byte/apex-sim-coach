@@ -12,7 +12,7 @@ import { STOCK_TRACKS, poolForSeries, type PoolTrack, type SeriesPool } from './
 
 export interface RecEntry { series: string; tier: string; kind: 'car' | 'track'; name: string; url: string; free: boolean; acFolderGuess: string | null; notes: string }
 export interface FlaggedEntry { series: string; kind: string; name: string; url: string; reason: string; authors?: string[] }
-export interface Rec extends RecEntry { seriesId: SeriesId; stock: boolean; csp: boolean; cleanName: string; tierNo: 1 | 2 | 3; thumbHint?: string; author?: string; order: number }
+export interface Rec extends RecEntry { seriesId: SeriesId; stock: boolean; csp: boolean; needsDlc?: string; cleanName: string; tierNo: 1 | 2 | 3; thumbHint?: string; author?: string; order: number }
 
 export const FLAGGED: FlaggedEntry[] = flaggedRaw as FlaggedEntry[]
 const flaggedKey = new Set(FLAGGED.flatMap((f) => [f.url.toLowerCase(), `${f.kind}:${norm(f.name)}`]))
@@ -48,7 +48,7 @@ export function loadRecommended(raw: unknown = recRaw): { recs: Rec[]; excluded:
     if (isFlagged(o)) { excluded++; return }
     const stock = /\(stock\)\s*$/i.test(o.name) || /^STOCK Kunos/i.test(o.notes ?? '')
     const cleanName = o.name.replace(/\s*\(stock\)\s*$/i, '').trim()
-    recs.push({ ...o, seriesId: s.id, stock, cleanName, csp: /needs CSP|CSP needed|requires CSP|CSP required/i.test(o.notes ?? ''), tierNo: tierFor(s.id, o.tier, cleanName),
+    recs.push({ ...o, seriesId: s.id, stock, cleanName, csp: /needs CSP|(?<!no )CSP needed|requires CSP|CSP required/i.test(o.notes ?? ''), needsDlc: /requires DLC:\s*([^.;]+)/i.exec(o.notes ?? '')?.[1]?.trim(), tierNo: tierFor(s.id, o.tier, cleanName),
       thumbHint: /thumbnail path:\s*([a-z0-9_\-]+)/i.exec(o.notes ?? '')?.[1], author: /author:\s*([^;]+?);/i.exec(o.notes ?? '')?.[1]?.replace(/^not named on page$/i, '') || undefined, order: i })
   })
   return { recs, excluded, errors }
@@ -63,7 +63,7 @@ export const REC_ALIASES: Record<string, string> = {
 }
 
 const slug = (s: string) => norm(s).replace(/ /g, '-')
-const recInfo = (r: Rec): RecInfo => ({ url: r.url, free: r.free, stock: r.stock, csp: r.csp, notes: r.notes, tierLabel: r.tier, author: r.author, thumbHint: r.thumbHint, listName: r.name })
+const recInfo = (r: Rec): RecInfo => ({ url: r.url, free: r.free, stock: r.stock, csp: r.csp, needsDlc: r.needsDlc, notes: r.notes, tierLabel: r.tier, author: r.author, thumbHint: r.thumbHint, listName: r.name })
 function drivetrainFor(series: SeriesId, name: string): CareerCar['drivetrain'] {
   const d = drivetrainOf(name)
   if (d) return d

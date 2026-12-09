@@ -359,3 +359,12 @@ describe('recommended list', () => {
     expect(() => newSeason(st, { series: 'gt4', car: gt4, carUid: uid, tier: 1, tracks: STOCK_TRACKS.slice(0, 3), fallback: false, level: 'casual', startDate: '2027-01-04' })).toThrow(/licence/i)
   })
 })
+
+describe('recommended list flags', () => {
+  it('reads CSP and DLC dependencies from the notes ("no CSP needed" is not a CSP flag)', () => {
+    const focus = RECS.find((x) => x.name === 'Ford Focus RS MK2')!
+    expect(focus.csp).toBe(false)
+    expect(RECS.find((x) => x.name === 'High Force - Hotel')!.csp).toBe(true)
+    expect(RECS.find((x) => x.name === 'GA Opel Corsa B 1.4i 16v')!.needsDlc).toBe('Japanese Pack')
+  })
+})

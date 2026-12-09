@@ -113,7 +113,7 @@ export interface CareerCar {
   /** Present for cars from the recommended list (career-mods.json). */
   rec?: RecInfo
 }
-export interface RecInfo { url: string; free: boolean; stock: boolean; csp: boolean; notes: string; tierLabel: string; author?: string; thumbHint?: string; listName: string }
+export interface RecInfo { url: string; free: boolean; stock: boolean; csp: boolean; needsDlc?: string; notes: string; tierLabel: string; author?: string; thumbHint?: string; listName: string }
 
 const AC = (ids: string[], ownership: 'base' | 'dlc', extra: Partial<SimMapping> = {}): SimMapping => ({ sim: 'ac', ids, ownership, ...extra })
 const AMS2 = (name: string, match: string[][], ownership: 'base' | 'dlc' = 'base', extra: Partial<SimMapping> = {}): SimMapping => ({ sim: 'ams2', ids: [name], match, ownership, ...extra })
