@@ -1,0 +1,47 @@
+import { contextBridge, ipcRenderer } from 'electron'
+
+const on = (channel: string) => (cb: (payload: unknown) => void) => {
+  const fn = (_: unknown, p: unknown) => cb(p)
+  ipcRenderer.on(channel, fn)
+  return () => ipcRenderer.removeListener(channel, fn)
+}
+
+const api = {
+  settings: { get: () => ipcRenderer.invoke('settings:get'), set: (s: unknown) => ipcRenderer.invoke('settings:set', s) },
+  sessions: {
+    list: () => ipcRenderer.invoke('sessions:list'),
+    get: (id: string) => ipcRenderer.invoke('sessions:get', id),
+    all: () => ipcRenderer.invoke('sessions:all'),
+    remove: (id: string) => ipcRenderer.invoke('sessions:delete', id),
+    save: (s: unknown) => ipcRenderer.invoke('sessions:save', s),
+    importIbt: () => ipcRenderer.invoke('sessions:importIbt'),
+    removeDemo: () => ipcRenderer.invoke('sessions:removeDemo'),
+    restoreDemo: () => ipcRenderer.invoke('sessions:restoreDemo'),
+    onChanged: on('sessions:changed')
+  },
+  progress: { get: () => ipcRenderer.invoke('progress:get'), set: (p: unknown) => ipcRenderer.invoke('progress:set', p) },
+  telemetry: {
+    status: () => ipcRenderer.invoke('telemetry:status'),
+    startDemo: (trackId: string) => ipcRenderer.invoke('telemetry:startDemo', trackId),
+    stopDemo: () => ipcRenderer.invoke('telemetry:stopDemo'),
+    detected: () => ipcRenderer.invoke('telemetry:detected'),
+    onFrame: on('telemetry:frame'),
+    onLap: on('telemetry:lap'),
+    onCallout: on('telemetry:callout'),
+    onStatus: on('telemetry:status'),
+    onDetected: on('telemetry:detected')
+  },
+  coach: { chat: (messages: unknown) => ipcRenderer.invoke('coach:chat', messages) },
+  voice: {
+    status: () => ipcRenderer.invoke('voice:status'),
+    install: (voice: string) => ipcRenderer.invoke('voice:install', voice),
+    speak: (req: unknown) => ipcRenderer.invoke('voice:speak', req),
+    clearCache: () => ipcRenderer.invoke('voice:clearCache'),
+    openPacks: () => ipcRenderer.invoke('voice:openPacks'),
+    onProgress: on('voice:progress')
+  },
+  app: { info: () => ipcRenderer.invoke('app:info') }
+}
+
+contextBridge.exposeInMainWorld('apex', api)
+export type ApexApi = typeof api

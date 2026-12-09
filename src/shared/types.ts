@@ -134,7 +134,14 @@ export interface ConnectorStatus {
 export interface Settings {
   units: 'metric' | 'imperial'
   llm: { enabled: boolean; baseUrl: string; apiKey: string; model: string }
-  tts: { enabled: boolean; voice?: string; rate: number }
+  voice: {
+    menuNarration: boolean   // speak screens, menus and buttons as you navigate
+    coachVoice: boolean      // speak coaching debriefs and live callouts
+    volume: number           // 0..1
+    rate: number             // 0.7..1.4
+    piperVoice: 'cori' | 'northern_male'
+    pack: string             // voice pack id ('default' = Piper British voice)
+  }
   liveCallouts: boolean
   autoDetect: boolean
   ports: { f1: number; forza: number; gt7: number; outgauge: number; dirt: number }
@@ -147,7 +154,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   units: 'metric',
   llm: { enabled: false, baseUrl: 'https://api.openai.com/v1', apiKey: '', model: 'gpt-4o-mini' },
-  tts: { enabled: true, rate: 1.05 },
+  voice: { menuNarration: true, coachVoice: true, volume: 0.85, rate: 1.0, piperVoice: 'cori', pack: 'default' },
   liveCallouts: true,
   autoDetect: true,
   ports: { f1: 20777, forza: 5300, gt7: 33740, outgauge: 4444, dirt: 20778 },
