@@ -185,7 +185,7 @@ export function analyseSession(s: Session, opts: AnalyseOptions = {}): SessionRe
 
 function cornerFindings(c: CornerReport, nLaps: number): Finding[] {
   const out: Finding[] = []
-  const { zone: z, best: b, median: m, bench } = c
+  const { zone: z, best: b, median: m, benchmark: bench } = c
   const name = z.name
   const lost = c.timeLost
   const add = (f: Omit<Finding, 'id' | 'zone' | 'corner'>) => out.push({ ...f, id: `${z.index}-${f.category}`, zone: z.index, corner: name })

@@ -1,0 +1,190 @@
+import { AnimatePresence, motion } from 'framer-motion'
+import { CheckCircle2, CircleDashed, Monitor, Settings2, SlidersHorizontal, Wrench } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { Card, CardHead, Page, PageHeader, Tabs, rise, stagger } from '../components/ui'
+import { useApp } from '../lib/store'
+import { simGuides, WHEEL_ROTATION } from '../lib/simGuides'
+
+type Tab = 'sims' | 'fov' | 'wheel' | 'setup'
+
+export default function Garage() {
+  const [tab, setTab] = useState<Tab>('sims')
+  return (
+    <Page>
+      <PageHeader eyebrow="Garage" title="Rig &" accent="setup" subtitle="Get every sim talking to Apex, dial in a correct field of view, and set your wheel and pedals like the pros."
+        right={<Tabs id="garage" value={tab} onChange={setTab} options={[{ value: 'sims', label: 'Sim connections' }, { value: 'fov', label: 'FOV calculator' }, { value: 'wheel', label: 'Wheel & pedals' }, { value: 'setup', label: 'Car setup basics' }]} />} />
+      <AnimatePresence mode="wait">
+        <motion.div key={tab} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.3 }}>
+          {tab === 'sims' && <Sims />}
+          {tab === 'fov' && <Fov />}
+          {tab === 'wheel' && <WheelGuide />}
+          {tab === 'setup' && <SetupBasics />}
+        </motion.div>
+      </AnimatePresence>
+    </Page>
+  )
+}
+
+function Sims() {
+  const { settings, statuses } = useApp()
+  const guides = simGuides(settings)
+  const [sel, setSel] = useState(guides[0].id)
+  const g = guides.find((x) => x.id === sel)!
+  return (
+    <div className="grid" style={{ gridTemplateColumns: '320px 1fr', alignItems: 'start' }}>
+      <Card hover={false} style={{ padding: 10 }}>
+        {guides.map((x) => (
+          <button key={x.id} onClick={() => setSel(x.id)} data-narrate={`${x.name} setup`} style={{ position: 'relative', width: '100%', border: 0, background: 'none', textAlign: 'left', padding: '11px 12px', borderRadius: 12, cursor: 'pointer', zIndex: 0 }}>
+            {sel === x.id && <motion.span layoutId="sim-sel" style={{ position: 'absolute', inset: 0, borderRadius: 12, background: 'rgba(255,45,85,0.1)', border: '1px solid rgba(255,45,85,0.3)', zIndex: -1 }} />}
+            <div style={{ fontWeight: 600, fontSize: 13.5 }}>{x.name}</div>
+            <div className="dim" style={{ fontSize: 11.5, marginTop: 2 }}>{x.transport}</div>
+          </button>
+        ))}
+      </Card>
+      <AnimatePresence mode="wait">
+        <motion.div key={g.id} variants={stagger} initial="hidden" animate="show" exit={{ opacity: 0 }}>
+          <Card hover={false}>
+            <div className="spread">
+              <div>
+                <div className="eyebrow">{g.transport}</div>
+                <div style={{ fontFamily: 'var(--display)', fontWeight: 800, fontStyle: 'italic', fontSize: 34, textTransform: 'uppercase', marginTop: 8 }}>{g.name}</div>
+              </div>
+              {(() => { const st = statuses.find((s) => s.id === g.id || (g.id === 'ac' && s.id === 'acc') || (g.id === 'beamng' && s.name.includes('OutGauge'))); return st ? <span className={`chip ${st.state === 'connected' ? 'green' : st.state === 'listening' ? 'cyan' : ''}`}>{st.state}</span> : null })()}
+            </div>
+            <div className="glow-line" />
+            {g.steps.map((s, i) => (
+              <motion.div key={i} variants={rise} className="row" style={{ gap: 16, alignItems: 'flex-start', padding: '14px 0', borderBottom: i < g.steps.length - 1 ? '1px solid var(--line)' : 'none' }}>
+                <span style={{ width: 30, height: 30, borderRadius: 10, background: 'var(--grad)', display: 'grid', placeItems: 'center', fontWeight: 700, flex: 'none', fontFamily: 'var(--display)', fontSize: 17 }}>{i + 1}</span>
+                <span style={{ lineHeight: 1.6, paddingTop: 4, userSelect: 'text' }}>{s}</span>
+              </motion.div>
+            ))}
+            {g.notes && <div className="chip amber" style={{ marginTop: 12, whiteSpace: 'normal' }}>{g.notes}</div>}
+            <div className="row" style={{ gap: 8, marginTop: 18, fontSize: 12 }}>
+              {g.status === 'decoder-tested' ? <><CheckCircle2 size={15} color="var(--green)" /><span className="muted">Packet decoder unit-tested against reference packets. Not yet verified on a live game install.</span></>
+                : <><CircleDashed size={15} color="var(--amber)" /><span className="muted">Struct layout verified against the official SDK headers. Windows-only; not yet verified on a live game install.</span></>}
+            </div>
+          </Card>
+        </motion.div>
+      </AnimatePresence>
+    </div>
+  )
+}
+
+function Fov() {
+  const [diag, setDiag] = useState(32)
+  const [aspect, setAspect] = useState<'16:9' | '21:9' | '32:9'>('16:9')
+  const [dist, setDist] = useState(70)
+  const [screens, setScreens] = useState<1 | 3>(1)
+  const r = useMemo(() => {
+    const [aw, ah] = aspect.split(':').map(Number)
+    const dcm = diag * 2.54
+    const w = (dcm * aw) / Math.hypot(aw, ah), h = (dcm * ah) / Math.hypot(aw, ah)
+    const hf = (2 * Math.atan(w / 2 / dist) * 180) / Math.PI
+    const vf = (2 * Math.atan(h / 2 / dist) * 180) / Math.PI
+    return { w, h, hf, vf, total: screens === 3 ? Math.min(hf * 3, 200) : hf }
+  }, [diag, aspect, dist, screens])
+  const rows = [
+    { sim: 'iRacing', value: `${r.total.toFixed(0)}°`, note: screens === 3 ? 'Use the triple-screen setup in graphics options with these dimensions' : 'Horizontal FOV' },
+    { sim: 'Assetto Corsa / ACC', value: `${r.vf.toFixed(1)}°`, note: 'Vertical FOV' },
+    { sim: 'rFactor 2 / LMU', value: `${r.vf.toFixed(0)}°`, note: 'Vertical FOV (Ctrl +/- in car)' },
+    { sim: 'Automobilista 2 / PC2', value: `${r.vf.toFixed(0)}°`, note: 'Vertical FOV' },
+    { sim: 'F1 23/24/25', value: `${Math.max(-20, Math.min(20, Math.round((r.vf - 77) / 2.2)))}`, note: 'Approx. slider steps (move seat forward, lower)' },
+    { sim: 'Gran Turismo 7 / Forza', value: 'n/a', note: 'No true FOV control — use the closest cockpit camera' }
+  ]
+  const field = (label: string, el: React.ReactNode) => <label className="field">{label}{el}</label>
+  return (
+    <div className="grid" style={{ gridTemplateColumns: '380px 1fr', alignItems: 'start' }}>
+      <Card hover={false}>
+        <CardHead icon={<Monitor size={16} />} title="Your screen" />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          {field(`Screen size: ${diag}"`, <input type="range" min={21} max={65} value={diag} onChange={(e) => setDiag(+e.target.value)} />)}
+          {field(`Eye to screen: ${dist} cm`, <input type="range" min={40} max={200} value={dist} onChange={(e) => setDist(+e.target.value)} />)}
+          {field('Aspect ratio', <Tabs id="aspect" value={aspect} onChange={setAspect} options={['16:9', '21:9', '32:9'].map((v) => ({ value: v as typeof aspect, label: v }))} />)}
+          {field('Screens', <Tabs id="screens" value={String(screens) as '1' | '3'} onChange={(v) => setScreens(Number(v) as 1 | 3)} options={[{ value: '1', label: 'Single' }, { value: '3', label: 'Triples' }]} />)}
+          <div className="dim" style={{ fontSize: 12, lineHeight: 1.6 }}>Screen: {r.w.toFixed(1)} × {r.h.toFixed(1)} cm. Measure from your eyes to the screen surface in your normal driving position.</div>
+        </div>
+      </Card>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+        <Card hover={false}>
+          <div className="grid" style={{ gridTemplateColumns: '1fr 1fr 1.2fr', alignItems: 'center' }}>
+            <div><div className="stat-label">Horizontal FOV</div><div className="stat-value mono">{r.total.toFixed(1)}°</div></div>
+            <div><div className="stat-label">Vertical FOV</div><div className="stat-value mono">{r.vf.toFixed(1)}°</div></div>
+            <svg viewBox="-110 -10 220 120" style={{ width: '100%', height: 130 }}>
+              <defs><linearGradient id="fovg" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stopColor="#ff2d55" stopOpacity={0.6} /><stop offset="100%" stopColor="#ff7a1a" stopOpacity={0.05} /></linearGradient></defs>
+              {(() => { const a = (Math.min(r.total, 200) / 2) * (Math.PI / 180); const L = 100; return <motion.path animate={{ d: `M0,100 L${-Math.sin(a) * L},${100 - Math.cos(a) * L} A${L},${L} 0 0 1 ${Math.sin(a) * L},${100 - Math.cos(a) * L} Z` }} transition={{ type: 'spring', stiffness: 120, damping: 18 }} fill="url(#fovg)" stroke="#ff2d55" /> })()}
+              <circle cx={0} cy={100} r={5} fill="#fff" />
+            </svg>
+          </div>
+        </Card>
+        <Card hover={false}>
+          <CardHead icon={<SlidersHorizontal size={16} />} title="Enter these in-game" />
+          <table className="data">
+            <thead><tr><th>Sim</th><th>Value</th><th>Notes</th></tr></thead>
+            <tbody>{rows.map((x) => <tr key={x.sim}><td style={{ fontWeight: 600 }}>{x.sim}</td><td className="mono" style={{ color: 'var(--accent)', fontWeight: 600 }}>{x.value}</td><td className="dim">{x.note}</td></tr>)}</tbody>
+          </table>
+          <div className="dim" style={{ fontSize: 12, marginTop: 12, lineHeight: 1.6 }}>A geometrically correct FOV feels slow at first — that's the point. Your brain judges speed and braking distances accurately, which is worth more lap time than a wide view.</div>
+        </Card>
+      </div>
+    </div>
+  )
+}
+
+function WheelGuide() {
+  const items = [
+    { t: 'Force feedback strength', b: 'Avoid clipping: in iRacing, run auto-FFB after a few laps; in ACC aim for 60–80% gain with a direct drive, higher on belt/gear wheels. If the wheel feels like a brick in fast corners, it is clipping — turn it down.' },
+    { t: 'Minimum force / deadzone', b: 'Gear-driven wheels (Logitech G29/G923): add 5–10% minimum force to overcome the dead spot. Direct drive and belt wheels: 0%.' },
+    { t: 'Brake pedal', b: 'Set the brake so 100% is reached at a firm push you can hold — around 70–80% of your maximum leg force. A load cell brake is the single best hardware upgrade for consistency.' },
+    { t: 'Damping & filters', b: 'Keep damping low (0–10%). Too much filtering hides the information you need — like the front going light before understeer.' },
+    { t: 'Seating position', b: 'Elbows slightly bent at the top of the wheel, knees bent at full brake, screen as close as possible with its centre at eye height.' }
+  ]
+  return (
+    <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', alignItems: 'start' }}>
+      <Card hover={false}>
+        <CardHead icon={<Settings2 size={16} />} title="Steering rotation by car" />
+        <table className="data">
+          <thead><tr><th>Car type</th><th>Rotation</th><th>Notes</th></tr></thead>
+          <tbody>{WHEEL_ROTATION.map((w) => <tr key={w.car}><td style={{ fontWeight: 600 }}>{w.car}</td><td className="mono" style={{ color: 'var(--accent)' }}>{w.deg}</td><td className="dim" style={{ fontSize: 12 }}>{w.note}</td></tr>)}</tbody>
+        </table>
+        <div className="dim" style={{ fontSize: 12, marginTop: 12, lineHeight: 1.6 }}>Best practice: set the wheel driver to 900–1080° and let each sim apply the real car's lock (soft lock). Make sure the in-game wheel rotation matches so a 90° turn of your wheel is 90° in the car.</div>
+      </Card>
+      <motion.div variants={stagger} initial="hidden" animate="show" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {items.map((x) => (
+          <Card key={x.t} style={{ padding: 18 }}>
+            <div style={{ fontWeight: 700 }}>{x.t}</div>
+            <div className="muted" style={{ lineHeight: 1.6, fontSize: 13, marginTop: 6 }}>{x.b}</div>
+          </Card>
+        ))}
+      </motion.div>
+    </div>
+  )
+}
+
+function SetupBasics() {
+  const rows = [
+    ['Understeer on entry', 'Soften front anti-roll bar · move brake bias rearward 0.5–1% · reduce front ride height a click'],
+    ['Understeer mid-corner', 'Soften front ARB or stiffen rear ARB · more front wing/aero · lower front tyre pressure slightly'],
+    ['Oversteer on exit', 'Soften rear ARB · increase TC by 1 · reduce differential power lock · more rear wing'],
+    ['Oversteer on entry', 'Brake bias forward · increase diff coast lock · stiffen front ARB'],
+    ['Tyres too hot', 'Lower pressures sit cooler but slower to warm; check you\'re not sliding (inputs before setup)'],
+    ['Unstable over kerbs', 'Soften bump stiffness / fast bump · raise ride height · softer ARBs']
+  ]
+  return (
+    <div className="grid" style={{ gridTemplateColumns: '1.4fr 1fr', alignItems: 'start' }}>
+      <Card hover={false}>
+        <CardHead icon={<Wrench size={16} />} title="Handling problem → setup change" />
+        <table className="data">
+          <thead><tr><th>Symptom</th><th>Try (one change at a time)</th></tr></thead>
+          <tbody>{rows.map(([a, b]) => <tr key={a}><td style={{ fontWeight: 600, width: 200 }}>{a}</td><td className="muted" style={{ lineHeight: 1.55 }}>{b}</td></tr>)}</tbody>
+        </table>
+      </Card>
+      <Card>
+        <CardHead title="The golden rules" />
+        {['Use the default or a “safe” baseline setup for your first 3 months.', 'Driver first: fix inputs before touching the car — the coach tells you which.', 'Change one thing at a time and do 5 laps to judge it.', 'Write down what you changed and the lap-time/consistency effect.', 'Tyre pressures and brake bias are the highest-value, lowest-risk changes.'].map((x, i) => (
+          <div key={i} className="row" style={{ gap: 12, padding: '10px 0', borderBottom: '1px solid var(--line)', alignItems: 'flex-start' }}>
+            <span className="mono" style={{ color: 'var(--accent)' }}>0{i + 1}</span><span style={{ lineHeight: 1.5, fontSize: 13 }}>{x}</span>
+          </div>
+        ))}
+      </Card>
+    </div>
+  )
+}

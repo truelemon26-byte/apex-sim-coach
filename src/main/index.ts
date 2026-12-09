@@ -28,9 +28,8 @@ async function createWindow() {
     minHeight: 760,
     backgroundColor: '#06070b',
     show: false,
-    titleBarStyle: 'hidden',
-    titleBarOverlay: process.platform === 'win32' ? { color: '#06070b', symbolColor: '#cfd3dc', height: 40 } : false,
-    frame: process.platform === 'darwin' ? true : process.platform !== 'linux' ? true : false,
+    ...(process.platform === 'win32' ? { titleBarStyle: 'hidden' as const, titleBarOverlay: { color: '#06070b', symbolColor: '#cfd3dc', height: 40 } } : {}),
+    autoHideMenuBar: true,
     title: 'Apex Sim Coach',
     icon: join(__dirname, '../../resources/icon.png'),
     webPreferences: { preload: join(__dirname, '../preload/index.js'), sandbox: false, contextIsolation: true }

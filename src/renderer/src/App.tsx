@@ -1,0 +1,130 @@
+import { AnimatePresence, motion } from 'framer-motion'
+import { Activity, BarChart3, BookOpen, Brain, Gauge, GraduationCap, History, LayoutDashboard, Settings as Cog, Target, Volume2, VolumeX, Wrench } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Background, ease } from './components/ui'
+import { Route, useApp } from './lib/store'
+import { installNarration, narrate, NAV_LINES, onSpeaking, speak } from './lib/voice'
+import { simName } from './lib/format'
+import Dashboard from './pages/Dashboard'
+import Live from './pages/Live'
+import Sessions from './pages/Sessions'
+import Analysis from './pages/Analysis'
+import Coach from './pages/Coach'
+import Programme from './pages/Programme'
+import Tips from './pages/Tips'
+import Garage from './pages/Garage'
+import Goals from './pages/Goals'
+import SettingsPage from './pages/Settings'
+
+const NAV: { section: string; items: { id: Route; label: string; icon: typeof Gauge }[] }[] = [
+  { section: 'Drive', items: [
+    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { id: 'live', label: 'Live Telemetry', icon: Activity }
+  ] },
+  { section: 'Analyse', items: [
+    { id: 'sessions', label: 'Sessions', icon: History },
+    { id: 'analysis', label: 'Lap Analysis', icon: BarChart3 },
+    { id: 'coach', label: 'Race Coach', icon: Brain }
+  ] },
+  { section: 'Improve', items: [
+    { id: 'programme', label: '12-Month Programme', icon: GraduationCap },
+    { id: 'tips', label: 'Tips Library', icon: BookOpen },
+    { id: 'goals', label: 'Goals & Planner', icon: Target },
+    { id: 'garage', label: 'Garage & Setup', icon: Wrench }
+  ] }
+]
+
+const PAGES: Record<Route, React.ComponentType> = { dashboard: Dashboard, live: Live, sessions: Sessions, analysis: Analysis, coach: Coach, programme: Programme, tips: Tips, garage: Garage, goals: Goals, settings: SettingsPage }
+
+export default function App() {
+  const { route, go, init, ready, settings, saveSettings, detected, statuses, callout } = useApp()
+  const [speaking, setSpeaking] = useState(false)
+  useEffect(() => { init(); const off = installNarration(); const off2 = onSpeaking(setSpeaking); return () => { off(); off2() } }, [])
+  useEffect(() => { if (ready) narrate(NAV_LINES[`nav.${route}`], `nav.${route}`) }, [route, ready])
+  useEffect(() => { if (callout && settings.liveCallouts) speak(callout.text, { priority: 'callout' }) }, [callout?.at])
+  useEffect(() => { document.body.classList.toggle('reduced', settings.reducedMotion) }, [settings.reducedMotion])
+  const connected = statuses.find((s) => s.state === 'connected')
+  const PageC = PAGES[route]
+  const voiceOn = settings.voice.menuNarration || settings.voice.coachVoice
+  const showCallout = callout && Date.now() - callout.at < 6000
+
+  return (
+    <>
+      <Background />
+      <div className="titlebar" />
+      <div className="app">
+        <motion.aside className="sidebar" initial={{ x: -40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ duration: 0.7, ease }}>
+          <div className="brand">
+            <div className="brand-mark"><Gauge size={21} color="#fff" strokeWidth={2.4} /></div>
+            <div>
+              <div className="brand-name">Apex<span style={{ color: 'var(--accent)' }}>/</span>Coach</div>
+              <div className="brand-sub">Zero to Pro</div>
+            </div>
+          </div>
+          {NAV.map((g) => (
+            <div key={g.section} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <div className="nav-section">{g.section}</div>
+              {g.items.map((it) => {
+                const Icon = it.icon
+                const active = route === it.id
+                return (
+                  <motion.button key={it.id} className={`nav-item ${active ? 'active' : ''}`} onClick={() => go(it.id)} whileTap={{ scale: 0.97 }} data-narrate={it.label} data-narrate-key={`menu.${it.id}`}>
+                    {active && <motion.span layoutId="nav-bg" className="nav-bg" transition={{ type: 'spring', stiffness: 420, damping: 36 }} />}
+                    {active && <motion.span layoutId="nav-bar" className="nav-bar" transition={{ type: 'spring', stiffness: 420, damping: 36 }} />}
+                    <Icon size={18} strokeWidth={active ? 2.3 : 1.8} />
+                    {it.label}
+                    {it.id === 'live' && connected && <span className="nav-badge">LIVE</span>}
+                  </motion.button>
+                )
+              })}
+            </div>
+          ))}
+          <div className="sidebar-foot">
+            <div className="row" style={{ gap: 10, fontSize: 12 }}>
+              <span className="dot pulse" style={{ color: connected ? 'var(--green)' : detected ? 'var(--amber)' : 'var(--text-3)' }} />
+              <span className="muted">{connected ? `${connected.name} connected` : detected ? `${simName[detected] ?? detected} detected` : 'No sim running'}</span>
+            </div>
+            <div className="row" style={{ gap: 6 }}>
+              <motion.button className={`nav-item ${route === 'settings' ? 'active' : ''}`} style={{ flex: 1 }} onClick={() => go('settings')} data-narrate="Settings" data-narrate-key="menu.settings">
+                {route === 'settings' && <motion.span layoutId="nav-bg" className="nav-bg" />}
+                <Cog size={18} /> Settings
+              </motion.button>
+              <button className="btn ghost sm" title="Voice" onClick={() => saveSettings({ ...settings, voice: { ...settings.voice, menuNarration: !voiceOn, coachVoice: !voiceOn } })} data-narrate={voiceOn ? 'Mute voice' : 'Unmute voice'}>
+                {voiceOn ? (speaking ? <span className="speaking-wave"><i /><i /><i /><i /></span> : <Volume2 size={17} />) : <VolumeX size={17} />}
+              </button>
+            </div>
+          </div>
+        </motion.aside>
+        <main className="main">
+          <AnimatePresence mode="wait">
+            <motion.div key={route} style={{ position: 'absolute', inset: 0 }}
+              initial={{ opacity: 0, x: 24, filter: 'blur(8px)' }} animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, x: -24, filter: 'blur(8px)' }}
+              transition={{ duration: 0.38, ease }}>
+              {ready ? <PageC /> : <Loading />}
+            </motion.div>
+          </AnimatePresence>
+        </main>
+      </div>
+      <AnimatePresence>
+        {showCallout && (
+          <motion.div className="callout-toast" key={callout!.at} initial={{ opacity: 0, y: 30, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 20 }} transition={{ type: 'spring', stiffness: 300, damping: 26 }}>
+            <div className="row" style={{ gap: 10, marginBottom: 6 }}>
+              <span className="speaking-wave"><i /><i /><i /><i /></span>
+              <span className="stat-label" style={{ color: 'var(--accent)' }}>Coach · {callout!.corner}</span>
+              <span className="mono down" style={{ marginLeft: 'auto', fontSize: 12 }}>+{callout!.lost.toFixed(2)}s</span>
+            </div>
+            <div style={{ fontSize: 15, lineHeight: 1.45 }}>{callout!.text}</div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  )
+}
+
+function Loading() {
+  return (
+    <div style={{ display: 'grid', placeItems: 'center', height: '100%' }}>
+      <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1, ease: 'linear' }} style={{ width: 36, height: 36, borderRadius: '50%', border: '3px solid rgba(255,255,255,0.1)', borderTopColor: 'var(--accent)' }} />
+    </div>
+  )
+}
