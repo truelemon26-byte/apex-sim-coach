@@ -1,6 +1,7 @@
 // Career mode store: loads/saves career.json, wraps every engine action (errors become toasts), runs
 // race-weekend sessions from live laps, and pays challenge/programme-test bonuses.
 import { create } from 'zustand'
+import * as careerEngine from '@shared/career'
 import {
   CareerError, EVENT_TIERS, allCareerCars, autoLinks, careerCarById, classify, claimTraining, emptyCareer, enterRound, findRound, fmtCr, lapAccepted, mapRound,
   outcomeFromRace, referenceFor, referenceFromSession, settleRound, stageTarget, summarise, tx,
@@ -135,7 +136,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
         next = mapRound(next, a.roundId, (r) => ({ ...r, rivalResults: out.table.filter((x) => !x.me).map((x) => ({ id: x.id, quali: 0, race: x.time, position: x.position, points: 0 })) }))
       } catch (e) { set({ toast: { text: (e as Error).message, tone: 'err' } }) }
       const pos = out.outcome.position
-      set({ lastTable: { roundId: a.roundId, kind, rows: out.table }, celebration: { kind: pos <= 3 ? 'podium' : 'result', title: pos <= 3 ? `P${pos} — podium!` : `P${pos}`, sub: `${rd.round.track.name} · vs pace targets`, amount: findRound(next, a.roundId)!.round.result?.prize, fixture: a.fixture } })
+      set({ lastTable: { roundId: a.roundId, kind, rows: out.table }, celebration: { kind: pos <= 3 ? 'podium' : 'result', title: pos <= 3 ? `P${pos} — podium!` : `P${pos}`, sub: `${rd.round.track.name} · vs pace targets${a.fixture ? ` · would pay ${fmtCr(findRound(next, a.roundId)!.round.result?.prize ?? 0)}` : ''}`, amount: a.fixture ? undefined : findRound(next, a.roundId)!.round.result?.prize, fixture: a.fixture } })
       speak(pos <= 3 ? `That's a podium. P${pos} against the pace targets.` : `P${pos} against the targets. Let's look at the debrief.`, { priority: 'coach' })
     }
     await get().save(next)
@@ -193,7 +194,7 @@ export function installCareer() {
   useCareer.getState().load().then(() => useCareer.getState().relink())
   let last = ''
   const unsub = useApp.subscribe((s) => { const k = `${s.carLibrary.cars.length}`; if (k !== last && useCareer.getState().loaded) { last = k; useCareer.getState().relink() } })
-  if (api.screenshotMode) (window as unknown as Record<string, unknown>).__apexCareer = useCareer
+  if (api.screenshotMode) { (window as unknown as Record<string, unknown>).__apexCareer = useCareer; (window as unknown as Record<string, unknown>).__apexCareerEngine = careerEngine }
   return () => { off?.(); unsub() }
 }
 export { fmtCr }

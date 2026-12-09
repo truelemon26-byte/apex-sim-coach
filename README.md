@@ -41,6 +41,22 @@ Screenshots come from the real built app (`npm run screenshots` for v1.0's set i
 - **Voice:** a natural British voice narrates menus and screens and speaks as the coach. Details are in the [Voice](#voice) section.
 - Everything is stored locally as JSON. Six weeks of simulated demo sessions are seeded on first run so every screen has data. You can remove them in Settings → Data.
 
+## New in 1.4.0 — Career Mode
+
+A racing career sim built on your real laps. Apex Credits (AC¢) are fictional; nothing costs real money.
+
+- **Start:** 19,000 AC¢. Buy a garage first (lock-up 12,000 / unit 45,000 / race workshop 140,000), then a car. The cheapest garage plus the cheapest starter car leaves 3–6% change.
+- **Series:** Hot Hatch Max Power Cup (street/town tracks), Apex Kart Championship (kart tracks), Classic Dub Club Challenge (short club circuits) and Gravel & Tarmac Rally Trophy (stages/hillclimbs, own licence path). Later-career series need licences: Touring (Club), GT4 and GT3 (National), Endurance (International), Single-Seater Ladder (Club). Series names are fictional fan names you can edit.
+- **Real content only:** every car maps to stock AC/AMS2 content (verified lists) or says "needs mod". The recommended list (`src/shared/career/data/career-mods.json`: 122 Assetto World picks + 57 stock Kunos entries, minus 30 flagged exclusions) feeds the dealerships and track pools. Installed mods are matched loosely by name or the exact folder where the list gives one, and auto-linked. Anything unmatched stays unknown; folder names are never guessed. Hot hatch street leads with Brun's High Force (Hotel, Langdon Beck; needs CSP).
+- **Tracks match the series:** each series draws from a type-tagged pool (street/club/kart/GP/rally/hillclimb/rallycross). You can override any track's type, and fallbacks are labelled.
+- **Upgrades:** Street → Stage 1 → Stage 2 → Race. Each stage unlocks a higher event tier, faster rivals, a higher suggested AI level and more setup advice from the setup engine, and uses stock AC step variants where they exist (e.g. abarth500_s1). Apex never edits physics files; every effect is labelled *In-sim* or *Career*.
+- **Garage:** extra bays, garage trade-ups, sim & data room (+25% training XP), parts store, paint booth, tyre bay, all shown in an animated isometric garage.
+- **Looks:** Apex SVG liveries plus your installed AC skins (read from content/cars/<car>/skins). An animated driver avatar with a racewear shop for helmets, suits, gloves and boots.
+- **Weekends:** practice/qualifying/race, or rally stages, driven in the sim and checked by telemetry track and car id. Results are vs pace targets against a fictional field. The engineer gives a briefing and debrief in the coach voice.
+- **Money:** entry fees, travel by distance, tyres, fuel, maintenance, repairs and staff wages, against prize money, clean-lap and consistency bonuses, sponsor objectives and challenge/programme-test bonuses. Every transaction goes in a verified ledger. A rookie loan and a sponsor bailout mean you can't go broke for good.
+- **Licences:** a fictional ladder bought with credits plus real requirements from the Challenge ladder and career races.
+- Saved in `apex-data/career.json` (versioned, migrated, old version backed up).
+
 ## New in 1.3.0 — Challenges
 
 - **Challenges hub** (sidebar → Challenges; also a "Next challenge" card on the Race Coach and a test card on each Programme month). Animated tier map with locked / unlocked / passed nodes, stage detail with requirements, track outline, target working and attempt history, animated Start/End buttons, a floating live HUD during an attempt, and a reward celebration (XP count-up, badge, title, unlocks) on a pass. The narrator announces arming, resets, passes and fails.

@@ -13,7 +13,7 @@ export function Start() {
   const cheapestCar = Math.min(...CAREER_CARS.filter((c) => c.tier === 1).map((c) => c.price))
   if (!st.started) {
     return (
-      <Card hover={false} style={{ padding: 30, display: 'grid', gridTemplateColumns: '220px 1fr', gap: 30, alignItems: 'center' }}>
+      <Card hover={false} style={{ padding: 30 }}><div style={{ display: 'grid', gridTemplateColumns: '220px 1fr', gap: 30, alignItems: 'center' }}>
         <div style={{ display: 'flex', justifyContent: 'center' }}><DriverAvatar avatar={st.avatar} size={260} id="start" /></div>
         <div>
           <div className="eyebrow">New career</div>
@@ -28,19 +28,19 @@ export function Start() {
             <span className="dim" style={{ fontSize: 12 }}>Apex Credits are fictional — no real money anywhere.</span>
           </div>
         </div>
-      </Card>
+      </div></Card>
     )
   }
   return (
     <div>
-      <Card hover={false} style={{ padding: 22, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      <Card hover={false} style={{ padding: 22 }}><div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
           <div className="eyebrow">Step 1 of 2</div>
           <h2 style={{ fontSize: 26, margin: '4px 0 6px' }}>Buy your first garage</h2>
           <div className="dim" style={{ fontSize: 13 }}>Every car needs a bay. You can trade up later (50% of the old garage price comes back).</div>
         </div>
         <Credits value={st.credits} big />
-      </Card>
+      </div></Card>
       <motion.div variants={stagger} initial="hidden" animate="show" className="grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)', gap: 16, marginTop: 16 }}>
         {GARAGES.map((g, i) => {
           const afford = st.credits >= g.price

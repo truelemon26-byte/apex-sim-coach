@@ -19,7 +19,7 @@ export function Hub() {
   const seriesName = (id: string) => st.seriesNames[id as keyof typeof st.seriesNames] ?? seriesById(id)?.name ?? id
   return (
     <motion.div variants={stagger} initial="hidden" animate="show">
-      <Card hover={false} style={{ padding: 22, display: 'grid', gridTemplateColumns: '150px 1fr auto', gap: 22, alignItems: 'center' }}>
+      <Card hover={false} style={{ padding: 22 }}><div style={{ display: 'grid', gridTemplateColumns: '150px 1fr auto', gap: 22, alignItems: 'center' }}>
         <DriverAvatar avatar={st.avatar} size={190} id="hub" />
         <div>
           <div className="eyebrow">Driver #{st.avatar.number}</div>
@@ -32,7 +32,7 @@ export function Hub() {
           </div>
         </div>
         <Credits value={st.credits} big />
-      </Card>
+      </div></Card>
 
       <div className="grid" style={{ gridTemplateColumns: '1.3fr 1fr', gap: 16, marginTop: 16 }}>
         <Card style={{ padding: 18 }}>
@@ -40,7 +40,7 @@ export function Hub() {
           {next && season ? (
             <div className="row spread" style={{ marginTop: 8 }}>
               <div>
-                <div style={{ fontSize: 20, fontWeight: 800 }}>Round {next.index + 1}: {next.track.name}</div>
+                <div style={{ fontSize: 20, fontWeight: 800 }}>Round {next.index}: {next.track.name}</div>
                 <div className="dim" style={{ fontSize: 12.5 }}>{new Date(next.date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })} · {next.status === 'entered' ? 'Entered — go racing' : 'Not entered yet'}{next.fallback ? ' · fallback track' : ''}</div>
               </div>
               <button className="btn primary" onClick={() => go('weekend', next.id)}><Flag size={14} /> Race weekend</button>

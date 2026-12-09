@@ -8,6 +8,7 @@ const pat = (id: string, d: { primary: string; secondary: string; design: string
   return <linearGradient id={id} x1="0" x2="1"><stop offset="0" stopColor={d.primary} /><stop offset="1" stopColor={d.primary} /></linearGradient>
 }
 
+const ARM = 'transform 0.55s cubic-bezier(.3,1.5,.5,1)'
 /** Driver avatar. pose: idle (breathing), celebrate (arms up, bounce), sign (pen arm). */
 export function DriverAvatar({ avatar, size = 180, pose = 'idle', id = 'av' }: { avatar: Avatar; size?: number; pose?: 'idle' | 'celebrate' | 'sign'; id?: string }) {
   const h = wearById(avatar.helmet) ?? wearById('h-basic')!
@@ -38,13 +39,13 @@ export function DriverAvatar({ avatar, size = 180, pose = 'idle', id = 'av' }: {
       <rect x="50" y="88" width="20" height="14" rx="3" fill="#fff" opacity="0.92" />
       <text x="60" y="99" textAnchor="middle" fontSize="11" fontWeight="800" fill="#12151e" fontFamily="monospace">{avatar.number}</text>
       {/* arms */}
-      <motion.g style={{ originX: '36px', originY: '74px' }} animate={{ rotate: up ? -150 : pose === 'sign' ? -20 : 8 }} transition={{ type: 'spring', stiffness: 120, damping: 12 }}>
+      <g style={{ transform: `rotate(${up ? 150 : pose === 'sign' ? 20 : 8}deg)`, transformOrigin: '33px 76px', transformBox: 'view-box', transition: ARM }}>
         <rect x="26" y="72" width="13" height="46" rx="6" fill={s.primary} /><circle cx="32.5" cy="121" r="7" fill={g.primary} />
-      </motion.g>
-      <motion.g style={{ originX: '84px', originY: '74px' }} animate={{ rotate: up ? 150 : pose === 'sign' ? -55 : -8 }} transition={{ type: 'spring', stiffness: 120, damping: 12 }}>
+      </g>
+      <g style={{ transform: `rotate(${up ? -150 : pose === 'sign' ? -55 : -8}deg)`, transformOrigin: '87px 76px', transformBox: 'view-box', transition: ARM }}>
         <rect x="81" y="72" width="13" height="46" rx="6" fill={s.primary} /><circle cx="87.5" cy="121" r="7" fill={g.primary} />
         {pose === 'sign' && <rect x="85" y="124" width="3" height="16" rx="1" fill="#c9a227" />}
-      </motion.g>
+      </g>
       {/* neck + helmet */}
       <rect x="52" y="56" width="16" height="14" rx="4" fill={avatar.skin} />
       <ellipse cx="60" cy="38" rx="24" ry="26" fill={`url(#${id}-h)`} />
@@ -97,11 +98,12 @@ export function CarArt({ body, livery, width = 220, number, id = 'car', drive = 
       {body === 'kart' && <g><circle cx="100" cy="30" r="10" fill="#e8ebf2" /><rect x="92" y="38" width="16" height="10" rx="3" fill={L.accent} /></g>}
       {number != null && body !== 'kart' && body !== 'formula' && <text x="110" y="53" textAnchor="middle" fontSize="12" fontWeight="900" fill={L.pattern === 'racing-number' ? '#fff' : L.accent} fontFamily="monospace">{number}</text>}
       {wheels.map((x) => (
-        <motion.g key={x} animate={drive ? { rotate: 360 } : undefined} transition={{ repeat: Infinity, duration: 0.5, ease: 'linear' }} style={{ originX: `${x}px`, originY: `${wheelsY}px` }}>
+        <g key={x}>
+          {drive && <animateTransform attributeName="transform" type="rotate" from={`0 ${x} ${wheelsY}`} to={`360 ${x} ${wheelsY}`} dur="0.5s" repeatCount="indefinite" />}
           <circle cx={x} cy={wheelsY} r={body === 'kart' ? 9 : 13} fill="#111" />
           <circle cx={x} cy={wheelsY} r={body === 'kart' ? 4 : 7} fill="#9aa3b5" />
           <rect x={x - 1} y={wheelsY - (body === 'kart' ? 4 : 7)} width="2" height={body === 'kart' ? 8 : 14} fill="#5d6475" />
-        </motion.g>
+        </g>
       ))}
     </motion.svg>
   )
@@ -111,12 +113,12 @@ export function CarArt({ body, livery, width = 220, number, id = 'car', drive = 
 export function GarageScene({ tier, slots, cars, catalog, facilities, selected, onSelect }: { tier: GarageTier; slots: number; cars: OwnedCar[]; catalog: CareerCar[]; facilities: string[]; selected?: string | null; onSelect?: (uid: string) => void }) {
   const cols = Math.min(5, Math.max(2, Math.ceil(slots / 2)))
   const rows = Math.ceil(slots / cols)
-  const bayW = 150, bayH = 110
+  const bayW = 180, bayH = 140, K = Math.cos((58 * Math.PI) / 180), FLOOR_TOP = 100
   const W = cols * bayW, H = rows * bayH
   const wall = tier === 'lockup' ? '#2a2f3c' : tier === 'unit' ? '#1f2a3a' : '#2a1f33'
   const floor = tier === 'workshop' ? '#e8ebf2' : tier === 'unit' ? '#9aa3b5' : '#6b7280'
   return (
-    <div style={{ position: 'relative', height: 120 + rows * 120, perspective: 1600, overflow: 'hidden', borderRadius: 18, background: `radial-gradient(ellipse at 50% 20%, ${wall}, #0a0c12 75%)` }}>
+    <div style={{ position: 'relative', height: FLOOR_TOP + H * K + 70, perspective: 1600, overflow: 'hidden', borderRadius: 18, background: `radial-gradient(ellipse at 50% 20%, ${wall}, #0a0c12 75%)` }}>
       {/* back wall */}
       <div style={{ position: 'absolute', left: '50%', top: 18, transform: 'translateX(-50%)', width: W * 0.9, height: 70, borderRadius: 10, background: `linear-gradient(180deg, ${wall}, #0f121a)`, border: '1px solid rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 18, color: 'rgba(255,255,255,0.5)', fontSize: 11, letterSpacing: '0.18em', textTransform: 'uppercase' }}>
         {tier === 'lockup' && <div style={{ width: 120, height: 50, background: 'repeating-linear-gradient(0deg, #3a4150 0 6px, #2b313d 6px 8px)', borderRadius: 4 }} />}
@@ -127,7 +129,7 @@ export function GarageScene({ tier, slots, cars, catalog, facilities, selected, 
         {facilities.includes('tyrebay') && <span title="Tyre bay" style={{ display: 'inline-flex', gap: 2 }}>{[0, 1, 2, 3].map((i) => <span key={i} style={{ width: 10, height: 30, borderRadius: 4, background: '#111', border: '2px solid #333' }} />)}</span>}
       </div>
       {/* floor */}
-      <div style={{ position: 'absolute', left: '50%', top: 70, width: W, height: H, marginLeft: -W / 2, transform: 'rotateX(58deg) rotateZ(0deg)', transformOrigin: '50% 0', transformStyle: 'preserve-3d' }}>
+      <div style={{ position: 'absolute', left: '50%', top: FLOOR_TOP, width: W, height: H, marginLeft: -W / 2, transform: 'rotateX(58deg) rotateZ(0deg)', transformOrigin: '50% 0', transformStyle: 'preserve-3d' }}>
         <div style={{ position: 'absolute', inset: -20, borderRadius: 16, background: `linear-gradient(180deg, ${floor}55, ${floor}22)`, border: '1px solid rgba(255,255,255,0.08)' }} />
         {Array.from({ length: slots }).map((_, i) => (
           <div key={i} style={{ position: 'absolute', left: (i % cols) * bayW + 8, top: Math.floor(i / cols) * bayH + 8, width: bayW - 16, height: bayH - 16, border: '2px dashed rgba(255,214,10,0.45)', borderRadius: 8 }} />
@@ -139,13 +141,13 @@ export function GarageScene({ tier, slots, cars, catalog, facilities, selected, 
         const def = c ? catalog.find((x) => x.id === c.carId) : undefined
         const x = (i % cols) * bayW + bayW / 2 - W / 2
         const yRow = Math.floor(i / cols)
-        const y = 96 + yRow * (bayH * 0.55) + 20
+        const y = FLOOR_TOP + (yRow + 0.5) * bayH * K - 46
         return (
-          <div key={i} style={{ position: 'absolute', left: `calc(50% + ${x}px)`, top: y, transform: `translateX(-50%) scale(${0.9 + yRow * 0.12})`, zIndex: 2 + yRow }}>
+          <div key={i} style={{ position: 'absolute', left: `calc(50% + ${x}px)`, top: y, transform: `translateX(-50%) scale(${1 + yRow * 0.06})`, zIndex: 2 + yRow }}>
             {c && def ? (
               <motion.button onClick={() => onSelect?.(c.uid)} initial={{ x: -260, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 70, damping: 14, delay: 0.15 * i }} whileHover={{ y: -4 }}
                 style={{ background: 'none', border: 0, cursor: 'pointer', padding: 0, filter: selected === c.uid ? 'drop-shadow(0 0 14px rgba(255,45,85,0.8))' : 'none' }} data-narrate={def.name}>
-                <CarArt body={def.body} livery={liveryOf(c.livery)} width={130} id={`g${i}`} number={27} />
+                <CarArt body={def.body} livery={liveryOf(c.livery)} width={150} id={`g${i}`} number={27} />
                 <div style={{ fontSize: 10.5, fontWeight: 700, color: '#fff', textShadow: '0 1px 4px #000', marginTop: 2 }}>{def.name}</div>
               </motion.button>
             ) : (

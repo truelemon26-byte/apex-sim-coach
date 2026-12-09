@@ -33,7 +33,7 @@ export function Weekend() {
     ? Array.from({ length: ev.stages }, (_, i) => ({ kind: 'stage' as const, label: `SS${i + 1}`, done: !!round.stages?.[i], index: i }))
     : [{ kind: 'practice', label: 'Practice', done: !!round.practice }, { kind: 'qualifying', label: 'Qualifying', done: !!round.qualifying }, { kind: 'race', label: 'Race', done: !!round.race }]
   const table = lastTable?.roundId === round.id ? lastTable.rows : round.qualifying && round.reference && !round.result ? classify(f.season, round, round.reference.lap, round.qualifying, 'qualifying').table : null
-  const db = round.status === 'done' ? debrief({ season: f.season, round, car: def, state: st, ref: round.reference?.lap ?? null }) : null
+  const db = round.result ? debrief({ season: f.season, round, car: def, state: st, ref: round.reference?.lap ?? null }) : null
   const sName = st.seriesNames[f.season.series] ?? SERIES.find((s) => s.id === f.season.series)!.name
   const fixture = !!(round.result?.fixture || active?.fixture || round.race?.fixture)
   return (
@@ -120,7 +120,7 @@ export function Weekend() {
                 <span>Result</span><span><b>P{round.result.position}</b> · {round.result.points} pts</span>
                 <span>Prize</span><span className="mono">{fmtCr(round.result.prize)}</span>
                 {round.result.bonuses.map((x) => <Fragment key={x.label}><span>{x.label}</span><span className="mono">+{fmtCr(x.amount)}</span></Fragment>)}
-                <span>Weekend costs</span><span className="mono">−{fmtCr(round.result.costs)}</span>
+                <span>Weekend costs</span><span className="mono">−{fmtCr(-st.ledger.filter((e) => e.ref === round.id && e.amount < 0).reduce((a, e) => a + e.amount, 0))}</span>
               </div>
               {round.result.fixture && <div style={{ marginTop: 8 }}><FixtureBadge /> <span className="dim" style={{ fontSize: 11 }}>not paid</span></div>}
               {db.recommendUpgrade && <button className="btn sm primary" style={{ marginTop: 10 }} onClick={() => go('garage', own.uid)}>Look at upgrades</button>}
