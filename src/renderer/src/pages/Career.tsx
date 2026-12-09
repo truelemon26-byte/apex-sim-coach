@@ -1,5 +1,5 @@
 // Career Mode: garage → cars → upgrades → seasons raced with real laps, scored vs pace targets.
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import { Page, PageHeader, swap } from '../components/ui'
 import { Credits, useConfirm } from '../components/career/parts'
@@ -17,10 +17,11 @@ import { Season } from './career/Season'
 import { Weekend } from './career/Weekend'
 import { Team } from './career/Team'
 import { Ledger } from './career/Ledger'
+import { Trophies } from './career/Trophies'
 
 const TABS: { id: CareerTab; label: string }[] = [
   { id: 'hub', label: 'Hub' }, { id: 'dealer', label: 'Dealership' }, { id: 'garage', label: 'Garage' }, { id: 'driver', label: 'Driver & kit' }, { id: 'licences', label: 'Licences' },
-  { id: 'season', label: 'Calendar & logistics' }, { id: 'weekend', label: 'Race weekend' }, { id: 'team', label: 'Sponsors & teams' }, { id: 'ledger', label: 'Ledger' }
+  { id: 'season', label: 'Calendar & logistics' }, { id: 'weekend', label: 'Race weekend' }, { id: 'trophies', label: 'Trophies & unlocks' }, { id: 'team', label: 'Sponsors & teams' }, { id: 'ledger', label: 'Ledger' }
 ]
 
 export default function Career() {
@@ -34,9 +35,10 @@ export default function Career() {
   useEffect(() => { const w = window as unknown as Record<string, unknown>; w.__apexCareerTab = (t: CareerTab, s?: string) => { setTab(t); setSel(s ?? null) } }, [])
   const go = (t: CareerTab, s?: string) => { setTab(t); setSel(s ?? null) }
   const gated = !st.started || !st.garage
-  const body = gated ? <Start /> : tab === 'hub' ? <Hub /> : tab === 'dealer' ? <Dealer /> : tab === 'garage' ? <GarageTab /> : tab === 'driver' ? <Driver /> : tab === 'licences' ? <Licences /> : tab === 'season' ? <Season /> : tab === 'weekend' ? <Weekend /> : tab === 'team' ? <Team /> : <Ledger />
+  const body = gated ? <Start /> : tab === 'hub' ? <Hub /> : tab === 'dealer' ? <Dealer /> : tab === 'garage' ? <GarageTab /> : tab === 'driver' ? <Driver /> : tab === 'licences' ? <Licences /> : tab === 'season' ? <Season /> : tab === 'weekend' ? <Weekend /> : tab === 'team' ? <Team /> : tab === 'trophies' ? <Trophies /> : <Ledger />
   return (
     <Ctx.Provider value={{ ask, go, sel }}>
+      <MotionConfig reducedMotion="user">
       <Page>
         <PageHeader eyebrow="Career mode · Apex Credits (fictional)" title="Racing" accent="career"
           subtitle="Buy a garage, buy a car, race your real laps against pace targets, and work up from hot hatches, karts, VW club racing and rally to GT and prototypes."
@@ -52,10 +54,11 @@ export default function Career() {
           </div>
         )}
         <AnimatePresence mode="wait">
-          <motion.div key={gated ? 'start' : tab} variants={swap} initial="hidden" animate="show" exit="exit">{body}</motion.div>
+          <motion.div key={gated ? 'start' : tab} initial={{ opacity: 0, x: 40, filter: 'blur(6px)' }} animate={{ opacity: 1, x: 0, filter: 'blur(0px)', transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] } }} exit={{ opacity: 0, x: -30, filter: 'blur(4px)', transition: { duration: 0.18 } }}>{body}</motion.div>
         </AnimatePresence>
         {modal}
       </Page>
+      </MotionConfig>
     </Ctx.Provider>
   )
 }

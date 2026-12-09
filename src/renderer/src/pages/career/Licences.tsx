@@ -32,7 +32,7 @@ export function Licences() {
                       {p.rows.map((r) => <div key={r.label} className="row spread" style={{ fontSize: 12 }}><span className="row" style={{ gap: 6 }}>{r.ok ? <Check size={12} color="var(--green)" /> : <Lock size={12} color="var(--text-3)" />}{r.label}</span><span className="mono dim">{Math.min(r.have, r.need)}/{r.need}</span></div>)}
                     </div>
                     <button className="btn primary sm" style={{ marginTop: 10 }} disabled={!p.ok || st.credits < l.price}
-                      onClick={() => ask({ title: l.name, price: l.price, balance: st.credits, detail: `Lets you enter tier ${l.eventTier} events.`, cta: 'Apply', onConfirm: () => act((s) => buyLicence(s, l.id, ctx), { celebrate: { kind: 'licence', title: l.name, sub: `Tier ${l.eventTier} events unlocked` }, say: `Licence granted. ${l.name}. Well earned.` }) })}>
+                      onClick={() => ask({ title: l.name, price: l.price, balance: st.credits, detail: `Lets you enter tier ${l.eventTier} events.`, cta: 'Apply', onConfirm: () => act((s) => buyLicence(s, l.id, ctx), { celebrate: { kind: 'licence', licenceId: l.id, title: l.name, sub: `Tier ${l.eventTier} events unlocked` }, say: `Licence granted. ${l.name}. Well earned.` }) })}>
                       {p.ok ? 'Apply' : 'Requirements not met'}
                     </button>
                   </>

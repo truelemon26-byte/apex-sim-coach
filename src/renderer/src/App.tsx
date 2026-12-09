@@ -31,6 +31,7 @@ import { ChallengeHud, ChallengeToast, RewardCelebration } from './components/ch
 import Career from './pages/Career'
 import { installCareer } from './lib/career'
 import { CareerToast, CelebrationLayer } from './components/career/parts'
+import { UnlockRevealLayer } from './components/career/fx'
 
 const NAV: { section: string; items: { id: Route; label: string; icon: typeof Gauge }[] }[] = [
   { section: 'Drive', items: [
@@ -158,6 +159,7 @@ export default function App() {
       {ready && <RewardCelebration />}
       {ready && <ChallengeToast />}
       {ready && <CelebrationLayer />}
+      {ready && <UnlockRevealLayer />}
       {ready && <CareerToast />}
       <AnimatePresence>{ready && onboarding && <Onboarding key="onboarding" />}</AnimatePresence>
       <AnimatePresence>

@@ -4,8 +4,8 @@ import { create } from 'zustand'
 import * as careerEngine from '@shared/career'
 import {
   CareerError, EVENT_TIERS, allCareerCars, autoLinks, careerCarById, classify, claimTraining, emptyCareer, enterRound, findRound, fmtCr, lapAccepted, mapRound,
-  outcomeFromRace, referenceFor, referenceFromSession, settleRound, stageTarget, summarise, tx,
-  type CareerCar, type CareerLap, type CareerState, type SessionKind
+  applyUnlocks, outcomeFromRace, referenceFor, referenceFromSession, settleRound, stageTarget, summarise, tx, unlockById,
+  type UnlockDef, type CareerCar, type CareerLap, type CareerState, type SessionKind
 } from '@shared/career'
 import { ALL_CHALLENGES, type ChallengeState } from '@shared/challenges'
 import { cardForSession } from '@shared/legends'
@@ -15,13 +15,15 @@ import { useApp } from './store'
 import { speak } from './voice'
 
 interface LapEvent { lap: Lap; sessionId: string; sim: SimId; track: string; trackKey?: string; car: string; demo?: boolean }
-export interface Celebration { kind: 'purchase' | 'podium' | 'result' | 'garage' | 'licence' | 'season' | 'car'; title: string; sub?: string; amount?: number; fixture?: boolean; carId?: string }
+export interface Celebration { kind: 'purchase' | 'podium' | 'result' | 'garage' | 'licence' | 'season' | 'car' | 'sponsor' | 'livery'; title: string; sub?: string; amount?: number; fixture?: boolean; carId?: string; position?: number; licenceId?: string; who?: string; colour?: string }
 
 interface CareerUI {
   st: CareerState
   loaded: boolean
   toast: { text: string; tone: 'ok' | 'err' | 'info' } | null
   celebration: Celebration | null
+  /** unlock reveals waiting to play; preview = screenshot-only FIXTURE preview, nothing earned */
+  unlockQueue: { def: UnlockDef; preview?: boolean }[]
   lastTable: { roundId: string; kind: string; rows: { id: string; name: string; colour: string; time: number; me?: boolean; position: number; gap: number }[] } | null
   load: () => Promise<void>
   save: (st: CareerState) => Promise<void>
@@ -46,11 +48,28 @@ export const useCareer = create<CareerUI>((set, get) => ({
   loaded: false,
   toast: null,
   celebration: null,
+  unlockQueue: [],
   lastTable: null,
   setToast: (text, tone = 'info') => set({ toast: { text, tone } }),
   dismiss: () => set({ celebration: null }),
-  load: async () => { const st = (await api.career.get()) as CareerState; set({ st, loaded: true }) },
-  save: async (st) => { set({ st }); if (!st.active?.fixture) await api.career.set(st) },
+  load: async () => {
+    const raw = (await api.career.get()) as CareerState
+    // unlocks already earned by an older save are recorded quietly (listed in the cabinet, not replayed)
+    const { state: st, fresh } = applyUnlocks(raw)
+    set({ st, loaded: true })
+    if (fresh.length) { await api.career.set(st); set({ toast: { text: `${fresh.length} trophies and unlockables recorded from your career so far. See the trophy cabinet.`, tone: 'ok' } }) }
+  },
+  save: async (st0) => {
+    const { state: st, fresh } = applyUnlocks(st0)
+    set({ st })
+    if (fresh.length) {
+      const show = fresh.slice(0, 4)
+      set((s) => ({ unlockQueue: [...s.unlockQueue, ...show.map((def) => ({ def }))] }))
+      if (fresh.length > show.length) set({ toast: { text: `…and ${fresh.length - show.length} more unlocks in the trophy cabinet.`, tone: 'ok' } })
+      speak(fresh.length === 1 ? `Unlocked: ${fresh[0].name.replace(/"/g, '')}.` : `${fresh.length} new unlocks, including ${fresh[0].name.replace(/"/g, '')}.`, { priority: 'coach' })
+    }
+    if (!st.active?.fixture) await api.career.set(st)
+  },
   cars: () => allCareerCars(get().st.modList),
   act: (f, o = {}) => {
     try {
@@ -136,7 +155,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
         next = mapRound(next, a.roundId, (r) => ({ ...r, rivalResults: out.table.filter((x) => !x.me).map((x) => ({ id: x.id, quali: 0, race: x.time, position: x.position, points: 0 })) }))
       } catch (e) { set({ toast: { text: (e as Error).message, tone: 'err' } }) }
       const pos = out.outcome.position
-      set({ lastTable: { roundId: a.roundId, kind, rows: out.table }, celebration: { kind: pos <= 3 ? 'podium' : 'result', title: pos <= 3 ? `P${pos} — podium!` : `P${pos}`, sub: `${rd.round.track.name} · vs pace targets${a.fixture ? ` · would pay ${fmtCr(findRound(next, a.roundId)!.round.result?.prize ?? 0)}` : ''}`, amount: a.fixture ? undefined : findRound(next, a.roundId)!.round.result?.prize, fixture: a.fixture } })
+      set({ lastTable: { roundId: a.roundId, kind, rows: out.table }, celebration: { kind: pos <= 3 ? 'podium' : 'result', position: pos, title: pos <= 3 ? `P${pos} — podium!` : `P${pos}`, sub: `${rd.round.track.name} · vs pace targets${a.fixture ? ` · would pay ${fmtCr(findRound(next, a.roundId)!.round.result?.prize ?? 0)}` : ''}`, amount: a.fixture ? undefined : findRound(next, a.roundId)!.round.result?.prize, fixture: a.fixture } })
       speak(pos <= 3 ? `That's a podium. P${pos} against the pace targets.` : `P${pos} against the targets. Let's look at the debrief.`, { priority: 'coach' })
     }
     await get().save(next)
@@ -194,7 +213,12 @@ export function installCareer() {
   useCareer.getState().load().then(() => useCareer.getState().relink())
   let last = ''
   const unsub = useApp.subscribe((s) => { const k = `${s.carLibrary.cars.length}`; if (k !== last && useCareer.getState().loaded) { last = k; useCareer.getState().relink() } })
-  if (api.screenshotMode) { (window as unknown as Record<string, unknown>).__apexCareer = useCareer; (window as unknown as Record<string, unknown>).__apexCareerEngine = careerEngine }
+  if (api.screenshotMode) {
+    const w = window as unknown as Record<string, unknown>
+    w.__apexCareer = useCareer; w.__apexCareerEngine = careerEngine
+    // screenshot-only: play an unlock animation as a labelled FIXTURE preview without granting anything
+    w.__apexUnlockPreview = (id: string) => { const def = unlockById(id); if (def) useCareer.setState((s) => ({ unlockQueue: [...s.unlockQueue, { def, preview: true }] })) }
+  }
   return () => { off?.(); unsub() }
 }
 export { fmtCr }

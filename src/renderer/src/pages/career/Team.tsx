@@ -20,7 +20,7 @@ export function Team() {
               <div key={s.id} style={{ padding: 12, borderRadius: 12, marginTop: 8, border: `1px solid ${on ? s.colour : 'var(--line)'}`, background: on ? `${s.colour}14` : 'rgba(255,255,255,0.02)' }}>
                 <div className="row spread"><b style={{ color: s.colour }}>{s.name}</b><span className="mono" style={{ fontSize: 12 }}>{fmtCr(s.retainer)}/round</span></div>
                 {s.objectives.map((o) => <div key={o.id} className="row spread" style={{ fontSize: 12, marginTop: 4 }}><span>{on?.met.includes(o.id) ? '✓ ' : ''}{o.label}</span><span className="mono dim">+{fmtCr(o.pay)}</span></div>)}
-                <button className="btn sm" style={{ marginTop: 8 }} onClick={() => act((x) => (on ? dropSponsor(x, s.id) : signSponsor(x, s.id)), { ok: on ? `${s.name} dropped.` : `${s.name} signed.`, say: on ? undefined : `${s.name} are on board. Hit their objectives and they pay out.` })}>{on ? 'Drop' : 'Sign'}</button>
+                <button className="btn sm" style={{ marginTop: 8 }} onClick={() => act((x) => (on ? dropSponsor(x, s.id) : signSponsor(x, s.id)), { ok: on ? `${s.name} dropped.` : undefined, celebrate: on ? undefined : { kind: 'sponsor', who: s.name, colour: s.colour, title: `${s.name} signed`, sub: `${fmtCr(s.retainer)} per round entered + objective bonuses` }, say: on ? undefined : `${s.name} are on board. Hit their objectives and they pay out.` })}>{on ? 'Drop' : 'Sign'}</button>
               </div>
             )
           })}
@@ -39,7 +39,7 @@ export function Team() {
               <motion.div key={t.id} whileHover={{ x: 3 }} style={{ padding: 12, borderRadius: 12, marginTop: 8, border: '1px solid var(--line)', opacity: offered || st.team?.id === t.id ? 1 : 0.55 }}>
                 <div className="row spread"><b style={{ color: t.colour }}>{t.name}</b><span className="mono" style={{ fontSize: 12 }}>{fmtCr(t.salary)}/round</span></div>
                 <div className="dim" style={{ fontSize: 11.5 }}>Needs licence grade {t.minGrade} · {t.clause}</div>
-                {st.team?.id !== t.id && <button className="btn sm" style={{ marginTop: 6 }} disabled={!offered} onClick={() => act((x) => signTeam(x, t.id), { celebrate: { kind: 'licence', title: `Signed for ${t.name}`, sub: t.clause }, say: `Contract signed with ${t.name}.` })}>{offered ? 'Sign contract' : 'No offer yet'}</button>}
+                {st.team?.id !== t.id && <button className="btn sm" style={{ marginTop: 6 }} disabled={!offered} onClick={() => act((x) => signTeam(x, t.id), { celebrate: { kind: 'sponsor', who: t.name, colour: t.colour, title: `Signed for ${t.name}`, sub: t.clause }, say: `Contract signed with ${t.name}.` })}>{offered ? 'Sign contract' : 'No offer yet'}</button>}
               </motion.div>
             )
           })}
