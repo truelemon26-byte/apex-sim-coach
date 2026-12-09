@@ -8,7 +8,7 @@ export const RF2 = {
   tel: { versionBegin: 0, versionEnd: 4, numVehicles: 12, vehicles: 16, size: 1888 },
   vt: { id: 0, elapsed: 12, lapNumber: 20, lapStartET: 24, vehicleName: 32, trackName: 96, pos: 160, localVel: 184, localAccel: 208, gear: 352, rpm: 356, uThrottle: 388, uBrake: 396, uSteering: 404, uClutch: 412, fuel: 524, maxRpm: 532, fuelCapacity: 608, wheels: 848, wheelSize: 260, wTemperature: 128, wWear: 152, wRotation: 40, wLongGroundVel: 72 },
   sco: { info: 12, vehicles: 552, size: 584 },
-  si: { trackName: 0, session: 64, currentET: 68, numVehicles: 100, lapDist: 88 },
+  si: { trackName: 0, session: 64, currentET: 68, numVehicles: 100, lapDist: 88, darkCloud: 208, raining: 216, ambientTemp: 224, trackTemp: 232, minPathWetness: 264, maxPathWetness: 272, avgPathWetness: 328 },
   vs: { id: 0, driverName: 4, vehicleName: 36, totalLaps: 100, sector: 102, lapDist: 104, bestLapTime: 144, lastLapTime: 168, isPlayer: 196, control: 197, inPits: 198, timeIntoLap: 464 }
 }
 export const RF2_TEL_SIZE = RF2.tel.vehicles + RF2.tel.size * 128
@@ -75,6 +75,7 @@ export function parseRf2(tel: Buffer, sco: Buffer, sim: 'rf2' | 'lmu' = 'rf2'): 
     wheelspin: thr > 0.2 && sp > 3 ? Math.min(1, Math.max(0, (Math.max(rot[2], rot[3]) - sp) / sp) * 2) : 0,
     inPit: sco.readUInt8(vsOff + RF2.vs.inPits) !== 0,
     track: cstr(sco, RF2.sco.info + RF2.si.trackName, 64),
+    weather: (() => { const si = (o: number) => sco.readDoubleLE(RF2.sco.info + o); const rain = si(RF2.si.raining); const wet = si(RF2.si.avgPathWetness); return isFinite(rain) && rain >= 0 && rain <= 1 ? { rain, wetness: isFinite(wet) && wet >= 0 && wet <= 1 ? wet : undefined, airTemp: si(RF2.si.ambientTemp), trackTemp: si(RF2.si.trackTemp), source: 'rF2 mRaining + mAvgPathWetness' } : undefined })(),
     car: cstr(tel, vt + V.vehicleName, 64)
   }
 }

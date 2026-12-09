@@ -11,7 +11,7 @@ export const AMS2 = {
   carName: 6444, carClassName: 6508, trackLocation: 6576, trackVariation: 6640, trackLength: 6704,
   lapInvalidated: 6712, bestLapTime: 6716, lastLapTime: 6720, currentTime: 6724,
   fuelLevel: 6840, fuelCapacity: 6844, speed: 6848, rpm: 6852, maxRpm: 6856, brake: 6860, throttle: 6864, clutch: 6868, steering: 6872, gear: 6876, numGears: 6880,
-  orientation: 6908, localVelocity: 6920, localAcceleration: 6956, tyreRPS: 7040, tyreTemp: 7072, tyreWear: 7136, sequenceNumber: 7320
+  orientation: 6908, localVelocity: 6920, localAcceleration: 6956, tyreRPS: 7040, tyreTemp: 7072, tyreWear: 7136, ambientTemperature: 7292, trackTemperature: 7296, rainDensity: 7300, sequenceNumber: 7320
 }
 
 const cstr = (b: Buffer, o: number, n: number) => b.toString('latin1', o, o + n).replace(/\0.*$/s, '')
@@ -33,8 +33,11 @@ export function parseAms2(b: Buffer, time: number): TelemetryFrame | null {
   const radius = 0.33
   const wheel = rps.map((r) => Math.abs(r) * 2 * Math.PI * radius)
   const sp = Math.max(1, speed)
+  const rain = f(AMS2.rainDensity)
+  const weather = isFinite(rain) && rain >= 0 && rain <= 1 ? { rain, airTemp: f(AMS2.ambientTemperature), trackTemp: f(AMS2.trackTemperature), source: 'AMS2 mRainDensity' } : undefined
   return {
     sim: 'ams2',
+    weather,
     time,
     speed,
     throttle: f(AMS2.unfilteredThrottle),

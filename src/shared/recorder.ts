@@ -42,6 +42,8 @@ interface LapState {
   splitsBroken: boolean
   /** lap number (1-based) the sim gave this lap */
   simLap: number
+  wx: { rainMin: number; rainMax: number; wetMin: number; wetMax: number; grip: Set<string>; source: string } | null
+  wheelsOutMax: number | undefined
 }
 
 interface Pending { lap: LapState; endTime: number; prevLast: number | undefined; next: TelemetryFrame; endedInPit: boolean }
@@ -65,7 +67,7 @@ export class LapRecorder {
   get currentLapDistance(): number { return this.cur.trace.d[this.cur.trace.d.length - 1] ?? 0 }
 
   private newLap(f: TelemetryFrame | null, clean: boolean): LapState {
-    return { trace: emptyTrace(), startTime: f?.time ?? NaN, invalid: false, startedInPit: !!f?.inPit, sawPit: !!f?.inPit, startedClean: clean, fuelStart: f?.fuel ?? NaN, tempAcc: [0, 0, 0, 0], tempN: 0, splits: [], splitsBroken: false, simLap: f?.lap ?? 0 }
+    return { trace: emptyTrace(), startTime: f?.time ?? NaN, invalid: false, startedInPit: !!f?.inPit, sawPit: !!f?.inPit, startedClean: clean, fuelStart: f?.fuel ?? NaN, tempAcc: [0, 0, 0, 0], tempN: 0, splits: [], splitsBroken: false, simLap: f?.lap ?? 0, wx: null, wheelsOutMax: undefined }
   }
 
   private ensureSession(f: TelemetryFrame) {
@@ -164,6 +166,14 @@ export class LapRecorder {
     if (f.lapInvalid) c.invalid = true
     if (f.inPit) c.sawPit = true
     if (f.tyreTemp) { f.tyreTemp.forEach((t, i) => (c.tempAcc[i] += t)); c.tempN++ }
+    if (f.weather) {
+      const w = f.weather
+      if (!c.wx) c.wx = { rainMin: w.rain, rainMax: w.rain, wetMin: w.wetness ?? NaN, wetMax: w.wetness ?? NaN, grip: new Set(), source: w.source }
+      c.wx.rainMin = Math.min(c.wx.rainMin, w.rain); c.wx.rainMax = Math.max(c.wx.rainMax, w.rain)
+      if (w.wetness !== undefined) { c.wx.wetMin = isNaN(c.wx.wetMin) ? w.wetness : Math.min(c.wx.wetMin, w.wetness); c.wx.wetMax = isNaN(c.wx.wetMax) ? w.wetness : Math.max(c.wx.wetMax, w.wetness) }
+      if (w.grip) c.wx.grip.add(w.grip)
+    }
+    if (f.wheelsOut !== undefined) c.wheelsOutMax = Math.max(c.wheelsOutMax ?? 0, f.wheelsOut)
     const tr = c.trace
     const lastD = tr.d[tr.d.length - 1]
     // when the spline jumps we switch to integrated distance; keep samples monotonic in d
@@ -259,7 +269,9 @@ export class LapRecorder {
       timing,
       traceMismatch: mismatch || undefined,
       sectorSource,
-      timingNote: notes.length ? notes.join(' ') : undefined
+      timingNote: notes.length ? notes.join(' ') : undefined,
+      conditions: c.wx ? { rainMax: r3(c.wx.rainMax), rainMin: r3(c.wx.rainMin), wetMax: isNaN(c.wx.wetMax) ? undefined : r3(c.wx.wetMax), wetMin: isNaN(c.wx.wetMin) ? undefined : r3(c.wx.wetMin), grip: c.wx.grip.size ? [...c.wx.grip] : undefined, source: c.wx.source } : undefined,
+      maxWheelsOut: c.wheelsOutMax
     }
     s.laps.push(lap)
     this.ev.onLap?.(lap, s)

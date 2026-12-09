@@ -9,6 +9,20 @@ export type PiperVoiceRawId = 'en_GB-cori-high' | 'en_GB-northern_english_male-m
 export type KokoroVoiceId = 'bf_emma' | 'bf_isabella' | 'bf_alice' | 'bf_lily' | 'bm_george' | 'bm_lewis' | 'bm_daniel' | 'bm_fable'
 
 /** One normalised telemetry frame, the common output of every adapter. */
+/** Weather/track conditions as published by the sim (never inferred). */
+export interface SimWeather {
+  /** 0..1 rain intensity (ACC rainIntensity/5, AMS2 mRainDensity, rF2/LMU mRaining). */
+  rain: number
+  /** 0..1 track wetness where published (rF2/LMU mAvgPathWetness; ACC from trackGripStatus damp=0.5, wet=0.8, flooded=1). */
+  wetness?: number
+  /** ACC track grip status label (green, fast, optimum, greasy, damp, wet, flooded). */
+  grip?: string
+  airTemp?: number
+  trackTemp?: number
+  /** Which shared-memory fields this came from (shown in the UI). */
+  source: string
+}
+
 export interface TelemetryFrame {
   sim: SimId
   /** Seconds, monotonic within a session (sim clock where available). */
@@ -76,6 +90,10 @@ export interface TelemetryFrame {
   sectorCount?: number
   /** FFB output -1..1 (|1| = clipping) where the sim exposes it. */
   ffb?: number
+  /** Weather/conditions, only for sims that publish them (ACC, AMS2, rF2/LMU). */
+  weather?: SimWeather
+  /** Wheels outside track limits (AC/ACC physics numberOfTyresOut). */
+  wheelsOut?: number
 }
 
 /** Columnar (struct-of-arrays) lap trace, compact for storage and fast for charts. */
@@ -122,6 +140,10 @@ export interface Lap {
   sectorSource?: 'sim' | 'estimated'
   /** Human-readable reason when timing/trace was flagged. */
   timingNote?: string
+  /** Conditions over the lap, only when the sim published weather (see SimWeather). */
+  conditions?: { rainMax: number; rainMin: number; wetMax?: number; wetMin?: number; grip?: string[]; source: string }
+  /** Most wheels outside track limits at any point (AC/ACC numberOfTyresOut). */
+  maxWheelsOut?: number
 }
 
 export type SessionType = 'practice' | 'qualifying' | 'race' | 'drill' | 'hotlap'
