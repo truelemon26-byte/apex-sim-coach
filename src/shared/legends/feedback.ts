@@ -29,9 +29,18 @@ export function sectorLosses(sessions: Session[]): { index: number; loss: number
   return out.sort((a, b) => b.loss - a.loss)
 }
 
-function findingLine(f: Finding): string {
+/** Findings often already start with the corner name ("Clark Curve: …"); strip it so it isn't repeated. */
+const stripCorner = (text: string, corner?: string | null) => {
+  if (!corner) return text
+  let t = text
+  while (t.toLowerCase().startsWith(corner.toLowerCase() + ':')) t = t.slice(corner.length + 1).trimStart()
+  return t !== text ? t.charAt(0).toUpperCase() + t.slice(1) : t
+}
+export function findingLine(f: Finding): string {
   const ev = f.evidence[0]
-  return `${f.corner ? f.corner + ': ' : ''}${f.title}. ${f.advice}${ev ? ` (${ev.label}: you ${ev.yours}, aim ${ev.target})` : ''}`
+  const title = stripCorner(f.title, f.corner).replace(/\.$/, '')
+  const advice = stripCorner(f.advice, f.corner)
+  return `${f.corner ? f.corner + ': ' : ''}${title}. ${advice}${ev ? ` (${ev.label}: you ${ev.yours}, aim ${ev.target})` : ''}`
 }
 
 export function legendFeedback(card: LegendCard, mine: MyTimes, sessions: Session[], breakdown: TrackBreakdown | null): LegendFeedback {
@@ -78,11 +87,11 @@ export function legendFeedback(card: LegendCard, mine: MyTimes, sessions: Sessio
     const corners = findings.filter((f) => f.corner).slice(0, 3)
     if (corners.length) {
       sections.push({ heading: 'Corners to work on', lines: corners.map(findingLine) })
-      speech.push(...corners.slice(0, 2).map((f) => `At ${f.corner}, ${f.title.toLowerCase()}. ${f.advice}`))
+      speech.push(...corners.slice(0, 2).map((f) => `At ${f.corner}, ${stripCorner(f.title, f.corner).replace(/\.$/, '').toLowerCase()}. ${stripCorner(f.advice, f.corner)}`))
     }
     const gears = findings.filter((f) => f.category === 'gear').slice(0, 2)
     const lockups = findings.filter((f) => f.category === 'lockup').slice(0, 2)
-    const extra = [...gears, ...lockups].map(findingLine)
+    const extra = [...gears, ...lockups].filter((f) => !corners.includes(f)).map(findingLine)
     if (extra.length) sections.push({ heading: 'Gears and braking', lines: extra })
   } else if (bestSession) {
     sections.push({ heading: 'Corners to work on', lines: ['Only one valid lap in that session — do a run of 5+ laps so I can compare your corners lap to lap.'] })

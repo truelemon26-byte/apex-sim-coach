@@ -43,7 +43,7 @@ export default function Legends() {
     <Page>
       <AnimatePresence mode="wait">
         {card ? (
-          <motion.div key="detail" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.35, ease }}>
+          <motion.div key="detail" variants={swap} initial="hidden" animate="show" exit="exit">
             <Detail card={card} mine={times.get(card.id)!} onBack={() => { stopSpeaking(); setOpen(null) }} />
           </motion.div>
         ) : (
@@ -248,7 +248,7 @@ function Detail({ card, mine, onBack }: { card: LegendCard; mine: MyTimes; onBac
 
       <AnimatePresence>
         {fb && (
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }} transition={{ duration: 0.45, ease }} style={{ marginTop: 18 }}>
+          <motion.div variants={swap} initial="hidden" animate="show" exit="exit" style={{ marginTop: 18 }}>
             <Card hover={false} glow="rgba(34,211,238,0.08)" style={{ padding: 22 }}>
               <CardHead icon={<MessageSquareText size={16} />} title={`Feedback · ${fb.title}`} right={speaking ? <span className="speaking-wave"><i /><i /><i /><i /></span> : undefined} />
               <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>

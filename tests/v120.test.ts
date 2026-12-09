@@ -160,3 +160,12 @@ describe('mechanics and setup recommendations', () => {
     expect(r.items[0].priority).toBe(1)
   })
 })
+
+describe('legend feedback wording', () => {
+  it('does not repeat the corner name', async () => {
+    const { findingLine } = await import('../src/shared/legends/feedback')
+    const line = findingLine({ corner: 'Graham Hill Bend', title: 'Graham Hill Bend: front lock-ups', advice: 'Graham Hill Bend: lock-up detected on 3 of 4 laps.', evidence: [] } as never)
+    expect(line).toBe('Graham Hill Bend: Front lock-ups. Lock-up detected on 3 of 4 laps.')
+    expect(line.match(/Graham Hill Bend/g)).toHaveLength(1)
+  })
+})

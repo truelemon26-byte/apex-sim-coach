@@ -8,7 +8,7 @@ import { buildProfile, personalEvidence, recommendSetup, type SetupAdvice } from
 import { builtinCars, CLASS_LABEL, genericCar, GENERIC_CLASSES, type CarEntry } from '@shared/cars'
 import { cardForSession, outlineOf } from '@shared/legends'
 import { ALL_WEEKS } from '@shared/programme/curriculum'
-import { Card, CardHead, ease, Page, PageHeader, Tabs } from '../components/ui'
+import { Card, CardHead, ease, Page, PageHeader, swap, Tabs } from '../components/ui'
 import { Diagram } from '../components/mechanics/Diagram'
 import { useApp } from '../lib/store'
 import { useBreakdown } from '../lib/useBreakdown'
@@ -225,7 +225,7 @@ function Setup() {
         </Card>
         <AnimatePresence>
           {entry && (
-            <motion.div key="cars" initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }} transition={{ duration: 0.4, ease }}>
+            <motion.div key="cars" variants={swap} initial="hidden" animate="show" exit="exit">
               <Card hover={false} style={{ padding: 16, height: '100%' }}>
                 <CardHead icon={<Car size={16} />} title={`Choose a car · ${simName[entry.sim] ?? entry.sim}`}
                   right={<button className="btn ghost sm" onClick={() => refreshCars(true)} disabled={carScanning} data-narrate="Rescan cars">{carScanning ? <Loader2 size={13} className="spin" /> : <RefreshCw size={13} />} Rescan</button>} />
@@ -244,7 +244,7 @@ function Setup() {
       </div>
 
       <AnimatePresence mode="wait">
-        {entry && car && <motion.div key={entry.key + car.key} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }} transition={{ duration: 0.45, ease }}>
+        {entry && car && <motion.div key={entry.key + car.key} variants={swap} initial="hidden" animate="show" exit="exit">
           <SetupResult entry={entry} car={car} beginner={profile.level === 'casual'} />
         </motion.div>}
       </AnimatePresence>
