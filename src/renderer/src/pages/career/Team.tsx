@@ -3,6 +3,7 @@ import { Award, Briefcase, Handshake, Trophy } from 'lucide-react'
 import { SPONSORS, TEAMS, dropSponsor, fmtCr, licenceGrade, signSponsor, signTeam, teamOffers } from '@shared/career'
 import { Card, CardHead } from '../../components/ui'
 import { DriverAvatar } from '../../components/career/art'
+import { TrophyArt } from '../../components/career/fx'
 import { useCareer } from '../../lib/career'
 
 export function Team() {
@@ -50,7 +51,7 @@ export function Team() {
         <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 10 }}>
           {st.trophies.map((t, i) => (
             <motion.div key={t.id} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: i * 0.05 }} style={{ padding: 14, borderRadius: 14, textAlign: 'center', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--line)' }}>
-              <Award size={34} color={t.tier === 'gold' ? '#ffd60a' : t.tier === 'silver' ? '#c9ced9' : t.tier === 'bronze' ? '#cd7f32' : '#a78bfa'} />
+              <TrophyArt tier={t.tier} size={54} id={`tm-${t.id}`} />
               <div style={{ fontWeight: 800, fontSize: 13, marginTop: 6 }}>{t.title}</div>
               <div className="dim" style={{ fontSize: 11 }}>{t.detail}</div>
             </motion.div>

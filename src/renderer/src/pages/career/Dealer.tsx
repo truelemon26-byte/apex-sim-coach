@@ -6,7 +6,7 @@ import {
   type CareerCar, type MapStatus, type SeriesId
 } from '@shared/career'
 import { Card, CardHead, swap } from '../../components/ui'
-import { CarArt } from '../../components/career/art'
+import { CarShowcase, TrackImage } from '../../components/career/media'
 import { Credits } from '../../components/career/parts'
 import { useCareer } from '../../lib/career'
 import { useApp } from '../../lib/store'
@@ -84,7 +84,7 @@ export function Dealer() {
                   </div>
                   <div className="mono" style={{ fontWeight: 900, fontSize: 16 }}>{fmtCr(c.price)}</div>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'center', margin: '10px 0' }}><CarArt body={c.body} width={230} id={`d-${c.id}`} /></div>
+                <div style={{ display: 'flex', justifyContent: 'center', margin: '10px 0' }}><CarShowcase car={c} link={st.links[c.id]} width={296} id={`d-${c.id}`} spin={false} /></div>
                 <div style={{ display: 'grid', gap: 5 }}>
                   {rows.map((r, i) => (
                     <div key={i} className="row" style={{ gap: 6, fontSize: 11.5, flexWrap: 'wrap' }}>
@@ -124,14 +124,17 @@ export function Dealer() {
         <CardHead title={`Recommended tracks · ${sDef.short}`} right={<span className="dim" style={{ fontSize: 11 }}>From Apex's researched list (Assetto World + stock Kunos), checked 9 Dec 2026</span>} />
         <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 8 }}>
           {recTracks.map((t, i) => (
-            <div key={t.rec.url + t.rec.name} className="row" style={{ gap: 8, fontSize: 12.5, padding: '6px 8px', borderRadius: 10, background: i < 2 && series === 'hothatch' ? 'rgba(255,45,85,0.08)' : 'rgba(255,255,255,0.02)', alignItems: 'flex-start' }}>
+            <motion.div key={t.rec.url + t.rec.name} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 12) * 0.05 }} whileHover={{ y: -3 }} style={{ fontSize: 12.5, padding: 8, borderRadius: 12, background: i < 2 && series === 'hothatch' ? 'rgba(255,45,85,0.08)' : 'rgba(255,255,255,0.02)', border: '1px solid var(--line)' }}>
+              <TrackImage track={t.matches[0] ?? { key: `rec:${t.rec.name}`, sim: 'ac', name: t.rec.name, type: t.type, origin: 'mod' } as never} height={96} id={`rt${i}`} />
+              <div className="row" style={{ gap: 8, alignItems: 'flex-start', marginTop: 8 }}>
               <span className={`chip ${t.matches.length ? 'green' : t.rec.stock ? 'amber' : ''}`} style={{ fontSize: 10, flex: 'none' }}>{t.matches.length ? (t.how === 'stock' ? 'Stock' : 'Installed') : t.rec.stock ? 'Stock · not in table' : 'Not installed'}</span>
               <div>
                 <div style={{ fontWeight: 700 }}>{t.rec.name.replace(/\s*\(stock\)$/i, '')}{t.rec.csp ? ' · needs CSP' : ''}{t.rec.needsDlc ? ` · needs ${t.rec.needsDlc}` : ''}{!t.rec.free ? ' · paid DLC' : ''}</div>
                 <div className="dim" style={{ fontSize: 11 }}>{t.matches.length ? `Uses: ${t.matches.map((m) => m.name).join(', ')}.` : t.rec.stock ? 'Kunos content Apex has no folder id for yet.' : 'Install it, then rescan tracks.'}{t.layoutNote ? ` ${t.layoutNote}` : ''}</div>
               </div>
               {!t.rec.stock && <a href={t.rec.url} target="_blank" rel="noreferrer" style={{ marginLeft: 'auto' }} aria-label="Open on Assetto World"><ExternalLink size={13} /></a>}
-            </div>
+              </div>
+            </motion.div>
           ))}
         </div>
       </Card>

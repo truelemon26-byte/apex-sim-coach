@@ -4,6 +4,9 @@ import { CAREER_CARS, EVENT_TIERS, ROOKIE_LOAN, SERIES, bailout, canBailout, cur
 import { Card, CardHead, stagger } from '../../components/ui'
 import { DriverAvatar, GarageScene } from '../../components/career/art'
 import { Credits } from '../../components/career/parts'
+import { TrackImage } from '../../components/career/media'
+import { TrophyArt } from '../../components/career/fx'
+import { UNLOCKS, careerFacts, isUnlocked, unlockById, unlockDone } from '@shared/career'
 import { useCareer } from '../../lib/career'
 import { useCtx } from './ctx'
 
@@ -24,6 +27,7 @@ export function Hub() {
         <div>
           <div className="eyebrow">Driver #{st.avatar.number}</div>
           <h2 style={{ margin: '4px 0 8px', fontSize: 28 }}>{team ? `${team.name} driver` : 'Privateer'}</h2>
+          {st.cosmetics.title && <motion.div initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} style={{ fontWeight: 900, color: unlockById(st.cosmetics.title)?.colour, marginBottom: 6 }}>{unlockById(st.cosmetics.title)?.name}</motion.div>}
           <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
             <span className="chip cyan"><ShieldCheck size={12} /> {topLicence?.name ?? 'No licence'}</span>
             {st.garage && <span className="chip amber">{garageById(st.garage.tier).name} · {st.cars.length}/{st.garage.slots} bays</span>}
@@ -38,6 +42,8 @@ export function Hub() {
         <Card style={{ padding: 18 }}>
           <CardHead icon={<CalendarDays size={16} />} title="Next up" right={<button className="btn sm" onClick={() => go('season')}>Calendar</button>} />
           {next && season ? (
+            <>
+            <TrackImage track={next.track} height={130} fly id="hub-next" />
             <div className="row spread" style={{ marginTop: 8 }}>
               <div>
                 <div style={{ fontSize: 20, fontWeight: 800 }}>Round {next.index}: {next.track.name}</div>
@@ -45,6 +51,7 @@ export function Hub() {
               </div>
               <button className="btn primary" onClick={() => go('weekend', next.id)}><Flag size={14} /> Race weekend</button>
             </div>
+            </>
           ) : (
             <div className="row spread" style={{ marginTop: 8 }}>
               <div className="dim" style={{ fontSize: 13 }}>{st.cars.length ? 'No season running. Pick a series and enter your car.' : 'Buy a car to enter a championship.'}</div>
@@ -62,10 +69,26 @@ export function Hub() {
         </Card>
       </div>
 
+      <Card style={{ padding: 18, marginTop: 16 }}>
+        <CardHead icon={<Trophy size={16} />} title="Trophy cabinet" right={<button className="btn sm" onClick={() => go('trophies')}>Open cabinet</button>} />
+        <div className="row" style={{ gap: 14, alignItems: 'flex-end', overflowX: 'auto' }}>
+          {UNLOCKS.filter((u) => u.kind === 'trophy').slice(0, 10).map((u, i) => {
+            const got = isUnlocked(st, u.id)
+            return (
+              <motion.div key={u.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 * i }} whileHover={{ y: -5 }} title={`${u.name}: ${got ? u.detail : u.hint}`} style={{ textAlign: 'center', minWidth: 74 }}>
+                <div style={got ? undefined : { filter: 'brightness(0)', opacity: 0.45 }}><TrophyArt tier={u.tier!} size={52} id={`hub-${u.id}`} /></div>
+                <div style={{ fontSize: 10.5, fontWeight: 700, marginTop: 2, opacity: got ? 1 : 0.5 }}>{got ? u.name : '???'}</div>
+              </motion.div>
+            )
+          })}
+        </div>
+        <div className="dim" style={{ fontSize: 11.5, marginTop: 8 }}>{st.unlocked.length} of {UNLOCKS.length} unlocked · next: {(() => { const f = careerFacts(st); const n = UNLOCKS.filter((u) => !isUnlocked(st, u.id)).map((u) => ({ u, p: u.progress(f) })).filter((x) => !unlockDone(x.p)).sort((a, b) => b.p.have / b.p.need - a.p.have / a.p.need)[0]; return n ? `${n.u.name} — ${n.u.hint} (${n.p.have}/${n.p.need})` : 'all done' })()}</div>
+      </Card>
+
       {st.garage && (
         <Card hover={false} style={{ padding: 14, marginTop: 16 }}>
           <CardHead icon={<Car size={16} />} title="Your garage" right={<button className="btn sm" onClick={() => go('garage')}>Open garage</button>} />
-          <GarageScene tier={st.garage.tier} slots={st.garage.slots} cars={st.cars} catalog={catalog.length ? catalog : CAREER_CARS} facilities={st.garage.facilities} onSelect={(uid) => go('garage', uid)} />
+          <GarageScene tier={st.garage.tier} slots={st.garage.slots} cars={st.cars} catalog={catalog.length ? catalog : CAREER_CARS} facilities={st.garage.facilities} onSelect={(uid) => go('garage', uid)} theme={st.cosmetics.theme} decor={st.cosmetics.decor} badge={st.cosmetics.badge} />
         </Card>
       )}
 

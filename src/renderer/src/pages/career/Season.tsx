@@ -6,6 +6,7 @@ import {
   licenceById, maxEventTier, newSeason, seasonPool, travelBand, tyreCapacity, tyreSetPrice, type SeriesId, type TrackType
 } from '@shared/career'
 import { Card, CardHead } from '../../components/ui'
+import { TrackImage } from '../../components/career/media'
 import { useCareer } from '../../lib/career'
 import { useApp } from '../../lib/store'
 import { useCtx } from './ctx'
@@ -102,9 +103,16 @@ function Calendar() {
           return (
             <motion.div key={r.id} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04 }} style={{ position: 'relative', padding: '10px 12px', margin: '6px 0', borderRadius: 12, background: r.status === 'entered' ? 'rgba(255,45,85,0.08)' : 'rgba(255,255,255,0.02)', border: '1px solid var(--line)' }}>
               <span style={{ position: 'absolute', left: -19, top: 16, width: 10, height: 10, borderRadius: '50%', background: r.status === 'done' ? 'var(--green)' : r.status === 'entered' ? 'var(--accent)' : 'var(--text-3)' }} />
-              <div className="row spread">
-                <div>
+              <div className="row spread" style={{ gap: 12 }}>
+                <div style={{ width: 150, flex: 'none' }}><TrackImage track={r.track} height={78} id={`cal${i}`} label={false} rounded={10}>{r.result && <span className="chip green" style={{ position: 'absolute', right: 6, bottom: 6, fontSize: 10 }}>P{r.result.position}</span>}</TrackImage></div>
+                <div style={{ flex: 1 }}>
                   <b>R{r.index} · {r.track.name}</b> <span className="chip" style={{ fontSize: 10 }}>{TRACK_TYPE_LABEL[r.track.type]}</span>{r.fallback && <span className="chip amber" style={{ fontSize: 10, marginLeft: 4 }}>Fallback</span>}
+                  {r.status === 'entered' && (
+                    // logistics: the transporter on its way to the circuit
+                    <div aria-label="Transporter en route" style={{ position: 'relative', height: 16, margin: '4px 0', borderBottom: '2px dashed var(--line)' }}>
+                      <motion.span animate={{ left: ['0%', '92%'] }} transition={{ repeat: Infinity, duration: 6, ease: 'easeInOut', repeatType: 'reverse' }} style={{ position: 'absolute', top: -2 }}><Truck size={16} color="var(--amber)" /></motion.span>
+                    </div>
+                  )}
                   <div className="dim" style={{ fontSize: 11.5 }}>{new Date(r.date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })} · {r.track.sim.toUpperCase()} · {band.band}{band.nominal ? ' (nominal)' : ''} · costs {fmtCr(costTotal(lines))}{r.result ? ` · P${r.result.position} vs pace targets · +${fmtCr(r.result.prize)}` : ''}</div>
                 </div>
                 {r.status === 'done' ? <button className="btn sm" onClick={() => go('weekend', r.id)}>Debrief</button>

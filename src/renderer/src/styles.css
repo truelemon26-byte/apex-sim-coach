@@ -235,3 +235,5 @@ a:hover { text-decoration: underline; }
 a.btn { color: var(--text); text-decoration: none; }
 a.btn.ghost { color: var(--text-2); }
 a.btn:hover { text-decoration: none; color: var(--text); }
+@keyframes apexStripes { from { background-position: 0 0; } to { background-position: 28px 0; } }
+@media (prefers-reduced-motion: reduce) { .career-anim, .career-anim * { animation: none !important; transition: none !important; } }

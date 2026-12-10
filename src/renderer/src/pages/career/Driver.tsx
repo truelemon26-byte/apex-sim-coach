@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion'
 import { Activity, Check, Shirt } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { RACEWEAR, SKIN_TONES, TRAINING_PER_ATTR, buyWear, equip, fmtCr, trainingBonus, trainingMultiplier, trainingXp, type Attr, type WearSlot } from '@shared/career'
+import { UNLOCKS, RACEWEAR, SKIN_TONES, TRAINING_PER_ATTR, buyWear, equip, fmtCr, trainingBonus, trainingMultiplier, trainingXp, type Attr, type WearSlot } from '@shared/career'
 import { Card, CardHead, Bar } from '../../components/ui'
 import { DriverAvatar } from '../../components/career/art'
 import { Credits } from '../../components/career/parts'
@@ -59,15 +59,25 @@ export function Driver() {
           <CardHead icon={<Shirt size={16} />} title="Racewear shop" right={<div className="row" style={{ gap: 6 }}>{SLOTS.map((s) => <button key={s.id} className="btn sm" style={{ borderColor: slot === s.id ? 'var(--accent)' : undefined }} onClick={() => setSlot(s.id)}>{s.label}</button>)}</div>} />
           <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10 }}>
             {RACEWEAR.filter((w) => w.slot === slot).map((w) => {
-              const own = st.wardrobe.includes(w.id) || w.price === 0
+              const own = st.wardrobe.includes(w.id) || (w.price === 0 && !w.unlock)
               const on = st.avatar[slot] === w.id
+              if (w.unlock && !own) {
+                const u = UNLOCKS.find((x) => x.grants === w.id)
+                return (
+                  <div key={w.id} style={{ padding: 12, borderRadius: 12, border: '1px dashed var(--line)', background: 'rgba(255,255,255,0.01)' }} data-narrate={`${w.name}, locked. ${u?.hint ?? ''}`}>
+                    <div style={{ height: 34, borderRadius: 8, background: '#1a1d27', display: 'grid', placeItems: 'center', color: 'rgba(255,255,255,0.35)', fontWeight: 900 }}>?</div>
+                    <div style={{ fontWeight: 700, fontSize: 12.5, marginTop: 8 }}>{w.name}</div>
+                    <div className="dim" style={{ fontSize: 11 }}>🔒 {u?.hint ?? 'Career unlock'}</div>
+                  </div>
+                )
+              }
               return (
                 <motion.button key={w.id} whileHover={{ y: -3 }} onMouseEnter={() => setTryOn(w.id)} onMouseLeave={() => setTryOn(null)} data-narrate={`${w.name}, ${w.price ? fmtCr(w.price) : 'free'}`}
                   onClick={() => own ? act((s) => equip(s.wardrobe.includes(w.id) ? s : { ...s, wardrobe: [...s.wardrobe, w.id] }, slot, w.id), { ok: `${w.name} on.` }) : ask({ title: w.name, price: w.price, balance: st.credits, detail: 'Racewear shows on your driver in the hub, podium and contract scenes.', onConfirm: () => act((s) => buyWear(s, w.id), { celebrate: { kind: 'purchase', title: w.name, sub: 'Looking sharp' } }) })}
                   style={{ padding: 12, borderRadius: 12, border: `1px solid ${on ? 'var(--accent)' : 'var(--line)'}`, background: 'rgba(255,255,255,0.02)', color: 'inherit', cursor: 'pointer', textAlign: 'left' }}>
                   <div style={{ height: 34, borderRadius: 8, background: w.design === 'chequer' ? `repeating-conic-gradient(${w.primary} 0 25%, ${w.secondary} 0 50%) 0 0/12px 12px` : `linear-gradient(90deg, ${w.primary} 60%, ${w.secondary} 60%)` }} />
                   <div style={{ fontWeight: 700, fontSize: 12.5, marginTop: 8 }}>{w.name}</div>
-                  <div className="dim mono" style={{ fontSize: 11 }}>{on ? <><Check size={11} /> Wearing</> : own ? 'Owned' : fmtCr(w.price)}</div>
+                  <div className="dim mono" style={{ fontSize: 11 }}>{on ? <><Check size={11} /> Wearing</> : own ? (w.unlock ? 'Earned' : 'Owned') : fmtCr(w.price)}</div>
                 </motion.button>
               )
             })}

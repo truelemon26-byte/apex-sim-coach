@@ -41,7 +41,7 @@ export function Ledger() {
           <CardHead title={kind === 'all' ? 'All transactions' : `${kind} transactions`} />
           <div style={{ maxHeight: 520, overflow: 'auto' }}>
             {rows.slice(0, 200).map((e, i) => (
-              <motion.div key={e.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 20) * 0.025 }} className="row spread" style={{ padding: '7px 4px', borderBottom: '1px solid var(--line)', fontSize: 12.5 }}>
+              <motion.div key={e.id} layout initial={{ opacity: 0, x: e.amount >= 0 ? 60 : -60, backgroundColor: e.amount >= 0 ? 'rgba(53,242,154,0.18)' : 'rgba(255,45,85,0.18)' }} animate={{ opacity: 1, x: 0, backgroundColor: 'rgba(0,0,0,0)' }} transition={{ delay: Math.min(i, 20) * 0.035, type: 'spring', stiffness: 160, damping: 20, backgroundColor: { duration: 1.4, delay: Math.min(i, 20) * 0.035 + 0.3 } }} className="row spread" style={{ padding: '7px 4px', borderBottom: '1px solid var(--line)', fontSize: 12.5 }}>
                 <div><div>{e.label}</div><div className="dim" style={{ fontSize: 10.5 }}>{new Date(e.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · {e.kind}</div></div>
                 <div style={{ textAlign: 'right' }}>
                   <div className="mono" style={{ fontWeight: 800, color: e.amount >= 0 ? 'var(--green)' : '#ff6f8a' }}>{e.amount >= 0 ? '+' : '−'}<AnimatedNumber value={Math.abs(e.amount)} format={(v) => Math.round(v).toLocaleString('en-GB')} duration={0.8} /></div>

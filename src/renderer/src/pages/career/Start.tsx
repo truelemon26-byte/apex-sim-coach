@@ -3,6 +3,8 @@ import { Building2, Check, Lock, Warehouse } from 'lucide-react'
 import { CAREER_CARS, GARAGES, STARTING_CREDITS, buyGarage, fmtCr, startCareer } from '@shared/career'
 import { Card, stagger } from '../../components/ui'
 import { DriverAvatar } from '../../components/career/art'
+import { GarageScene } from '../../components/career/art'
+import { TrackArt } from '../../components/career/media'
 import { Credits } from '../../components/career/parts'
 import { useCareer } from '../../lib/career'
 import { useCtx } from './ctx'
@@ -13,7 +15,10 @@ export function Start() {
   const cheapestCar = Math.min(...CAREER_CARS.filter((c) => c.tier === 1).map((c) => c.price))
   if (!st.started) {
     return (
-      <Card hover={false} style={{ padding: 30 }}><div style={{ display: 'grid', gridTemplateColumns: '220px 1fr', gap: 30, alignItems: 'center' }}>
+      <Card hover={false} style={{ padding: 30, position: 'relative', overflow: 'hidden' }}>
+        <div aria-hidden style={{ position: 'absolute', inset: 0, opacity: 0.35 }}><TrackArt type="club" name="Apex career" width="100%" height="100%" fly id="start-bg" /></div>
+        <div aria-hidden style={{ position: 'absolute', inset: 0, background: 'linear-gradient(90deg, rgba(10,12,20,0.4), rgba(10,12,20,0.92) 45%)' }} />
+        <div style={{ position: 'relative', display: 'grid', gridTemplateColumns: '220px 1fr', gap: 30, alignItems: 'center' }}>
         <div style={{ display: 'flex', justifyContent: 'center' }}><DriverAvatar avatar={st.avatar} size={260} id="start" /></div>
         <div>
           <div className="eyebrow">New career</div>
@@ -47,6 +52,11 @@ export function Start() {
           const Icon = i === 0 ? Warehouse : Building2
           return (
             <Card key={g.id} style={{ padding: 20, opacity: afford ? 1 : 0.6 }} data-narrate={`${g.name}, ${fmtCr(g.price)}`}>
+              <div style={{ position: 'relative', height: 150, overflow: 'hidden', borderRadius: 12, marginBottom: 10 }} aria-hidden>
+                <div style={{ position: 'absolute', left: '50%', top: 0, width: 760, transform: 'translateX(-50%) scale(0.42)', transformOrigin: '50% 0' }}>
+                  <GarageScene tier={g.id} slots={g.slots} cars={[]} catalog={[]} facilities={[]} />
+                </div>
+              </div>
               <div className="row spread"><Icon size={26} color={afford ? 'var(--amber)' : 'var(--text-3)'} />{!afford && <span className="chip"><Lock size={11} /> Later</span>}</div>
               <h3 style={{ margin: '12px 0 4px', fontSize: 20 }}>{g.name}</h3>
               <div className="mono" style={{ fontSize: 22, fontWeight: 900 }}>{fmtCr(g.price)}</div>

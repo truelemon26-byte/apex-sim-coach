@@ -2,6 +2,8 @@ import { motion } from 'framer-motion'
 import { Check, Lock, ShieldCheck } from 'lucide-react'
 import { LICENCES, buyLicence, fmtCr, licenceProgress } from '@shared/career'
 import { Card, CardHead } from '../../components/ui'
+import { LicenceCard } from '../../components/career/fx'
+import { useApp } from '../../lib/store'
 import { useCareer } from '../../lib/career'
 import { useChallenges } from '../../lib/challenges'
 import { licenceCtx, useCtx } from './ctx'
@@ -9,9 +11,23 @@ import { licenceCtx, useCtx } from './ctx'
 export function Licences() {
   const { st, act } = useCareer()
   const { ask } = useCtx()
+  const driverName = useApp((s) => s.profile.name)
   const ch = useChallenges((s) => s.st)
   const ctx = licenceCtx(ch)
   return (
+    <div>
+    {st.licences.length > 0 && (
+      <div style={{ marginBottom: 16 }}>
+        <div className="eyebrow" style={{ marginBottom: 8 }}>Your licence wallet</div>
+        <div className="row" style={{ gap: 0, paddingLeft: 10, overflowX: 'auto', paddingBottom: 10 }}>
+          {LICENCES.filter((l) => st.licences.includes(l.id)).map((l, i) => (
+            <motion.div key={l.id} initial={{ opacity: 0, y: 40, rotate: -8 }} animate={{ opacity: 1, y: 0, rotate: (i - 1) * 2 }} transition={{ delay: 0.1 * i, type: 'spring', stiffness: 120, damping: 14 }} whileHover={{ y: -14, rotate: 0, zIndex: 5 }} style={{ marginLeft: i ? -150 : 0, position: 'relative' }}>
+              <LicenceCard l={l} name={driverName || 'Driver'} number={st.avatar.number} issued={st.ledger.find((e) => e.kind === 'licence' && e.label.includes(l.name))?.at ?? st.startedAt ?? undefined} />
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    )}
     <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 16 }}>
       {(['circuit', 'rally'] as const).map((path) => (
         <Card key={path} hover={false} style={{ padding: 18 }}>
@@ -43,6 +59,7 @@ export function Licences() {
         </Card>
       ))}
       <div className="dim" style={{ fontSize: 11.5, gridColumn: '1 / -1' }}>Progress counts your real Challenge ladder: {ctx.programmeTests} programme tests and {ctx.challenges} stages passed. Clean races and rally stages count career events. Touring and Formula need the Club licence; GT3/GT4 need National; Endurance needs International.</div>
+    </div>
     </div>
   )
 }

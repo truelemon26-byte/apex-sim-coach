@@ -1,6 +1,7 @@
 // Career art: stylised animated SVG driver avatar, car silhouettes with livery previews, and the
 // isometric garage scene. All drawn in SVG/CSS — no external images.
-import { motion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
+import { useEffect, useState } from 'react'
 import { LIVERIES, wearById, type Avatar, type CareerCar, type GarageTier, type LiveryDesign, type OwnedCar } from '@shared/career'
 
 const pat = (id: string, d: { primary: string; secondary: string; design: string }) => {
@@ -110,15 +111,30 @@ export function CarArt({ body, livery, width = 220, number, id = 'car', drive = 
 }
 
 /** Isometric garage: floor with one bay per slot, owned cars parked, facilities shown as props. */
-export function GarageScene({ tier, slots, cars, catalog, facilities, selected, onSelect }: { tier: GarageTier; slots: number; cars: OwnedCar[]; catalog: CareerCar[]; facilities: string[]; selected?: string | null; onSelect?: (uid: string) => void }) {
+const THEMES: Record<string, { wall: string; light: string }> = { 'th-midnight': { wall: '#13203a', light: '#22d3ee' }, 'th-paddock': { wall: '#3a1420', light: '#ffb48a' }, 'th-gold': { wall: '#1c1708', light: '#ffd23f' } }
+export function GarageScene({ tier, slots, cars, catalog, facilities, selected, onSelect, theme, decor = [], badge }: { tier: GarageTier; slots: number; cars: OwnedCar[]; catalog: CareerCar[]; facilities: string[]; selected?: string | null; onSelect?: (uid: string) => void; theme?: string | null; decor?: string[]; badge?: string | null }) {
+  const reduce = useReducedMotion()
+  const T = theme ? THEMES[theme] : undefined
+  const [rolling, setRolling] = useState(!reduce)
+  useEffect(() => { const t = setTimeout(() => setRolling(false), 1300 + 250 * slots + 1600); return () => clearTimeout(t) }, [])
   const cols = Math.min(5, Math.max(2, Math.ceil(slots / 2)))
   const rows = Math.ceil(slots / cols)
   const bayW = 180, bayH = 140, K = Math.cos((58 * Math.PI) / 180), FLOOR_TOP = 100
   const W = cols * bayW, H = rows * bayH
-  const wall = tier === 'lockup' ? '#2a2f3c' : tier === 'unit' ? '#1f2a3a' : '#2a1f33'
+  const wall = T?.wall ?? (tier === 'lockup' ? '#2a2f3c' : tier === 'unit' ? '#1f2a3a' : '#2a1f33')
+  const light = T?.light ?? '#fff6d8'
   const floor = tier === 'workshop' ? '#e8ebf2' : tier === 'unit' ? '#9aa3b5' : '#6b7280'
   return (
     <div style={{ position: 'relative', height: FLOOR_TOP + H * K + 70, perspective: 1600, overflow: 'hidden', borderRadius: 18, background: `radial-gradient(ellipse at 50% 20%, ${wall}, #0a0c12 75%)` }}>
+      {/* ceiling strip lights flicker on */}
+      <div aria-hidden style={{ position: 'absolute', top: 4, left: 0, right: 0, display: 'flex', justifyContent: 'center', gap: 60, zIndex: 1 }}>
+        {[0, 1, 2, 3].map((i) => (
+          <motion.div key={i} initial={{ opacity: reduce ? 1 : 0.1 }} animate={reduce ? { opacity: 1 } : { opacity: [0.1, 1, 0.2, 1, 0.5, 1] }} transition={{ duration: 1.1, delay: 0.5 + i * 0.18, times: [0, 0.15, 0.3, 0.5, 0.7, 1] }}
+            style={{ width: 120, height: 5, borderRadius: 3, background: light, boxShadow: `0 0 18px ${light}, 0 30px 80px ${light}55` }} />
+        ))}
+      </div>
+      {/* light pools on the floor */}
+      <motion.div aria-hidden initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: reduce ? 0 : 1.4, duration: 0.8 }} style={{ position: 'absolute', inset: 0, background: `radial-gradient(ellipse at 50% 0%, ${light}22, transparent 60%)`, pointerEvents: 'none' }} />
       {/* back wall */}
       <div style={{ position: 'absolute', left: '50%', top: 18, transform: 'translateX(-50%)', width: W * 0.9, height: 70, borderRadius: 10, background: `linear-gradient(180deg, ${wall}, #0f121a)`, border: '1px solid rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 18, color: 'rgba(255,255,255,0.5)', fontSize: 11, letterSpacing: '0.18em', textTransform: 'uppercase' }}>
         {tier === 'lockup' && <div style={{ width: 120, height: 50, background: 'repeating-linear-gradient(0deg, #3a4150 0 6px, #2b313d 6px 8px)', borderRadius: 4 }} />}
@@ -127,10 +143,14 @@ export function GarageScene({ tier, slots, cars, catalog, facilities, selected, 
         {facilities.includes('partsstore') && <span title="Parts store" style={{ width: 40, height: 36, background: 'repeating-linear-gradient(180deg, #ffb020 0 3px, transparent 3px 12px)', border: '2px solid #5d6475' }} />}
         {facilities.includes('paintbooth') && <span title="Paint booth" style={{ width: 34, height: 34, borderRadius: 4, background: 'conic-gradient(#ff2d55, #ffb020, #35f29a, #22d3ee, #a78bfa, #ff2d55)' }} />}
         {facilities.includes('tyrebay') && <span title="Tyre bay" style={{ display: 'inline-flex', gap: 2 }}>{[0, 1, 2, 3].map((i) => <span key={i} style={{ width: 10, height: 30, borderRadius: 4, background: '#111', border: '2px solid #333' }} />)}</span>}
+        {decor.includes('dc-neon') && <motion.span title="Neon sign" animate={reduce ? undefined : { opacity: [1, 0.6, 1, 1, 0.8, 1] }} transition={{ repeat: Infinity, duration: 3.2 }} style={{ fontWeight: 900, fontSize: 22, letterSpacing: '0.1em', color: '#ff2d55', textShadow: '0 0 6px #ff2d55, 0 0 18px #ff2d55' }}>APEX</motion.span>}
+        {decor.includes('dc-trophy-shelf') && <span title="Trophy shelf" style={{ display: 'inline-flex', alignItems: 'flex-end', gap: 4, padding: '0 6px 3px', borderBottom: '4px solid #7c5a3a', boxShadow: '0 6px 12px rgba(255,210,63,0.25)' }}>{['#cd7f32', '#ffd23f', '#c0c6d4'].map((c, i) => <span key={c} style={{ width: 12, height: 18 + (i === 1 ? 6 : 0), background: c, borderRadius: '6px 6px 2px 2px' }} />)}</span>}
+        {decor.includes('dc-tool-wall') && <span title="Tool wall" style={{ width: 54, height: 40, borderRadius: 3, background: 'radial-gradient(#1e293b 1px, transparent 1.5px) 0 0/8px 8px, #475569', position: 'relative' }}><span style={{ position: 'absolute', left: 8, top: 6, width: 4, height: 26, background: '#e2e8f0' }} /><span style={{ position: 'absolute', left: 20, top: 8, width: 22, height: 9, background: '#facc15', borderRadius: 2 }} /></span>}
+        {badge && <span title="Car badge" style={{ width: 30, height: 30, borderRadius: '50%', border: '3px solid #ffd23f', background: '#12151e', display: 'grid', placeItems: 'center', fontSize: 12 }}>★</span>}
       </div>
       {/* floor */}
       <div style={{ position: 'absolute', left: '50%', top: FLOOR_TOP, width: W, height: H, marginLeft: -W / 2, transform: 'rotateX(58deg) rotateZ(0deg)', transformOrigin: '50% 0', transformStyle: 'preserve-3d' }}>
-        <div style={{ position: 'absolute', inset: -20, borderRadius: 16, background: `linear-gradient(180deg, ${floor}55, ${floor}22)`, border: '1px solid rgba(255,255,255,0.08)' }} />
+        <div style={{ position: 'absolute', inset: -20, borderRadius: 16, background: decor.includes('dc-chequer-floor') ? 'repeating-conic-gradient(#e8ebf2 0 25%, #12151e 0 50%) 0 0/40px 40px' : `linear-gradient(180deg, ${floor}55, ${floor}22)`, opacity: decor.includes('dc-chequer-floor') ? 0.55 : 1, border: '1px solid rgba(255,255,255,0.08)' }} />
         {Array.from({ length: slots }).map((_, i) => (
           <div key={i} style={{ position: 'absolute', left: (i % cols) * bayW + 8, top: Math.floor(i / cols) * bayH + 8, width: bayW - 16, height: bayH - 16, border: '2px dashed rgba(255,214,10,0.45)', borderRadius: 8 }} />
         ))}
@@ -145,9 +165,9 @@ export function GarageScene({ tier, slots, cars, catalog, facilities, selected, 
         return (
           <div key={i} style={{ position: 'absolute', left: `calc(50% + ${x}px)`, top: y, transform: `translateX(-50%) scale(${1 + yRow * 0.06})`, zIndex: 2 + yRow }}>
             {c && def ? (
-              <motion.button onClick={() => onSelect?.(c.uid)} initial={{ x: -260, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 70, damping: 14, delay: 0.15 * i }} whileHover={{ y: -4 }}
+              <motion.button onClick={() => onSelect?.(c.uid)} initial={{ x: -260, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 60, damping: 13, delay: reduce ? 0 : 1.3 + 0.25 * i }} whileHover={{ y: -4 }}
                 style={{ background: 'none', border: 0, cursor: 'pointer', padding: 0, filter: selected === c.uid ? 'drop-shadow(0 0 14px rgba(255,45,85,0.8))' : 'none' }} data-narrate={def.name}>
-                <CarArt body={def.body} livery={liveryOf(c.livery)} width={150} id={`g${i}`} number={27} />
+                <CarArt body={def.body} livery={liveryOf(c.livery)} width={150} id={`g${i}`} number={27} drive={rolling} />
                 <div style={{ fontSize: 10.5, fontWeight: 700, color: '#fff', textShadow: '0 1px 4px #000', marginTop: 2 }}>{def.name}</div>
               </motion.button>
             ) : (
@@ -156,6 +176,13 @@ export function GarageScene({ tier, slots, cars, catalog, facilities, selected, 
           </div>
         )
       })}
+      {/* roller door rolls up when you walk in */}
+      {!reduce && (
+        <motion.div aria-hidden initial={{ y: 0 }} animate={{ y: '-102%' }} transition={{ duration: 1.3, delay: 0.15, ease: [0.65, 0, 0.35, 1] }}
+          style={{ position: 'absolute', inset: 0, zIndex: 20, background: 'repeating-linear-gradient(180deg, #555d6c 0 18px, #3a414e 18px 21px)', boxShadow: '0 12px 30px rgba(0,0,0,0.7)', pointerEvents: 'none' }}>
+          <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 14, background: 'repeating-linear-gradient(45deg, #ffb020 0 14px, #12151e 14px 28px)' }} />
+        </motion.div>
+      )}
     </div>
   )
 }
