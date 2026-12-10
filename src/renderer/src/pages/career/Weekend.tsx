@@ -135,7 +135,7 @@ export function Weekend() {
                       <Rocket size={12} /> {launching ? 'Waiting for AC…' : 'Launch in Assetto Corsa'}
                     </button>
                     <button className="btn sm" disabled={disabled} title="Start the session without launching — drive it yourself; laps come from telemetry" onClick={() => (live ? endSession() : startSession(round.id, s.kind, s.index))}>
-                      {live ? <><Square size={12} /> End</> : <><Play size={12} /> Manual</>}
+                      {live ? <><Square size={12} /> {hardcoreRules(st) && s.kind === 'race' && (active?.laps.length ?? 0) < (active?.target ?? 0) ? 'End (= DNF)' : 'End'}</> : <><Play size={12} /> Manual</>}
                     </button>
                   </div>
                 </div>

@@ -41,6 +41,38 @@ Screenshots come from the real built app (`npm run screenshots` for v1.0's set i
 - **Voice:** a natural British voice narrates menus and screens and speaks as the coach. Details are in the [Voice](#voice) section.
 - Everything is stored locally as JSON. Six weeks of simulated demo sessions are seeded on first run so every screen has data. You can remove them in Settings → Data.
 
+## New in 1.4.4: honest debriefs, garages, livelier voices, live content, circuit rules and Hardcore mode
+
+**Race Coach debrief (single AC lap on a mod track)**
+- A completed timed lap now always counts and is analysed. The recorder keeps reading AC while it's paused (Esc after the line), so the official lap time still arrives. Paused time no longer inflates the lap. A lap waiting for its time is finished when frames stop, when AC closes or when Apex quits. A brief "in pit" flag at racing speed on mod tracks no longer turns a flying lap into an in-lap.
+- No more "−0.00" and no more "1 lap analysed" next to "not enough laps". If none of your laps count, the Coach says exactly why each one didn't (out-lap from the pit box, in-lap, flagged invalid by the sim, timing unreliable) and still gives a **partial debrief**, clearly labelled as coming from laps that didn't count.
+
+**Garage photos**
+- Each garage tier has its own real, credited Wikimedia Commons photo: lock-up garage, industrial unit, race workshop. They appear on the start cards, the garage tab (including the "Move to" upgrade row) and the hub.
+
+**Voices**
+- Kokoro (British voices) stays the engine, with Piper and then Windows speech as fallbacks. Delivery now fits the moment: **excited** for a PB or a win, **calm** for coaching, **urgent** for warnings. It uses speed, variation and pitch, because none of the engines support SSML.
+- Coach and announcer lines get a **room reverb** (Web Audio ConvolverNode with a generated impulse response and a wet/dry mix). Spotter calls stay short and dry.
+- New settings: **Voice reverb** (off / subtle / arena, default subtle) and **Expressiveness** (off / natural / lively).
+
+**Live content and seasons**
+- Apex rescans your AC / Content Manager cars and tracks at every start-up, every time Career opens, from the new **Rescan content** button, and when it sees the `content/cars` or `content/tracks` folders change.
+- A **New content detected** notice lists what's new. New cars are marked "New" in the Dealership.
+- **A season's calendar is locked once it's published.** A track you install mid-season joins the pool for the next season, for example "Howdon Road North joins the calendar pool from Season 3". If no season is scheduled, the next calendar simply uses the latest installed pool.
+- The one exception: if a future round's track is uninstalled, only that round moves to a suitable installed track, and you're told why. If your season car is uninstalled, you're warned and the calendar stays as it is.
+
+**Circuit-only classes**
+- GT1/GT2/GT3, F1/F2/F3, junior single-seaters (F4, Formula Ford and similar), karts (kart circuits only) and the Le Mans classes (LMP1/2/3, Hypercar/LMH/LMDh, Group C, GTE/GTLM) only race at recognised race circuits. They never race on streets, public-road mods, point-to-point roads, touge, drift, freeroam or rally maps.
+- How a track is judged: its ui_track.json tags, description and pit boxes, a curated list of real circuits, and a denylist of words (road, street, touge, freeroam, drift, rally, highway, pass…). Anything ambiguous counts as not a circuit.
+- Where it applies: season calendars, rival challenges (an unsuitable track is re-picked), time trials, the Coach's "Next challenge" and the Dealership. The UI says **Circuit-only class** and explains why a track was left out. Hot hatches and club cars can still race street circuits like Howdon Road.
+
+**Hardcore mode** (chosen when you start a career, default on; you can change it in Settings)
+- Before every hardcore event: **"Hardcore: restarting or quitting = DNF"**.
+- Restarting a race or event, quitting mid-race or AC closing early is a **DNF**: 0 points, recorded as a retirement, no prize money, and rivals and standings move on. Practice restarts are fine. A qualifying restart forfeits your time, so you start from the back. A rival challenge is a single attempt.
+- Restarts are detected from AC's shared memory (completed laps or distance driven resetting, the session clock jumping back, the current-lap clock jumping back) and from race_out.json (fewer laps than Apex saw, or short of the race distance).
+- **AC crash:** if AC closes without writing a result, you get a "crash, not a restart" prompt showing what AC's log says. You have **one appeal per season**.
+- **Hardcore off:** restarts are allowed, but the result gets a "restarted" badge, −10% prize per restart (max −30%) and −1 reputation. Switching Hardcore off mid-career needs confirmation, and the career, its badge and later trophies are marked **non-hardcore** for good.
+
 ## New in 1.4.3: full audit, safety and polish
 
 A full audit of every screen, tab, topic and the main-process code. The full report is in `AUDIT.md` (copied from `/workspace/apex-audit/AUDIT.md`).

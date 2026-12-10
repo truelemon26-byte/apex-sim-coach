@@ -149,6 +149,11 @@ export const useCareer = create<CareerUI>((set, get) => ({
     if (!a) return
     const f = findRound(st, a.roundId)!
     const car = carFor(st, f.season.carUid)!
+    // v1.4.4 Hardcore: ending a race before the distance (no AC result) is quitting = DNF
+    if (!o.ac && a.kind === 'race' && !a.fixture && careerEngine.hardcoreRules(st) && a.laps.filter((x) => x.timing !== 'unreliable').length < a.target) {
+      get().act((s) => careerEngine.settleDnf(s, a.roundId, 'quit', { detail: `Ended the race after ${a.laps.length} of ${a.target} laps (Hardcore)` }), { say: 'Race ended early. Under Hardcore rules that is a DNF.' })
+      return
+    }
     const res = summarise(a.kind, a.laps)
     let next: CareerState = { ...st, active: null }
     if (a.kind === 'practice') {
