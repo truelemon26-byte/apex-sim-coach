@@ -1,11 +1,11 @@
-// v1.4.6 Career → Helmets: six tier-locked helmet liveries (original Blender renders). Buy with career credits, equip one,
-// flip between three-quarter / side / rear views. Locked designs say exactly what unlocks them.
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+// v1.4.6/1.4.7 Career → Helmets: six tier-locked helmet liveries (original Blender renders + interactive 3D models). Buy with career credits, equip one,
+// drag the 3D helmet to look all round it, or snap to three-quarter / side / rear. Locked designs say exactly what unlocks them.
 import { Check, Lock, ShoppingCart } from 'lucide-react'
 import { useState } from 'react'
 import { HELMET_LIVERIES, HELMET_VIEWS, buyHelmet, equipHelmet, fmtCr, helmetById, helmetStatus, helmetUnlock, type HelmetLiveryDef, type HelmetView } from '@shared/career'
 import { Card, CardHead } from '../../components/ui'
 import { HelmetImage, VIEW_LABEL } from '../../components/career/helmet'
+import { HelmetViewer } from '../../components/career/HelmetViewer'
 import { Credits } from '../../components/career/parts'
 import { useCareer } from '../../lib/career'
 import { useCtx } from './ctx'
@@ -13,9 +13,8 @@ import { useCtx } from './ctx'
 export function Helmets() {
   const { st, act } = useCareer()
   const { ask } = useCtx()
-  const reduce = useReducedMotion()
   const [sel, setSel] = useState<string>(st.helmets.equipped ?? HELMET_LIVERIES[0]!.id)
-  const [view, setView] = useState<HelmetView>('hero')
+  const [view, setView] = useState<HelmetView | null>('hero')
   const def = helmetById(sel) ?? HELMET_LIVERIES[0]!
   const status = helmetStatus(st, def.id)
   const check = helmetUnlock(st, def)
@@ -37,12 +36,8 @@ export function Helmets() {
         <div className="grid" style={{ gridTemplateColumns: 'minmax(320px, 1.4fr) 1fr', gap: 20, alignItems: 'start' }}>
           <div>
             <div style={{ position: 'relative', borderRadius: 14, overflow: 'hidden', border: `1px solid ${def.accent}55` }}>
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.div key={`${def.id}-${view}`} initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={reduce ? { opacity: 1 } : { opacity: 0 }} transition={{ duration: reduce ? 0 : 0.18 }}>
-                  <HelmetImage id={def.id} view={view} width="100%" rounded={0} locked={status === 'locked'} />
-                </motion.div>
-              </AnimatePresence>
-              {status === 'locked' && <div style={{ position: 'absolute', left: 12, top: 12 }} className="chip amber"><Lock size={11} /> Locked</div>}
+              <HelmetViewer id={def.id} view={view} locked={status === 'locked'} onViewChange={setView} onOrbit={() => setView(null)} />
+              {status === 'locked' && <div data-testid="helmet-lock-badge" style={{ position: 'absolute', left: 12, top: 12 }} className="chip amber"><Lock size={11} /> Locked</div>}
             </div>
             <div className="row" role="tablist" aria-label="Helmet view" style={{ gap: 6, marginTop: 10 }}>
               {HELMET_VIEWS.map((v) => (
@@ -87,7 +82,7 @@ export function Helmets() {
         })}
       </div>
       <div className="dim" style={{ fontSize: 11.5, marginTop: 12, lineHeight: 1.5 }}>
-        Original designs rendered in Blender on a GT3 helmet model; no real-world brands or drivers. The helmet is cosmetic inside Apex Sim Coach and isn’t added to Assetto Corsa itself.
+        Original designs on a GT3 helmet model built in Blender (cards show renders; the big view is a live 3D model); no real-world brands or drivers. The helmet is cosmetic inside Apex Sim Coach and isn’t added to Assetto Corsa itself.
         Liveries unlock from real career milestones only (practice or FIXTURE results never count).
       </div>
     </div>

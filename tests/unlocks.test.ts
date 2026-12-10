@@ -34,7 +34,7 @@ describe('unlock catalogue', () => {
   it('covers every trophy tier and every unlockable kind, with unique ids and hints', () => {
     const tiers = new Set(UNLOCKS.filter((u) => u.kind === 'trophy').map((u) => u.tier))
     expect([...tiers].sort()).toEqual(['bronze', 'championship', 'gold', 'silver', 'special'])
-    for (const k of ['livery', 'racewear', 'helmet', 'decor', 'badge', 'title', 'theme']) expect(UNLOCKS.some((u) => u.kind === k)).toBe(true)
+    for (const k of ['livery', 'racewear', 'decor', 'badge', 'title', 'theme']) expect(UNLOCKS.some((u) => u.kind === k)).toBe(true)
     expect(new Set(UNLOCKS.map((u) => u.id)).size).toBe(UNLOCKS.length)
     for (const u of UNLOCKS) expect(u.hint.length).toBeGreaterThan(5)
   })
@@ -48,11 +48,11 @@ describe('unlock rules from real career events', () => {
   it('first race, podium and win', () => {
     let st = race(season(), [{ pos: 1 }], false)
     const got = ids(st)
-    for (const id of ['tr-first-race', 'tr-first-podium', 'tr-first-win', 'ul-lv-first-win', 'ul-h-first-win', 'bd-rookie', 'dc-trophy-shelf']) expect(got).toContain(id)
+    for (const id of ['tr-first-race', 'tr-first-podium', 'tr-first-win', 'ul-lv-first-win', 'bd-rookie', 'dc-trophy-shelf']) expect(got).toContain(id)
     expect(got).not.toContain('tr-title')
     st = applyUnlocks(st).state
     expect(st.liveries).toContain('lv-first-win')
-    expect(st.wardrobe).toContain('h-first-win')
+    expect(UNLOCKS.some((u) => u.kind === ('helmet' as never))).toBe(false) // v1.4.7: photo helmet unlocks retired
     expect(st.news[0].text).toMatch(/^Unlocked: /)
   })
   it('P4 earns the race trophy but no podium or win', () => {
@@ -89,7 +89,7 @@ describe('unlock rules from real career events', () => {
     expect(st.seasons[0].finalPosition).toBe(1)
     expect(st.trophies.some((t) => t.tier === 'championship')).toBe(true)
     const got = ids(st)
-    for (const id of ['tr-title', 'ul-lv-champion', 'ul-h-champion', 'bd-champion', 'ti-champion', 'th-gold', 'dc-chequer-floor', 'tr-perfect-season', 'tr-clean-season', 'tr-wins-5']) expect(got).toContain(id)
+    for (const id of ['tr-title', 'ul-lv-champion', 'bd-champion', 'ti-champion', 'th-gold', 'dc-chequer-floor', 'tr-perfect-season', 'tr-clean-season', 'tr-wins-5']) expect(got).toContain(id)
     expect(got).not.toContain('tr-titles-3')
     expect(got).not.toContain('tr-top-tier-title')
   })
@@ -100,11 +100,11 @@ describe('unlock rules from real career events', () => {
     expect(ids(st)).not.toContain('tr-title')
     expect(st.ledger.some((e) => /championship/.test(e.label))).toBe(false)
   })
-  it('rally wins unlock the rally helmet; racing two series earns Versatile', () => {
+  it('rally wins count; racing two series earns Versatile', () => {
     let st = race(season(), [{ pos: 5 }], true)
     st = race(season(st, 'rally'), [{ pos: 1 }], false)
     const got = ids(st)
-    expect(got).toContain('ul-h-rally')
+    expect(got).not.toContain('ul-h-rally') // retired with the photo helmets
     expect(got).toContain('tr-two-series')
   })
   it('licences, garage tier and upgrades drive their unlocks', () => {
@@ -139,7 +139,7 @@ describe('using unlockables', () => {
   it('unlock-only items cannot be bought', () => {
     const st = tx(buyGarage(startCareer(emptyCareer()), 'lockup'), 50000, 'bonus', 't')
     expect(() => buyLivery(st, 'lv-champion')).toThrow(/earned in the career/)
-    expect(() => buyWear(st, 'h-champion')).toThrow(/earned in the career/)
+    expect(() => buyWear(st, 's-podium')).toThrow(/earned in the career/)
   })
   it('cosmetics: locked items refuse with the hint, earned ones equip and décor toggles', () => {
     let st = startCareer(emptyCareer())

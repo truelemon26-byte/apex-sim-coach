@@ -17,7 +17,7 @@ export function HelmetImage({ id, view = 'hero', width = 240, locked = false, ro
   return (
     <div data-testid="helmet-image" data-helmet={id} data-view={view} style={style}>
       <img src={src} alt={`${def.name} helmet livery (${def.tier}), ${VIEW_LABEL[view].toLowerCase()} view${locked ? ', locked' : ''}`} draggable={false}
-        style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', filter: locked ? 'grayscale(0.7) brightness(0.62)' : undefined }} />
+        style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', filter: locked ? 'grayscale(0.35) brightness(0.86)' : undefined }} />
     </div>
   )
 }

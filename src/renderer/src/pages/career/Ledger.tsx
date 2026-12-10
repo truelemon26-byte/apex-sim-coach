@@ -11,7 +11,7 @@ export function Ledger() {
   const [kind, setKind] = useState<LedgerKind | 'all'>('all')
   const check = useMemo(() => verifyLedger(st), [st.ledger])
   const kinds = [...new Set(st.ledger.map((e) => e.kind))]
-  const income = st.ledger.filter((e) => e.amount > 0 && e.kind !== 'start').reduce((a, e) => a + e.amount, 0)
+  const income = st.ledger.filter((e) => e.amount > 0 && e.kind !== 'start' && e.kind !== 'refund').reduce((a, e) => a + e.amount, 0)
   const spend = st.ledger.filter((e) => e.amount < 0).reduce((a, e) => a - e.amount, 0)
   const rows = [...st.ledger].reverse().filter((e) => kind === 'all' || e.kind === kind)
   const byKind = kinds.map((k) => ({ k, v: st.ledger.filter((e) => e.kind === k).reduce((a, e) => a + e.amount, 0) })).sort((a, b) => a.v - b.v)

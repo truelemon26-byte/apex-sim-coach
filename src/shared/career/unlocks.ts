@@ -6,9 +6,9 @@ import { LICENCES, LIVERIES, RACEWEAR, type LicenceId } from './catalog'
 import { challengeFacts } from './rivals'
 import { CareerError, type CareerState, type Round, type Season } from './engine'
 
-export type UnlockKind = 'trophy' | 'livery' | 'racewear' | 'helmet' | 'decor' | 'badge' | 'title' | 'theme'
+export type UnlockKind = 'trophy' | 'livery' | 'racewear' | 'decor' | 'badge' | 'title' | 'theme'
 export type TrophyTier = 'bronze' | 'silver' | 'gold' | 'championship' | 'special'
-export const UNLOCK_KIND_LABEL: Record<UnlockKind, string> = { trophy: 'Trophy', livery: 'Livery', racewear: 'Racewear', helmet: 'Helmet design', decor: 'Garage décor', badge: 'Car badge', title: 'Driver title', theme: 'Garage theme' }
+export const UNLOCK_KIND_LABEL: Record<UnlockKind, string> = { trophy: 'Trophy', livery: 'Livery', racewear: 'Racewear', decor: 'Garage décor', badge: 'Car badge', title: 'Driver title', theme: 'Garage theme' }
 
 export interface CareerFacts {
   started: boolean; races: number; wins: number; podiums: number; cleanRaces: number; bestCleanStreak: number; rallyStages: number; rallyWins: number
@@ -54,7 +54,7 @@ export interface Progress { have: number; need: number }
 export interface UnlockDef {
   id: string; kind: UnlockKind; name: string; detail: string; hint: string
   tier?: TrophyTier
-  /** catalogue item this grants: a LIVERIES id, a RACEWEAR id (racewear/helmet), else a cosmetic id */
+  /** catalogue item this grants: a LIVERIES id, a RACEWEAR id, else a cosmetic id */
   grants?: string
   /** palette for drawing (badges, décor, themes) */
   colour: string
@@ -91,10 +91,7 @@ export const UNLOCKS: UnlockDef[] = [
   { id: 'ul-lv-clean', kind: 'livery', grants: 'lv-clean-sheet', name: 'Clean Sheet livery', detail: 'For drivers who bring it home in one piece.', hint: '5 incident-free races.', colour: '#35f29a', progress: (f) => n(f.cleanRaces, 5) },
   { id: 'ul-lv-champion', kind: 'livery', grants: 'lv-champion', name: 'Champion Chequer livery', detail: 'Black and gold, champions only.', hint: 'Win a championship.', colour: '#c9a227', progress: (f) => n(f.titles, 1) },
   { id: 'ul-lv-stage', kind: 'livery', grants: 'lv-stage-master', name: 'Stage Master livery', detail: 'Rally colours.', hint: 'Complete 20 rally stages.', colour: '#ffb020', progress: (f) => n(f.rallyStages, 20) },
-  // ── racewear and helmet designs
-  { id: 'ul-h-first-win', kind: 'helmet', grants: 'h-first-win', name: 'First Win laurel helmet', detail: 'White with a gold halo.', hint: 'Win a round.', colour: '#c9a227', progress: (f) => n(f.wins, 1) },
-  { id: 'ul-h-champion', kind: 'helmet', grants: 'h-champion', name: 'Champion gold chequer helmet', detail: 'Gold chequer.', hint: 'Win a championship.', colour: '#c9a227', progress: (f) => n(f.titles, 1) },
-  { id: 'ul-h-rally', kind: 'helmet', grants: 'h-rally', name: 'Gravel flame helmet', detail: 'Blue with flames.', hint: 'Win a rally round.', colour: '#1d4ed8', progress: (f) => n(f.rallyWins, 1) },
+  // ── racewear
   { id: 'ul-s-podium', kind: 'racewear', grants: 's-podium', name: 'Podium suit — silver', detail: 'Silver race suit.', hint: '3 podium finishes.', colour: '#c0c6d4', progress: (f) => n(f.podiums, 3) },
   { id: 'ul-g-clean', kind: 'racewear', grants: 'g-clean', name: 'Clean-hands gloves', detail: 'Green race gloves.', hint: '10 incident-free races.', colour: '#35f29a', progress: (f) => n(f.cleanRaces, 10) },
   { id: 'ul-b-veteran', kind: 'racewear', grants: 'b-veteran', name: 'Veteran boots', detail: 'Plum and gold boots.', hint: '15 career races.', colour: '#5b1e4f', progress: (f) => n(f.races, 15) },
@@ -142,7 +139,7 @@ export function applyUnlocks(st: CareerState, at = new Date().toISOString()): { 
   let s: CareerState = { ...st, unlocked: [...st.unlocked, ...fresh.map((u) => ({ id: u.id, at }))] }
   for (const u of fresh) {
     if (u.kind === 'livery' && u.grants && LIVERIES.some((l) => l.id === u.grants) && !s.liveries.includes(u.grants)) s = { ...s, liveries: [...s.liveries, u.grants] }
-    if ((u.kind === 'racewear' || u.kind === 'helmet') && u.grants && RACEWEAR.some((w) => w.id === u.grants) && !s.wardrobe.includes(u.grants)) s = { ...s, wardrobe: [...s.wardrobe, u.grants] }
+    if (u.kind === 'racewear' && u.grants && RACEWEAR.some((w) => w.id === u.grants) && !s.wardrobe.includes(u.grants)) s = { ...s, wardrobe: [...s.wardrobe, u.grants] }
   }
   const id = `n${(s.seq + 1).toString(36)}`
   s = { ...s, seq: s.seq + 1, news: [{ id, at, kind: 'info' as const, text: `Unlocked: ${fresh.map((u) => u.name).join(', ')}.` }, ...s.news].slice(0, 200) }

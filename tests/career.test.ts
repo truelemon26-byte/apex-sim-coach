@@ -49,7 +49,7 @@ describe('purchase gating', () => {
   })
   it('cannot overspend and racewear is credits-only', () => {
     const st = buyCar(started(), car('hh-abarth500'))
-    expect(() => buyWear(st, 'h-chequer')).toThrow(/Not enough credits/)
+    expect(() => buyWear(st, 's-gold')).toThrow(/Not enough credits/)
   })
 })
 
@@ -270,7 +270,7 @@ describe('save migration', () => {
     const st = migrateCareer({ version: 2, started: true, credits: 0, ledger: [], stats: { races: 3 } })
     expect(st.stats.cleanRaces).toBe(0)
     expect(st.stats.races).toBe(3)
-    expect(st.avatar.helmet).toBe('h-basic')
+    expect((st.avatar as unknown as Record<string, unknown>).helmet).toBeUndefined() // v1.4.7: photo helmets retired
   })
 })
 

@@ -26,7 +26,7 @@ describe('career photo credits', () => {
   it('every trophy tier has a photo; every racewear item with a photo maps to a real catalogue item', async () => {
     for (const t of ['bronze', 'silver', 'gold', 'championship', 'special']) expect(credits.some((c) => c.category === 'trophy' && c.use === t), t).toBe(true)
     const { RACEWEAR } = await import('../src/shared/career')
-    for (const c of credits.filter((x) => ['helmet', 'suit', 'gloves', 'boots'].includes(x.category))) expect(RACEWEAR.some((w) => w.id === c.use), c.id).toBe(true)
+    for (const c of credits.filter((x) => ['suit', 'gloves', 'boots'].includes(x.category))) expect(RACEWEAR.some((w) => w.id === c.use), c.id).toBe(true)
   })
   it('v1.4.4: each garage tier has its own credited photo (no shared pit-lane shot)', async () => {
     const { GARAGES } = await import('../src/shared/career/catalog')

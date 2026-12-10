@@ -52,7 +52,7 @@ export function KitPhoto({ wearId, size = 90 }: { wearId: string; size?: number 
   return <Photo c={c} size={size} testid="kit-photo" />
 }
 
-const SLOTS: WearSlot[] = ['helmet', 'suit', 'gloves', 'boots']
+const SLOTS: WearSlot[] = ['suit', 'gloves', 'boots']
 /** Driver photo (picked by Liam) or name/initials text, with the equipped kit as real photos beside it. */
 export function DriverCard({ name, photo, kit, size = 150, title, helmet }: { name: string; photo: string | null; kit?: Partial<Record<WearSlot, string>>; size?: number; title?: string; helmet?: string | null }) {
   const liv = helmetById(helmet)
@@ -62,7 +62,7 @@ export function DriverCard({ name, photo, kit, size = 150, title, helmet }: { na
       {kit && (
         <div data-testid="kit-display" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, auto)', gap: 8 }}>
           {liv && <div data-testid="kit-helmet-livery" style={{ gridColumn: '1 / span 2' }}><HelmetImage id={liv.id} width={size * 0.98 + 8} /><div className="dim" style={{ fontSize: 10, marginTop: 3 }}>{liv.name} · {liv.tier} livery</div></div>}
-          {SLOTS.filter((s) => !(liv && s === 'helmet')).map((s) => kit[s] ? <div key={s}><KitPhoto wearId={kit[s]!} size={size * 0.48} /><div className="dim" style={{ fontSize: 10, marginTop: 3, maxWidth: size * 0.48 }}>{wearById(kit[s]!)?.name ?? s}</div></div> : null)}
+          {SLOTS.map((s) => kit[s] ? <div key={s}><KitPhoto wearId={kit[s]!} size={size * 0.48} /><div className="dim" style={{ fontSize: 10, marginTop: 3, maxWidth: size * 0.48 }}>{wearById(kit[s]!)?.name ?? s}</div></div> : null)}
         </div>
       )}
     </div>
@@ -111,11 +111,11 @@ export function GaragePhoto({ height = 260, tier, children }: { height?: number;
   )
 }
 
-/** Visual for any unlockable: trophy → trophy photo; helmet/racewear → kit photo; trophy-shelf décor → cabinet photo; everything else → text. locked → greyed. */
+/** Visual for any unlockable: trophy → trophy photo; racewear → kit photo; trophy-shelf décor → cabinet photo; everything else → text. locked → greyed. */
 export function UnlockVisual({ def, size = 90, locked = false }: { def: UnlockDef; size?: number; locked?: boolean }) {
   let v: ReactNode
   if (def.kind === 'trophy') v = <TrophyPhoto tier={def.tier!} seed={def.id} size={size * 0.85} />
-  else if ((def.kind === 'helmet' || def.kind === 'racewear') && def.grants) v = <KitPhoto wearId={def.grants} size={size} />
+  else if (def.kind === 'racewear' && def.grants) v = <KitPhoto wearId={def.grants} size={size} />
   else if (def.kind === 'decor' && photoFor('decor', def.id)[0]) v = <Photo c={photoFor('decor', def.id)[0]} size={size * 1.3} h={size} testid="decor-photo" />
   else v = <TextTile title={def.name.replace(/^"|"$/g, '')} sub={def.kind === 'livery' ? 'Colourway / skin slot' : UNLOCK_KIND_LABEL[def.kind]} size={size * 1.3} h={size * 0.8} colour={def.colour} />
   return (

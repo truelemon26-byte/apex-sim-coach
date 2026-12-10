@@ -41,6 +41,16 @@ Screenshots come from the real built app (`npm run screenshots` for v1.0's set i
 - **Voice:** a natural British voice narrates menus and screens and speaks as the coach. Details are in the [Voice](#voice) section.
 - Everything is stored locally as JSON. Six weeks of simulated demo sessions are seeded on first run so every screen has data. You can remove them in Settings → Data.
 
+## New in 1.4.7: 3D helmets, one helmet shop, tidy attributes
+
+- **Grab and rotate the helmet.** The Helmets shop's big view is now a live 3D model of each livery (three.js, all assets bundled, nothing remote). Drag to orbit with damping, scroll or pinch to zoom (clamped), double-click to reset. The Three-quarter / Side / Rear buttons glide the camera to the same angles as the stills, and a slow idle turn stops the moment you touch it. Visor, chin vent and chrome parts use the same materials as the renders; studio lighting is built in.
+- **Locked helmets are clear.** A locked livery is only slightly dimmed with a Locked badge, no more dark and muddy (the card stills were brightened too).
+- **Reduced motion.** No idle turn, no camera glide and no fade; the view buttons snap.
+- **Fallbacks.** The model loads lazily with the still shown meanwhile; if WebGL or a model fails you keep the still renders (with a note). GPU resources are freed when you switch helmet or leave the tab. Six GLBs, about 13 MB in total (meshopt-compressed, webp textures).
+- **One helmet system.** The old photo helmets are gone: Driver & kit → Helmets now shows the same six 3D liveries. Anyone who had bought a photo helmet is refunded its full price through the ledger ("Photo helmet retired, refund"); free and unlock-earned photo helmets are simply removed; an equipped photo helmet falls back to your equipped livery (Rookie by default). Their Wikimedia Commons credits are removed from About.
+- **Attributes are rounded.** Pace, Consistency, Racecraft and the other attribute values show as whole numbers wherever they appear (no more 22.97380760909486).
+- **Security.** The renderer's Content-Security-Policy gained only `'wasm-unsafe-eval'` (the mesh decoder), `worker-src blob:`, and `blob:` for textures; no remote sources were added.
+
 ## New in 1.4.6: helmet liveries
 
 - **Helmets tab in Career.** Six original helmet liveries rendered in Blender on a GT3 helmet model (not photos; labelled as renders): Grid Start (Rookie), Chevron Club, Heritage Green (National), Carbon Strike (Pro), Pearl Inferno (Elite) and Gold Leaf Champion. Flip between three-quarter, side and rear views; buy, equip and see what unlocks each one.

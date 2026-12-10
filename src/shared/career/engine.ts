@@ -5,7 +5,7 @@ import type { LearningLevel } from '../types'
 import type { SimId } from '../types'
 import {
   CLEAN_LAP_BONUS, CONSISTENCY_BONUS, CONSUMABLES, EVENT_TIERS, FACILITIES, GARAGES, LICENCES, LIVERIES, MAINTENANCE_RATE, POINTS, RACEWEAR, REPAIR_PER_INCIDENT,
-  HELMET_DEFAULT_OWNED, HELMET_LIVERIES, RESALE, RIVAL_NAMES, ROOKIE_LOAN, SERIES, SERIES_TRAVEL, SKIN_UNLOCK_PRICE, SPONSORS, SPONSOR_BAILOUT, STAFF, STAGES, STAGE_COST, STAGE_EVENT_TIER, STAGE_RIVAL_PACE,
+  HELMET_DEFAULT_OWNED, HELMET_LIVERIES, RESALE, RETIRED_PHOTO_HELMETS, RETIRED_PHOTO_HELMET_IDS, RIVAL_NAMES, ROOKIE_LOAN, SERIES, SERIES_TRAVEL, SKIN_UNLOCK_PRICE, SPONSORS, SPONSOR_BAILOUT, STAFF, STAGES, STAGE_COST, STAGE_EVENT_TIER, STAGE_RIVAL_PACE,
   STARTING_CREDITS, TEAMS, TRANSPORT, TRAVEL, fmtCr, garageById, licenceById,
   type CareerCar, type FacilityId, type GarageTier, type LicenceDef, type LicenceId, type SeriesId, type Stage, type StaffId, type TransportId, type WearSlot
 } from './catalog'
@@ -17,12 +17,12 @@ import { CIRCUIT_ONLY_LABEL, restrictionFor, trackSuitable } from './suitability
 import { ensureRoster, type RivalChallenge, type RivalProfile } from './rivals'
 export const CAREER_VERSION = 2
 
-export type LedgerKind = 'start' | 'garage' | 'car' | 'upgrade' | 'livery' | 'racewear' | 'helmet' | 'licence' | 'entry' | 'travel' | 'tyres' | 'fuel' | 'maintenance' | 'repair'
+export type LedgerKind = 'start' | 'garage' | 'car' | 'upgrade' | 'livery' | 'racewear' | 'helmet' | 'refund' | 'licence' | 'entry' | 'travel' | 'tyres' | 'fuel' | 'maintenance' | 'repair'
   | 'wages' | 'staff' | 'transport' | 'facility' | 'prize' | 'bonus' | 'sponsor' | 'salary' | 'challenge' | 'loan' | 'repayment' | 'bailout' | 'sale' | 'migration' | 'wager'
 export interface LedgerEntry { id: string; at: string; amount: number; kind: LedgerKind; label: string; balanceAfter: number; ref?: string }
 
 export interface OwnedCar { uid: string; carId: string; stage: Stage; livery: string | null; skins: string[]; activeSkin: string | null; boughtAt: string; spent: number; events: number }
-export interface Avatar { skin: string; helmet: string; suit: string; gloves: string; boots: string; number: number }
+export interface Avatar { skin: string; suit: string; gloves: string; boots: string; number: number }
 export interface CareerLap { n: number; time: number; valid: boolean; timing: 'official' | 'estimated' | 'unreliable'; sessionId: string; car: string; sim: SimId; fixture?: boolean }
 export type SessionKind = 'practice' | 'qualifying' | 'race' | 'stage'
 export interface SessionResult { kind: SessionKind; laps: CareerLap[]; best: number | null; avg: number | null; spread: number | null; invalid: number; cleanRun: number; total: number | null; position?: number; at: string; fixture?: boolean; variantUsed?: boolean }
@@ -116,7 +116,7 @@ export const STAGE_TARGET_BONUS = 120
 export class CareerError extends Error {}
 const fail = (msg: string): never => { throw new CareerError(msg) }
 
-export const DEFAULT_AVATAR: Avatar = { skin: '#e0b394', helmet: 'h-basic', suit: 's-basic', gloves: 'g-basic', boots: 'b-basic', number: 27 }
+export const DEFAULT_AVATAR: Avatar = { skin: '#e0b394', suit: 's-basic', gloves: 'g-basic', boots: 'b-basic', number: 27 }
 
 export function emptyCareer(): CareerState {
   return {
@@ -154,7 +154,7 @@ export function migrateCareer(raw: unknown): CareerState {
     const owned = [...new Set([...HELMET_DEFAULT_OWNED as string[], ...(Array.isArray(merged.helmets?.owned) ? merged.helmets.owned : []).filter((x) => known.has(x))])]
     const eq = merged.helmets?.equipped
     merged.helmets = { owned, equipped: typeof eq === 'string' && owned.includes(eq) ? eq : HELMET_DEFAULT_OWNED[0] }
-    return merged
+    return retirePhotoHelmets(merged)
   }
   if (v === 1) {
     let st: CareerState = { ...base }
@@ -171,6 +171,22 @@ export function migrateCareer(raw: unknown): CareerState {
     return { ...st, version: CAREER_VERSION }
   }
   return base
+}
+
+/**
+ * v1.4.7: the old photo helmets are gone (helmets are the six 3D liveries). Anyone who bought one gets the full price back in
+ * the ledger (one "Photo helmet retired, refund" entry per helmet, ref helmet-refund:<id>), the item leaves the kit bag, and the
+ * avatar's helmet field is dropped (the equipped livery, or Rookie, shows instead). Idempotent: nothing left to retire = no change.
+ */
+export function retirePhotoHelmets(st: CareerState): CareerState {
+  let s = st
+  const bought = RETIRED_PHOTO_HELMETS.filter((h) => s.wardrobe.includes(h.id) && !s.ledger.some((e) => e.ref === `helmet-refund:${h.id}`))
+  for (const h of bought) s = tx(s, h.price, 'refund', `Photo helmet retired, refund: ${h.name}`, `helmet-refund:${h.id}`)
+  if (bought.length) s = news(s, 'info', `Photo helmets were retired in favour of the 3D helmet liveries. Refunded ${fmtCr(bought.reduce((a, h) => a + h.price, 0))} for ${bought.map((h) => h.name).join(', ')}.`)
+  const wardrobe = s.wardrobe.filter((id) => !RETIRED_PHOTO_HELMET_IDS.includes(id))
+  const avatar = { ...s.avatar } as Record<string, unknown>
+  delete avatar.helmet
+  return { ...s, wardrobe, avatar: avatar as unknown as CareerState['avatar'] }
 }
 
 // ───────────────────────────── ledger
@@ -627,4 +643,6 @@ export function claimTraining(st: CareerState, sources: { id: string; xp: number
   return { state: { ...st, training: { claimed } }, gained }
 }
 export function trainingXp(st: CareerState) { const by: Record<Attr, number> = { pace: 0, consistency: 0, racecraft: 0, wet: 0, fitness: 0 }; for (const c of Object.values(st.training.claimed)) by[c.attr] += c.xp; return by }
+/** v1.4.7: attribute shown on the Driver page: whole number 0–100 (raw telemetry scores are floats). null = no data yet. */
+export const attrValue = (base: number | null | undefined, bonus = 0): number | null => (base == null || !Number.isFinite(base) ? null : Math.max(0, Math.min(100, Math.round(base + (Number.isFinite(bonus) ? bonus : 0)))))
 export function trainingBonus(st: CareerState): Record<Attr, number> { const xp = trainingXp(st); return Object.fromEntries(Object.entries(xp).map(([k, v]) => [k, Math.min(5, Math.floor(v / TRAINING_PER_ATTR))])) as Record<Attr, number> }

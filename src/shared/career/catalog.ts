@@ -242,14 +242,9 @@ export const SKIN_UNLOCK_PRICE = 300
 
 // ───────────────────────────── racewear
 
-export type WearSlot = 'helmet' | 'suit' | 'gloves' | 'boots'
+export type WearSlot = 'suit' | 'gloves' | 'boots'
 export interface WearItem { id: string; slot: WearSlot; name: string; price: number; primary: string; secondary: string; design: 'plain' | 'stripe' | 'halo' | 'chequer' | 'flame' | 'split'; unlock?: true }
 export const RACEWEAR: WearItem[] = [
-  { id: 'h-basic', slot: 'helmet', name: 'Open-face helmet — white/blue', price: 0, primary: '#e8ebf2', secondary: '#9aa3b5', design: 'plain' },
-  { id: 'h-stripe', slot: 'helmet', name: 'Full-face helmet — red/silver', price: 1200, primary: '#ff2d55', secondary: '#ffffff', design: 'stripe' },
-  { id: 'h-halo', slot: 'helmet', name: 'Full-face helmet — black', price: 1800, primary: '#12151e', secondary: '#22d3ee', design: 'halo' },
-  { id: 'h-chequer', slot: 'helmet', name: 'Full-face helmet — shark graphic', price: 3200, primary: '#1a1a1a', secondary: '#f2f2f2', design: 'chequer' },
-  { id: 'h-flame', slot: 'helmet', name: 'Full-face helmet — red/yellow', price: 2600, primary: '#ffb020', secondary: '#ff2d55', design: 'flame' },
   { id: 's-basic', slot: 'suit', name: 'Club overalls — blue', price: 0, primary: '#24324f', secondary: '#4b5d82', design: 'plain' },
   { id: 's-red', slot: 'suit', name: 'Race suit — red', price: 1500, primary: '#ff2d55', secondary: '#12151e', design: 'split' },
   { id: 's-cyan', slot: 'suit', name: 'Race suit — white', price: 1500, primary: '#e8f7fb', secondary: '#22d3ee', design: 'stripe' },
@@ -260,15 +255,18 @@ export const RACEWEAR: WearItem[] = [
   { id: 'b-basic', slot: 'boots', name: 'Race boots — white', price: 0, primary: '#1d212b', secondary: '#3c4252', design: 'plain' },
   { id: 'b-red', slot: 'boots', name: 'Race boots — red', price: 600, primary: '#ff2d55', secondary: '#ffffff', design: 'plain' },
   { id: 'b-gold', slot: 'boots', name: 'Race boots — white/green', price: 900, primary: '#c9a227', secondary: '#111111', design: 'stripe' },
-  // unlock-only helmet designs and racewear
-  { id: 'h-first-win', slot: 'helmet', name: 'First Win helmet — white/red', price: 0, primary: '#f5f7fb', secondary: '#c9a227', design: 'halo', unlock: true },
-  { id: 'h-champion', slot: 'helmet', name: 'Champion helmet — yellow/blue', price: 0, primary: '#c9a227', secondary: '#12151e', design: 'chequer', unlock: true },
-  { id: 'h-rally', slot: 'helmet', name: 'Rally helmet — camo', price: 0, primary: '#1d4ed8', secondary: '#ffb020', design: 'flame', unlock: true },
+  // unlock-only racewear (v1.4.7: the photo helmets are retired; helmets are the six 3D liveries below)
   { id: 's-podium', slot: 'suit', name: 'Podium suit — silver', price: 0, primary: '#c0c6d4', secondary: '#12151e', design: 'stripe', unlock: true },
   { id: 'g-clean', slot: 'gloves', name: 'Clean-hands gloves — white/black', price: 0, primary: '#35f29a', secondary: '#12151e', design: 'stripe', unlock: true },
   { id: 'b-veteran', slot: 'boots', name: 'Veteran driving shoes — classic', price: 0, primary: '#5b1e4f', secondary: '#c9a227', design: 'stripe', unlock: true }
 ]
 export const wearById = (id: string) => RACEWEAR.find((w) => w.id === id)
+/** v1.4.7: photo helmets retired. Prices people may have paid for them, refunded on save migration. */
+export const RETIRED_PHOTO_HELMETS: { id: string; name: string; price: number }[] = [
+  { id: 'h-stripe', name: 'Full-face helmet — red/silver', price: 1200 }, { id: 'h-halo', name: 'Full-face helmet — black', price: 1800 },
+  { id: 'h-chequer', name: 'Full-face helmet — shark graphic', price: 3200 }, { id: 'h-flame', name: 'Full-face helmet — red/yellow', price: 2600 }
+]
+export const RETIRED_PHOTO_HELMET_IDS = ['h-basic', 'h-stripe', 'h-halo', 'h-chequer', 'h-flame', 'h-first-win', 'h-champion', 'h-rally']
 export const SKIN_TONES = ['#f1d3bd', '#e0b394', '#c68a62', '#9a6440', '#6b4129', '#3f2617']
 
 // ───────────────────────────── helmet liveries (v1.4.6)

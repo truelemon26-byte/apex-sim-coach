@@ -43,7 +43,7 @@ vi.mock('../src/renderer/src/lib/api', () => ({ api: {
 } }))
 vi.mock('../src/renderer/src/lib/voice', () => ({ speak: () => {}, stopSpeaking: () => {}, onSpeaking: () => () => {} }))
 vi.mock('../src/renderer/src/lib/sfx', () => ({ playCue: () => {} }))
-vi.mock('../src/renderer/src/lib/profileData', () => ({ useProfileData: () => ({ driver: { components: { pace: 60, consistency: 60, racecraft: 60 }, sessionsUsed: 1 }, sessions: [] }) }))
+vi.mock('../src/renderer/src/lib/profileData', () => ({ useProfileData: () => ({ driver: { components: { pace: 22.97380760909486, consistency: 69.72322755097511, racecraft: 71.86851577393428 }, sessionsUsed: 1 }, sessions: [] }) }))
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
@@ -116,7 +116,14 @@ describe('career tabs render only real images (FIXTURE career)', () => {
     expect(host.querySelectorAll('[data-testid="trophy-photo"]').length).toBeGreaterThan(3)
     await act(async () => { w.__apexCareerTab('driver'); await wait(80) })
     expect(host.querySelector('[data-testid="driver-photo"]')!.textContent).toContain('LG')
-    expect(host.querySelectorAll('[data-testid="kit-photo"]').length).toBeGreaterThan(3)
+    // v1.4.7: attributes are whole numbers, never raw floats
+    expect(host.textContent).not.toMatch(/\d\.\d{3,}/)
+    expect(host.textContent).toMatch(/pace\s*23/); expect(host.textContent).toMatch(/consistency\s*70/); expect(host.textContent).toMatch(/racecraft\s*72/)
+    // one helmet system: the Helmets sub-tab of the racewear shop is the livery shop, no photo helmets
+    expect(host.querySelector('[data-testid="racewear-helmets-note"]')).not.toBeNull()
+    expect(host.querySelectorAll('[data-testid^="helmet-card-"]').length).toBe(6)
+    expect(host.textContent).not.toMatch(/photo helmets|Open-face helmet|Full-face helmet/)
+    expect(host.querySelectorAll('[data-testid="kit-photo"]').length).toBeGreaterThanOrEqual(3)
     await act(async () => { w.__apexCareerTab('garage'); await wait(80) })
     expect(host.querySelector('[data-testid="no-image-tile"]')!.textContent).toMatch(/Install in Content Manager to see preview/)
     await act(async () => { w.__apexCareerTab('rivals'); await wait(80) })

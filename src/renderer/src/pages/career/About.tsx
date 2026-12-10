@@ -14,7 +14,7 @@ export function About() {
         <CardHead icon={<Camera size={16} />} title="Pictures in career mode" />
         <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, lineHeight: 1.6 }}>
           <li>Cars and tracks: only your own Assetto Corsa / Content Manager content — <span className="mono">content/cars/&lt;car&gt;/skins/&lt;skin&gt;/preview.jpg</span>, <span className="mono">content/tracks/&lt;track&gt;/ui[/&lt;layout&gt;]/preview.png</span> and <span className="mono">outline.png</span>. Nothing installed → a plain text tile.</li>
-          <li>Trophies, helmets, race suits, gloves, boots and the pit garage: real photos from Wikimedia Commons under free licences (public domain, CC0, CC BY, CC BY-SA), each licence checked on its file page. Listed below.</li>
+          <li>Trophies, race suits, gloves, boots and the pit garage: real photos from Wikimedia Commons under free licences (public domain, CC0, CC BY, CC BY-SA), each licence checked on its file page. Listed below.</li>
           <li>Helmet liveries (Helmets tab): six original Apex designs, rendered in Blender on a GT3 helmet 3D model. They are renders of a model, not photographs, and are cosmetic only (not installed into Assetto Corsa).</li>
           <li>Your driver: an optional photo you choose from your computer; otherwise your name and initials.</li>
           <li>No drawings, clipart or illustrated people, cars, tracks or trophies. Apex's own design only — no series, manufacturer or game logos.</li>

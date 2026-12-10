@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion'
 import { Activity, Check, Shirt } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { UNLOCKS, RACEWEAR, helmetById, TRAINING_PER_ATTR, buyWear, equip, fmtCr, trainingBonus, trainingMultiplier, trainingXp, type Attr, type WearSlot } from '@shared/career'
+import { UNLOCKS, RACEWEAR, TRAINING_PER_ATTR, attrValue, buyWear, equip, fmtCr, trainingBonus, trainingMultiplier, trainingXp, type Attr, type WearSlot } from '@shared/career'
 import { Card, CardHead, Bar } from '../../components/ui'
 import { DriverCard, KitPhoto } from '../../components/career/photos'
 import { api } from '../../lib/api'
@@ -10,8 +10,9 @@ import { Credits } from '../../components/career/parts'
 import { useCareer } from '../../lib/career'
 import { useProfileData } from '../../lib/profileData'
 import { useCtx } from './ctx'
+import { Helmets } from './Helmets'
 
-const SLOTS: { id: WearSlot; label: string }[] = [{ id: 'helmet', label: 'Helmets' }, { id: 'suit', label: 'Race suits' }, { id: 'gloves', label: 'Gloves' }, { id: 'boots', label: 'Boots' }]
+const SLOTS: { id: WearSlot | 'helmet'; label: string }[] = [{ id: 'helmet', label: 'Helmets' }, { id: 'suit', label: 'Race suits' }, { id: 'gloves', label: 'Gloves' }, { id: 'boots', label: 'Boots' }]
 
 /** Driver attributes from real telemetry (Driver Score components + lap conditions), plus a small training bonus. */
 export function useAttributes() {
@@ -31,14 +32,14 @@ export function useAttributes() {
       fitness: { v: longest > 0 ? Math.min(100, Math.round((longest / 60) * 100)) : null, basis: longest > 0 ? `Longest stint ${Math.round(longest)} min (60 min = 100)` : 'No sessions yet' }
     }
     const bonus = trainingBonus(st)
-    return (Object.keys(base) as Attr[]).map((k) => ({ id: k, ...base[k], bonus: bonus[k], total: base[k].v == null ? null : Math.min(100, base[k].v! + bonus[k]) }))
+    return (Object.keys(base) as Attr[]).map((k) => ({ id: k, ...base[k], bonus: bonus[k], total: attrValue(base[k].v, bonus[k]) }))
   }, [driver, sessions, st])
 }
 
 export function Driver() {
   const { st, act, save } = useCareer()
   const { ask, go } = useCtx()
-  const [slot, setSlot] = useState<WearSlot>('helmet')
+  const [slot, setSlot] = useState<WearSlot | 'helmet'>('helmet')
   const [tryOn, setTryOn] = useState<string | null>(null)
   const attrs = useAttributes()
   const xp = trainingXp(st)
@@ -49,7 +50,7 @@ export function Driver() {
     <div className="grid" style={{ gridTemplateColumns: '330px 1fr', gap: 16 }}>
       <Card hover={false} style={{ padding: 20, textAlign: 'center' }}>
         <div className="eyebrow">Your driver</div>
-        <div style={{ display: 'flex', justifyContent: 'center', margin: '10px 0' }}><DriverCard name={driverName} photo={st.driverPhoto} kit={{ helmet: preview.helmet, suit: preview.suit, gloves: preview.gloves, boots: preview.boots }} size={140} helmet={tryOn && RACEWEAR.find((w) => w.id === tryOn)?.slot === 'helmet' ? null : st.helmets.equipped} /></div>
+        <div style={{ display: 'flex', justifyContent: 'center', margin: '10px 0' }}><DriverCard name={driverName} photo={st.driverPhoto} kit={{ suit: preview.suit, gloves: preview.gloves, boots: preview.boots }} size={140} helmet={st.helmets.equipped} /></div>
         <div className="row" style={{ gap: 6, justifyContent: 'center' }}>
           <button className="btn sm" onClick={pick} data-narrate="Choose a driver photo">{st.driverPhoto ? 'Change driver photo' : 'Add a driver photo'}</button>
           {st.driverPhoto && <button className="btn sm ghost" onClick={() => save({ ...st, driverPhoto: null })}>Remove photo</button>}
@@ -64,7 +65,7 @@ export function Driver() {
       <div>
         <Card hover={false} style={{ padding: 18 }}>
           <CardHead icon={<Shirt size={16} />} title="Racewear shop" right={<div className="row" style={{ gap: 6 }}>{SLOTS.map((s) => <button key={s.id} className="btn sm" style={{ borderColor: slot === s.id ? 'var(--accent)' : undefined }} onClick={() => setSlot(s.id)}>{s.label}</button>)}</div>} />
-          {slot === 'helmet' && <div className="dim" style={{ fontSize: 11.5, marginBottom: 10 }}>These are photo helmets. Your equipped helmet livery ({helmetById(st.helmets.equipped)?.name ?? 'none'}) is what your driver card shows; hover a photo helmet to preview it. <button className="btn sm ghost" onClick={() => go('helmets')}>Open the helmet shop</button></div>}
+          {slot === 'helmet' ? <div className="dim" style={{ fontSize: 12.5, lineHeight: 1.5 }} data-testid="racewear-helmets-note">Helmets are the six 3D livery helmets: buy, equip and rotate them below. It’s the same shop as the Helmets tab and the same save.</div> : (
           <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10 }}>
             {RACEWEAR.filter((w) => w.slot === slot).map((w) => {
               const own = st.wardrobe.includes(w.id) || (w.price === 0 && !w.unlock)
@@ -89,8 +90,9 @@ export function Driver() {
                 </motion.button>
               )
             })}
-          </div>
+          </div>)}
         </Card>
+        {slot === 'helmet' && <div style={{ marginTop: 16 }}><Helmets /></div>}
         <Card hover={false} style={{ padding: 18, marginTop: 16 }}>
           <CardHead icon={<Activity size={16} />} title="Attributes" right={<span className="dim" style={{ fontSize: 11 }}>From your real telemetry · training adds up to +5 · XP ×{trainingMultiplier(st).toFixed(2)}</span>} />
           {attrs.map((a, i) => (
