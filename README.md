@@ -41,6 +41,10 @@ Screenshots come from the real built app (`npm run screenshots` for v1.0's set i
 - **Voice:** a natural British voice narrates menus and screens and speaks as the coach. Details are in the [Voice](#voice) section.
 - Everything is stored locally as JSON. Six weeks of simulated demo sessions are seeded on first run so every screen has data. You can remove them in Settings → Data.
 
+## New in 1.4.5
+
+- **F1 at Monaco.** Recognised FIA / championship street circuits now count as eligible circuits for every circuit-only class except karts: Monaco, Macau (Guia), Baku, Singapore (Marina Bay), Jeddah, Long Beach, Adelaide, Pau, Las Vegas, Miami and Valencia street. They are matched by AC folder, track name or alias, including variants like `rt_monaco` and "Monte Carlo". Public-road maps stay excluded (s2s_*, point-to-point, touge, freeroam, Howdon Road), and ambiguous tracks still count as non-circuits. "Circuit-only class" chips now mention that championship street circuits such as Monaco are included.
+
 ## New in 1.4.4: honest debriefs, garages, livelier voices, live content, circuit rules and Hardcore mode
 
 **Race Coach debrief (single AC lap on a mod track)**

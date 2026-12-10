@@ -90,7 +90,7 @@ export function Dealer() {
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'center', margin: '10px 0' }}><CarPhoto car={c} link={st.links[c.id]} width={296} /></div>
                 <div style={{ display: 'grid', gap: 5 }}>
-                  {rc && <div className="row" style={{ gap: 6, fontSize: 11.5 }}><span className="chip violet" data-testid="circuit-only" style={{ fontSize: 10 }} title="Races and challenges for this class only use recognised race circuits, never street, road, touge, drift, freeroam or rally maps">{CIRCUIT_ONLY_LABEL}</span><span className="dim">{RESTRICTED_LABEL[rc]}: recognised race circuits only</span></div>}
+                  {rc && <div className="row" style={{ gap: 6, fontSize: 11.5 }}><span className="chip violet" data-testid="circuit-only" style={{ fontSize: 10 }} title="Races and challenges for this class only use recognised race circuits, including championship street circuits such as Monaco (karts: kart circuits only). Public roads, point-to-point, touge, drift, freeroam and rally maps are never used.">{CIRCUIT_ONLY_LABEL}</span><span className="dim">{RESTRICTED_LABEL[rc]}: recognised race circuits only{rc === 'kart' ? ' (kart circuits)' : ', including championship street circuits such as Monaco'}</span></div>}
                   {rows.map((r, i) => (
                     <div key={i} className="row" style={{ gap: 6, fontSize: 11.5, flexWrap: 'wrap' }}>
                       <span className={`chip ${STATUS[r.status].tone}`} style={{ fontSize: 10 }}>{r.label}: {STATUS[r.status].label}</span>

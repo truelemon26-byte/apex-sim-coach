@@ -5,7 +5,7 @@ import type { SimId } from '../types'
 import type { TrackEntry } from '../tracklib/library'
 import { trackKey } from '../tracklib/library'
 import { EU, TRAVEL, type Series, type TrackType } from './catalog'
-import { suitableForSeries } from './suitability'
+import { restrictedForSeries, streetCircuitOf, suitableForSeries } from './suitability'
 
 export interface PoolTrack {
   key: string
@@ -123,7 +123,8 @@ export interface SeriesPool { tracks: PoolTrack[]; usingFallback: boolean; prefe
 export function poolForSeries(series: Series, pool: PoolTrack[], sims: SimId[]): SeriesPool {
   // v1.4.4: circuit-only classes (GT, F1–F3, juniors, karts, Le Mans) never get roads, streets, stages or drift maps
   const inSims = pool.filter((t) => sims.includes(t.sim) || (t.sim === 'lmu' && sims.includes('rf2'))).filter((t) => suitableForSeries(t, series.id).ok)
-  const preferred = inSims.filter((t) => series.trackTypes.includes(t.type))
+  // v1.4.5: a recognised street circuit (Monaco, Baku…) is typed "street" by the scan but is a GP venue for circuit-only classes
+  const preferred = inSims.filter((t) => series.trackTypes.includes(t.type) || (restrictedForSeries(series.id) && series.trackTypes.includes('gp') && !!streetCircuitOf(t)))
   if (preferred.length >= 2) return { tracks: preferred, usingFallback: false, preferredMissing: [] }
   const fb = inSims.filter((t) => series.fallbackTypes.includes(t.type))
   return { tracks: [...preferred, ...fb], usingFallback: fb.length > 0, preferredMissing: series.trackTypes.filter((ty) => !preferred.some((t) => t.type === ty)) }

@@ -360,7 +360,7 @@ export function NextChallengeCard() {
     <Card hover={false} glow={`${tier.colour}22`}>
       <CardHead icon={<Trophy size={16} color={tier.colour} />} title="Next challenge" right={<span className="chip">{done}/{STAGES.length} stages</span>} />
       <div className="stat-label" style={{ color: tier.colour }}>{tier.label} tier</div>
-      <div style={{ fontWeight: 800, fontSize: 19, marginTop: 2 }}>{next.title}{challengeTrackOk(next).restricted && <span className="chip violet" data-testid="next-circuit-only" style={{ fontSize: 10, marginLeft: 8, verticalAlign: 'middle' }} title="GT, formula, junior, kart and Le Mans classes only run at recognised race circuits">{CIRCUIT_ONLY_LABEL}</span>}</div>
+      <div style={{ fontWeight: 800, fontSize: 19, marginTop: 2 }}>{next.title}{challengeTrackOk(next).restricted && <span className="chip violet" data-testid="next-circuit-only" style={{ fontSize: 10, marginLeft: 8, verticalAlign: 'middle' }} title="GT, formula, junior, kart and Le Mans classes only run at recognised race circuits (karts: kart circuits); GT, formula and Le Mans classes can also use recognised championship street circuits such as Monaco">{CIRCUIT_ONLY_LABEL}</span>}</div>
       <div className="muted" style={{ fontSize: 12.5, lineHeight: 1.5, marginTop: 4 }}>{next.brief}</div>
       <div className="row" style={{ gap: 8, marginTop: 12 }}>
         <span className="chip mono">{targetText(next, st)}</span>

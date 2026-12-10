@@ -7,7 +7,7 @@ import { SERIES, TRACK_TYPE_LABEL, type SeriesId } from './catalog'
 import type { CareerState, Round, Season } from './engine'
 import { rng } from './engine'
 import type { PoolTrack } from './tracks'
-import { circuitVerdict, suitableForSeries } from './suitability'
+import { circuitVerdict, seriesTypeFits, suitableForSeries } from './suitability'
 
 export interface ContentSnapshot { cars: string[]; tracks: string[]; at: string }
 export interface ContentDiff { newCars: string[]; newTracks: string[]; removedCars: string[]; removedTracks: string[] }
@@ -58,7 +58,7 @@ export function repairLockedRounds(st: CareerState, o: { installedTrackKeys: Set
   const swaps: ContentNotice['swaps'] = []
   const used = new Set(season.rounds.map((r) => r.track.key))
   const scanned = (sim: string) => !o.scannedSims || o.scannedSims.has(sim)
-  const cands = (r: Round) => o.pool.filter((t) => t.sim === r.track.sim && o.installedTrackKeys.has(t.key) && [...ser.trackTypes, ...ser.fallbackTypes].includes(t.type) && suitableForSeries(t, season.series).ok)
+  const cands = (r: Round) => o.pool.filter((t) => t.sim === r.track.sim && o.installedTrackKeys.has(t.key) && seriesTypeFits(t, ser) && suitableForSeries(t, season.series).ok)
     .sort((a, b) => Number(used.has(a.key)) - Number(used.has(b.key)) || a.key.localeCompare(b.key))
   const rounds = season.rounds.map((r) => {
     if (r.status !== 'upcoming') return r

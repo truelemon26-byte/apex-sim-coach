@@ -113,7 +113,7 @@ export function Weekend() {
         </Card>
 
         <Card hover={false} style={{ padding: 18 }}>
-          <CardHead icon={<Timer size={16} />} title="Sessions" right={restrictionFor(season.series, def ?? null) ? <span className="chip violet" style={{ fontSize: 10 }} title="This class only races at recognised race circuits">{CIRCUIT_ONLY_LABEL}</span> : undefined} />
+          <CardHead icon={<Timer size={16} />} title="Sessions" right={restrictionFor(season.series, def ?? null) ? <span className="chip violet" style={{ fontSize: 10 }} title="This class only races at recognised race circuits (and recognised championship street circuits such as Monaco, except karts)">{CIRCUIT_ONLY_LABEL}</span> : undefined} />
           {hardcoreRules(st) && round.status !== 'done' && (
             <div data-testid="hardcore-banner" role="note" style={{ marginBottom: 10, padding: '10px 12px', borderRadius: 10, border: '1px solid rgba(255,45,85,0.55)', background: 'rgba(255,45,85,0.12)' }}>
               <div className="row" style={{ gap: 8, fontWeight: 800, fontSize: 13.5 }}><Skull size={15} color="#ff2d55" /> {HARDCORE_BANNER}</div>

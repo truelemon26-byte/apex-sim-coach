@@ -40,7 +40,7 @@ const NOT_CIRCUIT = new RegExp(`\\b(${NOT_CIRCUIT_WORDS.map((w) => w.replace(/ /
 /** Curated allow-list of recognised race circuits (folder/name fragments). Stock Kunos/Reiza circuits are allowed by type. */
 export const KNOWN_CIRCUITS = ['spa', 'monza', 'silverstone', 'nurburgring', 'nürburgring', 'brands hatch', 'brands', 'imola', 'mugello', 'red bull ring', 'redbullring', 'laguna seca', 'laguna', 'zandvoort', 'vallelunga', 'magione', 'barcelona', 'catalunya', 'suzuka', 'hungaroring', 'bathurst', 'mount panorama', 'kyalami', 'zolder', 'donington', 'oulton', 'snetterton', 'thruxton', 'knockhill', 'croft', 'cadwell', 'castle combe', 'goodwood', 'watkins glen', 'watkins', 'cota', 'circuit of the americas', 'misano', 'le mans', 'sarthe', 'daytona', 'sebring', 'road atlanta', 'road america', 'interlagos', 'paul ricard', 'portimao', 'portimão', 'estoril', 'jerez', 'valencia', 'aragon', 'motorland', 'hockenheim', 'sachsenring', 'lausitz', 'oschersleben', 'assen', 'fuji', 'sepang', 'shanghai', 'bahrain', 'yas marina', 'losail', 'abu dhabi', 'mosport', 'canadian tire motorsport park', 'gilles villeneuve', 'montreal', 'indianapolis', 'phillip island', 'sandown', 'zhuhai', 'okayama', 'tsukuba', 'autopolis', 'motegi', 'brno', 'slovakiaring', 'autodrom most', 'anderstorp', 'mantorp', 'kinnekulle', 'rudskogen', 'ahvenisto', 'keimola', 'imatra circuit', 'nogaro', 'magny cours', 'magny-cours', 'dijon', 'ledenon', 'pau arnos', 'charade', 'monteblanco', 'navarra', 'algarve', 'vir', 'virginia international', 'lime rock', 'mid ohio', 'mid-ohio', 'sonoma', 'thunderhill', 'buttonwillow', 'willow springs', 'barber', 'spielberg', 'salzburgring', 'zeltweg', 'pukekohe', 'hampton downs', 'highlands', 'black cat county']
 
-export type CircuitVerdict = { circuit: boolean; kart: boolean; reason: string }
+export type CircuitVerdict = { circuit: boolean; kart: boolean; street?: string; reason: string }
 type TrackLike = Pick<PoolTrack, 'key' | 'name' | 'type' | 'origin' | 'folder'> & { layout?: string; tags?: string[]; description?: string; pitboxes?: number }
 
 /**
@@ -53,6 +53,9 @@ export function circuitVerdict(t: TrackLike): CircuitVerdict {
   const text = norm([t.folder, t.name, t.layout, t.key, ...(t.tags ?? [])].filter(Boolean).join(' '))
   const desc = norm(t.description ?? '')
   const kartish = t.type === 'kart' || /\b(kart|karting|kartodromo|kartbahn)\b/.test(text)
+  // v1.4.5: recognised championship street circuits count as circuits (checked before the street/road type verdict)
+  const street = kartish ? null : streetCircuitOf(t)
+  if (street) return { circuit: true, kart: false, street: street.name, reason: `${t.name} is a recognised street circuit (${street.name}: ${street.hosts}).` }
   if (t.type === 'street' || t.type === 'rally' || t.type === 'hillclimb' || t.type === 'rallycross') return { circuit: false, kart: false, reason: `${t.name} is a ${t.type === 'street' ? 'street / road course' : t.type === 'rallycross' ? 'rallycross track' : t.type === 'hillclimb' ? 'hillclimb road' : 'rally stage'}.` }
   const deny = text.match(NOT_CIRCUIT)
   // "Road Atlanta" / "Road America" are circuits: the allow-list wins over the word "road" for those only
@@ -73,9 +76,52 @@ export function trackSuitable(t: TrackLike, cls: RestrictedClass | null): { ok: 
   if (!cls) return { ok: true, reason: '' }
   const v = circuitVerdict(t)
   if (cls === 'kart') return v.kart ? { ok: true, reason: v.reason } : { ok: false, reason: `${CIRCUIT_ONLY_LABEL}: karts race on kart circuits only. ${v.reason}` }
-  return v.circuit ? { ok: true, reason: v.reason } : { ok: false, reason: `${CIRCUIT_ONLY_LABEL} (${RESTRICTED_LABEL[cls]}): race circuits only. ${v.reason}` }
+  return v.circuit ? { ok: true, reason: v.reason } : { ok: false, reason: `${CIRCUIT_ONLY_LABEL} (${RESTRICTED_LABEL[cls]}): race circuits only (recognised street circuits such as Monaco included). ${v.reason}` }
 }
 export const suitableForSeries = (t: TrackLike, series: SeriesId) => trackSuitable(t, restrictedForSeries(series))
 /** Series restriction first; otherwise the car's own class (a GT3/LMP/F3 car entered in an unrestricted series is still circuit-only). */
 export const restrictionFor = (series: SeriesId, car?: Parameters<typeof restrictedClassOf>[0] | null): RestrictedClass | null => restrictedForSeries(series) ?? (car ? restrictedClassOf({ ...car, series: undefined }) : null)
 export const suitableFor = (t: TrackLike, series: SeriesId, car?: Parameters<typeof restrictedClassOf>[0] | null) => trackSuitable(t, restrictionFor(series, car))
+
+// ───────────────────────── v1.4.5 recognised championship street circuits (Liam: "yes f1 at monaco")
+/**
+ * Street circuits that host real FIA / championship races. They are eligible circuits for every circuit-only class
+ * except karts (the per-class split — e.g. Macau for F3/GT, Long Beach for prototypes — would need F1/F2/F3 told
+ * apart, which the career series don't). Matched on the AC folder, track name, layout, key or tags, e.g.
+ * "monaco", "rt_monaco", "Monaco – Monte Carlo", "macau_guia". `except` stops a different venue with a similar name.
+ */
+export const STREET_CIRCUITS: { id: string; name: string; aliases: string[]; except?: string[]; hosts: string }[] = [
+  { id: 'monaco', name: 'Monaco', aliases: ['monaco', 'monte carlo', 'montecarlo'], hosts: 'Formula 1, Formula 2' },
+  { id: 'macau', name: 'Macau (Guia Circuit)', aliases: ['macau', 'macao', 'guia'], hosts: 'Macau Grand Prix (F3, GT)' },
+  { id: 'baku', name: 'Baku City Circuit', aliases: ['baku'], hosts: 'Formula 1, Formula 2' },
+  { id: 'singapore', name: 'Marina Bay, Singapore', aliases: ['singapore', 'marina bay'], hosts: 'Formula 1' },
+  { id: 'jeddah', name: 'Jeddah Corniche Circuit', aliases: ['jeddah', 'jiddah'], hosts: 'Formula 1, Formula 2' },
+  { id: 'longbeach', name: 'Long Beach', aliases: ['long beach', 'longbeach'], hosts: 'IndyCar, IMSA (GT, prototypes)' },
+  { id: 'adelaide', name: 'Adelaide Street Circuit', aliases: ['adelaide'], hosts: 'Formula 1 1985–1995, Supercars' },
+  { id: 'pau', name: 'Pau (Circuit de Pau-Ville)', aliases: ['pau'], except: ['pau arnos'], hosts: 'Pau Grand Prix (F2/F3)' },
+  { id: 'lasvegas', name: 'Las Vegas Strip Circuit', aliases: ['las vegas', 'lasvegas', 'vegas strip'], hosts: 'Formula 1' },
+  { id: 'miami', name: 'Miami International Autodrome', aliases: ['miami'], hosts: 'Formula 1' },
+  { id: 'valenciastreet', name: 'Valencia Street Circuit', aliases: ['valencia street', 'valencia urbano', 'valencia gp street'], hosts: 'Formula 1 2008–2012' }
+]
+/** Public-road / non-circuit signals that beat a street-circuit name: s2s_* folders, point-to-point, touge, freeroam, drift, rally, Howdon Road. */
+const PUBLIC_ROAD = /\b(s2s|p2p|point to point|touge|freeroam|free roam|drift|drifting|rally|rallye|highway|motorway|traffic|shutoko|wangan|mountain pass|howdon)\b/
+const aliasRe = (a: string) => new RegExp(`\\b${a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/[ -]/g, '\\s*')}\\b`)
+
+export function streetCircuitOf(t: TrackLike): { id: string; name: string; hosts: string } | null {
+  const text = norm([t.folder, t.name, t.layout, t.key, ...(t.tags ?? [])].filter(Boolean).join(' '))
+  if (PUBLIC_ROAD.test(text) || t.type === 'rally' || t.type === 'hillclimb' || t.type === 'rallycross' || t.type === 'kart') return null
+  for (const sc of STREET_CIRCUITS) {
+    if (!sc.aliases.some((a) => aliasRe(a).test(text))) continue
+    if (sc.except?.some((x) => aliasRe(x).test(text))) continue
+    return { id: sc.id, name: sc.name, hosts: sc.hosts }
+  }
+  return null
+}
+
+/** v1.4.5: does this track's type put it in the series' pool? A recognised street circuit typed "street" counts as a GP venue for circuit-only series (never karts). */
+export function seriesTypeFits(t: TrackLike, series: { id: SeriesId; trackTypes: string[]; fallbackTypes?: string[] }): boolean {
+  const types = [...series.trackTypes, ...(series.fallbackTypes ?? [])]
+  if (types.includes(t.type)) return true
+  const cls = restrictedForSeries(series.id)
+  return !!cls && cls !== 'kart' && types.includes('gp') && !!streetCircuitOf(t)
+}

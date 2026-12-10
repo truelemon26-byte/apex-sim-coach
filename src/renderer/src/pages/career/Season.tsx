@@ -74,7 +74,7 @@ function SeasonSetup() {
             </div>
           ))}
           {!raceable.length && <div className="dim" style={{ fontSize: 12.5 }}>{scannedAc ? 'No installed Assetto Corsa tracks of this type yet.' : 'Scan your Assetto Corsa tracks (Track Library) first — career rounds only use installed tracks.'}</div>}
-          {restriction && restrictedOut.length > 0 && <div style={{ fontSize: 11.5, padding: '4px 8px' }} data-testid="season-circuit-only"><span className="chip violet" style={{ fontSize: 10, marginRight: 6 }}>{CIRCUIT_ONLY_LABEL}</span><span className="dim">{RESTRICTED_LABEL[restriction]} only race at recognised circuits. Left out: {restrictedOut.slice(0, 6).map((t) => `${t.name} (${trackSuitable(t, restriction).reason.replace(/^Circuit-only class[^.]*\. /, '')})`).join('; ')}{restrictedOut.length > 6 ? ` and ${restrictedOut.length - 6} more` : ''}</span></div>}
+          {restriction && restrictedOut.length > 0 && <div style={{ fontSize: 11.5, padding: '4px 8px' }} data-testid="season-circuit-only"><span className="chip violet" style={{ fontSize: 10, marginRight: 6 }}>{CIRCUIT_ONLY_LABEL}</span><span className="dim">{RESTRICTED_LABEL[restriction]} only race at recognised circuits{restriction === 'kart' ? '' : ' (including championship street circuits such as Monaco)'}. Left out: {restrictedOut.slice(0, 6).map((t) => `${t.name} (${trackSuitable(t, restriction).reason.replace(/^Circuit-only class[^.]*\. /, '')})`).join('; ')}{restrictedOut.length > 6 ? ` and ${restrictedOut.length - 6} more` : ''}</span></div>}
           {notInstalled.length > 0 && <div className="dim" style={{ fontSize: 11.5, padding: '4px 8px' }} data-testid="season-not-installed">Not installed, left out of the calendar: {notInstalled.map((t) => t.name).join(', ')}. Install them in Content Manager to race them.</div>}
         </div>
         {missingRecs.length > 0 && (
@@ -105,7 +105,7 @@ function Calendar() {
   const allDone = season.rounds.every((r) => r.status === 'done')
   return (
     <Card hover={false} style={{ padding: 20 }}>
-      <CardHead icon={<CalendarDays size={16} />} title={`Season ${season.number} · ${sName} · ${EVENT_TIERS[season.tier - 1].name}`} right={<span className="row" style={{ gap: 6 }}>{restrictionFor(season.series, def ?? null) && <span className="chip violet" style={{ fontSize: 10 }} data-testid="calendar-circuit-only" title="This class only races at recognised race circuits">{CIRCUIT_ONLY_LABEL}</span>}<span className="dim" style={{ fontSize: 12 }}>{def?.name}</span></span>} />
+      <CardHead icon={<CalendarDays size={16} />} title={`Season ${season.number} · ${sName} · ${EVENT_TIERS[season.tier - 1].name}`} right={<span className="row" style={{ gap: 6 }}>{restrictionFor(season.series, def ?? null) && <span className="chip violet" style={{ fontSize: 10 }} data-testid="calendar-circuit-only" title="This class only races at recognised race circuits (and recognised championship street circuits such as Monaco, except karts)">{CIRCUIT_ONLY_LABEL}</span>}<span className="dim" style={{ fontSize: 12 }}>{def?.name}</span></span>} />
       <div className="dim" style={{ fontSize: 11.5, margin: '-4px 0 8px' }} data-testid="calendar-locked">Calendar locked: venues were decided when the season was published. Tracks you install now join the calendar pool from Season {season.number + 1}.</div>
       <div style={{ position: 'relative', paddingLeft: 22 }}>
         <div style={{ position: 'absolute', left: 8, top: 6, bottom: 6, width: 2, background: 'var(--line)' }} />

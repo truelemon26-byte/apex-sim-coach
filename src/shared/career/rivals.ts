@@ -13,7 +13,7 @@
 import { SERIES, RIVAL_NAMES, fmtCr, type SeriesId, type Stage, type TrackType } from './catalog'
 import { CareerError, rng, tx, type CareerState } from './engine'
 import type { PoolTrack } from './tracks'
-import { suitableForSeries } from './suitability'
+import { seriesTypeFits, suitableForSeries } from './suitability'
 
 const fail = (m: string): never => { throw new CareerError(m) }
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
@@ -252,7 +252,7 @@ export function generateChallenges(st: CareerState, ctx: ChallengeContext): Care
   const ser = SERIES.find((s) => s.id === pick.series)!
   const okTypes = [...ser.trackTypes, ...ser.fallbackTypes]
   // v1.4.4: a rival can't call you out to Howdon Road in an F1 car — circuit-only classes get race circuits only
-  const tracks = ctx.tracks.filter((t) => t.sim === 'ac' && okTypes.includes(t.type) && suitableForSeries(t, pick.series).ok)
+  const tracks = ctx.tracks.filter((t) => t.sim === 'ac' && seriesTypeFits(t, ser) && suitableForSeries(t, pick.series).ok)
   if (!tracks.length) return st
   const pref = tracks.filter((t) => pick.p.prefers.includes(t.type))
   const pool = pref.length ? pref : tracks
@@ -294,7 +294,7 @@ export function repickUnsuitableChallenges(st: CareerState, tracks: PoolTrack[])
     if (v.ok) return c
     const ser = SERIES.find((s) => s.id === c.series)!
     const okTypes = [...ser.trackTypes, ...ser.fallbackTypes]
-    const cands = tracks.filter((t) => t.sim === 'ac' && okTypes.includes(t.type) && suitableForSeries(t, c.series).ok).sort((a, b) => a.key.localeCompare(b.key))
+    const cands = tracks.filter((t) => t.sim === 'ac' && seriesTypeFits(t, ser) && suitableForSeries(t, c.series).ok).sort((a, b) => a.key.localeCompare(b.key))
     const r = rng(`repick-${c.id}`)
     const to = cands.length ? cands[Math.floor(r() * cands.length)] : null
     changed.push({ id: c.id, from: c.track.name, to: to?.name ?? null, reason: v.reason })
