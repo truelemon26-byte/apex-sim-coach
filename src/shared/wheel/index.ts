@@ -77,11 +77,19 @@ export interface WheelProfile {
   /** rotation per car-type row (degrees), user adjusted */
   rotation: Record<string, number>
   refinements: WheelRefinement[]
+  /** v1.4.3: when the direct-drive safety notes were acknowledged (first DD use) */
+  ddSafetyAck?: string
 }
 export const DEFAULT_WHEEL: WheelProfile = { baseId: 'g29', ageYears: 1, yearsDriving: 0, adjust: {}, rotation: {}, refinements: [] }
 
+/** v1.4.3: a typed custom torque/rotation can't produce NaN, Infinity or absurd values downstream. */
+export const sanitiseTorque = (v: unknown) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.min(50, Math.max(0.5, n)) : 2 }
+export const sanitiseRotation = (v: unknown): number | null => { if (v === null || v === undefined || v === '') return null; const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.round(Math.min(2520, Math.max(180, n))) : null }
+/** Lock-to-lock rotation per car type is kept to what real cars and wheelbases use. */
+export const clampRotation = (deg: number, baseMax: number | null) => Math.round(Math.min(baseMax ?? 2520, 2520, Math.max(180, Number.isFinite(deg) ? deg : 900)))
+
 export function resolveBase(w: WheelProfile): WheelBase {
-  if (w.baseId === 'custom' && w.custom) return { id: 'custom', brand: 'Custom', name: w.custom.name || 'Custom wheel', drive: w.custom.drive, torqueNm: w.custom.torqueNm, torqueSource: 'maker', maxRotation: w.custom.maxRotation, app: 'your wheel’s software' }
+  if (w.baseId === 'custom' && w.custom) return { id: 'custom', brand: 'Custom', name: w.custom.name || 'Custom wheel', drive: w.custom.drive, torqueNm: sanitiseTorque(w.custom.torqueNm), torqueSource: 'maker', maxRotation: sanitiseRotation(w.custom.maxRotation), app: 'your wheel’s software' }
   return baseById(w.baseId) ?? WHEEL_BASES[0]
 }
 
@@ -131,8 +139,27 @@ export interface DriverInfo { level: LearningLevel; yearsDriving: number; driver
 export function ddTargetNm(d: DriverInfo): number {
   let t = d.level === 'casual' ? 6 : d.level === 'semipro' ? 9 : 13
   if (d.yearsDriving < 1) t = Math.min(t, 6)
+  else if (d.yearsDriving < 2) t = Math.min(t, 9) // v1.4.3: a second-year driver isn't moved straight to pro torque
   if (d.driverAge !== undefined && (d.driverAge < 16 || d.driverAge >= 65)) t = Math.min(t, 6)
-  return t
+  return Math.min(t, DD_CEILING_NM)
+}
+
+/**
+ * v1.4.3 physical safety. Apex never recommends more than DD_CEILING_NM of real wheel torque, whatever the
+ * base can do. Above DD_WARN_NM a direct-drive base can injure thumbs and wrists in a crash or a snap of
+ * oversteer, so every DD recommendation carries these warnings and the first DD use asks for acknowledgement.
+ */
+export const DD_CEILING_NM = 15
+export const DD_WARN_NM = 10
+export function ddSafetyNotes(b: WheelBase): string[] {
+  if (b.drive !== 'dd') return []
+  const out = [
+    'Direct-drive bases can spin with enough force to injure thumbs and wrists. Keep thumbs on top of the rim, not hooked round the spokes, especially in crashes and big slides.',
+    'Know where the emergency stop or power switch is, and turn the base off or pause the game before reaching into the rig or letting anyone else near the wheel.',
+    `Apex never recommends more than ${DD_CEILING_NM} Nm of real torque. Set a strength limit in ${b.app} as a hard ceiling, and only raise it in small steps.`
+  ]
+  if (b.torqueNm > DD_WARN_NM) out.push(`Your base can produce ${b.torqueNm} Nm. Above about ${DD_WARN_NM} Nm, set the base's own torque or strength limit so a game bug or a crash can't deliver full peak torque.`)
+  return out
 }
 
 export function recommendFfb(w: WheelProfile, d: DriverInfo, sim: FfbSim): FfbRecommendation {
@@ -141,7 +168,8 @@ export function recommendFfb(w: WheelProfile, d: DriverInfo, sim: FfbSim): FfbRe
   const worn = b.drive !== 'dd' ? (w.ageYears >= 6 ? 2 : w.ageYears >= 3 ? 1 : 0) : 0
   const newDriver = d.level === 'casual' || d.yearsDriving < 1
   // vendor strength: gear/belt run 100%; DD scaled to a target real torque
-  const strengthPct = b.drive === 'dd' ? clamp(r((ddTargetNm(d) / b.torqueNm) * 100, 5), 20, 100) : 100
+  // v1.4.3: rounded DOWN to 5% and never above the ceiling in real Nm (the old 20% floor could exceed it on huge custom bases)
+  const strengthPct = b.drive === 'dd' ? clamp(Math.floor(((Math.min(ddTargetNm(d), DD_CEILING_NM) / b.torqueNm) * 100) / 5) * 5, 5, 100) : 100
   const effNm = b.drive === 'dd' ? (b.torqueNm * strengthPct) / 100 : b.torqueNm
   // game gain: weaker wheels need more gain; stronger set-ups less (avoid clipping)
   const baseGain = b.drive === 'gear' ? 90 : b.drive === 'belt' ? 78 : effNm <= 6 ? 70 : effNm <= 10 ? 60 : 50
@@ -150,6 +178,7 @@ export function recommendFfb(w: WheelProfile, d: DriverInfo, sim: FfbSim): FfbRe
   const damping = b.drive === 'gear' ? 0 : b.drive === 'belt' ? 0 : 5
   const filter = b.drive === 'gear' ? 5 + worn * 2 : b.drive === 'belt' ? 3 : 0
   if (worn) notes.push(`A ${w.ageYears}-year-old ${b.drive}-driven wheel usually has more internal friction and notchiness: a little more minimum force and a little less gain hides the dead spot without clipping.`)
+  notes.push(...ddSafetyNotes(b))
   if (b.drive === 'dd' && newDriver) notes.push('Direct drive safety: start with the lower strength above, keep thumbs outside the spokes in a crash, and know where the base’s emergency stop is. Raise strength gradually as your wrists and forearms adapt — long sessions on high torque are tiring.')
   if (d.driverAge !== undefined && d.driverAge >= 65) notes.push('Long stints at high torque are fatiguing — the strength is capped lower; raise it only if it feels comfortable.')
   if (d.driverAge !== undefined && d.driverAge < 16) notes.push('Younger driver: torque capped for safety; an adult should set the base’s strength limit.')
@@ -232,8 +261,8 @@ export function acControlsValues(rec: FfbRecommendation): { section: string; key
   const g = (k: string) => rec.settings.find((s) => s.key === k)?.value ?? 0
   const f = (v: number) => (Math.round(v * 1000) / 1000).toString()
   return [
-    { section: 'STEER', key: 'LOCK', value: String(rec.rotation.base) },
-    { section: 'STEER', key: 'FF_GAIN', value: f(g('gain') / 100) },
+    { section: 'STEER', key: 'LOCK', value: String(clampRotation(rec.rotation.base, null)) },
+    { section: 'STEER', key: 'FF_GAIN', value: f(clamp(g('gain'), 0, 200) / 100) },
     { section: 'STEER', key: 'FILTER_FF', value: f(g('filter') / 100) },
     { section: 'FF_TWEAKS', key: 'MIN_FF', value: f(g('minForce') / 100) }
   ]
@@ -312,8 +341,11 @@ export function acceptRefinement(w: WheelProfile, ref: WheelRefinement, rec: Ffb
   if (ref.change.gainPct && gainKey) {
     const v = val(gainKey)!
     // iRacing max force is inverse: higher = weaker
-    cur[gainKey] = gainKey === 'maxForce' ? Math.round(v * (1 - ref.change.gainPct / 100) * 2) / 2 : Math.max(0, Math.round(v * (1 + ref.change.gainPct / 100)))
+    // v1.4.3: accepted refinements stay inside the setting's own range (repeated "more gain" could pass 200%)
+    const s = rec.settings.find((x) => x.key === gainKey)!
+    const next = gainKey === 'maxForce' ? Math.round(v * (1 - ref.change.gainPct / 100) * 2) / 2 : Math.max(0, Math.round(v * (1 + ref.change.gainPct / 100)))
+    cur[gainKey] = clamp(next, s.min, s.max)
   }
-  if (ref.change.dampingPct && rec.settings.some((s) => s.key === 'damping')) cur.damping = (val('damping') ?? 0) + ref.change.dampingPct
+  if (ref.change.dampingPct && rec.settings.some((s) => s.key === 'damping')) cur.damping = clamp((val('damping') ?? 0) + ref.change.dampingPct, 0, rec.settings.find((s) => s.key === 'damping')!.max)
   return { ...w, adjust: { ...w.adjust, [sim]: cur }, refinements: w.refinements.map((x) => (x.id === ref.id ? { ...x, accepted: true } : x)) }
 }

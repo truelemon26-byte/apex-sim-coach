@@ -1,3 +1,4 @@
+import { HEALTHY_PRACTICE } from '@shared/coach/health'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Brain, ChevronDown, MessageSquare, Send, Sparkles, ThumbsUp, Volume2, Crosshair, Cloud, CloudOff } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -15,7 +16,7 @@ import { useBreakdown } from '../lib/useBreakdown'
 import type { CoachContext } from '../lib/offlineCoach'
 import { spokenDebrief } from '@shared/voice/phrases'
 import { isEstimate, PROVENANCE_LABEL } from '@shared/tracklib/breakdown'
-import { Map as MapIcon, CalendarCheck } from 'lucide-react'
+import { Map as MapIcon, CalendarCheck, HeartPulse } from 'lucide-react'
 import type { Finding } from '@shared/coach/engine'
 import { NextChallengeCard } from '../components/challenges'
 
@@ -187,6 +188,10 @@ export default function Coach() {
             <div className="glow-line" />
             <div className="card-title" style={{ marginBottom: 8 }}>Next session focus</div>
             {r.focus.map((x, i) => <div key={x} className="row" style={{ gap: 10, padding: '6px 0', fontSize: 13 }}><span className="mono" style={{ color: 'var(--accent)' }}>{i + 1}</span>{x}</div>)}
+          </Card>
+          <Card hover={false} data-testid="healthy-practice">
+            <CardHead icon={<HeartPulse size={16} />} title="Healthy practice" right={<button className="btn sm ghost" onClick={() => go('settings')} data-narrate="Break reminder settings">Break reminders</button>} />
+            {HEALTHY_PRACTICE.map((x, i) => <div key={x} className="row" style={{ gap: 10, padding: '5px 0', fontSize: 12.5, alignItems: 'flex-start', lineHeight: 1.5 }}><span className="mono" style={{ color: 'var(--green)' }}>{i + 1}</span>{x}</div>)}
           </Card>
           <Card hover={false} style={{ display: 'flex', flexDirection: 'column' }}>
             <CardHead icon={<MessageSquare size={16} />} title="Ask the coach" right={llmOn ? <span className="chip green"><Cloud size={12} /> AI · {settings.llm.model}</span> : <span className="chip"><CloudOff size={12} /> Offline engine</span>} />

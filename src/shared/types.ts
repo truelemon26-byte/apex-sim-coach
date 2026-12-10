@@ -228,6 +228,8 @@ export interface Settings {
   driverName: string
   programmeStart: string // ISO date
   reducedMotion: boolean
+  /** v1.4.3: minutes of connected driving before a break reminder (0 = off) */
+  breakReminderMin?: number
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -242,7 +244,8 @@ export const DEFAULT_SETTINGS: Settings = {
   gt7Ip: '192.168.1.50',
   driverName: 'Liam',
   programmeStart: new Date().toISOString(),
-  reducedMotion: false
+  reducedMotion: false,
+  breakReminderMin: 60
 }
 
 export interface DrillResult {

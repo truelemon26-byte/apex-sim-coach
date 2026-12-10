@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Activity, AlertTriangle, Check, CheckCircle2, Disc3, FileDiff, History, Loader2, RotateCcw, Save, Search, Settings2, SlidersHorizontal, Sparkles, Wand2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import type { Session, SimId } from '@shared/types'
-import { acceptRefinement, acControlsValues, CAR_TYPES, DEFAULT_WHEEL, FFB_SIMS, recommendFfb, refineFromLaps, resolveBase, WHEEL_BASES, type DriveType, type FfbSim, type IniChange, type WheelProfile } from '@shared/wheel'
+import { acceptRefinement, acControlsValues, CAR_TYPES, clampRotation, ddSafetyNotes, sanitiseRotation, sanitiseTorque, DEFAULT_WHEEL, FFB_SIMS, recommendFfb, refineFromLaps, resolveBase, WHEEL_BASES, type DriveType, type FfbSim, type IniChange, type WheelProfile } from '@shared/wheel'
 import { detectCorners } from '@shared/analysis/corners'
 import { bestLap } from '@shared/analysis/laps'
 import { Card, CardHead, ease, Tabs } from './ui'
@@ -80,6 +80,20 @@ export function WheelSetup() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+      {base.drive === 'dd' && (
+        <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="card" data-testid="dd-safety" role="note"
+          style={{ padding: 16, border: `1px solid ${w.ddSafetyAck ? 'var(--line)' : 'var(--amber, #ffb020)'}`, background: w.ddSafetyAck ? undefined : 'rgba(255,176,32,0.08)' }}>
+          <div className="spread" style={{ gap: 12, alignItems: 'flex-start' }}>
+            <div>
+              <div className="stat-label" style={{ color: 'var(--amber, #ffb020)' }}>Direct-drive safety{w.ddSafetyAck ? ' · read' : ' · please read before your first session'}</div>
+              <ul style={{ margin: '8px 0 0', paddingLeft: 18, fontSize: 13, lineHeight: 1.55 }}>
+                {ddSafetyNotes(base).map((n) => <li key={n}>{n}</li>)}
+              </ul>
+            </div>
+            {!w.ddSafetyAck && <button className="btn primary sm" data-narrate="I understand the direct drive safety notes" onClick={() => { const next = { ...w, ddSafetyAck: new Date().toISOString() }; setW(next); save(next) }}>I understand</button>}
+          </div>
+        </motion.div>
+      )}
       <div className="grid" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1.25fr)', gap: 18, alignItems: 'start' }}>
         <Card hover={false}>
           <CardHead icon={<Disc3 size={16} />} title="Your wheel" right={<motion.button className={`btn sm ${dirty ? 'primary' : 'ghost'}`} whileTap={{ scale: 0.95 }} onClick={() => save()} disabled={!dirty} data-narrate="Save wheel profile"><Save size={13} /> {dirty ? 'Save' : 'Saved'}</motion.button>} />
@@ -114,8 +128,8 @@ export function WheelSetup() {
             <div className="grid" style={{ gridTemplateColumns: '1.4fr 1fr 1fr 1fr', gap: 8, marginTop: 10 }}>
               <input className="input" value={w.custom.name} onChange={(e) => setW({ ...w, custom: { ...w.custom!, name: e.target.value } })} placeholder="Name" />
               <select className="input" value={w.custom.drive} onChange={(e) => setW({ ...w, custom: { ...w.custom!, drive: e.target.value as DriveType } })}>{(['gear', 'belt', 'dd'] as DriveType[]).map((d) => <option key={d} value={d}>{DRIVE_LABEL[d]}</option>)}</select>
-              <input className="input" type="number" value={w.custom.torqueNm} onChange={(e) => setW({ ...w, custom: { ...w.custom!, torqueNm: Math.max(1, +e.target.value) } })} title="Max torque (Nm)" />
-              <input className="input" type="number" value={w.custom.maxRotation ?? ''} placeholder="Max °" onChange={(e) => setW({ ...w, custom: { ...w.custom!, maxRotation: e.target.value ? +e.target.value : null } })} />
+              <input className="input" type="number" value={w.custom.torqueNm} onChange={(e) => setW({ ...w, custom: { ...w.custom!, torqueNm: sanitiseTorque(e.target.value) } })} min={0.5} max={50} step={0.5} title="Max torque (Nm)" />
+              <input className="input" type="number" value={w.custom.maxRotation ?? ''} placeholder="Max °" onChange={(e) => setW({ ...w, custom: { ...w.custom!, maxRotation: e.target.value ? +e.target.value : null } })} onBlur={() => setW({ ...w, custom: { ...w.custom!, maxRotation: sanitiseRotation(w.custom!.maxRotation) } })} min={180} max={2520} step={10} title="Maximum rotation in degrees (180–2520)" />
             </div>
           )}
           <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 14, marginTop: 16 }}>
@@ -191,7 +205,7 @@ export function WheelSetup() {
             <tbody>{CAR_TYPES.map((c) => {
               const v = w.rotation[c.id] ?? Math.round((c.min + c.max) / 2 / 10) * 10
               return <tr key={c.id}><td><div style={{ fontWeight: 600 }}>{c.label}</div><div className="dim" style={{ fontSize: 11 }}>{c.note}</div></td><td className="mono dim">{c.min}–{c.max}°</td>
-                <td><Stepper value={v} onChange={(x) => setW({ ...w, rotation: { ...w.rotation, [c.id]: x } })} step={10} min={180} max={base.maxRotation ?? 2520} unit="°" /></td></tr>
+                <td><Stepper value={v} onChange={(x) => setW({ ...w, rotation: { ...w.rotation, [c.id]: clampRotation(x, base.maxRotation) } })} step={10} min={180} max={base.maxRotation ?? 2520} unit="°" /></td></tr>
             })}</tbody>
           </table>
           <div className="dim" style={{ fontSize: 11.5, marginTop: 10, lineHeight: 1.5 }}>“Use” is the rotation to set for that car type when a sim can’t match the car automatically (a per-car profile in {base.app}). With soft lock, keep the base at {rec.rotation.base}°.</div>
@@ -203,7 +217,7 @@ export function WheelSetup() {
             <select className="input" value={refSid} onChange={(e) => setRefSid(e.target.value)} style={{ flex: 1 }}>
               {candidates.length ? candidates.map((s) => <option key={s.id} value={s.id}>{s.track} · {s.car} · {relDate(s.date)}</option>) : <option value="">No {FFB_SIMS.find((x) => x.id === sim)?.label} sessions yet</option>}
             </select>
-            <motion.button className="btn primary sm" whileTap={{ scale: 0.95 }} onClick={analyse} disabled={!refSid || refBusy} data-narrate="Analyse force feedback">{refBusy ? <Loader2 size={13} className="spin" /> : <Wand2 size={13} />} Analyse</motion.button>
+            <motion.button className="btn primary sm" whileTap={{ scale: 0.95 }} onClick={analyse} disabled={!refSid || refBusy} title={!refSid ? 'Drive a real session in this sim first — demo sessions aren’t used for your wheel.' : undefined} data-narrate="Analyse force feedback">{refBusy ? <Loader2 size={13} className="spin" /> : <Wand2 size={13} />} Analyse</motion.button>
           </div>
           <div className="dim" style={{ fontSize: 11, marginTop: 6 }}>Measures FFB clipping per lap and corner (AC/ACC finalFF, iRacing steering torque) plus steering lock use and sawing.</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
@@ -223,7 +237,7 @@ export function WheelSetup() {
                 </motion.div>
               ))}
             </AnimatePresence>
-            {!history.length && <div className="dim" style={{ fontSize: 12.5 }}>No refinements yet — drive a few laps, then press Analyse.</div>}
+            {!history.length && <div className="dim" style={{ fontSize: 12.5 }}>{candidates.length ? 'No refinements yet — drive a few laps, then press Analyse.' : 'No real sessions in this sim yet. Drive a few laps with Apex running (demo sessions don’t count), then come back and press Analyse.'}</div>}
           </div>
         </Card>
       </div>

@@ -141,8 +141,13 @@ export default function SettingsPage() {
             <CardHead icon={<User size={16} />} title="Driver" />
             <Row label="Name"><input className="input" style={{ width: 220 }} value={settings.driverName} onChange={(e) => set({ driverName: e.target.value })} /></Row>
             <Row label="Units"><Tabs id="units" value={settings.units} onChange={(x) => set({ units: x })} options={[{ value: 'metric', label: 'Metric' }, { value: 'imperial', label: 'Imperial' }]} /></Row>
-            <Row label="Programme start" hint="Your current week is calculated from this date."><input type="date" className="input" style={{ width: 170 }} value={settings.programmeStart.slice(0, 10)} onChange={(e) => set({ programmeStart: new Date(e.target.value).toISOString() })} /></Row>
-            <Row label="Reduce motion" hint="Turns off background and decorative animations."><Toggle on={settings.reducedMotion} onChange={(x) => set({ reducedMotion: x })} label="Reduce motion" /></Row>
+            <Row label="Programme start" hint="Your current week is calculated from this date."><input type="date" className="input" style={{ width: 170 }} value={settings.programmeStart.slice(0, 10)} onChange={(e) => { const d = new Date(e.target.value); if (e.target.value && !Number.isNaN(d.getTime())) set({ programmeStart: d.toISOString() }) }} /></Row>
+            <Row label="Break reminders" hint="While a sim is connected, the coach reminds you to take a short break after this long. Short, focused sessions beat long tired ones.">
+              <select className="input" style={{ width: 150 }} value={settings.breakReminderMin ?? 60} onChange={(e) => set({ breakReminderMin: +e.target.value })} aria-label="Break reminder interval">
+                {[[45, 'Every 45 min'], [60, 'Every 60 min'], [90, 'Every 90 min'], [120, 'Every 2 hours'], [0, 'Off']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </select>
+            </Row>
+            <Row label="Reduce motion" hint="Turns off the background, page transitions and decorative animations across the whole app (career reveals included). Windows’ own “Show animations” setting is also respected."><Toggle on={settings.reducedMotion} onChange={(x) => set({ reducedMotion: x })} label="Reduce motion" /></Row>
           </Card>
         </div>
 
@@ -162,7 +167,7 @@ export default function SettingsPage() {
             <Row label="Live corner callouts" hint="After each lap the coach speaks the corner where you lost most time."><Toggle on={settings.liveCallouts} onChange={(x) => set({ liveCallouts: x })} label="Live callouts" /></Row>
             {(Object.keys(settings.ports) as (keyof Settings['ports'])[]).map((k) => (
               <Row key={k} label={`${{ f1: 'F1 23/24/25', forza: 'Forza', gt7: 'GT7 (receive)', outgauge: 'OutGauge (BeamNG/LFS)', dirt: 'DiRT / Codemasters' }[k]} UDP port`}>
-                <input className="input mono" style={{ width: 110 }} type="number" value={settings.ports[k]} onChange={(e) => set({ ports: { ...settings.ports, [k]: Number(e.target.value) } })} />
+                <PortInput value={settings.ports[k]} onCommit={(p) => set({ ports: { ...settings.ports, [k]: p } })} />
               </Row>
             ))}
             <Row label="PlayStation IP (GT7)"><input className="input mono" style={{ width: 160 }} value={settings.gt7Ip} onChange={(e) => set({ gt7Ip: e.target.value })} /></Row>
@@ -172,7 +177,7 @@ export default function SettingsPage() {
             <CardHead icon={<Cable size={16} />} title="SimHub" right={<button className="btn sm" onClick={() => openGarage('simhub')} data-narrate="SimHub setup guide">Setup guide</button>} />
             <Row label="Use SimHub" hint="Reads SimHub’s web API so any game SimHub supports can feed Apex. Native connectors take priority when both are running."><Toggle on={settings.simhub.enabled} onChange={(x) => set({ simhub: { ...settings.simhub, enabled: x } })} label="SimHub" /></Row>
             <Row label="Host"><input className="input mono" style={{ width: 160 }} value={settings.simhub.host} onChange={(e) => set({ simhub: { ...settings.simhub, host: e.target.value } })} /></Row>
-            <Row label="Port" hint="SimHub’s web server port (default 8888)."><input className="input mono" style={{ width: 110 }} type="number" value={settings.simhub.port} onChange={(e) => set({ simhub: { ...settings.simhub, port: Number(e.target.value) } })} /></Row>
+            <Row label="Port" hint="SimHub’s web server port (default 8888)."><PortInput value={settings.simhub.port} onCommit={(p) => set({ simhub: { ...settings.simhub, port: p } })} /></Row>
             <Row label={`Poll rate · ${settings.simhub.rateHz} Hz`}><input type="range" min={10} max={60} step={5} value={settings.simhub.rateHz} onChange={(e) => set({ simhub: { ...settings.simhub, rateHz: +e.target.value } })} style={{ width: 160 }} /></Row>
           </Card>
 
@@ -183,10 +188,22 @@ export default function SettingsPage() {
               <button className="btn sm" onClick={async () => { await api.sessions.restoreDemo(); refreshSessions() }} data-narrate="Restore demo data"><Sparkles size={14} /> Restore</button>
             </Row>
             <div className="dim" style={{ fontSize: 12, marginTop: 12, lineHeight: 1.6 }}>Apex Sim Coach {info?.version} · {info?.platform}<br />Data folder: <span className="mono" style={{ userSelect: 'text' }}>{info?.dataDir}</span></div>
+            <div className="row" style={{ gap: 8, marginTop: 10 }}><button className="btn sm" onClick={() => api.app.openData()} data-narrate="Open data folder"><FolderOpen size={14} /> Open data folder</button><span className="dim" style={{ fontSize: 11.5 }}>Back this folder up to keep your sessions, career and progress.</span></div>
           </Card>
           <div className="row dim" style={{ gap: 8, fontSize: 11.5 }}><Volume2 size={13} />Voices: Kokoro-82M (Apache-2.0, hexgrad) via kokoro-js; Piper voices Cori (public domain), Northern English Male (CC BY-SA 4.0), Alba (CC BY 4.0), Jenny (Dioco) (attribution required, commercial use OK) and Alan (Mycroft AI, all rights reserved — non-commercial). Phonemes by espeak-ng (GPL-3.0).</div>
         </div>
       </motion.div>
     </Page>
   )
+}
+
+/** v1.4.3: ports are only saved when valid (1024–65535) and on blur/Enter — typing no longer restarts telemetry on every keystroke. */
+function PortInput({ value, onCommit }: { value: number; onCommit: (p: number) => void }) {
+  const [t, setT] = useState(String(value))
+  useEffect(() => setT(String(value)), [value])
+  const n = Number(t)
+  const ok = Number.isInteger(n) && n >= 1024 && n <= 65535
+  const commit = () => { if (ok && n !== value) onCommit(n); else if (!ok) setT(String(value)) }
+  return <input className="input mono" style={{ width: 110, borderColor: ok ? undefined : 'var(--accent)' }} type="number" min={1024} max={65535} value={t} title={ok ? undefined : 'Port must be 1024–65535'} aria-invalid={!ok}
+    onChange={(e) => setT(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') commit() }} />
 }
