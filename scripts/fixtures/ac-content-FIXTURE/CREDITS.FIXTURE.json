@@ -1,0 +1,77 @@
+{
+ "_FIXTURE": "FIXTURE — screenshot content made from a Wikimedia Commons photo; not Assetto Corsa data.",
+ "photos": [
+  {
+   "file": "content/cars/abarth500/skins/fixture_photo_1/preview.jpg",
+   "title": "2010 Abarth 500 esseesse front.jpg",
+   "source": "https://commons.wikimedia.org/wiki/File:2010_Abarth_500_esseesse_front.jpg",
+   "author": "Rutger van der Maar",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  {
+   "file": "content/cars/abarth500/skins/fixture_photo_2/preview.jpg",
+   "title": "2013 Abarth 500 Esseesse hatchback (22998457259).jpg",
+   "source": "https://commons.wikimedia.org/wiki/File:2013_Abarth_500_Esseesse_hatchback_(22998457259).jpg",
+   "author": "Jeremy from Sydney, Australia",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  {
+   "file": "content/cars/ks_alfa_mito_qv/skins/fixture_photo_1/preview.jpg",
+   "title": "Alfa Romeo MiTo Quadrifoglio Verde 2011.jpg",
+   "source": "https://commons.wikimedia.org/wiki/File:Alfa_Romeo_MiTo_Quadrifoglio_Verde_2011.jpg",
+   "author": "Qwerty242",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  {
+   "file": "content/cars/ks_alfa_mito_qv/skins/fixture_photo_2/preview.jpg",
+   "title": "Alfa Romeo ABA-955143 Mito Quadrifoglio Verde (23032710282).jpg",
+   "source": "https://commons.wikimedia.org/wiki/File:Alfa_Romeo_ABA-955143_Mito_Quadrifoglio_Verde_(23032710282).jpg",
+   "author": "先従隗始",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+  },
+  {
+   "file": "content/cars/ks_abarth_595ss/skins/fixture_photo_1/preview.jpg",
+   "title": "1969 Fiat Abarth 595.jpg",
+   "source": "https://commons.wikimedia.org/wiki/File:1969_Fiat_Abarth_595.jpg",
+   "author": "Rutger van der Maar",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  {
+   "file": "content/tracks/ks_brands_hatch/ui/indy/preview.png",
+   "title": "Brands Hatch Indy circuit from above - geograph.org.uk - 7773314.jpg",
+   "source": "https://commons.wikimedia.org/wiki/File:Brands_Hatch_Indy_circuit_from_above_-_geograph.org.uk_-_7773314.jpg",
+   "author": "TCExplorer",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  {
+   "file": "content/tracks/magione/ui/preview.png",
+   "title": "Magione Autodrome - January 1973.jpg",
+   "source": "https://commons.wikimedia.org/wiki/File:Magione_Autodrome_-_January_1973.jpg",
+   "author": "Unknown authorUnknown author",
+   "licence": "Public domain",
+   "licenceUrl": ""
+  },
+  {
+   "file": "content/tracks/ks_vallelunga/ui/club_circuit/preview.png",
+   "title": "Driver switch Vallelunga (May 8 2010).jpg",
+   "source": "https://commons.wikimedia.org/wiki/File:Driver_switch_Vallelunga_(May_8_2010).jpg",
+   "author": "Andrea Maticevic",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  {
+   "file": "content/tracks/ks_silverstone/ui/national/preview.png",
+   "title": "Stands at National Pits Straight, Silverstone - geograph.org.uk - 4595907.jpg",
+   "source": "https://commons.wikimedia.org/wiki/File:Stands_at_National_Pits_Straight,_Silverstone_-_geograph.org.uk_-_4595907.jpg",
+   "author": "Ian S",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+  }
+ ]
+}

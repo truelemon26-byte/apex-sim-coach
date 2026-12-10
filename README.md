@@ -41,6 +41,37 @@ Screenshots come from the real built app (`npm run screenshots` for v1.0's set i
 - **Voice:** a natural British voice narrates menus and screens and speaks as the coach. Details are in the [Voice](#voice) section.
 - Everything is stored locally as JSON. Six weeks of simulated demo sessions are seeded on first run so every screen has data. You can remove them in Settings → Data.
 
+## New in 1.4.2 — Real pictures only, Assetto Corsa career, rivals
+
+- **No clipart in career mode.** Cars and tracks are shown only from your own Assetto Corsa / Content Manager content (`content/cars/<car>/skins/<skin>/preview.jpg`, `content/tracks/<track>/ui[/<layout>]/preview.png` with `outline.png` as an overlay). When a car or track isn't installed you get a plain text tile ("Install in Content Manager to see preview"), with the Assetto World link for recommended mods.
+- **Trophies, racewear and the garage use real photos.** There are 34 photos from Wikimedia Commons under free licences only: CC BY-SA ×23, CC BY ×10 and public domain ×1. None are NC/ND or press photos. Each one is credited on the new **About & credits** tab, and `credits.json` sits next to the photos.
+- **No avatar.** You can pick an optional driver photo from your computer; it stays in the app's data folder. Without one, the app shows your name and initials. Racewear appears as a kit display of real photos.
+- **Liveries:** the car you see and drive is always a real AC skin. Apex colourways are now text labels with colour chips, and the paint-booth animation is gone.
+- **Career is Assetto Corsa only.** Every weekend session, rally stage, hotlap, rival challenge and Challenge stage has a **Launch in Assetto Corsa** button. See [How launching works](#how-launching-works).
+- **Class-matched grids:** opponents use only installed cars of your car's class. If too few are installed, cars are repeated with different skins and the app shows an "install more" hint. Classes are never mixed.
+- **Variable AI:** rivals are persistent and named, and each has a rating that sets their own AI_LEVEL and AI_AGGRESSION. Roughly 18% are front-runners, 20% are backmarkers and the rest are midfield. Each driver's form changes from event to event, and ratings develop over the season. The briefing shows each driver's rating band.
+- **Rival challenges:** formats are 1v1 sprint, best of 3, hotlap duel, stage time-off and mini grid. Stakes are credits held in escrow, reputation, or a title.
+  - Declining or letting a challenge expire costs reputation. Challenges arrive in an inbox.
+  - Results settle from AC's `race_out.json`. A FIXTURE result never pays.
+  - You get head-to-head records and rival trophies.
+  - Only rivals within ±3 AI points of your level, worked out from your real results, can challenge you.
+- **Hub:** full-bleed imagery with the next event, standings, inbox (team, sponsors, paddock and rivals), garage collection and rivals. There is also a Licence Centre, an R&D tree and a Rivals tab.
+- **Fixes:**
+  - Car Mechanics explainers no longer go blank after you switch topics.
+  - Quick back-to-back saves no longer race on a shared temp file.
+  - The season calendar only uses tracks the scan actually found.
+
+### How launching works
+
+1. Apex writes a `race.ini` covering your car and skin, the track and layout, the session type and the AI field. Each opponent gets their own AI_LEVEL and AI_AGGRESSION. The file also sets laps or duration, weather (installed presets only), time of day, penalties and your grid slot.
+2. **Content Manager first.** If CM is registered (the `acmanager:` handler in `HKCU\Software\Classes\acmanager`), Apex hands the file over with CM's documented `acmanager://race/config?configFile=<path>` command. CM then starts AC with your usual launcher settings.
+3. **Fallback without CM.** Apex backs up `Documents\Assetto Corsa\cfg\race.ini` to `race.ini.apex-backup` and writes its own file. It checks that Steam is running and creates `steam_appid.txt` (244210) only if it's missing. Then it starts `acs.exe` (or `acs_pro.exe`) from your AC folder. When AC closes, Apex restores your original `race.ini` and removes the `steam_appid.txt` it created.
+4. Apex doesn't change assists; whatever you have set in AC/CM stays.
+5. When AC closes, Apex reads `Documents\Assetto Corsa\out\race_out.json`, but only if it was written after the launch and matches the same car and track. The session then settles from AC's own laps and finishing order. If no file matches, weekend sessions fall back to live-telemetry laps. Rival challenges stay open, because the rival's result is unknown without the file.
+6. Primary sources for the file formats and launch steps are the open-source Content Manager / AcTools code (gro-ove/actools). They're cited at the top of `src/shared/career/acLaunch.ts`.
+
+> **Untested on real hardware.** The launch path is built from Content Manager's published source and is unit-tested against labelled FIXTURE `race_out.json` files. It has not yet been run end-to-end on a real AC install.
+
 ## New in 1.4.1 — Animated, immersive career with trophies & unlockables
 
 - **Trophies & unlocks tab** — a glass trophy cabinet with 19 trophies across Bronze, Silver, Gold, Championship and Special tiers, plus 26 unlockables (liveries, racewear, helmets, garage décor, car badges, driver titles, garage themes). Locked items show as silhouettes with a progress bar and a hint.

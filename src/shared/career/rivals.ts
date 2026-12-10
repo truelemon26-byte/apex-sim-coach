@@ -267,7 +267,8 @@ export function generateChallenges(st: CareerState, ctx: ChallengeContext): Care
   const laps = format === 'hotlap' || format === 'stage' ? 1 : format === 'bo3' ? 3 : format === 'minigrid' ? 8 : 5
   const eventId = `ch-${day}-${pick.p.id}`
   const stake = stakeFor(st, pick.p, r)
-  const tpl = TAUNTS[format][Math.floor(r() * TAUNTS[format].length)]
+  const taunts = TAUNTS[format].filter((t) => pick.p.meetings > 0 || !/last time/.test(t)) // no "last time" before you've met
+  const tpl = taunts[Math.floor(r() * taunts.length)]
   const carName = st.cars.find((c) => c.uid === pick.carUid)?.carId ?? 'car'
   const message = `${tpl.replace('{laps}', String(laps)).replace('{track}', track.name).replace('{car}', carName)}${stake.kind === 'credits' ? ` ${fmtCr(stake.amount)} says I win.` : stake.kind === 'reputation' ? ' Reputation on the line.' : ' Winner takes the “Giant Killer” title.'}`
   const [id, seq] = [`ch${(st.seq + 1).toString(36)}`, st.seq + 1]

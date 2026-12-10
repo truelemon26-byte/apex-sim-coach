@@ -23,10 +23,19 @@ const root = () => {
 async function readJson<T>(file: string, fallback: T): Promise<T> {
   try { return JSON.parse(await fs.readFile(file, 'utf8')) as T } catch { return fallback }
 }
+// Writes to the same file are serialised (last call wins) and each uses its own temp file, so two quick
+// saves can't race on a shared ".tmp" (seen as ENOENT on rename in 1.4.2 screenshot runs).
+const writeQueue = new Map<string, Promise<void>>()
 async function writeJson(file: string, data: unknown) {
-  const tmp = file + '.tmp'
-  await fs.writeFile(tmp, JSON.stringify(data))
-  await fs.rename(tmp, file)
+  const body = JSON.stringify(data)
+  const prev = writeQueue.get(file) ?? Promise.resolve()
+  const next = prev.catch(() => {}).then(async () => {
+    const tmp = `${file}.${process.pid}.${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}.tmp`
+    await fs.writeFile(tmp, body)
+    await fs.rename(tmp, file)
+  })
+  writeQueue.set(file, next)
+  try { await next } finally { if (writeQueue.get(file) === next) writeQueue.delete(file) }
 }
 
 export const dataDir = () => root()

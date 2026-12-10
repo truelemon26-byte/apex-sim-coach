@@ -43,9 +43,9 @@ export function ChallengeAcLaunch({ c }: { c: Challenge }) {
     <div className="card" style={{ padding: 14, marginTop: 12 }} data-testid="challenge-ac-launch">
       <div className="row spread" style={{ gap: 10, flexWrap: 'wrap' }}>
         <div><b>Assetto Corsa</b> <span className="dim" style={{ fontSize: 12 }}>{track ? track.name : 'This stage’s track isn’t installed in AC (or has no AC version)'}</span></div>
-        <div className="row" style={{ gap: 6 }}>
-          {track && cars.length > 0 && <select className="input" style={{ padding: '4px 8px', fontSize: 12 }} value={pick} onChange={(e) => setCar(e.target.value)} aria-label="Car">{cars.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>}
-          <button className="btn sm primary" disabled={!track || !pick} onClick={launch}><Rocket size={12} /> Launch in Assetto Corsa</button>
+        <div className="row" style={{ gap: 6, flexWrap: 'wrap', minWidth: 0 }}>
+          {track && cars.length > 0 && <select className="input" style={{ padding: '4px 8px', fontSize: 12, maxWidth: 240 }} value={pick} onChange={(e) => setCar(e.target.value)} aria-label="Car">{cars.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>}
+          <button className="btn sm primary" style={{ whiteSpace: 'nowrap', flexShrink: 0 }} disabled={!track || !pick} onClick={launch}><Rocket size={12} /> Launch in Assetto Corsa</button>
         </div>
       </div>
       {track && !cars.length && <div className="dim" style={{ fontSize: 11.5, marginTop: 6 }}>No installed AC car of the class ({c.car.label}) found — scan your cars.</div>}

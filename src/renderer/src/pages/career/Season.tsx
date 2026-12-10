@@ -39,6 +39,10 @@ function SeasonSetup() {
   const d = def ? drivable(def, carLibrary.cars, ownedSims as never, st.links[def.id]) : null
   const pool = useMemo(() => buildPool(library.entries, st.trackTypes).filter((t) => t.sim === 'ac' && installedState(t, library.entries) !== 'not-found'), [library.entries, st.trackTypes])
   const sp = useMemo(() => seasonPool(series.id as SeriesId, pool, ownedSims as never, st.trackTypes), [series.id, pool, d?.sims.join(), st.trackTypes])
+  // Only tracks the scan actually found can be launched in AC; stock recommendations that aren't installed are listed separately.
+  const scannedAc = library.entries.some((e) => e.sim === 'ac' && (e.source === 'scanned' || e.source === 'mod'))
+  const raceable = useMemo(() => sp.tracks.filter((t) => installedState(t, library.entries) === 'installed'), [sp.tracks, library.entries])
+  const notInstalled = sp.tracks.filter((t) => !raceable.includes(t))
   const n = series.roundsPerSeason[profile.level]
   const locked = series.minLicence && !st.licences.includes(series.minLicence)
   const missingRecs = sp.recommended.filter((r) => !r.matches.length && !r.rec.stock).slice(0, 4)
@@ -58,7 +62,7 @@ function SeasonSetup() {
       <div style={{ marginTop: 14 }}>
         <div className="row spread"><b style={{ fontSize: 13 }}>Track pool · {series.trackTypes.map((t) => TRACK_TYPE_LABEL[t]).join(' / ')}</b>{sp.usingFallback && <span className="chip amber">Fallback: no {sp.preferredMissing.map((t) => TRACK_TYPE_LABEL[t].toLowerCase()).join('/')} tracks installed — using {series.fallbackTypes.map((t) => TRACK_TYPE_LABEL[t].toLowerCase()).join('/')}</span>}</div>
         <div style={{ display: 'grid', gap: 4, marginTop: 8, maxHeight: 260, overflow: 'auto' }}>
-          {sp.tracks.map((t) => (
+          {raceable.map((t) => (
             <div key={t.key} className="row spread" style={{ fontSize: 12.5, padding: '5px 8px', borderRadius: 8, background: 'rgba(255,255,255,0.02)' }}>
               <span>{t.name} <span className="dim" style={{ fontSize: 11 }}>· {t.origin}{t.note ? ` · ${t.note}` : ''}</span></span>
               <select className="input" style={{ width: 170, padding: '4px 8px', fontSize: 11.5 }} value={t.type} onChange={(e) => save({ ...st, trackTypes: { ...st.trackTypes, [t.key]: e.target.value } })} aria-label="Track type">
@@ -66,7 +70,8 @@ function SeasonSetup() {
               </select>
             </div>
           ))}
-          {!sp.tracks.length && <div className="dim" style={{ fontSize: 12.5 }}>No tracks of this type in your sims yet.</div>}
+          {!raceable.length && <div className="dim" style={{ fontSize: 12.5 }}>{scannedAc ? 'No installed Assetto Corsa tracks of this type yet.' : 'Scan your Assetto Corsa tracks (Track Library) first — career rounds only use installed tracks.'}</div>}
+          {notInstalled.length > 0 && <div className="dim" style={{ fontSize: 11.5, padding: '4px 8px' }} data-testid="season-not-installed">Not installed, left out of the calendar: {notInstalled.map((t) => t.name).join(', ')}. Install them in Content Manager to race them.</div>}
         </div>
         {missingRecs.length > 0 && (
           <div style={{ marginTop: 10, fontSize: 12 }}>
@@ -76,8 +81,8 @@ function SeasonSetup() {
         )}
         <div className="dim" style={{ fontSize: 11, marginTop: 6 }}>Change a track's type to move it into or out of a series. Installed recommended tracks are typed for the series automatically; anything not matched by name stays unknown.</div>
       </div>
-      <button className="btn primary" style={{ marginTop: 14 }} disabled={!def || !d?.ok || !!locked || !sp.tracks.length}
-        onClick={() => def && own && act((s) => newSeason(s, { series: series.id, car: def, carUid: own.uid, tier: Math.min(tier, max) as 1, tracks: sp.tracks, fallback: sp.usingFallback, level: profile.level, startDate: new Date().toISOString().slice(0, 10) }), { ok: 'Season calendar published.', say: `Calendar's out. ${n} rounds. Let's get the first one entered.` })}>
+      <button className="btn primary" style={{ marginTop: 14 }} disabled={!def || !d?.ok || !!locked || !raceable.length}
+        onClick={() => def && own && act((s) => newSeason(s, { series: series.id, car: def, carUid: own.uid, tier: Math.min(tier, max) as 1, tracks: raceable, fallback: sp.usingFallback, level: profile.level, startDate: new Date().toISOString().slice(0, 10) }), { ok: 'Season calendar published.', say: `Calendar's out. ${n} rounds. Let's get the first one entered.` })}>
         <Flag size={14} /> Start season
       </button>
     </Card>
