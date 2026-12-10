@@ -10,7 +10,10 @@ import type { TrackEntry } from '../../shared/tracklib/library'
 
 const allowed = new Set<string>()
 const allow = (p: string | undefined) => { if (p) allowed.add(resolve(p)); return p }
-export const isAllowedImage = (p: string) => allowed.has(resolve(p)) && /(preview\.(jpe?g|png)|outline\.png)$/i.test(p)
+const userImages = new Set<string>()
+/** v1.4.2: the driver photo Liam picks is copied into the app's data folder and allowed by exact path. */
+export const allowUserImage = (p: string) => { userImages.add(resolve(p)); return p }
+export const isAllowedImage = (p: string) => (allowed.has(resolve(p)) && /(preview\.(jpe?g|png)|outline\.png)$/i.test(p)) || (userImages.has(resolve(p)) && /driver-photo-\d+\.(jpe?g|png|webp)$/i.test(p))
 
 async function dirs(root: string) { try { return (await fs.readdir(root, { withFileTypes: true })).filter((d) => d.isDirectory()).map((d) => d.name) } catch { return [] } }
 

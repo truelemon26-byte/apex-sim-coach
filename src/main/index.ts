@@ -14,7 +14,10 @@ import { TrackLibraryService } from './tracks/service'
 import { CarLibraryService } from './cars/service'
 import { testSimHub } from './telemetry/simhub'
 import { applyAc, previewAc } from './wheel'
-import { carMedia, isAllowedImage, trackMedia } from './cars/media'
+import { allowUserImage, carMedia, isAllowedImage, trackMedia } from './cars/media'
+import { detectEnv, launchAc, waitForResult, type LaunchHandle } from './ac/launcher'
+import type { LaunchSpec } from '../shared/career/acLaunch'
+import { promises as fsp, existsSync as fexists } from 'fs'
 import { listAcSkins } from './cars/skins'
 
 const tracks = new TrackLibraryService()
@@ -170,6 +173,30 @@ app.whenReady().then(async () => {
   ipcMain.handle('career:skins', async (_e, carId: string) => listAcSkins(carId, (await cars.load()).cars))
   ipcMain.handle('career:carMedia', async (_e, carId: string, skin?: string | null) => carMedia(carId, (await cars.load()).cars, skin))
   ipcMain.handle('career:trackMedia', async (_e, folder: string, layout?: string) => trackMedia(folder, layout, (await tracks.load()).entries))
+  // v1.4.2 Launch in Assetto Corsa (Content Manager preferred, direct race.ini fallback)
+  ipcMain.handle('ac:env', async () => detectEnv((await cars.load()).cars, app.getPath('documents')))
+  let watching: LaunchHandle | null = null
+  ipcMain.handle('ac:launch', async (_e, spec: LaunchSpec, preferDirect?: boolean) => {
+    const env = await detectEnv((await cars.load()).cars, app.getPath('documents'))
+    if (env.method === 'unavailable') return { ok: false, error: env.notes.join(' ') }
+    try {
+      const h = await launchAc(spec, env, { dataDir: app.getPath('userData'), openExternal: (u) => shell.openExternal(u), preferDirect })
+      watching = h
+      waitForResult(h, env, { isCancelled: () => watching !== h }).then((r) => { if (watching === h) { watching = null; send('ac:result', { tag: spec.tag, method: h.method, result: r?.parsed ?? null, file: r?.file ?? null }) } }).catch(() => {})
+      return { ok: true, method: h.method, iniPath: h.iniPath }
+    } catch (err) { return { ok: false, error: (err as Error).message } }
+  })
+  ipcMain.handle('ac:cancelWatch', () => { watching = null; return true })
+  // v1.4.2 optional driver photo (picked from disk, copied into the app data folder)
+  ipcMain.handle('career:pickDriverPhoto', async () => {
+    const r = await dialog.showOpenDialog({ title: 'Choose a driver photo', properties: ['openFile'], filters: [{ name: 'Images', extensions: ['jpg', 'jpeg', 'png', 'webp'] }] })
+    if (r.canceled || !r.filePaths[0]) return null
+    const ext = (r.filePaths[0].split('.').pop() ?? 'jpg').toLowerCase()
+    const dest = join(app.getPath('userData'), `driver-photo-${Date.now()}.${ext}`)
+    await fsp.copyFile(r.filePaths[0], dest)
+    return allowUserImage(dest)
+  })
+  ipcMain.handle('career:allowDriverPhoto', (_e, p: string) => (typeof p === 'string' && p.startsWith(app.getPath('userData')) && fexists(p) ? allowUserImage(p) : null))
   // profile
   ipcMain.handle('profile:get', () => store.profile())
   ipcMain.handle('profile:set', async (_e, p: DriverProfile) => { await store.saveProfile(p); return p })

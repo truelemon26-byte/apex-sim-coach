@@ -1,0 +1,164 @@
+// v1.4.2 one-click "Launch in Assetto Corsa": race.ini generation, the Content Manager URI, and
+// race_out.json parsing. Pure functions (the main process does the file and process work).
+//
+// Primary sources (read 10 Dec 2026, gro-ove/actools master):
+//  • race.ini keys — AcTools/Processes/Game.Properties.cs: [RACE] TRACK, CONFIG_TRACK, MODEL, MODEL_CONFIG,
+//    SKIN, CARS, AI_LEVEL, DRIFT_MODE, RACE_LAPS, FIXED_SETUP, PENALTIES, JUMP_START_PENALTY; [CAR_0]
+//    MODEL "-" + SKIN/DRIVER_NAME/NATIONALITY; bots [CAR_n] MODEL, SKIN, MODEL_CONFIG, AI_LEVEL,
+//    AI_AGGRESSION, DRIVER_NAME, NATIONALITY, BALLAST, RESTRICTOR (SetBots); [SESSION_n] NAME, TYPE,
+//    DURATION_MINUTES, LAPS, SPAWN_SET, STARTING_POSITION; [TEMPERATURE] AMBIENT/ROAD; [LIGHTING]
+//    SUN_ANGLE/TIME_MULT; [WEATHER] NAME; [DYNAMIC_TRACK]; [GHOST_CAR]; [REPLAY]; [REMOTE]; [OPTIONS].
+//  • Session TYPE enum: Booking 0, Practice 1, Qualification 2, Race 3, Hotlap 4, TimeAttack 5, Drift 6, Drag 7.
+//    SPAWN_SET ids: PIT, START, HOTLAP_START.
+//  • Sun angle: GetSunAngle(seconds) = 16 × (seconds − 46800) / 3600 (13:00 → 0°, 14:00 → 16°).
+//  • File locations — AcTools/Utils/AcPaths.cs: Documents\Assetto Corsa\cfg\race.ini and
+//    Documents\Assetto Corsa\out\race_out.json.
+//  • Content Manager URI — AcManager/Tools/ArgumentsHandler.Commands.cs + ArgumentsHandler.Race.cs:
+//    acmanager://race/config?configFile=<path> reads a race.ini from disk (GetSettings key+"File" →
+//    File.ReadAllText) and starts the game with it (GameWrapper.StartAsync PreparedConfig).
+//  • race_out.json shape — AcTools/Processes/Game.Result.cs: { track, players[{name,car,skin}],
+//    number_of_sessions, sessions[{name, event, type, lapsCount, duration(min), laps[{lap, car, cuts,
+//    tyre, sectors[ms], time(ms)}], lapstotal[], bestLaps[{lap, car, time}], raceResult[car index…]}] }.
+import type { CareerLap } from './engine'
+import type { GridEntry } from './grid'
+
+export type AcSessionKind = 'practice' | 'qualifying' | 'race' | 'hotlap' | 'timeattack' | 'stage'
+export const AC_SESSION_TYPE: Record<AcSessionKind, number> = { practice: 1, qualifying: 2, race: 3, hotlap: 4, timeattack: 5, stage: 1 }
+
+export interface LaunchSpec {
+  /** what the career is launching, echoed back when the result is read */
+  tag: { kind: 'weekend' | 'stage' | 'hotlap' | 'challenge' | 'programme' | 'rival'; id: string; label: string; fixture?: boolean }
+  session: AcSessionKind
+  car: { model: string; skin?: string | null }
+  track: { folder: string; layout?: string | null }
+  driverName: string
+  nationality?: string
+  grid: GridEntry[]
+  /** global AI level (AC uses it for any car without its own AI_LEVEL) */
+  aiLevel: number
+  laps?: number
+  durationMin?: number
+  weather: string
+  /** minutes since midnight */
+  timeMin: number
+  ambientC: number
+  roadC: number
+  penalties: boolean
+  /** 0 none, 1 pits, 2 drive-through (Game.JumpStartPenaltyType) */
+  jumpStartPenalty: 0 | 1 | 2
+  fixedSetup: boolean
+  /** race only: 1-based grid slot for the player */
+  startingPosition?: number
+}
+
+export const sunAngleFor = (timeMin: number) => Math.max(-80, Math.min(80, (16 * (timeMin * 60 - 46800)) / 3600))
+const b = (v: boolean) => (v ? 1 : 0)
+
+/** Spec for a session in the AC ini format. Single-session presets: one career session = one AC launch. */
+export function buildRaceIni(s: LaunchSpec): string {
+  const solo = s.session === 'hotlap' || s.session === 'timeattack' || s.session === 'stage'
+  const grid = solo ? [] : s.grid
+  const sec: [string, Record<string, string | number>][] = []
+  sec.push(['HEADER', { VERSION: 2 }])
+  sec.push(['RACE', {
+    TRACK: s.track.folder, CONFIG_TRACK: s.track.layout ?? '', MODEL: s.car.model, MODEL_CONFIG: '', SKIN: s.car.skin ?? '',
+    CARS: grid.length + 1, AI_LEVEL: Math.round(s.aiLevel), DRIFT_MODE: 0, RACE_LAPS: s.session === 'race' ? s.laps ?? 5 : 0,
+    FIXED_SETUP: b(s.fixedSetup), PENALTIES: b(s.penalties), JUMP_START_PENALTY: s.jumpStartPenalty
+  }])
+  sec.push(['CAR_0', { SETUP: '', SKIN: s.car.skin ?? '', MODEL: '-', MODEL_CONFIG: '', BALLAST: 0, RESTRICTOR: 0, DRIVER_NAME: s.driverName, NATIONALITY: s.nationality ?? '' }])
+  grid.forEach((g, i) => sec.push([`CAR_${i + 1}`, {
+    MODEL: g.model, SKIN: g.skin ?? '', SETUP: '', MODEL_CONFIG: '', AI_LEVEL: Math.round(g.aiLevel), AI_AGGRESSION: Math.round(g.aiAggression),
+    DRIVER_NAME: g.driverName, NATIONALITY: '', BALLAST: 0, RESTRICTOR: 0
+  }]))
+  const name = { practice: 'Practice', qualifying: 'Qualifying', race: 'Race', hotlap: 'Hotlap', timeattack: 'Time Attack', stage: 'Stage' }[s.session]
+  const session: Record<string, string | number> = { NAME: name, TYPE: AC_SESSION_TYPE[s.session] }
+  if (s.session === 'race') { session.LAPS = s.laps ?? 5; session.DURATION_MINUTES = 0; session.SPAWN_SET = 'START'; session.STARTING_POSITION = Math.max(1, Math.min(grid.length + 1, s.startingPosition ?? grid.length + 1)) }
+  else if (s.session === 'hotlap') { session.DURATION_MINUTES = s.durationMin ?? 15; session.SPAWN_SET = 'HOTLAP_START' }
+  else if (s.session === 'timeattack' || s.session === 'stage') { session.DURATION_MINUTES = s.durationMin ?? 15; session.SPAWN_SET = 'START' }
+  else { session.DURATION_MINUTES = s.durationMin ?? (s.session === 'practice' ? 15 : 10); session.SPAWN_SET = 'PIT' }
+  sec.push(['SESSION_0', session])
+  sec.push(['TEMPERATURE', { AMBIENT: Math.round(s.ambientC), ROAD: Math.round(s.roadC) }])
+  sec.push(['LIGHTING', { SUN_ANGLE: sunAngleFor(s.timeMin).toFixed(2), TIME_MULT: '1.0', CLOUD_SPEED: '0.200' }])
+  sec.push(['WEATHER', { NAME: s.weather }])
+  // CM's "Optimum" dynamic-track preset values
+  sec.push(['DYNAMIC_TRACK', { SESSION_START: 100, RANDOMNESS: 0, LAP_GAIN: 1, SESSION_TRANSFER: 100 }])
+  sec.push(['GHOST_CAR', { RECORDING: 0, PLAYING: 0, SECONDS_ADVANTAGE: 0, LOAD: 0, FILE: '', ENABLED: 0 }])
+  sec.push(['REPLAY', { ACTIVE: 0 }])
+  sec.push(['REMOTE', { ACTIVE: 0 }])
+  sec.push(['LAP_INVALIDATOR', { ENABLED: 1 }])
+  sec.push(['OPTIONS', { USE_MPH: 0 }])
+  sec.push(['APEX_CAREER', { TAG_KIND: s.tag.kind, TAG_ID: s.tag.id, FIXTURE: b(!!s.tag.fixture) }])
+  return sec.map(([n, kv]) => `[${n}]\n${Object.entries(kv).map(([k, v]) => `${k}=${v}`).join('\n')}`).join('\n\n') + '\n'
+}
+
+/** Minimal INI parser (for tests and for reading the user's race.ini back). */
+export function parseIni(text: string): Record<string, Record<string, string>> {
+  const out: Record<string, Record<string, string>> = {}
+  let cur = ''
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.replace(/[;#].*$/, '').trim()
+    if (!line) continue
+    const m = /^\[(.+)\]$/.exec(line)
+    if (m) { cur = m[1]; out[cur] ??= {}; continue }
+    const i = line.indexOf('=')
+    if (i > 0 && cur) out[cur][line.slice(0, i).trim()] = line.slice(i + 1).trim()
+  }
+  return out
+}
+
+/** Content Manager's documented command to start a race from a race.ini file on disk. */
+export const cmRaceConfigUri = (iniPath: string) => `acmanager://race/config?configFile=${encodeURIComponent(iniPath)}`
+
+// ───────────────────────────── results
+
+export interface RaceOutLap { lap: number; car: number; cuts: number; time: number; sectors?: number[]; tyre?: string }
+export interface RaceOutSession { name?: string; event?: number; type: number; lapsCount?: number; duration?: number; laps?: RaceOutLap[]; lapstotal?: number[]; bestLaps?: { lap: number; car: number; time: number }[]; raceResult?: number[] }
+export interface RaceOut { track?: string; players?: { name?: string; car?: string; skin?: string }[]; number_of_sessions?: number; sessions?: RaceOutSession[] }
+
+export interface ParsedResult {
+  ok: boolean
+  reason?: string
+  track: string
+  playerCar: string
+  /** the last session in the file (single-session launches only have one) */
+  session: { type: number; name: string }
+  playerLaps: { n: number; timeSec: number; cuts: number; valid: boolean }[]
+  bestSec: number | null
+  /** finishing position of the player (car 0) in a race session with AI, else null */
+  position: number | null
+  field: number
+  order: { name: string; car: string; position: number }[]
+}
+
+/** Parse race_out.json and check it belongs to the launched event (same car and track). */
+export function parseRaceOut(raw: unknown, expect: { car: string; track: string }): ParsedResult {
+  const r = (raw ?? {}) as RaceOut
+  const players = Array.isArray(r.players) ? r.players : []
+  const sessions = Array.isArray(r.sessions) ? r.sessions : []
+  const track = String(r.track ?? '')
+  const playerCar = String(players[0]?.car ?? '')
+  const s = sessions[sessions.length - 1]
+  const base: ParsedResult = { ok: false, track, playerCar, session: { type: s?.type ?? -1, name: s?.name ?? '' }, playerLaps: [], bestSec: null, position: null, field: players.length, order: [] }
+  if (!s) return { ...base, reason: 'race_out.json has no sessions.' }
+  // AC writes the track folder; with a layout CM/AC may append it — accept either form
+  const t = track.toLowerCase(), want = expect.track.toLowerCase()
+  if (!(t === want || t.startsWith(want + '-') || t.startsWith(want + '/'))) return { ...base, reason: `Result is for track “${track}”, not ${expect.track}.` }
+  if (playerCar.toLowerCase() !== expect.car.toLowerCase()) return { ...base, reason: `Result is for car “${playerCar}”, not ${expect.car}.` }
+  const laps = (s.laps ?? []).filter((l) => l.car === 0).sort((a, b) => a.lap - b.lap)
+  const playerLaps = laps.map((l) => ({ n: l.lap + 1, timeSec: l.time / 1000, cuts: l.cuts ?? 0, valid: (l.cuts ?? 0) === 0 && l.time > 0 }))
+  const valid = playerLaps.filter((l) => l.valid)
+  const bestSec = valid.length ? Math.min(...valid.map((l) => l.timeSec)) : null
+  let position: number | null = null
+  const order: ParsedResult['order'] = []
+  if (s.type === 3 && Array.isArray(s.raceResult) && s.raceResult.length > 1) {
+    s.raceResult.forEach((car, i) => order.push({ name: players[car]?.name ?? `Car ${car}`, car: players[car]?.car ?? '', position: i + 1 }))
+    const i = s.raceResult.indexOf(0)
+    position = i >= 0 ? i + 1 : null
+  }
+  return { ...base, ok: true, playerLaps, bestSec, position, order }
+}
+
+/** Convert parsed AC laps into career laps (AC's own timing = official; a lap with cuts is invalid). */
+export function careerLapsFrom(p: ParsedResult, sessionId: string, fixture = false): CareerLap[] {
+  return p.playerLaps.map((l) => ({ n: l.n, time: l.timeSec, valid: l.valid, timing: 'official' as const, sessionId, car: p.playerCar, sim: 'ac' as const, ...(fixture ? { fixture: true } : {}) }))
+}

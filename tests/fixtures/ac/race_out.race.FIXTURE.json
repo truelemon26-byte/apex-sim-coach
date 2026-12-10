@@ -1,0 +1,30 @@
+{
+  "_FIXTURE": "FIXTURE - hand-written to the race_out.json schema in gro-ove/actools AcTools/Processes/Game.Result.cs. Not from a real Assetto Corsa run.",
+  "track": "magione",
+  "players": [
+    { "name": "Liam Gate", "car": "abarth500", "skin": "red_white" },
+    { "name": "Rival A (FIXTURE)", "car": "ks_alfa_mito_qv", "skin": "rosso" },
+    { "name": "Rival B (FIXTURE)", "car": "abarth500", "skin": "black" }
+  ],
+  "number_of_sessions": 1,
+  "sessions": [
+    {
+      "name": "Race", "event": 0, "type": 3, "lapsCount": 3, "duration": 0,
+      "laps": [
+        { "lap": 0, "car": 0, "cuts": 0, "tyre": "SV", "sectors": [32100, 30900, 26450], "time": 89450 },
+        { "lap": 0, "car": 1, "cuts": 0, "tyre": "SV", "sectors": [32300, 31000, 26500], "time": 89800 },
+        { "lap": 0, "car": 2, "cuts": 0, "tyre": "SV", "sectors": [32000, 30800, 26300], "time": 89100 },
+        { "lap": 1, "car": 0, "cuts": 2, "tyre": "SV", "sectors": [31500, 30200, 26000], "time": 87700 },
+        { "lap": 1, "car": 1, "cuts": 0, "tyre": "SV", "sectors": [31900, 30700, 26300], "time": 88900 },
+        { "lap": 1, "car": 2, "cuts": 0, "tyre": "SV", "sectors": [31800, 30600, 26200], "time": 88600 },
+        { "lap": 2, "car": 0, "cuts": 0, "tyre": "SV", "sectors": [31700, 30500, 26100], "time": 88300 },
+        { "lap": 2, "car": 1, "cuts": 0, "tyre": "SV", "sectors": [32000, 30800, 26400], "time": 89200 },
+        { "lap": 2, "car": 2, "cuts": 0, "tyre": "SV", "sectors": [31900, 30700, 26300], "time": 88900 }
+      ],
+      "lapstotal": [3, 3, 3],
+      "bestLaps": [ { "lap": 2, "car": 0, "time": 88300 }, { "lap": 1, "car": 1, "time": 88900 }, { "lap": 1, "car": 2, "time": 88600 } ],
+      "raceResult": [2, 0, 1]
+    }
+  ],
+  "extras": []
+}

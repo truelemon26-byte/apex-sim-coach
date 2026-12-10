@@ -3,6 +3,7 @@
 // rounds are never settled for points or stats (see settleRound), fixture credits carry ref 'fixture'
 // and are excluded here, so screenshot data can't unlock anything.
 import { LICENCES, LIVERIES, RACEWEAR, type LicenceId } from './catalog'
+import { challengeFacts } from './rivals'
 import { CareerError, type CareerState, type Round, type Season } from './engine'
 
 export type UnlockKind = 'trophy' | 'livery' | 'racewear' | 'helmet' | 'decor' | 'badge' | 'title' | 'theme'
@@ -13,6 +14,8 @@ export interface CareerFacts {
   started: boolean; races: number; wins: number; podiums: number; cleanRaces: number; bestCleanStreak: number; rallyStages: number; rallyWins: number
   seasonsFinished: number; titles: number; rallyTitles: number; topTierTitles: number; perfectSeasons: number; cleanSeasons: number; seriesRaced: number
   licences: LicenceId[]; garageTier: 'none' | 'lockup' | 'unit' | 'workshop'; carsOwned: number; maxStage: number; prizeMoney: number; highForceRaces: number
+  /** v1.4.2 rival challenges (real results only) */
+  challengesWon?: number; rivalsBeaten?: number; bestVsOneRival?: number; cosmeticStakesWon?: number
 }
 
 const realRounds = (s: Season) => s.rounds.filter((r): r is Round & { result: NonNullable<Round['result']> } => r.status === 'done' && !!r.result && !r.result.fixture)
@@ -42,7 +45,8 @@ export function careerFacts(st: CareerState): CareerFacts {
     carsOwned: st.cars.length,
     maxStage: Math.max(0, ...st.cars.map((c) => stageNo(c.stage))),
     prizeMoney: st.ledger.filter((e) => e.kind === 'prize' && e.amount > 0 && e.ref !== 'fixture').reduce((a, e) => a + e.amount, 0),
-    highForceRaces: rounds.filter(({ r }) => /high\s*force/i.test(r.track.name)).length
+    highForceRaces: rounds.filter(({ r }) => /high\s*force/i.test(r.track.name)).length,
+    ...(() => { const c = challengeFacts(st); return { challengesWon: c.challengesWon, rivalsBeaten: c.rivalsBeaten, bestVsOneRival: c.bestVsOneRival, cosmeticStakesWon: c.cosmeticStakesWon } })()
   }
 }
 
@@ -105,6 +109,12 @@ export const UNLOCKS: UnlockDef[] = [
   { id: 'bd-national', kind: 'badge', name: 'National roundel', detail: 'Blue roundel.', hint: 'Earn the National licence.', colour: '#3b82f6', progress: (f) => lic(f, 'national') },
   { id: 'bd-champion', kind: 'badge', name: 'Champion roundel', detail: 'Gold laurel roundel.', hint: 'Win a championship.', colour: '#c9a227', progress: (f) => n(f.titles, 1) },
   // ── titles
+  // v1.4.2 rival challenges — earned only from real (non-FIXTURE) AC results
+  { id: 'tr-rival-first', kind: 'trophy', tier: 'bronze', name: 'Called Out', detail: 'Win your first rival challenge.', hint: 'Accept a rival challenge and win it in Assetto Corsa.', colour: '#cd7f32', progress: (f) => n(f.challengesWon ?? 0, 1) },
+  { id: 'tr-rival-5', kind: 'trophy', tier: 'silver', name: 'Answering Back', detail: 'Win 5 rival challenges.', hint: 'Keep winning challenges.', colour: '#c0c6d4', progress: (f) => n(f.challengesWon ?? 0, 5) },
+  { id: 'tr-rival-nemesis', kind: 'trophy', tier: 'gold', name: 'Nemesis Settled', detail: 'Beat the same rival in 3 challenges.', hint: 'Rivalries grow — beat one rival three times.', colour: '#ffd23f', progress: (f) => n(f.bestVsOneRival ?? 0, 3) },
+  { id: 'tr-rival-field', kind: 'trophy', tier: 'special', name: 'Nobody Left to Ask', detail: 'Beat 5 different rivals in challenges.', hint: 'Win challenges against different rivals.', colour: '#b48cff', progress: (f) => n(f.rivalsBeaten ?? 0, 5) },
+  { id: 'ti-giant-killer', kind: 'title', name: '"Giant Killer"', detail: 'Shown under your name.', hint: 'Win a rival challenge staked for this title.', colour: '#ff7a59', progress: (f) => n(f.cosmeticStakesWon ?? 0, 1) },
   { id: 'ti-rookie', kind: 'title', name: '"The Rookie"', detail: 'Shown under your name.', hint: 'Start your career.', colour: '#9aa3b5', progress: (f) => has(f.started) },
   { id: 'ti-podium', kind: 'title', name: '"Podium Regular"', detail: 'Shown under your name.', hint: '5 podium finishes.', colour: '#c0c6d4', progress: (f) => n(f.podiums, 5) },
   { id: 'ti-clean', kind: 'title', name: '"Clean Operator"', detail: 'Shown under your name.', hint: '10 incident-free races.', colour: '#35f29a', progress: (f) => n(f.cleanRaces, 10) },

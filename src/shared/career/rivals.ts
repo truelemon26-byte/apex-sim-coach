@@ -1,0 +1,347 @@
+// v1.4.2 rivals: persistent named fictional rivals with their own AI skill and aggression, the
+// AI-level distribution for a grid, per-event form, slow development across a season, rivalry
+// intensity, head-to-head records, and rival challenges (generate → accept/decline → expire → settle).
+//
+// AI_LEVEL / AI_AGGRESSION are written per car into AC's race.ini ([CAR_n] AI_LEVEL, AI_AGGRESSION),
+// both on a 0–100 scale. Verified in Content Manager's source (gro-ove/actools):
+//   AcTools/Processes/Game.Properties.cs → SetBots() writes ["AI_LEVEL"] = car.AiLevel and
+//   ["AI_AGGRESSION"] = car.AiAggression into each CAR_n section; AiCar defaults AiLevel = 100,
+//   AiAggression = 0; AcManager.Controls/ViewModels/RaceGridEntry.cs clamps aggression to 0..100.
+//
+// The driver's own level comes only from real data: settled, non-fixture rounds where a reference
+// lap exists (pace vs target). With no real data the career's suggested level is used unchanged.
+import { SERIES, RIVAL_NAMES, fmtCr, type SeriesId, type Stage, type TrackType } from './catalog'
+import { CareerError, rng, tx, type CareerState } from './engine'
+import type { PoolTrack } from './tracks'
+
+const fail = (m: string): never => { throw new CareerError(m) }
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
+
+// ───────────────────────────── tunables
+
+/** AI level suggested per event tier (1..4) before upgrades. AC's own UI range for AI strength is 70–100. */
+export const TIER_AI_BASE = [84, 87, 90, 93] as const
+export const STAGE_AI_BONUS: Record<Stage, number> = { street: 0, stage1: 1, stage2: 2, race: 3 }
+export const AI_MIN = 70, AI_MAX = 100
+/** Share of front-runners and backmarkers in a grid. Midfield takes the rest. */
+export const FRONT_SHARE = 0.18, BACK_SHARE = 0.2
+/** Per-event form swing (± AI points). */
+export const FORM_SWING = 1.5
+/** Development per settled round a rival takes part in (AI points), capped. */
+export const DEV_PER_ROUND = 0.15, DEV_CAP = 3
+/** Rival-challenge eligibility: only rivals whose AI level is within ± this many points of Liam's measured level. */
+export const CHALLENGE_BAND = 3
+/** Max open challenges at once; how long a challenge stays open (career days). */
+export const MAX_OPEN_CHALLENGES = 2, CHALLENGE_EXPIRY_DAYS = 7
+/** Wager limits: at most this share of current credits, and never more than the cap. */
+export const WAGER_SHARE = 0.1, WAGER_CAP = 2500, WAGER_MIN = 100
+export const REP_DECLINE = -1, REP_EXPIRE = -1, REP_WIN = 2, REP_LOSS = 0, REP_ACCEPT = 1
+
+// ───────────────────────────── profiles
+
+export type RivalBand = 'front' | 'mid' | 'back'
+export type ChallengeFormat = 'sprint' | 'bo3' | 'hotlap' | 'stage' | 'minigrid'
+export const FORMAT_LABEL: Record<ChallengeFormat, string> = { sprint: '1v1 sprint', bo3: 'Best of 3 sprints', hotlap: 'Hotlap duel', stage: 'Rally stage time-off', minigrid: 'Small-grid race' }
+export const BAND_LABEL: Record<RivalBand, string> = { front: 'Front-runner', mid: 'Midfield', back: 'Backmarker' }
+
+export interface RivalProfile {
+  id: string
+  name: string
+  series: SeriesId
+  /** AI points relative to the event's suggested level (+ = faster). */
+  delta: number
+  /** Accumulated development across the career (AI points, capped at DEV_CAP). */
+  dev: number
+  aggression: number
+  band: RivalBand
+  prefers: TrackType[]
+  format: ChallengeFormat
+  /** 0..100 rivalry intensity */
+  rivalry: number
+  meetings: number
+  h2h: { won: number; lost: number }
+  createdAt: string
+}
+
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+
+/** Delta (AI points vs suggested) for slot i of n, giving ~18% front-runners, ~20% backmarkers, rest midfield. */
+export function bandFor(i: number, n: number): RivalBand {
+  const front = Math.max(1, Math.round(n * FRONT_SHARE)), back = Math.max(1, Math.round(n * BACK_SHARE))
+  return i < front ? 'front' : i >= n - back ? 'back' : 'mid'
+}
+export function deltaFor(band: RivalBand, r: () => number) {
+  return band === 'front' ? +(3 + r() * 3).toFixed(1) : band === 'back' ? -(3 + r() * 4).toFixed(1) : +((r() - 0.5) * 4).toFixed(1)
+}
+
+/** Make sure every named rival in `names` has a persistent profile for this series. Existing ones keep their ratings. */
+export function ensureRoster(st: CareerState, series: SeriesId, names: string[], at = new Date().toISOString()): CareerState {
+  const roster = [...(st.rivalRoster ?? [])]
+  const ser = SERIES.find((s) => s.id === series)!
+  const fresh = names.filter((nm) => !roster.some((p) => p.series === series && p.name === nm))
+  if (!fresh.length) return st
+  const all = names.length
+  names.forEach((nm, i) => {
+    if (!fresh.includes(nm)) return
+    const r = rng(`rival-${series}-${nm}`)
+    const band = bandFor(i, all)
+    const types = [...ser.trackTypes, ...ser.fallbackTypes]
+    const formats: ChallengeFormat[] = ser.discipline === 'rally' ? ['stage', 'hotlap'] : ['sprint', 'bo3', 'hotlap', 'minigrid']
+    roster.push({
+      id: `${series}-${slug(nm)}`, name: nm, series, delta: deltaFor(band, r), dev: 0,
+      aggression: Math.round(clamp((band === 'front' ? 45 : band === 'mid' ? 30 : 18) + (r() - 0.5) * 30, 0, 100)),
+      band, prefers: [types[Math.floor(r() * types.length)]], format: formats[Math.floor(r() * formats.length)],
+      rivalry: 0, meetings: 0, h2h: { won: 0, lost: 0 }, createdAt: at
+    })
+  })
+  return { ...st, rivalRoster: roster }
+}
+export const rosterFor = (st: CareerState, series: SeriesId) => (st.rivalRoster ?? []).filter((p) => p.series === series)
+export const profileByName = (st: CareerState, series: SeriesId, name: string) => (st.rivalRoster ?? []).find((p) => p.series === series && p.name === name)
+
+// ───────────────────────────── AI level
+
+/** The career's suggested AI level for an event tier and car upgrade stage. */
+export const suggestedAiLevel = (tier: number, stage: Stage = 'street') => clamp(TIER_AI_BASE[clamp(tier, 1, 4) - 1] + STAGE_AI_BONUS[stage], AI_MIN, AI_MAX)
+
+/** Per-event form for a rival: deterministic per (rival, event), so a result can be reproduced. */
+export const formFor = (rivalId: string, eventId: string) => +(((rng(`form-${rivalId}-${eventId}`)() - 0.5) * 2) * FORM_SWING).toFixed(1)
+
+/** AI_LEVEL for this rival at this event. */
+export function aiLevelFor(p: RivalProfile, suggested: number, eventId: string) {
+  return Math.round(clamp(suggested + p.delta + p.dev + formFor(p.id, eventId), AI_MIN, AI_MAX))
+}
+
+/**
+ * Liam's measured level on the AI scale, from real data only: each settled, non-fixture round with a
+ * reference lap and a real best lap gives pace vs target; 1% slower than the target ≈ 2 AI points lower.
+ * Falls back to `suggested` when there's nothing real to measure.
+ */
+export function playerLevel(st: CareerState, suggested: number): { level: number; samples: number; basis: string } {
+  const ratios: number[] = []
+  for (const s of st.seasons) for (const r of s.rounds) {
+    if (r.status !== 'done' || !r.result || r.result.fixture || !r.reference?.lap) continue
+    const best = [r.race, r.qualifying, ...(r.stages ?? [])].filter((x) => x && !x.fixture && x.best).map((x) => x!.best!)
+    if (!best.length) continue
+    ratios.push(Math.min(...best) / r.reference.lap)
+  }
+  if (!ratios.length) return { level: suggested, samples: 0, basis: 'No real races yet — using the career suggestion.' }
+  const recent = ratios.slice(-6)
+  const avg = recent.reduce((a, b) => a + b, 0) / recent.length
+  const level = Math.round(clamp(suggested - (avg - 1) * 200, AI_MIN, AI_MAX) * 10) / 10
+  return { level, samples: recent.length, basis: `Pace vs target over your last ${recent.length} real round${recent.length > 1 ? 's' : ''}.` }
+}
+
+/** Rivals allowed to challenge: AI level within ±CHALLENGE_BAND of Liam's measured level. */
+export function eligibleChallengers(roster: RivalProfile[], level: number, suggested: number, eventId = 'challenge') {
+  return roster.filter((p) => Math.abs(aiLevelFor(p, suggested, eventId) - level) <= CHALLENGE_BAND)
+}
+/** Challenger AI level: their own level, clamped inside the band around Liam. */
+export const challengeAiLevel = (p: RivalProfile, level: number, suggested: number, eventId: string) =>
+  Math.round(clamp(aiLevelFor(p, suggested, eventId), level - CHALLENGE_BAND, level + CHALLENGE_BAND))
+
+/** After a real (non-fixture) round: rivalry grows from close finishes and repeated meetings; rivals develop slightly. */
+export function updateRivalry(st: CareerState, series: SeriesId, myPos: number, order: { name: string; position: number }[], fixture = false): CareerState {
+  if (fixture) return st
+  const roster = (st.rivalRoster ?? []).map((p) => {
+    if (p.series !== series) return p
+    const o = order.find((x) => x.name === p.name)
+    if (!o) return p
+    const gap = Math.abs(o.position - myPos)
+    const bump = gap <= 1 ? 12 : gap <= 3 ? 5 : 1
+    return { ...p, meetings: p.meetings + 1, rivalry: clamp(p.rivalry + bump, 0, 100), dev: +Math.min(DEV_CAP, p.dev + DEV_PER_ROUND).toFixed(2) }
+  })
+  return { ...st, rivalRoster: roster }
+}
+
+// ───────────────────────────── rival challenges
+
+export type StakeKind = 'credits' | 'cosmetic' | 'reputation'
+export interface Stake { kind: StakeKind; amount: number; item?: string }
+export type ChallengeStatus = 'open' | 'accepted' | 'declined' | 'expired' | 'won' | 'lost' | 'void'
+export interface RivalChallenge {
+  id: string
+  rivalId: string
+  rivalName: string
+  series: SeriesId
+  createdAt: string
+  expiresAt: string
+  format: ChallengeFormat
+  track: PoolTrack
+  /** Liam's garage car he must use (OwnedCar.uid) and its AC model id. */
+  carUid: string
+  carModel: string
+  /** The rival's car: same class; the same model when installed. */
+  rivalCar: { model: string; skin: string | null }
+  conditions: { weather: string; timeMin: number }
+  laps: number
+  aiLevel: number
+  aggression: number
+  stake: Stake
+  message: string
+  status: ChallengeStatus
+  result?: { won: boolean; fixture: boolean; at: string; detail: string }
+}
+
+export interface ChallengeContext {
+  now: Date
+  /** installed AC tracks the career knows about (already filtered to installed) */
+  tracks: PoolTrack[]
+  /** installed AC car folders → their skins */
+  installedCars: { id: string; skins: string[] }[]
+  /** AC folder for a garage car (OwnedCar) — undefined when the car has no installed AC version */
+  acModelFor: (uid: string) => string | undefined
+  /** series of an owned car */
+  seriesFor: (uid: string) => SeriesId | undefined
+  /** same-class installed car models for a series (see grid.ts classPool) */
+  classPool: (series: SeriesId) => string[]
+  suggested: number
+  /** weather folders installed (content/weather) */
+  weathers: string[]
+}
+
+const TAUNTS: Record<ChallengeFormat, string[]> = {
+  sprint: ['Fancy settling this one-on-one? {laps} laps at {track}. Bring the {car}.', 'You were lucky last time. {track}, {laps} laps, just us two.'],
+  bo3: ['Best of three at {track}. Lose two and you buy the coffees.', 'Three short sprints at {track}. Let’s see who’s consistent.'],
+  hotlap: ['Hotlap duel at {track}. One flying lap each — no excuses.', 'Put a time on the board at {track}. I’ll beat it.'],
+  stage: ['Stage time-off on {track}. Clock starts when you do.', 'One stage, {track}. Fastest time takes it.'],
+  minigrid: ['Small grid at {track}, {laps} laps. I’ve asked a couple of friends along.', 'Mini race at {track}. Don’t get lost in the pack.']
+}
+
+/** Stake within limits; FIXTURE never pays out (see settleChallenge). */
+export function stakeFor(st: CareerState, p: RivalProfile, r: () => number): Stake {
+  const cap = Math.min(WAGER_CAP, Math.floor(st.credits * WAGER_SHARE))
+  if (cap >= WAGER_MIN && r() < 0.6) return { kind: 'credits', amount: Math.max(WAGER_MIN, Math.round((cap * (0.4 + r() * 0.6)) / 50) * 50) }
+  return r() < 0.5 ? { kind: 'reputation', amount: 2 } : { kind: 'cosmetic', amount: 0, item: 'ti-giant-killer' }
+}
+
+/**
+ * New challenges for today. Only eligible rivals (±band), only cars Liam owns with an installed AC version,
+ * only installed tracks of a type the class races on, the rival in the same class (same model if installed).
+ */
+export function generateChallenges(st: CareerState, ctx: ChallengeContext): CareerState {
+  if (!st.started) return st
+  const open = (st.challenges ?? []).filter((c) => c.status === 'open' || c.status === 'accepted')
+  if (open.length >= MAX_OPEN_CHALLENGES) return st
+  const day = ctx.now.toISOString().slice(0, 10)
+  if ((st.challenges ?? []).some((c) => c.createdAt.slice(0, 10) === day)) return st // at most one a day
+  const r = rng(`challenge-${day}-${st.stats.races}`)
+  // frequency scales with career stage: none before the first real race; then more often as races pile up
+  const chance = st.stats.races === 0 ? 0 : clamp(0.25 + st.stats.races * 0.02, 0.25, 0.6)
+  const roll = r()
+  const level = playerLevel(st, ctx.suggested).level
+  const cands: { p: RivalProfile; carUid: string; model: string; series: SeriesId; w: number }[] = []
+  for (const car of st.cars) {
+    const series = ctx.seriesFor(car.uid)
+    const model = ctx.acModelFor(car.uid)
+    if (!series || !model || !ctx.installedCars.some((c) => c.id === model)) continue
+    for (const p of eligibleChallengers(rosterFor(st, series), level, ctx.suggested, `ch-${day}`)) {
+      cands.push({ p, carUid: car.uid, model, series, w: 1 + p.rivalry / 25 + p.meetings / 10 })
+    }
+  }
+  if (!cands.length) return st
+  const boost = Math.max(...cands.map((c) => c.p.rivalry)) / 200
+  if (roll > chance + boost) return st
+  // weighted pick (rivalry & meetings raise the odds)
+  const total = cands.reduce((a, c) => a + c.w, 0)
+  let x = r() * total, pick = cands[0]
+  for (const c of cands) { x -= c.w; if (x <= 0) { pick = c; break } }
+  const ser = SERIES.find((s) => s.id === pick.series)!
+  const okTypes = [...ser.trackTypes, ...ser.fallbackTypes]
+  const tracks = ctx.tracks.filter((t) => t.sim === 'ac' && okTypes.includes(t.type))
+  if (!tracks.length) return st
+  const pref = tracks.filter((t) => pick.p.prefers.includes(t.type))
+  const pool = pref.length ? pref : tracks
+  const track = [...pool].sort((a, b) => a.key.localeCompare(b.key))[Math.floor(r() * pool.length)]
+  const format: ChallengeFormat = ser.discipline === 'rally' ? (pick.p.format === 'hotlap' ? 'hotlap' : 'stage') : pick.p.format === 'stage' ? 'sprint' : pick.p.format
+  const sameModel = ctx.installedCars.find((c) => c.id === pick.model)
+  const classModels = ctx.classPool(pick.series).filter((m) => ctx.installedCars.some((c) => c.id === m))
+  const rivalModel = sameModel ? pick.model : classModels[0]
+  if (!rivalModel) return st
+  const skins = ctx.installedCars.find((c) => c.id === rivalModel)?.skins ?? []
+  const playerSkin = st.cars.find((c) => c.uid === pick.carUid)?.activeSkin
+  const rivalSkin = skins.filter((s) => s !== playerSkin)[Math.floor(r() * Math.max(1, skins.length - 1))] ?? skins[0] ?? null
+  const weather = ctx.weathers.length ? ctx.weathers[Math.floor(r() * ctx.weathers.length)] : '3_clear'
+  const laps = format === 'hotlap' || format === 'stage' ? 1 : format === 'bo3' ? 3 : format === 'minigrid' ? 8 : 5
+  const eventId = `ch-${day}-${pick.p.id}`
+  const stake = stakeFor(st, pick.p, r)
+  const tpl = TAUNTS[format][Math.floor(r() * TAUNTS[format].length)]
+  const carName = st.cars.find((c) => c.uid === pick.carUid)?.carId ?? 'car'
+  const message = `${tpl.replace('{laps}', String(laps)).replace('{track}', track.name).replace('{car}', carName)}${stake.kind === 'credits' ? ` ${fmtCr(stake.amount)} says I win.` : stake.kind === 'reputation' ? ' Reputation on the line.' : ' Winner takes the “Giant Killer” title.'}`
+  const [id, seq] = [`ch${(st.seq + 1).toString(36)}`, st.seq + 1]
+  const ch: RivalChallenge = {
+    id, rivalId: pick.p.id, rivalName: pick.p.name, series: pick.series, createdAt: ctx.now.toISOString(),
+    expiresAt: new Date(ctx.now.getTime() + CHALLENGE_EXPIRY_DAYS * 86400000).toISOString(),
+    format, track, carUid: pick.carUid, carModel: pick.model, rivalCar: { model: rivalModel, skin: rivalSkin },
+    conditions: { weather, timeMin: 10 * 60 + Math.floor(r() * 7) * 60 }, laps,
+    aiLevel: challengeAiLevel(pick.p, level, ctx.suggested, eventId), aggression: pick.p.aggression, stake, message, status: 'open'
+  }
+  return { ...st, seq, challenges: [...(st.challenges ?? []), ch] }
+}
+
+const setCh = (st: CareerState, id: string, f: (c: RivalChallenge) => RivalChallenge): CareerState => ({ ...st, challenges: (st.challenges ?? []).map((c) => (c.id === id ? f(c) : c)) })
+const getCh = (st: CareerState, id: string) => (st.challenges ?? []).find((c) => c.id === id) ?? fail('Challenge not found.')
+
+/** Accept: a credit stake is held in escrow (debited now, returned or doubled on settle). */
+export function acceptChallenge(st: CareerState, id: string, at = new Date().toISOString()): CareerState {
+  const c = getCh(st, id)
+  if (c.status !== 'open') fail('That challenge is no longer open.')
+  if (new Date(at) > new Date(c.expiresAt)) fail('That challenge has expired.')
+  if (!st.cars.some((x) => x.uid === c.carUid)) fail('You no longer own the car this challenge needs.')
+  let s = st
+  if (c.stake.kind === 'credits') {
+    if (st.credits < c.stake.amount) fail(`You need ${fmtCr(c.stake.amount)} to match the stake.`)
+    s = tx(s, -c.stake.amount, 'wager', `Stake held: challenge vs ${c.rivalName}`, `wager:${c.id}`, at)
+  }
+  return setCh({ ...s, reputation: s.reputation + REP_ACCEPT }, id, (x) => ({ ...x, status: 'accepted' }))
+}
+export function declineChallenge(st: CareerState, id: string): CareerState {
+  const c = getCh(st, id)
+  if (c.status !== 'open') fail('That challenge is no longer open.')
+  return setCh({ ...st, reputation: st.reputation + REP_DECLINE }, id, (x) => ({ ...x, status: 'declined' }))
+}
+/** Open challenges past their expiry lapse (small reputation cost). Accepted-but-unraced ones are voided and the stake returned. */
+export function expireChallenges(st: CareerState, now = new Date()): CareerState {
+  let s = st
+  for (const c of st.challenges ?? []) {
+    if (new Date(c.expiresAt) > now) continue
+    if (c.status === 'open') s = setCh({ ...s, reputation: s.reputation + REP_EXPIRE }, c.id, (x) => ({ ...x, status: 'expired' }))
+    else if (c.status === 'accepted') {
+      if (c.stake.kind === 'credits') s = tx(s, c.stake.amount, 'wager', `Stake returned: challenge vs ${c.rivalName} expired unraced`, `wager:${c.id}`, now.toISOString())
+      s = setCh(s, c.id, (x) => ({ ...x, status: 'void' }))
+    }
+  }
+  return s
+}
+/**
+ * Settle an accepted challenge from a real result. A FIXTURE result never pays out: the stake is returned
+ * and the head-to-head record is untouched.
+ */
+export function settleChallenge(st: CareerState, id: string, o: { won: boolean; fixture?: boolean; detail: string }, at = new Date().toISOString()): CareerState {
+  const c = getCh(st, id)
+  if (c.status !== 'accepted') fail('Accept the challenge before racing it.')
+  let s = st
+  if (o.fixture) {
+    if (c.stake.kind === 'credits') s = tx(s, c.stake.amount, 'wager', `Stake returned (FIXTURE result): vs ${c.rivalName}`, `wager:${c.id}`, at)
+    return setCh(s, id, (x) => ({ ...x, status: 'void', result: { won: o.won, fixture: true, at, detail: `FIXTURE — not paid. ${o.detail}` } }))
+  }
+  if (o.won) {
+    if (c.stake.kind === 'credits') s = tx(s, c.stake.amount * 2, 'wager', `Challenge won vs ${c.rivalName}: stake + winnings`, `wager:${c.id}`, at)
+    s = { ...s, reputation: s.reputation + REP_WIN + (c.stake.kind === 'reputation' ? c.stake.amount : 0) }
+  } else {
+    s = { ...s, reputation: s.reputation + REP_LOSS - (c.stake.kind === 'reputation' ? c.stake.amount : 0) }
+  }
+  s = { ...s, rivalRoster: (s.rivalRoster ?? []).map((p) => (p.id !== c.rivalId ? p : { ...p, meetings: p.meetings + 1, rivalry: clamp(p.rivalry + 15, 0, 100), h2h: { won: p.h2h.won + (o.won ? 1 : 0), lost: p.h2h.lost + (o.won ? 0 : 1) } })) }
+  return setCh(s, id, (x) => ({ ...x, status: o.won ? 'won' : 'lost', result: { won: o.won, fixture: false, at, detail: o.detail } }))
+}
+
+/** Real (non-fixture) challenge facts for trophies/unlocks. */
+export function challengeFacts(st: CareerState) {
+  const real = (st.challenges ?? []).filter((c) => c.result && !c.result.fixture)
+  const won = real.filter((c) => c.status === 'won')
+  const byRival = new Map<string, number>()
+  for (const c of won) byRival.set(c.rivalId, (byRival.get(c.rivalId) ?? 0) + 1)
+  return { challengesRaced: real.length, challengesWon: won.length, bestVsOneRival: Math.max(0, ...byRival.values()), cosmeticStakesWon: won.filter((c) => c.stake.kind === 'cosmetic').length, rivalsBeaten: byRival.size }
+}
+
+export { RIVAL_NAMES }

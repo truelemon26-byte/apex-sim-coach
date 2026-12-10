@@ -1,0 +1,15 @@
+{
+  "_FIXTURE": "FIXTURE - hand-written to the race_out.json schema in gro-ove/actools AcTools/Processes/Game.Result.cs. Not from a real Assetto Corsa run.",
+  "track": "ks_brands_hatch-indy",
+  "players": [ { "name": "Liam Gate", "car": "ks_abarth_595ss", "skin": "00_official" } ],
+  "number_of_sessions": 1,
+  "sessions": [
+    { "name": "Hotlap", "event": 0, "type": 4, "lapsCount": 0, "duration": 15,
+      "laps": [
+        { "lap": 0, "car": 0, "cuts": 0, "tyre": "SV", "sectors": [20100, 18900], "time": 62000 },
+        { "lap": 1, "car": 0, "cuts": 0, "tyre": "SV", "sectors": [19800, 18700], "time": 61400 },
+        { "lap": 2, "car": 0, "cuts": 1, "tyre": "SV", "sectors": [19500, 18400], "time": 60900 }
+      ],
+      "lapstotal": [3], "bestLaps": [ { "lap": 1, "car": 0, "time": 61400 } ], "raceResult": [0] }
+  ]
+}

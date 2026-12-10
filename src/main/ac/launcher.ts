@@ -1,0 +1,112 @@
+// v1.4.2 "Launch in Assetto Corsa" (main process). See src/shared/career/acLaunch.ts for the sources.
+//
+// Method 1 (preferred) — Content Manager, when installed: CM registers the acmanager: URL scheme under
+//   HKCU\Software\Classes\acmanager\shell\open\command = "<Content Manager.exe>" "%1"
+//   (AcManager.Tools/Helpers/CustomUriSchemeHelper.cs). We write the race.ini to the app's data folder
+//   and open acmanager://race/config?configFile=<that file>, which CM reads and starts with its own
+//   launcher settings (Steam handling, CSP, its own race.ini handling).
+// Method 2 (fallback) — Assetto Corsa directly: back up Documents\Assetto Corsa\cfg\race.ini, write
+//   ours, make sure steam_appid.txt (244210) exists in the AC folder, start acs.exe (acs_pro.exe if
+//   present) with the AC folder as working directory — what CM's AppIdStarter does
+//   (AcManager.Tools/Starters/AppIdStarter.cs). Steam must be running. The original race.ini is
+//   restored when the game exits.
+// Either way the result is read from Documents\Assetto Corsa\out\race_out.json once acs.exe has exited.
+import { execFile, spawn } from 'child_process'
+import { existsSync, promises as fs } from 'fs'
+import { join, resolve } from 'path'
+import type { CarEntry } from '../../shared/cars'
+import { buildRaceIni, parseRaceOut, type LaunchSpec, type ParsedResult } from '../../shared/career/acLaunch'
+
+export interface AcEnv { acRoot: string | null; docs: string; cmExe: string | null; steamRunning: boolean; weathers: string[]; method: 'cm' | 'direct' | 'unavailable'; notes: string[] }
+
+const run = (cmd: string, args: string[]) => new Promise<string>((res) => execFile(cmd, args, { windowsHide: true, timeout: 8000 }, (_e, out) => res(String(out ?? ''))))
+export async function processRunning(image: string) {
+  if (process.platform !== 'win32') return false
+  return (await run('tasklist', ['/FI', `IMAGENAME eq ${image}`, '/NH'])).toLowerCase().includes(image.toLowerCase())
+}
+/** CM's registered handler for acmanager: (see CustomUriSchemeHelper.RegisterClass). */
+export async function findContentManager(): Promise<string | null> {
+  if (process.platform !== 'win32') return null
+  const out = await run('reg', ['query', 'HKCU\\Software\\Classes\\acmanager\\shell\\open\\command', '/ve'])
+  const m = /"([^"]+\.exe)"/i.exec(out)
+  return m && existsSync(m[1]) ? m[1] : null
+}
+export function acRootFrom(cars: CarEntry[]): string | null {
+  const c = cars.find((x) => x.sim === 'ac' && x.path)
+  if (!c?.path) return null
+  const root = resolve(c.path, '..', '..', '..') // <root>/content/cars/<id>
+  return existsSync(join(root, 'acs.exe')) || existsSync(join(root, 'acs_pro.exe')) ? root : null
+}
+export async function detectEnv(cars: CarEntry[], documentsDir: string): Promise<AcEnv> {
+  const acRoot = acRootFrom(cars)
+  const docs = join(documentsDir, 'Assetto Corsa')
+  const cmExe = await findContentManager()
+  const steamRunning = await processRunning('steam.exe')
+  let weathers: string[] = []
+  if (acRoot) try { weathers = (await fs.readdir(join(acRoot, 'content', 'weather'), { withFileTypes: true })).filter((d) => d.isDirectory()).map((d) => d.name).sort() } catch { weathers = [] }
+  const notes: string[] = []
+  if (!acRoot) notes.push('Assetto Corsa folder not found from the car scan (needs acs.exe next to content\\cars).')
+  if (cmExe) notes.push(`Content Manager found: ${cmExe}`); else notes.push('Content Manager not registered (acmanager: handler missing) — using the direct AC method.')
+  if (!cmExe && !steamRunning) notes.push('Steam is not running — start Steam before launching AC directly.')
+  return { acRoot, docs, cmExe, steamRunning, weathers, method: cmExe ? 'cm' : acRoot ? 'direct' : 'unavailable', notes }
+}
+
+export interface LaunchHandle { method: 'cm' | 'direct'; iniPath: string; startedAt: number; spec: LaunchSpec }
+
+export async function launchAc(spec: LaunchSpec, env: AcEnv, o: { dataDir: string; openExternal: (url: string) => Promise<void>; preferDirect?: boolean }): Promise<LaunchHandle> {
+  const ini = buildRaceIni(spec)
+  const startedAt = Date.now()
+  if (env.cmExe && !o.preferDirect) {
+    const dir = join(o.dataDir, 'ac-launch'); await fs.mkdir(dir, { recursive: true })
+    const iniPath = join(dir, `race-${spec.tag.kind}-${spec.tag.id.replace(/[^\w.-]/g, '_')}.ini`)
+    await fs.writeFile(iniPath, ini, 'utf8')
+    const { cmRaceConfigUri } = await import('../../shared/career/acLaunch')
+    await o.openExternal(cmRaceConfigUri(iniPath))
+    return { method: 'cm', iniPath, startedAt, spec }
+  }
+  if (!env.acRoot) throw new Error('Assetto Corsa folder not found. Scan your cars in Settings first.')
+  if (!(await processRunning('steam.exe'))) throw new Error('Steam is not running. Start Steam, then press Launch again.')
+  const cfg = join(env.docs, 'cfg'); await fs.mkdir(cfg, { recursive: true })
+  const raceIni = join(cfg, 'race.ini'), backup = join(cfg, 'race.ini.apex-backup')
+  if (existsSync(raceIni) && !existsSync(backup)) await fs.copyFile(raceIni, backup)
+  await fs.writeFile(raceIni, ini, 'utf8')
+  const appId = join(env.acRoot, 'steam_appid.txt')
+  const createdAppId = !existsSync(appId)
+  if (createdAppId) await fs.writeFile(appId, '244210', 'utf8')
+  const exe = existsSync(join(env.acRoot, 'acs_pro.exe')) ? 'acs_pro.exe' : 'acs.exe'
+  const child = spawn(join(env.acRoot, exe), [], { cwd: env.acRoot, detached: true, stdio: 'ignore' })
+  child.on('exit', async () => {
+    try { if (existsSync(backup)) { await fs.copyFile(backup, raceIni); await fs.unlink(backup) } } catch { /* leave backup in place */ }
+    try { if (createdAppId) await fs.unlink(appId) } catch { /* ignore */ }
+  })
+  child.unref()
+  return { method: 'direct', iniPath: raceIni, startedAt, spec }
+}
+
+/**
+ * Wait for the session to finish and read race_out.json. Resolves null when the game was closed
+ * without writing a newer result (the caller then falls back to telemetry-based settling).
+ */
+export async function waitForResult(h: LaunchHandle, env: AcEnv, o: { pollMs?: number; maxMs?: number; isCancelled?: () => boolean } = {}): Promise<{ parsed: ParsedResult; file: string } | null> {
+  const file = join(env.docs, 'out', 'race_out.json')
+  const poll = o.pollMs ?? 4000, max = o.maxMs ?? 6 * 3600 * 1000
+  const exe = env.acRoot && existsSync(join(env.acRoot, 'acs_pro.exe')) ? 'acs_pro.exe' : 'acs.exe'
+  let seenRunning = false
+  const t0 = Date.now()
+  while (Date.now() - t0 < max && !o.isCancelled?.()) {
+    await new Promise((r) => setTimeout(r, poll))
+    const running = await processRunning(exe)
+    if (running) { seenRunning = true; continue }
+    if (!seenRunning && Date.now() - t0 < 180000) continue // CM / AC still loading
+    break
+  }
+  try {
+    const st = await fs.stat(file)
+    if (st.mtimeMs < h.startedAt) return null
+    const parsed = parseRaceOut(JSON.parse(await fs.readFile(file, 'utf8')), { car: h.spec.car.model, track: h.spec.track.folder })
+    return { parsed, file }
+  } catch { return null }
+}
+
+export const documentsAcDir = (documents: string) => join(documents, 'Assetto Corsa')
+
