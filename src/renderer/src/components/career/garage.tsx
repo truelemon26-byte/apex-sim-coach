@@ -1,0 +1,31 @@
+// v1.4.2 GT-style garage collection: big real AC skin previews per bay (or a neutral text tile),
+// with stats. The garage hero is a real Commons pit-garage photo. No drawn garage or cars.
+import { motion, useReducedMotion } from 'framer-motion'
+import { LIVERIES, STAGE_LABEL, type CareerCar, type CarLink, type OwnedCar } from '@shared/career'
+import { CarPhoto } from './media'
+
+export function GarageCollection({ slots, cars, catalog, links, selected, onSelect, compact = false }: { slots: number; cars: OwnedCar[]; catalog: CareerCar[]; links: Record<string, CarLink>; selected?: string | null; onSelect?: (uid: string) => void; compact?: boolean }) {
+  const reduce = useReducedMotion()
+  const w = compact ? 220 : 300
+  return (
+    <div data-testid="garage-collection" style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(${w}px, 1fr))`, gap: 12 }}>
+      {Array.from({ length: slots }).map((_, i) => {
+        const own = cars[i]
+        const def = own ? catalog.find((c) => c.id === own.carId) : undefined
+        if (!own || !def) return (
+          <div key={`empty${i}`} style={{ height: w * 0.56 + 54, borderRadius: 14, border: '1px dashed var(--line)', display: 'grid', placeItems: 'center', color: 'var(--text-3)', fontSize: 12.5, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase' }}>Bay {i + 1} · empty</div>
+        )
+        return (
+          <motion.button key={own.uid} onClick={() => onSelect?.(own.uid)} initial={{ opacity: 0, y: reduce ? 0 : 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: reduce ? 0 : i * 0.06 }} whileHover={reduce ? undefined : { y: -4 }}
+            style={{ padding: 0, textAlign: 'left', borderRadius: 14, overflow: 'hidden', cursor: 'pointer', color: 'inherit', background: 'rgba(255,255,255,0.02)', border: `1.5px solid ${selected === own.uid ? 'var(--accent)' : 'var(--line)'}` }} data-narrate={def.name}>
+            <CarPhoto car={def} link={links[def.id]} stage={own.stage} skin={own.activeSkin} width="100%" height={w * 0.56} label={false} />
+            <div style={{ padding: '8px 10px' }}>
+              <div className="row spread"><b style={{ fontSize: 14 }}>{def.name}</b><span className="chip" style={{ fontSize: 10 }}>{STAGE_LABEL[own.stage]}</span></div>
+              <div className="dim" style={{ fontSize: 11 }}>Bay {i + 1} · {def.era}{def.drivetrain ? ` · ${def.drivetrain}` : ''} · {own.events} events{own.activeSkin ? ` · skin ${own.activeSkin}` : ''}{own.livery ? ` · colourway ${LIVERIES.find((l) => l.id === own.livery)?.name ?? own.livery}` : ''}</div>
+            </div>
+          </motion.button>
+        )
+      })}
+    </div>
+  )
+}

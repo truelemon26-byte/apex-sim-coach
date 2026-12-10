@@ -2,9 +2,8 @@ import { motion } from 'framer-motion'
 import { Building2, Check, Lock, Warehouse } from 'lucide-react'
 import { CAREER_CARS, GARAGES, STARTING_CREDITS, buyGarage, fmtCr, startCareer } from '@shared/career'
 import { Card, stagger } from '../../components/ui'
-import { DriverAvatar } from '../../components/career/art'
-import { GarageScene } from '../../components/career/art'
-import { TrackArt } from '../../components/career/media'
+import { DriverPhoto, GaragePhoto } from '../../components/career/photos'
+import { useApp } from '../../lib/store'
 import { Credits } from '../../components/career/parts'
 import { useCareer } from '../../lib/career'
 import { useCtx } from './ctx'
@@ -12,21 +11,22 @@ import { useCtx } from './ctx'
 export function Start() {
   const { st, act } = useCareer()
   const { ask, go } = useCtx()
+  const driverName = useApp((x) => x.profile.name) || 'Driver'
   const cheapestCar = Math.min(...CAREER_CARS.filter((c) => c.tier === 1).map((c) => c.price))
   if (!st.started) {
     return (
       <Card hover={false} style={{ padding: 30, position: 'relative', overflow: 'hidden' }}>
-        <div aria-hidden style={{ position: 'absolute', inset: 0, opacity: 0.35 }}><TrackArt type="club" name="Apex career" width="100%" height="100%" fly id="start-bg" /></div>
+        <div aria-hidden style={{ position: 'absolute', inset: 0, opacity: 0.45 }}><GaragePhoto height={420} /></div>
         <div aria-hidden style={{ position: 'absolute', inset: 0, background: 'linear-gradient(90deg, rgba(10,12,20,0.4), rgba(10,12,20,0.92) 45%)' }} />
         <div style={{ position: 'relative', display: 'grid', gridTemplateColumns: '220px 1fr', gap: 30, alignItems: 'center' }}>
-        <div style={{ display: 'flex', justifyContent: 'center' }}><DriverAvatar avatar={st.avatar} size={260} id="start" /></div>
+        <div style={{ display: 'flex', justifyContent: 'center' }}><DriverPhoto name={driverName} photo={st.driverPhoto} size={180} /></div>
         <div>
           <div className="eyebrow">New career</div>
           <h2 style={{ fontSize: 34, margin: '6px 0 10px', letterSpacing: '-0.02em' }}>From lock-up to the big time.</h2>
           <p className="dim" style={{ fontSize: 14, lineHeight: 1.6, maxWidth: 620 }}>
             You start with <b>{fmtCr(STARTING_CREDITS)}</b>. Buy a garage first — nothing else unlocks without one — then a car from the Hot Hatch, Karting, VW Club or Rally dealers.
             The cheapest garage ({fmtCr(GARAGES[0].price)}) plus the cheapest starter car ({fmtCr(cheapestCar)}) leaves {fmtCr(STARTING_CREDITS - GARAGES[0].price - cheapestCar)} change.
-            Earn more by racing your real laps against pace targets, passing challenges and programme tests, and keeping sponsors happy.
+            Career mode runs in Assetto Corsa: every session launches in AC with one click (through Content Manager when installed) and settles from AC's own results. Earn more by racing, passing challenges and programme tests, and keeping sponsors happy.
           </p>
           <div className="row" style={{ gap: 12, marginTop: 18 }}>
             <button className="btn primary" onClick={() => act((s) => startCareer(s), { say: `Welcome to your career. You've got ${STARTING_CREDITS.toLocaleString('en-GB')} Apex Credits. First job: find a garage.` })}>Start my career</button>
@@ -52,11 +52,7 @@ export function Start() {
           const Icon = i === 0 ? Warehouse : Building2
           return (
             <Card key={g.id} style={{ padding: 20, opacity: afford ? 1 : 0.6 }} data-narrate={`${g.name}, ${fmtCr(g.price)}`}>
-              <div style={{ position: 'relative', height: 150, overflow: 'hidden', borderRadius: 12, marginBottom: 10 }} aria-hidden>
-                <div style={{ position: 'absolute', left: '50%', top: 0, width: 760, transform: 'translateX(-50%) scale(0.42)', transformOrigin: '50% 0' }}>
-                  <GarageScene tier={g.id} slots={g.slots} cars={[]} catalog={[]} facilities={[]} />
-                </div>
-              </div>
+              <div style={{ marginBottom: 10 }}><GaragePhoto height={150}><div style={{ position: 'absolute', left: 12, bottom: 10, fontWeight: 900, fontSize: 13 }}>{g.slots} bay{g.slots > 1 ? 's' : ''}</div></GaragePhoto></div>
               <div className="row spread"><Icon size={26} color={afford ? 'var(--amber)' : 'var(--text-3)'} />{!afford && <span className="chip"><Lock size={11} /> Later</span>}</div>
               <h3 style={{ margin: '12px 0 4px', fontSize: 20 }}>{g.name}</h3>
               <div className="mono" style={{ fontSize: 22, fontWeight: 900 }}>{fmtCr(g.price)}</div>

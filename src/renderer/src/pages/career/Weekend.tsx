@@ -1,11 +1,13 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Flag, Gamepad2, Headphones, Play, Square, Timer, Volume2 } from 'lucide-react'
+import { Flag, Gamepad2, Headphones, Play, Rocket, Square, Timer, Users, Volume2 } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { ENGINEER, EVENT_TIERS, SERIES, briefing, classify, debrief, findRound, fmtCr, type SessionKind } from '@shared/career'
+import { BAND_LABEL, ENGINEER, EVENT_TIERS, SERIES, acModelFor, briefing, buildGrid, classify, debrief, ensureRoster, findRound, fmtCr, suggestedAiLevel, type GridPlan, type SessionKind } from '@shared/career'
 import { Card, CardHead } from '../../components/ui'
-import { DriverAvatar } from '../../components/career/art'
+import { DriverPhoto } from '../../components/career/photos'
+import { HowLaunching } from '../../components/career/launch'
+import { poolWithSkins } from '../../lib/acCareer'
 import { FixtureBadge } from '../../components/career/parts'
-import { CarShowcase, TrackImage } from '../../components/career/media'
+import { CarPhoto, TrackPhoto } from '../../components/career/media'
 import { RaceIntro } from '../../components/career/fx'
 import { useCareer } from '../../lib/career'
 import { useApp } from '../../lib/store'
@@ -15,7 +17,7 @@ import { stageSetup, useCtx } from './ctx'
 const fmtLap = (t: number | null | undefined) => (t == null ? '—' : `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, '0')}`)
 
 export function Weekend() {
-  const { st, cars, startSession, endSession, lastTable, enter } = useCareer()
+  const { st, cars, startSession, endSession, lastTable, enter, launchRound, acLaunch, gridPlans } = useCareer()
   const { sel, go } = useCtx()
   const { profile, library } = useApp()
   const season = st.seasons.find((s) => !s.done) ?? st.seasons[st.seasons.length - 1]
@@ -33,6 +35,21 @@ export function Weekend() {
     sessionStorage.setItem(k, '1')
     setIntro({ title: round.track.name, sub: `Round ${round.index} · race weekend` })
   }, [round?.id, round?.status])
+  // briefing grid preview: same class only, rated rivals (what Launch in AC will send)
+  const [gridPrev, setGridPrev] = useState<GridPlan | null>(null)
+  useEffect(() => {
+    if (!f || !own || !def) return
+    let live = true
+    const model = acModelFor(def, st.links[def.id], f.round.stage ?? own.stage)
+    if (!model) { setGridPrev(null); return }
+    const rs = ensureRoster(st, f.season.series, f.season.rivals.map((r) => r.name))
+    poolWithSkins(rs, f.season.series, [model]).then(({ pool, installed }) => {
+      if (!live) return
+      const rivals = f.season.rivals.map((r) => rs.rivalRoster.find((p) => p.series === f.season.series && p.name === r.name)!).filter(Boolean)
+      setGridPrev(buildGrid({ series: f.season.series, playerModel: model, playerSkin: own.activeSkin, pool, installed, rivals, size: rivals.length, suggested: suggestedAiLevel(f.season.tier, f.round.stage ?? own.stage), eventId: `${f.season.id}-${f.round.id}` }))
+    }).catch(() => {})
+    return () => { live = false }
+  }, [round?.id, own?.uid, own?.activeSkin])
   const setup = useMemo(() => (def && own && round ? stageSetup(def, round.stage ?? own.stage, round, library.entries, profile.level === 'casual') : null), [def?.id, own?.stage, round?.id])
   if (!f || !round || !def || !own) return <Card style={{ padding: 22 }}><div className="dim">No race weekend yet — start a season and enter a round.</div><button className="btn primary" style={{ marginTop: 10 }} onClick={() => go('season')}>Calendar</button></Card>
   const rally = f.season.series === 'rally'
@@ -51,15 +68,19 @@ export function Weekend() {
     <div>
       <AnimatePresence>{intro && <RaceIntro track={round.track} title={intro.title} sub={intro.sub} onDone={() => { const t = intro.then; setIntro(null); t?.() }} />}</AnimatePresence>
       <Card hover={false} style={{ padding: 0, overflow: 'hidden' }}>
-        <TrackImage track={round.track} height={220} fly id="wk-hero" rounded={0}>
-          <div style={{ position: 'absolute', right: 16, bottom: 12, zIndex: 2 }}><CarShowcase car={def} link={st.links[def.id]} stage={stage} skin={own.activeSkin} width={250} id="wk-car" label={false} /></div>
-        </TrackImage>
+        <TrackPhoto track={round.track} height={300} fly rounded={0}>
+          <div style={{ position: 'absolute', left: 24, bottom: 18, zIndex: 2 }}>
+            <div className="eyebrow" style={{ color: '#fff', opacity: 0.85 }}>Round {round.index} · {ev.name}</div>
+            <div style={{ fontSize: 46, fontWeight: 900, letterSpacing: '-0.03em', lineHeight: 1, textShadow: '0 6px 24px #000' }}>{round.track.name}</div>
+          </div>
+          <div style={{ position: 'absolute', right: 16, bottom: 12, zIndex: 2 }}><CarPhoto car={def} link={st.links[def.id]} stage={stage} skin={own.activeSkin} width={250} label={false} /></div>
+        </TrackPhoto>
         <div style={{ padding: 20, background: 'linear-gradient(120deg, rgba(255,45,85,0.12), rgba(10,12,20,0.6))' }}>
         <div className="row spread">
           <div>
             <div className="eyebrow">{sName} · Round {round.index} · {ev.name}</div>
             <h2 style={{ margin: '4px 0', fontSize: 28 }}>{round.track.name}</h2>
-            <div className="dim" style={{ fontSize: 12.5 }}>{def.name} · {stage === 'street' ? 'Street' : stage} spec · {rally ? `${ev.stages} stages` : `${ev.practiceLaps} practice / ${ev.qualiLaps} quali / ${ev.raceLaps} race laps`} · results vs pace targets</div>
+            <div className="dim" style={{ fontSize: 12.5 }}>{def.name} · {stage === 'street' ? 'Street' : stage} spec · {rally ? `${ev.stages} stages` : `${ev.practiceLaps} practice / ${ev.qualiLaps} quali / ${ev.raceLaps} race laps`} · launches in Assetto Corsa · classified from AC's result file</div>
           </div>
           <div className="row" style={{ gap: 8 }}>{fixture && <FixtureBadge />}<span className={`chip ${round.status === 'done' ? 'green' : round.status === 'entered' ? 'red' : ''}`}>{round.status}</span><button className="btn sm" onClick={() => setIntro({ title: round.track.name, sub: `Round ${round.index} · race weekend` })}><Play size={12} /> Intro</button></div>
         </div>
@@ -80,22 +101,32 @@ export function Weekend() {
 
         <Card hover={false} style={{ padding: 18 }}>
           <CardHead icon={<Timer size={16} />} title="Sessions" />
-          <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+          <div style={{ display: 'grid', gap: 8 }}>
             {sessions.map((s, i) => {
               const live = active && active.kind === s.kind && (s.kind !== 'stage' || active.stageIndex === s.index)
               const prevDone = i === 0 || sessions[i - 1].done || (s.kind === 'race' && !!round.qualifying) || s.kind === 'qualifying'
+              const disabled = round.status !== 'entered' || s.done || (!!active && !live) || (!prevDone && s.kind === 'stage')
+              const launching = acLaunch?.roundId === round.id && acLaunch.kind === s.kind
               return (
-                <button key={s.label} className={`btn sm ${live ? 'primary' : ''}`} disabled={round.status !== 'entered' || s.done || (!!active && !live) || (!prevDone && s.kind === 'stage')}
-                  onClick={() => (live ? endSession() : s.kind === 'race' || s.kind === 'stage' ? setIntro({ title: s.kind === 'race' ? 'Race' : `Stage ${(s.index ?? 0) + 1}`, sub: round.track.name, then: () => startSession(round.id, s.kind, s.index) }) : startSession(round.id, s.kind, s.index))}>
-                  {live ? <Square size={12} /> : s.done ? <Flag size={12} /> : <Play size={12} />} {s.label}{s.done ? ' ✓' : live ? ' · end' : ''}
-                </button>
+                <div key={s.label} className="row spread" style={{ padding: '8px 10px', borderRadius: 10, background: live ? 'rgba(255,45,85,0.10)' : 'rgba(255,255,255,0.02)', border: '1px solid var(--line)' }}>
+                  <b style={{ fontSize: 14 }}>{s.label}{s.done ? ' ✓' : ''}</b>
+                  <div className="row" style={{ gap: 6 }}>
+                    <button className="btn sm primary" disabled={disabled} data-testid={`launch-${s.kind}${s.index ?? ''}`} data-narrate={`Launch ${s.label} in Assetto Corsa`}
+                      onClick={() => (s.kind === 'race' || s.kind === 'stage' ? setIntro({ title: s.kind === 'race' ? 'Race' : `Stage ${(s.index ?? 0) + 1}`, sub: round.track.name, then: () => launchRound(round.id, s.kind, s.index) }) : launchRound(round.id, s.kind, s.index))}>
+                      <Rocket size={12} /> {launching ? 'Waiting for AC…' : 'Launch in Assetto Corsa'}
+                    </button>
+                    <button className="btn sm" disabled={disabled} title="Start the session without launching — drive it yourself; laps come from telemetry" onClick={() => (live ? endSession() : startSession(round.id, s.kind, s.index))}>
+                      {live ? <><Square size={12} /> End</> : <><Play size={12} /> Manual</>}
+                    </button>
+                  </div>
+                </div>
               )
             })}
           </div>
           <AnimatePresence>
             {active && (
               <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} style={{ marginTop: 12 }}>
-                <div className="row spread"><span className="row" style={{ gap: 6 }}><span className="dot pulse" style={{ color: 'var(--accent)' }} /> Live — drive it in {round.track.sim.toUpperCase()}</span><span className="mono">{active.laps.length}/{active.target} laps</span></div>
+                <div className="row spread"><span className="row" style={{ gap: 6 }}><span className="dot pulse" style={{ color: 'var(--accent)' }} /> Live — drive it in Assetto Corsa{acLaunch?.roundId === round.id ? ` (launched ${acLaunch.method === 'cm' ? 'via Content Manager' : 'directly'}; result read from race_out.json when AC closes)` : ''}</span><span className="mono">{active.laps.length}/{active.target} laps</span></div>
                 <div style={{ height: 6, borderRadius: 3, background: 'rgba(255,255,255,0.08)', marginTop: 8, overflow: 'hidden' }}><motion.div animate={{ width: `${Math.min(100, (active.laps.length / active.target) * 100)}%` }} style={{ height: '100%', background: 'var(--grad)' }} /></div>
                 {active.laps.slice(-6).map((l) => <div key={l.n + l.sessionId} className="row spread mono" style={{ fontSize: 12, padding: '3px 0', color: l.valid ? undefined : '#ff6f8a' }}><span>Lap {l.n}</span><span>{fmtLap(l.time)}{l.valid ? '' : ' (invalid)'}</span></div>)}
                 <div className="dim" style={{ fontSize: 11, marginTop: 6 }}>Only laps on {round.track.name} in the {def.name} count (checked from telemetry: track + car id). Out/in laps and demo laps are ignored.</div>
@@ -112,9 +143,28 @@ export function Weekend() {
         </Card>
       </div>
 
+      {!rally && (gridPlans[round.id] ?? gridPrev) && (() => {
+        const g = (gridPlans[round.id] ?? gridPrev)!
+        const bandColour = { front: 'var(--accent)', mid: 'var(--cyan)', back: 'var(--text-3)' } as const
+        return (
+          <Card hover={false} style={{ padding: 18, marginTop: 16 }}>
+            <CardHead icon={<Users size={16} />} title="The grid" right={<span className="dim" style={{ fontSize: 11 }}>Same class only · AI level per driver from their rating ± form · {g.distinctModels} car model{g.distinctModels === 1 ? '' : 's'}</span>} />
+            {g.hint && <div className="chip amber" style={{ marginBottom: 10, whiteSpace: 'normal' }}>{g.hint} <button className="btn sm" style={{ marginLeft: 8 }} onClick={() => go('dealer')}>Mod list</button></div>}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 6 }} data-testid="grid-briefing">
+              {g.entries.map((e) => (
+                <div key={e.rivalId} className="row spread" style={{ fontSize: 12.5, padding: '6px 8px', borderRadius: 8, background: 'rgba(255,255,255,0.02)', borderLeft: `3px solid ${bandColour[e.band]}` }}>
+                  <span><b>{e.driverName}</b> <span className="dim" style={{ fontSize: 11 }}>· {e.model}{e.skin ? ` / ${e.skin}` : ''}{e.duplicate ? ' (dup.)' : ''}</span></span>
+                  <span className="mono" title={`AI_LEVEL ${e.aiLevel} · AI_AGGRESSION ${e.aiAggression}`}>{BAND_LABEL[e.band]} · {e.aiLevel}</span>
+                </div>
+              ))}
+            </div>
+          </Card>
+        )
+      })()}
+
       {table && (
         <Card hover={false} style={{ padding: 18, marginTop: 16 }}>
-          <CardHead icon={<Flag size={16} />} title={`Classification vs pace targets${lastTable?.kind ? ` · ${lastTable.kind}` : ''}`} right={<span className="dim" style={{ fontSize: 11 }}>Rivals are Apex's fictional field timed from the reference — not sim positions</span>} />
+          <CardHead icon={<Flag size={16} />} title={`Classification${lastTable?.kind ? ` · ${lastTable.kind}` : ''}`} right={<span className="dim" style={{ fontSize: 11 }}>{lastTable?.kind?.includes('Assetto') || round.result?.basis === 'ac-result' ? 'From Assetto Corsa’s race_out.json' : 'Vs pace targets (session not launched in AC)'}</span>} />
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gridAutoFlow: 'column', gridTemplateRows: `repeat(${Math.ceil(table.length / 2)}, auto)`, gap: '2px 22px', perspective: 600 }}>
             {table.map((r, i) => (
               <motion.div key={r.id} initial={{ opacity: 0, rotateX: -90, y: -6 }} animate={{ opacity: 1, rotateX: 0, y: 0, scale: r.me ? [1, 1.06, 1] : 1 }} transition={{ delay: (table.length - i) * 0.07, duration: 0.45 }} className="row spread" style={{ fontSize: 12.5, padding: '4px 6px', borderRadius: 6, background: r.me ? 'rgba(255,45,85,0.14)' : undefined, fontWeight: r.me ? 800 : 500, transformOrigin: '50% 0' }}>
@@ -126,11 +176,13 @@ export function Weekend() {
         </Card>
       )}
 
+      <div style={{ marginTop: 16 }}><HowLaunching compact /></div>
+
       {db && round.result && (
         <Card hover={false} style={{ padding: 18, marginTop: 16 }}>
           <CardHead icon={<Headphones size={16} />} title={`Engineering debrief · ${ENGINEER.name}`} right={<button className="btn sm" onClick={() => speak(db.speech, { priority: 'coach' })}><Volume2 size={13} /> Play</button>} />
           <div className="grid" style={{ gridTemplateColumns: '140px 1fr 260px', gap: 18, alignItems: 'center' }}>
-            <DriverAvatar avatar={st.avatar} size={170} pose={round.result.position <= 3 ? 'celebrate' : 'idle'} id="db" />
+            <DriverPhoto name={profile.name || 'Driver'} photo={st.driverPhoto} size={130} />
             <div>{db.lines.map((l, i) => <div key={i} style={{ fontSize: 13, padding: '4px 0', lineHeight: 1.5 }}>{l}</div>)}</div>
             <div>
               <div className="kv" style={{ fontSize: 12.5 }}>

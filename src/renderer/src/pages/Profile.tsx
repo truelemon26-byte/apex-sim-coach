@@ -13,7 +13,7 @@ import { LEVELS } from '@shared/profile/levels'
 import { ICONS } from './Goals'
 import { pick } from '@shared/voice/phrases'
 import { TrophyCabinet } from '../components/challenges'
-import { DriverAvatar } from '../components/career/art'
+import { DriverPhoto } from '../components/career/photos'
 import { useCareer } from '../lib/career'
 
 const COMP_LABELS: [keyof ReturnType<typeof useProfileData>['driver']['components'], string][] = [
@@ -44,7 +44,7 @@ export default function Profile() {
         <div className="row" style={{ gap: 30, alignItems: 'center', flexWrap: 'wrap' }}>
           <div className="row" style={{ gap: 22, flex: '1 1 340px', minWidth: 0 }}>
             <Avatar profile={profile} size={128} />
-            {career.started && <button onClick={() => go('career')} title="Your career driver" style={{ background: 'none', border: 0, cursor: 'pointer', padding: 0 }} data-narrate="Career driver"><DriverAvatar avatar={career.avatar} size={128} id="prof" /></button>}
+            {career.started && <button onClick={() => go('career')} title="Your career driver" style={{ background: 'none', border: 0, cursor: 'pointer', padding: 0 }} data-narrate="Career driver"><DriverPhoto name={profile?.name || 'Driver'} photo={career.driverPhoto ?? null} size={110} /></button>}
             <div style={{ minWidth: 0 }}>
               <div className="row" style={{ gap: 10 }}>
                 <Flag code={profile.nationality} height={16} />

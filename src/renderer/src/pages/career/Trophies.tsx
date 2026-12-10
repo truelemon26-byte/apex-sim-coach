@@ -1,5 +1,5 @@
-// Trophy cabinet and unlockables: earned trophies on lit glass shelves, locked ones as silhouettes
-// with a progress hint, and the unlockable liveries, racewear, helmets, décor, badges, titles and themes.
+// Trophy cabinet and unlockables: earned trophies (real Commons trophy photos) on lit glass shelves,
+// locked ones greyed with a progress hint, and the unlockable liveries, racewear, helmets, décor, badges, titles and themes.
 import { motion, useReducedMotion } from 'framer-motion'
 import { Lock, Sparkles as SparkIcon, Trophy as TrophyIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -8,7 +8,8 @@ import {
   type TrophyTier, type UnlockDef, type UnlockKind
 } from '@shared/career'
 import { Card, CardHead } from '../../components/ui'
-import { Shine, TrophyArt, UnlockArt } from '../../components/career/fx'
+import { Shine } from '../../components/career/fx'
+import { TrophyPhoto, UnlockVisual } from '../../components/career/photos'
 import { useCareer } from '../../lib/career'
 import { useCtx } from './ctx'
 
@@ -38,7 +39,7 @@ export function Trophies() {
         data-narrate={`${u.name}. ${got ? 'Unlocked' : `Locked. ${u.hint} ${p.have} of ${p.need}`}`}
         style={{ position: 'relative', padding: 12, borderRadius: 14, textAlign: 'center', overflow: 'hidden', background: got ? `radial-gradient(circle at 50% 30%, ${(u.kind === 'trophy' ? TROPHY_COLOUR[u.tier!] : u.colour)}22, rgba(255,255,255,0.02) 70%)` : 'rgba(255,255,255,0.02)', border: `1px solid ${got ? (u.kind === 'trophy' ? TROPHY_COLOUR[u.tier!] : u.colour) + '88' : 'var(--line)'}` }}>
         {got && shelf && !reduce && <motion.div aria-hidden animate={{ opacity: [0.25, 0.6, 0.25] }} transition={{ repeat: Infinity, duration: 3, delay: i * 0.2 }} style={{ position: 'absolute', left: '20%', right: '20%', top: 0, height: 40, background: `radial-gradient(ellipse at 50% 0, ${TROPHY_COLOUR[u.tier!]}55, transparent 70%)` }} />}
-        <UnlockArt def={u} size={shelf ? 74 : 70} locked={!got} avatar={st.avatar} />
+        <UnlockVisual def={u} size={shelf ? 96 : 84} locked={!got} />
         {got && hover === u.id && <Shine delay={0} />}
         <div style={{ fontWeight: 800, fontSize: 12.5, marginTop: 6 }}>{u.name}</div>
         <div className="dim" style={{ fontSize: 11, minHeight: 28 }}>{got ? u.detail : u.hint}</div>
@@ -88,11 +89,11 @@ export function Trophies() {
       </Card>
       {st.trophies.length > 0 && (
         <Card hover={false} style={{ padding: 18, marginTop: 16 }}>
-          <CardHead icon={<TrophyIcon size={16} />} title="Race and championship trophies" right={<span className="dim" style={{ fontSize: 11 }}>Results vs pace targets</span>} />
+          <CardHead icon={<TrophyIcon size={16} />} title="Race and championship trophies" right={<span className="dim" style={{ fontSize: 11 }}>From settled results (Assetto Corsa results or pace targets)</span>} />
           <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: 10 }}>
             {st.trophies.map((t, i) => (
               <motion.div key={t.id} initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.05, type: 'spring' }} style={{ padding: 12, borderRadius: 14, textAlign: 'center', border: '1px solid var(--line)' }}>
-                <TrophyArt tier={t.tier} size={60} id={`rt-${t.id}`} />
+                <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 6 }}><TrophyPhoto tier={t.tier} seed={t.id} size={84} /></div>
                 <div style={{ fontWeight: 800, fontSize: 12.5 }}>{t.title}</div><div className="dim" style={{ fontSize: 11 }}>{t.detail}</div>
               </motion.div>
             ))}

@@ -19,6 +19,8 @@ export interface PoolTrack {
   folder: string
   layout?: string
   note?: string
+  /** Pit boxes from the track's ui_track.json (limits the AI field). */
+  pitboxes?: number
   /** True when the user overrode the type tag. */
   overridden?: boolean
 }
@@ -98,7 +100,8 @@ export function buildPool(entries: TrackEntry[], overrides: Record<string, strin
     .filter((e) => (e.source === 'scanned' || e.source === 'mod') && (e.sim === 'ac' || e.sim === 'ams2' || e.sim === 'acc' || e.sim === 'rf2' || e.sim === 'lmu') && !stockKeys.has(e.key))
     .filter((e) => e.isMod || (e.sim === 'ac' && !/^ks_/.test(e.folder ?? '') && !STOCK_TRACKS.some((s) => s.folder === e.folder)))
     .map((e) => ({ key: e.key, sim: e.sim, name: [e.name, e.layoutName].filter(Boolean).join(' — '), type: guessTrackType(e), country: e.country, lengthM: e.lengthM, origin: 'mod' as const, folder: e.folder ?? e.key, layout: e.layout, note: e.author ? `Mod by ${e.author}` : 'Mod track' }))
-  return [...STOCK_TRACKS, ...mods].map((t) => (overrides[t.key] ? { ...t, type: overrides[t.key] as TrackType, overridden: true } : t))
+  const pits = new Map(entries.filter((e) => e.pitboxes).map((e) => [e.key, e.pitboxes!]))
+  return [...STOCK_TRACKS, ...mods].map((t) => (pits.has(t.key) ? { ...t, pitboxes: pits.get(t.key) } : t)).map((t) => (overrides[t.key] ? { ...t, type: overrides[t.key] as TrackType, overridden: true } : t))
 }
 
 /** Installed = present in the scanned library (AC/AMS2 scans). Unknown when the sim wasn't scanned. */

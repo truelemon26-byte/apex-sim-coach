@@ -245,28 +245,28 @@ export const SKIN_UNLOCK_PRICE = 300
 export type WearSlot = 'helmet' | 'suit' | 'gloves' | 'boots'
 export interface WearItem { id: string; slot: WearSlot; name: string; price: number; primary: string; secondary: string; design: 'plain' | 'stripe' | 'halo' | 'chequer' | 'flame' | 'split'; unlock?: true }
 export const RACEWEAR: WearItem[] = [
-  { id: 'h-basic', slot: 'helmet', name: 'Club open-face (white)', price: 0, primary: '#e8ebf2', secondary: '#9aa3b5', design: 'plain' },
-  { id: 'h-stripe', slot: 'helmet', name: 'Stripe full-face', price: 1200, primary: '#ff2d55', secondary: '#ffffff', design: 'stripe' },
-  { id: 'h-halo', slot: 'helmet', name: 'Halo full-face', price: 1800, primary: '#12151e', secondary: '#22d3ee', design: 'halo' },
-  { id: 'h-chequer', slot: 'helmet', name: 'Chequer carbon', price: 3200, primary: '#1a1a1a', secondary: '#f2f2f2', design: 'chequer' },
-  { id: 'h-flame', slot: 'helmet', name: 'Flame tribute', price: 2600, primary: '#ffb020', secondary: '#ff2d55', design: 'flame' },
-  { id: 's-basic', slot: 'suit', name: 'Club overalls (navy)', price: 0, primary: '#24324f', secondary: '#4b5d82', design: 'plain' },
-  { id: 's-red', slot: 'suit', name: 'Race suit — Apex red', price: 1500, primary: '#ff2d55', secondary: '#12151e', design: 'split' },
-  { id: 's-cyan', slot: 'suit', name: 'Race suit — Ice', price: 1500, primary: '#e8f7fb', secondary: '#22d3ee', design: 'stripe' },
-  { id: 's-gold', slot: 'suit', name: 'FIA-style pro suit — gold', price: 4200, primary: '#c9a227', secondary: '#12151e', design: 'split' },
-  { id: 'g-basic', slot: 'gloves', name: 'Club gloves', price: 0, primary: '#2a2f3c', secondary: '#5d6475', design: 'plain' },
-  { id: 'g-red', slot: 'gloves', name: 'Race gloves — red', price: 450, primary: '#ff2d55', secondary: '#111111', design: 'plain' },
+  { id: 'h-basic', slot: 'helmet', name: 'Open-face helmet — white/blue', price: 0, primary: '#e8ebf2', secondary: '#9aa3b5', design: 'plain' },
+  { id: 'h-stripe', slot: 'helmet', name: 'Full-face helmet — red/silver', price: 1200, primary: '#ff2d55', secondary: '#ffffff', design: 'stripe' },
+  { id: 'h-halo', slot: 'helmet', name: 'Full-face helmet — black', price: 1800, primary: '#12151e', secondary: '#22d3ee', design: 'halo' },
+  { id: 'h-chequer', slot: 'helmet', name: 'Full-face helmet — shark graphic', price: 3200, primary: '#1a1a1a', secondary: '#f2f2f2', design: 'chequer' },
+  { id: 'h-flame', slot: 'helmet', name: 'Full-face helmet — red/yellow', price: 2600, primary: '#ffb020', secondary: '#ff2d55', design: 'flame' },
+  { id: 's-basic', slot: 'suit', name: 'Club overalls — blue', price: 0, primary: '#24324f', secondary: '#4b5d82', design: 'plain' },
+  { id: 's-red', slot: 'suit', name: 'Race suit — red', price: 1500, primary: '#ff2d55', secondary: '#12151e', design: 'split' },
+  { id: 's-cyan', slot: 'suit', name: 'Race suit — white', price: 1500, primary: '#e8f7fb', secondary: '#22d3ee', design: 'stripe' },
+  { id: 's-gold', slot: 'suit', name: 'Pro suit — yellow', price: 4200, primary: '#c9a227', secondary: '#12151e', design: 'split' },
+  { id: 'g-basic', slot: 'gloves', name: 'Leather driving gloves — black', price: 0, primary: '#2a2f3c', secondary: '#5d6475', design: 'plain' },
+  { id: 'g-red', slot: 'gloves', name: 'Race gloves — black/red', price: 450, primary: '#ff2d55', secondary: '#111111', design: 'plain' },
   { id: 'g-white', slot: 'gloves', name: 'Race gloves — white', price: 450, primary: '#f2f2f2', secondary: '#22d3ee', design: 'stripe' },
-  { id: 'b-basic', slot: 'boots', name: 'Club boots', price: 0, primary: '#1d212b', secondary: '#3c4252', design: 'plain' },
+  { id: 'b-basic', slot: 'boots', name: 'Race boots — white', price: 0, primary: '#1d212b', secondary: '#3c4252', design: 'plain' },
   { id: 'b-red', slot: 'boots', name: 'Race boots — red', price: 600, primary: '#ff2d55', secondary: '#ffffff', design: 'plain' },
-  { id: 'b-gold', slot: 'boots', name: 'Race boots — gold', price: 900, primary: '#c9a227', secondary: '#111111', design: 'stripe' },
+  { id: 'b-gold', slot: 'boots', name: 'Race boots — white/green', price: 900, primary: '#c9a227', secondary: '#111111', design: 'stripe' },
   // unlock-only helmet designs and racewear
-  { id: 'h-first-win', slot: 'helmet', name: 'Helmet — First Win laurel', price: 0, primary: '#f5f7fb', secondary: '#c9a227', design: 'halo', unlock: true },
-  { id: 'h-champion', slot: 'helmet', name: 'Helmet — Champion gold chequer', price: 0, primary: '#c9a227', secondary: '#12151e', design: 'chequer', unlock: true },
-  { id: 'h-rally', slot: 'helmet', name: 'Helmet — Gravel flame', price: 0, primary: '#1d4ed8', secondary: '#ffb020', design: 'flame', unlock: true },
+  { id: 'h-first-win', slot: 'helmet', name: 'First Win helmet — white/red', price: 0, primary: '#f5f7fb', secondary: '#c9a227', design: 'halo', unlock: true },
+  { id: 'h-champion', slot: 'helmet', name: 'Champion helmet — yellow/blue', price: 0, primary: '#c9a227', secondary: '#12151e', design: 'chequer', unlock: true },
+  { id: 'h-rally', slot: 'helmet', name: 'Rally helmet — camo', price: 0, primary: '#1d4ed8', secondary: '#ffb020', design: 'flame', unlock: true },
   { id: 's-podium', slot: 'suit', name: 'Podium suit — silver', price: 0, primary: '#c0c6d4', secondary: '#12151e', design: 'stripe', unlock: true },
-  { id: 'g-clean', slot: 'gloves', name: 'Clean-hands gloves', price: 0, primary: '#35f29a', secondary: '#12151e', design: 'stripe', unlock: true },
-  { id: 'b-veteran', slot: 'boots', name: 'Veteran boots', price: 0, primary: '#5b1e4f', secondary: '#c9a227', design: 'stripe', unlock: true }
+  { id: 'g-clean', slot: 'gloves', name: 'Clean-hands gloves — white/black', price: 0, primary: '#35f29a', secondary: '#12151e', design: 'stripe', unlock: true },
+  { id: 'b-veteran', slot: 'boots', name: 'Veteran driving shoes — classic', price: 0, primary: '#5b1e4f', secondary: '#c9a227', design: 'stripe', unlock: true }
 ]
 export const wearById = (id: string) => RACEWEAR.find((w) => w.id === id)
 export const SKIN_TONES = ['#f1d3bd', '#e0b394', '#c68a62', '#9a6440', '#6b4129', '#3f2617']

@@ -2,12 +2,13 @@ import { motion } from 'framer-motion'
 import { Award, Briefcase, Handshake, Trophy } from 'lucide-react'
 import { SPONSORS, TEAMS, dropSponsor, fmtCr, licenceGrade, signSponsor, signTeam, teamOffers } from '@shared/career'
 import { Card, CardHead } from '../../components/ui'
-import { DriverAvatar } from '../../components/career/art'
-import { TrophyArt } from '../../components/career/fx'
+import { DriverPhoto, TrophyPhoto } from '../../components/career/photos'
+import { useApp } from '../../lib/store'
 import { useCareer } from '../../lib/career'
 
 export function Team() {
   const { st, act } = useCareer()
+  const driverName = useApp((x) => x.profile.name) || 'Driver'
   const offers = teamOffers(st)
   const team = st.team ? TEAMS.find((t) => t.id === st.team!.id) : null
   return (
@@ -30,7 +31,7 @@ export function Team() {
           <CardHead icon={<Briefcase size={16} />} title="Teams & contracts" right={<span className="dim" style={{ fontSize: 11 }}>Licence grade {licenceGrade(st)}</span>} />
           {team && (
             <div className="row" style={{ gap: 14, padding: 12, borderRadius: 12, background: `${team.colour}14`, border: `1px solid ${team.colour}` }}>
-              <DriverAvatar avatar={st.avatar} size={120} pose="sign" id="contract" />
+              <DriverPhoto name={driverName} photo={st.driverPhoto} size={90} />
               <div><div className="eyebrow">Under contract</div><b style={{ fontSize: 17 }}>{team.name}</b><div className="dim" style={{ fontSize: 12 }}>{fmtCr(team.salary)}/round{team.coversEntry ? ' · entry fees covered' : ''}<br />Clause: {team.clause}</div></div>
             </div>
           )}
@@ -51,7 +52,7 @@ export function Team() {
         <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 10 }}>
           {st.trophies.map((t, i) => (
             <motion.div key={t.id} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: i * 0.05 }} style={{ padding: 14, borderRadius: 14, textAlign: 'center', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--line)' }}>
-              <TrophyArt tier={t.tier} size={54} id={`tm-${t.id}`} />
+              <div style={{ display: 'flex', justifyContent: 'center' }}><TrophyPhoto tier={t.tier} seed={t.id} size={80} /></div>
               <div style={{ fontWeight: 800, fontSize: 13, marginTop: 6 }}>{t.title}</div>
               <div className="dim" style={{ fontSize: 11 }}>{t.detail}</div>
             </motion.div>

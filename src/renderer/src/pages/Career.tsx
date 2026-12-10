@@ -1,4 +1,4 @@
-// Career Mode: garage → cars → upgrades → seasons raced with real laps, scored vs pace targets.
+// Career Mode (Assetto Corsa): garage → cars → upgrades → seasons launched in AC and settled from AC's results.
 import { AnimatePresence, MotionConfig, motion, type Variants } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import { Page, PageHeader, swap } from '../components/ui'
@@ -18,13 +18,15 @@ import { Weekend } from './career/Weekend'
 import { Team } from './career/Team'
 import { Ledger } from './career/Ledger'
 import { Trophies } from './career/Trophies'
+import { Rivals } from './career/Rivals'
+import { About } from './career/About'
 
 // screen transition: slide + de-blur; variant names match the children's (rise/stagger) so they cascade
 const PAGE: Variants = { hidden: { opacity: 0, x: 40, filter: 'blur(6px)' }, show: { opacity: 1, x: 0, filter: 'blur(0px)', transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] as const, staggerChildren: 0.05 } }, exit: { opacity: 0, x: -30, filter: 'blur(4px)', transition: { duration: 0.18 } } }
 
 const TABS: { id: CareerTab; label: string }[] = [
-  { id: 'hub', label: 'Hub' }, { id: 'dealer', label: 'Dealership' }, { id: 'garage', label: 'Garage' }, { id: 'driver', label: 'Driver & kit' }, { id: 'licences', label: 'Licences' },
-  { id: 'season', label: 'Calendar & logistics' }, { id: 'weekend', label: 'Race weekend' }, { id: 'trophies', label: 'Trophies & unlocks' }, { id: 'team', label: 'Sponsors & teams' }, { id: 'ledger', label: 'Ledger' }
+  { id: 'hub', label: 'Hub' }, { id: 'dealer', label: 'Dealership' }, { id: 'garage', label: 'Garage' }, { id: 'driver', label: 'Driver & kit' }, { id: 'licences', label: 'Licence centre' },
+  { id: 'season', label: 'Calendar & logistics' }, { id: 'weekend', label: 'Race weekend' }, { id: 'rivals', label: 'Rivals' }, { id: 'trophies', label: 'Trophies & unlocks' }, { id: 'team', label: 'Sponsors & teams' }, { id: 'ledger', label: 'Ledger' }, { id: 'about', label: 'About & credits' }
 ]
 
 export default function Career() {
@@ -38,20 +40,20 @@ export default function Career() {
   useEffect(() => { const w = window as unknown as Record<string, unknown>; w.__apexCareerTab = (t: CareerTab, s?: string) => { setTab(t); setSel(s ?? null) } }, [])
   const go = (t: CareerTab, s?: string) => { setTab(t); setSel(s ?? null) }
   const gated = !st.started || !st.garage
-  const body = gated ? <Start /> : tab === 'hub' ? <Hub /> : tab === 'dealer' ? <Dealer /> : tab === 'garage' ? <GarageTab /> : tab === 'driver' ? <Driver /> : tab === 'licences' ? <Licences /> : tab === 'season' ? <Season /> : tab === 'weekend' ? <Weekend /> : tab === 'team' ? <Team /> : tab === 'trophies' ? <Trophies /> : <Ledger />
+  const body = gated ? <Start /> : tab === 'hub' ? <Hub /> : tab === 'dealer' ? <Dealer /> : tab === 'garage' ? <GarageTab /> : tab === 'driver' ? <Driver /> : tab === 'licences' ? <Licences /> : tab === 'season' ? <Season /> : tab === 'weekend' ? <Weekend /> : tab === 'team' ? <Team /> : tab === 'trophies' ? <Trophies /> : tab === 'rivals' ? <Rivals /> : tab === 'about' ? <About /> : <Ledger />
   return (
     <Ctx.Provider value={{ ask, go, sel }}>
       <MotionConfig reducedMotion="user">
       <Page>
         <PageHeader eyebrow="Career mode · Apex Credits (fictional)" title="Racing" accent="career"
-          subtitle="Buy a garage, buy a car, race your real laps against pace targets, and work up from hot hatches, karts, VW club racing and rally to GT and prototypes."
+          subtitle="Assetto Corsa career: buy a garage and a car, launch every session in AC with one click, and work up from hot hatches, karts, VW club racing and rally to GT and prototypes."
           right={st.started ? <Credits value={st.credits} /> : undefined} />
         {!gated && (
           <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginBottom: 16 }}>
             {TABS.map((t) => (
               <motion.button key={t.id} className="btn sm career-tab" data-tab={t.id} whileTap={{ scale: 0.95 }} onClick={() => go(t.id)}
                 style={{ borderColor: tab === t.id ? 'var(--accent)' : undefined, background: tab === t.id ? 'rgba(255,45,85,0.14)' : undefined }}>
-                {t.label}{t.id === 'weekend' && st.active ? ' ●' : ''}
+                {t.label}{t.id === 'weekend' && st.active ? ' ●' : ''}{t.id === 'rivals' && st.challenges.some((c) => c.status === 'open') ? ` (${st.challenges.filter((c) => c.status === 'open').length})` : ''}
               </motion.button>
             ))}
           </div>

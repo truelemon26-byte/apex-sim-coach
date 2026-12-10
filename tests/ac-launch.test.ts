@@ -85,3 +85,13 @@ describe('race_out.json parsing (FIXTURE files)', () => {
     expect(parseRaceOut({}, { car: 'a', track: 'b' }).ok).toBe(false)
   })
 })
+
+describe('race_out drivers + ranking (FIXTURE)', () => {
+  it('lists every car with best valid lap; ranks by best for quali/hotlap duels', async () => {
+    const { rankByBest } = await import('../src/shared/career/acLaunch')
+    const r = parseRaceOut(fx('race_out.race.FIXTURE.json'), { car: 'abarth500', track: 'magione' })
+    expect(r.drivers.map((d) => d.bestSec)).toEqual([88.3, 88.9, 88.6])
+    expect(r.drivers[2].position).toBe(1)
+    expect(rankByBest(r).map((x) => x.index)).toEqual([0, 2, 1])
+  })
+})

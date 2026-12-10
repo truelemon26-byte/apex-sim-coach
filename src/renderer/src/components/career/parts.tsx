@@ -8,7 +8,7 @@ import { useApp } from '../../lib/store'
 import { LicenceCard } from './fx'
 import { AnimatedNumber } from '../ui'
 import { useCareer } from '../../lib/career'
-import { DriverAvatar } from './art'
+import { DriverPhoto } from './photos'
 
 export function Credits({ value, big }: { value: number; big?: boolean }) {
   const prev = useRef(value)
@@ -94,8 +94,8 @@ export function CelebrationLayer() {
           )}
           <motion.div initial={{ scale: 0.6, y: 40 }} animate={{ scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 160, damping: 14 }} style={{ textAlign: 'center', position: 'relative' }}>
             {c.kind === 'podium' && <Podium position={c.position ?? 1} />}
-            {c.kind === 'season' && <div style={{ display: 'flex', justifyContent: 'center' }}><DriverAvatar avatar={st.avatar} size={200} pose="celebrate" id="cel" /></div>}
-            {c.kind === 'licence' && (lic ? <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}><LicenceCard l={lic} name={driverName || 'Driver'} number={st.avatar.number} issued={new Date().toISOString()} animate /></div> : <div style={{ display: 'flex', justifyContent: 'center' }}><DriverAvatar avatar={st.avatar} size={200} pose="celebrate" id="cel" /></div>)}
+            {c.kind === 'season' && <div style={{ display: 'flex', justifyContent: 'center' }}><DriverPhoto name={driverName || 'Driver'} photo={st.driverPhoto} size={170} /></div>}
+            {c.kind === 'licence' && (lic ? <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}><LicenceCard l={lic} name={driverName || 'Driver'} number={st.avatar.number} issued={new Date().toISOString()} animate /></div> : <div style={{ display: 'flex', justifyContent: 'center' }}><DriverPhoto name={driverName || 'Driver'} photo={st.driverPhoto} size={170} /></div>)}
             {c.kind === 'sponsor' && <Contract who={c.who ?? c.title} colour={c.colour ?? '#ffb020'} />}
             {c.kind === 'purchase' || c.kind === 'garage' || c.kind === 'car' ? <motion.div animate={{ rotate: [0, -10, 10, 0] }} transition={{ duration: 0.6 }}><Sparkles size={64} color="var(--amber)" /></motion.div> : null}
             <div className="eyebrow" style={{ marginTop: 10 }}>{c.kind === 'podium' ? 'Podium' : c.kind === 'result' ? 'Round result' : c.kind === 'season' ? 'Season complete' : c.kind === 'licence' ? 'Licence issued' : c.kind === 'sponsor' ? 'Contract signed' : c.kind === 'garage' ? 'Keys collected' : 'Purchased'}</div>
@@ -110,16 +110,17 @@ export function CelebrationLayer() {
   )
 }
 
-/** Podium: three steps rise, your avatar lands on your step, rival silhouettes on the others. */
+/** Podium: three steps rise, your driver photo (or initials) lands on your step, rivals shown by name only. */
 function Podium({ position }: { position: number }) {
   const { st } = useCareer()
+  const driverName = useApp((x) => x.profile.name) || 'Driver'
   const steps = [{ p: 2, h: 90 }, { p: 1, h: 130 }, { p: 3, h: 64 }]
   return (
     <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 6, height: 330, marginBottom: 6 }}>
       {steps.map((s, i) => (
         <div key={s.p} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
           <motion.div initial={{ y: -220, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 120, damping: 12, delay: 0.7 + i * 0.15 }}>
-            {s.p === position ? <DriverAvatar avatar={st.avatar} size={170} pose="celebrate" id="pod" /> : <div style={{ filter: 'brightness(0)', opacity: 0.45 }}><DriverAvatar avatar={st.avatar} size={130} id={`pod${s.p}`} /></div>}
+            {s.p === position ? <DriverPhoto name={driverName} photo={st.driverPhoto} size={120} /> : <div className="dim" style={{ fontWeight: 800, fontSize: 13, marginBottom: 8 }}>Rival</div>}
           </motion.div>
           <motion.div initial={{ height: 0 }} animate={{ height: s.h }} transition={{ duration: 0.6, delay: 0.1 + i * 0.12, ease: 'easeOut' }}
             style={{ width: 130, borderRadius: '8px 8px 0 0', background: s.p === 1 ? 'linear-gradient(180deg, #ffd23f, #b8860b)' : s.p === 2 ? 'linear-gradient(180deg, #e5e7eb, #9ca3af)' : 'linear-gradient(180deg, #e0a36a, #8b5a2b)', display: 'grid', placeItems: 'start center', paddingTop: 8, fontSize: 30, fontWeight: 900, color: '#12151e', overflow: 'hidden' }}>{s.p}</motion.div>
@@ -132,20 +133,18 @@ function Podium({ position }: { position: number }) {
 /** Contract sheet slides in, signature draws itself, stamp lands. */
 function Contract({ who, colour }: { who: string; colour: string }) {
   const { st } = useCareer()
+  const driverName = useApp((x) => x.profile.name) || 'Driver'
   const reduce = useReducedMotion()
   return (
     <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 18, marginBottom: 8 }}>
-      <DriverAvatar avatar={st.avatar} size={190} pose="sign" id="sign" />
+      <DriverPhoto name={driverName} photo={st.driverPhoto} size={150} />
       <motion.div initial={{ x: 200, rotate: 12, opacity: 0 }} animate={{ x: 0, rotate: -3, opacity: 1 }} transition={{ type: 'spring', stiffness: 90, damping: 14 }}
         style={{ position: 'relative', width: 280, height: 230, borderRadius: 6, background: '#f6f1e4', color: '#2a2a2a', padding: 18, textAlign: 'left', boxShadow: '0 20px 40px rgba(0,0,0,0.5)' }}>
         <div style={{ fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: colour, fontWeight: 800 }}>Agreement</div>
         <div style={{ fontWeight: 900, fontSize: 16, marginTop: 4 }}>{who}</div>
         {[0, 1, 2, 3, 4].map((i) => <div key={i} style={{ height: 5, borderRadius: 2, background: '#d8d0bc', margin: '9px 0', width: `${90 - i * 9}%` }} />)}
-        <svg viewBox="0 0 200 50" width="200" height="50" style={{ position: 'absolute', left: 18, bottom: 24 }} aria-hidden>
-          <motion.path d="M6 34 C 20 10, 30 44, 44 24 S 66 8, 72 30 S 92 40, 104 20 S 124 14, 132 32 S 160 28, 194 18" stroke="#1d3a8a" strokeWidth="2.6" fill="none" strokeLinecap="round"
-            initial={{ pathLength: reduce ? 1 : 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.4, delay: 0.6, ease: 'easeInOut' }} />
-          <line x1="0" y1="44" x2="200" y2="44" stroke="#999" strokeWidth="1" />
-        </svg>
+        <motion.div aria-label={`Signed: ${driverName}`} initial={{ clipPath: reduce ? 'inset(0 0% 0 0)' : 'inset(0 100% 0 0)' }} animate={{ clipPath: 'inset(0 0% 0 0)' }} transition={{ duration: 1.4, delay: 0.6, ease: 'easeInOut' }}
+          style={{ position: 'absolute', left: 18, bottom: 24, width: 200, borderBottom: '1px solid #999', fontFamily: '"Segoe Script", "Brush Script MT", cursive', fontSize: 26, color: '#1d3a8a', whiteSpace: 'nowrap', overflow: 'hidden' }}>{driverName}</motion.div>
         <motion.div initial={{ scale: reduce ? 1 : 3, opacity: 0 }} animate={{ scale: 1, opacity: 0.85 }} transition={{ delay: 2.1, type: 'spring', stiffness: 300, damping: 15 }}
           style={{ position: 'absolute', right: 14, top: 40, width: 70, height: 70, borderRadius: '50%', border: `3px solid ${colour}`, color: colour, display: 'grid', placeItems: 'center', fontWeight: 900, fontSize: 11, transform: 'rotate(-14deg)' }}>SIGNED</motion.div>
       </motion.div>

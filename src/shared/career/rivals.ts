@@ -181,6 +181,8 @@ export interface RivalChallenge {
   message: string
   status: ChallengeStatus
   result?: { won: boolean; fixture: boolean; at: string; detail: string }
+  /** best-of-3: heat results so far (true = Liam won the heat), from AC results */
+  heats?: boolean[]
 }
 
 export interface ChallengeContext {

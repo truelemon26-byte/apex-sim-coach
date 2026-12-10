@@ -128,6 +128,8 @@ export interface ParsedResult {
   position: number | null
   field: number
   order: { name: string; car: string; position: number }[]
+  /** every car in the file with its best valid lap (AC records AI laps too) and race position */
+  drivers: { index: number; name: string; car: string; bestSec: number | null; position: number | null }[]
 }
 
 /** Parse race_out.json and check it belongs to the launched event (same car and track). */
@@ -138,7 +140,7 @@ export function parseRaceOut(raw: unknown, expect: { car: string; track: string 
   const track = String(r.track ?? '')
   const playerCar = String(players[0]?.car ?? '')
   const s = sessions[sessions.length - 1]
-  const base: ParsedResult = { ok: false, track, playerCar, session: { type: s?.type ?? -1, name: s?.name ?? '' }, playerLaps: [], bestSec: null, position: null, field: players.length, order: [] }
+  const base: ParsedResult = { ok: false, track, playerCar, session: { type: s?.type ?? -1, name: s?.name ?? '' }, playerLaps: [], bestSec: null, position: null, field: players.length, order: [], drivers: [] }
   if (!s) return { ...base, reason: 'race_out.json has no sessions.' }
   // AC writes the track folder; with a layout CM/AC may append it — accept either form
   const t = track.toLowerCase(), want = expect.track.toLowerCase()
@@ -155,10 +157,20 @@ export function parseRaceOut(raw: unknown, expect: { car: string; track: string 
     const i = s.raceResult.indexOf(0)
     position = i >= 0 ? i + 1 : null
   }
-  return { ...base, ok: true, playerLaps, bestSec, position, order }
+  const drivers = players.map((p, index) => {
+    const v = (s.laps ?? []).filter((l) => l.car === index && (l.cuts ?? 0) === 0 && l.time > 0).map((l) => l.time / 1000)
+    const ri = Array.isArray(s.raceResult) && s.type === 3 ? s.raceResult.indexOf(index) : -1
+    return { index, name: String(p?.name ?? `Car ${index}`), car: String(p?.car ?? ''), bestSec: v.length ? Math.min(...v) : null, position: ri >= 0 ? ri + 1 : null }
+  })
+  return { ...base, ok: true, playerLaps, bestSec, position, order, drivers }
 }
 
 /** Convert parsed AC laps into career laps (AC's own timing = official; a lap with cuts is invalid). */
 export function careerLapsFrom(p: ParsedResult, sessionId: string, fixture = false): CareerLap[] {
   return p.playerLaps.map((l) => ({ n: l.n, time: l.timeSec, valid: l.valid, timing: 'official' as const, sessionId, car: p.playerCar, sim: 'ac' as const, ...(fixture ? { fixture: true } : {}) }))
+}
+
+/** Rank by best valid lap (qualifying / hotlap / stage time-off). Cars without a valid lap go last. */
+export function rankByBest(p: ParsedResult): { index: number; name: string; bestSec: number | null; position: number }[] {
+  return [...p.drivers].sort((a, b) => (a.bestSec ?? Infinity) - (b.bestSec ?? Infinity)).map((d, i) => ({ index: d.index, name: d.name, bestSec: d.bestSec, position: i + 1 }))
 }

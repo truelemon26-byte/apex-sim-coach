@@ -3,10 +3,10 @@ import { CalendarDays, ExternalLink, Flag, Package, Truck, Users } from 'lucide-
 import { useMemo, useState } from 'react'
 import {
   EVENT_TIERS, EVENTS_PER_WEEK, SERIES, STAFF, TRACK_TYPE_LABEL, TRANSPORT, buildPool, buyTransport, buyTyres, costTotal, drivable, endSeason, eventCosts, fireStaff, fmtCr, hireStaff,
-  licenceById, maxEventTier, newSeason, seasonPool, travelBand, tyreCapacity, tyreSetPrice, type SeriesId, type TrackType
+  installedState, licenceById, maxEventTier, newSeason, seasonPool, travelBand, tyreCapacity, tyreSetPrice, type SeriesId, type TrackType
 } from '@shared/career'
 import { Card, CardHead } from '../../components/ui'
-import { TrackImage } from '../../components/career/media'
+import { TrackPhoto } from '../../components/career/media'
 import { useCareer } from '../../lib/career'
 import { useApp } from '../../lib/store'
 import { useCtx } from './ctx'
@@ -34,10 +34,11 @@ function SeasonSetup() {
   const series = def ? SERIES.find((s) => s.id === def.series)! : SERIES[0]
   const max = own ? maxEventTier(st, own.uid, series.id) : 1
   const [tier, setTier] = useState<number>(1)
-  const ownedSims = profile.sims.length ? profile.sims : ['ac' as const]
+  // v1.4.2: career mode is Assetto Corsa only (the rest of the app stays multi-sim)
+  const ownedSims = ['ac' as const]
   const d = def ? drivable(def, carLibrary.cars, ownedSims as never, st.links[def.id]) : null
-  const pool = useMemo(() => buildPool(library.entries, st.trackTypes), [library.entries, st.trackTypes])
-  const sp = useMemo(() => seasonPool(series.id as SeriesId, pool, (d?.sims.length ? d.sims : ownedSims) as never, st.trackTypes), [series.id, pool, d?.sims.join(), st.trackTypes])
+  const pool = useMemo(() => buildPool(library.entries, st.trackTypes).filter((t) => t.sim === 'ac' && installedState(t, library.entries) !== 'not-found'), [library.entries, st.trackTypes])
+  const sp = useMemo(() => seasonPool(series.id as SeriesId, pool, ownedSims as never, st.trackTypes), [series.id, pool, d?.sims.join(), st.trackTypes])
   const n = series.roundsPerSeason[profile.level]
   const locked = series.minLicence && !st.licences.includes(series.minLicence)
   const missingRecs = sp.recommended.filter((r) => !r.matches.length && !r.rec.stock).slice(0, 4)
@@ -59,7 +60,7 @@ function SeasonSetup() {
         <div style={{ display: 'grid', gap: 4, marginTop: 8, maxHeight: 260, overflow: 'auto' }}>
           {sp.tracks.map((t) => (
             <div key={t.key} className="row spread" style={{ fontSize: 12.5, padding: '5px 8px', borderRadius: 8, background: 'rgba(255,255,255,0.02)' }}>
-              <span>{t.name} <span className="dim" style={{ fontSize: 11 }}>· {t.sim.toUpperCase()} · {t.origin}{t.note ? ` · ${t.note}` : ''}</span></span>
+              <span>{t.name} <span className="dim" style={{ fontSize: 11 }}>· {t.origin}{t.note ? ` · ${t.note}` : ''}</span></span>
               <select className="input" style={{ width: 170, padding: '4px 8px', fontSize: 11.5 }} value={t.type} onChange={(e) => save({ ...st, trackTypes: { ...st.trackTypes, [t.key]: e.target.value } })} aria-label="Track type">
                 {TYPES.map((ty) => <option key={ty} value={ty}>{TRACK_TYPE_LABEL[ty]}{t.overridden && t.type === ty ? ' (yours)' : ''}</option>)}
               </select>
@@ -104,7 +105,7 @@ function Calendar() {
             <motion.div key={r.id} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04 }} style={{ position: 'relative', padding: '10px 12px', margin: '6px 0', borderRadius: 12, background: r.status === 'entered' ? 'rgba(255,45,85,0.08)' : 'rgba(255,255,255,0.02)', border: '1px solid var(--line)' }}>
               <span style={{ position: 'absolute', left: -19, top: 16, width: 10, height: 10, borderRadius: '50%', background: r.status === 'done' ? 'var(--green)' : r.status === 'entered' ? 'var(--accent)' : 'var(--text-3)' }} />
               <div className="row spread" style={{ gap: 12 }}>
-                <div style={{ width: 150, flex: 'none' }}><TrackImage track={r.track} height={78} id={`cal${i}`} label={false} rounded={10}>{r.result && <span className="chip green" style={{ position: 'absolute', right: 6, bottom: 6, fontSize: 10 }}>P{r.result.position}</span>}</TrackImage></div>
+                <div style={{ width: 150, flex: 'none' }}><TrackPhoto track={r.track} height={78} label={false} rounded={10}>{r.result && <span className="chip green" style={{ position: 'absolute', right: 6, bottom: 6, fontSize: 10 }}>P{r.result.position}</span>}</TrackPhoto></div>
                 <div style={{ flex: 1 }}>
                   <b>R{r.index} · {r.track.name}</b> <span className="chip" style={{ fontSize: 10 }}>{TRACK_TYPE_LABEL[r.track.type]}</span>{r.fallback && <span className="chip amber" style={{ fontSize: 10, marginLeft: 4 }}>Fallback</span>}
                   {r.status === 'entered' && (

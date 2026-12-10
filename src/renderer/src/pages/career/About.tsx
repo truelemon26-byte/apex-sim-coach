@@ -1,0 +1,40 @@
+// v1.4.2 Career → About & credits: how launching works, where every picture comes from, and the
+// photo credits (source, author, licence) for every bundled Commons photo.
+import { Camera } from 'lucide-react'
+import { Card, CardHead } from '../../components/ui'
+import { HowLaunching } from '../../components/career/launch'
+import { PHOTO_CREDITS, photoUrl } from '../../components/career/photos'
+
+export function About() {
+  const counts = PHOTO_CREDITS.reduce<Record<string, number>>((a, c) => { const k = c.licence.replace(/ \d\.\d$/, ''); a[k] = (a[k] ?? 0) + 1; return a }, {})
+  return (
+    <div>
+      <HowLaunching />
+      <Card hover={false} style={{ padding: 18, marginTop: 16 }}>
+        <CardHead icon={<Camera size={16} />} title="Pictures in career mode" />
+        <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, lineHeight: 1.6 }}>
+          <li>Cars and tracks: only your own Assetto Corsa / Content Manager content — <span className="mono">content/cars/&lt;car&gt;/skins/&lt;skin&gt;/preview.jpg</span>, <span className="mono">content/tracks/&lt;track&gt;/ui[/&lt;layout&gt;]/preview.png</span> and <span className="mono">outline.png</span>. Nothing installed → a plain text tile.</li>
+          <li>Trophies, helmets, race suits, gloves, boots and the pit garage: real photos from Wikimedia Commons under free licences (public domain, CC0, CC BY, CC BY-SA), each licence checked on its file page. Listed below.</li>
+          <li>Your driver: an optional photo you choose from your computer; otherwise your name and initials.</li>
+          <li>No drawings, clipart or illustrated people, cars, tracks or trophies. Apex's own design only — no series, manufacturer or game logos.</li>
+        </ul>
+      </Card>
+      <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="photo-credits">
+        <CardHead icon={<Camera size={16} />} title={`Photo credits · ${PHOTO_CREDITS.length} photos`} right={<span className="dim" style={{ fontSize: 11 }}>{Object.entries(counts).map(([k, v]) => `${k} ${v}`).join(' · ')}</span>} />
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(330px, 1fr))', gap: 8 }}>
+          {PHOTO_CREDITS.map((c) => (
+            <div key={c.id} className="row" style={{ gap: 10, padding: 8, borderRadius: 10, background: 'rgba(255,255,255,0.02)', alignItems: 'flex-start' }}>
+              <img src={photoUrl(c)} alt="" style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 8, flex: 'none' }} />
+              <div style={{ fontSize: 11.5, minWidth: 0 }}>
+                <div style={{ fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.title}</div>
+                <div className="dim">{c.category} · used for {c.use}</div>
+                <div>By {c.author} · <a href={c.licenceUrl} target="_blank" rel="noreferrer">{c.licence}</a></div>
+                <a href={c.source} target="_blank" rel="noreferrer" style={{ fontSize: 10.5 }}>Wikimedia Commons file page ↗</a>
+              </div>
+            </div>
+          ))}
+        </div>
+      </Card>
+    </div>
+  )
+}

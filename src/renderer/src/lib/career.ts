@@ -5,8 +5,11 @@ import * as careerEngine from '@shared/career'
 import {
   CareerError, EVENT_TIERS, allCareerCars, autoLinks, careerCarById, classify, claimTraining, emptyCareer, enterRound, findRound, fmtCr, lapAccepted, mapRound,
   applyUnlocks, outcomeFromRace, referenceFor, referenceFromSession, settleRound, stageTarget, summarise, tx, unlockById,
-  type UnlockDef, type CareerCar, type CareerLap, type CareerState, type SessionKind
+  acModelFor, buildPool, challengeResult, ensureRoster, expireChallenges, generateChallenges, installedState, lapsFromAc, rankByBest, roundPositionFromAc, settleChallenge,
+  specForChallenge, specForRound, suggestedAiLevel, updateRivalry, classPool,
+  type UnlockDef, type CareerCar, type CareerLap, type CareerState, type SessionKind, type GridPlan, type ParsedResult, type Season
 } from '@shared/career'
+import { acEnv, installedAcCars, poolWithSkins } from './acCareer'
 import { ALL_CHALLENGES, type ChallengeState } from '@shared/challenges'
 import { cardForSession } from '@shared/legends'
 import type { Lap, Progress, Session, SimId } from '@shared/types'
@@ -31,16 +34,34 @@ interface CareerUI {
   cars: () => CareerCar[]
   enter: (roundId: string) => Promise<boolean>
   startSession: (roundId: string, kind: SessionKind, stageIndex?: number, fixture?: boolean) => void
-  endSession: () => Promise<void>
+  endSession: (o?: { acPosition?: number | null; ac?: ParsedResult }) => Promise<void>
   onLap: (e: LapEvent) => Promise<void>
   ingest: (l: CareerLap, meta: { track: string; trackKey?: string; demo?: boolean; kind?: string }) => Promise<void>
   claim: (progress: Progress, ch: ChallengeState) => void
   relink: () => void
   dismiss: () => void
   setToast: (text: string, tone?: 'ok' | 'err' | 'info') => void
+  /** v1.4.2 Launch in Assetto Corsa */
+  acLaunch: { tagId: string; label: string; method?: 'cm' | 'direct'; roundId?: string; kind?: SessionKind; challengeId?: string; at: string } | null
+  gridPlans: Record<string, GridPlan>
+  launchRound: (roundId: string, kind: SessionKind, stageIndex?: number) => Promise<void>
+  launchChallenge: (id: string) => Promise<void>
+  onAcResult: (r: { tag: { kind: string; id: string; label: string; fixture?: boolean }; method: 'cm' | 'direct'; result: unknown; file: string | null }) => Promise<void>
+  refreshChallenges: () => Promise<void>
 }
 
 const carFor = (st: CareerState, uid: string) => { const o = st.cars.find((c) => c.uid === uid); return o ? allCareerCars(st.modList).find((c) => c.id === o.carId) ?? careerCarById(o.carId) : undefined }
+const driverName = () => useApp.getState().profile.name || 'Driver'
+/** Classification table from AC's own result (names matched to the season's rivals for colours). */
+function acTable(season: Season, r: ParsedResult, race: boolean) {
+  const rows = race && r.order.length ? r.order.map((o) => ({ name: o.name, position: o.position, index: r.drivers.find((d) => d.name === o.name)?.index ?? -1 })) : rankByBest(r).map((x) => ({ name: x.name, position: x.position, index: x.index }))
+  const lead = r.drivers.find((d) => d.index === rows[0]?.index)?.bestSec ?? 0
+  return rows.map((x) => {
+    const d = r.drivers.find((y) => y.index === x.index)
+    const rv = season.rivals.find((y) => y.name === x.name)
+    return { id: x.index === 0 ? 'me' : rv?.id ?? `ac${x.index}`, name: x.name, colour: x.index === 0 ? '#ffffff' : rv?.colour ?? '#9aa3b5', time: d?.bestSec ?? 0, me: x.index === 0, position: x.position, gap: d?.bestSec && lead ? +(d.bestSec - lead).toFixed(3) : 0 }
+  })
+}
 const targetLaps = (tier: number, kind: SessionKind) => { const ev = EVENT_TIERS[tier - 1]; return kind === 'practice' ? ev.practiceLaps : kind === 'qualifying' ? ev.qualiLaps : kind === 'race' ? ev.raceLaps : 1 }
 
 export const useCareer = create<CareerUI>((set, get) => ({
@@ -50,6 +71,8 @@ export const useCareer = create<CareerUI>((set, get) => ({
   celebration: null,
   unlockQueue: [],
   lastTable: null,
+  acLaunch: null,
+  gridPlans: {},
   setToast: (text, tone = 'info') => set({ toast: { text, tone } }),
   dismiss: () => set({ celebration: null }),
   load: async () => {
@@ -112,7 +135,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
     const label = kind === 'stage' ? `Stage ${(stageIndex ?? 0) + 1}` : kind[0].toUpperCase() + kind.slice(1)
     speak(kind === 'stage' && st.staff.includes('codriver') ? `Stage ${(stageIndex ?? 0) + 1}. ${f.round.track.name}. Three, two, one, go.` : `${label} is live at ${f.round.track.name}. ${active.target} lap${active.target > 1 ? 's' : ''} in the ${car?.name ?? 'car'}.`, { priority: 'coach' })
   },
-  endSession: async () => {
+  endSession: async (o = {}) => {
     const st = get().st
     const a = st.active
     if (!a) return
@@ -127,7 +150,11 @@ export const useCareer = create<CareerUI>((set, get) => ({
     } else if (a.kind === 'qualifying') {
       next = mapRound(next, a.roundId, (r) => ({ ...r, qualifying: res, reference: r.reference ?? referenceFromSession(res, 'qualifying') ?? undefined }))
       const rd = findRound(next, a.roundId)!
-      if (rd.round.reference && res.best) {
+      if (o.acPosition && o.ac) {
+        next = mapRound(next, a.roundId, (r) => ({ ...r, qualifying: { ...res, position: o.acPosition! } }))
+        set({ lastTable: { roundId: a.roundId, kind: 'qualifying (Assetto Corsa)', rows: acTable(rd.season, o.ac, false) } })
+        speak(`Qualified P${o.acPosition} in Assetto Corsa.`, { priority: 'coach' })
+      } else if (rd.round.reference && res.best) {
         const c = classify(rd.season, rd.round, rd.round.reference.lap, res, 'qualifying')
         next = mapRound(next, a.roundId, (r) => ({ ...r, qualifying: { ...res, position: c.position } }))
         set({ lastTable: { roundId: a.roundId, kind: 'qualifying', rows: c.table } })
@@ -150,13 +177,22 @@ export const useCareer = create<CareerUI>((set, get) => ({
       const ref = rd.round.reference?.lap ?? referenceFromSession(race, 'qualifying')?.lap
       if (!ref) { set({ toast: { text: 'No valid laps — the round can’t be scored. Drive it again.', tone: 'err' } }); await get().save(next); return }
       const out = outcomeFromRace(rd.season, rd.round, ref, race, kind, kind === 'rally' ? stageTarget(ref, rd.round.stage ?? 'street') : undefined)
+      // v1.4.2: a race launched in AC is classified by AC's own result (race_out.json); rally stages and
+      // telemetry-only sessions keep the pace-target classification
+      const acPos = kind === 'race' && o.acPosition ? o.acPosition : null
+      if (acPos && o.ac) {
+        out.outcome = { ...out.outcome, position: acPos, basis: 'ac-result' }
+        out.table = acTable(rd.season, o.ac, true)
+        out.order = out.table.filter((x) => !x.me && rd.season.rivals.some((rv) => rv.id === x.id)).map((x) => ({ id: x.id, position: x.position }))
+      }
       try {
         next = settleRound(next, a.roundId, { ...out.outcome, fixture: a.fixture || out.outcome.fixture }, car, out.order)
+        next = updateRivalry(next, rd.season.series, out.outcome.position, out.table.filter((x) => !x.me).map((x) => ({ name: x.name, position: x.position })), !!(a.fixture || out.outcome.fixture))
         next = mapRound(next, a.roundId, (r) => ({ ...r, rivalResults: out.table.filter((x) => !x.me).map((x) => ({ id: x.id, quali: 0, race: x.time, position: x.position, points: 0 })) }))
       } catch (e) { set({ toast: { text: (e as Error).message, tone: 'err' } }) }
       const pos = out.outcome.position
-      set({ lastTable: { roundId: a.roundId, kind, rows: out.table }, celebration: { kind: pos <= 3 ? 'podium' : 'result', position: pos, title: pos <= 3 ? `P${pos} — podium!` : `P${pos}`, sub: `${rd.round.track.name} · vs pace targets${a.fixture ? ` · would pay ${fmtCr(findRound(next, a.roundId)!.round.result?.prize ?? 0)}` : ''}`, amount: a.fixture ? undefined : findRound(next, a.roundId)!.round.result?.prize, fixture: a.fixture } })
-      speak(pos <= 3 ? `That's a podium. P${pos} against the pace targets.` : `P${pos} against the targets. Let's look at the debrief.`, { priority: 'coach' })
+      set({ lastTable: { roundId: a.roundId, kind, rows: out.table }, celebration: { kind: pos <= 3 ? 'podium' : 'result', position: pos, title: pos <= 3 ? `P${pos} — podium!` : `P${pos}`, sub: `${rd.round.track.name} · ${acPos ? 'Assetto Corsa result' : 'vs pace targets'}${a.fixture ? ` · would pay ${fmtCr(findRound(next, a.roundId)!.round.result?.prize ?? 0)}` : ''}`, amount: a.fixture ? undefined : findRound(next, a.roundId)!.round.result?.prize, fixture: a.fixture } })
+      speak(acPos ? (pos <= 3 ? `That's a podium. P${pos}.` : `P${pos}. Let's look at the debrief.`) : pos <= 3 ? `That's a podium. P${pos} against the pace targets.` : `P${pos} against the targets. Let's look at the debrief.`, { priority: 'coach' })
     }
     await get().save(next)
   },
@@ -197,6 +233,100 @@ export const useCareer = create<CareerUI>((set, get) => ({
     }
     if (next !== st) get().save(next)
   },
+  launchRound: async (roundId, kind, stageIndex) => {
+    let st = get().st
+    const f = findRound(st, roundId)
+    if (!f) return
+    const own = st.cars.find((c) => c.uid === f.season.carUid)
+    const car = carFor(st, f.season.carUid)
+    if (!own || !car) return
+    const model = acModelFor(car, st.links[car.id], f.round.stage ?? own.stage)
+    if (!model) { set({ toast: { text: `${car.name} has no Assetto Corsa version linked — link the installed mod in the garage first.`, tone: 'err' } }); return }
+    const env = await acEnv(true)
+    if (env.method === 'unavailable') { set({ toast: { text: env.notes.join(' '), tone: 'err' } }); return }
+    const withRoster = ensureRoster(st, f.season.series, f.season.rivals.map((r) => r.name))
+    if (withRoster !== st) { await get().save(withRoster); st = withRoster }
+    const { pool, installed } = await poolWithSkins(st, f.season.series, [model])
+    let built
+    try { built = specForRound(st, f.season, f.round, kind, { driverName: driverName(), installed, weathers: env.weathers, pool, model, skin: own.activeSkin, stageIndex }) }
+    catch (e) { set({ toast: { text: (e as Error).message, tone: 'err' } }); return }
+    if (!st.active || st.active.roundId !== roundId || st.active.kind !== kind || st.active.stageIndex !== stageIndex) get().startSession(roundId, kind, stageIndex)
+    set((s) => ({ gridPlans: { ...s.gridPlans, [roundId]: built.grid } }))
+    const r = await api.ac.launch(built.spec)
+    if (!r.ok) { set({ toast: { text: `Couldn't launch AC: ${r.error}. The session stays live — laps from telemetry still count.`, tone: 'err' } }); return }
+    set({ acLaunch: { tagId: built.spec.tag.id, label: built.spec.tag.label, method: r.method, roundId, kind, at: new Date().toISOString() }, toast: { text: `Launching ${built.spec.tag.label} in Assetto Corsa ${r.method === 'cm' ? 'through Content Manager' : 'directly (race.ini, original backed up)'}.`, tone: 'ok' } })
+  },
+  launchChallenge: async (id) => {
+    const st = get().st
+    const ch = st.challenges.find((c) => c.id === id)
+    if (!ch) return
+    if (ch.status !== 'accepted') { set({ toast: { text: 'Accept the challenge first.', tone: 'err' } }); return }
+    const own = st.cars.find((c) => c.uid === ch.carUid)
+    if (!own) { set({ toast: { text: 'You no longer own the car this challenge needs.', tone: 'err' } }); return }
+    const env = await acEnv(true)
+    if (env.method === 'unavailable') { set({ toast: { text: env.notes.join(' '), tone: 'err' } }); return }
+    const { pool, installed } = await poolWithSkins(st, ch.series, [ch.carModel, ch.rivalCar.model])
+    const spec = specForChallenge(st, ch, { driverName: driverName(), installed, weathers: env.weathers, pool, skin: own.activeSkin, heat: (ch.heats?.length ?? 0) + 1 })
+    const r = await api.ac.launch(spec)
+    if (!r.ok) { set({ toast: { text: `Couldn't launch AC: ${r.error}`, tone: 'err' } }); return }
+    set({ acLaunch: { tagId: spec.tag.id, label: spec.tag.label, method: r.method, challengeId: id, at: new Date().toISOString() }, toast: { text: `Launching ${spec.tag.label} in Assetto Corsa${r.method === 'cm' ? ' through Content Manager' : ''}.`, tone: 'ok' } })
+  },
+  onAcResult: async (msg) => {
+    const L = get().acLaunch
+    if (!L || L.tagId !== msg.tag.id) return
+    set({ acLaunch: null })
+    const res = msg.result as ParsedResult | null
+    const st = get().st
+    if (L.challengeId) {
+      const ch = st.challenges.find((c) => c.id === L.challengeId)
+      if (!ch) return
+      const out = res ? challengeResult(ch, res) : null
+      if (!out) { set({ toast: { text: `No matching Assetto Corsa result for the challenge${res?.reason ? ` (${res.reason})` : ''}. It stays accepted — launch it again.`, tone: 'err' } }); return }
+      if (ch.format === 'bo3') {
+        const heats = [...(ch.heats ?? []), out.won]
+        const w = heats.filter(Boolean).length, l = heats.length - w
+        if (w < 2 && l < 2) { await get().save({ ...st, challenges: st.challenges.map((c) => (c.id === ch.id ? { ...c, heats } : c)) }); set({ toast: { text: `Heat ${heats.length}: ${out.won ? 'won' : 'lost'} (${out.detail}). Launch heat ${heats.length + 1}.`, tone: 'info' } }); return }
+        const s2 = { ...st, challenges: st.challenges.map((c) => (c.id === ch.id ? { ...c, heats } : c)) }
+        get().act(() => settleChallenge(s2, ch.id, { won: w >= 2, fixture: !!msg.tag.fixture, detail: `Best of 3: ${w}–${l}` }), { ok: w >= 2 ? `Challenge won vs ${ch.rivalName}!` : `${ch.rivalName} takes the challenge.` })
+        return
+      }
+      get().act((s) => settleChallenge(s, ch.id, { won: out.won, fixture: !!msg.tag.fixture, detail: out.detail }), { ok: out.won ? `Challenge won vs ${ch.rivalName}! ${out.detail}` : `${ch.rivalName} wins this one. ${out.detail}` })
+      return
+    }
+    const a = st.active
+    if (!a || a.roundId !== L.roundId) return
+    if (!res || !res.ok) {
+      set({ toast: { text: `No matching race_out.json${res?.reason ? ` (${res.reason})` : ''} — settling from telemetry laps instead.`, tone: 'info' } })
+      if (a.laps.length) await get().endSession()
+      return
+    }
+    const laps = lapsFromAc(res, `ac-${msg.tag.id}-${Date.now()}`, a.fixture)
+    await get().save({ ...st, active: { ...a, laps } })
+    await get().endSession({ acPosition: roundPositionFromAc(a.kind, res), ac: res })
+    await get().refreshChallenges()
+  },
+  refreshChallenges: async () => {
+    let st = get().st
+    if (!st.started) return
+    const now = new Date()
+    let next = expireChallenges(st, now)
+    const env = await acEnv().catch(() => null)
+    const app = useApp.getState()
+    if (env && env.weathers.length && app.library.entries.length) {
+      const tracks = buildPool(app.library.entries, st.trackTypes).filter((t) => t.sim === 'ac' && installedState(t, app.library.entries) === 'installed')
+      const installed = installedAcCars()
+      const cur = st.seasons.find((s) => !s.done)
+      next = generateChallenges(next, {
+        now, tracks, installedCars: installed, weathers: env.weathers,
+        acModelFor: (uid) => { const o = next.cars.find((c) => c.uid === uid); const c = carFor(next, uid); return o && c ? acModelFor(c, next.links[c.id], o.stage) ?? undefined : undefined },
+        seriesFor: (uid) => carFor(next, uid)?.series,
+        classPool: (series) => classPool(series, allCareerCars(next.modList), next.links, installed),
+        suggested: suggestedAiLevel(cur?.tier ?? 1, (st.cars.find((c) => c.uid === cur?.carUid)?.stage) ?? 'street')
+      })
+    }
+    if (next !== st) { await get().save(next); const fresh = next.challenges.filter((c) => !st.challenges.some((x) => x.id === c.id)); if (fresh.length) { set({ toast: { text: `New challenge from ${fresh[0].rivalName}: “${fresh[0].message}”`, tone: 'info' } }); speak(`${fresh[0].rivalName} has sent you a challenge.`, { priority: 'coach' }) } }
+    st = next
+  },
   relink: () => {
     const st = get().st
     const links = autoLinks(allCareerCars(st.modList), useApp.getState().carLibrary.cars, st.links)
@@ -210,7 +340,13 @@ export const useCareer = create<CareerUI>((set, get) => ({
 
 export function installCareer() {
   const off = api.telemetry.onLap((e) => { useCareer.getState().onLap(e as LapEvent) })
-  useCareer.getState().load().then(() => useCareer.getState().relink())
+  const offAc = api.ac?.onResult?.((r) => { useCareer.getState().onAcResult(r) })
+  useCareer.getState().load().then(async () => {
+    useCareer.getState().relink()
+    const p = useCareer.getState().st.driverPhoto
+    if (p) await api.career?.allowDriverPhoto?.(p)
+    if (!api.screenshotMode) setTimeout(() => { useCareer.getState().refreshChallenges().catch(() => {}) }, 4000)
+  })
   let last = ''
   const unsub = useApp.subscribe((s) => { const k = `${s.carLibrary.cars.length}`; if (k !== last && useCareer.getState().loaded) { last = k; useCareer.getState().relink() } })
   if (api.screenshotMode) {
@@ -219,6 +355,6 @@ export function installCareer() {
     // screenshot-only: play an unlock animation as a labelled FIXTURE preview without granting anything
     w.__apexUnlockPreview = (id: string) => { const def = unlockById(id); if (def) useCareer.setState((s) => ({ unlockQueue: [...s.unlockQueue, { def, preview: true }] })) }
   }
-  return () => { off?.(); unsub() }
+  return () => { off?.(); offAc?.(); unsub() }
 }
 export { fmtCr }

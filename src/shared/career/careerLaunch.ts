@@ -1,0 +1,120 @@
+// v1.4.2 career → Assetto Corsa launch specs (pure; the renderer gathers installed content and calls
+// the main-process launcher). Career mode is AC-only.
+import type { CareerLap, CareerState, Round, Season, SessionKind } from './engine'
+import { EVENT_TIERS, type SeriesId, type Stage } from './catalog'
+import type { CarLink } from './mapping'
+import type { SimMapping } from './catalog'
+import { idForStage } from './mapping'
+import type { PoolTrack } from './tracks'
+import { buildGrid, type GridEntry, type GridPlan, type InstalledAcCar } from './grid'
+import { aiLevelFor, rosterFor, suggestedAiLevel, type RivalChallenge, profileByName } from './rivals'
+import { careerLapsFrom, rankByBest, type AcSessionKind, type LaunchSpec, type ParsedResult } from './acLaunch'
+
+export const DEFAULT_TIME_MIN = 14 * 60
+const hash = (s: string) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0 }
+
+/** AC folder for a career car: a scanner/manual AC link wins, else the stock AC mapping for the stage. */
+export function acModelFor(car: { sims: SimMapping[] }, link: CarLink | undefined, stage: Stage = 'street'): string | null {
+  if (link?.sim === 'ac') return link.carId
+  const m = car.sims.find((s) => s.sim === 'ac' && s.ids.length)
+  return m ? idForStage(m, stage) : null
+}
+
+/** Pick an installed weather preset. 3_clear only if it's installed; otherwise a deterministic installed one. */
+export function pickWeather(weathers: string[], seed: string, varied = false): string | null {
+  if (!weathers.length) return null
+  if (!varied && weathers.includes('3_clear')) return '3_clear'
+  const clearish = weathers.filter((w) => /clear|few_clouds|mid_clear/i.test(w))
+  const pool = clearish.length ? clearish : weathers
+  return pool[hash(seed) % pool.length]
+}
+
+export interface LaunchContext {
+  driverName: string
+  installed: InstalledAcCar[]
+  weathers: string[]
+  /** installed same-class car models (grid.ts classPool) */
+  pool: string[]
+  fixture?: boolean
+}
+
+export function weekendSessionKind(kind: SessionKind): AcSessionKind { return kind === 'stage' ? 'stage' : kind }
+
+/** Launch spec for a weekend session or rally stage of a career round. */
+export function specForRound(st: CareerState, season: Season, round: Round, kind: SessionKind, o: LaunchContext & { model: string; skin: string | null; stageIndex?: number }): { spec: LaunchSpec; grid: GridPlan } {
+  if (round.track.sim !== 'ac' || !round.track.folder) throw new Error('Career rounds run in Assetto Corsa — this round has no AC track.')
+  const ev = EVENT_TIERS[season.tier - 1]
+  const stage = round.stage ?? 'street'
+  const suggested = suggestedAiLevel(season.tier, stage)
+  const eventId = `${season.id}-${round.id}`
+  const rivals = season.rivals.map((r) => profileByName(st, season.series, r.name)).filter((p): p is NonNullable<typeof p> => !!p)
+  const maxAi = round.track.pitboxes ? Math.max(0, round.track.pitboxes - 1) : 11
+  const solo = kind === 'stage'
+  const grid = solo ? { entries: [], distinctModels: 0, duplicated: false, poolSize: o.pool.length } : buildGrid({ series: season.series, playerModel: o.model, playerSkin: o.skin, pool: o.pool, installed: o.installed, rivals, size: Math.min(maxAi, rivals.length), suggested, eventId })
+  const weather = pickWeather(o.weathers, eventId, season.series === 'rally')
+  if (!weather) throw new Error('No weather presets found in your AC content/weather folder.')
+  const startingPosition = kind === 'race' ? (round.qualifying?.position ?? grid.entries.length + 1) : undefined
+  const tag = { kind: (solo ? 'stage' : 'weekend') as 'stage' | 'weekend', id: `${round.id}:${kind}${solo ? `:${o.stageIndex ?? 0}` : ''}`, label: `${round.track.name} — ${solo ? `Stage ${(o.stageIndex ?? 0) + 1}` : kind}`, fixture: o.fixture }
+  const spec: LaunchSpec = {
+    tag, session: weekendSessionKind(kind), car: { model: o.model, skin: o.skin }, track: { folder: round.track.folder, layout: round.track.layout ?? null }, driverName: o.driverName,
+    grid: grid.entries, aiLevel: suggested, laps: kind === 'race' ? ev.raceLaps : undefined, durationMin: kind === 'practice' ? 20 : kind === 'qualifying' ? 15 : solo ? 10 : undefined,
+    weather, timeMin: season.series === 'rally' ? 10 * 60 + (hash(eventId) % 6) * 60 : DEFAULT_TIME_MIN, ambientC: 20, roadC: 26,
+    penalties: true, jumpStartPenalty: 1, fixedSetup: false, startingPosition
+  }
+  return { spec, grid }
+}
+
+/** Spec for a programme test / challenge / hotlap from the Challenges page (solo hotlap or time attack). */
+export function specForHotlap(o: { id: string; label: string; kind: 'hotlap' | 'challenge' | 'programme'; model: string; skin: string | null; track: PoolTrack; driverName: string; weathers: string[]; durationMin?: number; fixture?: boolean; timeAttack?: boolean }): LaunchSpec {
+  if (o.track.sim !== 'ac' || !o.track.folder) throw new Error('Needs an Assetto Corsa track.')
+  const weather = pickWeather(o.weathers, o.id)
+  if (!weather) throw new Error('No weather presets found in your AC content/weather folder.')
+  return { tag: { kind: o.kind, id: o.id, label: o.label, fixture: o.fixture }, session: o.timeAttack ? 'timeattack' : 'hotlap', car: { model: o.model, skin: o.skin }, track: { folder: o.track.folder, layout: o.track.layout ?? null },
+    driverName: o.driverName, grid: [], aiLevel: 90, durationMin: o.durationMin ?? 15, weather, timeMin: DEFAULT_TIME_MIN, ambientC: 20, roadC: 26, penalties: true, jumpStartPenalty: 1, fixedSetup: false }
+}
+
+/** Rival challenge → AC session. Sprint/best-of-3/small grid = race; hotlap duel / stage time-off = a practice session with the rival on track (AC records both drivers' laps). */
+export function specForChallenge(st: CareerState, ch: RivalChallenge, o: LaunchContext & { skin: string | null; heat?: number }): LaunchSpec {
+  const p = (st.rivalRoster ?? []).find((x) => x.id === ch.rivalId)
+  const rival: GridEntry = { model: ch.rivalCar.model, skin: ch.rivalCar.skin, driverName: ch.rivalName, aiLevel: ch.aiLevel, aiAggression: ch.aggression, rivalId: ch.rivalId, band: p?.band ?? 'mid', duplicate: false }
+  let grid: GridEntry[] = [rival]
+  if (ch.format === 'minigrid') {
+    const others = rosterFor(st, ch.series).filter((x) => x.id !== ch.rivalId).slice(0, 4)
+    const g = buildGrid({ series: ch.series as SeriesId, playerModel: ch.carModel, pool: o.pool, installed: o.installed, rivals: others, size: others.length, suggested: ch.aiLevel, eventId: ch.id })
+    grid = [rival, ...g.entries]
+  }
+  const race = ch.format === 'sprint' || ch.format === 'bo3' || ch.format === 'minigrid'
+  return {
+    tag: { kind: 'rival', id: `${ch.id}${ch.format === 'bo3' ? `:h${o.heat ?? 1}` : ''}`, label: `Challenge vs ${ch.rivalName}`, fixture: o.fixture },
+    session: race ? 'race' : 'practice', car: { model: ch.carModel, skin: o.skin }, track: { folder: ch.track.folder!, layout: ch.track.layout ?? null }, driverName: o.driverName,
+    grid, aiLevel: ch.aiLevel, laps: ch.format === 'bo3' ? 2 : race ? ch.laps : undefined, durationMin: race ? undefined : 10,
+    weather: ch.conditions.weather, timeMin: ch.conditions.timeMin, ambientC: 20, roadC: 26, penalties: true, jumpStartPenalty: 1, fixedSetup: false, startingPosition: race ? 2 : undefined
+  }
+}
+
+/** Who won a challenge session, from AC's own result file. */
+export function challengeResult(ch: RivalChallenge, r: ParsedResult): { won: boolean; detail: string } | null {
+  if (!r.ok) return null
+  const rivalIdx = r.drivers.findIndex((d) => d.name === ch.rivalName)
+  if (rivalIdx < 0) return null
+  if (ch.format === 'hotlap' || ch.format === 'stage') {
+    const me = r.drivers[0]?.bestSec, them = r.drivers[rivalIdx]?.bestSec
+    if (me == null) return { won: false, detail: 'No valid lap set.' }
+    if (them == null) return { won: true, detail: `${ch.rivalName} set no valid lap.` }
+    return { won: me < them, detail: `Best lap ${me.toFixed(3)} vs ${them.toFixed(3)} (Assetto Corsa result)` }
+  }
+  const mine = r.drivers[0]?.position, theirs = r.drivers[rivalIdx]?.position
+  if (mine == null || theirs == null) return null
+  return { won: mine < theirs, detail: `Finished P${mine}, ${ch.rivalName} P${theirs} (Assetto Corsa result)` }
+}
+
+/** Weekend results from AC: qualifying position by best lap, race position from raceResult. */
+export function roundPositionFromAc(kind: SessionKind, r: ParsedResult): number | null {
+  if (!r.ok) return null
+  if (kind === 'race') return r.position
+  if (kind === 'qualifying') return rankByBest(r).find((x) => x.index === 0)?.position ?? null
+  return null
+}
+
+export function lapsFromAc(r: ParsedResult, sessionId: string, fixture = false): CareerLap[] { return careerLapsFrom(r, sessionId, fixture) }
+export { aiLevelFor }

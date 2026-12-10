@@ -1,0 +1,112 @@
+/// <reference types="vite/client" />
+// v1.4.2 real photos for career mode. Every bundled photo is a freely licensed Wikimedia Commons file
+// (PD / CC0 / CC BY / CC BY-SA, licence verified on its file page) listed with source, author and
+// licence in assets/career-photos/credits.json and shown on Career → Credits. No illustrations: a
+// category without a suitable photo is shown as text only.
+import { motion, useReducedMotion } from 'framer-motion'
+import type { ReactNode } from 'react'
+import { TROPHY_TIER_LABEL, UNLOCK_KIND_LABEL, wearById, type TrophyTier, type UnlockDef, type WearSlot } from '@shared/career'
+import credits from '../../assets/career-photos/credits.json'
+import { imgUrl } from './media'
+
+export interface PhotoCredit { id: string; file: string; category: string; use: string; title: string; source: string; author: string; credit: string; licence: string; licenceUrl: string; width: number; height: number; verified: string; flags: string[] }
+export const PHOTO_CREDITS = credits as PhotoCredit[]
+const urls = import.meta.glob('../../assets/career-photos/*.jpg', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
+const byFile = new Map(Object.entries(urls).map(([k, v]) => [k.split('/').pop()!, v]))
+export const photoUrl = (c: PhotoCredit | undefined) => (c ? byFile.get(c.file) : undefined)
+export const photoFor = (category: string, use: string) => PHOTO_CREDITS.filter((c) => c.category === category && c.use === use)
+const hash = (s: string) => { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0 }
+
+function Photo({ c, size, h, rounded = 12, children, testid }: { c: PhotoCredit; size: number | string; h?: number | string; rounded?: number; children?: ReactNode; testid: string }) {
+  return (
+    <div data-testid={testid} data-photo={c.id} style={{ position: 'relative', width: size, height: h ?? size, borderRadius: rounded, overflow: 'hidden', background: '#0b0d12', flex: 'none' }}>
+      <img src={photoUrl(c)} alt={`${c.title.replace(/\.(jpe?g|png)$/i, '')} — photo: ${c.author}, ${c.licence}`} title={`Photo: ${c.author} · ${c.licence} · Wikimedia Commons`} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} draggable={false} />
+      {children}
+    </div>
+  )
+}
+
+export function TextTile({ title, sub, size, h, colour = '#9aa3b5' }: { title: string; sub?: string; size: number | string; h?: number | string; colour?: string }) {
+  return (
+    <div data-testid="text-tile" style={{ width: size, height: h ?? size, borderRadius: 12, display: 'grid', placeItems: 'center', textAlign: 'center', padding: 10, boxSizing: 'border-box', background: 'linear-gradient(160deg, #171b26, #0b0d13)', border: `1.5px solid ${colour}55`, flex: 'none' }}>
+      <div><div style={{ fontWeight: 900, fontSize: 14, color: colour }}>{title}</div>{sub && <div className="dim" style={{ fontSize: 10.5, marginTop: 4 }}>{sub}</div>}</div>
+    </div>
+  )
+}
+
+/** Real trophy photo for a tier (two per tier; `seed` picks one deterministically). */
+export function TrophyPhoto({ tier, seed = '', size = 90 }: { tier: TrophyTier; seed?: string; size?: number }) {
+  const opts = photoFor('trophy', tier)
+  const c = opts[hash(seed) % opts.length]
+  if (!c) return <TextTile title={TROPHY_TIER_LABEL[tier]} sub="trophy" size={size} />
+  return <Photo c={c} size={size} h={size * 1.2} testid="trophy-photo" />
+}
+
+/** Real photo of a racewear/helmet item, or a text tile when there's no suitable photo. */
+export function KitPhoto({ wearId, size = 90 }: { wearId: string; size?: number }) {
+  const w = wearById(wearId)
+  const c = PHOTO_CREDITS.find((x) => x.use === wearId)
+  if (!c) return <TextTile title={w?.name ?? wearId} sub={w ? w.slot : undefined} size={size} />
+  return <Photo c={c} size={size} testid="kit-photo" />
+}
+
+const SLOTS: WearSlot[] = ['helmet', 'suit', 'gloves', 'boots']
+/** Driver photo (picked by Liam) or name/initials text, with the equipped kit as real photos beside it. */
+export function DriverCard({ name, photo, kit, size = 150, title }: { name: string; photo: string | null; kit?: Partial<Record<WearSlot, string>>; size?: number; title?: string }) {
+  return (
+    <div className="row" style={{ gap: 14, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+      <DriverPhoto name={name} photo={photo} size={size} title={title} />
+      {kit && (
+        <div data-testid="kit-display" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, auto)', gap: 8 }}>
+          {SLOTS.map((s) => kit[s] ? <div key={s}><KitPhoto wearId={kit[s]!} size={size * 0.48} /><div className="dim" style={{ fontSize: 10, marginTop: 3, maxWidth: size * 0.48 }}>{wearById(kit[s]!)?.name ?? s}</div></div> : null)}
+        </div>
+      )}
+    </div>
+  )
+}
+export const initialsOf = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]!.toUpperCase()).join('') || '—'
+export function DriverPhoto({ name, photo, size = 150, title }: { name: string; photo: string | null; size?: number; title?: string }) {
+  return (
+    <div data-testid="driver-photo" style={{ width: size, flex: 'none' }}>
+      {photo ? (
+        <img src={imgUrl(photo)} alt={`${name} — your driver photo`} style={{ width: size, height: size * 1.15, objectFit: 'cover', borderRadius: 14, display: 'block' }} />
+      ) : (
+        <div aria-label={`${name} (no driver photo)`} style={{ width: size, height: size * 1.15, borderRadius: 14, display: 'grid', placeItems: 'center', background: 'linear-gradient(160deg, #1a1f2c, #0b0d13)', border: '1px solid rgba(255,255,255,0.08)' }}>
+          <span style={{ fontSize: size * 0.36, fontWeight: 900, letterSpacing: '-0.03em', color: 'rgba(255,255,255,0.85)' }}>{initialsOf(name)}</span>
+        </div>
+      )}
+      <div style={{ fontWeight: 900, marginTop: 6, fontSize: 14 }}>{name}</div>
+      {title && <div className="dim" style={{ fontSize: 11 }}>{title}</div>}
+    </div>
+  )
+}
+
+/** A real pit-garage photo (Commons) for the garage hero, with a shutter-up reveal. */
+export function GaragePhoto({ height = 260, children }: { height?: number; children?: ReactNode }) {
+  const reduce = useReducedMotion()
+  const c = photoFor('garage', 'garage')[0]
+  return (
+    <div data-testid="garage-photo" style={{ position: 'relative', height, borderRadius: 16, overflow: 'hidden', background: '#0b0d12' }}>
+      {c && <img src={photoUrl(c)} alt={`Pit garage — photo: ${c.author}, ${c.licence}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
+      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(5,6,10,0.15), rgba(5,6,10,0.85))' }} />
+      {!reduce && <motion.div aria-hidden initial={{ y: 0 }} animate={{ y: '-100%' }} transition={{ duration: 1.1, ease: [0.7, 0, 0.3, 1], delay: 0.15 }}
+        style={{ position: 'absolute', inset: 0, background: 'repeating-linear-gradient(180deg, #2a2f3a 0 14px, #1c2029 14px 16px)' }} />}
+      {children}
+    </div>
+  )
+}
+
+/** Visual for any unlockable: trophy → trophy photo; helmet/racewear → kit photo; trophy-shelf décor → cabinet photo; everything else → text. locked → greyed. */
+export function UnlockVisual({ def, size = 90, locked = false }: { def: UnlockDef; size?: number; locked?: boolean }) {
+  let v: ReactNode
+  if (def.kind === 'trophy') v = <TrophyPhoto tier={def.tier!} seed={def.id} size={size * 0.85} />
+  else if ((def.kind === 'helmet' || def.kind === 'racewear') && def.grants) v = <KitPhoto wearId={def.grants} size={size} />
+  else if (def.kind === 'decor' && photoFor('decor', def.id)[0]) v = <Photo c={photoFor('decor', def.id)[0]} size={size * 1.3} h={size} testid="decor-photo" />
+  else v = <TextTile title={def.name.replace(/^"|"$/g, '')} sub={def.kind === 'livery' ? 'Colourway / skin slot' : UNLOCK_KIND_LABEL[def.kind]} size={size * 1.3} h={size * 0.8} colour={def.colour} />
+  return (
+    <div style={{ position: 'relative', display: 'grid', placeItems: 'center', minHeight: size }}>
+      <div style={locked ? { filter: 'grayscale(1) brightness(0.45)', opacity: 0.7 } : undefined}>{v}</div>
+      {locked && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 12, fontWeight: 800, color: 'rgba(255,255,255,0.75)', letterSpacing: '0.12em', textTransform: 'uppercase' }}>Locked</div>}
+    </div>
+  )
+}

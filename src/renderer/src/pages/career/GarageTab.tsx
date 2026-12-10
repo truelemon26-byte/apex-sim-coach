@@ -7,11 +7,12 @@ import {
   type CareerCar, type OwnedCar
 } from '@shared/career'
 import { Card, CardHead, Tabs, swap } from '../../components/ui'
-import { CarArt, GarageScene, liveryOf } from '../../components/career/art'
+import { GarageCollection } from '../../components/career/garage'
+import { GaragePhoto } from '../../components/career/photos'
 import { Credits, Effect } from '../../components/career/parts'
 import { useCareer } from '../../lib/career'
-import { CarShowcase, imgUrl, useCarMedia } from '../../components/career/media'
-import { InstallProgress, Sparkles as Sparks } from '../../components/career/fx'
+import { CarPhoto, imgUrl, useCarMedia } from '../../components/career/media'
+import { InstallProgress } from '../../components/career/fx'
 import { UNLOCKS } from '@shared/career'
 import { useApp } from '../../lib/store'
 import { api } from '../../lib/api'
@@ -30,12 +31,16 @@ export function GarageTab() {
   const def = own ? catalog.find((c) => c.id === own.carId) : undefined
   return (
     <div>
-      <Card hover={false} style={{ padding: 14 }}>
-        <div className="row spread" style={{ marginBottom: 10 }}>
-          <div><div className="eyebrow">{g.name}</div><div style={{ fontSize: 20, fontWeight: 800 }}>{st.cars.length}/{st.garage.slots} bays used</div></div>
-          <Credits value={st.credits} />
-        </div>
-        <GarageScene tier={st.garage.tier} slots={st.garage.slots} cars={st.cars} catalog={catalog} facilities={st.garage.facilities} selected={selected} onSelect={setSelected} theme={st.cosmetics.theme} decor={st.cosmetics.decor} badge={st.cosmetics.badge} />
+      <Card hover={false} style={{ padding: 0, overflow: 'hidden' }}>
+        <GaragePhoto height={200}>
+          <div style={{ position: 'absolute', left: 22, bottom: 16 }}>
+            <div className="eyebrow" style={{ color: '#fff', opacity: 0.85 }}>{g.name}</div>
+            <div style={{ fontSize: 40, fontWeight: 900, letterSpacing: '-0.03em', lineHeight: 1 }}>Garage</div>
+            <div style={{ fontSize: 13, marginTop: 4 }}>{st.cars.length}/{st.garage.slots} bays used{st.garage.facilities.length ? ` · ${st.garage.facilities.length} facilit${st.garage.facilities.length > 1 ? 'ies' : 'y'}` : ''}</div>
+          </div>
+          <div style={{ position: 'absolute', right: 18, bottom: 16 }}><Credits value={st.credits} /></div>
+        </GaragePhoto>
+        <div style={{ padding: 14 }}><GarageCollection slots={st.garage.slots} cars={st.cars} catalog={catalog} links={st.links} selected={selected} onSelect={setSelected} /></div>
       </Card>
 
       <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 16, marginTop: 16 }}>
@@ -70,7 +75,7 @@ export function GarageTab() {
             const d = catalog.find((x) => x.id === c.carId)
             return (
               <motion.button key={c.uid} onClick={() => setSelected(c.uid)} whileHover={{ x: 3 }} className="row spread" style={{ width: '100%', padding: '8px 10px', borderRadius: 10, border: `1px solid ${selected === c.uid ? 'var(--accent)' : 'var(--line)'}`, background: 'rgba(255,255,255,0.02)', marginBottom: 6, color: 'inherit', cursor: 'pointer' }}>
-                <span className="row" style={{ gap: 10 }}>{d && <CarArt body={d.body} livery={liveryOf(c.livery)} width={80} id={`l-${c.uid}`} />}<span style={{ textAlign: 'left' }}><b>{d?.name ?? c.carId}</b><br /><span className="dim" style={{ fontSize: 11 }}>{STAGE_LABEL[c.stage]} · {c.events} events</span></span></span>
+                <span className="row" style={{ gap: 10 }}>{d && <CarPhoto car={d} link={st.links[d.id]} stage={c.stage} skin={c.activeSkin} width={96} height={54} label={false} />}<span style={{ textAlign: 'left' }}><b>{d?.name ?? c.carId}</b><br /><span className="dim" style={{ fontSize: 11 }}>{STAGE_LABEL[c.stage]} · {c.events} events</span></span></span>
                 <span className="chip">{STAGE_LABEL[c.stage]}</span>
               </motion.button>
             )
@@ -89,10 +94,10 @@ function CarDetail({ own, def }: { own: OwnedCar; def: CareerCar }) {
     <Card hover={false} style={{ padding: 20, marginTop: 16 }}>
       <div className="row spread">
         <div className="row" style={{ gap: 16 }}>
-          <CarShowcase car={def} link={useCareer.getState().st.links[def.id]} stage={own.stage} skin={own.activeSkin} livery={liveryOf(own.livery)} width={300} number={27} id="detail" />
+          <CarPhoto car={def} link={useCareer.getState().st.links[def.id]} stage={own.stage} skin={own.activeSkin} width={360} />
           <div><div className="eyebrow">{STAGE_LABEL[own.stage]} spec</div><h2 style={{ margin: '4px 0', fontSize: 24 }}>{def.name}</h2><div className="dim" style={{ fontSize: 12 }}>Spent {fmtCr(own.spent)} · {own.events} events</div></div>
         </div>
-        <Tabs id="cardetail" value={tab} onChange={setTab} options={[{ value: 'upgrades', label: 'Upgrades' }, { value: 'livery', label: 'Livery' }]} />
+        <Tabs id="cardetail" value={tab} onChange={setTab} options={[{ value: 'upgrades', label: 'R&D / upgrades' }, { value: 'livery', label: 'Skins & colourways' }]} />
       </div>
       <AnimatePresence mode="wait">
         <motion.div key={tab} variants={swap} initial="hidden" animate="show" exit="exit" style={{ marginTop: 16 }}>
@@ -116,6 +121,7 @@ function Upgrades({ own, def }: { own: OwnedCar; def: CareerCar }) {
   return (
     <div>
       {installing && <div style={{ marginBottom: 12 }}><InstallProgress label={`Fitting ${installing} kit to the ${def.name}`} onDone={() => { const s = installing; setInstalling(null); act((x) => upgradeCar(x, own.uid, def), { celebrate: { kind: 'purchase', title: `${s} upgrade`, sub: def.name }, say: `${s} kit fitted. The grid will be quicker now, so expect to work for it.` }) }} /></div>}
+      <div className="eyebrow" style={{ marginBottom: 8 }}>R&D tree — Street → Stage 1 → Stage 2 → Race</div>
       <div className="grid" style={{ gridTemplateColumns: 'repeat(4, 1fr)', gap: 10 }}>
         {STAGES.map((s, i) => {
           const done = i <= idx
@@ -129,7 +135,7 @@ function Upgrades({ own, def }: { own: OwnedCar; def: CareerCar }) {
               <div style={{ display: 'grid', gap: 6, marginTop: 10 }}>
                 <Effect real={false}>Enters tier {STAGE_EVENT_TIER[s]} events</Effect>
                 <Effect real={false}>Rival pace {(STAGE_RIVAL_PACE[s] * 100).toFixed(1)}% of reference</Effect>
-                <Effect real>AI strength {AI_LEVEL_FOR(s, profile.level)}% (set it in AC/CM or AMS2 when racing offline)</Effect>
+                <Effect real>AI strength {AI_LEVEL_FOR(s, profile.level)}% (Launch in AC sets each AI driver's level from their rating)</Effect>
                 {variant ? <Effect real>Drive the stock {variant} variant</Effect> : null}
                 <Effect real>Setup: {rally ? STAGE_SETUP_FOCUS[s].rally : STAGE_SETUP_FOCUS[s].circuit}</Effect>
               </div>
@@ -164,30 +170,18 @@ function Livery({ own, def }: { own: OwnedCar; def: CareerCar }) {
   const [preview, setPreview] = useState<string | null>(own.livery)
   const [painting, setPainting] = useState<string | null>(null)
   const media = useCarMedia(acIdOf(st, def, own), null)
-  const paint = (id: string, f: (s: typeof st) => typeof st, title: string) => { setPainting(id); setPreview(id); setTimeout(() => { setPainting(null); act(f, { ok: `${title} applied.` }) }, (window as unknown as { __apexHold?: boolean }).__apexHold ? 600000 : 1700) }
+  const paint = (id: string, f: (s: typeof st) => typeof st, title: string) => { setPainting(id); setPreview(id); setTimeout(() => { setPainting(null); act(f, { ok: `Colourway ${title} set.` }) }, 300) }
   const [skins, setSkins] = useState<{ id: string; name: string; number?: string }[] | null>(null)
   const acId = st.links[def.id]?.sim === 'ac' ? st.links[def.id].carId : def.sims.find((m) => m.sim === 'ac') ? idForStage(def.sims.find((m) => m.sim === 'ac')!, own.stage) : null
   useEffect(() => { if (acId) api.career.skins(acId).then(setSkins).catch(() => setSkins([])); else setSkins([]) }, [acId])
   return (
     <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 18 }}>
       <div>
-        <CardHead icon={<Paintbrush size={16} />} title="Apex colour schemes" right={<span className="dim" style={{ fontSize: 11 }}>Shown in Apex; not written to the sim</span>} />
-        <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', padding: 10, overflow: 'hidden', borderRadius: 14 }}>
-          <CarArt body={def.body} livery={liveryOf(painting ? own.livery : preview)} width={300} number={st.avatar.number} id="lv-prev" drive={!painting} />
-          {painting && (
-            // paint booth: the new scheme sweeps across the old one, with spray particles
-            <>
-              <motion.div initial={{ clipPath: 'inset(0 100% 0 0)' }} animate={{ clipPath: 'inset(0 0% 0 0)' }} transition={{ duration: 1.5, ease: 'easeInOut' }} style={{ position: 'absolute', inset: 10, display: 'flex', justifyContent: 'center' }}>
-                <CarArt body={def.body} livery={liveryOf(painting)} width={300} number={st.avatar.number} id="lv-paint" />
-              </motion.div>
-              <motion.div initial={{ left: '0%' }} animate={{ left: '100%' }} transition={{ duration: 1.5, ease: 'easeInOut' }} style={{ position: 'absolute', top: 0, bottom: 0, width: 0 }}>
-                <div style={{ position: 'absolute', top: '45%', width: 6, height: 6 }}><Sparks n={26} colours={[liveryOf(painting)?.base ?? '#fff', liveryOf(painting)?.stripe ?? '#fff']} spread={60} duration={0.9} /></div>
-                <div style={{ position: 'absolute', top: 0, bottom: 0, left: -2, width: 4, background: 'linear-gradient(180deg, transparent, rgba(255,255,255,0.8), transparent)' }} />
-              </motion.div>
-              <span className="chip amber" style={{ position: 'absolute', left: 10, top: 10, fontSize: 10 }}>Paint booth…</span>
-            </>
-          )}
+        <CardHead icon={<Paintbrush size={16} />} title="Colourways (text only)" right={<span className="dim" style={{ fontSize: 11 }}>An Apex career label — not written to the sim</span>} />
+        <div style={{ borderRadius: 14, overflow: 'hidden', marginBottom: 10 }}>
+          <CarPhoto car={def} link={st.links[def.id]} stage={own.stage} skin={own.activeSkin} width="100%" height={190} />
         </div>
+        <div className="dim" style={{ fontSize: 11.5, marginBottom: 8 }}>The car you see and drive is always a real Assetto Corsa skin (right). A colourway is a named career scheme shown as text on your car card{(painting ?? preview) ? <> — <b style={{ color: 'var(--text)' }}>{LIVERIES.find((l) => l.id === (painting ?? preview))?.name}</b></> : null}.</div>
         <div className="grid" style={{ gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
           {LIVERIES.map((l) => {
             const ownIt = st.liveries.includes(l.id)
@@ -196,16 +190,16 @@ function Livery({ own, def }: { own: OwnedCar; def: CareerCar }) {
               const u = UNLOCKS.find((x) => x.grants === l.id)
               return (
                 <div key={l.id} style={{ padding: 8, borderRadius: 10, border: '1px dashed var(--line)', background: 'rgba(255,255,255,0.01)' }} data-narrate={`${l.name}, locked. ${u?.hint ?? ''}`}>
-                  <div style={{ height: 22, borderRadius: 6, background: '#1a1d27', display: 'grid', placeItems: 'center', fontSize: 11, color: 'rgba(255,255,255,0.35)' }}>?</div>
+                  <div className="dim" style={{ fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase' }}>Locked</div>
                   <div style={{ fontSize: 11, marginTop: 5, fontWeight: 700 }}>{l.name}</div>
-                  <div className="dim" style={{ fontSize: 10 }}>🔒 {u?.hint ?? 'Career unlock'}</div>
+                  <div className="dim" style={{ fontSize: 10 }}>Locked · {u?.hint ?? 'Career unlock'}</div>
                 </div>
               )
             }
             return (
-              <motion.button key={l.id} whileHover={{ y: -3 }} onMouseEnter={() => setPreview(l.id)} onMouseLeave={() => setPreview(own.livery)} onClick={() => painting ? undefined : ownIt ? paint(l.id, (s) => applyLivery(s, own.uid, l.id), l.name) : ask({ title: `${l.name} livery`, price, balance: st.credits, detail: 'Apex colour scheme, usable on every car you own.', onConfirm: () => act((s) => applyLivery(buyLivery(s, l.id), own.uid, l.id), { celebrate: { kind: 'purchase', title: l.name, sub: 'Fresh paint' } }) })}
+              <motion.button key={l.id} whileHover={{ y: -3 }} onMouseEnter={() => setPreview(l.id)} onMouseLeave={() => setPreview(own.livery)} onClick={() => painting ? undefined : ownIt ? paint(l.id, (s) => applyLivery(s, own.uid, l.id), l.name) : ask({ title: `${l.name} livery`, price, balance: st.credits, detail: 'Apex colourway (a text label on your car card), usable on every car you own. The car itself shows your real AC skin.', onConfirm: () => act((s) => applyLivery(buyLivery(s, l.id), own.uid, l.id), { celebrate: { kind: 'purchase', title: l.name, sub: 'Fresh paint' } }) })}
                 style={{ padding: 8, borderRadius: 10, border: `1px solid ${own.livery === l.id ? 'var(--accent)' : 'var(--line)'}`, background: 'rgba(255,255,255,0.02)', color: 'inherit', cursor: 'pointer' }} data-narrate={l.name}>
-                <div style={{ height: 22, borderRadius: 6, background: `linear-gradient(90deg, ${l.base} 55%, ${l.stripe} 55% 80%, ${l.accent} 80%)` }} />
+                <div className="row" style={{ gap: 3 }}>{[l.base, l.stripe, l.accent].map((c, k) => <span key={k} style={{ width: 14, height: 14, borderRadius: 3, background: c, border: '1px solid rgba(255,255,255,0.2)' }} />)}</div>
                 <div style={{ fontSize: 11, marginTop: 5, fontWeight: 700 }}>{l.name}</div>
                 <div className="dim mono" style={{ fontSize: 10 }}>{ownIt ? (own.livery === l.id ? 'On car' : l.unlock ? 'Earned' : 'Owned') : fmtCr(price)}</div>
               </motion.button>
@@ -215,7 +209,7 @@ function Livery({ own, def }: { own: OwnedCar; def: CareerCar }) {
       </div>
       <div>
         <CardHead icon={<Brush size={16} />} title="In-sim skins (Assetto Corsa)" right={<span className="chip green" style={{ fontSize: 10 }}>In-sim</span>} />
-        <div className="dim" style={{ fontSize: 12, marginBottom: 8 }}>Read from content/cars/{acId ?? '<car>'}/skins. Unlocking ({fmtCr(SKIN_UNLOCK_PRICE)}) makes it your event skin: the briefing tells you to pick it in AC/CM.</div>
+        <div className="dim" style={{ fontSize: 12, marginBottom: 8 }}>Read from content/cars/{acId ?? '<car>'}/skins. Unlocking ({fmtCr(SKIN_UNLOCK_PRICE)}) makes it your event skin — Launch in AC puts you in it automatically.</div>
         {skins == null ? <div className="dim">Reading skins…</div> : !skins.length ? <div className="dim" style={{ fontSize: 12.5 }}>{acId ? 'No skins found — scan your AC cars, or this car is not installed.' : 'Not an AC car (or not linked yet).'}</div> : (
           <div style={{ display: 'grid', gap: 6, maxHeight: 330, overflow: 'auto' }}>
             {skins.map((s) => {

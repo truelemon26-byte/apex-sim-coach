@@ -1,9 +1,11 @@
 import { motion } from 'framer-motion'
 import { Activity, Check, Shirt } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { UNLOCKS, RACEWEAR, SKIN_TONES, TRAINING_PER_ATTR, buyWear, equip, fmtCr, trainingBonus, trainingMultiplier, trainingXp, type Attr, type WearSlot } from '@shared/career'
+import { UNLOCKS, RACEWEAR, TRAINING_PER_ATTR, buyWear, equip, fmtCr, trainingBonus, trainingMultiplier, trainingXp, type Attr, type WearSlot } from '@shared/career'
 import { Card, CardHead, Bar } from '../../components/ui'
-import { DriverAvatar } from '../../components/career/art'
+import { DriverCard, KitPhoto } from '../../components/career/photos'
+import { api } from '../../lib/api'
+import { useApp } from '../../lib/store'
 import { Credits } from '../../components/career/parts'
 import { useCareer } from '../../lib/career'
 import { useProfileData } from '../../lib/profileData'
@@ -41,14 +43,18 @@ export function Driver() {
   const attrs = useAttributes()
   const xp = trainingXp(st)
   const preview = tryOn ? { ...st.avatar, [RACEWEAR.find((w) => w.id === tryOn)!.slot]: tryOn } : st.avatar
+  const driverName = useApp((x) => x.profile.name) || 'Driver'
+  const pick = async () => { const p = await api?.career?.pickDriverPhoto?.(); if (p) save({ ...st, driverPhoto: p }) }
   return (
     <div className="grid" style={{ gridTemplateColumns: '330px 1fr', gap: 16 }}>
       <Card hover={false} style={{ padding: 20, textAlign: 'center' }}>
         <div className="eyebrow">Your driver</div>
-        <div style={{ display: 'flex', justifyContent: 'center', margin: '10px 0' }}><DriverAvatar avatar={preview} size={300} id="drv" pose={tryOn ? 'celebrate' : 'idle'} /></div>
+        <div style={{ display: 'flex', justifyContent: 'center', margin: '10px 0' }}><DriverCard name={driverName} photo={st.driverPhoto} kit={{ helmet: preview.helmet, suit: preview.suit, gloves: preview.gloves, boots: preview.boots }} size={140} /></div>
         <div className="row" style={{ gap: 6, justifyContent: 'center' }}>
-          {SKIN_TONES.map((t) => <button key={t} onClick={() => save({ ...st, avatar: { ...st.avatar, skin: t } })} aria-label="Skin tone" style={{ width: 22, height: 22, borderRadius: '50%', background: t, border: st.avatar.skin === t ? '2px solid #fff' : '1px solid var(--line)', cursor: 'pointer' }} />)}
+          <button className="btn sm" onClick={pick} data-narrate="Choose a driver photo">{st.driverPhoto ? 'Change driver photo' : 'Add a driver photo'}</button>
+          {st.driverPhoto && <button className="btn sm ghost" onClick={() => save({ ...st, driverPhoto: null })}>Remove photo</button>}
         </div>
+        <div className="dim" style={{ fontSize: 11, marginTop: 6 }}>Optional. A photo from your computer, kept only in the app's data folder. Without one, just your name and initials are shown. Kit photos: Wikimedia Commons (see Credits).</div>
         <label className="field" style={{ marginTop: 12, textAlign: 'left' }}>Race number
           <input className="input" type="number" min={1} max={99} value={st.avatar.number} onChange={(e) => save({ ...st, avatar: { ...st.avatar, number: Math.max(1, Math.min(99, Number(e.target.value) || 1)) } })} />
         </label>
@@ -65,17 +71,17 @@ export function Driver() {
                 const u = UNLOCKS.find((x) => x.grants === w.id)
                 return (
                   <div key={w.id} style={{ padding: 12, borderRadius: 12, border: '1px dashed var(--line)', background: 'rgba(255,255,255,0.01)' }} data-narrate={`${w.name}, locked. ${u?.hint ?? ''}`}>
-                    <div style={{ height: 34, borderRadius: 8, background: '#1a1d27', display: 'grid', placeItems: 'center', color: 'rgba(255,255,255,0.35)', fontWeight: 900 }}>?</div>
+                    <div style={{ filter: 'grayscale(1) brightness(0.5)' }}><KitPhoto wearId={w.id} size={124} /></div>
                     <div style={{ fontWeight: 700, fontSize: 12.5, marginTop: 8 }}>{w.name}</div>
-                    <div className="dim" style={{ fontSize: 11 }}>🔒 {u?.hint ?? 'Career unlock'}</div>
+                    <div className="dim" style={{ fontSize: 11 }}>Locked · {u?.hint ?? 'Career unlock'}</div>
                   </div>
                 )
               }
               return (
                 <motion.button key={w.id} whileHover={{ y: -3 }} onMouseEnter={() => setTryOn(w.id)} onMouseLeave={() => setTryOn(null)} data-narrate={`${w.name}, ${w.price ? fmtCr(w.price) : 'free'}`}
-                  onClick={() => own ? act((s) => equip(s.wardrobe.includes(w.id) ? s : { ...s, wardrobe: [...s.wardrobe, w.id] }, slot, w.id), { ok: `${w.name} on.` }) : ask({ title: w.name, price: w.price, balance: st.credits, detail: 'Racewear shows on your driver in the hub, podium and contract scenes.', onConfirm: () => act((s) => buyWear(s, w.id), { celebrate: { kind: 'purchase', title: w.name, sub: 'Looking sharp' } }) })}
+                  onClick={() => own ? act((s) => equip(s.wardrobe.includes(w.id) ? s : { ...s, wardrobe: [...s.wardrobe, w.id] }, slot, w.id), { ok: `${w.name} on.` }) : ask({ title: w.name, price: w.price, balance: st.credits, detail: 'Shown as a real-photo kit display next to your driver photo.', onConfirm: () => act((s) => buyWear(s, w.id), { celebrate: { kind: 'purchase', title: w.name, sub: 'Looking sharp' } }) })}
                   style={{ padding: 12, borderRadius: 12, border: `1px solid ${on ? 'var(--accent)' : 'var(--line)'}`, background: 'rgba(255,255,255,0.02)', color: 'inherit', cursor: 'pointer', textAlign: 'left' }}>
-                  <div style={{ height: 34, borderRadius: 8, background: w.design === 'chequer' ? `repeating-conic-gradient(${w.primary} 0 25%, ${w.secondary} 0 50%) 0 0/12px 12px` : `linear-gradient(90deg, ${w.primary} 60%, ${w.secondary} 60%)` }} />
+                  <KitPhoto wearId={w.id} size={124} />
                   <div style={{ fontWeight: 700, fontSize: 12.5, marginTop: 8 }}>{w.name}</div>
                   <div className="dim mono" style={{ fontSize: 11 }}>{on ? <><Check size={11} /> Wearing</> : own ? (w.unlock ? 'Earned' : 'Owned') : fmtCr(w.price)}</div>
                 </motion.button>

@@ -6,6 +6,7 @@ import { GATE_TESTS, STAGES, TIERS, TIER_FACTOR, CLASS_PACE, LEVEL_FACTOR, BASEL
 import { useChallenges } from '../lib/challenges'
 import { StageDetail, TierMap, targetText } from '../components/challenges'
 import { useApp } from '../lib/store'
+import { ChallengeAcLaunch } from '../components/career/acChallengeLaunch'
 
 export default function Challenges() {
   const { st, focus, setFocus } = useChallenges()
@@ -71,6 +72,7 @@ export default function Challenges() {
       <AnimatePresence mode="wait">
         <motion.div key={sel} variants={swap} initial="hidden" animate="show" exit="exit" style={{ marginTop: 18 }}>
           <StageDetail c={selC} />
+          {selC.sims.includes('ac') && <ChallengeAcLaunch c={selC} />}
         </motion.div>
       </AnimatePresence>
 
