@@ -41,6 +41,38 @@ Screenshots come from the real built app (`npm run screenshots` for v1.0's set i
 - **Voice:** a natural British voice narrates menus and screens and speaks as the coach. Details are in the [Voice](#voice) section.
 - Everything is stored locally as JSON. Six weeks of simulated demo sessions are seeded on first run so every screen has data. You can remove them in Settings → Data.
 
+## New in 1.4.3: full audit, safety and polish
+
+A full audit of every screen, tab, topic and the main-process code. The full report is in `AUDIT.md` (copied from `/workspace/apex-audit/AUDIT.md`).
+
+**Safety (you and your wheel)**
+- **Direct-drive safety.** Apex never recommends more than **15 Nm** of real torque, whatever the base can do. A second-year driver isn't moved straight to pro torque. Typed custom torque or rotation values are kept sane (0.5–50 Nm, 180–2520°). Accepted telemetry refinements stay inside each setting's range.
+- **First-use DD safety note** in Garage → Wheel & pedals: thumbs on top of the rim, where the emergency stop is, and set a strength limit in the wheel's own software. You acknowledge it once.
+- **Break reminders.** While a sim is connected, a reminder appears after 60 minutes by default (45, 60, 90 or 120, or off, in Settings). Race Coach has a **Healthy practice** card.
+- **race.ini is never lost.** On a direct AC launch, the backup is written before race.ini is touched. If Apex or the PC crashes while AC is running, your original race.ini is put back the next time Apex starts.
+- **Corrupt saves are kept.** If a save file can't be read, Apex copies it to `*.corrupt-<time>.json` instead of overwriting it on the next save.
+
+**Security**
+- The window is sandboxed. Links only open in your browser if they are http(s), and the app window can't be navigated away.
+- `apexaudio://` only serves clips the app generated. Every IPC call checks its inputs, and session ids can't reach outside the sessions folder.
+- The optional AI-chat API key is encrypted with your Windows account (DPAPI). `controls.ini` writes only touch the four known keys and keep the last 5 backups.
+
+**No dead ends, same depth everywhere**
+- Every screen has an error boundary with *Try again* and *Back to dashboard*.
+- Career **Start**, **Race weekend** (before a season) and **Rivals** now have step-by-step guides with buttons onward, in the same style as the Car Mechanics explainers.
+- Garage → Car setup basics has a *Why* column and links to the explainers.
+- Every disabled button says why, for example how many credits you still need, or "Finish the previous round first".
+
+**Fixes**
+- Layout at 1280×720: the Sessions page no longer runs off the right edge, the dashboard gauges fit, the programme month strip wraps instead of cutting off titles, page headers wrap, and the hub credits no longer overlap the driver card.
+- Switching the Legends filter left an invisible copy of the whole grid on the page each time, so the page grew. Fixed.
+- **Reduce motion** now applies to every animation in the app, and the Windows "Show animations" setting is respected too.
+- Icon buttons have accessible names, and keyboard focus is visible.
+- Telemetry ports only save when valid (1024–65535). Clearing the programme start date no longer crashes Settings. Settings → Data shows the real data folder and has an **Open data folder** button.
+- One bad .ibt file no longer stops the rest of an import. Session loading is de-duplicated, and deleted sessions leave memory.
+
+**Tests:** a whole-app render test visits every route and all 12 career tabs, and checks for no console errors and no empty screens. There are also tests for the safety caps, IPC guards, break reminders, race.ini recovery and the corrupt-save quarantine.
+
 ## New in 1.4.2 — Real pictures only, Assetto Corsa career, rivals
 
 - **No clipart in career mode.** Cars and tracks are shown only from your own Assetto Corsa / Content Manager content (`content/cars/<car>/skins/<skin>/preview.jpg`, `content/tracks/<track>/ui[/<layout>]/preview.png` with `outline.png` as an overlay). When a car or track isn't installed you get a plain text tile ("Install in Content Manager to see preview"), with the Assetto World link for recommended mods.
