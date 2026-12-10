@@ -4,7 +4,7 @@
 
 import type { Lap, LapTrace, Session } from '../types'
 import { CornerMetrics, CornerZone, cornerMetrics, detectCorners } from '../analysis/corners'
-import { bestLap, consistency, formatLapTime, theoreticalBest, validLaps } from '../analysis/laps'
+import { bestLap, consistency, formatLapTime, lapExclusion, theoreticalBest, validLaps } from '../analysis/laps'
 import { mean, median, std } from '../analysis/interp'
 
 export type FindingCategory =
@@ -63,7 +63,20 @@ export interface SessionReport {
   strengths: string[]
   focus: string[]
   metrics: Record<string, number>
+  /** v1.4.4: laps the report was built from */
+  lapsAnalysed: number
+  /** v1.4.4: no timed lap — the report is built from out-laps / invalid laps and must say so */
+  partial: boolean
+  /** fastest lap used for a partial report (not a valid time) */
+  partialBest: number | null
+  /** every lap that didn't count, and exactly why */
+  excluded: { lap: number; time: number; reason: string }[]
+  /** false when there's nothing to compare against (one lap and no reference lap): don't show a gain */
+  potentialKnown: boolean
 }
+
+/** Shortest stretch of trace we'll analyse in a partial debrief. */
+const MIN_PARTIAL_SAMPLES = 20
 
 const KMH = 3.6
 const kmh = (v: number) => `${Math.round(v * KMH)} km/h`
@@ -106,14 +119,22 @@ function medianMetrics(list: CornerMetrics[]): CornerMetrics {
 export interface AnalyseOptions { benchmark?: LapTrace; maxRpm?: number }
 
 export function analyseSession(s: Session, opts: AnalyseOptions = {}): SessionReport {
-  const laps = validLaps(s)
-  const best = bestLap(s)
-  const empty: SessionReport = {
-    sessionId: s.id, refLap: null, bestLap: null, theoretical: null, potential: 0, consistency: null,
-    zones: [], corners: [], findings: [], skills: { braking: 0, trailBraking: 0, throttle: 0, cornering: 0, consistency: 0, carControl: 0 },
-    headline: 'Not enough clean laps yet', summary: 'Complete at least one valid flying lap so the coach has something to read.', strengths: [], focus: [], metrics: {}
+  const excluded = s.laps.map((l) => ({ lap: l.number, time: l.time, reason: lapExclusion(l) })).filter((x): x is { lap: number; time: number; reason: string } => !!x.reason)
+  const timed = validLaps(s)
+  // v1.4.4: with no timed lap, still read the laps we have (out-laps, invalid laps), clearly labelled
+  const partial = !timed.length
+  const laps = partial ? s.laps.filter((l) => l.time > 0 && l.trace?.d?.length >= MIN_PARTIAL_SAMPLES) : timed
+  const best = partial ? (laps.length ? laps.reduce((a, b) => (b.time < a.time ? b : a)) : null) : bestLap(s)
+  const why = excluded.length ? excluded.map((e) => `Lap ${e.lap}: ${e.reason}`).join(' ') : ''
+  if (!best || !laps.length) {
+    return {
+      sessionId: s.id, refLap: null, bestLap: null, theoretical: null, potential: 0, consistency: null,
+      zones: [], corners: [], findings: [], skills: { braking: 0, trailBraking: 0, throttle: 0, cornering: 0, consistency: 0, carControl: 0 },
+      headline: s.laps.length ? 'No lap with enough telemetry to analyse' : 'No laps recorded yet',
+      summary: s.laps.length ? `${why} Drive one full flying lap (cross the line, complete a lap, cross it again) for a full debrief.`.trim() : 'Complete at least one flying lap so the coach has something to read.',
+      strengths: [], focus: [], metrics: {}, lapsAnalysed: 0, partial: s.laps.length > 0, partialBest: null, excluded, potentialKnown: false
+    }
   }
-  if (!best || !laps.length) return empty
   const maxRpm = opts.maxRpm ?? Math.max(...best.trace.rpm) * 1.02
   const zones = detectCorners(best.trace, s.track, s.trackId)
   const corners: CornerReport[] = zones.map((z) => {
@@ -134,7 +155,7 @@ export function analyseSession(s: Session, opts: AnalyseOptions = {}): SessionRe
   // Session-level findings
   const times = laps.map((l) => l.time)
   const lapStd = times.length > 1 ? std(times) : 0
-  const theo = theoreticalBest(s)
+  const theo = partial ? null : theoreticalBest(s)
   if (laps.length >= 4 && lapStd / mean(times) > 0.008) {
     findings.push({
       id: 'session-consistency', zone: null, corner: null, category: 'consistency', severity: lapStd / mean(times) > 0.015 ? 3 : 2,
@@ -169,17 +190,31 @@ export function analyseSession(s: Session, opts: AnalyseOptions = {}): SessionRe
   const top = findings.slice(0, 3)
   const strengths = deriveStrengths(skills, corners)
   const topCorner = findings.find((f) => f.corner)
-  const headline = topCorner
+  const potentialKnown = laps.length >= 2 || !!opts.benchmark
+  const lapWord = (n: number) => `${n} lap${n === 1 ? '' : 's'}`
+  if (partial) {
+    return {
+      sessionId: s.id, refLap: best.number, bestLap: null, theoretical: null, potential: potentialKnown ? potential : 0,
+      consistency: null, zones, corners, findings, skills, metrics, strengths, focus: top.map((f) => f.title),
+      headline: `Partial debrief from ${lapWord(laps.length)} that didn\u2019t count`,
+      summary: `No valid timed lap yet, so this reads your driving from ${laps.length === 1 ? `lap ${best.number}` : lapWord(laps.length)} anyway. ${why} ` +
+        `Times from these laps aren\u2019t used for bests. Drive one full flying lap for a full debrief.`,
+      lapsAnalysed: laps.length, partial: true, partialBest: best.time, excluded, potentialKnown
+    }
+  }
+  const headline = topCorner && topCorner.gain >= 0.005
     ? `Biggest gain: ${topCorner.corner} (~${topCorner.gain.toFixed(2)} s)`
-    : 'Clean, consistent session — time to push the limits'
+    : laps.length === 1 ? 'One clean lap in the bag — drive a few more to compare' : 'Clean, consistent session — time to push the limits'
   const summary = `Best ${formatLapTime(best.time)} on lap ${best.number}` +
     (theo ? `, theoretical ${formatLapTime(theo)}` : '') +
-    `. Matching your own best through every corner on every lap is worth ~${potential.toFixed(2)} s per lap on average.` +
+    (potentialKnown ? `. Matching your own best through every corner on every lap is worth ~${potential.toFixed(2)} s per lap on average.` : '. With one lap there\u2019s nothing to compare it with yet, so no time gain is estimated; the findings below are about technique.') +
+    (excluded.length ? ` ${lapWord(excluded.length)} didn\u2019t count: ${why}` : '') +
     (top.length ? ` Focus first on ${findings.filter((f) => f.corner).map((f) => f.corner as string).filter((x, i, a) => a.indexOf(x) === i).slice(0, 2).join(' and ')}.` : '')
   return {
     sessionId: s.id, refLap: best.number, bestLap: best.time, theoretical: theo, potential,
     consistency: consistency(s), zones, corners, findings, skills, headline, summary,
-    strengths, focus: top.map((f) => f.title), metrics
+    strengths, focus: top.map((f) => f.title), metrics,
+    lapsAnalysed: laps.length, partial: false, partialBest: null, excluded, potentialKnown
   }
 }
 

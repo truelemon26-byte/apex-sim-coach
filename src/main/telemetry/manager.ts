@@ -26,6 +26,11 @@ const PROCESSES: [RegExp, SimId][] = [
   [/^dirtrally2\.exe$/i, 'dirt'], [/^WRC\.exe$/i, 'dirt']
 ]
 
+/** Frames stopped this long: finish a lap that is waiting for the sim's official time. */
+export const IDLE_SETTLE_MS = 6000
+/** Frames stopped this long: close and save the session. */
+export const IDLE_FLUSH_MS = 90000
+
 export class TelemetryManager {
   adapters: Adapter[] = []
   demo = new DemoAdapter()
@@ -35,6 +40,7 @@ export class TelemetryManager {
   private frameThrottle = 0
   detected: SimId | null = null
   private detectTimer: NodeJS.Timeout | null = null
+  private idleTimer: NodeJS.Timeout | null = null
   activeSource: SimId | null = null
 
   constructor(private settings: Settings, private ev: ManagerEvents) {
@@ -86,7 +92,21 @@ export class TelemetryManager {
     if (++this.frameThrottle % 2 === 0) this.ev.frame(f)
   }
 
+  /** v1.4.4: when frames stop, finish a lap that already crossed the line (after the official-time wait),
+   * and close + save the session once the sim has been gone a while. Before this, a lap completed just
+   * before the sim stopped sending frames was never saved. */
+  checkIdle(nowMs = performance.now()) {
+    if (!this.lastFrameAt || !this.recorder.session) return
+    const idle = nowMs - this.lastFrameAt
+    if (idle > IDLE_SETTLE_MS && this.recorder.hasPending) this.recorder.settle()
+    if (idle > IDLE_FLUSH_MS) { this.recorder.flush(); this.activeSource = null }
+  }
+
+  /** Close and save the current session now (sim exited, app quitting). */
+  flush(): Session | null { const s = this.recorder.flush(); this.activeSource = null; return s }
+
   start() {
+    if (!this.idleTimer) this.idleTimer = setInterval(() => this.checkIdle(), 1000)
     for (const a of this.adapters) a.start((f) => this.onFrame(f, a.id))
     if (this.settings.autoDetect) {
       const scan = () => this.scanProcesses()
@@ -106,6 +126,8 @@ export class TelemetryManager {
     for (const a of this.adapters) a.stop()
     if (this.detectTimer) clearInterval(this.detectTimer)
     this.detectTimer = null
+    if (this.idleTimer) clearInterval(this.idleTimer)
+    this.idleTimer = null
   }
 
   startDemo(trackId: string) {
@@ -138,7 +160,11 @@ export class TelemetryManager {
         for (const [re, id] of PROCESSES) if (re.test(name)) found = id
       }
       if (found === 'lmu') { const rf = this.adapters.find((a) => a.id === 'rf2') as Rf2Adapter | undefined; if (rf) rf.lmu = true }
-      if (found !== this.detected) { this.detected = found; this.ev.detected(found) }
+      if (found !== this.detected) {
+        // the sim process went away: save what was recorded instead of waiting for the next session
+        if (this.detected && !found && this.activeSource && this.activeSource !== 'demo' && this.activeSource !== 'simhub') this.flush()
+        this.detected = found; this.ev.detected(found)
+      }
     })
   }
 }

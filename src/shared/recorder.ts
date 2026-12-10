@@ -44,9 +44,16 @@ interface LapState {
   simLap: number
   wx: { rainMin: number; rainMax: number; wetMin: number; wetMax: number; grip: Set<string>; source: string } | null
   wheelsOutMax: number | undefined
+  /** sim seconds spent paused during this lap (AC_PAUSE frames), removed from Apex's own clock */
+  paused: number
+  /** in the pit flag at racing speed (mod tracks with pit boxes on the road): ignored, noted */
+  pitAtSpeed: boolean
 }
 
-interface Pending { lap: LapState; endTime: number; prevLast: number | undefined; next: TelemetryFrame; endedInPit: boolean }
+/** Above this speed an in-pit flag is treated as a track-data quirk, not a pit visit (pit limiters are 60–80 km/h). */
+export const PIT_SPEED_MAX = 25
+
+interface Pending { lap: LapState; endTime: number; prevLast: number | undefined; next: TelemetryFrame; endedInPit: boolean; waitPaused: number }
 
 export class LapRecorder {
   session: Session | null = null
@@ -67,7 +74,7 @@ export class LapRecorder {
   get currentLapDistance(): number { return this.cur.trace.d[this.cur.trace.d.length - 1] ?? 0 }
 
   private newLap(f: TelemetryFrame | null, clean: boolean): LapState {
-    return { trace: emptyTrace(), startTime: f?.time ?? NaN, invalid: false, startedInPit: !!f?.inPit, sawPit: !!f?.inPit, startedClean: clean, fuelStart: f?.fuel ?? NaN, tempAcc: [0, 0, 0, 0], tempN: 0, splits: [], splitsBroken: false, simLap: f?.lap ?? 0, wx: null, wheelsOutMax: undefined }
+    return { trace: emptyTrace(), startTime: f?.time ?? NaN, invalid: false, startedInPit: !!f?.inPit, sawPit: !!f?.inPit, startedClean: clean, fuelStart: f?.fuel ?? NaN, tempAcc: [0, 0, 0, 0], tempN: 0, splits: [], splitsBroken: false, simLap: f?.lap ?? 0, wx: null, wheelsOutMax: undefined, paused: 0, pitAtSpeed: false }
   }
 
   private ensureSession(f: TelemetryFrame) {
@@ -112,6 +119,16 @@ export class LapRecorder {
 
     // a lap waiting for the sim's official time
     if (this.pending) this.tryFinalize(f)
+
+    // v1.4.4: paused (AC_PAUSE etc.) — nothing is recorded, but a lap that just ended can still pick up
+    // the sim's official time, and the pause is taken off Apex's own lap clock
+    if (f.paused) {
+      const pdt = prev ? Math.max(0, f.time - prev.time) : 0
+      this.cur.paused += pdt
+      if (this.pending) this.pending.waitPaused += pdt
+      this.lastFrame = f
+      return
+    }
 
     // lap boundary: the sim's counter first; a position wrap only when the adapter has no counter
     let boundary = false
@@ -164,7 +181,7 @@ export class LapRecorder {
     }
     const c = this.cur
     if (f.lapInvalid) c.invalid = true
-    if (f.inPit) c.sawPit = true
+    if (f.inPit) { if (f.speed < PIT_SPEED_MAX) c.sawPit = true; else c.pitAtSpeed = true }
     if (f.tyreTemp) { f.tyreTemp.forEach((t, i) => (c.tempAcc[i] += t)); c.tempN++ }
     if (f.weather) {
       const w = f.weather
@@ -180,7 +197,7 @@ export class LapRecorder {
     const dd = s.splineUnreliable && lastD !== undefined && d <= lastD ? lastD + Math.max(0.6, f.speed * dt) : d
     if (lastD === undefined || dd > lastD + 0.5) {
       tr.d.push(Math.round(dd * 10) / 10)
-      tr.t.push(r3(f.time - c.startTime))
+      tr.t.push(r3(f.time - c.startTime - c.paused))
       tr.speed.push(r3(f.speed))
       tr.throttle.push(r3(f.throttle))
       tr.brake.push(r3(f.brake))
@@ -200,7 +217,7 @@ export class LapRecorder {
 
   private closeLap(next: TelemetryFrame, prev: TelemetryFrame) {
     this.finalizePending(true)
-    const p: Pending = { lap: this.cur, endTime: next.time, prevLast: prev.lastLapTime, next, endedInPit: !!next.inPit }
+    const p: Pending = { lap: this.cur, endTime: next.time, prevLast: prev.lastLapTime, next, endedInPit: !!next.inPit, waitPaused: 0 }
     // the sim publishes the new last-lap time on this frame or shortly after
     if (!this.sawLastLap) { this.finish(p, undefined); return }
     this.pending = p
@@ -211,7 +228,7 @@ export class LapRecorder {
     const p = this.pending
     if (!p) return
     if (f.lastLapTime !== undefined && f.lastLapTime > 0 && f.lastLapTime !== p.prevLast) { this.pending = null; this.finish(p, f.lastLapTime, f) }
-    else if (f.time - p.endTime > OFFICIAL_WAIT_S) { this.pending = null; this.finish(p, undefined, f) }
+    else if (!f.paused && f.time - p.endTime - p.waitPaused > OFFICIAL_WAIT_S) { this.pending = null; this.finish(p, undefined, f) }
   }
 
   private finalizePending(_force: boolean) {
@@ -222,7 +239,7 @@ export class LapRecorder {
     const s = this.session!
     const c = p.lap
     const tr = c.trace
-    const computed = p.endTime - c.startTime
+    const computed = p.endTime - c.startTime - c.paused
     const isOut = !c.startedClean || c.startedInPit
     const isIn = !isOut && (c.sawPit || p.endedInPit)
     if (tr.d.length < 20 && !official) return
@@ -242,6 +259,7 @@ export class LapRecorder {
       if (this.official && !isOut) notes.push('The sim did not publish a lap time; Apex timed it between lap-counter changes.')
       if (!this.official && (tr.d[0] > 60 || covered < L * 0.9)) { if (!isOut) return } // no counter and a partial lap: not a lap
     }
+    if (c.pitAtSpeed) notes.push('The track reported the car "in the pits" at racing speed (a mod-track pit-box quirk); that was ignored.')
     if (s.splineUnreliable) { mismatch = mismatch || (L > 0 && Math.abs(covered - L) / L > 0.05); notes.push('The track’s position data jumped (mod spline); distance was integrated from speed.') }
     if (!official && this.official && !isOut && mismatch) { timing = 'unreliable' }
     if (!s.trackLength && !s.splineUnreliable) s.trackLength = Math.round(covered)
@@ -271,11 +289,23 @@ export class LapRecorder {
       sectorSource,
       timingNote: notes.length ? notes.join(' ') : undefined,
       conditions: c.wx ? { rainMax: r3(c.wx.rainMax), rainMin: r3(c.wx.rainMin), wetMax: isNaN(c.wx.wetMax) ? undefined : r3(c.wx.wetMax), wetMin: isNaN(c.wx.wetMin) ? undefined : r3(c.wx.wetMin), grip: c.wx.grip.size ? [...c.wx.grip] : undefined, source: c.wx.source } : undefined,
-      maxWheelsOut: c.wheelsOutMax
+      maxWheelsOut: c.wheelsOutMax,
+      exclusion: isOut ? (c.startedInPit ? 'Out-lap: it started from the pit box / pit lane, so it was a standing start, not a flying lap.' : 'Out-lap: Apex started recording part-way round this lap.')
+        : isIn ? 'In-lap: it ended in the pits.'
+        : c.invalid ? 'The sim flagged this lap invalid (track limits or a cut).'
+        : timing === 'unreliable' ? 'Timing unreliable: the sim did not publish a lap time and Apex\u2019s samples don\u2019t cover the lap.'
+        : undefined
     }
     s.laps.push(lap)
     this.ev.onLap?.(lap, s)
   }
+
+  /** v1.4.4: the sim stopped sending frames (paused in a menu, alt-tabbed, exited) — finish a lap that already
+   * crossed the line instead of leaving it waiting for an official time that will never arrive. */
+  settle(): void { this.finalizePending(true) }
+
+  /** True when a completed lap is still waiting for the sim's official time. */
+  get hasPending(): boolean { return !!this.pending }
 
   /** Close the session (e.g. sim exited). */
   flush(): Session | null {

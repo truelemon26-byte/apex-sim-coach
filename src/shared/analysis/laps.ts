@@ -3,6 +3,26 @@ import { mean, std } from './interp'
 
 /** A lap that counts for times: valid, a real timed lap (not out/in) and with verified timing. */
 export const isTimedLap = (l: Lap) => l.valid && l.time > 0 && l.kind !== 'out' && l.kind !== 'in' && l.timing !== 'unreliable'
+/** v1.4.4: why a lap is not a timed lap, in plain words (null when it counts). Older laps have no stored
+ * reason, so it is derived from the lap's flags. */
+export function lapExclusion(l: Lap): string | null {
+  if (isTimedLap(l)) return null
+  if (l.exclusion) return l.exclusion
+  if (l.timing === 'unreliable') return l.timingNote ?? 'Timing unreliable: the lap time could not be verified.'
+  if (!(l.time > 0)) return 'No lap time was recorded.'
+  if (l.kind === 'out') return 'Out-lap: it started in the pits or part-way round, so it was not a flying lap.'
+  if (l.kind === 'in') return 'In-lap: it ended in the pits.'
+  if (!l.valid) return 'The sim flagged this lap invalid (track limits or a cut).'
+  return 'Not a timed lap.'
+}
+
+/** Signed seconds for the UI that never reads "-0.00": tiny or unknown values show without a minus. */
+export function formatGain(v: number | null | undefined, digits = 2): string {
+  if (v == null || !isFinite(v)) return '—'
+  const r = Number(v.toFixed(digits))
+  return r > 0 ? `\u2212${r.toFixed(digits)}` : (0).toFixed(digits)
+}
+
 /** Sector times worth showing/comparing (sim splits, or estimated from a trace that matched the lap). */
 export const hasTrustedSectors = (l: Lap) => l.sectors.length > 0 && !l.traceMismatch && l.timing !== 'unreliable'
 

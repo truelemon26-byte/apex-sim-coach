@@ -144,6 +144,8 @@ export interface Lap {
   conditions?: { rainMax: number; rainMin: number; wetMax?: number; wetMin?: number; grip?: string[]; source: string }
   /** Most wheels outside track limits at any point (AC/ACC numberOfTyresOut). */
   maxWheelsOut?: number
+  /** v1.4.4: why this lap doesn't count as a timed lap (out/in-lap, invalid, unreliable timing). */
+  exclusion?: string
 }
 
 export type SessionType = 'practice' | 'qualifying' | 'race' | 'drill' | 'hotlap'

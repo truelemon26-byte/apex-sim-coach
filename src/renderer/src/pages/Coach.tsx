@@ -7,6 +7,8 @@ import { Radar } from '../components/charts'
 import { useApp } from '../lib/store'
 import { useReport, useSession } from '../lib/useSession'
 import { formatLapTime, simName } from '../lib/format'
+import { formatGain } from '@shared/analysis/laps'
+import { AlertTriangle } from 'lucide-react'
 import { SKILL_LABELS, skillValues } from '../lib/skills'
 import { offlineAnswer, systemPrompt } from '../lib/offlineCoach'
 import { api } from '../lib/api'
@@ -77,7 +79,9 @@ export default function Coach() {
   return (
     <Page>
       <PageHeader eyebrow={`Race coach · ${simName[s.sim]} · ${s.track}`} title="Coach" accent="debrief"
-        subtitle={`Analysed ${s.laps.length} laps corner by corner against your own best and a physics-optimal reference lap.`}
+        subtitle={r.partial
+          ? `Partial debrief: ${r.lapsAnalysed} of ${s.laps.length} recorded lap${s.laps.length === 1 ? '' : 's'} read, none of them a valid timed lap.`
+          : `Analysed ${r.lapsAnalysed} timed lap${r.lapsAnalysed === 1 ? '' : 's'}${r.excluded.length ? ` (${s.laps.length} recorded)` : ''} corner by corner against your own best${r.potentialKnown && r.lapsAnalysed < 2 ? ' and a reference lap' : r.lapsAnalysed >= 2 ? ' and a physics-optimal reference lap' : ''}.`}
         right={<>
           <select className="input" style={{ width: 250 }} value={s.id} onChange={(e) => selectSession(e.target.value)}>
             {sessions.map((x) => <option key={x.id} value={x.id}>{x.track} · {new Date(x.date).toLocaleDateString('en-GB')}</option>)}
@@ -90,8 +94,8 @@ export default function Coach() {
           <div className="row" style={{ gap: 28, alignItems: 'center' }}>
             <Ring value={Math.min(1, r.potential / Math.max(1, (r.bestLap ?? 60) * 0.05))} size={150} stroke={12}>
               <div>
-                <div className="mono" style={{ fontSize: 30, fontWeight: 700 }}>−{r.potential.toFixed(2)}</div>
-                <div className="stat-label" style={{ fontSize: 9 }}>sec available</div>
+                <div className="mono" style={{ fontSize: 30, fontWeight: 700 }} data-testid="coach-potential">{r.potentialKnown ? formatGain(r.potential) : '—'}</div>
+                <div className="stat-label" style={{ fontSize: 9 }}>{r.potentialKnown ? 'sec available' : 'needs 2+ laps'}</div>
               </div>
             </Ring>
             <div style={{ flex: 1 }}>
@@ -99,7 +103,9 @@ export default function Coach() {
               <div style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.3, marginTop: 10 }} className="shimmer-text">{r.headline}</div>
               <p className="muted" style={{ lineHeight: 1.65, marginTop: 10, marginBottom: 0 }}>{r.summary}</p>
               <div className="row" style={{ gap: 18, marginTop: 16 }}>
-                <span><span className="stat-label">Best</span> <span className="mono" style={{ marginLeft: 6 }}>{formatLapTime(r.bestLap)}</span></span>
+                {r.partial && r.partialBest
+                  ? <span title="From a lap that didn't count, so it isn't a best"><span className="stat-label">Fastest (didn&rsquo;t count)</span> <span className="mono amber" style={{ marginLeft: 6 }}>{formatLapTime(r.partialBest)}</span></span>
+                  : <span><span className="stat-label">Best</span> <span className="mono" style={{ marginLeft: 6 }}>{formatLapTime(r.bestLap)}</span></span>}
                 <span><span className="stat-label">Theoretical</span> <span className="mono purple" style={{ marginLeft: 6 }}>{formatLapTime(r.theoretical)}</span></span>
                 <span><span className="stat-label">Consistency</span> <span className="mono" style={{ marginLeft: 6 }}>{r.consistency != null ? `${Math.round(r.consistency)}%` : '—'}</span></span>
               </div>
@@ -112,9 +118,18 @@ export default function Coach() {
         </Card>
       </motion.div>
 
+      {r.excluded.length > 0 && (
+        <Card hover={false} style={{ marginTop: 18, borderColor: r.partial ? 'rgba(255,184,0,0.45)' : undefined }} data-testid="coach-excluded">
+          <CardHead icon={<AlertTriangle size={16} />} title={r.partial ? 'Partial debrief: why no lap counted' : `Laps that didn’t count · ${r.excluded.length}`} />
+          <table className="data"><thead><tr><th>Lap</th><th>Time</th><th>Why it didn&rsquo;t count</th></tr></thead>
+            <tbody>{r.excluded.map((e) => <tr key={e.lap}><td className="mono">{e.lap}</td><td className="mono">{formatLapTime(e.time)}</td><td className="muted" style={{ lineHeight: 1.5 }}>{e.reason}</td></tr>)}</tbody></table>
+          {r.partial && <p className="dim" style={{ margin: '12px 0 0', fontSize: 12.5, lineHeight: 1.55 }}>Everything above and below is read from {r.lapsAnalysed === 1 ? 'that lap' : 'those laps'}, so treat it as a first look. Times from them aren&rsquo;t used for bests, Legends or your licence. Drive one full flying lap (cross the line, go round, cross it again) for the full debrief.</p>}
+        </Card>
+      )}
+
       <div className="grid" style={{ gridTemplateColumns: '1.6fr 1fr', marginTop: 18, alignItems: 'start' }}>
         <Card hover={false}>
-          <CardHead icon={<Crosshair size={16} />} title={`Findings · ${r.findings.length}`} right={<span className="chip green">≈ {r.potential.toFixed(2)}s / lap potential</span>} />
+          <CardHead icon={<Crosshair size={16} />} title={`Findings · ${r.findings.length}`} right={<span className="chip green" title={r.potentialKnown ? undefined : 'Needs two or more laps (or a reference lap) to estimate'}>{r.potentialKnown ? `≈ ${formatGain(r.potential).replace('\u2212', '')}s / lap potential` : 'Gain needs 2+ laps'}</span>} />
           <motion.div variants={stagger} initial="hidden" animate="show" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {(showAll ? r.findings : r.findings.slice(0, 7)).map((f, i) => {
               const isOpen = open === f.id
@@ -131,7 +146,7 @@ export default function Coach() {
                       </div>
                     </div>
                     <div style={{ textAlign: 'right' }}>
-                      <div className="mono up" style={{ fontSize: 17, fontWeight: 600 }}>−{f.gain.toFixed(2)}s</div>
+                      <div className="mono up" style={{ fontSize: 17, fontWeight: 600 }}>{formatGain(f.gain)}s</div>
                       <div className="stat-label" style={{ fontSize: 9 }}>per lap</div>
                     </div>
                     <motion.span animate={{ rotate: isOpen ? 180 : 0 }}><ChevronDown size={18} className="dim" /></motion.span>

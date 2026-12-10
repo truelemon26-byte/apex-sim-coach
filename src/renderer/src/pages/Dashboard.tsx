@@ -1,3 +1,4 @@
+import { formatGain } from '@shared/analysis/laps'
 import { motion } from 'framer-motion'
 import { ArrowRight, Brain, Flame, Lightbulb, Play, Sparkles, Timer, TrendingDown, Trophy, Zap } from 'lucide-react'
 import { useMemo } from 'react'
@@ -58,7 +59,7 @@ export default function Dashboard() {
           <div className="spread"><div className="stat-label row" style={{ gap: 6 }}><Timer size={13} /> Best lap · {main?.track ?? '—'}</div></div>
           <div className="stat-value mono" style={{ marginTop: 12 }}>{main ? formatLapTime(Math.min(...main.pts.map((p) => p.best))) : '—'}</div>
           <div className="spread" style={{ marginTop: 8 }}>
-            <span className="stat-delta up row" style={{ gap: 4 }}><TrendingDown size={13} /> −{improvement.toFixed(2)}s since start</span>
+            <span className="stat-delta up row" style={{ gap: 4 }}><TrendingDown size={13} /> {improvement >= 0.005 ? `${formatGain(improvement)}s since start` : 'No change since start yet'}</span>
             {main && <Sparkline values={main.pts.map((p) => p.best)} invert color="#35f29a" width={90} height={30} />}
           </div>
         </Card>
@@ -147,7 +148,7 @@ export default function Dashboard() {
               {report.findings.slice(0, 3).map((f, i) => (
                 <motion.div key={f.id} variants={rise} className="spread" style={{ padding: '8px 0', borderBottom: i < 2 ? '1px solid var(--line)' : 'none' }}>
                   <span style={{ fontSize: 13 }}>{f.title}</span>
-                  <span className="mono up" style={{ fontSize: 12 }}>−{f.gain.toFixed(2)}s</span>
+                  <span className="mono up" style={{ fontSize: 12 }}>{formatGain(f.gain)}s</span>
                 </motion.div>
               ))}
             </>

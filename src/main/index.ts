@@ -272,6 +272,13 @@ async function flushDriving() {
 app.on('window-all-closed', () => { manager?.stop(); stopKokoro(); app.quit() })
 let quitFlushed = false
 app.on('before-quit', (e) => {
+  // v1.4.4: save a session still being recorded (its last completed lap included)
+  if (!quitFlushed && manager?.currentSession()) {
+    e.preventDefault(); quitFlushed = true
+    const s = manager.flush()
+    Promise.all([s && s.laps.length ? store.saveSession(s) : null, flushDriving()]).catch(() => {}).finally(() => app.quit())
+    return
+  }
   if (quitFlushed || !manager?.driving.hasPending()) return
   e.preventDefault()
   quitFlushed = true
