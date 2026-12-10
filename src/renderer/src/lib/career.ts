@@ -48,6 +48,10 @@ interface CareerUI {
   launchChallenge: (id: string) => Promise<void>
   onAcResult: (r: { tag: { kind: string; id: string; label: string; fixture?: boolean }; method: 'cm' | 'direct'; result: unknown; file: string | null }) => Promise<void>
   refreshChallenges: () => Promise<void>
+  /** v1.4.4: rescan AC cars/tracks, diff with what the career saw, roll new tracks into the next season's pool,
+   * swap only uninstalled/unsuitable future rounds, re-pick unsuitable rival challenge tracks */
+  scanContent: (o?: { rescan?: boolean; reason?: string }) => Promise<careerEngine.ContentNotice | null>
+  dismissContent: () => void
 }
 
 const carFor = (st: CareerState, uid: string) => { const o = st.cars.find((c) => c.uid === uid); return o ? allCareerCars(st.modList).find((c) => c.id === o.carId) ?? careerCarById(o.carId) : undefined }
@@ -327,6 +331,36 @@ export const useCareer = create<CareerUI>((set, get) => ({
     if (next !== st) { await get().save(next); const fresh = next.challenges.filter((c) => !st.challenges.some((x) => x.id === c.id)); if (fresh.length) { set({ toast: { text: `New challenge from ${fresh[0].rivalName}: “${fresh[0].message}”`, tone: 'info' } }); speak(`${fresh[0].rivalName} has sent you a challenge.`, { priority: 'coach' }) } }
     st = next
   },
+  scanContent: async (o = {}) => {
+    const app = useApp.getState()
+    if (o.rescan !== false) { await Promise.all([app.refreshLibrary(true).catch(() => {}), app.refreshCars(true).catch(() => {})]) }
+    const lib = useApp.getState().library.entries
+    const carLib = useApp.getState().carLibrary.cars
+    if (!get().loaded) return null
+    get().relink()
+    const st = get().st
+    const scannedSims = new Set(lib.filter((e) => e.source === 'scanned' || e.source === 'mod').map((e) => e.sim as string))
+    if (!scannedSims.has('ac')) return null // AC wasn't found/scanned: don't treat everything as uninstalled
+    const pool = careerEngine.buildPool(lib, st.trackTypes)
+    const acTracks = pool.filter((t) => t.sim === 'ac' && installedState(t, lib) === 'installed')
+    const installedTrackKeys = new Set(acTracks.map((t) => t.key))
+    const cars = carLib.filter((c) => c.sim === 'ac' && c.source === 'scanned').map((c) => ({ id: c.id, name: c.name }))
+    const cur = st.seasons.find((x) => !x.done)
+    const curCar = cur ? carFor(st, cur.carUid) : undefined
+    const curOwn = cur ? st.cars.find((c) => c.uid === cur.carUid) : undefined
+    const model = curCar && curOwn ? acModelFor(curCar, st.links[curCar.id], curOwn.stage) : null
+    const carIds = new Set(carLib.filter((c) => c.sim === 'ac').map((c) => c.id.toLowerCase()))
+    const seasonCarMissing = cur && curCar && model && carLib.some((c) => c.sim === 'ac' && c.source === 'scanned') && !carIds.has(model.toLowerCase()) ? `${curCar.name} (${model})` : null
+    const res = careerEngine.applyContentScan(st, { cars, tracks: acTracks, installedTrackKeys, pool, scannedSims, seasonCarMissing })
+    const rp = careerEngine.repickUnsuitableChallenges(res.state, acTracks)
+    let next = rp.state
+    for (const ch of rp.changed) next = careerEngine.news(next, 'info', ch.to ? `Rival challenge moved from ${ch.from} to ${ch.to}: ${ch.reason}` : `Rival challenge at ${ch.from} voided: ${ch.reason}`)
+    for (const sw of res.notice?.swaps ?? []) next = careerEngine.news(next, 'season', sw.to ? `Season ${sw.seasonNo} round ${sw.round} moved from ${sw.from} to ${sw.to}: ${sw.reason}` : `Season ${sw.seasonNo} round ${sw.round} at ${sw.from} has no installed replacement: ${sw.reason}`)
+    if (JSON.stringify(next) !== JSON.stringify(st)) await get().save(next)
+    if (res.notice) set({ toast: { text: `New content detected${o.reason ? ` (${o.reason})` : ''}: ${[res.notice.newCars.length && `${res.notice.newCars.length} car${res.notice.newCars.length > 1 ? 's' : ''}`, res.notice.newTracks.length && `${res.notice.newTracks.length} track${res.notice.newTracks.length > 1 ? 's' : ''}`, res.notice.swaps.length && `${res.notice.swaps.length} round${res.notice.swaps.length > 1 ? 's' : ''} moved`].filter(Boolean).join(', ') || 'changes'}.`, tone: 'info' } })
+    return res.notice
+  },
+  dismissContent: () => { const st = get().st; if (st.contentNotice) get().save({ ...st, contentNotice: { ...st.contentNotice, seen: true } }) },
   relink: () => {
     const st = get().st
     const links = autoLinks(allCareerCars(st.modList), useApp.getState().carLibrary.cars, st.links)
@@ -341,6 +375,8 @@ export const useCareer = create<CareerUI>((set, get) => ({
 export function installCareer() {
   const off = api.telemetry.onLap((e) => { useCareer.getState().onLap(e as LapEvent) })
   const offAc = api.ac?.onResult?.((r) => { useCareer.getState().onAcResult(r) })
+  // v1.4.4: main rescans at start-up and when content/cars or content/tracks change → diff and notify
+  const offContent = api.content?.onChanged?.((p) => { if (!api.screenshotMode) useCareer.getState().scanContent({ rescan: false, reason: (p as { reason?: string })?.reason }).catch(() => {}) })
   useCareer.getState().load().then(async () => {
     useCareer.getState().relink()
     const p = useCareer.getState().st.driverPhoto
@@ -355,6 +391,6 @@ export function installCareer() {
     // screenshot-only: play an unlock animation as a labelled FIXTURE preview without granting anything
     w.__apexUnlockPreview = (id: string) => { const def = unlockById(id); if (def) useCareer.setState((s) => ({ unlockQueue: [...s.unlockQueue, { def, preview: true }] })) }
   }
-  return () => { off?.(); offAc?.(); unsub() }
+  return () => { off?.(); offAc?.(); offContent?.(); unsub() }
 }
 export { fmtCr }

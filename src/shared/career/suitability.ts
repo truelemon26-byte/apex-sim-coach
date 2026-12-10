@@ -1,0 +1,81 @@
+// v1.4.4 track-suitability rules (Liam: "GT3 GT2 and GT1, F1 2 and 3, juniors and karting are all restricted to
+// actual race circuits, no F1 cars going down Howdon Road" + "Le Mans also").
+//
+// Circuit-only classes may only race at permanent or recognised race circuits (karts: kart circuits). They
+// never get street/road courses, point-to-point roads, touge/mountain passes, drift or freeroam maps, rally
+// stages or public-road mods such as s2s_howdon_road_north. Ambiguous tracks count as NOT a circuit.
+// Hot hatches and club cars keep using street circuits such as Howdon Road as before.
+import type { PoolTrack } from './tracks'
+import type { SeriesId } from './catalog'
+
+export type RestrictedClass = 'gt' | 'formula' | 'junior-formula' | 'kart' | 'lemans'
+export const RESTRICTED_LABEL: Record<RestrictedClass, string> = {
+  gt: 'GT1 / GT2 / GT3', formula: 'F1 / F2 / F3', 'junior-formula': 'Junior single-seater (F4, Formula Ford…)', kart: 'Karting',
+  lemans: 'Le Mans (LMP1/2/3, Hypercar/LMH/LMDh, Group C, GTE/GTLM)'
+}
+export const CIRCUIT_ONLY_LABEL = 'Circuit-only class'
+
+/** Career series whose cars are all circuit-only. GT4, touring, hot hatch, VW club and rally are not restricted. */
+export const CIRCUIT_ONLY_SERIES: Partial<Record<SeriesId, RestrictedClass>> = { gt3: 'gt', formula: 'formula', kart: 'kart', endurance: 'lemans' }
+
+const norm = (s: string) => ` ${s.toLowerCase().replace(/[_\-./]+/g, ' ').replace(/\s+/g, ' ').replace(/\broad course\b/g, 'circuit')} `
+
+/** Restricted class of a car from its name / class tag / folder (AC ui_car.json class + tags, or a career car). */
+export function restrictedClassOf(car: { name?: string; id?: string; class?: string; tags?: string[]; series?: SeriesId }): RestrictedClass | null {
+  if (car.series && CIRCUIT_ONLY_SERIES[car.series]) return CIRCUIT_ONLY_SERIES[car.series]!
+  const t = norm([car.name, car.id, car.class, ...(car.tags ?? [])].filter(Boolean).join(' '))
+  if (/\b(kart|karting|superkart|shifter kart)\b/.test(t)) return 'kart'
+  if (/\b(lmp ?[123]|lmp|hypercar|lmh|lmdh|group ?c|gr ?c|gte|gtlm|gte ?pro|gte ?am|le mans prototype)\b/.test(t)) return 'lemans'
+  if (/\b(f4|formula 4|formula ford|ff1600|formula renault|formula abarth|formula vee|formula junior|tatuus|formula mazda|formula 3000)\b/.test(t)) return 'junior-formula'
+  if (/\b(f1|f2|f3|formula ?(one|1|2|3)|formula hybrid|open ?wheel(er)?|single ?seater|indycar|super ?formula)\b/.test(t)) return 'formula'
+  if (/\b(gt1|gt2|gt3|gt 3|gt3 r|gt3 rs|gt300|gt500)\b/.test(t) && !/\bgt3 ?rs\b.*\broad\b/.test(t)) return 'gt'
+  return null
+}
+export const restrictedForSeries = (series: SeriesId): RestrictedClass | null => CIRCUIT_ONLY_SERIES[series] ?? null
+
+/** Words that mean "not a race circuit" (Liam's list plus obvious relatives). Checked on the folder, name, layout, tags and description. */
+export const NOT_CIRCUIT_WORDS = ['road', 'roads', 'street', 'streets', 'touge', 'freeroam', 'free roam', 'drift', 'drifting', 'rally', 'rallye', 'highway', 'motorway', 'pass', 'mountain', 'hillclimb', 'hill climb', 'stage', 'special stage', 'p2p', 'point to point', 'city', 'town', 'village', 'traffic', 'shutoko', 'wangan', 'nordschleife tourist', 'tourist', 'public']
+const NOT_CIRCUIT = new RegExp(`\\b(${NOT_CIRCUIT_WORDS.map((w) => w.replace(/ /g, '\\s')).join('|')})\\b`)
+
+/** Curated allow-list of recognised race circuits (folder/name fragments). Stock Kunos/Reiza circuits are allowed by type. */
+export const KNOWN_CIRCUITS = ['spa', 'monza', 'silverstone', 'nurburgring', 'nürburgring', 'brands hatch', 'brands', 'imola', 'mugello', 'red bull ring', 'redbullring', 'laguna seca', 'laguna', 'zandvoort', 'vallelunga', 'magione', 'barcelona', 'catalunya', 'suzuka', 'hungaroring', 'bathurst', 'mount panorama', 'kyalami', 'zolder', 'donington', 'oulton', 'snetterton', 'thruxton', 'knockhill', 'croft', 'cadwell', 'castle combe', 'goodwood', 'watkins glen', 'watkins', 'cota', 'circuit of the americas', 'misano', 'le mans', 'sarthe', 'daytona', 'sebring', 'road atlanta', 'road america', 'interlagos', 'paul ricard', 'portimao', 'portimão', 'estoril', 'jerez', 'valencia', 'aragon', 'motorland', 'hockenheim', 'sachsenring', 'lausitz', 'oschersleben', 'assen', 'fuji', 'sepang', 'shanghai', 'bahrain', 'yas marina', 'losail', 'abu dhabi', 'mosport', 'canadian tire motorsport park', 'gilles villeneuve', 'montreal', 'indianapolis', 'phillip island', 'sandown', 'zhuhai', 'okayama', 'tsukuba', 'autopolis', 'motegi', 'brno', 'slovakiaring', 'autodrom most', 'anderstorp', 'mantorp', 'kinnekulle', 'rudskogen', 'ahvenisto', 'keimola', 'imatra circuit', 'nogaro', 'magny cours', 'magny-cours', 'dijon', 'ledenon', 'pau arnos', 'charade', 'monteblanco', 'navarra', 'algarve', 'vir', 'virginia international', 'lime rock', 'mid ohio', 'mid-ohio', 'sonoma', 'thunderhill', 'buttonwillow', 'willow springs', 'barber', 'spielberg', 'salzburgring', 'zeltweg', 'pukekohe', 'hampton downs', 'highlands', 'black cat county']
+
+export type CircuitVerdict = { circuit: boolean; kart: boolean; reason: string }
+type TrackLike = Pick<PoolTrack, 'key' | 'name' | 'type' | 'origin' | 'folder'> & { layout?: string; tags?: string[]; description?: string; pitboxes?: number }
+
+/**
+ * Is this a proper race circuit? Order: deny-words (road/street/touge/drift/rally/…) → kart → stock circuit
+ * (Kunos/Reiza gp/club) → curated known circuit → ui_track.json tags say circuit and it has a real pit lane
+ * (≥ 10 pit boxes) → otherwise ambiguous = not a circuit.
+ */
+export function circuitVerdict(t: TrackLike): CircuitVerdict {
+  // identity text (folder, name, layout, key, ui_track.json tags) decides; the free-text description only adds strong "not a circuit" signals
+  const text = norm([t.folder, t.name, t.layout, t.key, ...(t.tags ?? [])].filter(Boolean).join(' '))
+  const desc = norm(t.description ?? '')
+  const kartish = t.type === 'kart' || /\b(kart|karting|kartodromo|kartbahn)\b/.test(text)
+  if (t.type === 'street' || t.type === 'rally' || t.type === 'hillclimb' || t.type === 'rallycross') return { circuit: false, kart: false, reason: `${t.name} is a ${t.type === 'street' ? 'street / road course' : t.type === 'rallycross' ? 'rallycross track' : t.type === 'hillclimb' ? 'hillclimb road' : 'rally stage'}.` }
+  const deny = text.match(NOT_CIRCUIT)
+  // "Road Atlanta" / "Road America" are circuits: the allow-list wins over the word "road" for those only
+  const knownRoadCircuit = /\broad (atlanta|america)\b/.test(text)
+  if (deny && !knownRoadCircuit) return { circuit: false, kart: false, reason: `${t.name} looks like a public road / non-circuit map (“${deny[1].trim()}”).` }
+  if (kartish) return { circuit: false, kart: true, reason: `${t.name} is a kart circuit.` }
+  if (t.origin === 'stock' && (t.type === 'gp' || t.type === 'club')) return { circuit: true, kart: false, reason: `${t.name} is a stock race circuit.` }
+  if (KNOWN_CIRCUITS.some((k) => new RegExp(`\\b${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s')}\\b`).test(text))) return { circuit: true, kart: false, reason: `${t.name} is a recognised race circuit.` }
+  const strong = desc.match(/\b(touge|freeroam|free roam|drift(ing)?|point to point|p2p|rally stage|special stage|mountain pass|highway|motorway|public roads? (open|traffic)|traffic)\b/)
+  if (strong) return { circuit: false, kart: false, reason: `${t.name}: its description says “${strong[1]}”, so it isn’t treated as a circuit.` }
+  const tags = norm((t.tags ?? []).join(' '))
+  if (/\b(circuit|race ?track|racetrack|raceway|motor ?racing circuit|original circuit|grand prix)\b/.test(tags) && (t.pitboxes ?? 0) >= 10) return { circuit: true, kart: false, reason: `${t.name} is tagged as a circuit and has ${t.pitboxes} pit boxes.` }
+  return { circuit: false, kart: false, reason: `${t.name} can’t be confirmed as a race circuit, so it’s treated as not one.` }
+}
+
+/** Can a car of this series / restricted class race at this track? */
+export function trackSuitable(t: TrackLike, cls: RestrictedClass | null): { ok: boolean; reason: string } {
+  if (!cls) return { ok: true, reason: '' }
+  const v = circuitVerdict(t)
+  if (cls === 'kart') return v.kart ? { ok: true, reason: v.reason } : { ok: false, reason: `${CIRCUIT_ONLY_LABEL}: karts race on kart circuits only. ${v.reason}` }
+  return v.circuit ? { ok: true, reason: v.reason } : { ok: false, reason: `${CIRCUIT_ONLY_LABEL} (${RESTRICTED_LABEL[cls]}): race circuits only. ${v.reason}` }
+}
+export const suitableForSeries = (t: TrackLike, series: SeriesId) => trackSuitable(t, restrictedForSeries(series))
+/** Series restriction first; otherwise the car's own class (a GT3/LMP/F3 car entered in an unrestricted series is still circuit-only). */
+export const restrictionFor = (series: SeriesId, car?: Parameters<typeof restrictedClassOf>[0] | null): RestrictedClass | null => restrictedForSeries(series) ?? (car ? restrictedClassOf({ ...car, series: undefined }) : null)
+export const suitableFor = (t: TrackLike, series: SeriesId, car?: Parameters<typeof restrictedClassOf>[0] | null) => trackSuitable(t, restrictionFor(series, car))

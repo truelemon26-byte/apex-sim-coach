@@ -5,6 +5,7 @@ import type { SimId } from '../types'
 import type { TrackEntry } from '../tracklib/library'
 import { trackKey } from '../tracklib/library'
 import { EU, TRAVEL, type Series, type TrackType } from './catalog'
+import { suitableForSeries } from './suitability'
 
 export interface PoolTrack {
   key: string
@@ -23,6 +24,9 @@ export interface PoolTrack {
   pitboxes?: number
   /** True when the user overrode the type tag. */
   overridden?: boolean
+  /** v1.4.4: ui_track.json tags / description, used by the circuit-only rules (suitability.ts) */
+  tags?: string[]
+  description?: string
 }
 
 const ac = (folder: string, layout: string | undefined, name: string, type: TrackType, country: string | undefined, lengthM?: number, note?: string): PoolTrack =>
@@ -87,7 +91,9 @@ export function guessTrackType(e: Pick<TrackEntry, 'name' | 'folder' | 'layout' 
   if (/\b(rallycross|rx)\b/.test(t)) return 'rallycross'
   if (/\b(hill ?climb|bergrennen|berg|pikes|bondone|climb)\b/.test(t)) return 'hillclimb'
   if (/\b(rally|ss ?\d+|special stage|gravel|stage \d+|forest|wrc|tarmac stage|p2p|point to point)\b/.test(t)) return 'rally'
-  if (/\b(street|city|town|urban|downtown|stadt|harbour|harbor|docks|seafront|promenade|village|streets)\b/.test(t)) return 'street'
+  // v1.4.4: touge / mountain passes are hillclimb-style roads; public-road, highway, freeroam and drift maps are street/road courses
+  if (/\b(touge|mountain pass|pass road)\b/.test(t)) return 'hillclimb'
+  if (/\b(street|city|town|urban|downtown|stadt|harbour|harbor|docks|seafront|promenade|village|streets|road|roads|highway|motorway|freeroam|free roam|drift|shutoko|wangan|traffic)\b/.test(t) && !/\broad (atlanta|america)\b/.test(t) && !/\broad course\b/.test(t)) return 'street'
   if (e.lengthM && e.lengthM > 0 && e.lengthM < 3200) return 'club'
   if (e.lengthM && e.lengthM >= 3200) return 'gp'
   return 'club'
@@ -99,7 +105,7 @@ export function buildPool(entries: TrackEntry[], overrides: Record<string, strin
   const mods: PoolTrack[] = entries
     .filter((e) => (e.source === 'scanned' || e.source === 'mod') && (e.sim === 'ac' || e.sim === 'ams2' || e.sim === 'acc' || e.sim === 'rf2' || e.sim === 'lmu') && !stockKeys.has(e.key))
     .filter((e) => e.isMod || (e.sim === 'ac' && !/^ks_/.test(e.folder ?? '') && !STOCK_TRACKS.some((s) => s.folder === e.folder)))
-    .map((e) => ({ key: e.key, sim: e.sim, name: [e.name, e.layoutName].filter(Boolean).join(' — '), type: guessTrackType(e), country: e.country, lengthM: e.lengthM, origin: 'mod' as const, folder: e.folder ?? e.key, layout: e.layout, note: e.author ? `Mod by ${e.author}` : 'Mod track' }))
+    .map((e) => ({ key: e.key, sim: e.sim, name: [e.name, e.layoutName].filter(Boolean).join(' — '), type: guessTrackType(e), country: e.country, lengthM: e.lengthM, origin: 'mod' as const, folder: e.folder ?? e.key, layout: e.layout, tags: e.tags, description: e.description, note: e.author ? `Mod by ${e.author}` : 'Mod track' }))
   const pits = new Map(entries.filter((e) => e.pitboxes).map((e) => [e.key, e.pitboxes!]))
   return [...STOCK_TRACKS, ...mods].map((t) => (pits.has(t.key) ? { ...t, pitboxes: pits.get(t.key) } : t)).map((t) => (overrides[t.key] ? { ...t, type: overrides[t.key] as TrackType, overridden: true } : t))
 }
@@ -115,7 +121,8 @@ export interface SeriesPool { tracks: PoolTrack[]; usingFallback: boolean; prefe
 
 /** Tracks a series can race, restricted to the sims its car can be driven in. Falls back (labelled) when the preferred type has none. */
 export function poolForSeries(series: Series, pool: PoolTrack[], sims: SimId[]): SeriesPool {
-  const inSims = pool.filter((t) => sims.includes(t.sim) || (t.sim === 'lmu' && sims.includes('rf2')))
+  // v1.4.4: circuit-only classes (GT, F1–F3, juniors, karts, Le Mans) never get roads, streets, stages or drift maps
+  const inSims = pool.filter((t) => sims.includes(t.sim) || (t.sim === 'lmu' && sims.includes('rf2'))).filter((t) => suitableForSeries(t, series.id).ok)
   const preferred = inSims.filter((t) => series.trackTypes.includes(t.type))
   if (preferred.length >= 2) return { tracks: preferred, usingFallback: false, preferredMissing: [] }
   const fb = inSims.filter((t) => series.fallbackTypes.includes(t.type))

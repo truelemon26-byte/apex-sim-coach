@@ -3,6 +3,8 @@ import { AnimatePresence, MotionConfig, motion, type Variants } from 'framer-mot
 import { useEffect, useState } from 'react'
 import { Page, PageHeader, swap } from '../components/ui'
 import { Credits, useConfirm } from '../components/career/parts'
+import { ContentNotice, RescanButton } from '../components/career/ContentNotice'
+import { api } from '../lib/api'
 import { useCareer } from '../lib/career'
 import { useChallenges } from '../lib/challenges'
 import { useApp } from '../lib/store'
@@ -38,6 +40,9 @@ export default function Career() {
   const [sel, setSel] = useState<string | null>(null)
   const { ask, modal } = useConfirm()
   useEffect(() => { if (loaded) claim(progress, ch) }, [loaded, progress, ch.passes])
+  // v1.4.4: rescan AC content every time Career opens (diffed against what the career last saw)
+  const scanContent = useCareer((s) => s.scanContent)
+  useEffect(() => { if (loaded && !api.screenshotMode) scanContent({ reason: 'Career opened' }).catch(() => {}) }, [loaded])
   useEffect(() => { const w = window as unknown as Record<string, unknown>; w.__apexCareerTab = (t: CareerTab, s?: string) => { setTab(t); setSel(s ?? null) } }, [])
   const go = (t: CareerTab, s?: string) => { setTab(t); setSel(s ?? null) }
   const gated = !st.started || !st.garage
@@ -48,7 +53,8 @@ export default function Career() {
       <Page>
         <PageHeader eyebrow="Career mode · Apex Credits (fictional)" title="Racing" accent="career"
           subtitle="Assetto Corsa career: buy a garage and a car, launch every session in AC with one click, and work up from hot hatches, karts, VW club racing and rally to GT and prototypes."
-          right={st.started ? <Credits value={st.credits} /> : undefined} />
+          right={<div className="row" style={{ gap: 14, alignItems: 'center' }}><RescanButton />{st.started ? <Credits value={st.credits} /> : null}</div>} />
+        <ContentNotice />
         {!gated && (
           <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginBottom: 16 }}>
             {TABS.map((t) => (

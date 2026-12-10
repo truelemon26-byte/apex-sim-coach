@@ -9,6 +9,7 @@ import type { TrackEntry } from '../tracklib/library'
 import type { SimId } from '../types'
 import { BODY, CAREER_CARS, SERIES, norm, type CareerCar, type RecInfo, type Series, type SeriesId, type TrackType } from './catalog'
 import { STOCK_TRACKS, poolForSeries, type PoolTrack, type SeriesPool } from './tracks'
+import { suitableForSeries } from './suitability'
 
 export interface RecEntry { series: string; tier: string; kind: 'car' | 'track'; name: string; url: string; free: boolean; acFolderGuess: string | null; notes: string }
 export interface FlaggedEntry { series: string; kind: string; name: string; url: string; reason: string; authors?: string[] }
@@ -201,6 +202,8 @@ export function seasonPool(seriesId: SeriesId, pool: PoolTrack[], sims: SimId[],
     recTracks.push(overrides[m.key] ? { ...m, type: overrides[m.key] as TrackType, overridden: true } : { ...m, type: rt.how === 'stock' && !series.trackTypes.includes(m.type) ? m.type : rt.type, note: `Recommended for ${series.short}${rt.rec.csp ? ' · needs CSP' : ''}` })
   }
   const base = poolForSeries(series, pool, sims)
+  // v1.4.4: recommended tracks obey the circuit-only rules too
+  for (let i = recTracks.length - 1; i >= 0; i--) if (!suitableForSeries(recTracks[i], seriesId).ok) recTracks.splice(i, 1)
   const preferredRec = recTracks.filter((t) => series.trackTypes.includes(t.type))
   if (preferredRec.length >= 2 || (preferredRec.length && !base.usingFallback)) {
     const rest = base.usingFallback ? [] : base.tracks.filter((t) => !recTracks.some((r) => r.key === t.key))

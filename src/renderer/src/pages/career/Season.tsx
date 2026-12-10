@@ -3,7 +3,7 @@ import { CalendarDays, ExternalLink, Flag, Package, Truck, Users } from 'lucide-
 import { useMemo, useState } from 'react'
 import {
   EVENT_TIERS, EVENTS_PER_WEEK, SERIES, STAFF, TRACK_TYPE_LABEL, TRANSPORT, buildPool, buyTransport, buyTyres, costTotal, drivable, endSeason, eventCosts, fireStaff, fmtCr, hireStaff,
-  installedState, licenceById, maxEventTier, newSeason, seasonPool, travelBand, tyreCapacity, tyreSetPrice, type SeriesId, type TrackType
+  CIRCUIT_ONLY_LABEL, RESTRICTED_LABEL, restrictionFor, trackSuitable, installedState, licenceById, maxEventTier, newSeason, seasonPool, travelBand, tyreCapacity, tyreSetPrice, type SeriesId, type TrackType
 } from '@shared/career'
 import { Card, CardHead } from '../../components/ui'
 import { TrackPhoto } from '../../components/career/media'
@@ -41,7 +41,10 @@ function SeasonSetup() {
   const sp = useMemo(() => seasonPool(series.id as SeriesId, pool, ownedSims as never, st.trackTypes), [series.id, pool, d?.sims.join(), st.trackTypes])
   // Only tracks the scan actually found can be launched in AC; stock recommendations that aren't installed are listed separately.
   const scannedAc = library.entries.some((e) => e.sim === 'ac' && (e.source === 'scanned' || e.source === 'mod'))
-  const raceable = useMemo(() => sp.tracks.filter((t) => installedState(t, library.entries) === 'installed'), [sp.tracks, library.entries])
+  // v1.4.4: circuit-only classes (GT, F1–F3, juniors, karts, Le Mans) never get streets, roads, touge, drift, freeroam or rally maps
+  const restriction = restrictionFor(series.id as SeriesId, def ?? null)
+  const raceable = useMemo(() => sp.tracks.filter((t) => installedState(t, library.entries) === 'installed' && trackSuitable(t, restriction).ok), [sp.tracks, library.entries, restriction])
+  const restrictedOut = useMemo(() => restriction ? pool.filter((t) => installedState(t, library.entries) === 'installed' && [...series.trackTypes, ...series.fallbackTypes].includes(t.type) && !trackSuitable(t, restriction).ok) : [], [pool, restriction, series.id])
   const notInstalled = sp.tracks.filter((t) => !raceable.includes(t))
   const n = series.roundsPerSeason[profile.level]
   const locked = series.minLicence && !st.licences.includes(series.minLicence)
@@ -71,6 +74,7 @@ function SeasonSetup() {
             </div>
           ))}
           {!raceable.length && <div className="dim" style={{ fontSize: 12.5 }}>{scannedAc ? 'No installed Assetto Corsa tracks of this type yet.' : 'Scan your Assetto Corsa tracks (Track Library) first — career rounds only use installed tracks.'}</div>}
+          {restriction && restrictedOut.length > 0 && <div style={{ fontSize: 11.5, padding: '4px 8px' }} data-testid="season-circuit-only"><span className="chip violet" style={{ fontSize: 10, marginRight: 6 }}>{CIRCUIT_ONLY_LABEL}</span><span className="dim">{RESTRICTED_LABEL[restriction]} only race at recognised circuits. Left out: {restrictedOut.slice(0, 6).map((t) => `${t.name} (${trackSuitable(t, restriction).reason.replace(/^Circuit-only class[^.]*\. /, '')})`).join('; ')}{restrictedOut.length > 6 ? ` and ${restrictedOut.length - 6} more` : ''}</span></div>}
           {notInstalled.length > 0 && <div className="dim" style={{ fontSize: 11.5, padding: '4px 8px' }} data-testid="season-not-installed">Not installed, left out of the calendar: {notInstalled.map((t) => t.name).join(', ')}. Install them in Content Manager to race them.</div>}
         </div>
         {missingRecs.length > 0 && (
@@ -101,7 +105,8 @@ function Calendar() {
   const allDone = season.rounds.every((r) => r.status === 'done')
   return (
     <Card hover={false} style={{ padding: 20 }}>
-      <CardHead icon={<CalendarDays size={16} />} title={`Season ${season.number} · ${sName} · ${EVENT_TIERS[season.tier - 1].name}`} right={<span className="dim" style={{ fontSize: 12 }}>{def?.name}</span>} />
+      <CardHead icon={<CalendarDays size={16} />} title={`Season ${season.number} · ${sName} · ${EVENT_TIERS[season.tier - 1].name}`} right={<span className="row" style={{ gap: 6 }}>{restrictionFor(season.series, def ?? null) && <span className="chip violet" style={{ fontSize: 10 }} data-testid="calendar-circuit-only" title="This class only races at recognised race circuits">{CIRCUIT_ONLY_LABEL}</span>}<span className="dim" style={{ fontSize: 12 }}>{def?.name}</span></span>} />
+      <div className="dim" style={{ fontSize: 11.5, margin: '-4px 0 8px' }} data-testid="calendar-locked">Calendar locked: venues were decided when the season was published. Tracks you install now join the calendar pool from Season {season.number + 1}.</div>
       <div style={{ position: 'relative', paddingLeft: 22 }}>
         <div style={{ position: 'absolute', left: 8, top: 6, bottom: 6, width: 2, background: 'var(--line)' }} />
         {season.rounds.map((r, i) => {
@@ -114,6 +119,7 @@ function Calendar() {
                 <div style={{ width: 150, flex: 'none' }}><TrackPhoto track={r.track} height={78} label={false} rounded={10}>{r.result && <span className="chip green" style={{ position: 'absolute', right: 6, bottom: 6, fontSize: 10 }}>P{r.result.position}</span>}</TrackPhoto></div>
                 <div style={{ flex: 1 }}>
                   <b>R{r.index} · {r.track.name}</b> <span className="chip" style={{ fontSize: 10 }}>{TRACK_TYPE_LABEL[r.track.type]}</span>{r.fallback && <span className="chip amber" style={{ fontSize: 10, marginLeft: 4 }}>Fallback</span>}
+                  {r.swappedFrom && <div style={{ fontSize: 11.5, color: '#ffd166' }} data-testid="round-swapped">Moved from {r.swappedFrom.name}: {r.swappedFrom.reason}</div>}
                   {r.status === 'entered' && (
                     // logistics: the transporter on its way to the circuit
                     <div aria-label="Transporter en route" style={{ position: 'relative', height: 16, margin: '4px 0', borderBottom: '2px dashed var(--line)' }}>

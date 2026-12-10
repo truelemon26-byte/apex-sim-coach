@@ -36,3 +36,4 @@ export function refreshTargets(st: ChallengeState, all: Challenge[], ctx: { leve
   }
   return changed ? { ...st, targets } : st
 }
+export * from './circuit'

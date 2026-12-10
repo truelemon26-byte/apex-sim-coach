@@ -1,4 +1,5 @@
 import { app, BrowserWindow, dialog, ipcMain, net, protocol, session as eSession, shell } from 'electron'
+import { ContentWatcher } from './contentWatch'
 import { join } from 'path'
 import { pathToFileURL } from 'url'
 import { readFileSync } from 'fs'
@@ -254,9 +255,15 @@ app.whenReady().then(async () => {
   ipcMain.handle('app:openData', () => shell.openPath(dataDir()))
   await createWindow()
   warmKokoro()
-  // first run: build the track library in the background
-  if (!tracks.lib.scannedAt) tracks.rescan(settings.trackFolders ?? []).then(() => send('tracks:changed', null)).catch(() => {})
-  cars.load().then((l) => { if (!l.scannedAt) return cars.rescan(settings.trackFolders ?? []).then(() => send('cars:changed', null)) }).catch(() => {})
+  // v1.4.4: rescan AC/CM cars and tracks at every start-up (background), then tell the renderer so Career can
+  // diff against what it last saw ("New content detected"); then watch content/cars + content/tracks.
+  const rescanAll = async (reason: string) => {
+    await Promise.all([tracks.rescan(settings.trackFolders ?? []).catch(() => null), cars.load().then(() => cars.rescan(settings.trackFolders ?? [])).catch(() => null)])
+    send('tracks:changed', null); send('cars:changed', null); send('content:changed', { reason })
+  }
+  const watcher = new ContentWatcher((what) => { rescanAll(`${what.join(' & ')} folder changed`).catch(() => {}) })
+  rescanAll('start-up').then(() => watcher.watch(tracks.lib.reports.filter((r) => r.sim === 'ac').flatMap((r) => r.roots))).catch(() => {})
+  app.on('before-quit', () => watcher.close())
 })
 
 let flushing: Promise<void> | null = null

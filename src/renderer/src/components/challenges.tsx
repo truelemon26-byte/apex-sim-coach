@@ -4,8 +4,10 @@ import { Award, CheckCircle2, ChevronRight, CloudRain, CloudSun, Flag as FlagIco
 import { useEffect, useMemo } from 'react'
 import {
   ALL_CHALLENGES, GATE_TESTS, STAGES, TIERS, challengeById, currentTitle, fmt, fmtTotal, liveNumbers, stageStatus, unlockedMonth, weatherVerifiable, xpLevel,
-  type Challenge, type ChallengeState, type StageStatus
+  type Challenge, type ChallengeState, type StageStatus,
+  challengeTrackOk
 } from '@shared/challenges'
+import { CIRCUIT_ONLY_LABEL } from '@shared/career/suitability'
 import { CLASS_LABEL, builtinCars } from '@shared/cars'
 import { LEGENDS } from '@shared/legends'
 import { AnimatedNumber, Card, CardHead, ease } from './ui'
@@ -349,7 +351,8 @@ export function TrophyCabinet() {
 export function NextChallengeCard() {
   const { st, start, setFocus } = useChallenges()
   const { go } = useApp()
-  const next = STAGES.find((s) => stageStatus(s, st) === 'unlocked')
+  // v1.4.4: circuit-only classes never point at a non-circuit (defensive: every stock stage is a real circuit)
+  const next = STAGES.find((s) => stageStatus(s, st) === 'unlocked' && challengeTrackOk(s).ok)
   const done = STAGES.filter((s) => st.passes[s.id]).length
   if (!next) return null
   const tier = tierOf(next.tier)
@@ -357,7 +360,7 @@ export function NextChallengeCard() {
     <Card hover={false} glow={`${tier.colour}22`}>
       <CardHead icon={<Trophy size={16} color={tier.colour} />} title="Next challenge" right={<span className="chip">{done}/{STAGES.length} stages</span>} />
       <div className="stat-label" style={{ color: tier.colour }}>{tier.label} tier</div>
-      <div style={{ fontWeight: 800, fontSize: 19, marginTop: 2 }}>{next.title}</div>
+      <div style={{ fontWeight: 800, fontSize: 19, marginTop: 2 }}>{next.title}{challengeTrackOk(next).restricted && <span className="chip violet" data-testid="next-circuit-only" style={{ fontSize: 10, marginLeft: 8, verticalAlign: 'middle' }} title="GT, formula, junior, kart and Le Mans classes only run at recognised race circuits">{CIRCUIT_ONLY_LABEL}</span>}</div>
       <div className="muted" style={{ fontSize: 12.5, lineHeight: 1.5, marginTop: 4 }}>{next.brief}</div>
       <div className="row" style={{ gap: 8, marginTop: 12 }}>
         <span className="chip mono">{targetText(next, st)}</span>

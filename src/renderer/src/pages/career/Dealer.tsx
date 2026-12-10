@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { AlertTriangle, ExternalLink, Link2, Lock, Pencil, RefreshCw, ShoppingCart, Upload } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import {
-  SERIES, buildPool, buyCar, flaggedFor, fmtCr, licenceById, mappingRows, recTracksFor, validateModList,
+  SERIES, CIRCUIT_ONLY_LABEL, RESTRICTED_LABEL, restrictedClassOf, buildPool, buyCar, flaggedFor, fmtCr, licenceById, mappingRows, recTracksFor, validateModList,
   type CareerCar, type MapStatus, type SeriesId
 } from '@shared/career'
 import { Card, CardHead, swap } from '../../components/ui'
@@ -76,17 +76,21 @@ export function Dealer() {
             const flagged = flaggedFor(c)
             const owned = st.cars.filter((o) => o.carId === c.id).length
             const afford = st.credits >= c.price
+            const newIds = new Set((st.contentNotice?.newCars ?? []).map((x) => x.id))
+            const isNew = newIds.size > 0 && (rows.some((r) => r.ids.some((id) => newIds.has(id))) || (!!st.links[c.id] && newIds.has(st.links[c.id].carId)))
+            const rc = restrictedClassOf({ name: c.name, id: c.id, class: c.class, series: c.series })
             return (
               <Card key={c.id} style={{ padding: 16 }} data-narrate={`${c.name}, ${fmtCr(c.price)}`}>
                 <div className="row spread" style={{ alignItems: 'flex-start' }}>
                   <div>
-                    <div style={{ fontWeight: 800, fontSize: 15 }}>{c.name}</div>
+                    <div style={{ fontWeight: 800, fontSize: 15 }}>{c.name}{isNew && <span className="chip cyan" data-testid="dealer-new" style={{ fontSize: 9.5, marginLeft: 6 }}>New</span>}</div>
                     <div className="dim" style={{ fontSize: 11.5 }}>Tier {c.tier}{c.rec ? ` · ${c.rec.tierLabel}` : ''} · {c.era}{c.drivetrain ? ` · ${c.drivetrain}` : ''}</div>
                   </div>
                   <div className="mono" style={{ fontWeight: 900, fontSize: 16 }}>{fmtCr(c.price)}</div>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'center', margin: '10px 0' }}><CarPhoto car={c} link={st.links[c.id]} width={296} /></div>
                 <div style={{ display: 'grid', gap: 5 }}>
+                  {rc && <div className="row" style={{ gap: 6, fontSize: 11.5 }}><span className="chip violet" data-testid="circuit-only" style={{ fontSize: 10 }} title="Races and challenges for this class only use recognised race circuits, never street, road, touge, drift, freeroam or rally maps">{CIRCUIT_ONLY_LABEL}</span><span className="dim">{RESTRICTED_LABEL[rc]}: recognised race circuits only</span></div>}
                   {rows.map((r, i) => (
                     <div key={i} className="row" style={{ gap: 6, fontSize: 11.5, flexWrap: 'wrap' }}>
                       <span className={`chip ${STATUS[r.status].tone}`} style={{ fontSize: 10 }}>{r.label}: {STATUS[r.status].label}</span>

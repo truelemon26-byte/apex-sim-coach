@@ -44,6 +44,7 @@ const api = {
     onDownload: on('voice:download')
   },
   profile: { get: () => ipcRenderer.invoke('profile:get'), set: (p: unknown) => ipcRenderer.invoke('profile:set', p) },
+  content: { onChanged: on('content:changed') },
   tracks: {
     list: () => ipcRenderer.invoke('tracks:list'),
     rescan: () => ipcRenderer.invoke('tracks:rescan'),

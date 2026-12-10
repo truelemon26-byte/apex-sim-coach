@@ -13,6 +13,7 @@
 import { SERIES, RIVAL_NAMES, fmtCr, type SeriesId, type Stage, type TrackType } from './catalog'
 import { CareerError, rng, tx, type CareerState } from './engine'
 import type { PoolTrack } from './tracks'
+import { suitableForSeries } from './suitability'
 
 const fail = (m: string): never => { throw new CareerError(m) }
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
@@ -250,7 +251,8 @@ export function generateChallenges(st: CareerState, ctx: ChallengeContext): Care
   for (const c of cands) { x -= c.w; if (x <= 0) { pick = c; break } }
   const ser = SERIES.find((s) => s.id === pick.series)!
   const okTypes = [...ser.trackTypes, ...ser.fallbackTypes]
-  const tracks = ctx.tracks.filter((t) => t.sim === 'ac' && okTypes.includes(t.type))
+  // v1.4.4: a rival can't call you out to Howdon Road in an F1 car — circuit-only classes get race circuits only
+  const tracks = ctx.tracks.filter((t) => t.sim === 'ac' && okTypes.includes(t.type) && suitableForSeries(t, pick.series).ok)
   if (!tracks.length) return st
   const pref = tracks.filter((t) => pick.p.prefers.includes(t.type))
   const pool = pref.length ? pref : tracks
@@ -280,6 +282,29 @@ export function generateChallenges(st: CareerState, ctx: ChallengeContext): Care
     aiLevel: challengeAiLevel(pick.p, level, ctx.suggested, eventId), aggression: pick.p.aggression, stake, message, status: 'open'
   }
   return { ...st, seq, challenges: [...(st.challenges ?? []), ch] }
+}
+
+/** v1.4.4: open/accepted challenges whose track doesn't suit the car's class get a suitable track re-picked
+ * (deterministically); with none available the challenge is voided with the reason. */
+export function repickUnsuitableChallenges(st: CareerState, tracks: PoolTrack[]): { state: CareerState; changed: { id: string; from: string; to: string | null; reason: string }[] } {
+  const changed: { id: string; from: string; to: string | null; reason: string }[] = []
+  const list = (st.challenges ?? []).map((c) => {
+    if (c.status !== 'open' && c.status !== 'accepted') return c
+    const v = suitableForSeries(c.track, c.series)
+    if (v.ok) return c
+    const ser = SERIES.find((s) => s.id === c.series)!
+    const okTypes = [...ser.trackTypes, ...ser.fallbackTypes]
+    const cands = tracks.filter((t) => t.sim === 'ac' && okTypes.includes(t.type) && suitableForSeries(t, c.series).ok).sort((a, b) => a.key.localeCompare(b.key))
+    const r = rng(`repick-${c.id}`)
+    const to = cands.length ? cands[Math.floor(r() * cands.length)] : null
+    changed.push({ id: c.id, from: c.track.name, to: to?.name ?? null, reason: v.reason })
+    if (!to) return { ...c, status: 'void' as const, message: `${c.message} (Voided: ${v.reason} No suitable installed circuit.)` }
+    return { ...c, track: to, message: c.message.split(c.track.name).join(to.name) }
+  })
+  let out: CareerState = changed.length ? { ...st, challenges: list } : st
+  // a voided accepted challenge hands the escrowed stake back
+  for (const c of list) { const was = (st.challenges ?? []).find((x) => x.id === c.id); if (c.status === 'void' && was?.status === 'accepted' && c.stake.kind === 'credits') out = tx(out, c.stake.amount, 'wager', `Stake returned: challenge vs ${c.rivalName} voided (track unsuitable)`, `wager-void:${c.id}`) }
+  return { state: out, changed }
 }
 
 const setCh = (st: CareerState, id: string, f: (c: RivalChallenge) => RivalChallenge): CareerState => ({ ...st, challenges: (st.challenges ?? []).map((c) => (c.id === id ? f(c) : c)) })

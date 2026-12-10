@@ -11,6 +11,8 @@ import {
 } from './catalog'
 import type { CarLink, ModListEntry } from './mapping'
 import { travelBand, type PoolTrack } from './tracks'
+import type { ContentNotice, ContentSnapshot } from './content'
+import { CIRCUIT_ONLY_LABEL, restrictionFor, trackSuitable } from './suitability'
 
 import { ensureRoster, type RivalChallenge, type RivalProfile } from './rivals'
 export const CAREER_VERSION = 2
@@ -34,6 +36,8 @@ export interface Round {
   practice?: SessionResult; qualifying?: SessionResult; race?: SessionResult; stages?: SessionResult[]
   result?: RoundResult
   rivalResults?: { id: string; quali: number; race: number; position: number; points: number }[]
+  /** v1.4.4: this locked round's venue was swapped (track uninstalled / unsuitable for the class) */
+  swappedFrom?: { name: string; reason: string; at: string }
 }
 export interface Season { id: string; number: number; series: SeriesId; carUid: string; tier: 1 | 2 | 3 | 4; startDate: string; rounds: Round[]; rivals: Rival[]; done: boolean; points: number; finalPosition?: number }
 export interface NewsItem { id: string; at: string; kind: 'result' | 'purchase' | 'contract' | 'sponsor' | 'licence' | 'season' | 'pb' | 'info'; text: string; sessionId?: string }
@@ -83,6 +87,10 @@ export interface CareerState {
   /** v1.4.2: optional driver photo the user picked from disk (absolute path in the app's data folder) */
   driverPhoto: string | null
   seq: number
+  /** v1.4.4: what the last content rescan saw (AC car folders + track keys) */
+  contentSeen?: ContentSnapshot
+  /** v1.4.4: latest "New content detected" notice */
+  contentNotice?: ContentNotice | null
 }
 export type Attr = 'pace' | 'consistency' | 'racecraft' | 'wet' | 'fitness'
 
@@ -401,6 +409,11 @@ export function newSeason(st: CareerState, o: { series: SeriesId; car: CareerCar
   const max = maxEventTier(st, o.carUid, o.series)
   if (o.tier > max) fail(`Tier ${o.tier} needs ${STAGE_EVENT_TIER.race >= o.tier ? 'a higher upgrade stage and/or licence' : ''} — your car + licence allow tier ${max}.`)
   if (!o.tracks.length) fail('No tracks of the right type are available for this series in your sims.')
+  // v1.4.4: the calendar is built from the pool installed right now, filtered by class suitability (circuit-only classes)
+  const restriction = restrictionFor(o.series, o.car)
+  const suitable = o.tracks.filter((t) => trackSuitable(t, restriction).ok)
+  if (!suitable.length) fail(`${CIRCUIT_ONLY_LABEL}: none of your installed tracks for this series is a recognised race circuit.`)
+  o = { ...o, tracks: suitable }
   const series = SERIES.find((s) => s.id === o.series)!
   const n = series.roundsPerSeason[o.level]
   const number = currentSeasonNo(st) + 1
