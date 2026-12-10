@@ -28,4 +28,11 @@ describe('career photo credits', () => {
     const { RACEWEAR } = await import('../src/shared/career')
     for (const c of credits.filter((x) => ['helmet', 'suit', 'gloves', 'boots'].includes(x.category))) expect(RACEWEAR.some((w) => w.id === c.use), c.id).toBe(true)
   })
+  it('v1.4.4: each garage tier has its own credited photo (no shared pit-lane shot)', async () => {
+    const { GARAGES } = await import('../src/shared/career/catalog')
+    const files = GARAGES.map((g) => credits.find((c) => c.category === 'garage' && c.use === g.id)?.file)
+    expect(files.every(Boolean)).toBe(true)
+    expect(new Set(files).size).toBe(GARAGES.length)
+    expect(files).not.toContain('garage-1.jpg')
+  })
 })

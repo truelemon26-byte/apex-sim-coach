@@ -644,5 +644,62 @@
   "height": 2627,
   "verified": "2026-12-10 via Commons API extmetadata + page wikitext",
   "flags": []
+ },
+ {
+  "id": "garage-unit",
+  "file": "garage-unit.jpg",
+  "category": "garage",
+  "use": "unit",
+  "title": "Small industrial units, Ross-on-Wye - geograph.org.uk - 6679755.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Small_industrial_units,_Ross-on-Wye_-_geograph.org.uk_-_6679755.jpg",
+  "author": "Jonathan Billinger",
+  "credit": "Geograph Britain and Ireland",
+  "licence": "CC BY-SA 2.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "licenceTemplates": [
+   "Geograph from structured data (CC BY-SA 2.0)"
+  ],
+  "width": 4032,
+  "height": 2268,
+  "verified": "2026-12-10 via Commons API extmetadata + page wikitext",
+  "flags": []
+ },
+ {
+  "id": "garage-workshop",
+  "file": "garage-workshop.jpg",
+  "category": "garage",
+  "use": "workshop",
+  "title": "JR Motorsports race shop floor.jpeg",
+  "source": "https://commons.wikimedia.org/wiki/File:JR_Motorsports_race_shop_floor.jpeg",
+  "author": "Dough4872",
+  "credit": "Own work",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "licenceTemplates": [
+   "self|cc-by-sa-4.0"
+  ],
+  "width": 4032,
+  "height": 3024,
+  "verified": "2026-12-10 via Commons API extmetadata + page wikitext",
+  "flags": []
+ },
+ {
+  "id": "garage-lockup",
+  "file": "garage-lockup.jpg",
+  "category": "garage",
+  "use": "lockup",
+  "title": "Long row of lock-up garages, Pontlottyn - geograph.org.uk - 3423642.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Long_row_of_lock-up_garages,_Pontlottyn_-_geograph.org.uk_-_3423642.jpg",
+  "author": "Jaggery",
+  "credit": "Geograph Britain and Ireland",
+  "licence": "CC BY-SA 2.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "licenceTemplates": [
+   "Geograph from structured data (CC BY-SA 2.0)"
+  ],
+  "width": 640,
+  "height": 353,
+  "verified": "2026-12-10 via Commons API extmetadata + page wikitext",
+  "flags": []
  }
 ]

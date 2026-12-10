@@ -81,13 +81,18 @@ export function DriverPhoto({ name, photo, size = 150, title }: { name: string; 
   )
 }
 
-/** A real pit-garage photo (Commons) for the garage hero, with a shutter-up reveal. */
-export function GaragePhoto({ height = 260, children }: { height?: number; children?: ReactNode }) {
+const TIER_ALT: Record<string, string> = { lockup: 'A row of lock-up garages', unit: 'Industrial units on a trading estate', workshop: 'A motorsport team race shop' }
+/** v1.4.4: the real photo for a garage tier (lock-up row / trading-estate unit / race shop), else the pit garage. */
+export const garagePhotoFor = (tier?: string) => (tier ? photoFor('garage', tier)[0] : undefined) ?? photoFor('garage', 'garage')[0]
+
+/** A real garage photo (Commons) for the garage hero, with a shutter-up reveal. `tier` picks the tier's own photo. */
+export function GaragePhoto({ height = 260, tier, children }: { height?: number; tier?: string; children?: ReactNode }) {
   const reduce = useReducedMotion()
-  const c = photoFor('garage', 'garage')[0]
+  const c = garagePhotoFor(tier)
+  const what = (tier && TIER_ALT[tier] && c?.use === tier) ? TIER_ALT[tier] : 'Pit garage'
   return (
-    <div data-testid="garage-photo" style={{ position: 'relative', height, borderRadius: 16, overflow: 'hidden', background: '#0b0d12' }}>
-      {c && <img src={photoUrl(c)} alt={`Pit garage — photo: ${c.author}, ${c.licence}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
+    <div data-testid="garage-photo" data-photo={c?.id} style={{ position: 'relative', height, borderRadius: 16, overflow: 'hidden', background: '#0b0d12' }}>
+      {c && <img src={photoUrl(c)} alt={`${what} — photo: ${c.author}, ${c.licence}`} title={`Photo: ${c.author} · ${c.licence} · Wikimedia Commons`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
       <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(5,6,10,0.15), rgba(5,6,10,0.85))' }} />
       {!reduce && <motion.div aria-hidden initial={{ y: 0 }} animate={{ y: '-100%' }} transition={{ duration: 1.1, ease: [0.7, 0, 0.3, 1], delay: 0.15 }}
         style={{ position: 'absolute', inset: 0, background: 'repeating-linear-gradient(180deg, #2a2f3a 0 14px, #1c2029 14px 16px)' }} />}

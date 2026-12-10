@@ -69,7 +69,7 @@ export function Start() {
           const Icon = i === 0 ? Warehouse : Building2
           return (
             <Card key={g.id} style={{ padding: 20, opacity: afford ? 1 : 0.6 }} data-narrate={`${g.name}, ${fmtCr(g.price)}`}>
-              <div style={{ marginBottom: 10 }}><GaragePhoto height={150}><div style={{ position: 'absolute', left: 12, bottom: 10, fontWeight: 900, fontSize: 13 }}>{g.slots} bay{g.slots > 1 ? 's' : ''}</div></GaragePhoto></div>
+              <div style={{ marginBottom: 10 }}><GaragePhoto height={150} tier={g.id}><div style={{ position: 'absolute', left: 12, bottom: 10, fontWeight: 900, fontSize: 13 }}>{g.slots} bay{g.slots > 1 ? 's' : ''}</div></GaragePhoto></div>
               <div className="row spread"><Icon size={26} color={afford ? 'var(--amber)' : 'var(--text-3)'} />{!afford && <span className="chip"><Lock size={11} /> Later</span>}</div>
               <h3 style={{ margin: '12px 0 4px', fontSize: 20 }}>{g.name}</h3>
               <div className="mono" style={{ fontSize: 22, fontWeight: 900 }}>{fmtCr(g.price)}</div>

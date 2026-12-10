@@ -49,7 +49,7 @@ export function Hub() {
               </div>
             </>
           )
-          return next ? <TrackPhoto track={next.track} height={360} fly rounded={0} label={false}>{overlay}</TrackPhoto> : <GaragePhoto height={360}>{overlay}</GaragePhoto>
+          return next ? <TrackPhoto track={next.track} height={360} fly rounded={0} label={false}>{overlay}</TrackPhoto> : <GaragePhoto height={360} tier={st.garage?.tier}>{overlay}</GaragePhoto>
         })()}
         <div className="row" style={{ gap: 8, flexWrap: 'wrap', padding: '10px 18px' }}>
           <span className="chip cyan"><ShieldCheck size={12} /> {topLicence?.name ?? 'No licence'}</span>

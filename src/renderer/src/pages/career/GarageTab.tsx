@@ -8,7 +8,7 @@ import {
 } from '@shared/career'
 import { Card, CardHead, Tabs, swap } from '../../components/ui'
 import { GarageCollection } from '../../components/career/garage'
-import { GaragePhoto } from '../../components/career/photos'
+import { GaragePhoto, garagePhotoFor, photoUrl } from '../../components/career/photos'
 import { Credits, Effect } from '../../components/career/parts'
 import { useCareer } from '../../lib/career'
 import { CarPhoto, imgUrl, useCarMedia } from '../../components/career/media'
@@ -32,7 +32,7 @@ export function GarageTab() {
   return (
     <div>
       <Card hover={false} style={{ padding: 0, overflow: 'hidden' }}>
-        <GaragePhoto height={200}>
+        <GaragePhoto height={200} tier={g.id}>
           <div style={{ position: 'absolute', left: 22, bottom: 16 }}>
             <div className="eyebrow" style={{ color: '#fff', opacity: 0.85 }}>{g.name}</div>
             <div style={{ fontSize: 40, fontWeight: 900, letterSpacing: '-0.03em', lineHeight: 1 }}>Garage</div>
@@ -52,7 +52,7 @@ export function GarageTab() {
           </div>
           {nextG && (
             <div className="row spread" style={{ fontSize: 13, padding: '6px 0' }}>
-              <span>Move to a {nextG.name} ({nextG.slots} bays, up to {nextG.maxSlots})</span>
+              <span className="row" style={{ gap: 10 }}>{(() => { const c = garagePhotoFor(nextG.id); return c && c.use === nextG.id ? <img data-testid="garage-upgrade-photo" src={photoUrl(c)} alt={`${nextG.name} — photo: ${c.author}, ${c.licence}`} title={`Photo: ${c.author} · ${c.licence} · Wikimedia Commons`} style={{ width: 72, height: 44, objectFit: 'cover', borderRadius: 8, flex: 'none' }} /> : null })()}<span>Move to a {nextG.name} ({nextG.slots} bays, up to {nextG.maxSlots})</span></span>
               <button className="btn sm" disabled={st.credits < nextG.price - g.price * 0.5} onClick={() => ask({ title: nextG.name, price: nextG.price - Math.round(g.price * 0.5), balance: st.credits, detail: `Price after ${fmtCr(Math.round(g.price * 0.5))} trade-in on your ${g.name}.`, onConfirm: () => act((s) => buyGarage(s, nextG.id), { celebrate: { kind: 'garage', title: nextG.name, sub: 'Bigger premises' } }) })}>{fmtCr(nextG.price - Math.round(g.price * 0.5))}</button>
             </div>
           )}
