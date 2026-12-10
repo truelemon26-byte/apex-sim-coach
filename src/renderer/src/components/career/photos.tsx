@@ -75,8 +75,8 @@ export function DriverPhoto({ name, photo, size = 150, title }: { name: string; 
           <span style={{ fontSize: size * 0.36, fontWeight: 900, letterSpacing: '-0.03em', color: 'rgba(255,255,255,0.85)' }}>{initialsOf(name)}</span>
         </div>
       )}
-      <div style={{ fontWeight: 900, marginTop: 6, fontSize: 14 }}>{name}</div>
-      {title && <div className="dim" style={{ fontSize: 11 }}>{title}</div>}
+      <div style={{ fontWeight: 900, marginTop: 6, fontSize: 14, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={name}>{name}</div>
+      {title && <div className="dim" style={{ fontSize: 11, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={title}>{title}</div>}
     </div>
   )
 }

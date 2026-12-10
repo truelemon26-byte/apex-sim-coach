@@ -82,6 +82,7 @@ function SeasonSetup() {
         <div className="dim" style={{ fontSize: 11, marginTop: 6 }}>Change a track's type to move it into or out of a series. Installed recommended tracks are typed for the series automatically; anything not matched by name stays unknown.</div>
       </div>
       <button className="btn primary" style={{ marginTop: 14 }} disabled={!def || !d?.ok || !!locked || !raceable.length}
+        title={!def ? 'Choose a car from your garage first.' : locked ? 'This event tier needs a higher licence (Licence centre).' : !raceable.length ? 'No installed AC tracks match this series yet — scan your AC folder in Settings or see the Dealership for free mods.' : !d?.ok ? 'This car isn’t ready to race (see the notes above).' : undefined}
         onClick={() => def && own && act((s) => newSeason(s, { series: series.id, car: def, carUid: own.uid, tier: Math.min(tier, max) as 1, tracks: raceable, fallback: sp.usingFallback, level: profile.level, startDate: new Date().toISOString().slice(0, 10) }), { ok: 'Season calendar published.', say: `Calendar's out. ${n} rounds. Let's get the first one entered.` })}>
         <Flag size={14} /> Start season
       </button>
@@ -123,7 +124,7 @@ function Calendar() {
                 </div>
                 {r.status === 'done' ? <button className="btn sm" onClick={() => go('weekend', r.id)}>Debrief</button>
                   : r.status === 'entered' ? <button className="btn sm primary" onClick={() => go('weekend', r.id)}>Race weekend</button>
-                  : <button className="btn sm" disabled={i > 0 && season.rounds[i - 1].status !== 'done'} title={lines.map((l) => `${l.label}: ${fmtCr(l.amount)}`).join('\n')} onClick={async () => { if (await enter(r.id)) go('weekend', r.id) }}>Enter · {fmtCr(costTotal(lines))}</button>}
+                  : <button className="btn sm" disabled={i > 0 && season.rounds[i - 1].status !== 'done'} title={(i > 0 && season.rounds[i - 1].status !== 'done' ? 'Finish the previous round first.\n' : '') + lines.map((l) => `${l.label}: ${fmtCr(l.amount)}`).join('\n')} onClick={async () => { if (await enter(r.id)) go('weekend', r.id) }}>Enter · {fmtCr(costTotal(lines))}</button>}
               </div>
             </motion.div>
           )
@@ -150,7 +151,7 @@ function Logistics() {
         {TRANSPORT.map((t) => (
           <div key={t.id} className="row spread" style={{ fontSize: 12.5, padding: '6px 0', borderTop: '1px solid var(--line)' }}>
             <div><b>{t.name}</b><div className="dim" style={{ fontSize: 11 }}>Travel ×{t.travelFactor} · {t.tyreStock} tyre sets · {t.blurb}</div></div>
-            {st.transport === t.id ? <span className="chip green">Yours</span> : <button className="btn sm" disabled={st.credits < t.price || TRANSPORT.findIndex((x) => x.id === t.id) < TRANSPORT.findIndex((x) => x.id === st.transport)} onClick={() => ask({ title: t.name, price: t.price, balance: st.credits, detail: t.blurb, onConfirm: () => act((s) => buyTransport(s, t.id), { celebrate: { kind: 'purchase', title: t.name } }) })}>{fmtCr(t.price)}</button>}
+            {st.transport === t.id ? <span className="chip green">Yours</span> : <button className="btn sm" disabled={st.credits < t.price || TRANSPORT.findIndex((x) => x.id === t.id) < TRANSPORT.findIndex((x) => x.id === st.transport)} title={TRANSPORT.findIndex((x) => x.id === t.id) < TRANSPORT.findIndex((x) => x.id === st.transport) ? 'You already own better transport.' : st.credits < t.price ? `You need ${fmtCr(t.price - st.credits)} more.` : undefined} onClick={() => ask({ title: t.name, price: t.price, balance: st.credits, detail: t.blurb, onConfirm: () => act((s) => buyTransport(s, t.id), { celebrate: { kind: 'purchase', title: t.name } }) })}>{fmtCr(t.price)}</button>}
           </div>
         ))}
       </Card>
@@ -159,7 +160,7 @@ function Logistics() {
         <div className="mono" style={{ fontSize: 28, fontWeight: 900 }}>{st.tyreStock}<span className="dim" style={{ fontSize: 14 }}> / {cap} sets</span></div>
         <div className="dim" style={{ fontSize: 11.5, margin: '6px 0 10px' }}>One set per weekend comes from stock; otherwise you pay trackside. {st.garage?.facilities.includes('tyrebay') ? 'Tyre bay: 15% bulk discount.' : 'A tyre bay adds 12 sets of storage and a bulk discount.'}</div>
         <div className="row" style={{ gap: 6 }}>
-          {[1, 2, 4].map((n) => <button key={n} className="btn sm" disabled={st.tyreStock + n > cap || st.credits < price * n} onClick={() => act((s) => buyTyres(s, series, n), { ok: `${n} set${n > 1 ? 's' : ''} in stock.` })}>+{n} · {fmtCr(price * n)}</button>)}
+          {[1, 2, 4].map((n) => <button key={n} className="btn sm" disabled={st.tyreStock + n > cap || st.credits < price * n} title={st.tyreStock + n > cap ? `Your garage stores ${cap} sets of tyres — upgrade storage for more.` : st.credits < price * n ? `You need ${fmtCr(price * n - st.credits)} more.` : undefined} onClick={() => act((s) => buyTyres(s, series, n), { ok: `${n} set${n > 1 ? 's' : ''} in stock.` })}>+{n} · {fmtCr(price * n)}</button>)}
         </div>
       </Card>
       <Card style={{ padding: 18 }}>
@@ -169,7 +170,7 @@ function Logistics() {
           return (
             <div key={s.id} className="row spread" style={{ fontSize: 12.5, padding: '6px 0', borderTop: '1px solid var(--line)' }}>
               <div><b>{s.name}</b> <span className="dim">· {s.role}</span><div className="dim" style={{ fontSize: 11 }}>{s.effect} · wage {fmtCr(s.wage)}/event{s.rallyOnly ? ' (rally only)' : ''}</div></div>
-              {has ? <button className="btn sm ghost" onClick={() => act((x) => fireStaff(x, s.id), { ok: `${s.name} let go.` })}>Release</button> : <button className="btn sm" disabled={st.credits < s.hire} onClick={() => ask({ title: `Hire ${s.name}`, price: s.hire, balance: st.credits, detail: `${s.effect}. Wage ${fmtCr(s.wage)} per event.`, cta: 'Hire', onConfirm: () => act((x) => hireStaff(x, s.id), { celebrate: { kind: 'purchase', title: s.name, sub: s.role } }) })}>Hire · {fmtCr(s.hire)}</button>}
+              {has ? <button className="btn sm ghost" onClick={() => act((x) => fireStaff(x, s.id), { ok: `${s.name} let go.` })}>Release</button> : <button className="btn sm" disabled={st.credits < s.hire} title={st.credits < s.hire ? `You need ${fmtCr(s.hire - st.credits)} more.` : undefined} onClick={() => ask({ title: `Hire ${s.name}`, price: s.hire, balance: st.credits, detail: `${s.effect}. Wage ${fmtCr(s.wage)} per event.`, cta: 'Hire', onConfirm: () => act((x) => hireStaff(x, s.id), { celebrate: { kind: 'purchase', title: s.name, sub: s.role } }) })}>Hire · {fmtCr(s.hire)}</button>}
             </div>
           )
         })}

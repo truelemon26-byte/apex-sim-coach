@@ -7,6 +7,7 @@ import { DriverPhoto } from '../../components/career/photos'
 import { HowLaunching } from '../../components/career/launch'
 import { poolWithSkins } from '../../lib/acCareer'
 import { FixtureBadge } from '../../components/career/parts'
+import { StepGuide } from '../../components/career/guide'
 import { CarPhoto, TrackPhoto } from '../../components/career/media'
 import { RaceIntro } from '../../components/career/fx'
 import { useCareer } from '../../lib/career'
@@ -51,7 +52,17 @@ export function Weekend() {
     return () => { live = false }
   }, [round?.id, own?.uid, own?.activeSkin])
   const setup = useMemo(() => (def && own && round ? stageSetup(def, round.stage ?? own.stage, round, library.entries, profile.level === 'casual') : null), [def?.id, own?.stage, round?.id])
-  if (!f || !round || !def || !own) return <Card style={{ padding: 22 }}><div className="dim">No race weekend yet — start a season and enter a round.</div><button className="btn primary" style={{ marginTop: 10 }} onClick={() => go('season')}>Calendar</button></Card>
+  if (!f || !round || !def || !own) return (
+    <StepGuide testid="weekend-empty" icon={<Flag size={16} />} title="No race weekend yet"
+      intro="A race weekend opens when you start a season and enter a round. This is how a weekend runs:"
+      steps={[
+        <>In <b>Calendar &amp; logistics</b>, pick a car from your garage and start a season. Its rounds use tracks that match the car’s class and are installed in Assetto Corsa.</>,
+        <>Enter the next round and pay the entry fee and travel. The weekend then appears here with the track, the briefing and a preview of the class-matched grid.</>,
+        <>Press <b>Launch in AC</b> for practice, qualifying and the race. Apex sets up the car, track, AI field, laps, weather and time, then starts the session through Content Manager, or AC directly if CM isn’t installed.</>,
+        <>When you leave the session, Apex reads AC’s own <span className="mono">race_out.json</span> and settles the result: classification, prize money, points, rivals and trophies.</>
+      ]}
+      actions={<><button className="btn primary" onClick={() => go('season')}><Flag size={14} /> Open the calendar</button><button className="btn" onClick={() => go(st.cars.length ? 'garage' : 'dealer')}>{st.cars.length ? 'Your garage' : 'Dealership'}</button><button className="btn ghost" onClick={() => go('about')}>How launching works</button></>} />
+  )
   const rally = f.season.series === 'rally'
   const ev = EVENT_TIERS[f.season.tier - 1]
   const stage = round.stage ?? own.stage

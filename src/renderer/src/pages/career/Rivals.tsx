@@ -1,11 +1,15 @@
 // v1.4.2 Rivals: challenge inbox + roster with rating bands and head-to-head.
-import { Mail, Swords } from 'lucide-react'
+import { Mail, Swords, Info } from 'lucide-react'
+import { StepGuide } from '../../components/career/guide'
+import { useCtx } from './ctx'
+import { CHALLENGE_BAND, REP_ACCEPT, REP_DECLINE, REP_EXPIRE, REP_WIN } from '@shared/career/rivals'
 import { Card, CardHead } from '../../components/ui'
 import { ChallengeCard, RivalRoster } from '../../components/career/rivals'
 import { useCareer } from '../../lib/career'
 
 export function Rivals() {
   const { st } = useCareer()
+  const { go } = useCtx()
   const live = st.challenges.filter((c) => c.status === 'open' || c.status === 'accepted')
   const past = st.challenges.filter((c) => !(c.status === 'open' || c.status === 'accepted')).slice(-8).reverse()
   return (
@@ -19,7 +23,18 @@ export function Rivals() {
       <Card hover={false} style={{ padding: 18, marginTop: 16 }}>
         <CardHead icon={<Swords size={16} />} title="Rival roster" />
         <RivalRoster />
+        {!st.rivalRoster.length && <button className="btn primary sm" style={{ marginTop: 10 }} onClick={() => go('season')}>Start a season</button>}
       </Card>
+      <div style={{ marginTop: 16 }}>
+        <StepGuide testid="rivals-guide" icon={<Info size={16} />} title="How rivals work"
+          steps={[
+            <>Every season fills the grid with named AI drivers from your car’s class. Each one keeps their own pace band (front-runner, midfield or backmarker) and aggression, so they don’t all fight for pole.</>,
+            <>Racing close to someone builds a rivalry. The rivals you meet most and finish nearest to challenge you more often.</>,
+            <>Only rivals within ±{CHALLENGE_BAND} AI points of your measured level can challenge you. Your level comes from your real AC race pace once you have races, and from the career’s suggestion before that.</>,
+            <>A challenge names the track, the format and which car from your garage you must use. It launches in AC like any other event. Accepting earns +{REP_ACCEPT} reputation, declining costs {Math.abs(REP_DECLINE)} and letting it expire costs {Math.abs(REP_EXPIRE)}. A win adds +{REP_WIN} plus any stake.</>,
+            <>Credit stakes are held when you accept and paid back double if you win. If an accepted challenge expires unraced, the stake comes back. A FIXTURE or demo result never pays.</>
+          ]} />
+      </div>
     </div>
   )
 }

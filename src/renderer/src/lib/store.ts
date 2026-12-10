@@ -49,6 +49,9 @@ interface State {
   setCompare: (a: number | null, b: number | null) => void
 }
 
+const inflight = new Map<string, Promise<Session | null>>()
+const missing = new Set<string>()
+
 export const useApp = create<State>((set, get) => ({
   route: 'dashboard',
   settings: DEFAULT_SETTINGS,
@@ -122,13 +125,24 @@ export const useApp = create<State>((set, get) => ({
     const cache = { ...get().sessionCache }
     // live sessions grow: drop stale cache entries whose lap count changed
     for (const s of sessions) if (cache[s.id] && cache[s.id].laps.length !== s.lapCount) delete cache[s.id]
+    // v1.4.3: deleted sessions leave the cache too (they used to stay in memory until restart)
+    const live = new Set(sessions.map((s) => s.id))
+    for (const id of Object.keys(cache)) if (!live.has(id)) delete cache[id]
+    missing.clear()
     set({ sessions, sessionCache: cache })
   },
   loadSession: async (id) => {
     const hit = get().sessionCache[id]
     if (hit) return hit
-    const s = (await api.sessions.get(id)) as Session | null
-    if (s) set({ sessionCache: { ...get().sessionCache, [id]: s } })
+    if (missing.has(id)) return null
+    // v1.4.3: one request per session at a time (useAllSessions re-ran loads for every cache change)
+    let p = inflight.get(id)
+    if (!p) {
+      p = (api.sessions.get(id) as Promise<Session | null>).catch(() => null).finally(() => inflight.delete(id))
+      inflight.set(id, p)
+    }
+    const s = await p
+    if (s) { if (!get().sessionCache[id]) set({ sessionCache: { ...get().sessionCache, [id]: s } }) } else missing.add(id)
     return s
   },
   selectSession: (id) => set({ selectedSessionId: id, compare: { lapA: null, lapB: null } }),

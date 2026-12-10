@@ -67,7 +67,7 @@ export default function Programme() {
         right={<div style={{ width: 260 }}><div className="spread"><span className="stat-label">Overall</span><span className="mono">{Math.round(overall * 100)}%</span></div><div style={{ marginTop: 8 }}><Bar value={overall} height={8} /></div></div>} />
 
       <Card hover={false} style={{ padding: 16 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(12, 1fr)', gap: 8 }}>
+        <div className="month-strip">
           {PROGRAMME.map((mm) => {
             const active = mm.month === month
             const done = mm.weeks.filter((w) => lessonsDone.has(w.lesson.id)).length / 4

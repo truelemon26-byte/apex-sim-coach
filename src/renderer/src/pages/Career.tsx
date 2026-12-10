@@ -32,6 +32,7 @@ const TABS: { id: CareerTab; label: string }[] = [
 export default function Career() {
   const { st, loaded, claim } = useCareer()
   const progress = useApp((s) => s.progress)
+  const reduce = useApp((s) => s.settings?.reducedMotion ?? false)
   const ch = useChallenges((s) => s.st)
   const [tab, setTab] = useState<CareerTab>('hub')
   const [sel, setSel] = useState<string | null>(null)
@@ -43,7 +44,7 @@ export default function Career() {
   const body = gated ? <Start /> : tab === 'hub' ? <Hub /> : tab === 'dealer' ? <Dealer /> : tab === 'garage' ? <GarageTab /> : tab === 'driver' ? <Driver /> : tab === 'licences' ? <Licences /> : tab === 'season' ? <Season /> : tab === 'weekend' ? <Weekend /> : tab === 'team' ? <Team /> : tab === 'trophies' ? <Trophies /> : tab === 'rivals' ? <Rivals /> : tab === 'about' ? <About /> : <Ledger />
   return (
     <Ctx.Provider value={{ ask, go, sel }}>
-      <MotionConfig reducedMotion="user">
+      <MotionConfig reducedMotion={reduce ? 'always' : 'user'}>
       <Page>
         <PageHeader eyebrow="Career mode · Apex Credits (fictional)" title="Racing" accent="career"
           subtitle="Assetto Corsa career: buy a garage and a car, launch every session in AC with one click, and work up from hot hatches, karts, VW club racing and rally to GT and prototypes."

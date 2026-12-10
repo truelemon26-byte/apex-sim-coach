@@ -93,17 +93,17 @@ export default function Dashboard() {
 
       <motion.div className="grid" style={{ gridTemplateColumns: '1.45fr 1fr', marginTop: 18 }} variants={stagger}>
         <Card glow="rgba(255,45,85,0.07)" onClick={() => go('profile')} style={{ cursor: 'pointer' }} data-narrate="Open driver profile">
-          <div className="row" style={{ gap: 22, alignItems: 'center' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, minWidth: 120 }}>
+          <div className="row" style={{ gap: 14, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, minWidth: 110 }}>
               <Avatar profile={profile} size={84} />
               <div style={{ textAlign: 'center' }}>
                 <div style={{ fontWeight: 700 }}>{profile.name || settings.driverName || 'Driver'}</div>
                 <div className="row dim" style={{ gap: 6, justifyContent: 'center', fontSize: 11.5, marginTop: 3 }}><Flag code={profile.nationality} height={11} /> {pd.driver.ratingClass}</div>
               </div>
             </div>
-            <ScoreGauge value={pd.driver.score} size={140} label="Driver Score" sub={pd.driver.sessionsUsed ? `${pd.driver.sessionsUsed} sessions` : 'Drive to unlock'} />
-            <ScoreGauge value={pd.driver.rating} max={5000} size={140} label="Rating" colour="cool" sub={pd.driver.ratingClass} />
-            <ScoreGauge value={pd.academy.score} size={140} label="Academy" colour="green" sub={`${pd.academy.lessonsDone} lessons`} />
+            <ScoreGauge value={pd.driver.score} size={128} label="Driver Score" sub={pd.driver.sessionsUsed ? `${pd.driver.sessionsUsed} sessions` : 'Drive to unlock'} />
+            <ScoreGauge value={pd.driver.rating} max={5000} size={128} label="Rating" colour="cool" sub={pd.driver.ratingClass} />
+            <ScoreGauge value={pd.academy.score} size={128} label="Academy" colour="green" sub={`${pd.academy.lessonsDone} lessons`} />
             <ArrowRight size={18} className="dim" style={{ marginLeft: 'auto' }} />
           </div>
         </Card>

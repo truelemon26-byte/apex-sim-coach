@@ -45,7 +45,7 @@ export function Hub() {
               <div style={{ position: 'absolute', right: 22, top: 22, textAlign: 'right' }}>
                 <div style={{ display: 'flex', justifyContent: 'flex-end' }}><DriverPhoto name={driverName} photo={st.driverPhoto} size={110} title={team ? `${team.name} driver` : `Privateer · #${st.avatar.number}`} /></div>
                 {st.cosmetics.title && <div style={{ fontWeight: 900, color: unlockById(st.cosmetics.title)?.colour, marginTop: 4 }}>{unlockById(st.cosmetics.title)?.name}</div>}
-                <div style={{ marginTop: 8 }}><Credits value={st.credits} big /></div>
+                <div style={{ marginTop: 16, position: 'relative' }}><Credits value={st.credits} big /></div>
               </div>
             </>
           )

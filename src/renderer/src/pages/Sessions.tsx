@@ -39,7 +39,7 @@ export default function Sessions() {
           <button className="btn" onClick={importIbt} data-narrate="Import iRacing telemetry file"><FileUp size={16} /> Import .ibt</button>
         </>} />
       {msg && <motion.div variants={rise} className="chip cyan" style={{ marginBottom: 14 }}>{msg}</motion.div>}
-      <div className="grid" style={{ gridTemplateColumns: '420px 1fr', alignItems: 'start' }}>
+      <div className="grid" style={{ gridTemplateColumns: 'minmax(280px, 400px) minmax(0, 1fr)', alignItems: 'start' }}>
         <Card hover={false} style={{ padding: 10, maxHeight: 'calc(100vh - 220px)', overflowY: 'auto' }}>
           {filtered.map((s, i) => (
             <motion.button key={s.id} initial={{ opacity: 0, x: -14 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.035 }}
@@ -79,7 +79,7 @@ export default function Sessions() {
                   </div>
                 </div>
                 <div className="glow-line" />
-                <div className="grid" style={{ gridTemplateColumns: 'repeat(5, 1fr)' }}>
+                <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))' }}>
                   <Stat label="Best lap" value={formatLapTime(stats.best)} mono />
                   <Stat label="Theoretical" value={formatLapTime(theoreticalBest(sel))} mono />
                   <Stat label="Average" value={formatLapTime(stats.average)} mono />

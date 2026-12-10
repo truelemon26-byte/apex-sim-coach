@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import { Activity, BarChart3, BookOpen, Brain, Gauge, GraduationCap, History, LayoutDashboard, Map as MapIcon, Settings as Cog, Target, Trophy, UserRound, Volume2, VolumeX, Wrench, Cog as Gears, Medal, Briefcase } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Background, ease } from './components/ui'
@@ -9,6 +9,9 @@ import { attendanceWeeks } from '@shared/profile/levels'
 import { attendanceNudge } from '@shared/profile/scores'
 import { Avatar, Flag } from './components/profile'
 import Onboarding from './components/Onboarding'
+import { ErrorBoundary } from './components/ErrorBoundary'
+import { BreakReminder } from './components/BreakReminder'
+import { installA11y } from './lib/a11y'
 import Profile from './pages/Profile'
 import Tracks from './pages/Tracks'
 import TrackBreakdown from './pages/TrackBreakdown'
@@ -62,7 +65,7 @@ const PAGES: Record<Route, React.ComponentType> = { profile: Profile, tracks: Tr
 export default function App() {
   const { route, go, init, ready, settings, saveSettings, detected, statuses, callout, onboarding, profile, sessions, progress } = useApp()
   const [speaking, setSpeaking] = useState(false)
-  useEffect(() => { init(); const off = installNarration(); const off2 = onSpeaking(setSpeaking); return () => { off(); off2() } }, [])
+  useEffect(() => { init(); const off = installNarration(); const off2 = onSpeaking(setSpeaking); const off3 = installA11y(); return () => { off(); off2(); off3() } }, [])
   useEffect(() => { if (ready) return installChallenges() }, [ready])
   useEffect(() => { if (ready) return installCareer() }, [ready])
   useEffect(() => { if (ready && route !== 'track' && !onboarding) narrateRoute(route) }, [route, ready])
@@ -89,8 +92,9 @@ export default function App() {
   const voiceOn = settings.voice.menuNarration || settings.voice.coachVoice
   const showCallout = callout && Date.now() - callout.at < 6000
 
+  // v1.4.3: Settings → Reduce motion (or the Windows "Show animations" setting) now applies to every Framer Motion animation, not only the background
   return (
-    <>
+    <MotionConfig reducedMotion={settings.reducedMotion ? 'always' : 'user'}>
       <Background />
       <div className="titlebar" />
       <div className="app">
@@ -150,7 +154,7 @@ export default function App() {
             <motion.div key={route} style={{ position: 'absolute', inset: 0 }}
               initial={{ opacity: 0, x: 24, filter: 'blur(8px)' }} animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, x: -24, filter: 'blur(8px)' }}
               transition={{ duration: 0.38, ease }}>
-              {ready ? <PageC /> : <Loading />}
+              {ready ? <ErrorBoundary key={route} where={NAV.flatMap((g) => g.items).find((i) => i.id === route)?.label ?? (route === 'settings' ? 'Settings' : route === 'track' ? 'Track breakdown' : 'This screen')} onHome={() => go('dashboard')}><PageC /></ErrorBoundary> : <Loading />}
             </motion.div>
           </AnimatePresence>
         </main>
@@ -161,6 +165,7 @@ export default function App() {
       {ready && <CelebrationLayer />}
       {ready && <UnlockRevealLayer />}
       {ready && <CareerToast />}
+      {ready && !onboarding && <BreakReminder />}
       <AnimatePresence>{ready && onboarding && <Onboarding key="onboarding" />}</AnimatePresence>
       <AnimatePresence>
         {showCallout && (
@@ -174,7 +179,7 @@ export default function App() {
           </motion.div>
         )}
       </AnimatePresence>
-    </>
+    </MotionConfig>
   )
 }
 

@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
-import { Building2, Check, Lock, Warehouse } from 'lucide-react'
+import { Building2, Check, Lock, Route, Warehouse, Wrench } from 'lucide-react'
+import { StepGuide } from '../../components/career/guide'
 import { CAREER_CARS, GARAGES, STARTING_CREDITS, buyGarage, fmtCr, startCareer } from '@shared/career'
 import { Card, stagger } from '../../components/ui'
 import { DriverPhoto, GaragePhoto } from '../../components/career/photos'
@@ -15,6 +16,7 @@ export function Start() {
   const cheapestCar = Math.min(...CAREER_CARS.filter((c) => c.tier === 1).map((c) => c.price))
   if (!st.started) {
     return (
+      <>
       <Card hover={false} style={{ padding: 30, position: 'relative', overflow: 'hidden' }}>
         <div aria-hidden style={{ position: 'absolute', inset: 0, opacity: 0.45 }}><GaragePhoto height={420} /></div>
         <div aria-hidden style={{ position: 'absolute', inset: 0, background: 'linear-gradient(90deg, rgba(10,12,20,0.4), rgba(10,12,20,0.92) 45%)' }} />
@@ -34,6 +36,21 @@ export function Start() {
           </div>
         </div>
       </div></Card>
+      <div className="grid" style={{ gridTemplateColumns: 'minmax(0,1.3fr) minmax(0,1fr)', gap: 16, marginTop: 16 }}>
+        <StepGuide testid="career-how" icon={<Route size={16} />} title="How your career works" steps={[
+          <><b>Garage.</b> Buy a lock-up first. Every car needs a bay, and you can buy more bays or trade up later.</>,
+          <><b>First car.</b> Choose a Hot Hatch, Kart, VW Club or Rally starter. Each series races on its own kind of track: hot hatches on street and club circuits, rally on stages.</>,
+          <><b>Seasons in Assetto Corsa.</b> Every practice, qualifying, race and stage launches in AC with the car, track, AI field and weather set for you. Results come back from AC’s own results file.</>,
+          <><b>Money and progress.</b> Prize money, sponsors and challenges pay for upgrades, liveries, racewear, licences, entry fees and travel. Licences unlock faster series, up to GT and prototypes.</>,
+          <><b>Rivals and trophies.</b> Named AI rivals with their own pace remember you between races and challenge you. Trophies and unlockables are revealed as you go.</>
+        ]} />
+        <StepGuide testid="career-needs" icon={<Wrench size={16} />} title="What you need" steps={[
+          <>Assetto Corsa on this PC. Content Manager is recommended and is used automatically when it’s installed.</>,
+          <>Your AC cars and tracks scanned (Settings → Track folders). Apex only offers events with content you have installed, and the Dealership lists free mods for each series.</>,
+          <>Steam running, if you launch AC without Content Manager.</>
+        ]} />
+      </div>
+      </>
     )
   }
   return (
@@ -58,10 +75,10 @@ export function Start() {
               <div className="mono" style={{ fontSize: 22, fontWeight: 900 }}>{fmtCr(g.price)}</div>
               <div className="dim" style={{ fontSize: 12.5, lineHeight: 1.5, margin: '8px 0 12px', minHeight: 54 }}>{g.blurb}</div>
               <div className="kv" style={{ fontSize: 12 }}><span>Car bays</span><span>{g.slots} (up to {g.maxSlots})</span><span>Extra bay</span><span>{fmtCr(g.slotPrice)}</span></div>
-              <button className="btn primary" style={{ marginTop: 14, width: '100%', justifyContent: 'center' }} disabled={!afford}
+              <button className="btn primary" style={{ marginTop: 14, width: '100%', justifyContent: 'center' }} disabled={!afford} title={afford ? undefined : `You need ${fmtCr(g.price - st.credits)} more. Start with the ${GARAGES[0].name} and trade up later.`}
                 onClick={() => ask({ title: g.name, price: g.price, balance: st.credits, detail: `${g.slots} bay${g.slots > 1 ? 's' : ''}. Unlocks the dealerships, novice licences and a starter set of tyres.`,
                   onConfirm: () => { if (act((s) => buyGarage(s, g.id), { celebrate: { kind: 'garage', title: g.name, sub: 'Keys collected — now pick a car' }, say: `Keys to the ${g.name} are yours. Let's go and find a car.` })) setTimeout(() => go('dealer'), 1400) } })}>
-                <Check size={14} /> Buy {g.name}
+                {afford ? <><Check size={14} /> Buy {g.name}</> : <><Lock size={14} /> Need {fmtCr(g.price - st.credits)} more</>}
               </button>
             </Card>
           )

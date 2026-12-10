@@ -125,7 +125,7 @@ export function playerLevel(st: CareerState, suggested: number): { level: number
     if (!best.length) continue
     ratios.push(Math.min(...best) / r.reference.lap)
   }
-  if (!ratios.length) return { level: suggested, samples: 0, basis: 'No real races yet — using the career suggestion.' }
+  if (!ratios.length) return { level: suggested, samples: 0, basis: 'no real races yet, so the career suggestion is used' }
   const recent = ratios.slice(-6)
   const avg = recent.reduce((a, b) => a + b, 0) / recent.length
   const level = Math.round(clamp(suggested - (avg - 1) * 200, AI_MIN, AI_MAX) * 10) / 10
