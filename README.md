@@ -41,6 +41,15 @@ Screenshots come from the real built app (`npm run screenshots` for v1.0's set i
 - **Voice:** a natural British voice narrates menus and screens and speaks as the coach. Details are in the [Voice](#voice) section.
 - Everything is stored locally as JSON. Six weeks of simulated demo sessions are seeded on first run so every screen has data. You can remove them in Settings → Data.
 
+## New in 1.4.6: helmet liveries
+
+- **Helmets tab in Career.** Six original helmet liveries rendered in Blender on a GT3 helmet model (not photos; labelled as renders): Grid Start (Rookie), Chevron Club, Heritage Green (National), Carbon Strike (Pro), Pearl Inferno (Elite) and Gold Leaf Champion. Flip between three-quarter, side and rear views; buy, equip and see what unlocks each one.
+- **Prices (Apex Credits) and unlock rules.** Rookie is free and issued with every career. Club 1,800 (hold the Club Licence or better), National 4,500 (National licence, grade 3), Pro 9,000 (International licence, grade 4), Elite 16,000 (win any season championship), Champion 28,000 (win a Masters tier 4 championship). Only real results count; FIXTURE results never unlock anything.
+- **Equipped helmet is shown** on the Driver card, as a badge on every driver portrait (hub, race-weekend debrief, podium, contracts) and on the Profile page.
+- **Saves.** Older saves migrate cleanly: the free Rookie livery is owned and equipped, nothing is charged. Purchases go through the ledger as "helmet" entries.
+- **Render polish.** Softer visor reflections and a satin-black chin vent instead of flat grey.
+- **In-game AC helmet: not implemented.** See `docs/AC-HELMET-INVESTIGATION.md` for why (UV layouts differ per driver model) and the safe, reversible plan.
+
 ## New in 1.4.5
 
 - **F1 at Monaco.** Recognised FIA / championship street circuits now count as eligible circuits for every circuit-only class except karts: Monaco, Macau (Guia), Baku, Singapore (Marina Bay), Jeddah, Long Beach, Adelaide, Pau, Las Vegas, Miami and Valencia street. They are matched by AC folder, track name or alias, including variants like `rt_monaco` and "Monte Carlo". Public-road maps stay excluded (s2s_*, point-to-point, touge, freeroam, Howdon Road), and ambiguous tracks still count as non-circuits. "Circuit-only class" chips now mention that championship street circuits such as Monaco are included.

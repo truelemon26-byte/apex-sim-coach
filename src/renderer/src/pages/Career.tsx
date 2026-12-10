@@ -15,6 +15,7 @@ import { Hub } from './career/Hub'
 import { Dealer } from './career/Dealer'
 import { GarageTab } from './career/GarageTab'
 import { Driver } from './career/Driver'
+import { Helmets } from './career/Helmets'
 import { Licences } from './career/Licences'
 import { Season } from './career/Season'
 import { Weekend } from './career/Weekend'
@@ -28,7 +29,7 @@ import { About } from './career/About'
 const PAGE: Variants = { hidden: { opacity: 0, x: 40, filter: 'blur(6px)' }, show: { opacity: 1, x: 0, filter: 'blur(0px)', transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] as const, staggerChildren: 0.05 } }, exit: { opacity: 0, x: -30, filter: 'blur(4px)', transition: { duration: 0.18 } } }
 
 const TABS: { id: CareerTab; label: string }[] = [
-  { id: 'hub', label: 'Hub' }, { id: 'dealer', label: 'Dealership' }, { id: 'garage', label: 'Garage' }, { id: 'driver', label: 'Driver & kit' }, { id: 'licences', label: 'Licence centre' },
+  { id: 'hub', label: 'Hub' }, { id: 'dealer', label: 'Dealership' }, { id: 'garage', label: 'Garage' }, { id: 'driver', label: 'Driver & kit' }, { id: 'helmets', label: 'Helmets' }, { id: 'licences', label: 'Licence centre' },
   { id: 'season', label: 'Calendar & logistics' }, { id: 'weekend', label: 'Race weekend' }, { id: 'rivals', label: 'Rivals' }, { id: 'trophies', label: 'Trophies & unlocks' }, { id: 'team', label: 'Sponsors & teams' }, { id: 'ledger', label: 'Ledger' }, { id: 'about', label: 'About & credits' }
 ]
 
@@ -47,7 +48,7 @@ export default function Career() {
   useEffect(() => { const w = window as unknown as Record<string, unknown>; w.__apexCareerTab = (t: CareerTab, s?: string) => { setTab(t); setSel(s ?? null) } }, [])
   const go = (t: CareerTab, s?: string) => { setTab(t); setSel(s ?? null) }
   const gated = !st.started || !st.garage
-  const body = gated ? <Start /> : tab === 'hub' ? <Hub /> : tab === 'dealer' ? <Dealer /> : tab === 'garage' ? <GarageTab /> : tab === 'driver' ? <Driver /> : tab === 'licences' ? <Licences /> : tab === 'season' ? <Season /> : tab === 'weekend' ? <Weekend /> : tab === 'team' ? <Team /> : tab === 'trophies' ? <Trophies /> : tab === 'rivals' ? <Rivals /> : tab === 'about' ? <About /> : <Ledger />
+  const body = gated ? <Start /> : tab === 'hub' ? <Hub /> : tab === 'dealer' ? <Dealer /> : tab === 'garage' ? <GarageTab /> : tab === 'driver' ? <Driver /> : tab === 'helmets' ? <Helmets /> : tab === 'licences' ? <Licences /> : tab === 'season' ? <Season /> : tab === 'weekend' ? <Weekend /> : tab === 'team' ? <Team /> : tab === 'trophies' ? <Trophies /> : tab === 'rivals' ? <Rivals /> : tab === 'about' ? <About /> : <Ledger />
   return (
     <Ctx.Provider value={{ ask, go, sel }}>
       <MotionConfig reducedMotion={reduce ? 'always' : 'user'}>

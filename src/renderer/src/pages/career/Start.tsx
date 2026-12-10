@@ -23,7 +23,7 @@ export function Start() {
         <div aria-hidden style={{ position: 'absolute', inset: 0, opacity: 0.45 }}><GaragePhoto height={420} /></div>
         <div aria-hidden style={{ position: 'absolute', inset: 0, background: 'linear-gradient(90deg, rgba(10,12,20,0.4), rgba(10,12,20,0.92) 45%)' }} />
         <div style={{ position: 'relative', display: 'grid', gridTemplateColumns: '220px 1fr', gap: 30, alignItems: 'center' }}>
-        <div style={{ display: 'flex', justifyContent: 'center' }}><DriverPhoto name={driverName} photo={st.driverPhoto} size={180} /></div>
+        <div style={{ display: 'flex', justifyContent: 'center' }}><DriverPhoto name={driverName} photo={st.driverPhoto} size={180} helmet={null} /></div>
         <div>
           <div className="eyebrow">New career</div>
           <h2 style={{ fontSize: 34, margin: '6px 0 10px', letterSpacing: '-0.02em' }}>From lock-up to the big time.</h2>

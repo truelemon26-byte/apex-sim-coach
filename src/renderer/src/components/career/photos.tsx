@@ -5,9 +5,11 @@
 // category without a suitable photo is shown as text only.
 import { motion, useReducedMotion } from 'framer-motion'
 import type { ReactNode } from 'react'
-import { TROPHY_TIER_LABEL, UNLOCK_KIND_LABEL, wearById, type TrophyTier, type UnlockDef, type WearSlot } from '@shared/career'
+import { TROPHY_TIER_LABEL, UNLOCK_KIND_LABEL, helmetById, wearById, type TrophyTier, type UnlockDef, type WearSlot } from '@shared/career'
 import credits from '../../assets/career-photos/credits.json'
 import { imgUrl } from './media'
+import { HelmetBadge, HelmetImage } from './helmet'
+import { useCareer } from '../../lib/career'
 
 export interface PhotoCredit { id: string; file: string; category: string; use: string; title: string; source: string; author: string; credit: string; licence: string; licenceUrl: string; width: number; height: number; verified: string; flags: string[] }
 export const PHOTO_CREDITS = credits as PhotoCredit[]
@@ -52,22 +54,28 @@ export function KitPhoto({ wearId, size = 90 }: { wearId: string; size?: number 
 
 const SLOTS: WearSlot[] = ['helmet', 'suit', 'gloves', 'boots']
 /** Driver photo (picked by Liam) or name/initials text, with the equipped kit as real photos beside it. */
-export function DriverCard({ name, photo, kit, size = 150, title }: { name: string; photo: string | null; kit?: Partial<Record<WearSlot, string>>; size?: number; title?: string }) {
+export function DriverCard({ name, photo, kit, size = 150, title, helmet }: { name: string; photo: string | null; kit?: Partial<Record<WearSlot, string>>; size?: number; title?: string; helmet?: string | null }) {
+  const liv = helmetById(helmet)
   return (
     <div className="row" style={{ gap: 14, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-      <DriverPhoto name={name} photo={photo} size={size} title={title} />
+      <DriverPhoto name={name} photo={photo} size={size} title={title} helmet={null} />
       {kit && (
         <div data-testid="kit-display" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, auto)', gap: 8 }}>
-          {SLOTS.map((s) => kit[s] ? <div key={s}><KitPhoto wearId={kit[s]!} size={size * 0.48} /><div className="dim" style={{ fontSize: 10, marginTop: 3, maxWidth: size * 0.48 }}>{wearById(kit[s]!)?.name ?? s}</div></div> : null)}
+          {liv && <div data-testid="kit-helmet-livery" style={{ gridColumn: '1 / span 2' }}><HelmetImage id={liv.id} width={size * 0.98 + 8} /><div className="dim" style={{ fontSize: 10, marginTop: 3 }}>{liv.name} · {liv.tier} livery</div></div>}
+          {SLOTS.filter((s) => !(liv && s === 'helmet')).map((s) => kit[s] ? <div key={s}><KitPhoto wearId={kit[s]!} size={size * 0.48} /><div className="dim" style={{ fontSize: 10, marginTop: 3, maxWidth: size * 0.48 }}>{wearById(kit[s]!)?.name ?? s}</div></div> : null)}
         </div>
       )}
     </div>
   )
 }
 export const initialsOf = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]!.toUpperCase()).join('') || '—'
-export function DriverPhoto({ name, photo, size = 150, title }: { name: string; photo: string | null; size?: number; title?: string }) {
+/** `helmet`: undefined = the career's equipped helmet livery; null = no badge; an id = that livery. */
+export function DriverPhoto({ name, photo, size = 150, title, helmet }: { name: string; photo: string | null; size?: number; title?: string; helmet?: string | null }) {
+  const equipped = useCareer((s) => s.st.helmets?.equipped ?? null)
+  const hid = helmet === undefined ? equipped : helmet
   return (
     <div data-testid="driver-photo" style={{ width: size, flex: 'none' }}>
+      <div style={{ position: 'relative' }}>
       {photo ? (
         <img src={imgUrl(photo)} alt={`${name} — your driver photo`} style={{ width: size, height: size * 1.15, objectFit: 'cover', borderRadius: 14, display: 'block' }} />
       ) : (
@@ -75,6 +83,8 @@ export function DriverPhoto({ name, photo, size = 150, title }: { name: string; 
           <span style={{ fontSize: size * 0.36, fontWeight: 900, letterSpacing: '-0.03em', color: 'rgba(255,255,255,0.85)' }}>{initialsOf(name)}</span>
         </div>
       )}
+      {hid && <HelmetBadge id={hid} size={Math.round(Math.max(56, size * 0.52))} />}
+      </div>
       <div style={{ fontWeight: 900, marginTop: 6, fontSize: 14, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={name}>{name}</div>
       {title && <div className="dim" style={{ fontSize: 11, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={title}>{title}</div>}
     </div>

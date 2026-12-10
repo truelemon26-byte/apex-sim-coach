@@ -60,6 +60,8 @@ describe('career tabs render only real images (FIXTURE career)', () => {
     const { useCareer } = await import('../src/renderer/src/lib/career')
     const photos = await import('../src/renderer/src/components/career/photos')
     photoUrls = photos.PHOTO_CREDITS.map((c) => photos.photoUrl(c)!).filter(Boolean)
+    const hm = await import('../src/renderer/src/components/career/helmet')
+    photoUrls.push(...E.HELMET_LIVERIES.flatMap((h) => E.HELMET_VIEWS.map((v) => hm.helmetUrl(h.key, v)!)).filter(Boolean)) // v1.4.6: bundled helmet renders
     let st = E.buyGarage(E.startCareer(E.emptyCareer(), '2027-01-04T10:00:00Z'), 'lockup')
     st = E.buyCar(st, E.careerCarById('hh-abarth500')!)
     const tracks = E.STOCK_TRACKS.filter((t) => t.sim === 'ac' && ['club', 'gp'].includes(t.type))
@@ -75,7 +77,7 @@ describe('career tabs render only real images (FIXTURE career)', () => {
   })
   afterAll(() => host?.remove())
 
-  const TABS = ['hub', 'dealer', 'garage', 'driver', 'licences', 'season', 'weekend', 'rivals', 'trophies', 'team', 'ledger', 'about']
+  const TABS = ['hub', 'dealer', 'garage', 'driver', 'helmets', 'licences', 'season', 'weekend', 'rivals', 'trophies', 'team', 'ledger', 'about']
   for (const tab of TABS) {
     it(`${tab}: only lucide icons as SVG; images are AC previews or credited photos`, async () => {
       const w = window as unknown as { __apexCareerTab: (t: string) => void }
@@ -89,6 +91,25 @@ describe('career tabs render only real images (FIXTURE career)', () => {
       expect(host.textContent!.length).toBeGreaterThan(50)
     })
   }
+  it('v1.4.6 helmets tab: six liveries with renders, locked ones say what unlocks them, view flipper works, equipped helmet shows on the driver card', async () => {
+    const w = window as unknown as { __apexCareerTab: (t: string) => void }
+    await act(async () => { w.__apexCareerTab('helmets'); await wait(80) })
+    expect(host.querySelectorAll('[data-testid^="helmet-card-"]').length).toBe(6)
+    expect(host.querySelector('[data-testid="helmet-card-hl-rookie"]')!.getAttribute('data-status')).toBe('equipped')
+    const pro = host.querySelector('[data-testid="helmet-card-hl-pro"]')!
+    expect(pro.getAttribute('data-status')).toBe('locked')
+    expect(pro.textContent).toMatch(/Locked · Hold the Apex International Licence/)
+    expect((host.querySelector('[data-testid="helmet-locked-hl-pro"]') as HTMLButtonElement).disabled).toBe(true)
+    for (const v of ['side', 'rear', 'hero']) {
+      await act(async () => { (host.querySelector(`[data-testid="helmet-view-${v}"]`) as HTMLButtonElement).click(); await wait(60) })
+      expect(host.querySelector('[data-testid="helmet-shop"] [data-testid="helmet-image"]')!.getAttribute('data-view')).toBe(v)
+    }
+    expect(host.querySelectorAll('[data-testid="helmet-missing"]').length).toBe(0)
+    await act(async () => { w.__apexCareerTab('driver'); await wait(80) })
+    expect(host.querySelector('[data-testid="kit-helmet-livery"]')!.textContent).toMatch(/Grid Start · Rookie livery/)
+    await act(async () => { w.__apexCareerTab('hub'); await wait(80) })
+    expect(host.querySelector('[data-testid="helmet-badge"]')).not.toBeNull()
+  })
   it('trophies use real photos; driver shows initials (no photo) and kit photos; garage shows text tiles when nothing is installed', async () => {
     const w = window as unknown as { __apexCareerTab: (t: string) => void }
     await act(async () => { w.__apexCareerTab('trophies'); await wait(80) })

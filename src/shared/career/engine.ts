@@ -5,7 +5,7 @@ import type { LearningLevel } from '../types'
 import type { SimId } from '../types'
 import {
   CLEAN_LAP_BONUS, CONSISTENCY_BONUS, CONSUMABLES, EVENT_TIERS, FACILITIES, GARAGES, LICENCES, LIVERIES, MAINTENANCE_RATE, POINTS, RACEWEAR, REPAIR_PER_INCIDENT,
-  RESALE, RIVAL_NAMES, ROOKIE_LOAN, SERIES, SERIES_TRAVEL, SKIN_UNLOCK_PRICE, SPONSORS, SPONSOR_BAILOUT, STAFF, STAGES, STAGE_COST, STAGE_EVENT_TIER, STAGE_RIVAL_PACE,
+  HELMET_DEFAULT_OWNED, HELMET_LIVERIES, RESALE, RIVAL_NAMES, ROOKIE_LOAN, SERIES, SERIES_TRAVEL, SKIN_UNLOCK_PRICE, SPONSORS, SPONSOR_BAILOUT, STAFF, STAGES, STAGE_COST, STAGE_EVENT_TIER, STAGE_RIVAL_PACE,
   STARTING_CREDITS, TEAMS, TRANSPORT, TRAVEL, fmtCr, garageById, licenceById,
   type CareerCar, type FacilityId, type GarageTier, type LicenceDef, type LicenceId, type SeriesId, type Stage, type StaffId, type TransportId, type WearSlot
 } from './catalog'
@@ -17,7 +17,7 @@ import { CIRCUIT_ONLY_LABEL, restrictionFor, trackSuitable } from './suitability
 import { ensureRoster, type RivalChallenge, type RivalProfile } from './rivals'
 export const CAREER_VERSION = 2
 
-export type LedgerKind = 'start' | 'garage' | 'car' | 'upgrade' | 'livery' | 'racewear' | 'licence' | 'entry' | 'travel' | 'tyres' | 'fuel' | 'maintenance' | 'repair'
+export type LedgerKind = 'start' | 'garage' | 'car' | 'upgrade' | 'livery' | 'racewear' | 'helmet' | 'licence' | 'entry' | 'travel' | 'tyres' | 'fuel' | 'maintenance' | 'repair'
   | 'wages' | 'staff' | 'transport' | 'facility' | 'prize' | 'bonus' | 'sponsor' | 'salary' | 'challenge' | 'loan' | 'repayment' | 'bailout' | 'sale' | 'migration' | 'wager'
 export interface LedgerEntry { id: string; at: string; amount: number; kind: LedgerKind; label: string; balanceAfter: number; ref?: string }
 
@@ -59,6 +59,8 @@ export interface CareerState {
   cars: OwnedCar[]
   activeCar: string | null
   liveries: string[]
+  /** v1.4.6 helmet liveries (catalogue ids from HELMET_LIVERIES): owned + the one shown on the driver */
+  helmets: { owned: string[]; equipped: string | null }
   avatar: Avatar
   wardrobe: string[]
   licences: LicenceId[]
@@ -118,7 +120,7 @@ export const DEFAULT_AVATAR: Avatar = { skin: '#e0b394', helmet: 'h-basic', suit
 
 export function emptyCareer(): CareerState {
   return {
-    version: CAREER_VERSION, started: false, startedAt: null, credits: 0, ledger: [], garage: null, cars: [], activeCar: null, liveries: [], avatar: { ...DEFAULT_AVATAR },
+    version: CAREER_VERSION, started: false, startedAt: null, credits: 0, ledger: [], garage: null, cars: [], activeCar: null, liveries: [], helmets: { owned: [...HELMET_DEFAULT_OWNED], equipped: HELMET_DEFAULT_OWNED[0] }, avatar: { ...DEFAULT_AVATAR },
     wardrobe: RACEWEAR.filter((w) => w.price === 0 && !w.unlock).map((w) => w.id), licences: [], staff: [], transport: 'trailer', tyreStock: 0, loan: null, bailouts: [], seasons: [],
     currentSeason: null, sponsors: [], team: null, news: [], trophies: [], training: { claimed: {} }, trackTypes: {}, links: {}, modList: [], seriesNames: {}, active: null, unlocked: [], cosmetics: { title: null, badge: null, theme: null, decor: [] }, rivalRoster: [], challenges: [], reputation: 0, driverPhoto: null,
     stats: { races: 0, cleanRaces: 0, podiums: 0, wins: 0, rallyStages: 0, seasons: 0 }, seq: 0
@@ -147,6 +149,11 @@ export function migrateCareer(raw: unknown): CareerState {
     merged.challenges = Array.isArray(merged.challenges) ? merged.challenges : []
     merged.reputation = typeof merged.reputation === 'number' ? merged.reputation : 0
     merged.driverPhoto = typeof merged.driverPhoto === 'string' ? merged.driverPhoto : null
+    // v1.4.6: saves from before helmet liveries start with the free Rookie livery owned and equipped; unknown ids are dropped
+    const known = new Set(HELMET_LIVERIES.map((h) => h.id as string))
+    const owned = [...new Set([...HELMET_DEFAULT_OWNED as string[], ...(Array.isArray(merged.helmets?.owned) ? merged.helmets.owned : []).filter((x) => known.has(x))])]
+    const eq = merged.helmets?.equipped
+    merged.helmets = { owned, equipped: typeof eq === 'string' && owned.includes(eq) ? eq : HELMET_DEFAULT_OWNED[0] }
     return merged
   }
   if (v === 1) {

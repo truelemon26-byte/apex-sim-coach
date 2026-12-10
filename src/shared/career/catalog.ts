@@ -271,6 +271,25 @@ export const RACEWEAR: WearItem[] = [
 export const wearById = (id: string) => RACEWEAR.find((w) => w.id === id)
 export const SKIN_TONES = ['#f1d3bd', '#e0b394', '#c68a62', '#9a6440', '#6b4129', '#3f2617']
 
+// ───────────────────────────── helmet liveries (v1.4.6)
+// Six rendered liveries (Blender, GT3 helmet model, original graphics, no real brands), one per career tier.
+// Separate from the photo helmets in RACEWEAR: these are bought and equipped through career.helmets.
+export type HelmetLiveryId = 'hl-rookie' | 'hl-club' | 'hl-national' | 'hl-pro' | 'hl-elite' | 'hl-champion'
+export type HelmetRule = { kind: 'start' } | { kind: 'licence'; grade: 2 | 3 | 4 } | { kind: 'title'; topTier: boolean }
+export interface HelmetLiveryDef { id: HelmetLiveryId; key: string; tier: string; name: string; price: number; rule: HelmetRule; blurb: string; accent: string; unlockText: string }
+export const HELMET_LIVERIES: HelmetLiveryDef[] = [
+  { id: 'hl-rookie', key: 'rookie', tier: 'Rookie', name: 'Grid Start', price: 0, rule: { kind: 'start' }, accent: '#ff7a3d', unlockText: 'Issued with your career', blurb: 'Gloss white with twin orange-and-red centre stripes and a satin-black lower band. Clean, classic, quick.' },
+  { id: 'hl-club', key: 'club', tier: 'Club', name: 'Chevron Club', price: 1800, rule: { kind: 'licence', grade: 2 }, accent: '#ff8a3d', unlockText: 'Hold the Apex Club Licence', blurb: 'Gunmetal metallic flake with orange chevrons over the crown and a white #27 number roundel.' },
+  { id: 'hl-national', key: 'national', tier: 'National', name: 'Heritage Green', price: 4500, rule: { kind: 'licence', grade: 3 }, accent: '#c9a24a', unlockText: 'Hold the Apex National Licence', blurb: 'Deep British racing green with an ivory centre band, gold pinstripes and a classic #7 roundel.' },
+  { id: 'hl-pro', key: 'pro', tier: 'Pro', name: 'Carbon Strike', price: 9000, rule: { kind: 'licence', grade: 4 }, accent: '#ff5a1f', unlockText: 'Hold the Apex International Licence', blurb: 'Exposed twill carbon over matte black, cut by a red-to-orange strike blade along each side. #44.' },
+  { id: 'hl-elite', key: 'elite', tier: 'Elite', name: 'Pearl Inferno', price: 16000, rule: { kind: 'title', topTier: false }, accent: '#d7261e', unlockText: 'Win a season championship', blurb: 'Pearl-white flake shell with swept flame blades burning from amber to deep red, outlined in gloss black.' },
+  { id: 'hl-champion', key: 'champion', tier: 'Champion', name: 'Gold Leaf Champion', price: 28000, rule: { kind: 'title', topTier: true }, accent: '#f1c75b', unlockText: 'Win a Masters (tier 4) championship', blurb: 'Gold-leaf crown over piano black, tone-on-tone chequers down the side, and a #1 roundel.' }
+]
+export const HELMET_VIEWS = ['hero', 'side', 'rear'] as const
+export type HelmetView = (typeof HELMET_VIEWS)[number]
+export const helmetById = (id: string | null | undefined) => HELMET_LIVERIES.find((h) => h.id === id)
+export const HELMET_DEFAULT_OWNED: HelmetLiveryId[] = ['hl-rookie']
+
 // ───────────────────────────── licences (fictional)
 
 export type LicenceId = 'novice' | 'club' | 'national' | 'international' | 'rally-novice' | 'rally-club' | 'rally-national'

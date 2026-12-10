@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion'
 import { Activity, Check, Shirt } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { UNLOCKS, RACEWEAR, TRAINING_PER_ATTR, buyWear, equip, fmtCr, trainingBonus, trainingMultiplier, trainingXp, type Attr, type WearSlot } from '@shared/career'
+import { UNLOCKS, RACEWEAR, helmetById, TRAINING_PER_ATTR, buyWear, equip, fmtCr, trainingBonus, trainingMultiplier, trainingXp, type Attr, type WearSlot } from '@shared/career'
 import { Card, CardHead, Bar } from '../../components/ui'
 import { DriverCard, KitPhoto } from '../../components/career/photos'
 import { api } from '../../lib/api'
@@ -37,7 +37,7 @@ export function useAttributes() {
 
 export function Driver() {
   const { st, act, save } = useCareer()
-  const { ask } = useCtx()
+  const { ask, go } = useCtx()
   const [slot, setSlot] = useState<WearSlot>('helmet')
   const [tryOn, setTryOn] = useState<string | null>(null)
   const attrs = useAttributes()
@@ -49,11 +49,12 @@ export function Driver() {
     <div className="grid" style={{ gridTemplateColumns: '330px 1fr', gap: 16 }}>
       <Card hover={false} style={{ padding: 20, textAlign: 'center' }}>
         <div className="eyebrow">Your driver</div>
-        <div style={{ display: 'flex', justifyContent: 'center', margin: '10px 0' }}><DriverCard name={driverName} photo={st.driverPhoto} kit={{ helmet: preview.helmet, suit: preview.suit, gloves: preview.gloves, boots: preview.boots }} size={140} /></div>
+        <div style={{ display: 'flex', justifyContent: 'center', margin: '10px 0' }}><DriverCard name={driverName} photo={st.driverPhoto} kit={{ helmet: preview.helmet, suit: preview.suit, gloves: preview.gloves, boots: preview.boots }} size={140} helmet={tryOn && RACEWEAR.find((w) => w.id === tryOn)?.slot === 'helmet' ? null : st.helmets.equipped} /></div>
         <div className="row" style={{ gap: 6, justifyContent: 'center' }}>
           <button className="btn sm" onClick={pick} data-narrate="Choose a driver photo">{st.driverPhoto ? 'Change driver photo' : 'Add a driver photo'}</button>
           {st.driverPhoto && <button className="btn sm ghost" onClick={() => save({ ...st, driverPhoto: null })}>Remove photo</button>}
         </div>
+        <button className="btn sm" style={{ marginTop: 8 }} onClick={() => go('helmets')} data-testid="open-helmet-shop">Helmet liveries</button>
         <div className="dim" style={{ fontSize: 11, marginTop: 6 }}>Optional. A photo from your computer, kept only in the app's data folder. Without one, just your name and initials are shown. Kit photos: Wikimedia Commons (see Credits).</div>
         <label className="field" style={{ marginTop: 12, textAlign: 'left' }}>Race number
           <input className="input" type="number" min={1} max={99} value={st.avatar.number} onChange={(e) => save({ ...st, avatar: { ...st.avatar, number: Math.max(1, Math.min(99, Number(e.target.value) || 1)) } })} />
@@ -63,6 +64,7 @@ export function Driver() {
       <div>
         <Card hover={false} style={{ padding: 18 }}>
           <CardHead icon={<Shirt size={16} />} title="Racewear shop" right={<div className="row" style={{ gap: 6 }}>{SLOTS.map((s) => <button key={s.id} className="btn sm" style={{ borderColor: slot === s.id ? 'var(--accent)' : undefined }} onClick={() => setSlot(s.id)}>{s.label}</button>)}</div>} />
+          {slot === 'helmet' && <div className="dim" style={{ fontSize: 11.5, marginBottom: 10 }}>These are photo helmets. Your equipped helmet livery ({helmetById(st.helmets.equipped)?.name ?? 'none'}) is what your driver card shows; hover a photo helmet to preview it. <button className="btn sm ghost" onClick={() => go('helmets')}>Open the helmet shop</button></div>}
           <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10 }}>
             {RACEWEAR.filter((w) => w.slot === slot).map((w) => {
               const own = st.wardrobe.includes(w.id) || (w.price === 0 && !w.unlock)
