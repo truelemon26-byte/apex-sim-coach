@@ -31,7 +31,10 @@ export default function Mechanics() {
         subtitle={<>What every mechanical setting does — brakes, engine maps, diff, gearing, tyres, alignment, suspension, aero and fuel — and where to start for the track and car you pick. Starting points with reasons, not magic numbers.</>}
         right={<Tabs id="mech-view" value={view} onChange={(v) => { stopSpeaking(); setView(v) }} options={[{ value: 'learn', label: 'Explainers' }, { value: 'setup', label: 'Setup by track & car' }]} />} />
       <AnimatePresence mode="wait">
-        <motion.div key={view} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.32, ease }}>
+        {/* variant labels (not inline objects): <Card> uses `variants={rise}` and only animates in when an
+            ancestor propagates hidden→show. Inline initial/animate objects left every remounted Card stuck
+            at `hidden` (opacity 0) after a topic switch — the 1.4.1 "blank Explainer" bug. */}
+        <motion.div key={view} variants={swap} initial="hidden" animate="show" exit="exit">
           {view === 'learn' ? <Learn /> : <Setup />}
         </motion.div>
       </AnimatePresence>
@@ -41,7 +44,7 @@ export default function Mechanics() {
 
 // ───────────────────────────────────────────────────────────── explainers
 
-function Learn() {
+export function Learn() {
   const { mechanicsFocus, progress, saveProgress, go } = useApp()
   const [id, setId] = useState(mechanicsFocus && systemById(mechanicsFocus) ? mechanicsFocus : SYSTEMS[0].id)
   const learned = new Set(progress.mechanicsLearned ?? [])
@@ -77,7 +80,7 @@ function Learn() {
         ))}
       </Card>
       <AnimatePresence mode="wait">
-        <motion.div key={sys.id} initial={{ opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: 0.3, ease }}>
+        <motion.div key={sys.id} variants={swap} initial="hidden" animate="show" exit="exit" data-testid="mech-explainer">
           <Explainer sys={sys} learned={learned.has(sys.id)} onLearned={toggleLearned} onWeek={() => go('programme')} />
         </motion.div>
       </AnimatePresence>
@@ -93,7 +96,7 @@ function Explainer({ sys, learned, onLearned, onWeek }: { sys: MechSystem; learn
   const talk = () => { if (speaking) return stopSpeaking(); stopSpeaking(); speak(`${sys.name}. ${sys.what} ${sys.tip}`, { priority: 'coach' }) }
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-      <Card hover={false} style={{ padding: 22 }}>
+      <Card hover={false} style={{ padding: 22 }} data-testid="mech-header">
         <div className="grid" style={{ gridTemplateColumns: 'minmax(0,1fr) 340px', gap: 22, alignItems: 'center' }}>
           <div>
             <div className="eyebrow" style={{ margin: 0 }}>{sys.group}</div>
@@ -105,14 +108,14 @@ function Explainer({ sys, learned, onLearned, onWeek }: { sys: MechSystem; learn
               <motion.button className={`btn sm ${learned ? '' : 'ghost'}`} whileTap={{ scale: 0.96 }} onClick={onLearned} data-narrate={learned ? 'Marked as learned' : 'Mark as learned'}>{learned ? <Check size={14} color="var(--green)" /> : <BookOpenCheck size={14} />} {learned ? 'Learned' : 'Mark as learned'}</motion.button>
             </div>
           </div>
-          <motion.div initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.5, ease }} style={{ padding: 10, borderRadius: 16, background: 'rgba(255,255,255,0.025)', border: '1px solid var(--line)' }}>
+          <motion.div initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.5, ease }} data-testid="mech-diagram" style={{ padding: 10, borderRadius: 16, background: 'rgba(255,255,255,0.025)', border: '1px solid var(--line)' }}>
             <Diagram kind={sys.diagram} size={320} />
           </motion.div>
         </div>
       </Card>
 
       <div className="grid" style={{ gridTemplateColumns: '1.2fr 1fr', gap: 18 }}>
-        <Card hover={false}>
+        <Card hover={false} data-testid="mech-how">
           <CardHead icon={<Sparkles size={16} />} title="How it works" />
           {sys.how.map((h, i) => (
             <motion.div key={h} initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 + i * 0.07 }} className="row" style={{ gap: 10, alignItems: 'flex-start', padding: '7px 0', borderBottom: '1px solid var(--line)', fontSize: 13.5 }}>
@@ -122,17 +125,17 @@ function Explainer({ sys, learned, onLearned, onWeek }: { sys: MechSystem; learn
         </Card>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {[['More / higher', sys.more, 'var(--accent)'], ['Less / lower', sys.less, 'var(--cyan)']].map(([l, t, c], i) => (
-            <motion.div key={l} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 + i * 0.1 }} className="card" style={{ padding: 16, borderLeft: `3px solid ${c}` }}>
+            <motion.div key={l} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 + i * 0.1 }} className="card" data-testid={i === 0 ? 'mech-more' : 'mech-less'} style={{ padding: 16, borderLeft: `3px solid ${c}` }}>
               <div className="stat-label" style={{ color: c }}>{l}</div><div style={{ fontSize: 13.5, marginTop: 4, lineHeight: 1.5 }}>{t}</div>
             </motion.div>
           ))}
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }} className="card" style={{ padding: 16 }}>
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }} className="card" data-testid="mech-tip" style={{ padding: 16 }}>
             <div className="stat-label row" style={{ gap: 6, color: '#ffc83d' }}><Lightbulb size={13} /> Tip</div><div style={{ fontSize: 13.5, marginTop: 4, lineHeight: 1.5 }}>{sys.tip}</div>
           </motion.div>
         </div>
       </div>
 
-      <Card hover={false}>
+      <Card hover={false} data-testid="mech-symptoms">
         <CardHead icon={<Wrench size={16} />} title="Symptom → fix" />
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.2fr', gap: 0, fontSize: 13 }}>
           {['If you feel…', 'Try…', 'Why'].map((h) => <div key={h} className="stat-label" style={{ padding: '6px 10px' }}>{h}</div>)}

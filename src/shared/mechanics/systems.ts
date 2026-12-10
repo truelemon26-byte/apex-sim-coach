@@ -51,7 +51,8 @@ export const SYSTEMS: MechSystem[] = [
     diagram: 'brake-pressure',
     symptoms: [
       { symptom: 'Locking up at the very start of the stop', fix: 'Reduce brake pressure a few % (or raise ABS)', why: 'The initial spike exceeds the tyres\' grip before load has transferred.' },
-      { symptom: 'Can\'t reach the limit even at full pedal', fix: 'Increase brake pressure', why: 'The system is capped below what the tyres can take.' }
+      { symptom: 'Can\'t reach the limit even at full pedal', fix: 'Increase brake pressure', why: 'The system is capped below what the tyres can take.' },
+      { symptom: 'Pedal feels on/off — hard to trail-brake smoothly', fix: 'Lower brake pressure slightly', why: 'The same pedal movement then changes braking force less, so releasing the brake into the corner is easier to control.' }
     ],
     sims: { ac: 'Setup → Brakes: brake power %.', acc: 'Setup → Mechanical Grip: Brake Power.', ams2: 'Setup → Brakes: brake pressure.', iracing: 'Varies per car — some expose brake pressure / master cylinder sizes.', lmu: 'Garage → Brakes: brake pressure.', f1: 'Setup → Brakes: brake pressure.', gt7: 'Not adjustable; use pedal calibration instead.' },
     tip: 'Set pressure to suit your pedals first, then tune bias — not the other way round.',
@@ -65,7 +66,8 @@ export const SYSTEMS: MechSystem[] = [
     diagram: 'brake-ducts',
     symptoms: [
       { symptom: 'Brakes fade late in a stint', fix: 'Open the brake ducts', why: 'Brake temperature is above the working window.' },
-      { symptom: 'Fronts never reach pressure/temperature window', fix: 'Close the front brake ducts a step', why: 'More brake heat reaches the rim and tyre.' }
+      { symptom: 'Fronts never reach pressure/temperature window', fix: 'Close the front brake ducts a step', why: 'More brake heat reaches the rim and tyre.' },
+      { symptom: 'Front tyre pressures climb too high over a long stint', fix: 'Open the front brake ducts a step', why: 'Cooler brakes put less heat into the rims, so tyre temperature and pressure rise less.' }
     ],
     sims: { ac: 'Not in every car; some mods expose brake ducts.', acc: 'Setup → Aero: Brake Ducts front/rear.', ams2: 'Setup → Brakes: brake ducts.', iracing: 'Per car: brake duct / cooling settings where modelled.', lmu: 'Garage → Brakes: brake ducts.', f1: 'Not adjustable.', gt7: 'Not adjustable.' },
     tip: 'Watch tyre pressures when you change ducts — they move together.',
@@ -79,7 +81,8 @@ export const SYSTEMS: MechSystem[] = [
     diagram: 'engine-map',
     symptoms: [
       { symptom: 'Wheelspin on slow exits in the wet', fix: 'Switch to a smoother/wet map', why: 'A softer torque curve is easier to feed in.' },
-      { symptom: 'Need to save fuel to make the stint', fix: 'Run an economy map on straights or the whole stint', why: 'Less fuel per lap at the cost of some pace.' }
+      { symptom: 'Need to save fuel to make the stint', fix: 'Run an economy map on straights or the whole stint', why: 'Less fuel per lap at the cost of some pace.' },
+      { symptom: 'Snappy, hard-to-meter throttle at low speed', fix: 'Try a less aggressive map', why: 'A gentler throttle-to-torque curve makes small pedal movements give smaller torque changes.' }
     ],
     sims: { ac: 'Some cars have engine maps / power modes in-car.', acc: 'Setup → Electronics: ECU Map (meaning varies per car; shown in the description).', ams2: 'In-car ICM: engine map / mixture on cars that have it.', iracing: 'Per car: engine map / fuel mixture in-car dial.', lmu: 'In-car: engine mixture / motor maps (hybrids: battery modes).', f1: 'MFD: engine mode / ERS mode.', gt7: 'Power Restrictor and in some cars fuel map (1–6) in the quick menu.' },
     tip: 'Pick one map for qualifying pace and one for fuel saving — practise both.',
@@ -91,7 +94,10 @@ export const SYSTEMS: MechSystem[] = [
     how: ['Used to stretch a stint or avoid an extra stop.', 'Combine with lift-and-coast for bigger savings.', 'Some sims also change engine temperature with mixture.'],
     more: 'Richer: more power, more fuel.', less: 'Leaner: saves fuel, less power.',
     diagram: 'fuel-map',
-    symptoms: [{ symptom: 'One lap short of fuel at the end of a stint', fix: 'Leaner map for a few laps, plus lift-and-coast', why: 'Fuel saving spread over many laps costs less time than an extra stop.' }],
+    symptoms: [{ symptom: 'One lap short of fuel at the end of a stint', fix: 'Leaner map for a few laps, plus lift-and-coast', why: 'Fuel saving spread over many laps costs less time than an extra stop.' },
+      { symptom: 'Plenty of fuel left at the end of every stint', fix: 'Run a richer map (or carry less fuel)', why: 'You are giving away power to save fuel you do not need.' },
+      { symptom: 'Down on top speed against similar cars', fix: 'Check you are not on a lean/economy map', why: 'Leaner mixtures cost power, which shows most on long straights.' }
+    ],
     sims: { ac: 'Rare; some cars have fuel maps.', acc: 'Electronics: ECU Map (some maps are fuel-saving).', ams2: 'In-car: fuel mixture on cars that model it.', iracing: 'In-car: fuel mixture dial on many cars.', lmu: 'In-car: fuel mixture / virtual energy targets.', f1: 'MFD: fuel mix (older titles) / ERS modes.', gt7: 'Fuel Map 1–6 in the quick menu on supported cars.' },
     tip: 'Calculate fuel per lap from a real practice stint — Apex records it when the sim provides it.',
     academy: ['m9w3', 'm9w4']
@@ -104,7 +110,8 @@ export const SYSTEMS: MechSystem[] = [
     diagram: 'tc',
     symptoms: [
       { symptom: 'Rear snaps on corner exit', fix: 'Raise TC a step', why: 'TC catches the slip before it becomes a slide.' },
-      { symptom: 'Car feels like it stutters/bogs out of slow corners', fix: 'Lower TC a step', why: 'TC is cutting power before the tyre is at its peak slip.' }
+      { symptom: 'Car feels like it stutters/bogs out of slow corners', fix: 'Lower TC a step', why: 'TC is cutting power before the tyre is at its peak slip.' },
+      { symptom: 'Wheelspin in the wet even with TC on', fix: 'Raise TC (and consider a smoother engine map)', why: 'Lower grip means the tyre reaches its slip limit at less torque, so TC needs to step in earlier.' }
     ],
     sims: { ac: 'In-car TC levels on cars that have it (or assist setting).', acc: 'Electronics: TC (and TC2 on some cars); in-car adjustable.', ams2: 'In-car ICM: TC level on cars that have it.', iracing: 'In-car: traction control dial on cars that have it.', lmu: 'In-car: TC map, slip and cut on GT/LMGT3 cars.', f1: 'Assists: traction control off/medium/full.', gt7: 'Quick menu: Traction Control 0–5.' },
     tip: 'Lower TC one step at a time only when your exits are consistently clean.',
@@ -118,7 +125,8 @@ export const SYSTEMS: MechSystem[] = [
     diagram: 'abs',
     symptoms: [
       { symptom: 'Frequent lock-ups even with ABS', fix: 'Raise ABS a step', why: 'ABS isn\'t intervening early enough for your pedal input.' },
-      { symptom: 'Braking feels long and the car won\'t slow down', fix: 'Lower ABS a step', why: 'ABS releases pressure before the tyre reaches peak grip.' }
+      { symptom: 'Braking feels long and the car won\'t slow down', fix: 'Lower ABS a step', why: 'ABS releases pressure before the tyre reaches peak grip.' },
+      { symptom: 'Car runs wide when you brake and turn together', fix: 'Raise ABS a step, or release the brake more as you add steering', why: 'Locked or heavily loaded fronts have no grip left to steer; earlier ABS intervention keeps them rolling.' }
     ],
     sims: { ac: 'In-car ABS levels on cars that have it.', acc: 'Electronics: ABS; in-car adjustable.', ams2: 'In-car: ABS level on cars that have it.', iracing: 'In-car: ABS dial on GT3/GT4 and road cars that have it.', lmu: 'In-car: ABS map on LMGT3/GTE cars.', f1: 'Assists: ABS on/off.', gt7: 'Settings: ABS off/weak/default.' },
     tip: 'Set ABS for the heaviest stop on the lap, then fine-tune with bias.',
@@ -178,7 +186,8 @@ export const SYSTEMS: MechSystem[] = [
     diagram: 'tyre-temp',
     symptoms: [
       { symptom: 'Inside edge much hotter than outside', fix: 'Reduce negative camber or toe-out', why: 'The inside shoulder is doing too much of the work.' },
-      { symptom: 'Tyres overheat in the second half of a stint', fix: 'Smoother inputs; raise pressure slightly or open ducts', why: 'Sliding generates heat faster than it can leave.' }
+      { symptom: 'Tyres overheat in the second half of a stint', fix: 'Smoother inputs; raise pressure slightly or open ducts', why: 'Sliding generates heat faster than it can leave.' },
+      { symptom: 'Middle of the tread hotter than both edges', fix: 'Lower the tyre pressure slightly', why: 'An over-inflated tyre crowns and the centre carries more of the load.' }
     ],
     sims: { ac: 'HUD/apps show IMO temps; setup shows them in the pits.', acc: 'Pit setup screen shows inside/middle/outside temps.', ams2: 'Setup and HUD show tyre temps.', iracing: 'Garage shows I/M/O temps after a run.', lmu: 'Garage and HUD show tyre temps.', f1: 'HUD shows surface/carcass temps.', gt7: 'Not shown in detail.' },
     tip: 'Look at temps right after a timed lap, not after a slow in-lap.',
@@ -192,7 +201,8 @@ export const SYSTEMS: MechSystem[] = [
     diagram: 'camber',
     symptoms: [
       { symptom: 'Mid-corner understeer in long corners', fix: 'Add a little front negative camber', why: 'Keeps the front tread flat when the car rolls.' },
-      { symptom: 'Rear lacks traction in a straight line', fix: 'Reduce rear negative camber', why: 'More tread on the road under acceleration.' }
+      { symptom: 'Rear lacks traction in a straight line', fix: 'Reduce rear negative camber', why: 'More tread on the road under acceleration.' },
+      { symptom: 'Inside edge of the tyre much hotter than the outside', fix: 'Reduce negative camber a little', why: 'Too much camber puts the inside shoulder under load on the straights and under braking.' }
     ],
     sims: { ac: 'Setup → Alignment: camber per wheel.', acc: 'Setup → Tyres: camber.', ams2: 'Setup → Alignment: camber.', iracing: 'Garage → Chassis: camber per corner.', lmu: 'Garage → Suspension: camber.', f1: 'Setup → Suspension geometry: camber.', gt7: 'Car Settings: camber angle (with a fully customisable suspension).' },
     tip: 'Change camber in small steps (0.1–0.2°) and check tyre temps each time.',
@@ -206,7 +216,8 @@ export const SYSTEMS: MechSystem[] = [
     diagram: 'toe',
     symptoms: [
       { symptom: 'Lazy turn-in', fix: 'Add a little front toe-out', why: 'The inside front starts turning slightly earlier.' },
-      { symptom: 'Nervous rear on fast exits', fix: 'Add rear toe-in', why: 'The rear tyres resist yaw.' }
+      { symptom: 'Nervous rear on fast exits', fix: 'Add rear toe-in', why: 'The rear tyres resist yaw.' },
+      { symptom: 'Tyres overheat and top speed feels low', fix: 'Reduce toe towards zero', why: 'Toe makes the tyres scrub, which adds heat and rolling drag.' }
     ],
     sims: { ac: 'Setup → Alignment: toe.', acc: 'Setup → Tyres: toe.', ams2: 'Setup → Alignment: toe.', iracing: 'Garage → Chassis: toe-in per corner.', lmu: 'Garage → Suspension: toe.', f1: 'Setup → Suspension geometry: toe-out/toe-in.', gt7: 'Car Settings: toe angle.' },
     tip: 'Rear toe-in is a beginner-friendly stability tool — don\'t remove it first.',
@@ -218,7 +229,10 @@ export const SYSTEMS: MechSystem[] = [
     how: ['More caster → heavier steering, more dynamic camber, more stable.', 'Less caster → lighter steering, less feel.', 'Many cars fix caster; where adjustable it\'s a feel setting.'],
     more: 'More: heavier, more self-centring, more grip mid-corner.', less: 'Less: lighter steering, less feedback.',
     diagram: 'caster',
-    symptoms: [{ symptom: 'Steering feels vague in fast corners', fix: 'Add caster', why: 'Stronger self-centring and dynamic camber.' }],
+    symptoms: [{ symptom: 'Steering feels vague in fast corners', fix: 'Add caster', why: 'Stronger self-centring and dynamic camber.' },
+      { symptom: 'Steering too heavy to make quick corrections', fix: 'Reduce caster', why: 'Less caster means less self-aligning force through the wheel.' },
+      { symptom: 'Front lacks grip mid-corner despite good camber on the straight', fix: 'Add caster', why: 'Caster adds negative camber to the outside front as you steer.' }
+    ],
     sims: { ac: 'Setup → Alignment where the car allows.', acc: 'Setup → Tyres: caster.', ams2: 'Setup → Alignment: caster (some cars).', iracing: 'Garage → Chassis: caster (some cars).', lmu: 'Garage → Suspension: caster.', f1: 'Not adjustable.', gt7: 'Not adjustable.' },
     tip: 'Caster changes force feedback — re-check your wheel strength after changing it.',
     academy: ['m6w1']
@@ -231,7 +245,8 @@ export const SYSTEMS: MechSystem[] = [
     diagram: 'springs',
     symptoms: [
       { symptom: 'Car bounces off kerbs / bumps unsettle it', fix: 'Soften springs (or bump damping)', why: 'The tyre stays in contact with the road.' },
-      { symptom: 'Understeer in fast corners on an aero car', fix: 'Stiffen the rear or soften the front', why: 'Shifts the balance and protects the front ride height.' }
+      { symptom: 'Understeer in fast corners on an aero car', fix: 'Stiffen the rear or soften the front', why: 'Shifts the balance and protects the front ride height.' },
+      { symptom: 'Car bottoms out or sparks under braking and in compressions', fix: 'Stiffen springs (or raise ride height)', why: 'Stiffer springs reduce how far the car compresses under load.' }
     ],
     sims: { ac: 'Setup → Suspension: spring rate / wheel rate.', acc: 'Setup → Mechanical Grip: Wheel Rate (+ bumpstops).', ams2: 'Setup → Suspension: springs.', iracing: 'Garage → Chassis: spring rates (or torsion bars).', lmu: 'Garage → Suspension: springs.', f1: 'Setup → Suspension: front/rear suspension stiffness.', gt7: 'Car Settings: natural frequency (with a custom suspension).' },
     tip: 'Springs are a big change — use anti-roll bars for small balance tweaks first.',
@@ -303,7 +318,10 @@ export const SYSTEMS: MechSystem[] = [
     how: ['Front aero mostly changes high-speed balance.', 'Ride height and rake change how much the splitter works.', 'Formula cars use front wing flap as their main balance tool.'],
     more: 'More: more high-speed front grip, more oversteer at speed.', less: 'Less: more stable, more high-speed understeer.',
     diagram: 'splitter',
-    symptoms: [{ symptom: 'Understeer in fast corners only', fix: 'Add front splitter / front wing', why: 'More front downforce.' }],
+    symptoms: [{ symptom: 'Understeer in fast corners only', fix: 'Add front splitter / front wing', why: 'More front downforce.' },
+      { symptom: 'Rear nervous in fast corners, fine in slow ones', fix: 'Reduce front splitter / front wing (or add rear wing)', why: 'Too much front downforce shifts the aero balance forward at speed.' },
+      { symptom: 'Front feels light on long straights and fast braking zones', fix: 'Add a little front splitter / wing', why: 'More front downforce adds load to the fronts as speed rises.' }
+    ],
     sims: { ac: 'Setup → Aero: front wing/splitter (per car).', acc: 'Setup → Aero: Splitter.', ams2: 'Setup → Aero: front wing/splitter.', iracing: 'Garage → Aero: front flap/splitter (per car).', lmu: 'Garage → Aero: front downforce.', f1: 'Setup → Aerodynamics: front wing.', gt7: 'Car Settings: downforce front.' },
     tip: 'If slow corners are fine but fast corners understeer, it\'s aero balance, not bars.',
     academy: ['m8w3']
@@ -314,7 +332,10 @@ export const SYSTEMS: MechSystem[] = [
     how: ['Practise qualifying pace on low fuel and race pace on full tanks — the car feels different.', 'Heavy fuel = earlier braking and less rotation.', 'Apex measures fuel per lap when the sim reports it.'],
     more: 'More fuel: longer stints, heavier, slower.', less: 'Less fuel: faster, risk of running dry.',
     diagram: 'fuel-load',
-    symptoms: [{ symptom: 'Car lazy on entry at the start of a stint, fine later', fix: 'That\'s fuel weight — brake earlier early in the stint, or adjust bias as fuel burns', why: 'The car gets lighter as fuel burns.' }],
+    symptoms: [{ symptom: 'Car lazy on entry at the start of a stint, fine later', fix: 'That\'s fuel weight — brake earlier early in the stint, or adjust bias as fuel burns', why: 'The car gets lighter as fuel burns.' },
+      { symptom: 'Lap times drop off as the stint goes on, but not because of tyres', fix: 'Check the fuel figure — compare laps at similar fuel levels', why: 'Pace changes with fuel weight, so compare like with like.' },
+      { symptom: 'Ran dry on the last lap', fix: 'Add fuel: laps × per-lap use plus a lap of margin', why: 'Per-lap consumption varies with traffic, mapping and safety cars.' }
+    ],
     sims: { ac: 'Setup → Fuel.', acc: 'Setup → Fuel & Strategy.', ams2: 'Setup → Fuel / pit strategy.', iracing: 'Garage → Fuel level.', lmu: 'Garage → Fuel / virtual energy.', f1: 'Setup → fuel load (older titles) / strategy.', gt7: 'Fuel is set by the event; fuel map changes consumption.' },
     tip: 'Fuel needed = laps × fuel per lap + 1 lap margin.',
     academy: ['m9w3', 'm9w4']
