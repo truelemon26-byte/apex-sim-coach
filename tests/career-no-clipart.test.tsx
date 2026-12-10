@@ -1,0 +1,104 @@
+// @vitest-environment jsdom
+// v1.4.2: career mode shows no illustrations. (1) Source scan: no drawn SVG art or illustration
+// components anywhere in career code. (2) Render: every career tab, with a populated FIXTURE career,
+// renders only lucide UI icons as SVG, and every <img> is a real AC preview (apeximg://) or a bundled
+// Commons photo listed in credits.json.
+import { readdirSync, readFileSync, statSync } from 'fs'
+import { join } from 'path'
+import { act } from 'react'
+import { createRoot } from 'react-dom/client'
+import { createElement } from 'react'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { MotionGlobalConfig } from 'framer-motion'
+
+const R = join(__dirname, '..', 'src', 'renderer', 'src')
+const files = (d: string): string[] => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? files(p) : /\.tsx?$/.test(f) ? [p] : [] })
+const CAREER = [...files(join(R, 'components', 'career')), ...files(join(R, 'pages', 'career')), join(R, 'pages', 'Career.tsx')]
+
+describe('no illustration code in career mode (source scan)', () => {
+  const BANNED = [/<svg\b/, /<path\b/, /<circle\b/, /<ellipse\b/, /<polygon\b/, /<rect\b/, /<line\b/, /\bCarArt\b/, /\bDriverAvatar\b/, /\bTrackArt\b/, /\bGarageScene\b/, /\bTrophyArt\b/, /\bUnlockArt\b/, /\bRoundel\b/, /\bDecorArt\b/, /career\/art['"]/, /clipPath: ?'polygon\(/]
+  it('career component/page files exist', () => expect(CAREER.length).toBeGreaterThan(15))
+  for (const f of CAREER) {
+    it(f.replace(R, ''), () => {
+      const src = readFileSync(f, 'utf8').replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')
+      for (const b of BANNED) expect(src, `${b} in ${f}`).not.toMatch(b)
+    })
+  }
+})
+
+// ───────────────────────────── render
+const appState = {
+  profile: { name: 'Liam Gate', level: 'semipro', sims: ['ac'], country: 'GB' },
+  library: { entries: [] }, carLibrary: { cars: [], reports: [], scannedAt: null }, sessions: [], sessionCache: {}, progress: { completedLessons: [], drillResults: [], achievements: [] },
+  loadSession: async () => null, go: () => {}, setOnboarding: () => {}
+}
+vi.mock('../src/renderer/src/lib/store', () => {
+  const useApp = Object.assign((sel?: (s: unknown) => unknown) => (sel ? sel(appState) : appState), { getState: () => appState, setState: () => {}, subscribe: () => () => {} })
+  return { useApp }
+})
+vi.mock('../src/renderer/src/lib/api', () => ({ api: {
+  career: { get: async () => ({}), set: async () => true, skins: async () => [], carMedia: async () => ({ skins: [] }), trackMedia: async () => ({}), pickDriverPhoto: async () => null, allowDriverPhoto: async () => null },
+  ac: { env: async () => ({ acRoot: null, docs: '', cmExe: null, steamRunning: false, weathers: [], method: 'unavailable', notes: ['FIXTURE: no AC on the test box'] }), launch: async () => ({ ok: false, error: 'test' }), onResult: () => () => {} },
+  challenges: { get: async () => ({}), set: async () => true }, telemetry: { onLap: () => () => {} }, screenshotMode: false
+} }))
+vi.mock('../src/renderer/src/lib/voice', () => ({ speak: () => {}, stopSpeaking: () => {}, onSpeaking: () => () => {} }))
+vi.mock('../src/renderer/src/lib/sfx', () => ({ playCue: () => {} }))
+vi.mock('../src/renderer/src/lib/profileData', () => ({ useProfileData: () => ({ driver: { components: { pace: 60, consistency: 60, racecraft: 60 }, sessionsUsed: 1 }, sessions: [] }) }))
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+describe('career tabs render only real images (FIXTURE career)', () => {
+  let host: HTMLDivElement
+  let photoUrls: string[] = []
+  beforeAll(async () => {
+    ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+    MotionGlobalConfig.skipAnimations = true
+    window.matchMedia ??= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false })) as unknown as typeof window.matchMedia
+    ;(globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} }
+    window.scrollTo = (() => {}) as typeof window.scrollTo
+    const E = await import('../src/shared/career')
+    const { useCareer } = await import('../src/renderer/src/lib/career')
+    const photos = await import('../src/renderer/src/components/career/photos')
+    photoUrls = photos.PHOTO_CREDITS.map((c) => photos.photoUrl(c)!).filter(Boolean)
+    let st = E.buyGarage(E.startCareer(E.emptyCareer(), '2027-01-04T10:00:00Z'), 'lockup')
+    st = E.buyCar(st, E.careerCarById('hh-abarth500')!)
+    const tracks = E.STOCK_TRACKS.filter((t) => t.sim === 'ac' && ['club', 'gp'].includes(t.type))
+    st = E.newSeason(st, { series: 'hothatch', car: E.careerCarById('hh-abarth500')!, carUid: st.cars[0].uid, tier: 1, tracks, fallback: false, level: 'semipro', startDate: '2027-01-05T10:00:00Z' })
+    st = { ...st, trophies: [{ id: 'tr1', at: '2027-01-10T10:00:00Z', title: 'Win — FIXTURE', detail: 'FIXTURE', tier: 'gold' as const }], unlocked: [{ id: 'tr-first-race', at: '2027-01-10T10:00:00Z' }], stats: { ...st.stats, races: 3 } }
+    st = E.generateChallenges(st, { now: new Date('2027-02-01T09:00:00Z'), tracks, installedCars: [{ id: 'abarth500', skins: ['a', 'b'] }], acModelFor: () => 'abarth500', seriesFor: () => 'hothatch', classPool: () => ['abarth500'], suggested: 87, weathers: ['3_clear'] })
+    for (let d = 2; d < 30 && !st.challenges.length; d++) st = E.generateChallenges(st, { now: new Date(Date.UTC(2027, 1, d, 9)), tracks, installedCars: [{ id: 'abarth500', skins: ['a', 'b'] }], acModelFor: () => 'abarth500', seriesFor: () => 'hothatch', classPool: () => ['abarth500'], suggested: 87, weathers: ['3_clear'] })
+    useCareer.setState({ st, loaded: true })
+    host = document.createElement('div'); document.body.appendChild(host)
+    const Career = (await import('../src/renderer/src/pages/Career')).default
+    await act(async () => { createRoot(host).render(createElement(Career)) })
+    await act(async () => { await wait(50) })
+  })
+  afterAll(() => host?.remove())
+
+  const TABS = ['hub', 'dealer', 'garage', 'driver', 'licences', 'season', 'weekend', 'rivals', 'trophies', 'team', 'ledger', 'about']
+  for (const tab of TABS) {
+    it(`${tab}: only lucide icons as SVG; images are AC previews or credited photos`, async () => {
+      const w = window as unknown as { __apexCareerTab: (t: string) => void }
+      await act(async () => { w.__apexCareerTab(tab); await wait(80) })
+      const svgs = [...host.querySelectorAll('svg')]
+      for (const s of svgs) expect(s.getAttribute('class') ?? '', `non-icon <svg> on ${tab}`).toMatch(/lucide/)
+      for (const img of [...host.querySelectorAll('img')]) {
+        const src = img.getAttribute('src') ?? ''
+        expect(src.startsWith('apeximg://') || photoUrls.includes(src), `${tab}: unexpected image ${src}`).toBe(true)
+      }
+      expect(host.textContent!.length).toBeGreaterThan(50)
+    })
+  }
+  it('trophies use real photos; driver shows initials (no photo) and kit photos; garage shows text tiles when nothing is installed', async () => {
+    const w = window as unknown as { __apexCareerTab: (t: string) => void }
+    await act(async () => { w.__apexCareerTab('trophies'); await wait(80) })
+    expect(host.querySelectorAll('[data-testid="trophy-photo"]').length).toBeGreaterThan(3)
+    await act(async () => { w.__apexCareerTab('driver'); await wait(80) })
+    expect(host.querySelector('[data-testid="driver-photo"]')!.textContent).toContain('LG')
+    expect(host.querySelectorAll('[data-testid="kit-photo"]').length).toBeGreaterThan(3)
+    await act(async () => { w.__apexCareerTab('garage'); await wait(80) })
+    expect(host.querySelector('[data-testid="no-image-tile"]')!.textContent).toMatch(/Install in Content Manager to see preview/)
+    await act(async () => { w.__apexCareerTab('rivals'); await wait(80) })
+    expect(host.querySelectorAll('[data-testid="challenge-card"]').length).toBeGreaterThan(0)
+  })
+})

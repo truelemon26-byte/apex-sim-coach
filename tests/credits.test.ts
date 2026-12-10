@@ -1,0 +1,31 @@
+// v1.4.2: every bundled career photo is credited with a verified free licence, and every credit has a file.
+import { readdirSync, readFileSync } from 'fs'
+import { join } from 'path'
+import { describe, expect, it } from 'vitest'
+
+const DIR = join(__dirname, '..', 'src', 'renderer', 'src', 'assets', 'career-photos')
+const credits = JSON.parse(readFileSync(join(DIR, 'credits.json'), 'utf8')) as { id: string; file: string; category: string; use: string; source: string; author: string; licence: string; licenceUrl: string; flags: string[]; credit: string }[]
+const images = readdirSync(DIR).filter((f) => /\.(jpe?g|png|webp)$/i.test(f))
+
+describe('career photo credits', () => {
+  it('credits.json covers every bundled photo, and every credit points at a bundled file', () => {
+    expect(images.length).toBeGreaterThan(20)
+    expect(images.sort()).toEqual(credits.map((c) => c.file).sort())
+    expect(new Set(credits.map((c) => c.id)).size).toBe(credits.length)
+  })
+  it('only PD / CC0 / CC BY / CC BY-SA, no NC/ND, no agency credits, source on Wikimedia Commons, no open flags', () => {
+    for (const c of credits) {
+      expect(c.licence, c.id).toMatch(/^(CC0|Public domain|CC BY(-SA)? \d\.\d)$/)
+      expect(`${c.licence} ${c.licenceUrl}`, c.id).not.toMatch(/\b(NC|ND)\b|-nc|-nd/i)
+      expect(`${c.author} ${c.credit}`, c.id).not.toMatch(/getty|reuters|associated press|\bAP\b|AFP|press agency|news service/i)
+      expect(c.source, c.id).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/)
+      expect(c.author.length, c.id).toBeGreaterThan(1)
+      expect(c.flags, c.id).toEqual([])
+    }
+  })
+  it('every trophy tier has a photo; every racewear item with a photo maps to a real catalogue item', async () => {
+    for (const t of ['bronze', 'silver', 'gold', 'championship', 'special']) expect(credits.some((c) => c.category === 'trophy' && c.use === t), t).toBe(true)
+    const { RACEWEAR } = await import('../src/shared/career')
+    for (const c of credits.filter((x) => ['helmet', 'suit', 'gloves', 'boots'].includes(x.category))) expect(RACEWEAR.some((w) => w.id === c.use), c.id).toBe(true)
+  })
+})
