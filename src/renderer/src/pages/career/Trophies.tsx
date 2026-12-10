@@ -28,11 +28,12 @@ export function Trophies() {
   const totalEarned = st.unlocked.length
   const equipped = (u: UnlockDef) => (u.kind === 'title' ? st.cosmetics.title === u.id : u.kind === 'badge' ? st.cosmetics.badge === u.id : u.kind === 'theme' ? st.cosmetics.theme === u.id : u.kind === 'decor' ? st.cosmetics.decor.includes(u.id) : false)
 
-  const Item = ({ u, i, shelf }: { u: UnlockDef; i: number; shelf?: boolean }) => {
+  // called as a function (not <Item/>) so items aren't remounted on every render
+  const item = (u: UnlockDef, i: number, shelf?: boolean) => {
     const got = isUnlocked(st, u.id)
     const p = u.progress(facts)
     return (
-      <motion.div initial={{ opacity: 0, y: 24, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ delay: reduce ? 0 : 0.04 * i, type: 'spring', stiffness: 140, damping: 16 }}
+      <motion.div key={u.id} initial={{ opacity: 0, y: 24, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ delay: reduce ? 0 : 0.04 * i, type: 'spring', stiffness: 140, damping: 16 }}
         whileHover={got && !reduce ? { y: -6, rotateZ: -1.5 } : { y: -2 }} onHoverStart={() => setHover(u.id)} onHoverEnd={() => setHover(null)}
         data-narrate={`${u.name}. ${got ? 'Unlocked' : `Locked. ${u.hint} ${p.have} of ${p.need}`}`}
         style={{ position: 'relative', padding: 12, borderRadius: 14, textAlign: 'center', overflow: 'hidden', background: got ? `radial-gradient(circle at 50% 30%, ${(u.kind === 'trophy' ? TROPHY_COLOUR[u.tier!] : u.colour)}22, rgba(255,255,255,0.02) 70%)` : 'rgba(255,255,255,0.02)', border: `1px solid ${got ? (u.kind === 'trophy' ? TROPHY_COLOUR[u.tier!] : u.colour) + '88' : 'var(--line)'}` }}>
@@ -78,7 +79,7 @@ export function Trophies() {
             {/* glass shelf */}
             <div style={{ position: 'relative', padding: '10px 10px 18px', borderRadius: 14, background: 'linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01))' }}>
               <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10 }}>
-                {trophies.filter((u) => u.tier === tier).map((u, i) => <Item key={u.id} u={u} i={ti * 4 + i} shelf />)}
+                {trophies.filter((u) => u.tier === tier).map((u, i) => item(u, ti * 4 + i, true))}
               </div>
               <div aria-hidden style={{ position: 'absolute', left: 6, right: 6, bottom: 6, height: 6, borderRadius: 3, background: 'linear-gradient(180deg, rgba(180,220,255,0.35), rgba(120,160,200,0.1))', boxShadow: '0 4px 14px rgba(120,180,255,0.15)' }} />
             </div>
@@ -108,7 +109,7 @@ export function Trophies() {
           })}
         </div>
         <motion.div key={kind} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: 10 }}>
-          {unlockables.filter((u) => u.kind === kind).map((u, i) => <Item key={u.id} u={u} i={i} />)}
+          {unlockables.filter((u) => u.kind === kind).map((u, i) => item(u, i))}
         </motion.div>
         <div className="dim" style={{ fontSize: 11.5, marginTop: 12 }}>Next up: {UNLOCKS.filter((u) => !isUnlocked(st, u.id)).map((u) => ({ u, p: u.progress(facts) })).filter((x) => !unlockDone(x.p)).sort((a, b) => b.p.have / b.p.need - a.p.have / a.p.need).slice(0, 3).map((x) => `${x.u.name} (${x.u.hint})`).join(' · ') || 'everything unlocked!'}</div>
       </Card>

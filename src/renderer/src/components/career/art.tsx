@@ -78,10 +78,13 @@ export function CarArt({ body, livery, width = 220, number, id = 'car', drive = 
   const wheelsY = body === 'kart' ? 64 : body === 'formula' ? 62 : 68
   const wheels = body === 'kart' ? [44, 172] : body === 'beetle' ? [52, 158] : body === 'formula' ? [40, 172] : [50, 162]
   const clip = `${id}-clip`
+  const reduceLights = false
   return (
     <motion.svg viewBox="0 0 212 88" width={width} height={width * 0.415} style={{ overflow: 'visible' }} animate={drive ? { x: [0, 2, 0] } : undefined} transition={{ repeat: Infinity, duration: 0.6 }}>
       <defs>
         <clipPath id={clip}><path d={shapes[body]} /></clipPath>
+        <radialGradient id={`${id}-rim`}><stop offset="0" stopColor="#e8ebf2" /><stop offset="0.7" stopColor="#9aa3b5" /><stop offset="1" stopColor="#5d6475" /></radialGradient>
+        <linearGradient id={`${id}-body`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity="0.25" /><stop offset="0.45" stopColor="#fff" stopOpacity="0" /><stop offset="0.55" stopColor="#000" stopOpacity="0.08" /><stop offset="1" stopColor="#000" stopOpacity="0.35" /></linearGradient>
         <linearGradient id={`${id}-shine`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity="0.35" /><stop offset="0.5" stopColor="#fff" stopOpacity="0" /><stop offset="1" stopColor="#000" stopOpacity="0.25" /></linearGradient>
       </defs>
       <ellipse cx="106" cy={wheelsY + 10} rx="96" ry="6" fill="#000" opacity="0.4" />
@@ -93,19 +96,42 @@ export function CarArt({ body, livery, width = 220, number, id = 'car', drive = 
         {L.pattern === 'racing-number' && <circle cx="110" cy="48" r="13" fill={L.accent} />}
         {L.pattern === 'sponsor' && <><rect x="0" y="40" width="212" height="18" fill={L.stripe} /><rect x="0" y="58" width="212" height="4" fill={L.accent} /></>}
         <rect x="0" y="0" width="212" height="88" fill={`url(#${id}-shine)`} />
+        <rect x="0" y="0" width="212" height="88" fill={`url(#${id}-body)`} />
+        <path d="M0 40 Q106 30 212 40" stroke="#fff" strokeOpacity="0.35" strokeWidth="1.2" fill="none" />
       </g>
       {body !== 'kart' && body !== 'formula' && <path d={body === 'beetle' ? 'M60 42 Q76 24 104 22 L104 42 Z M110 22 Q140 24 152 42 L110 42 Z' : 'M70 36 Q78 26 94 24 L112 24 L112 36 Z M118 24 L134 24 Q146 26 152 36 L118 36 Z'} fill="#0b1020" opacity="0.85" />}
       {body === 'formula' && <g><circle cx="104" cy="36" r="8" fill="#e8ebf2" /><path d="M92 44 Q104 30 118 44" stroke="#111" strokeWidth="3" fill="none" /></g>}
       {body === 'kart' && <g><circle cx="100" cy="30" r="10" fill="#e8ebf2" /><rect x="92" y="38" width="16" height="10" rx="3" fill={L.accent} /></g>}
       {number != null && body !== 'kart' && body !== 'formula' && <text x="110" y="53" textAnchor="middle" fontSize="12" fontWeight="900" fill={L.pattern === 'racing-number' ? '#fff' : L.accent} fontFamily="monospace">{number}</text>}
-      {wheels.map((x) => (
-        <g key={x}>
-          {drive && <animateTransform attributeName="transform" type="rotate" from={`0 ${x} ${wheelsY}`} to={`360 ${x} ${wheelsY}`} dur="0.5s" repeatCount="indefinite" />}
-          <circle cx={x} cy={wheelsY} r={body === 'kart' ? 9 : 13} fill="#111" />
-          <circle cx={x} cy={wheelsY} r={body === 'kart' ? 4 : 7} fill="#9aa3b5" />
-          <rect x={x - 1} y={wheelsY - (body === 'kart' ? 4 : 7)} width="2" height={body === 'kart' ? 8 : 14} fill="#5d6475" />
+      {/* body details: arches, door line, lights, mirror (original drawing, no real-car marks) */}
+      {body !== 'kart' && body !== 'formula' && (
+        <g>
+          {wheels.map((x) => <path key={`arch${x}`} d={`M${x - 17} ${wheelsY} A17 17 0 0 1 ${x + 17} ${wheelsY}`} fill="#0b0d12" opacity="0.9" />)}
+          <path d={`M${wheels[0] + 20} ${wheelsY - 4} L${wheels[1] - 20} ${wheelsY - 4}`} stroke="#000" strokeOpacity="0.35" strokeWidth="3" />
+          {body !== 'proto' && <><path d={body === 'beetle' ? 'M104 30 L104 62' : 'M114 38 L116 62'} stroke="#000" strokeOpacity="0.3" strokeWidth="1" /><rect x={body === 'beetle' ? 90 : 100} y="44" width="8" height="2" rx="1" fill="#000" opacity="0.45" /></>}
+          <ellipse cx={body === 'beetle' ? 176 : 192} cy={body === 'beetle' ? 50 : 48} rx="5" ry="3.2" fill="#fff8d6" />
+          {!reduceLights && <ellipse cx={body === 'beetle' ? 186 : 204} cy={body === 'beetle' ? 50 : 48} rx="12" ry="4" fill="#fff8d6" opacity="0.18" />}
+          <rect x={body === 'beetle' ? 18 : 14} y={body === 'proto' ? 50 : 46} width="5" height="6" rx="1.5" fill="#ff2d3d" />
+          {(body === 'hatch' || body === 'coupe' || body === 'rally') && <path d="M150 36 l7 -1 l1 4 l-7 1 z" fill="#0b1020" />}
+          {body === 'rally' && <><rect x="168" y="50" width="22" height="7" rx="3" fill="#111" /><circle cx="173" cy="53.5" r="2.6" fill="#fff8d6" /><circle cx="185" cy="53.5" r="2.6" fill="#fff8d6" /><rect x="96" y="12" width="20" height="4" rx="2" fill="#111" /><rect x={wheels[0] + 14} y={wheelsY - 4} width="3" height="12" fill="#222" /><rect x={wheels[1] + 14} y={wheelsY - 4} width="3" height="12" fill="#222" /></>}
+          {body === 'proto' && <path d="M120 26 L150 10 L156 10 L150 28 Z" fill={L.stripe} />}
+          {(body === 'coupe' || body === 'proto') && <rect x="176" y="62" width="26" height="3" fill="#111" />}
         </g>
-      ))}
+      )}
+      {wheels.map((x) => {
+        const R = body === 'kart' ? 9 : 13, r = body === 'kart' ? 5 : 8.5
+        return (
+          <g key={x}>
+            {drive && <animateTransform attributeName="transform" type="rotate" from={`0 ${x} ${wheelsY}`} to={`360 ${x} ${wheelsY}`} dur="0.5s" repeatCount="indefinite" />}
+            <circle cx={x} cy={wheelsY} r={R} fill="#151515" />
+            <circle cx={x} cy={wheelsY} r={R - 1.6} fill="none" stroke="#2c2c2c" strokeWidth="1" />
+            <circle cx={x} cy={wheelsY} r={r} fill={`url(#${id}-rim)`} />
+            {body !== 'kart' && <circle cx={x} cy={wheelsY} r={r * 0.62} fill="#4b5263" />}
+            {[0, 72, 144, 216, 288].map((a) => <rect key={a} x={x - 0.9} y={wheelsY - r} width="1.8" height={r} fill="#d5dae4" transform={`rotate(${a} ${x} ${wheelsY})`} />)}
+            <circle cx={x} cy={wheelsY} r={body === 'kart' ? 1.4 : 2} fill="#1d212b" />
+          </g>
+        )
+      })}
     </motion.svg>
   )
 }

@@ -3,6 +3,7 @@
 // install progress, licence card issue. Everything checks reduced motion.
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { DEFAULT_AVATAR, LIVERIES, TROPHY_COLOUR, TROPHY_TIER_LABEL, UNLOCK_KIND_LABEL, wearById, type Avatar, type LicenceDef, type PoolTrack, type TrophyTier, type UnlockDef } from '@shared/career'
 import { useCareer } from '../../lib/career'
 import { playCue } from '../../lib/sfx'
@@ -176,7 +177,8 @@ export function RaceIntro({ track, title, sub, onDone }: { track: PoolTrack; tit
     if (!hold) ts.push(setTimeout(onDone, 1600 + 5 * 700 + 2200))
     return () => ts.forEach(clearTimeout)
   }, [])
-  return (
+  // portal to <body>: the page's transition transform would otherwise trap position:fixed
+  return createPortal(
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onDone} role="dialog" aria-label={`Race weekend intro: ${title}`}
       style={{ position: 'fixed', inset: 0, zIndex: 96, background: '#05060a', cursor: 'pointer', overflow: 'hidden' }}>
       <motion.div initial={{ scale: 1.5, y: -60 }} animate={{ scale: 1.05, y: 0 }} transition={{ duration: reduce ? 0 : 5, ease: 'easeOut' }} style={{ position: 'absolute', inset: 0 }}>
@@ -196,7 +198,8 @@ export function RaceIntro({ track, title, sub, onDone }: { track: PoolTrack; tit
       </div>
       <AnimatePresence>{lights === 6 && <motion.div initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0 }} style={{ position: 'absolute', left: 0, right: 0, top: '76%', textAlign: 'center', fontSize: 56, fontWeight: 900, color: 'var(--green)', textShadow: '0 0 30px rgba(53,242,154,0.7)' }}>LIGHTS OUT — GO!</motion.div>}</AnimatePresence>
       <div className="dim" style={{ position: 'absolute', bottom: 16, width: '100%', textAlign: 'center', fontSize: 12 }}>Click to skip</div>
-    </motion.div>
+    </motion.div>,
+    document.body
   )
 }
 
@@ -210,8 +213,12 @@ export function InstallProgress({ label, onDone }: { label: string; onDone: () =
   useEffect(() => {
     playCue('install')
     const t0 = performance.now(); let raf = 0
-    const hold = (window as unknown as { __apexHoldAt?: number }).__apexHoldAt
-    const tick = () => { const v = Math.min(1, (performance.now() - t0) / total); setP(hold != null ? Math.min(v, hold) : v); if (v < 1 || hold != null) raf = requestAnimationFrame(tick); else onDone() }
+    const tick = () => {
+      const hold = (window as unknown as { __apexHoldAt?: number }).__apexHoldAt // screenshot-only freeze
+      const v = Math.min(1, (performance.now() - t0) / total)
+      setP(hold != null ? Math.min(v, hold) : v)
+      if (v < 1 || hold != null) raf = requestAnimationFrame(tick); else onDone()
+    }
     raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf)
   }, [])
   const step = Math.min(INSTALL_STEPS.length - 1, Math.floor(p * INSTALL_STEPS.length))

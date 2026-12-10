@@ -1,5 +1,5 @@
 // Career Mode: garage → cars → upgrades → seasons raced with real laps, scored vs pace targets.
-import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
+import { AnimatePresence, MotionConfig, motion, type Variants } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import { Page, PageHeader, swap } from '../components/ui'
 import { Credits, useConfirm } from '../components/career/parts'
@@ -18,6 +18,9 @@ import { Weekend } from './career/Weekend'
 import { Team } from './career/Team'
 import { Ledger } from './career/Ledger'
 import { Trophies } from './career/Trophies'
+
+// screen transition: slide + de-blur; variant names match the children's (rise/stagger) so they cascade
+const PAGE: Variants = { hidden: { opacity: 0, x: 40, filter: 'blur(6px)' }, show: { opacity: 1, x: 0, filter: 'blur(0px)', transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] as const, staggerChildren: 0.05 } }, exit: { opacity: 0, x: -30, filter: 'blur(4px)', transition: { duration: 0.18 } } }
 
 const TABS: { id: CareerTab; label: string }[] = [
   { id: 'hub', label: 'Hub' }, { id: 'dealer', label: 'Dealership' }, { id: 'garage', label: 'Garage' }, { id: 'driver', label: 'Driver & kit' }, { id: 'licences', label: 'Licences' },
@@ -54,7 +57,7 @@ export default function Career() {
           </div>
         )}
         <AnimatePresence mode="wait">
-          <motion.div key={gated ? 'start' : tab} initial={{ opacity: 0, x: 40, filter: 'blur(6px)' }} animate={{ opacity: 1, x: 0, filter: 'blur(0px)', transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] } }} exit={{ opacity: 0, x: -30, filter: 'blur(4px)', transition: { duration: 0.18 } }}>{body}</motion.div>
+          <motion.div key={gated ? 'start' : tab} variants={PAGE} initial="hidden" animate="show" exit="exit">{body}</motion.div>
         </AnimatePresence>
         {modal}
       </Page>

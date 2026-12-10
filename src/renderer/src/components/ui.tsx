@@ -41,7 +41,8 @@ export function AnimatedNumber({ value, format = (v) => v.toFixed(0), duration =
   const prev = useRef(0)
   useEffect(() => {
     if (!isFinite(value)) { setDisplay('—'); return }
-    const c = animate(prev.current, value, { duration, ease, onUpdate: (v) => setDisplay(format(v)) })
+    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const c = animate(prev.current, value, { duration: reduced ? 0 : duration, ease, onUpdate: (v) => setDisplay(format(v)) })
     prev.current = value
     return () => c.stop()
   }, [value])

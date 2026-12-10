@@ -108,7 +108,7 @@ export function TrackArt({ type, name, width = 400, height = 200, fly = false, i
     for (let x = -60; x <= 480; x += 40) d += ` Q${x + 20} ${y - amp * (0.4 + (((seed * (x + 97)) >>> 3) % 60) / 100)} ${x + 40} ${y}`
     return <path d={`${d} L480 220 L-60 220 Z`} fill={c} />
   }
-  const pines = (y: number, n: number, c: string, s: number) => Array.from({ length: n }).map((_, i) => { const x = -40 + i * (520 / n) + ((s * (i + 3)) % 17); const k = 0.7 + ((s >> i) % 5) / 10; return <path key={i} d={`M${x} ${y} l${10 * k} ${-30 * k} l${10 * k} ${30 * k} z M${x + 4 * k} ${y - 14 * k} l${6 * k} ${-24 * k} l${6 * k} ${24 * k} z`} fill={c} /> })
+  const pines = (y: number, n: number, c: string, s: number) => Array.from({ length: n }).map((_, i) => { const x = -40 + i * (520 / n) + ((s * (i + 3)) % 17); const k = 0.7 + ((s >>> i) % 5) / 10; return <path key={i} d={`M${x} ${y} l${10 * k} ${-30 * k} l${10 * k} ${30 * k} z M${x + 4 * k} ${y - 14 * k} l${6 * k} ${-24 * k} l${6 * k} ${24 * k} z`} fill={c} /> })
   const kerb = (d: string) => <><path d={d} stroke="#ef4444" strokeWidth="7" fill="none" /><path d={d} stroke="#fff" strokeWidth="7" strokeDasharray="8 8" fill="none" /></>
   return (
     <svg viewBox="0 0 400 200" width={width} height={height} preserveAspectRatio="xMidYMid slice" role="img" aria-label={`Illustration: ${name}`} style={{ display: 'block' }}>
@@ -122,7 +122,7 @@ export function TrackArt({ type, name, width = 400, height = 200, fly = false, i
       <circle cx={80 + (h % 240)} cy={50} r={36} fill={`url(#${id}-sun)`} />
       {type === 'street' && <>
         {layer(20, hills(120, '#3b4a3f', 30, h))}
-        {layer(40, <g>{Array.from({ length: 12 }).map((_, i) => { const x = i * 38 - 20, bh = 30 + ((h >> i) % 40); return <g key={i}><rect x={x} y={140 - bh} width="32" height={bh} fill="#2b2f3d" /><path d={`M${x - 2} ${140 - bh} l18 -12 l18 12 z`} fill="#4a3f3a" />{Array.from({ length: 3 }).map((__, j) => <rect key={j} x={x + 5 + j * 9} y={148 - bh + 8} width="5" height="6" fill={(h >> (i + j)) % 3 ? '#ffd27a' : '#1a1d27'} />)}</g> })}</g>)}
+        {layer(40, <g>{Array.from({ length: 12 }).map((_, i) => { const x = i * 38 - 20, bh = 30 + ((h >>> i) % 40); return <g key={i}><rect x={x} y={140 - bh} width="32" height={bh} fill="#2b2f3d" /><path d={`M${x - 2} ${140 - bh} l18 -12 l18 12 z`} fill="#4a3f3a" />{Array.from({ length: 3 }).map((__, j) => <rect key={j} x={x + 5 + j * 9} y={148 - bh + 8} width="5" height="6" fill={(h >>> (i + j)) % 3 ? '#ffd27a' : '#1a1d27'} />)}</g> })}</g>)}
         {layer(70, <g><rect x="-60" y="140" width="520" height="8" fill="#6b6b6b" />{Array.from({ length: 14 }).map((_, i) => <g key={i}><rect x={i * 36} y="112" width="3" height="30" fill="#2a2f3c" /><circle cx={i * 36 + 1.5} cy="112" r="4" fill="#ffe08a" opacity="0.9" /></g>)}</g>)}
         <path d="M-10 200 Q160 150 200 150 Q260 150 410 200 Z" fill={`url(#${id}-tar)`} />
         <path d="M60 200 Q180 156 200 156 Q240 156 340 200" stroke="#f5f5f5" strokeWidth="2" strokeDasharray="10 10" fill="none" />
@@ -154,7 +154,7 @@ export function TrackArt({ type, name, width = 400, height = 200, fly = false, i
       {type === 'rally' && <>
         {layer(15, hills(110, '#2f4a3a', 40, h))}
         {layer(35, <g>{pines(138, 18, '#1f3a2b', h)}</g>)}
-        {layer(60, <g>{pines(160, 12, '#173024', h >> 3)}</g>)}
+        {layer(60, <g>{pines(160, 12, '#173024', h >>> 3)}</g>)}
         <path d="M150 200 Q190 150 230 140 Q260 134 300 138 L320 140 Q270 150 250 200 Z" fill={`url(#${id}-grav)`} />
         {!reduce && fly && <motion.ellipse cx="230" cy="150" rx="40" ry="10" fill="#d6b88a" animate={{ opacity: [0.1, 0.45, 0.1], rx: [30, 55, 30] }} transition={{ repeat: Infinity, duration: 3 }} />}
         <path d="M120 186 L170 150" stroke="#f59e0b" strokeWidth="1.5" strokeDasharray="4 3" /><path d="M300 186 L268 150" stroke="#f59e0b" strokeWidth="1.5" strokeDasharray="4 3" />

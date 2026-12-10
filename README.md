@@ -41,6 +41,14 @@ Screenshots come from the real built app (`npm run screenshots` for v1.0's set i
 - **Voice:** a natural British voice narrates menus and screens and speaks as the coach. Details are in the [Voice](#voice) section.
 - Everything is stored locally as JSON. Six weeks of simulated demo sessions are seeded on first run so every screen has data. You can remove them in Settings → Data.
 
+## New in 1.4.1 — Animated, immersive career with trophies & unlockables
+
+- **Trophies & unlocks tab** — a glass trophy cabinet with 19 trophies across Bronze, Silver, Gold, Championship and Special tiers, plus 26 unlockables (liveries, racewear, helmets, garage décor, car badges, driver titles, garage themes). Locked items show as silhouettes with a progress bar and a hint.
+- **Earned only from real career events** — unlock rules read settled, non-fixture rounds, licences, garage/upgrades and real prize money. FIXTURE data never unlocks anything (covered by `tests/unlocks.test.ts`).
+- **Unlock reveals** — each unlock plays a reveal with light rays, a shine sweep, sparkle particles, a synthesised sound cue (follows the voice volume; silent at 0) and a spoken line.
+- **Your own AC images** — the dealership, garage, calendar and race weekend show your installed Assetto Corsa skin previews (`skins/*/preview.jpg`) and track `ui/preview.png` + `outline.png` through a restricted `apeximg:` protocol (badges/logos are never served). Without AC content, original illustrated cars and tracks are used.
+- **Animated everywhere (Framer Motion)** — page transitions, dealership turntable + parallax, garage roller door, ceiling lights and cars rolling in, credit tickers, ledger slide-in, licence card issue with holographic seal, race intro flyover + five grid lights, results reveal and podium, sponsor signing, upgrade install progress and a livery paint booth. Reduced-motion settings are respected.
+
 ## New in 1.4.0 — Career Mode
 
 A racing career sim built on your real laps. Apex Credits (AC¢) are fictional; nothing costs real money.
