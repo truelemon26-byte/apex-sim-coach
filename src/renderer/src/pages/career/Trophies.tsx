@@ -8,6 +8,7 @@ import {
   type TrophyTier, type UnlockDef, type UnlockKind
 } from '@shared/career'
 import { Card, CardHead } from '../../components/ui'
+import { CareerModeBadge } from '../../components/career/Hardcore'
 import { Shine } from '../../components/career/fx'
 import { TrophyPhoto, UnlockVisual } from '../../components/career/photos'
 import { useCareer } from '../../lib/career'
@@ -73,7 +74,7 @@ export function Trophies() {
         ))}
       </div>
       <Card hover={false} style={{ padding: 18 }}>
-        <CardHead icon={<TrophyIcon size={16} />} title="Trophy cabinet" right={<span className="dim" style={{ fontSize: 11 }}>Earned only from real, settled career events · {totalEarned} unlocked in total</span>} />
+        <CardHead icon={<TrophyIcon size={16} />} title={<span className="row" style={{ gap: 8 }}>Trophy cabinet <CareerModeBadge compact /></span>} right={<span className="dim" style={{ fontSize: 11 }}>Earned only from real, settled career events · {totalEarned} unlocked in total</span>} />
         {TROPHY_TIERS.map((tier: TrophyTier, ti) => (
           <div key={tier} style={{ marginTop: 14 }}>
             <div className="row" style={{ gap: 8, marginBottom: 8 }}><span style={{ width: 10, height: 10, borderRadius: '50%', background: TROPHY_COLOUR[tier], boxShadow: `0 0 10px ${TROPHY_COLOUR[tier]}` }} /><b>{TROPHY_TIER_LABEL[tier]}</b></div>
@@ -94,7 +95,7 @@ export function Trophies() {
             {st.trophies.map((t, i) => (
               <motion.div key={t.id} initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.05, type: 'spring' }} style={{ padding: 12, borderRadius: 14, textAlign: 'center', border: '1px solid var(--line)' }}>
                 <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 6 }}><TrophyPhoto tier={t.tier} seed={t.id} size={84} /></div>
-                <div style={{ fontWeight: 800, fontSize: 12.5 }}>{t.title}</div><div className="dim" style={{ fontSize: 11 }}>{t.detail}</div>
+                <div style={{ fontWeight: 800, fontSize: 12.5 }}>{t.title}</div><div className="dim" style={{ fontSize: 11 }}>{t.detail}</div>{t.hardcore ? <span className="chip red" style={{ fontSize: 9.5, marginTop: 4 }}>Hardcore</span> : st.hardcoreBroken && t.at >= st.hardcoreBroken.at ? <span className="chip amber" style={{ fontSize: 9.5, marginTop: 4 }}>Non-hardcore</span> : null}
               </motion.div>
             ))}
           </div>

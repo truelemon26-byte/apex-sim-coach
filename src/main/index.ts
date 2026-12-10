@@ -1,5 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain, net, protocol, session as eSession, shell } from 'electron'
 import { ContentWatcher } from './contentWatch'
+import { crashHint } from './ac/crash'
 import { join } from 'path'
 import { pathToFileURL } from 'url'
 import { readFileSync } from 'fs'
@@ -107,6 +108,7 @@ app.whenReady().then(async () => {
   settings = await store.settings()
   manager = new TelemetryManager(settings, {
     frame: (f) => send('telemetry:frame', f),
+    restart: (r) => send('telemetry:restart', r),
     lap: async (lap, session) => {
       await store.saveSession(session)
       // challenges validate from this event: the sim's lap counter/time/validity plus where and in what it was driven
@@ -206,7 +208,7 @@ app.whenReady().then(async () => {
     try {
       const h = await launchAc(spec, env, { dataDir: app.getPath('userData'), openExternal: (u) => shell.openExternal(u), preferDirect })
       watching = h
-      waitForResult(h, env, { isCancelled: () => watching !== h }).then((r) => { if (watching === h) { watching = null; send('ac:result', { tag: spec.tag, method: h.method, result: r?.parsed ?? null, file: r?.file ?? null }) } }).catch(() => {})
+      waitForResult(h, env, { isCancelled: () => watching !== h }).then((r) => { if (watching === h) { watching = null; crashHint(env.docs, h.startedAt).then((crash) => send('ac:result', { tag: spec.tag, method: h.method, result: r?.parsed ?? null, file: r?.file ?? null, crash: r ? null : crash })) } }).catch(() => {})
       return { ok: true, method: h.method, iniPath: h.iniPath }
     } catch (err) { return { ok: false, error: (err as Error).message } }
   })

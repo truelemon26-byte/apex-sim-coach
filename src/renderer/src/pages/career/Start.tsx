@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
-import { Building2, Check, Lock, Route, Warehouse, Wrench } from 'lucide-react'
+import { useState } from 'react'
+import { Building2, Check, Lock, Route, Skull, Warehouse, Wrench } from 'lucide-react'
 import { StepGuide } from '../../components/career/guide'
 import { CAREER_CARS, GARAGES, STARTING_CREDITS, buyGarage, fmtCr, startCareer } from '@shared/career'
 import { Card, stagger } from '../../components/ui'
@@ -13,6 +14,7 @@ export function Start() {
   const { st, act } = useCareer()
   const { ask, go } = useCtx()
   const driverName = useApp((x) => x.profile.name) || 'Driver'
+  const [hardcore, setHardcore] = useState(true)
   const cheapestCar = Math.min(...CAREER_CARS.filter((c) => c.tier === 1).map((c) => c.price))
   if (!st.started) {
     return (
@@ -30,8 +32,19 @@ export function Start() {
             The cheapest garage ({fmtCr(GARAGES[0].price)}) plus the cheapest starter car ({fmtCr(cheapestCar)}) leaves {fmtCr(STARTING_CREDITS - GARAGES[0].price - cheapestCar)} change.
             Career mode runs in Assetto Corsa: every session launches in AC with one click (through Content Manager when installed) and settles from AC's own results. Earn more by racing, passing challenges and programme tests, and keeping sponsors happy.
           </p>
-          <div className="row" style={{ gap: 12, marginTop: 18 }}>
-            <button className="btn primary" onClick={() => act((s) => startCareer(s), { say: `Welcome to your career. You've got ${STARTING_CREDITS.toLocaleString('en-GB')} Apex Credits. First job: find a garage.` })}>Start my career</button>
+          <div data-testid="start-hardcore" role="radiogroup" aria-label="Career mode" className="row" style={{ gap: 10, marginTop: 16, flexWrap: 'wrap' }}>
+            {[{ on: true, title: 'Hardcore (recommended)', body: 'Restarting or quitting a race = DNF: 0 points, no prize. Practice restarts are fine; a qualifying restart sends you to the back. One crash appeal per season.' },
+              { on: false, title: 'Standard', body: 'Restarts allowed. The result gets a “restarted” badge and −10% prize per restart (max −30%).' }].map((o) => (
+              <button key={String(o.on)} role="radio" aria-checked={hardcore === o.on} className="btn" onClick={() => setHardcore(o.on)}
+                style={{ flex: '1 1 260px', textAlign: 'left', display: 'block', padding: '10px 12px', borderColor: hardcore === o.on ? (o.on ? '#ff2d55' : 'var(--accent)') : undefined, background: hardcore === o.on ? (o.on ? 'rgba(255,45,85,0.14)' : 'rgba(255,255,255,0.06)') : undefined }}>
+                <div style={{ fontWeight: 800, display: 'flex', gap: 6, alignItems: 'center' }}>{o.on && <Skull size={14} />}{o.title}{hardcore === o.on && <Check size={14} />}</div>
+                <div className="dim" style={{ fontSize: 12, marginTop: 4, lineHeight: 1.45, whiteSpace: 'normal' }}>{o.body}</div>
+              </button>
+            ))}
+          </div>
+          <div className="dim" style={{ fontSize: 11.5, marginTop: 6 }}>You can change this later in Settings. Switching Hardcore off mid-career marks the career non-hardcore for good.</div>
+          <div className="row" style={{ gap: 12, marginTop: 14 }}>
+            <button className="btn primary" onClick={() => act((s) => startCareer(s, undefined, { hardcore }), { say: `Welcome to your career. You've got ${STARTING_CREDITS.toLocaleString('en-GB')} Apex Credits. First job: find a garage.` })}>Start my career</button>
             <span className="dim" style={{ fontSize: 12 }}>Apex Credits are fictional — no real money anywhere.</span>
           </div>
         </div>

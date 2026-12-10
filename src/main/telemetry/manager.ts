@@ -10,6 +10,7 @@ import { AccAdapter, Adapter, Ams2Adapter, DirtAdapter, F1Adapter, ForzaAdapter,
 import { DemoAdapter } from './demo'
 import { pick } from '../../shared/voice/phrases'
 import { SimHubAdapter } from './simhub'
+import { RestartDetector, type RestartSignal } from '../../shared/career/hardcore'
 
 export interface ManagerEvents {
   frame: (f: TelemetryFrame) => void
@@ -17,6 +18,8 @@ export interface ManagerEvents {
   callout: (c: { text: string; corner: string; lost: number }) => void
   session: (s: Session) => void
   detected: (sim: SimId | null) => void
+  /** v1.4.4 Hardcore: AC/ACC shared memory shows the session was restarted */
+  restart?: (r: RestartSignal & { sim: SimId; track?: string; car?: string }) => void
 }
 
 const PROCESSES: [RegExp, SimId][] = [
@@ -78,6 +81,7 @@ export class TelemetryManager {
   }
 
   /** One source at a time. Native connectors win over SimHub (more channels, higher rate). */
+  private restarts = new RestartDetector()
   private onFrame = (f: TelemetryFrame, source: string = f.sim) => {
     const fresh = performance.now() - this.lastFrameAt < 1500
     if (this.activeSource && this.activeSource !== source && fresh) {
@@ -87,6 +91,10 @@ export class TelemetryManager {
     this.activeSource = source as SimId
     this.lastFrameAt = performance.now()
     this.recorder.push(f)
+    if ((f.sim === 'ac' || f.sim === 'acc') && source !== 'simhub') {
+      const r = this.restarts.push(f)
+      if (r) this.ev.restart?.({ ...r, sim: f.sim, track: f.track, car: f.car })
+    }
     this.driving.frame({ source, sim: f.sim, paused: f.paused, simTime: isFinite(f.time) ? f.time : undefined })
     // ~30 Hz to the renderer
     if (++this.frameThrottle % 2 === 0) this.ev.frame(f)
@@ -163,6 +171,7 @@ export class TelemetryManager {
       if (found !== this.detected) {
         // the sim process went away: save what was recorded instead of waiting for the next session
         if (this.detected && !found && this.activeSource && this.activeSource !== 'demo' && this.activeSource !== 'simhub') this.flush()
+        if (!found) this.restarts.reset() // AC closed (or crashed): the next launch is a new session, not a restart
         this.detected = found; this.ev.detected(found)
       }
     })

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Page, PageHeader, swap } from '../components/ui'
 import { Credits, useConfirm } from '../components/career/parts'
 import { ContentNotice, RescanButton } from '../components/career/ContentNotice'
+import { CareerModeBadge, CrashPrompt } from '../components/career/Hardcore'
 import { api } from '../lib/api'
 import { useCareer } from '../lib/career'
 import { useChallenges } from '../lib/challenges'
@@ -53,7 +54,8 @@ export default function Career() {
       <Page>
         <PageHeader eyebrow="Career mode · Apex Credits (fictional)" title="Racing" accent="career"
           subtitle="Assetto Corsa career: buy a garage and a car, launch every session in AC with one click, and work up from hot hatches, karts, VW club racing and rally to GT and prototypes."
-          right={<div className="row" style={{ gap: 14, alignItems: 'center' }}><RescanButton />{st.started ? <Credits value={st.credits} /> : null}</div>} />
+          right={<div className="row" style={{ gap: 14, alignItems: 'center' }}><CareerModeBadge /><RescanButton />{st.started ? <Credits value={st.credits} /> : null}</div>} />
+        <CrashPrompt />
         <ContentNotice />
         {!gated && (
           <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginBottom: 16 }}>

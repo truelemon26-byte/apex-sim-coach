@@ -122,6 +122,8 @@ export interface ParsedResult {
   playerCar: string
   /** the last session in the file (single-session launches only have one) */
   session: { type: number; name: string }
+  /** v1.4.4: race length in laps from race_out.json (0 = timed / not a race) */
+  lapsCount?: number
   playerLaps: { n: number; timeSec: number; cuts: number; valid: boolean }[]
   bestSec: number | null
   /** finishing position of the player (car 0) in a race session with AI, else null */
@@ -140,7 +142,7 @@ export function parseRaceOut(raw: unknown, expect: { car: string; track: string 
   const track = String(r.track ?? '')
   const playerCar = String(players[0]?.car ?? '')
   const s = sessions[sessions.length - 1]
-  const base: ParsedResult = { ok: false, track, playerCar, session: { type: s?.type ?? -1, name: s?.name ?? '' }, playerLaps: [], bestSec: null, position: null, field: players.length, order: [], drivers: [] }
+  const base: ParsedResult = { ok: false, track, playerCar, session: { type: s?.type ?? -1, name: s?.name ?? '' }, lapsCount: Number((s as { lapsCount?: number } | undefined)?.lapsCount ?? 0) || 0, playerLaps: [], bestSec: null, position: null, field: players.length, order: [], drivers: [] }
   if (!s) return { ...base, reason: 'race_out.json has no sessions.' }
   // AC writes the track folder; with a layout CM/AC may append it — accept either form
   const t = track.toLowerCase(), want = expect.track.toLowerCase()

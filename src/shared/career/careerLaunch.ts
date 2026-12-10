@@ -53,7 +53,8 @@ export function specForRound(st: CareerState, season: Season, round: Round, kind
   const grid = solo ? { entries: [], distinctModels: 0, duplicated: false, poolSize: o.pool.length } : buildGrid({ series: season.series, playerModel: o.model, playerSkin: o.skin, pool: o.pool, installed: o.installed, rivals, size: Math.min(maxAi, rivals.length), suggested, eventId })
   const weather = pickWeather(o.weathers, eventId, season.series === 'rally')
   if (!weather) throw new Error('No weather presets found in your AC content/weather folder.')
-  const startingPosition = kind === 'race' ? (round.qualifying?.position ?? grid.entries.length + 1) : undefined
+  // v1.4.4 Hardcore: a restarted qualifying forfeits the time → start from the back
+  const startingPosition = kind === 'race' ? (round.qualiForfeit ? grid.entries.length + 1 : round.qualifying?.position ?? grid.entries.length + 1) : undefined
   const tag = { kind: (solo ? 'stage' : 'weekend') as 'stage' | 'weekend', id: `${round.id}:${kind}${solo ? `:${o.stageIndex ?? 0}` : ''}`, label: `${round.track.name} — ${solo ? `Stage ${(o.stageIndex ?? 0) + 1}` : kind}`, fixture: o.fixture }
   const spec: LaunchSpec = {
     tag, session: weekendSessionKind(kind), car: { model: o.model, skin: o.skin }, track: { folder: round.track.folder, layout: round.track.layout ?? null }, driverName: o.driverName,

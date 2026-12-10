@@ -27,7 +27,7 @@ export interface CareerLap { n: number; time: number; valid: boolean; timing: 'o
 export type SessionKind = 'practice' | 'qualifying' | 'race' | 'stage'
 export interface SessionResult { kind: SessionKind; laps: CareerLap[]; best: number | null; avg: number | null; spread: number | null; invalid: number; cleanRun: number; total: number | null; position?: number; at: string; fixture?: boolean; variantUsed?: boolean }
 export interface Rival { id: string; name: string; pace: number; cons: number; colour: string; points: number }
-export interface RoundResult { position: number; points: number; prize: number; bonuses: { label: string; amount: number }[]; costs: number; basis: 'pace-target' | 'ac-result'; stageTargetsMet?: number; fixture?: boolean; clean?: boolean }
+export interface RoundResult { position: number; points: number; prize: number; bonuses: { label: string; amount: number }[]; costs: number; basis: 'pace-target' | 'ac-result'; stageTargetsMet?: number; fixture?: boolean; clean?: boolean; dnf?: { reason: 'restart' | 'quit' | 'ac-closed'; detail: string }; restarted?: number }
 export interface Round {
   id: string; index: number; track: PoolTrack; date: string; fallback: boolean
   status: 'upcoming' | 'entered' | 'done'
@@ -38,10 +38,15 @@ export interface Round {
   rivalResults?: { id: string; quali: number; race: number; position: number; points: number }[]
   /** v1.4.4: this locked round's venue was swapped (track uninstalled / unsuitable for the class) */
   swappedFrom?: { name: string; reason: string; at: string }
+  /** v1.4.4 Hardcore off: restarts made in this round (badge + prize penalty) */
+  restarts?: number
+  restartLog?: { at: string; kind: SessionKind }[]
+  /** v1.4.4 Hardcore: qualifying restarted → time forfeit, start from the back */
+  qualiForfeit?: { at: string; reason: string }
 }
 export interface Season { id: string; number: number; series: SeriesId; carUid: string; tier: 1 | 2 | 3 | 4; startDate: string; rounds: Round[]; rivals: Rival[]; done: boolean; points: number; finalPosition?: number }
 export interface NewsItem { id: string; at: string; kind: 'result' | 'purchase' | 'contract' | 'sponsor' | 'licence' | 'season' | 'pb' | 'info'; text: string; sessionId?: string }
-export interface Trophy { id: string; at: string; title: string; detail: string; tier: 'gold' | 'silver' | 'bronze' | 'championship' | 'special'; seasonId?: string }
+export interface Trophy { id: string; at: string; title: string; detail: string; tier: 'gold' | 'silver' | 'bronze' | 'championship' | 'special'; seasonId?: string; /** v1.4.4: earned in a hardcore career */ hardcore?: boolean }
 export interface ActiveSession { seasonId: string; roundId: string; kind: SessionKind; stageIndex?: number; laps: CareerLap[]; startedAt: string; target: number; fixture?: boolean }
 
 export interface CareerState {
@@ -74,7 +79,7 @@ export interface CareerState {
   modList: ModListEntry[]
   seriesNames: Partial<Record<SeriesId, string>>
   active: ActiveSession | null
-  stats: { races: number; cleanRaces: number; podiums: number; wins: number; rallyStages: number; seasons: number }
+  stats: { races: number; cleanRaces: number; podiums: number; wins: number; rallyStages: number; seasons: number; retirements?: number }
   /** v1.4.1 unlockables earned from real career events (ids from unlocks.ts) */
   unlocked: { id: string; at: string }[]
   cosmetics: { title: string | null; badge: string | null; theme: string | null; decor: string[] }
@@ -91,6 +96,14 @@ export interface CareerState {
   contentSeen?: ContentSnapshot
   /** v1.4.4: latest "New content detected" notice */
   contentNotice?: ContentNotice | null
+  /** v1.4.4 Hardcore mode: undefined on careers started before 1.4.4 (= off, "Standard career") */
+  hardcore?: boolean
+  /** set the first time Hardcore is switched off on a started career: permanent non-hardcore mark */
+  hardcoreBroken?: { at: string; reason: 'turned-off' }
+  /** crash appeals (one per season) */
+  appeals?: { season: number; roundId: string; at: string; kind: SessionKind }[]
+  /** AC closed without a result during a hardcore session: waiting for "crash, not a restart" / accept DNF */
+  pendingCrash?: { roundId: string; kind: SessionKind; at: string; crashHint: string | null } | null
 }
 export type Attr = 'pace' | 'consistency' | 'racecraft' | 'wet' | 'fitness'
 
@@ -189,10 +202,12 @@ export function news(st: CareerState, kind: NewsItem['kind'], text: string, sess
 
 // ───────────────────────────── start, garage, cars
 
-export function startCareer(st: CareerState, at?: string): CareerState {
+export function startCareer(st: CareerState, at?: string, o: { hardcore?: boolean } = {}): CareerState {
   if (st.started) return st
-  const s = tx({ ...st, started: true, startedAt: at ?? new Date().toISOString() }, STARTING_CREDITS, 'start', 'Starting credits', undefined, at)
-  return news(s, 'info', `Career started with ${fmtCr(STARTING_CREDITS)}. First job: find a garage.`, undefined, at)
+  // v1.4.4: Hardcore is chosen at the start and defaults ON for new careers
+  const hardcore = o.hardcore ?? st.hardcore ?? true
+  const s = tx({ ...st, started: true, startedAt: at ?? new Date().toISOString(), hardcore }, STARTING_CREDITS, 'start', 'Starting credits', undefined, at)
+  return news(s, 'info', `Career started with ${fmtCr(STARTING_CREDITS)}${hardcore ? ' in Hardcore mode (restarting or quitting a race = DNF)' : ''}. First job: find a garage.`, undefined, at)
 }
 
 const facilityOk = (tier: GarageTier, min: GarageTier) => GARAGES.findIndex((g) => g.id === tier) >= GARAGES.findIndex((g) => g.id === min)
@@ -525,6 +540,11 @@ export function settleRound(st: CareerState, roundId: string, o: Outcome, car: C
   const rally = season.series === 'rally'
   let prize = ev.prize[pos - 1] * (rally ? RALLY_PRIZE_FACTOR : 1) * (1 + (st.staff.includes('engineer') ? 0.05 : 0) + (rally && st.staff.includes('codriver') ? 0.03 : 0))
   const bonuses: { label: string; amount: number }[] = []
+  // v1.4.4: restarts with Hardcore off are allowed but cost 10% of the prize each (max 30%)
+  const restarts = round.restarts ?? 0
+  const cut = restarts ? Math.min(0.3, 0.1 * restarts) : 0
+  const prizeFull = prize
+  if (cut) prize = prize * (1 - cut)
   const per = rally ? CLEAN_STAGE_BONUS : CLEAN_LAP_BONUS
   if (o.cleanLaps) bonuses.push({ label: `${o.cleanLaps} clean ${rally ? 'stage' : 'lap'}${o.cleanLaps > 1 ? 's' : ''} × ${per}`, amount: o.cleanLaps * per })
   if (rally && o.stageTargetsMet) bonuses.push({ label: `${o.stageTargetsMet} stage target${o.stageTargetsMet > 1 ? 's' : ''} beaten`, amount: o.stageTargetsMet * STAGE_TARGET_BONUS })
@@ -556,12 +576,13 @@ export function settleRound(st: CareerState, roundId: string, o: Outcome, car: C
   }
   const clean = o.incidents === 0
   s = { ...s, stats: { ...s.stats, races: s.stats.races + 1, cleanRaces: s.stats.cleanRaces + (clean ? 1 : 0), podiums: s.stats.podiums + (pos <= 3 ? 1 : 0), wins: s.stats.wins + (pos === 1 ? 1 : 0), rallyStages: s.stats.rallyStages + (rally ? o.stagesTotal ?? 0 : 0) } }
-  const result: RoundResult = { position: pos, points, prize: Math.round(prize), bonuses, costs: 0, basis: o.basis ?? 'pace-target', stageTargetsMet: o.stageTargetsMet, clean }
+  const result: RoundResult = { position: pos, points, prize: Math.round(prize), bonuses, costs: 0, basis: o.basis ?? 'pace-target', stageTargetsMet: o.stageTargetsMet, clean, ...(restarts ? { restarted: restarts } : {}) }
+  if (cut) s = news(s, 'info', `R${round.index}: restarted ×${restarts} — prize cut ${Math.round(cut * 100)}% (${fmtCr(Math.round(prizeFull - prize))}).`, undefined, at)
   const rivalPts = new Map(rivalOrder.map((x) => [x.id, POINTS[x.position - 1] ?? 0]))
   s = { ...s, seasons: s.seasons.map((ss) => (ss.id !== season.id ? ss : { ...ss, points: ss.points + points, rivals: ss.rivals.map((rv) => ({ ...rv, points: rv.points + (rivalPts.get(rv.id) ?? 0) })), rounds: ss.rounds.map((r) => (r.id === roundId ? { ...r, status: 'done' as const, result } : r)) })) }
   if (pos <= 3) {
     const [id, seq] = nextId(s, 'tr')
-    s = { ...s, seq, trophies: [...s.trophies, { id, at, title: `${pos === 1 ? 'Win' : pos === 2 ? '2nd place' : '3rd place'} — ${round.track.name}`, detail: `Season ${season.number}, round ${round.index} ${o.basis === 'ac-result' ? '(Assetto Corsa result)' : '(vs pace targets)'}`, tier: pos === 1 ? 'gold' : pos === 2 ? 'silver' : 'bronze', seasonId: season.id }] }
+    s = { ...s, seq, trophies: [...s.trophies, { id, at, hardcore: s.hardcore === true && !s.hardcoreBroken, title: `${pos === 1 ? 'Win' : pos === 2 ? '2nd place' : '3rd place'} — ${round.track.name}`, detail: `Season ${season.number}, round ${round.index} ${o.basis === 'ac-result' ? '(Assetto Corsa result)' : '(vs pace targets)'}`, tier: pos === 1 ? 'gold' : pos === 2 ? 'silver' : 'bronze', seasonId: season.id }] }
   }
   return news(s, 'result', `${pos <= 3 ? 'Podium! ' : ''}P${pos} ${o.basis === 'ac-result' ? 'in Assetto Corsa' : 'vs the pace targets'} at ${round.track.name}${clean ? ', clean race' : ` with ${o.incidents} incident${o.incidents > 1 ? 's' : ''}`}. +${fmtCr(Math.round(prize))}.`, o.sessionId, at)
 }
@@ -583,7 +604,7 @@ export function endSeason(st: CareerState, seasonId: string, at = new Date().toI
   const champBonus = pos <= 3 && settled ? Math.round(ev.prize[0] * [2, 1.2, 0.8][pos - 1]) : 0
   if (champBonus) s = tx(s, champBonus, 'prize', `Season ${season.number} championship: P${pos}`, seasonId, at)
   if (allDone) for (const sp of s.sponsors) { const d = SPONSORS.find((x) => x.id === sp.id)!; for (const ob of d.objectives.filter((o) => o.kind === 'all-rounds')) s = tx(s, ob.pay, 'sponsor', `${d.name}: ${ob.label}`, seasonId, at) }
-  if (pos <= 3 && settled) { const [id, seq] = nextId(s, 'tr'); s = { ...s, seq, trophies: [...s.trophies, { id, at, title: pos === 1 ? `Champion — Season ${season.number}` : `Championship P${pos} — Season ${season.number}`, detail: `${SERIES.find((x) => x.id === season.series)!.name}, ${ev.name} tier (vs pace targets)`, tier: pos === 1 ? 'championship' : pos === 2 ? 'silver' : 'bronze', seasonId }] } }
+  if (pos <= 3 && settled) { const [id, seq] = nextId(s, 'tr'); s = { ...s, seq, trophies: [...s.trophies, { id, at, hardcore: s.hardcore === true && !s.hardcoreBroken, title: pos === 1 ? `Champion — Season ${season.number}` : `Championship P${pos} — Season ${season.number}`, detail: `${SERIES.find((x) => x.id === season.series)!.name}, ${ev.name} tier (vs pace targets)`, tier: pos === 1 ? 'championship' : pos === 2 ? 'silver' : 'bronze', seasonId }] } }
   return news(s, 'season', `Season ${season.number} over: P${pos} in the championship with ${season.points} points.`, undefined, at)
 }
 

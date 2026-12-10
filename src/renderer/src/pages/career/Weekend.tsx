@@ -1,4 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
+import { Skull } from 'lucide-react'
+import { HARDCORE_BANNER, hardcoreRules, roundBadges, CIRCUIT_ONLY_LABEL, restrictionFor } from '@shared/career'
 import { Flag, Gamepad2, Headphones, Play, Rocket, Square, Timer, Users, Volume2 } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { BAND_LABEL, ENGINEER, EVENT_TIERS, SERIES, acModelFor, briefing, buildGrid, classify, debrief, ensureRoster, findRound, fmtCr, suggestedAiLevel, type GridPlan, type SessionKind } from '@shared/career'
@@ -93,7 +95,7 @@ export function Weekend() {
             <h2 style={{ margin: '4px 0', fontSize: 28 }}>{round.track.name}</h2>
             <div className="dim" style={{ fontSize: 12.5 }}>{def.name} · {stage === 'street' ? 'Street' : stage} spec · {rally ? `${ev.stages} stages` : `${ev.practiceLaps} practice / ${ev.qualiLaps} quali / ${ev.raceLaps} race laps`} · launches in Assetto Corsa · classified from AC's result file</div>
           </div>
-          <div className="row" style={{ gap: 8 }}>{fixture && <FixtureBadge />}<span className={`chip ${round.status === 'done' ? 'green' : round.status === 'entered' ? 'red' : ''}`}>{round.status}</span><button className="btn sm" onClick={() => setIntro({ title: round.track.name, sub: `Round ${round.index} · race weekend` })}><Play size={12} /> Intro</button></div>
+          <div className="row" style={{ gap: 8 }}>{fixture && <FixtureBadge />}{roundBadges(round).map((b) => <span key={b} className={`chip ${b === 'DNF' ? 'red' : 'amber'}`} data-testid="round-badge">{b}</span>)}<span className={`chip ${round.status === 'done' ? 'green' : round.status === 'entered' ? 'red' : ''}`}>{round.status}</span><button className="btn sm" onClick={() => setIntro({ title: round.track.name, sub: `Round ${round.index} · race weekend` })}><Play size={12} /> Intro</button></div>
         </div>
         {round.status === 'upcoming' && <button className="btn primary" style={{ marginTop: 12 }} onClick={() => enter(round.id)}>Enter this round</button>}
         </div>
@@ -111,7 +113,13 @@ export function Weekend() {
         </Card>
 
         <Card hover={false} style={{ padding: 18 }}>
-          <CardHead icon={<Timer size={16} />} title="Sessions" />
+          <CardHead icon={<Timer size={16} />} title="Sessions" right={restrictionFor(season.series, def ?? null) ? <span className="chip violet" style={{ fontSize: 10 }} title="This class only races at recognised race circuits">{CIRCUIT_ONLY_LABEL}</span> : undefined} />
+          {hardcoreRules(st) && round.status !== 'done' && (
+            <div data-testid="hardcore-banner" role="note" style={{ marginBottom: 10, padding: '10px 12px', borderRadius: 10, border: '1px solid rgba(255,45,85,0.55)', background: 'rgba(255,45,85,0.12)' }}>
+              <div className="row" style={{ gap: 8, fontWeight: 800, fontSize: 13.5 }}><Skull size={15} color="#ff2d55" /> {HARDCORE_BANNER}</div>
+              <div className="dim" style={{ fontSize: 11.5, marginTop: 4, lineHeight: 1.45 }}>Practice: restarts are fine. Qualifying: a restart forfeits your time and you start from the back. Race: restarting, quitting or closing AC early = DNF (0 points, no prize). If AC crashes you can appeal once per season.</div>
+            </div>
+          )}
           <div style={{ display: 'grid', gap: 8 }}>
             {sessions.map((s, i) => {
               const live = active && active.kind === s.kind && (s.kind !== 'stage' || active.stageIndex === s.index)
@@ -197,7 +205,7 @@ export function Weekend() {
             <div>{db.lines.map((l, i) => <div key={i} style={{ fontSize: 13, padding: '4px 0', lineHeight: 1.5 }}>{l}</div>)}</div>
             <div>
               <div className="kv" style={{ fontSize: 12.5 }}>
-                <span>Result</span><span><b>P{round.result.position}</b> · {round.result.points} pts</span>
+                <span>Result</span><span><b>{round.result.dnf ? `DNF (${round.result.dnf.detail})` : `P${round.result.position}`}</b> · {round.result.points} pts</span>
                 <span>Prize</span><span className="mono">{fmtCr(round.result.prize)}</span>
                 {round.result.bonuses.map((x) => <Fragment key={x.label}><span>{x.label}</span><span className="mono">+{fmtCr(x.amount)}</span></Fragment>)}
                 <span>Weekend costs</span><span className="mono">−{fmtCr(-st.ledger.filter((e) => e.ref === round.id && e.amount < 0).reduce((a, e) => a + e.amount, 0))}</span>

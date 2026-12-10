@@ -6,7 +6,7 @@ export const ACC_MAPS = { physics: 'Local\\acpmf_physics', graphics: 'Local\\acp
 export const ACC_SIZES = { physics: 800, graphics: 1588, static: 820 }
 
 export const PHYS = { packetId: 0, gas: 4, brake: 8, fuel: 12, gear: 16, rpms: 20, steerAngle: 24, speedKmh: 28, velocity: 32, accG: 44, wheelSlip: 56, tyreWear: 120, tyreCoreTemp: 152, tc: 204, heading: 208, abs: 252, brakeTemp: 348, clutch: 364, finalFF: 308, numberOfTyresOut: 244, airTemp: 288, roadTemp: 292 }
-export const GRAPH = { packetId: 0, status: 4, session: 8, completedLaps: 132, position: 136, iCurrentTime: 140, iLastTime: 144, iBestTime: 148, isInPit: 160, currentSectorIndex: 164, lastSectorTime: 168, normalizedCarPosition: 248, activeCars: 252, carCoordinatesACC: 256, carIDACC: 976, playerCarIDACC: 1216, isValidLapACC: 1408, carCoordinatesAC: 252, trackGripStatusACC: 1556, rainIntensityACC: 1560, sizeACC: 1588 }
+export const GRAPH = { packetId: 0, status: 4, session: 8, completedLaps: 132, position: 136, iCurrentTime: 140, iLastTime: 144, iBestTime: 148, sessionTimeLeft: 152, distanceTraveled: 156, isInPit: 160, currentSectorIndex: 164, lastSectorTime: 168, normalizedCarPosition: 248, activeCars: 252, carCoordinatesACC: 256, carIDACC: 976, playerCarIDACC: 1216, isValidLapACC: 1408, carCoordinatesAC: 252, trackGripStatusACC: 1556, rainIntensityACC: 1560, sizeACC: 1588 }
 export const STAT = { smVersion: 0, acVersion: 30, carModel: 68, track: 134, sectorCount: 400, maxRpm: 412, maxFuel: 416, trackSPlineLength: 520, trackConfiguration: 524 }
 
 const wstr = (b: Buffer, o: number, chars: number) => b.toString('utf16le', o, o + chars * 2).replace(/\0.*$/s, '')
@@ -53,7 +53,7 @@ export function parseAccPhysics(b: Buffer): AccPhysics {
   }
 }
 
-export interface AccGraphics { packetId: number; status: number; completedLaps: number; iCurrentTime: number; iLastTime: number; iBestTime: number; isInPit: boolean; sector: number; lastSectorTime: number; normPos: number; x?: number; y?: number; z?: number; isValidLap?: boolean; gripStatus?: number; rainIntensity?: number }
+export interface AccGraphics { packetId: number; status: number; completedLaps: number; iCurrentTime: number; iLastTime: number; iBestTime: number; session?: number; sessionTimeLeft?: number; distanceTraveled?: number; isInPit: boolean; sector: number; lastSectorTime: number; normPos: number; x?: number; y?: number; z?: number; isValidLap?: boolean; gripStatus?: number; rainIntensity?: number }
 export function parseAccGraphics(b: Buffer, isACC: boolean): AccGraphics {
   const g: AccGraphics = {
     packetId: b.readInt32LE(GRAPH.packetId),
@@ -62,6 +62,9 @@ export function parseAccGraphics(b: Buffer, isACC: boolean): AccGraphics {
     iCurrentTime: b.readInt32LE(GRAPH.iCurrentTime),
     iLastTime: b.readInt32LE(GRAPH.iLastTime),
     iBestTime: b.readInt32LE(GRAPH.iBestTime),
+    session: b.readInt32LE(GRAPH.session),
+    sessionTimeLeft: b.readFloatLE(GRAPH.sessionTimeLeft),
+    distanceTraveled: b.readFloatLE(GRAPH.distanceTraveled),
     isInPit: b.readInt32LE(GRAPH.isInPit) !== 0,
     sector: b.readInt32LE(GRAPH.currentSectorIndex),
     lastSectorTime: b.readInt32LE(GRAPH.lastSectorTime),
@@ -135,6 +138,10 @@ export function accToFrame(p: AccPhysics, g: AccGraphics, s: AccStatic, time: nu
     wheelsOut: p.tyresOut !== undefined && p.tyresOut >= 0 && p.tyresOut <= 4 ? p.tyresOut : undefined,
     weather: s.isACC ? accWeather(p, g) : undefined,
     track: s.track, car: s.car,
+    // v1.4.4 hardcore restart detection (session type, time left, distance driven this session)
+    simSession: g.session,
+    sessionTimeLeft: g.sessionTimeLeft !== undefined && isFinite(g.sessionTimeLeft) ? g.sessionTimeLeft / 1000 : undefined,
+    distanceTraveled: g.distanceTraveled !== undefined && isFinite(g.distanceTraveled) ? g.distanceTraveled : undefined,
     trackConfig: s.trackConfig
   }
 }

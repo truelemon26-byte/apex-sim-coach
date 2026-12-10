@@ -1,5 +1,8 @@
 import { DEFAULT_EXPRESSIVENESS, DEFAULT_REVERB, EXPRESSIVENESS_LABEL, REVERB_LABEL, type Expressiveness, type ReverbLevel } from '@shared/voice/expression'
 import { motion } from 'framer-motion'
+import { Skull } from 'lucide-react'
+import { careerModeLabel, isHardcore, setHardcore } from '@shared/career/hardcore'
+import { useCareer } from '../lib/career'
 import { Bot, Cable, Database, Download, FolderOpen, GraduationCap, Mic, Play, Radio, Sparkles, Trash2, User, Volume2 } from 'lucide-react'
 import { LevelCard } from '../components/profile'
 import { LEVELS } from '@shared/profile/levels'
@@ -160,6 +163,7 @@ export default function SettingsPage() {
             </Row>
             <Row label="Reduce motion" hint="Turns off the background, page transitions and decorative animations across the whole app (career reveals included). Windows’ own “Show animations” setting is also respected."><Toggle on={settings.reducedMotion} onChange={(x) => set({ reducedMotion: x })} label="Reduce motion" /></Row>
           </Card>
+          <HardcoreCard />
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
@@ -217,4 +221,32 @@ function PortInput({ value, onCommit }: { value: number; onCommit: (p: number) =
   const commit = () => { if (ok && n !== value) onCommit(n); else if (!ok) setT(String(value)) }
   return <input className="input mono" style={{ width: 110, borderColor: ok ? undefined : 'var(--accent)' }} type="number" min={1024} max={65535} value={t} title={ok ? undefined : 'Port must be 1024–65535'} aria-invalid={!ok}
     onChange={(e) => setT(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') commit() }} />
+}
+
+/** v1.4.4 career setting: Hardcore mode (switching off mid-career needs confirmation and marks the career for good). */
+function HardcoreCard() {
+  const st = useCareer((s) => s.st)
+  const act = useCareer((s) => s.act)
+  const [confirmOff, setConfirmOff] = useState(false)
+  const mode = careerModeLabel(st)
+  const on = !!st.hardcore
+  return (
+    <Card hover={false} data-testid="settings-hardcore">
+      <CardHead icon={<Skull size={16} />} title="Career · Hardcore mode" right={<span className={`chip ${mode.tone === 'red' ? 'red' : mode.tone === 'amber' ? 'amber' : ''}`}>{mode.label}</span>} />
+      <Row label="Hardcore mode" hint="On: restarting or quitting a career race or event is a DNF (0 points, no prize). Practice restarts are fine; a qualifying restart forfeits the time (start from the back); a rival challenge is one attempt. Off: restarts allowed with a “restarted” badge and −10% prize per restart.">
+        <Toggle on={on} label="Hardcore mode" onChange={(v) => { if (!v && st.started && isHardcore(st)) { setConfirmOff(true); return } act((s) => setHardcore(s, v)) }} />
+      </Row>
+      {confirmOff && (
+        <div role="alertdialog" aria-label="Switch Hardcore off?" style={{ marginTop: 10, padding: 12, borderRadius: 10, border: '1px solid rgba(255,209,102,0.5)', background: 'rgba(255,209,102,0.08)' }} data-testid="hardcore-confirm">
+          <div style={{ fontWeight: 700 }}>Switch Hardcore off for this career?</div>
+          <div className="dim" style={{ fontSize: 12.5, marginTop: 4, lineHeight: 1.45 }}>Restarts will be allowed (badged, small prize penalty). Your career, its badge and trophies will be marked <b>non-hardcore permanently</b>, even if you switch Hardcore back on.</div>
+          <div className="row" style={{ gap: 8, marginTop: 10 }}>
+            <button className="btn sm" onClick={() => setConfirmOff(false)}>Keep Hardcore</button>
+            <button className="btn sm" style={{ borderColor: "#ff6f8a", color: "#ff6f8a" }} onClick={() => { act((s) => setHardcore(s, false, { confirm: true })); setConfirmOff(false) }}>Switch off permanently</button>
+          </div>
+        </div>
+      )}
+      <div className="dim" style={{ fontSize: 12, marginTop: 8 }}>{st.started ? mode.detail : 'Chosen when you start a career (default: on).'}</div>
+    </Card>
+  )
 }

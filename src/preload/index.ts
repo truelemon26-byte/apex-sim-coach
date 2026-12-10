@@ -29,7 +29,8 @@ const api = {
     onLap: on('telemetry:lap'),
     onCallout: on('telemetry:callout'),
     onStatus: on('telemetry:status'),
-    onDetected: on('telemetry:detected')
+    onDetected: on('telemetry:detected'),
+    onRestart: on('telemetry:restart')
   },
   coach: { chat: (messages: unknown) => ipcRenderer.invoke('coach:chat', messages) },
   voice: {

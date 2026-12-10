@@ -94,6 +94,12 @@ export interface TelemetryFrame {
   weather?: SimWeather
   /** Wheels outside track limits (AC/ACC physics numberOfTyresOut). */
   wheelsOut?: number
+  /** v1.4.4 AC/ACC graphics: session type (AC: 0 practice, 1 qualify, 2 race, 3 hotlap, 4 time attack, …) */
+  simSession?: number
+  /** v1.4.4: seconds left in a timed session (counts down; jumps back up on a restart) */
+  sessionTimeLeft?: number
+  /** v1.4.4: metres driven this session (resets on a restart) */
+  distanceTraveled?: number
 }
 
 /** Columnar (struct-of-arrays) lap trace, compact for storage and fast for charts. */

@@ -46,7 +46,11 @@ interface CareerUI {
   gridPlans: Record<string, GridPlan>
   launchRound: (roundId: string, kind: SessionKind, stageIndex?: number) => Promise<void>
   launchChallenge: (id: string) => Promise<void>
-  onAcResult: (r: { tag: { kind: string; id: string; label: string; fixture?: boolean }; method: 'cm' | 'direct'; result: unknown; file: string | null }) => Promise<void>
+  onAcResult: (r: { tag: { kind: string; id: string; label: string; fixture?: boolean }; method: 'cm' | 'direct'; result: unknown; file: string | null; crash?: string | null }) => Promise<void>
+  /** v1.4.4 Hardcore: shared memory says the session restarted */
+  onRestart: (r: { reasons: string[]; sim: string; track?: string; car?: string }) => Promise<void>
+  appeal: () => void
+  acceptDnf: () => void
   refreshChallenges: () => Promise<void>
   /** v1.4.4: rescan AC cars/tracks, diff with what the career saw, roll new tracks into the next season's pool,
    * swap only uninstalled/unsuitable future rounds, re-pick unsuitable rival challenge tracks */
@@ -154,7 +158,10 @@ export const useCareer = create<CareerUI>((set, get) => ({
     } else if (a.kind === 'qualifying') {
       next = mapRound(next, a.roundId, (r) => ({ ...r, qualifying: res, reference: r.reference ?? referenceFromSession(res, 'qualifying') ?? undefined }))
       const rd = findRound(next, a.roundId)!
-      if (o.acPosition && o.ac) {
+      if (rd.round.qualiForfeit) {
+        next = mapRound(next, a.roundId, (r) => ({ ...r, qualifying: { ...res, position: undefined } }))
+        speak('Qualifying time forfeited after the restart. You start from the back.', { priority: 'coach', mood: 'urgent' })
+      } else if (o.acPosition && o.ac) {
         next = mapRound(next, a.roundId, (r) => ({ ...r, qualifying: { ...res, position: o.acPosition! } }))
         set({ lastTable: { roundId: a.roundId, kind: 'qualifying (Assetto Corsa)', rows: acTable(rd.season, o.ac, false) } })
         speak(`Qualified P${o.acPosition} in Assetto Corsa.`, { priority: 'coach' })
@@ -244,6 +251,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
     const own = st.cars.find((c) => c.uid === f.season.carUid)
     const car = carFor(st, f.season.carUid)
     if (!own || !car) return
+    if (st.pendingCrash) { set({ toast: { text: 'Settle the crash prompt first: appeal it or accept the DNF.', tone: 'err' } }); return }
     const model = acModelFor(car, st.links[car.id], f.round.stage ?? own.stage)
     if (!model) { set({ toast: { text: `${car.name} has no Assetto Corsa version linked — link the installed mod in the garage first.`, tone: 'err' } }); return }
     const env = await acEnv(true)
@@ -299,6 +307,19 @@ export const useCareer = create<CareerUI>((set, get) => ({
     }
     const a = st.active
     if (!a || a.roundId !== L.roundId) return
+    // v1.4.4 Hardcore: AC closed with no result → "crash, not a restart?" prompt; a result that stops short of
+    // the race distance → quit = DNF; a result with fewer laps than Apex saw live → restarted
+    if (careerEngine.hardcoreRules(st) && a.kind !== 'practice' && !a.fixture) {
+      const chk = careerEngine.resultChecks(res, { kind: a.kind, liveLaps: a.laps.length })
+      if (!res || !res.ok) {
+        if (!res) { await get().save({ ...st, pendingCrash: { roundId: a.roundId, kind: a.kind, at: new Date().toISOString(), crashHint: msg.crash ?? null } }); speak('Assetto Corsa closed before the session finished.', { priority: 'coach', mood: 'urgent' }); return }
+      } else if (chk.restarted) { await get().onRestart({ reasons: [chk.detail], sim: 'ac' }); return }
+      else if (chk.quit && (a.kind === 'race' || a.kind === 'stage')) {
+        const rd = findRound(st, a.roundId)!
+        get().act((s) => careerEngine.settleDnf(s, a.roundId, 'quit', { detail: `Quit before the finish: ${chk.detail} (Hardcore)`, acOrder: acTable(rd.season, res, true).filter((x) => !x.me && rd.season.rivals.some((rv) => rv.id === x.id)).map((x) => ({ id: x.id, position: x.position })) }), { say: 'Retired. Under Hardcore rules quitting is a DNF.' })
+        return
+      }
+    }
     if (!res || !res.ok) {
       set({ toast: { text: `No matching race_out.json${res?.reason ? ` (${res.reason})` : ''} — settling from telemetry laps instead.`, tone: 'info' } })
       if (a.laps.length) await get().endSession()
@@ -331,6 +352,41 @@ export const useCareer = create<CareerUI>((set, get) => ({
     if (next !== st) { await get().save(next); const fresh = next.challenges.filter((c) => !st.challenges.some((x) => x.id === c.id)); if (fresh.length) { set({ toast: { text: `New challenge from ${fresh[0].rivalName}: “${fresh[0].message}”`, tone: 'info' } }); speak(`${fresh[0].rivalName} has sent you a challenge.`, { priority: 'coach' }) } }
     st = next
   },
+  onRestart: async (r) => {
+    const st = get().st
+    const a = st.active
+    const L = get().acLaunch
+    // rival challenge (single attempt under Hardcore)
+    if (!a && L?.challengeId && careerEngine.hardcoreRules(st)) {
+      const ch = st.challenges.find((c) => c.id === L.challengeId)
+      if (ch && ch.status === 'accepted' && (!r.track || r.track.toLowerCase().startsWith(ch.track.folder.toLowerCase()))) {
+        set({ acLaunch: null })
+        get().act((s) => careerEngine.settleChallenge(s, ch.id, { won: false, detail: `Restarted — a challenge is a single attempt under Hardcore (${r.reasons.join('; ')})` }), { say: 'Restart detected. Hardcore: the challenge attempt is over.' })
+      }
+      return
+    }
+    if (!a || a.fixture) return
+    const f = findRound(st, a.roundId)
+    if (!f) return
+    // only the session this round launched (same track) counts
+    if (r.track && f.round.track.folder && !r.track.toLowerCase().startsWith(f.round.track.folder.toLowerCase())) return
+    const rule = careerEngine.restartRule(st, a.kind)
+    const why = r.reasons.join('; ')
+    if (rule.action === 'allowed') return
+    if (rule.action === 'dnf') {
+      get().act((s) => careerEngine.settleDnf(s, a.roundId, 'restart', { detail: `Restarted the ${a.kind === 'stage' ? 'stage' : 'race'} (${why})` }), { say: 'Restart detected. Hardcore rules: that is a DNF.' })
+      set({ toast: { text: `${rule.message} Detected: ${why}.`, tone: 'err' } })
+    } else if (rule.action === 'quali-forfeit') {
+      get().act((s) => careerEngine.forfeitQualifying(s, a.roundId), { say: 'Qualifying restarted. Time forfeited, you start from the back.' })
+      set({ toast: { text: `${rule.message} Detected: ${why}.`, tone: 'err' } })
+    } else {
+      // Hardcore off: allowed, badged, laps of the abandoned attempt dropped
+      get().act((s) => { const n = careerEngine.recordRestart(s, a.roundId, a.kind); return { ...n, active: n.active ? { ...n.active, laps: [] } : n.active } })
+      set({ toast: { text: rule.message, tone: 'info' } })
+    }
+  },
+  appeal: () => { const p = get().st.pendingCrash; if (p) get().act((s) => careerEngine.appealCrash(s, p.roundId), { ok: 'Appeal accepted: re-run the session, no DNF.' }) },
+  acceptDnf: () => { if (get().st.pendingCrash) get().act((s) => careerEngine.acceptCrashDnf(s), { ok: 'Recorded as a DNF.' }) },
   scanContent: async (o = {}) => {
     const app = useApp.getState()
     if (o.rescan !== false) { await Promise.all([app.refreshLibrary(true).catch(() => {}), app.refreshCars(true).catch(() => {})]) }
@@ -375,6 +431,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
 export function installCareer() {
   const off = api.telemetry.onLap((e) => { useCareer.getState().onLap(e as LapEvent) })
   const offAc = api.ac?.onResult?.((r) => { useCareer.getState().onAcResult(r) })
+  const offRestart = api.telemetry.onRestart?.((r) => { useCareer.getState().onRestart(r as { reasons: string[]; sim: string }).catch(() => {}) })
   // v1.4.4: main rescans at start-up and when content/cars or content/tracks change → diff and notify
   const offContent = api.content?.onChanged?.((p) => { if (!api.screenshotMode) useCareer.getState().scanContent({ rescan: false, reason: (p as { reason?: string })?.reason }).catch(() => {}) })
   useCareer.getState().load().then(async () => {
@@ -391,6 +448,6 @@ export function installCareer() {
     // screenshot-only: play an unlock animation as a labelled FIXTURE preview without granting anything
     w.__apexUnlockPreview = (id: string) => { const def = unlockById(id); if (def) useCareer.setState((s) => ({ unlockQueue: [...s.unlockQueue, { def, preview: true }] })) }
   }
-  return () => { off?.(); offAc?.(); offContent?.(); unsub() }
+  return () => { off?.(); offAc?.(); offContent?.(); offRestart?.(); unsub() }
 }
 export { fmtCr }
