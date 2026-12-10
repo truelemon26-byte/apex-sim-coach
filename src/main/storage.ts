@@ -1,4 +1,4 @@
-import { app } from 'electron'
+import { app, safeStorage } from 'electron'
 import { promises as fs, existsSync, mkdirSync } from 'fs'
 import { join } from 'path'
 import type { DriverProfile, Progress, Session, SessionSummary, Settings } from '../shared/types'
@@ -62,9 +62,18 @@ export const store = {
     const voice = { ...DEFAULT_SETTINGS.voice, ...(s.voice ?? {}) }
     voice.piperVoice = normalisePiperId(voice.piperVoice) as Settings['voice']['piperVoice']
     if (!voice.narrator) voice.narrator = voice.engine === 'piper' ? { engine: 'piper', rawId: voice.piperVoice } : { engine: 'kokoro', rawId: voice.kokoroVoice }
-    return { ...DEFAULT_SETTINGS, ...s, llm: { ...DEFAULT_SETTINGS.llm, ...(s.llm ?? {}) }, voice, ports: { ...DEFAULT_SETTINGS.ports, ...(s.ports ?? {}) }, simhub: { ...DEFAULT_SETTINGS.simhub, ...(s.simhub ?? {}) }, trackFolders: s.trackFolders ?? [] }
+    const llm = { ...DEFAULT_SETTINGS.llm, ...(s.llm ?? {}) } as Settings['llm'] & { apiKeyEnc?: string }
+    if (llm.apiKeyEnc) { try { llm.apiKey = safeStorage.decryptString(Buffer.from(llm.apiKeyEnc, 'base64')) } catch { llm.apiKey = '' } delete llm.apiKeyEnc }
+    return { ...DEFAULT_SETTINGS, ...s, llm, voice, ports: { ...DEFAULT_SETTINGS.ports, ...(s.ports ?? {}) }, simhub: { ...DEFAULT_SETTINGS.simhub, ...(s.simhub ?? {}) }, trackFolders: s.trackFolders ?? [] }
   },
-  async saveSettings(s: Settings) { await writeJson(join(root(), 'settings.json'), s) },
+  /** v1.4.3: the optional AI-chat API key is encrypted with the OS keystore (Windows DPAPI) instead of stored as plain text. */
+  async saveSettings(s: Settings) {
+    let out: Settings & { llm: Settings['llm'] & { apiKeyEnc?: string } } = s
+    try {
+      if (s.llm?.apiKey && safeStorage?.isEncryptionAvailable?.()) out = { ...s, llm: { ...s.llm, apiKey: '', apiKeyEnc: safeStorage.encryptString(s.llm.apiKey).toString('base64') } }
+    } catch { /* keep as given */ }
+    await writeJson(join(root(), 'settings.json'), out)
+  },
   async progress(): Promise<Progress> {
     return readJson<Progress>(join(root(), 'progress.json'), { completedLessons: [], drillResults: [], goals: [], achievements: [], plan: [] })
   },

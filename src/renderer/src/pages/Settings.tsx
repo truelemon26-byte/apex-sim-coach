@@ -154,7 +154,7 @@ export default function SettingsPage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           <Card hover={false}>
             <CardHead icon={<Bot size={16} />} title="AI coach chat (optional)" right={settings.llm.enabled && settings.llm.apiKey ? <span className="chip green">On</span> : <span className="chip">Off · offline engine</span>} />
-            <div className="dim" style={{ fontSize: 12.5, lineHeight: 1.55, marginBottom: 6 }}>The coaching engine works fully offline. Optionally connect any OpenAI-compatible API with your own key for free-form chat — it only receives the engine's findings for the session you ask about. The key is stored in your local settings file only.</div>
+            <div className="dim" style={{ fontSize: 12.5, lineHeight: 1.55, marginBottom: 6 }}>The coaching engine works fully offline. Optionally connect any OpenAI-compatible API with your own key for free-form chat — it only receives the engine's findings for the session you ask about. The key stays on this PC: it's encrypted with your Windows account (DPAPI) in the local settings file and only sent to the URL above.</div>
             <Row label="Enable AI chat"><Toggle on={settings.llm.enabled} onChange={(x) => set({ llm: { ...settings.llm, enabled: x } })} label="AI chat" /></Row>
             <Row label="Base URL"><input className="input" style={{ width: 260 }} value={settings.llm.baseUrl} onChange={(e) => set({ llm: { ...settings.llm, baseUrl: e.target.value } })} /></Row>
             <Row label="API key"><input className="input" type="password" style={{ width: 260 }} placeholder="sk-…" value={settings.llm.apiKey} onChange={(e) => set({ llm: { ...settings.llm, apiKey: e.target.value } })} /></Row>

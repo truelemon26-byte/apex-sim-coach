@@ -41,7 +41,7 @@ export function Team() {
               <motion.div key={t.id} whileHover={{ x: 3 }} style={{ padding: 12, borderRadius: 12, marginTop: 8, border: '1px solid var(--line)', opacity: offered || st.team?.id === t.id ? 1 : 0.55 }}>
                 <div className="row spread"><b style={{ color: t.colour }}>{t.name}</b><span className="mono" style={{ fontSize: 12 }}>{fmtCr(t.salary)}/round</span></div>
                 <div className="dim" style={{ fontSize: 11.5 }}>Needs licence grade {t.minGrade} · {t.clause}</div>
-                {st.team?.id !== t.id && <button className="btn sm" style={{ marginTop: 6 }} disabled={!offered} onClick={() => act((x) => signTeam(x, t.id), { celebrate: { kind: 'sponsor', who: t.name, colour: t.colour, title: `Signed for ${t.name}`, sub: t.clause }, say: `Contract signed with ${t.name}.` })}>{offered ? 'Sign contract' : 'No offer yet'}</button>}
+                {st.team?.id !== t.id && <button className="btn sm" style={{ marginTop: 6 }} disabled={!offered} title={offered ? undefined : `Offers come after 4 real (non-FIXTURE) race results, with licence grade ${t.minGrade}+ and an average finish of P${t.minGrade >= 3 ? 4 : 7} or better over your last 8 races.`} onClick={() => act((x) => signTeam(x, t.id), { celebrate: { kind: 'sponsor', who: t.name, colour: t.colour, title: `Signed for ${t.name}`, sub: t.clause }, say: `Contract signed with ${t.name}.` })}>{offered ? 'Sign contract' : 'No offer yet'}</button>}
               </motion.div>
             )
           })}

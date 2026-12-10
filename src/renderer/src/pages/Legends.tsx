@@ -77,11 +77,11 @@ export default function Legends() {
                 <span className="row" style={{ gap: 8 }}><Toggle on={mineOnly} onChange={setMineOnly} label="Driven only" /> Driven</span>
               </span>
             </div>
-            <AnimatePresence mode="popLayout">
-              <motion.div key={`${sim}-${recOnly}-${mineOnly}`} className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', marginTop: 16, gap: 14 }} variants={swap} initial="hidden" animate="show" exit="exit">
-                {list.map((c) => <LegendTile key={c.id} c={c} mine={times.get(c.id)!} onOpen={() => setOpen(c.id)} />)}
-              </motion.div>
-            </AnimatePresence>
+            {/* v1.4.3: no exit animation here. With the tiles' shared-layout outlines (layoutId) the exiting grid never
+                finished, so every filter change left a full invisible grid in the page (DOM and memory growth). */}
+            <motion.div key={`${sim}-${recOnly}-${mineOnly}`} className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', marginTop: 16, gap: 14 }} variants={swap} initial="hidden" animate="show">
+              {list.map((c) => <LegendTile key={c.id} c={c} mine={times.get(c.id)!} onOpen={() => setOpen(c.id)} />)}
+            </motion.div>
             {!list.length && <div className="empty">No circuits match.</div>}
             <div className="dim" style={{ fontSize: 11, marginTop: 18, lineHeight: 1.6 }}>{LEGENDS.attribution.records} {LEGENDS.attribution.outlines}</div>
           </motion.div>

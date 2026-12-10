@@ -43,7 +43,7 @@ async function analyse(name) {
     const main = document.querySelector('.main') || document.body
     const pg = main.querySelector('.page') || main
     const text = main.innerText || ''
-    const out = { textLen: text.trim().length, issues: [] }
+    const out = { textLen: text.trim().length, nodes: document.querySelectorAll('*').length, issues: [] }
     // horizontal overflow
     if (pg.scrollWidth > pg.clientWidth + 2) out.issues.push(`h-overflow page scrollWidth ${pg.scrollWidth} > ${pg.clientWidth}`)
     const mr = main.getBoundingClientRect()
@@ -86,7 +86,7 @@ async function analyse(name) {
   const file = `${String(++n).padStart(3, '0')}-${slug(name)}.png`
   if (SHOTS) await page.screenshot({ path: join(outDir, file) })
   report.screens.push({ name, file, ...r })
-  console.log(`${file}  len=${r.textLen}  ${r.issues.join(' ; ')}`)
+  console.log(`${file}  len=${r.textLen} nodes=${r.nodes}  ${r.issues.join(' ; ')}`)
 }
 const navTo = async (id) => { await page.locator(`[data-narrate-key="menu.${id}"]`).first().evaluate((el) => el.click()); await wait(1800); await page.evaluate(() => { const p = document.querySelector('.page'); if (p) p.scrollTop = 0 }) }
 async function crawlTabs(prefix, depth = 0, seen = new Set()) {
@@ -133,7 +133,7 @@ for (const r of ROUTES) {
     if (ok) { await wait(1800); await analyse('programme item opened') }
   }
   if (r === 'legends') {
-    const ok = await page.locator('.main .card').nth(3).evaluate((el) => { el.click(); return true }).catch(() => false)
+    const ok = await page.locator('.main .track-tile').nth(2).evaluate((el) => { el.click(); return true }).catch(() => false)
     if (ok) { await wait(1800); await analyse('legends card opened') }
   }
 }

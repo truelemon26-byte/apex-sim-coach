@@ -1,3 +1,4 @@
+import { systemById } from '@shared/mechanics/systems'
 import { AnimatePresence, motion } from 'framer-motion'
 import { CheckCircle2, CircleDashed, Monitor, Settings2, SlidersHorizontal, Wrench } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -154,22 +155,32 @@ function WheelGuide() {
 }
 
 function SetupBasics() {
-  const rows = [
-    ['Understeer on entry', 'Soften front anti-roll bar · move brake bias rearward 0.5–1% · reduce front ride height a click'],
-    ['Understeer mid-corner', 'Soften front ARB or stiffen rear ARB · more front wing/aero · lower front tyre pressure slightly'],
-    ['Oversteer on exit', 'Soften rear ARB · increase TC by 1 · reduce differential power lock · more rear wing'],
-    ['Oversteer on entry', 'Brake bias forward · increase diff coast lock · stiffen front ARB'],
-    ['Tyres too hot', 'Lower pressures sit cooler but slower to warm; check you\'re not sliding (inputs before setup)'],
-    ['Unstable over kerbs', 'Soften bump stiffness / fast bump · raise ride height · softer ARBs']
+  const openMechanics = useApp((x) => x.openMechanics)
+  // v1.4.3 depth parity with Car Mechanics: each row has the "why" and links to the explainers it touches
+  const rows: [string, string, string, string[]][] = [
+    ['Understeer on entry', 'Soften front anti-roll bar · move brake bias rearward 0.5–1% · reduce front ride height a click', 'Puts more of the work on the front tyres while they are loaded under braking and turn-in.', ['arb', 'brake-bias', 'ride-height']],
+    ['Understeer mid-corner', 'Soften front ARB or stiffen rear ARB · more front wing/aero · lower front tyre pressure slightly', 'Mid-corner balance comes mostly from roll stiffness and the aero split; less front roll stiffness or more front downforce lets the front grip more.', ['arb', 'splitter', 'tyre-pressures']],
+    ['Oversteer on exit', 'Soften rear ARB · increase TC by 1 · reduce differential power lock · more rear wing', 'On power the rear tyres both drive and corner; less rear roll stiffness, a looser diff or more TC keeps them inside their grip.', ['arb', 'traction-control', 'differential', 'wing']],
+    ['Oversteer on entry', 'Brake bias forward · increase diff coast lock · stiffen front ARB', 'Too much rear braking, or a diff that lets the rear wheels run freely off throttle, makes the rear rotate; both changes calm it.', ['brake-bias', 'differential', 'arb']],
+    ['Tyres too hot', 'Lower pressures sit cooler but slower to warm; check you\'re not sliding (inputs before setup)', 'Sliding heats tyres far more than pressure does. Pressure changes the contact patch and how quickly the tyre comes in.', ['tyre-temps', 'tyre-pressures']],
+    ['Unstable over kerbs', 'Soften bump stiffness / fast bump · raise ride height · softer ARBs', 'Stiff fast bump and low ride height send the kerb strike into the chassis; softer settings let the wheel ride over it.', ['dampers', 'ride-height', 'arb']]
   ]
   return (
-    <div className="grid" style={{ gridTemplateColumns: '1.4fr 1fr', alignItems: 'start' }}>
-      <Card hover={false}>
+    <div className="grid" style={{ gridTemplateColumns: 'minmax(0,1.6fr) minmax(0,1fr)', alignItems: 'start' }}>
+      <Card hover={false} data-testid="setup-basics-table">
         <CardHead icon={<Wrench size={16} />} title="Handling problem → setup change" />
         <table className="data">
-          <thead><tr><th>Symptom</th><th>Try (one change at a time)</th></tr></thead>
-          <tbody>{rows.map(([a, b]) => <tr key={a}><td style={{ fontWeight: 600, width: 200 }}>{a}</td><td className="muted" style={{ lineHeight: 1.55 }}>{b}</td></tr>)}</tbody>
+          <thead><tr><th>Symptom</th><th>Try (one change at a time)</th><th>Why</th><th>Learn</th></tr></thead>
+          <tbody>{rows.map(([a, b, why, sys]) => (
+            <tr key={a}>
+              <td style={{ fontWeight: 600, width: 170 }}>{a}</td>
+              <td className="muted" style={{ lineHeight: 1.55 }}>{b}</td>
+              <td className="dim" style={{ lineHeight: 1.5, fontSize: 12.5 }}>{why}</td>
+              <td><div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>{sys.map((id) => { const m = systemById(id); return m ? <button key={id} className="btn ghost sm" style={{ justifyContent: 'flex-start', whiteSpace: 'nowrap' }} onClick={() => openMechanics(id)} data-narrate={`Learn about ${m.name}`}>{m.name.split(' (')[0]} →</button> : null })}</div></td>
+            </tr>
+          ))}</tbody>
         </table>
+        <div className="dim" style={{ fontSize: 11.5, marginTop: 8 }}>These are common starting directions, not fixed numbers. For per-track and per-car starting points, use Car Mechanics → Setup by track &amp; car.</div>
       </Card>
       <Card>
         <CardHead title="The golden rules" />
