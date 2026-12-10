@@ -246,3 +246,8 @@ a.btn:hover { text-decoration: none; color: var(--text); }
 /* v1.4.3: the 12-month strip wraps to two rows of six on 1280-wide windows instead of truncating titles */
 .month-strip { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 8px; }
 @media (max-width: 1560px) { .month-strip { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+/* v1.4.3: card headers with tabs on the right wrap instead of squeezing the title into a column */
+.card-head { flex-wrap: wrap; row-gap: 10px; }
+.card-head > .card-title { white-space: nowrap; max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.setup-basics-grid { grid-template-columns: minmax(0,1.6fr) minmax(0,1fr); }
+@media (max-width: 1560px) { .setup-basics-grid { grid-template-columns: minmax(0,1fr); } }

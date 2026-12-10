@@ -166,14 +166,14 @@ function SetupBasics() {
     ['Unstable over kerbs', 'Soften bump stiffness / fast bump · raise ride height · softer ARBs', 'Stiff fast bump and low ride height send the kerb strike into the chassis; softer settings let the wheel ride over it.', ['dampers', 'ride-height', 'arb']]
   ]
   return (
-    <div className="grid" style={{ gridTemplateColumns: 'minmax(0,1.6fr) minmax(0,1fr)', alignItems: 'start' }}>
+    <div className="grid setup-basics-grid" style={{ alignItems: 'start' }}>
       <Card hover={false} data-testid="setup-basics-table">
         <CardHead icon={<Wrench size={16} />} title="Handling problem → setup change" />
         <table className="data">
           <thead><tr><th>Symptom</th><th>Try (one change at a time)</th><th>Why</th><th>Learn</th></tr></thead>
           <tbody>{rows.map(([a, b, why, sys]) => (
             <tr key={a}>
-              <td style={{ fontWeight: 600, width: 170 }}>{a}</td>
+              <td style={{ fontWeight: 600, width: 150 }}>{a}</td>
               <td className="muted" style={{ lineHeight: 1.55 }}>{b}</td>
               <td className="dim" style={{ lineHeight: 1.5, fontSize: 12.5 }}>{why}</td>
               <td><div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>{sys.map((id) => { const m = systemById(id); return m ? <button key={id} className="btn ghost sm" style={{ justifyContent: 'flex-start', whiteSpace: 'nowrap' }} onClick={() => openMechanics(id)} data-narrate={`Learn about ${m.name}`}>{m.name.split(' (')[0]} →</button> : null })}</div></td>

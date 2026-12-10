@@ -90,13 +90,13 @@ export function WheelSetup() {
                 {ddSafetyNotes(base).map((n) => <li key={n}>{n}</li>)}
               </ul>
             </div>
-            {!w.ddSafetyAck && <button className="btn primary sm" data-narrate="I understand the direct drive safety notes" onClick={() => { const next = { ...w, ddSafetyAck: new Date().toISOString() }; setW(next); save(next) }}>I understand</button>}
+            {!w.ddSafetyAck && <button className="btn primary sm" style={{ flex: 'none', whiteSpace: 'nowrap' }} data-narrate="I understand the direct drive safety notes" onClick={() => { const next = { ...w, ddSafetyAck: new Date().toISOString() }; setW(next); save(next) }}>I understand</button>}
           </div>
         </motion.div>
       )}
       <div className="grid" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1.25fr)', gap: 18, alignItems: 'start' }}>
         <Card hover={false}>
-          <CardHead icon={<Disc3 size={16} />} title="Your wheel" right={<motion.button className={`btn sm ${dirty ? 'primary' : 'ghost'}`} whileTap={{ scale: 0.95 }} onClick={() => save()} disabled={!dirty} data-narrate="Save wheel profile"><Save size={13} /> {dirty ? 'Save' : 'Saved'}</motion.button>} />
+          <CardHead icon={<Disc3 size={16} />} title="Your wheel" right={<motion.button className={`btn sm ${dirty ? 'primary' : 'ghost'}`} whileTap={{ scale: 0.95 }} onClick={() => save()} disabled={!dirty} title={dirty ? "Save wheel profile" : "No unsaved changes"} data-narrate="Save wheel profile"><Save size={13} /> {dirty ? 'Save' : 'Saved'}</motion.button>} />
           <div className="stat-label" style={{ marginBottom: 6 }}>Wheelbase</div>
           <motion.button className="row" onClick={() => setPickOpen(!pickOpen)} whileHover={{ y: -2 }} data-narrate="Choose your wheelbase"
             style={{ width: '100%', gap: 10, padding: '12px 14px', borderRadius: 12, border: '1px solid var(--accent)', background: 'rgba(255,45,85,0.08)', color: 'inherit', cursor: 'pointer', textAlign: 'left' }}>
