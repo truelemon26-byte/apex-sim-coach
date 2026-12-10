@@ -16,7 +16,7 @@ export function CrashPrompt() {
   const left = appealsLeft(st, f.season.number)
   const what = p.kind === 'qualifying' ? 'your qualifying time is forfeited (start from the back)' : p.kind === 'practice' ? 'nothing is lost' : 'the race counts as a DNF (0 points, no prize)'
   return (
-    <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} style={{ marginBottom: 16 }} data-testid="crash-prompt">
+    <motion.div initial="hidden" animate="show" style={{ marginBottom: 16 }} data-testid="crash-prompt">
       <Card hover={false} style={{ padding: 16, borderColor: 'rgba(255,45,85,0.6)' }}>
         <CardHead icon={<AlertOctagon size={16} color="#ff2d55" />} title="Assetto Corsa closed before the session finished" />
         <div style={{ fontSize: 13, lineHeight: 1.55 }}>

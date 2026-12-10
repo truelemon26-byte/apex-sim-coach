@@ -449,7 +449,7 @@ export function installCareer() {
   const unsub = useApp.subscribe((s) => { const k = `${s.carLibrary.cars.length}`; if (k !== last && useCareer.getState().loaded) { last = k; useCareer.getState().relink() } })
   if (api.screenshotMode) {
     const w = window as unknown as Record<string, unknown>
-    w.__apexCareer = useCareer; w.__apexCareerEngine = careerEngine
+    w.__apexCareer = useCareer; w.__apexCareerEngine = careerEngine; w.__apexApp = useApp
     // screenshot-only: play an unlock animation as a labelled FIXTURE preview without granting anything
     w.__apexUnlockPreview = (id: string) => { const def = unlockById(id); if (def) useCareer.setState((s) => ({ unlockQueue: [...s.unlockQueue, { def, preview: true }] })) }
   }

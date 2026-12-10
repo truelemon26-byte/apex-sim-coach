@@ -23,7 +23,7 @@ export function ContentNotice() {
   const dismiss = useCareer((s) => s.dismissContent)
   if (!n || n.seen) return null
   return (
-    <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} style={{ marginBottom: 16 }} data-testid="content-notice">
+    <motion.div initial="hidden" animate="show" style={{ marginBottom: 16 }} data-testid="content-notice">
       <Card hover={false} style={{ padding: 16, borderColor: 'rgba(90,200,250,0.45)' }}>
         <CardHead icon={<PackagePlus size={16} />} title="New content detected"
           right={<button className="btn sm ghost" onClick={dismiss} aria-label="Dismiss"><X size={13} /> Got it</button>} />
