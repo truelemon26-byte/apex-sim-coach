@@ -20,8 +20,20 @@ const root = () => {
   return dir
 }
 
+/**
+ * Reads a JSON file. Missing file → fallback. v1.4.3: a file that exists but can't be parsed (power cut,
+ * disk full, hand edit) is copied to <name>.corrupt-<time>.json before the fallback is used, so the next
+ * save can't silently destroy the only copy of the user's data.
+ */
 async function readJson<T>(file: string, fallback: T): Promise<T> {
-  try { return JSON.parse(await fs.readFile(file, 'utf8')) as T } catch { return fallback }
+  let text: string
+  try { text = await fs.readFile(file, 'utf8') } catch { return fallback }
+  try { return JSON.parse(text.replace(/^\uFEFF/, '')) as T } catch (err) {
+    const keep = file.replace(/\.json$/i, '') + `.corrupt-${new Date().toISOString().replace(/[:.]/g, '-')}.json`
+    try { await fs.copyFile(file, keep) } catch { /* best effort */ }
+    console.error(`[apex] ${file} could not be read (${(err as Error).message}); kept a copy at ${keep}`)
+    return fallback
+  }
 }
 // Writes to the same file are serialised (last call wins) and each uses its own temp file, so two quick
 // saves can't race on a shared ".tmp" (seen as ENOENT on rename in 1.4.2 screenshot runs).

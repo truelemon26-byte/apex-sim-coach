@@ -2,7 +2,7 @@ import { app, BrowserWindow, dialog, ipcMain, net, protocol, session as eSession
 import { join } from 'path'
 import { pathToFileURL } from 'url'
 import { readFileSync } from 'fs'
-import { setTrackResolver, store } from './storage'
+import { dataDir, setTrackResolver, store } from './storage'
 import { chat, ChatMessage } from './llm'
 import { TelemetryManager } from './telemetry/manager'
 import { parseIbt } from './telemetry/decoders/iracing'
@@ -19,6 +19,14 @@ import { detectEnv, launchAc, waitForResult, type LaunchHandle } from './ac/laun
 import type { LaunchSpec } from '../shared/career/acLaunch'
 import { promises as fsp, existsSync as fexists } from 'fs'
 import { listAcSkins } from './cars/skins'
+import { isAudioFile, isPlainObject, isSafeExternalUrl, isSafeId } from '../shared/safety'
+import { recoverRaceIni } from './ac/launcher'
+import { resolve as resolvePath } from 'path'
+
+// v1.4.3: apexaudio:// only serves clips the app produced this run (voice:speak) — before, any local file path was readable.
+const allowedAudio = new Set<string>()
+const allowAudio = (f: string) => { allowedAudio.add(resolvePath(f)); return f }
+const bad = (what: string) => { throw new Error(`Invalid ${what}`) }
 
 const tracks = new TrackLibraryService()
 const cars = new CarLibraryService()
@@ -61,10 +69,13 @@ async function createWindow() {
     autoHideMenuBar: true,
     title: 'Apex Sim Coach',
     icon: join(__dirname, '../../resources/icon.png'),
-    webPreferences: { preload: join(__dirname, '../preload/index.js'), sandbox: false, contextIsolation: true }
+    webPreferences: { preload: join(__dirname, '../preload/index.js'), sandbox: true, contextIsolation: true, nodeIntegration: false, webSecurity: true }
   })
   win.once('ready-to-show', () => win?.show())
-  win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' } })
+  // v1.4.3: only http(s) links open in the browser; the app window itself never navigates away.
+  win.webContents.setWindowOpenHandler(({ url }) => { if (isSafeExternalUrl(url)) shell.openExternal(url).catch(() => {}); return { action: 'deny' } })
+  win.webContents.on('will-navigate', (e, url) => { const dev = process.env.ELECTRON_RENDERER_URL; if (dev && url.startsWith(dev)) return; e.preventDefault(); if (isSafeExternalUrl(url)) shell.openExternal(url).catch(() => {}) })
+  win.webContents.on('render-process-gone', (_e, d) => { console.error('[apex] renderer gone:', d.reason); if (d.reason !== 'clean-exit' && win && !win.isDestroyed()) win.reload() })
   if (process.env.ELECTRON_RENDERER_URL) await win.loadURL(process.env.ELECTRON_RENDERER_URL)
   else await win.loadFile(join(__dirname, '../renderer/index.html'))
 }
@@ -72,6 +83,7 @@ async function createWindow() {
 app.whenReady().then(async () => {
   protocol.handle('apexaudio', (req) => {
     const file = decodeURIComponent(new URL(req.url).searchParams.get('f') ?? '')
+    if (!file || !isAudioFile(file) || !allowedAudio.has(resolvePath(file))) return new Response('not found', { status: 404 })
     return net.fetch(pathToFileURL(file).toString())
   })
   // career imagery: only previews/outlines resolved by career:media from the user's AC install
@@ -88,6 +100,8 @@ app.whenReady().then(async () => {
   await store.migrateDrivingTime().catch(() => {})
   await store.migrateTiming().catch(() => {})
   await writeExamplePack().catch(() => {})
+  // v1.4.3: put back Documents\Assetto Corsa\cfg\race.ini if a previous run crashed while AC was running
+  recoverRaceIni(join(app.getPath('documents'), 'Assetto Corsa')).then((r) => { if (r) console.log('[apex] race.ini recovery:', r) }).catch(() => {})
   settings = await store.settings()
   manager = new TelemetryManager(settings, {
     frame: (f) => send('telemetry:frame', f),
@@ -108,6 +122,7 @@ app.whenReady().then(async () => {
 
   ipcMain.handle('settings:get', () => store.settings())
   ipcMain.handle('settings:set', async (_e, s: Settings) => {
+    if (!isPlainObject(s)) bad('settings')
     const portsChanged = JSON.stringify(s.ports) !== JSON.stringify(settings.ports) || s.gt7Ip !== settings.gt7Ip || s.autoDetect !== settings.autoDetect || JSON.stringify(s.simhub) !== JSON.stringify(settings.simhub)
     settings = s
     await store.saveSettings(s)
@@ -115,10 +130,10 @@ app.whenReady().then(async () => {
     return s
   })
   ipcMain.handle('sessions:list', () => store.index())
-  ipcMain.handle('sessions:get', (_e, id: string) => store.session(id))
+  ipcMain.handle('sessions:get', (_e, id: string) => (isSafeId(id) ? store.session(id) : null))
   ipcMain.handle('sessions:all', () => store.allSessions())
-  ipcMain.handle('sessions:delete', async (_e, id: string) => { await store.deleteSession(id); return true })
-  ipcMain.handle('sessions:save', async (_e, s: Session) => { await store.saveSession(s); return true })
+  ipcMain.handle('sessions:delete', async (_e, id: string) => { if (!isSafeId(id)) return false; await store.deleteSession(id); return true })
+  ipcMain.handle('sessions:save', async (_e, s: Session) => { if (!isPlainObject(s) || !isSafeId(s.id) || !Array.isArray(s.laps)) return false; await store.saveSession(s); return true })
   ipcMain.handle('sessions:removeDemo', async () => { await store.removeDemoData(); return true })
   ipcMain.handle('sessions:restoreDemo', async () => { await store.restoreDemoData(); return true })
   ipcMain.handle('sessions:importIbt', async () => {
@@ -126,21 +141,24 @@ app.whenReady().then(async () => {
     if (r.canceled) return []
     const ids: string[] = []
     for (const file of r.filePaths) {
-      const { frames } = parseIbt(readFileSync(file))
-      const rec = new LapRecorder()
-      frames.forEach((f) => rec.push({ ...f, sim: 'ibt' }))
-      const s = rec.session
-      if (s && s.laps.length) { s.id = `ibt_${Date.now().toString(36)}_${ids.length}`; s.sim = 'iracing'; await store.saveSession(s); ids.push(s.id) }
+      // v1.4.3: one unreadable/corrupt .ibt no longer aborts the whole import
+      try {
+        const { frames } = parseIbt(readFileSync(file))
+        const rec = new LapRecorder()
+        frames.forEach((f) => rec.push({ ...f, sim: 'ibt' }))
+        const s = rec.session
+        if (s && s.laps.length) { s.id = `ibt_${Date.now().toString(36)}_${ids.length}`; s.sim = 'iracing'; await store.saveSession(s); ids.push(s.id) }
+      } catch (err) { console.error('[apex] ibt import failed:', file, (err as Error).message) }
     }
     return ids
   })
   ipcMain.handle('progress:get', () => store.progress())
-  ipcMain.handle('progress:set', async (_e, p) => { await store.saveProgress(p); return true })
+  ipcMain.handle('progress:set', async (_e, p) => { if (!isPlainObject(p)) return false; await store.saveProgress(p as never); return true })
   ipcMain.handle('telemetry:status', () => manager?.statuses())
-  ipcMain.handle('telemetry:startDemo', (_e, trackId: string) => { manager?.startDemo(trackId); return true })
+  ipcMain.handle('telemetry:startDemo', (_e, trackId: string) => { if (typeof trackId !== 'string') return false; manager?.startDemo(trackId); return true })
   ipcMain.handle('telemetry:stopDemo', () => { manager?.stopDemo(); return true })
   ipcMain.handle('telemetry:detected', () => manager?.detected ?? null)
-  ipcMain.handle('coach:chat', async (_e, messages: ChatMessage[]) => chat(settings, messages))
+  ipcMain.handle('coach:chat', async (_e, messages: ChatMessage[]) => (Array.isArray(messages) ? chat(settings, messages.slice(-40)) : bad('messages')))
   // voice
   ipcMain.handle('voice:status', () => ({ piper: piperStatus(), kokoro: kokoroStatus(), kokoroVoices: KOKORO_VOICES, voices: PIPER_VOICES, packs: listPacks().map(({ dir, ...p }) => ({ ...p, dir })), packsDir: packsDir() }))
   ipcMain.handle('voice:install', async (_e, voice: PiperVoiceId) => installPiper(voice, (label, pct) => send('voice:progress', { label, pct })))
@@ -151,7 +169,7 @@ app.whenReady().then(async () => {
     const engine = req.engine === 'system' ? 'system' : narrator?.engine ?? req.engine
     const voiceId = narrator?.rawId ?? (engine === 'piper' ? req.voice : req.kokoroVoice)
     const r = await synthesizeSpeech(req.text, voiceId, engine, { key: req.key, pack: req.pack, rate: req.rate, kokoroVoice: req.kokoroVoice, piperVoice: req.voice }, (label, pct, voice) => send('voice:download', { label, pct, voice }))
-    return r.file ? { url: `apexaudio://clip/?f=${encodeURIComponent(r.file)}`, engine: r.engine, notes: r.notes } : null
+    return r.file ? { url: `apexaudio://clip/?f=${encodeURIComponent(allowAudio(r.file))}`, engine: r.engine, notes: r.notes } : null
   })
   /** Download a Piper voice model on demand (when selected or previewed). */
   ipcMain.handle('voice:ensurePiper', async (_e, rawId: string) => {
@@ -166,17 +184,18 @@ app.whenReady().then(async () => {
   })
   // challenges
   ipcMain.handle('challenges:get', () => store.challenges())
-  ipcMain.handle('challenges:set', async (_e, c) => { await store.saveChallenges(c); return true })
+  ipcMain.handle('challenges:set', async (_e, c) => { if (!isPlainObject(c)) return false; await store.saveChallenges(c as never); return true })
   // career
   ipcMain.handle('career:get', () => store.career())
-  ipcMain.handle('career:set', async (_e, c) => { await store.saveCareer(c); return true })
-  ipcMain.handle('career:skins', async (_e, carId: string) => listAcSkins(carId, (await cars.load()).cars))
-  ipcMain.handle('career:carMedia', async (_e, carId: string, skin?: string | null) => carMedia(carId, (await cars.load()).cars, skin))
-  ipcMain.handle('career:trackMedia', async (_e, folder: string, layout?: string) => trackMedia(folder, layout, (await tracks.load()).entries))
+  ipcMain.handle('career:set', async (_e, c) => { if (!isPlainObject(c)) return false; await store.saveCareer(c as never); return true })
+  ipcMain.handle('career:skins', async (_e, carId: string) => (typeof carId === 'string' ? listAcSkins(carId, (await cars.load()).cars) : []))
+  ipcMain.handle('career:carMedia', async (_e, carId: string, skin?: string | null) => (typeof carId === 'string' ? carMedia(carId, (await cars.load()).cars, typeof skin === 'string' ? skin : null) : { skins: [] }))
+  ipcMain.handle('career:trackMedia', async (_e, folder: string, layout?: string) => (typeof folder === 'string' ? trackMedia(folder, typeof layout === 'string' ? layout : undefined, (await tracks.load()).entries) : {}))
   // v1.4.2 Launch in Assetto Corsa (Content Manager preferred, direct race.ini fallback)
   ipcMain.handle('ac:env', async () => detectEnv((await cars.load()).cars, app.getPath('documents')))
   let watching: LaunchHandle | null = null
   ipcMain.handle('ac:launch', async (_e, spec: LaunchSpec, preferDirect?: boolean) => {
+    if (!isPlainObject(spec) || !isPlainObject(spec.car) || !isPlainObject(spec.track) || !isPlainObject(spec.tag) || typeof spec.car.model !== 'string' || typeof spec.track.folder !== 'string') return { ok: false, error: 'Invalid launch request.' }
     const env = await detectEnv((await cars.load()).cars, app.getPath('documents'))
     if (env.method === 'unavailable') return { ok: false, error: env.notes.join(' ') }
     try {
@@ -189,23 +208,27 @@ app.whenReady().then(async () => {
   ipcMain.handle('ac:cancelWatch', () => { watching = null; return true })
   // v1.4.2 optional driver photo (picked from disk, copied into the app data folder)
   ipcMain.handle('career:pickDriverPhoto', async () => {
-    const r = await dialog.showOpenDialog({ title: 'Choose a driver photo', properties: ['openFile'], filters: [{ name: 'Images', extensions: ['jpg', 'jpeg', 'png', 'webp'] }] })
+    const r = await dialog.showOpenDialog(win!, { title: 'Choose a driver photo', properties: ['openFile'], filters: [{ name: 'Images', extensions: ['jpg', 'jpeg', 'png', 'webp'] }] })
     if (r.canceled || !r.filePaths[0]) return null
     const ext = (r.filePaths[0].split('.').pop() ?? 'jpg').toLowerCase()
     const dest = join(app.getPath('userData'), `driver-photo-${Date.now()}.${ext}`)
-    await fsp.copyFile(r.filePaths[0], dest)
+    try {
+      const st = await fsp.stat(r.filePaths[0])
+      if (st.size > 25 * 1024 * 1024) return null // v1.4.3: refuse huge files (a photo, not a video)
+      await fsp.copyFile(r.filePaths[0], dest)
+    } catch { return null }
     return allowUserImage(dest)
   })
-  ipcMain.handle('career:allowDriverPhoto', (_e, p: string) => (typeof p === 'string' && p.startsWith(app.getPath('userData')) && fexists(p) ? allowUserImage(p) : null))
+  ipcMain.handle('career:allowDriverPhoto', (_e, p: string) => (typeof p === 'string' && resolvePath(p).startsWith(resolvePath(app.getPath('userData'))) && fexists(p) ? allowUserImage(p) : null))
   // profile
   ipcMain.handle('profile:get', () => store.profile())
-  ipcMain.handle('profile:set', async (_e, p: DriverProfile) => { await store.saveProfile(p); return p })
+  ipcMain.handle('profile:set', async (_e, p: DriverProfile) => { if (!isPlainObject(p)) bad('profile'); await store.saveProfile(p); return p })
   // track library
   ipcMain.handle('tracks:list', () => tracks.load())
   ipcMain.handle('tracks:rescan', () => tracks.rescan(settings.trackFolders ?? []))
   ipcMain.handle('tracks:aiLine', (_e, key: string) => tracks.aiLine(key))
   ipcMain.handle('tracks:outline', (_e, key: string) => tracks.outline(key))
-  ipcMain.handle('tracks:rename', (_e, key: string, patch) => tracks.rename(key, patch))
+  ipcMain.handle('tracks:rename', (_e, key: string, patch) => (typeof key === 'string' && isPlainObject(patch) ? tracks.rename(key, patch) : null))
   ipcMain.handle('tracks:pickFolder', async (_e, sim: SimId) => {
     const r = await dialog.showOpenDialog(win!, { title: 'Add a track folder', properties: ['openDirectory'] })
     if (r.canceled || !r.filePaths[0]) return null
@@ -217,13 +240,14 @@ app.whenReady().then(async () => {
   ipcMain.handle('cars:list', () => cars.load())
   ipcMain.handle('cars:rescan', () => cars.rescan(settings.trackFolders ?? []))
   // wheel: AC controls.ini (preview → confirm → backup → write, only while AC is closed)
-  ipcMain.handle('wheel:acPreview', (_e, values) => previewAc(values))
-  ipcMain.handle('wheel:acApply', (_e, values) => applyAc(values))
+  ipcMain.handle('wheel:acPreview', (_e, values) => (Array.isArray(values) ? previewAc(values) : bad('values')))
+  ipcMain.handle('wheel:acApply', (_e, values) => (Array.isArray(values) ? applyAc(values) : { ok: false, error: 'Invalid values.' }))
   // SimHub
-  ipcMain.handle('simhub:test', (_e, host: string, port: number) => testSimHub(host, port))
+  ipcMain.handle('simhub:test', (_e, host: string, port: number) => (typeof host === 'string' && Number.isInteger(+port) && +port > 0 && +port < 65536 ? testSimHub(host, +port) : { ok: false, status: 'error', error: 'Invalid host or port.' }))
   ipcMain.handle('voice:clearCache', async () => { await clearVoiceCache(); return true })
   ipcMain.handle('voice:openPacks', () => shell.openPath(packsDir()))
-  ipcMain.handle('app:info', () => ({ version: app.getVersion(), platform: process.platform, dataDir: app.getPath('userData') }))
+  ipcMain.handle('app:info', () => ({ version: app.getVersion(), platform: process.platform, dataDir: dataDir() }))
+  ipcMain.handle('app:openData', () => shell.openPath(dataDir()))
   await createWindow()
   warmKokoro()
   // first run: build the track library in the background

@@ -67,18 +67,22 @@ export async function launchAc(spec: LaunchSpec, env: AcEnv, o: { dataDir: strin
   if (!env.acRoot) throw new Error('Assetto Corsa folder not found. Scan your cars in Settings first.')
   if (!(await processRunning('steam.exe'))) throw new Error('Steam is not running. Start Steam, then press Launch again.')
   const cfg = join(env.docs, 'cfg'); await fs.mkdir(cfg, { recursive: true })
-  const raceIni = join(cfg, 'race.ini'), backup = join(cfg, 'race.ini.apex-backup')
-  if (existsSync(raceIni) && !existsSync(backup)) await fs.copyFile(raceIni, backup)
-  await fs.writeFile(raceIni, ini, 'utf8')
+  const raceIni = join(cfg, 'race.ini'), backup = join(cfg, BACKUP_NAME)
+  // v1.4.3: the backup is written (temp + rename) BEFORE race.ini is touched, and an existing backup from a
+  // crashed run is never overwritten, so the user's original survives a crash at any point.
+  if (existsSync(raceIni) && !existsSync(backup)) { await fs.copyFile(raceIni, backup + '.tmp'); await fs.rename(backup + '.tmp', backup) }
+  await fs.writeFile(raceIni + '.apex.tmp', ini, 'utf8'); await fs.rename(raceIni + '.apex.tmp', raceIni)
   const appId = join(env.acRoot, 'steam_appid.txt')
   const createdAppId = !existsSync(appId)
   if (createdAppId) await fs.writeFile(appId, '244210', 'utf8')
   const exe = existsSync(join(env.acRoot, 'acs_pro.exe')) ? 'acs_pro.exe' : 'acs.exe'
   const child = spawn(join(env.acRoot, exe), [], { cwd: env.acRoot, detached: true, stdio: 'ignore' })
-  child.on('exit', async () => {
-    try { if (existsSync(backup)) { await fs.copyFile(backup, raceIni); await fs.unlink(backup) } } catch { /* leave backup in place */ }
+  const cleanup = async () => {
+    await restoreRaceIni(env.docs)
     try { if (createdAppId) await fs.unlink(appId) } catch { /* ignore */ }
-  })
+  }
+  child.on('exit', () => { cleanup().catch(() => {}) })
+  child.on('error', () => { cleanup().catch(() => {}) }) // acs.exe failed to start: put the original back straight away
   child.unref()
   return { method: 'direct', iniPath: raceIni, startedAt, spec }
 }
@@ -106,6 +110,28 @@ export async function waitForResult(h: LaunchHandle, env: AcEnv, o: { pollMs?: n
     const parsed = parseRaceOut(JSON.parse(await fs.readFile(file, 'utf8')), { car: h.spec.car.model, track: h.spec.track.folder })
     return { parsed, file }
   } catch { return null }
+}
+
+export const BACKUP_NAME = 'race.ini.apex-backup'
+/** Copies the backup over race.ini (temp + rename) and removes it. Returns true when something was restored. */
+export async function restoreRaceIni(docs: string): Promise<boolean> {
+  const cfg = join(docs, 'cfg'), raceIni = join(cfg, 'race.ini'), backup = join(cfg, BACKUP_NAME)
+  if (!existsSync(backup)) return false
+  try {
+    await fs.copyFile(backup, raceIni + '.restore.tmp')
+    await fs.rename(raceIni + '.restore.tmp', raceIni)
+    await fs.unlink(backup)
+    return true
+  } catch { return false } // leave the backup in place for the next attempt
+}
+/**
+ * v1.4.3 crash recovery, run at app start: if a backup is still there (Apex or the PC crashed while AC was
+ * running from a direct launch) and AC isn't running now, the user's original race.ini is put back.
+ */
+export async function recoverRaceIni(docs: string, isRunning: (image: string) => Promise<boolean> = processRunning): Promise<'restored' | 'ac-running' | null> {
+  if (!existsSync(join(docs, 'cfg', BACKUP_NAME))) return null
+  if ((await isRunning('acs.exe')) || (await isRunning('acs_pro.exe'))) return 'ac-running'
+  return (await restoreRaceIni(docs)) ? 'restored' : null
 }
 
 export const documentsAcDir = (documents: string) => join(documents, 'Assetto Corsa')
