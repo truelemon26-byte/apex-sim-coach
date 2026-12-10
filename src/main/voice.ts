@@ -118,15 +118,18 @@ export async function installPiper(voice: PiperVoiceId, onProgress: (label: stri
 const inflight = new Map<string, Promise<string>>()
 
 /** Synthesise (or fetch from cache) a line with Piper. Returns the cached WAV path. */
-export function piperSpeak(text: string, voice: PiperVoiceId, rate: number): Promise<string> {
-  const key = createHash('sha1').update(`${voice}|${rate.toFixed(2)}|${text}`).digest('hex')
+export function piperSpeak(text: string, voice: PiperVoiceId, rate: number, style?: { noiseScale?: number; noiseW?: number }): Promise<string> {
+  // v1.4.4: Piper's own variation controls carry the mood (defaults 0.667 / 0.8 = the old flat read)
+  const ns = Math.max(0.3, Math.min(1.2, style?.noiseScale ?? 0.667)), nw = Math.max(0.3, Math.min(1.3, style?.noiseW ?? 0.8))
+  const styleKey = ns === 0.667 && nw === 0.8 ? '' : `|${ns.toFixed(2)}|${nw.toFixed(2)}`
+  const key = createHash('sha1').update(`${voice}|${rate.toFixed(2)}|${text}${styleKey}`).digest('hex')
   const out = join(base(), 'voice', 'cache', `${key}.wav`)
   if (existsSync(out)) return Promise.resolve(out)
   const running = inflight.get(key)
   if (running) return running
   const p = new Promise<string>((resolve, reject) => {
     if (!existsSync(piperExe()) || !existsSync(modelPath(voice))) return reject(new Error('piper-not-installed'))
-    const proc = spawn(piperExe(), ['--model', modelPath(voice), '--output_file', out + '.tmp', '--length_scale', (1 / Math.max(0.6, rate)).toFixed(2), '--sentence_silence', '0.12'], { windowsHide: true, cwd: join(voiceDir(), 'piper') })
+    const proc = spawn(piperExe(), ['--model', modelPath(voice), '--output_file', out + '.tmp', '--length_scale', (1 / Math.max(0.6, rate)).toFixed(2), '--sentence_silence', '0.12', '--noise_scale', ns.toFixed(3), '--noise_w', nw.toFixed(3)], { windowsHide: true, cwd: join(voiceDir(), 'piper') })
     proc.on('error', reject)
     proc.on('close', async (code) => {
       if (code === 0 && existsSync(out + '.tmp')) { await fs.rename(out + '.tmp', out); resolve(out) } else reject(new Error(`piper exited ${code}`))

@@ -1,3 +1,4 @@
+import { DEFAULT_EXPRESSIVENESS, DEFAULT_REVERB, EXPRESSIVENESS_LABEL, REVERB_LABEL, type Expressiveness, type ReverbLevel } from '@shared/voice/expression'
 import { motion } from 'framer-motion'
 import { Bot, Cable, Database, Download, FolderOpen, GraduationCap, Mic, Play, Radio, Sparkles, Trash2, User, Volume2 } from 'lucide-react'
 import { LevelCard } from '../components/profile'
@@ -77,6 +78,16 @@ export default function SettingsPage() {
             <Row label="Coach voice" hint="Speaks debriefs, lesson read-outs and live corner callouts."><Toggle on={v.coachVoice} onChange={(x) => setVoice({ coachVoice: x })} label="Coach voice" /></Row>
             <Row label={`Volume · ${Math.round(v.volume * 100)}%`}><input type="range" min={0} max={1} step={0.05} value={v.volume} onChange={(e) => setVoice({ volume: +e.target.value })} style={{ width: 200 }} /></Row>
             <Row label={`Speed · ${v.rate.toFixed(2)}×`} hint="1.2× sounds natural for coaching; go higher for snappier callouts."><input type="range" min={0.8} max={1.6} step={0.05} value={v.rate} onChange={(e) => setVoice({ rate: +e.target.value })} style={{ width: 200 }} /></Row>
+            <Row label="Expressiveness" hint="Excited for a PB or a win, calm for coaching, urgent for warnings. Live spotter calls always stay short and dry. Off = the old flat read.">
+              <select className="input" style={{ width: 220 }} value={v.expressiveness ?? DEFAULT_EXPRESSIVENESS} onChange={(e) => setVoice({ expressiveness: e.target.value as Expressiveness })} data-testid="voice-expressiveness">
+                {(Object.keys(EXPRESSIVENESS_LABEL) as Expressiveness[]).map((k) => <option key={k} value={k}>{EXPRESSIVENESS_LABEL[k]}</option>)}
+              </select>
+            </Row>
+            <Row label="Voice reverb" hint="Room sound on coach and menu lines (a generated impulse response, mixed wet/dry). Spotter calls stay dry so they cut through.">
+              <select className="input" style={{ width: 220 }} value={v.reverb ?? DEFAULT_REVERB} onChange={(e) => setVoice({ reverb: e.target.value as ReverbLevel })} data-testid="voice-reverb">
+                {(Object.keys(REVERB_LABEL) as ReverbLevel[]).map((k) => <option key={k} value={k}>{REVERB_LABEL[k]}</option>)}
+              </select>
+            </Row>
             <Row label="Engine" hint="Kokoro is the most natural. Piper is lighter. Both run offline on your PC; the system voice is the fallback.">
               <Tabs id="eng" value={v.engine} onChange={(x) => setVoice({ engine: x, narrator: x === 'system' ? v.narrator : x === 'piper' ? { engine: 'piper', rawId: v.piperVoice } : { engine: 'kokoro', rawId: v.kokoroVoice } })} options={[{ value: 'kokoro', label: 'Kokoro' }, { value: 'piper', label: 'Piper' }, { value: 'system', label: 'System' }]} />
             </Row>

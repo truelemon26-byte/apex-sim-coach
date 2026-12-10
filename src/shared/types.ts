@@ -219,6 +219,10 @@ export interface Settings {
     narrator?: { engine: 'kokoro' | 'piper'; rawId: string }
     pack: string             // voice pack id ('default' = built-in voice)
     nudges: boolean          // attendance reminders and encouragement
+    /** v1.4.4: context-aware delivery (excited for a PB/win, calm coaching, urgent warnings) */
+    expressiveness?: 'off' | 'natural' | 'lively'
+    /** v1.4.4: room sound on coach/menu lines (spotter calls stay dry) */
+    reverb?: 'off' | 'subtle' | 'arena'
   }
   simhub: { enabled: boolean; host: string; port: number; rateHz: number }
   /** Extra folders the track scanner should look in (e.g. a second Steam library or a mods folder). */
@@ -237,7 +241,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   units: 'metric',
   llm: { enabled: false, baseUrl: 'https://api.openai.com/v1', apiKey: '', model: 'gpt-4o-mini' },
-  voice: { menuNarration: true, coachVoice: true, volume: 0.85, rate: 1.2, engine: 'kokoro', kokoroVoice: 'bf_emma', piperVoice: 'en_GB-cori-high', pack: 'default', nudges: true },
+  voice: { menuNarration: true, coachVoice: true, volume: 0.85, rate: 1.2, engine: 'kokoro', kokoroVoice: 'bf_emma', piperVoice: 'en_GB-cori-high', pack: 'default', nudges: true, expressiveness: 'natural', reverb: 'subtle' },
   simhub: { enabled: true, host: '127.0.0.1', port: 8888, rateHz: 30 },
   trackFolders: [],
   liveCallouts: true,

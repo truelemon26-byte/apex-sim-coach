@@ -14,6 +14,8 @@ export interface SynthRequest {
   piperVoice?: string
   /** 'system' skips neural engines entirely. */
   engine?: NarratorEngine | 'system'
+  /** v1.4.4: delivery for the line (speed multiplier + Piper variation) */
+  style?: { speed?: number; noiseScale?: number; noiseW?: number }
 }
 
 export interface SynthResult {
@@ -55,7 +57,7 @@ export async function synthesizeSpeech(text: string, voiceId: string | undefined
     try {
       if (step.engine === 'kokoro') {
         if (!kokoroStatus().installed) { notes.push('kokoro: not installed'); continue }
-        const f = await kokoroSpeak(text, step.rawId ?? 'bf_emma', req.rate)
+        const f = await kokoroSpeak(text, step.rawId ?? 'bf_emma', req.rate * (req.style?.speed ?? 1))
         return { file: f, engine: 'kokoro', notes }
       }
       if (step.engine === 'piper') {
@@ -65,7 +67,7 @@ export async function synthesizeSpeech(text: string, voiceId: string | undefined
           if (step !== order[0]) { notes.push(`piper: ${id} not installed`); continue }
           await ensurePiperVoice(id, onProgress)
         }
-        const f = await piperSpeak(text, id, req.rate)
+        const f = await piperSpeak(text, id, req.rate * (req.style?.speed ?? 1), req.style)
         return { file: f, engine: 'piper', notes }
       }
     } catch (e) {

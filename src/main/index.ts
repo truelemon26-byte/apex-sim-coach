@@ -47,7 +47,7 @@ function installYouTubeReferer() {
   })
 }
 
-protocol.registerSchemesAsPrivileged([{ scheme: 'apexaudio', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: true } }, { scheme: 'apeximg', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true } }])
+protocol.registerSchemesAsPrivileged([{ scheme: 'apexaudio', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apeximg', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true } }])
 
 let win: BrowserWindow | null = null
 let manager: TelemetryManager | null = null
@@ -84,7 +84,8 @@ app.whenReady().then(async () => {
   protocol.handle('apexaudio', (req) => {
     const file = decodeURIComponent(new URL(req.url).searchParams.get('f') ?? '')
     if (!file || !isAudioFile(file) || !allowedAudio.has(resolvePath(file))) return new Response('not found', { status: 404 })
-    return net.fetch(pathToFileURL(file).toString())
+    // v1.4.4: CORS header so the renderer can route the clip through Web Audio (room reverb) without tainting it
+    return net.fetch(pathToFileURL(file).toString()).then((r) => { const h = new Headers(r.headers); h.set('Access-Control-Allow-Origin', '*'); return new Response(r.body, { status: r.status, headers: h }) })
   })
   // career imagery: only previews/outlines resolved by career:media from the user's AC install
   protocol.handle('apeximg', (req) => {
@@ -164,11 +165,14 @@ app.whenReady().then(async () => {
   ipcMain.handle('voice:install', async (_e, voice: PiperVoiceId) => installPiper(voice, (label, pct) => send('voice:progress', { label, pct })))
   ipcMain.handle('voice:installKokoro', async () => installKokoro((label, pct) => send('voice:progress', { label, pct })))
   /** Unified TTS: voice-pack clip -> selected narrator -> other neural engine -> null (renderer uses the system voice). */
-  ipcMain.handle('voice:speak', async (_e, req: { text: string; key?: string; voice: PiperVoiceId; rate: number; pack: string; engine?: 'kokoro' | 'piper' | 'system'; kokoroVoice?: KokoroVoice; narrator?: { engine: 'kokoro' | 'piper'; rawId: string } }) => {
+  ipcMain.handle('voice:speak', async (_e, req: { style?: unknown; text: string; key?: string; voice: PiperVoiceId; rate: number; pack: string; engine?: 'kokoro' | 'piper' | 'system'; kokoroVoice?: KokoroVoice; narrator?: { engine: 'kokoro' | 'piper'; rawId: string } }) => {
     const narrator = req.engine === 'system' ? undefined : req.narrator
     const engine = req.engine === 'system' ? 'system' : narrator?.engine ?? req.engine
     const voiceId = narrator?.rawId ?? (engine === 'piper' ? req.voice : req.kokoroVoice)
-    const r = await synthesizeSpeech(req.text, voiceId, engine, { key: req.key, pack: req.pack, rate: req.rate, kokoroVoice: req.kokoroVoice, piperVoice: req.voice }, (label, pct, voice) => send('voice:download', { label, pct, voice }))
+    const num = (v: unknown, a: number, b: number) => (typeof v === 'number' && isFinite(v) ? Math.max(a, Math.min(b, v)) : undefined)
+    const st = isPlainObject(req.style) ? req.style as Record<string, unknown> : undefined
+    const style = st ? { speed: num(st.speed, 0.8, 1.25), noiseScale: num(st.noiseScale, 0.3, 1.2), noiseW: num(st.noiseW, 0.3, 1.3) } : undefined
+    const r = await synthesizeSpeech(req.text, voiceId, engine, { key: req.key, pack: req.pack, rate: req.rate, kokoroVoice: req.kokoroVoice, piperVoice: req.voice, style }, (label, pct, voice) => send('voice:download', { label, pct, voice }))
     return r.file ? { url: `apexaudio://clip/?f=${encodeURIComponent(allowAudio(r.file))}`, engine: r.engine, notes: r.notes } : null
   })
   /** Download a Piper voice model on demand (when selected or previewed). */
