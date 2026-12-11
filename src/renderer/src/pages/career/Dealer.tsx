@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { AlertTriangle, ExternalLink, Link2, Lock, Pencil, RefreshCw, ShoppingCart, Upload } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import {
-  SERIES, CIRCUIT_ONLY_LABEL, RESTRICTED_LABEL, restrictedClassOf, buildPool, buyCar, flaggedFor, fmtCr, licenceById, mappingRows, recTracksFor, validateModList,
+  SERIES, GRADE_LABEL, CIRCUIT_ONLY_LABEL, RESTRICTED_LABEL, restrictedClassOf, buildPool, buyCar, flaggedFor, fmtCr, licenceById, mappingRows, recTracksFor, validateModList,
   type CareerCar, type MapStatus, type SeriesId
 } from '@shared/career'
 import { Card, CardHead, swap } from '../../components/ui'
@@ -40,7 +40,7 @@ export function Dealer() {
   const locked = sDef.minLicence && !st.licences.includes(sDef.minLicence)
 
   const buy = (c: CareerCar) => ask({ title: c.name, price: c.price, balance: st.credits,
-    detail: <>Tier {c.tier} · {c.era}. {c.rec?.stock === false || (!c.sims.length && !c.rec) ? 'Remember: this car needs a mod installed in Assetto Corsa to race it.' : ''} Takes one of your {slotsFree} free bay{slotsFree === 1 ? '' : 's'}.</>,
+    detail: <>{c.grade ? `${GRADE_LABEL[c.grade]} · ` : `Tier ${c.tier} · `}{c.era}.{c.grade ? ' S-class cars only race other S-class cars.' : ''} {c.rec?.stock === false || (!c.sims.length && !c.rec) ? 'Remember: this car needs a mod installed in Assetto Corsa to race it.' : ''} Takes one of your {slotsFree} free bay{slotsFree === 1 ? '' : 's'}.</>,
     onConfirm: () => { if (act((s) => buyCar(s, c), { celebrate: { kind: 'car', title: c.name, sub: 'Delivered to your garage' }, say: `The ${c.name} is in the garage. Nice choice.` })) setTimeout(() => go('garage'), 1500) } })
 
   return (
@@ -76,7 +76,7 @@ export function Dealer() {
         <motion.div key={series} variants={swap} initial="hidden" animate="show" exit="exit" className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(330px, 1fr))', gap: 14, marginTop: 14 }}>
           {list.map((c) => {
             const rows = mappingRows(c, carLibrary.cars, ownedSims as never, st.links[c.id]).filter((r) => r.sim === 'ac')
-            const flagged = flaggedFor(c)
+            const flagged = c.grade ? [] : flaggedFor(c) // S-class cars are Liam's own installed mods: the loose name match would flag unrelated cars (GR GT3, AMG GT4)
             const owned = st.cars.filter((o) => o.carId === c.id).length
             const afford = st.credits >= c.price
             const newIds = new Set((st.contentNotice?.newCars ?? []).map((x) => x.id))
@@ -87,12 +87,23 @@ export function Dealer() {
                 <div className="row spread" style={{ alignItems: 'flex-start' }}>
                   <div>
                     <div style={{ fontWeight: 800, fontSize: 15 }}>{c.name}{isNew && <span className="chip cyan" data-testid="dealer-new" style={{ fontSize: 9.5, marginLeft: 6 }}>New</span>}</div>
-                    <div className="dim" style={{ fontSize: 11.5 }}>Tier {c.tier}{c.rec ? ` · ${c.rec.tierLabel}` : ''} · {c.era}{c.drivetrain ? ` · ${c.drivetrain}` : ''}</div>
+                    <div className="dim" style={{ fontSize: 11.5 }}>{c.grade ? <span className="chip amber" data-testid="s-class-chip" style={{ fontSize: 10, marginRight: 6 }}>{GRADE_LABEL[c.grade]}</span> : `Tier ${c.tier}`}{c.rec ? ` · ${c.rec.tierLabel}` : ''} · {c.era}{c.drivetrain ? ` · ${c.drivetrain}` : ''}</div>
                   </div>
                   <div className="mono" style={{ fontWeight: 900, fontSize: 16 }}>{fmtCr(c.price)}</div>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'center', margin: '10px 0' }}><CarPhoto car={c} link={st.links[c.id]} width={296} /></div>
                 <div style={{ display: 'grid', gap: 5 }}>
+                  {c.specs && (
+                    <div data-testid="car-specs" className="mono" style={{ fontSize: 11.5, display: 'flex', gap: 10, flexWrap: 'wrap' }} title={`From the car's own ui_car.json: ${c.specs.raw.bhp}, ${c.specs.raw.torque}, ${c.specs.raw.weight}, ${c.specs.raw.pwratio}`}>
+                      <span>{c.specs.bhp} bhp</span><span>{c.specs.torqueNm} Nm</span><span>{c.specs.weightKg} kg</span><span>{c.specs.kgPerBhp} kg/bhp</span>
+                    </div>
+                  )}
+                  {c.credit && (
+                    <div data-testid="car-credit" className="row" style={{ gap: 6, fontSize: 11, flexWrap: 'wrap' }}>
+                      <span className="dim">Mod by {c.credit.author}{c.credit.version ? ` · v${c.credit.version}` : ''}</span>
+                      {c.credit.trademark && <span className="chip" style={{ fontSize: 9.5 }} title={`${c.credit.brand} is a trademark of its owner. Shown for personal use only.`}>{c.credit.brand} · personal use only</span>}
+                    </div>
+                  )}
                   {rc && <div className="row" style={{ gap: 6, fontSize: 11.5 }}><span className="chip violet" data-testid="circuit-only" style={{ fontSize: 10 }} title="Races and challenges for this class only use recognised race circuits, including championship street circuits such as Monaco (karts: kart circuits only). Public roads, point-to-point, touge, drift, freeroam and rally maps are never used.">{CIRCUIT_ONLY_LABEL}</span><span className="dim">{RESTRICTED_LABEL[rc]}: recognised race circuits only{rc === 'kart' ? ' (kart circuits)' : ', including championship street circuits such as Monaco'}</span></div>}
                   {rows.map((r, i) => (
                     <div key={i} className="row" style={{ gap: 6, fontSize: 11.5, flexWrap: 'wrap' }}>

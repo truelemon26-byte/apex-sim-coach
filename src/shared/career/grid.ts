@@ -5,7 +5,7 @@
 // formula). Skins are varied. If too few same-class cars are installed, the available ones are
 // duplicated in different skins and a hint asks for more — other classes are never mixed in.
 import type { CarClass, CarEntry } from '../cars'
-import { SERIES, type CareerCar, type SeriesId } from './catalog'
+import { SERIES, type CarGrade, type CareerCar, type SeriesId } from './catalog'
 import type { CarLink } from './mapping'
 import { aiLevelFor, BAND_LABEL, type RivalBand, type RivalProfile } from './rivals'
 
@@ -14,12 +14,16 @@ export interface InstalledAcCar { id: string; skins: string[]; cls?: CarClass }
 /** Scanner classes that unambiguously belong to a series (used for loose matching of installed content). */
 export const LOOSE_CLASS: Partial<Record<SeriesId, CarClass[]>> = { kart: ['kart'], gt3: ['gt3'], gt4: ['gt4'], formula: ['formula', 'formula-junior'], endurance: ['lmp2', 'lmp3', 'hypercar'], touring: ['touring', 'tcr'] }
 
-/** Every installed AC car folder that belongs to `series`. */
-export function classPool(series: SeriesId, careerCars: CareerCar[], links: Record<string, CarLink>, installed: InstalledAcCar[]): string[] {
+/**
+ * Every installed AC car folder that belongs to `series`. `grade` is the player's car grade: an S-class hot hatch is gridded
+ * only against other S-class cars, and every other car never meets S-class cars (a 360 bhp A45 is not a fair fight for a 205 GTI).
+ */
+export function classPool(series: SeriesId, careerCars: CareerCar[], links: Record<string, CarLink>, installed: InstalledAcCar[], grade?: CarGrade): string[] {
   const have = new Set(installed.map((c) => c.id.toLowerCase()))
   const ids = new Set<string>()
   for (const c of careerCars) {
     if (c.series !== series) continue
+    if ((c.grade ?? null) !== (grade ?? null)) continue
     for (const m of c.sims) if (m.sim === 'ac') for (const id of [...m.ids, ...Object.values(m.variants ?? {})]) if (id && have.has(id.toLowerCase())) ids.add(id.toLowerCase())
     const l = links[c.id]
     if (l?.sim === 'ac' && have.has(l.carId.toLowerCase())) ids.add(l.carId.toLowerCase())

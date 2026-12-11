@@ -8,6 +8,7 @@
 // scanned mod car. Series names are editable placeholders (see SERIES[].editableName).
 import type { SimId } from '../types'
 import type { CarClass } from '../cars'
+import { S_CLASS_CARS } from './sclass'
 
 export const CURRENCY = 'Apex Credits'
 export const CUR = 'AC¢'
@@ -91,10 +92,30 @@ export interface SimMapping {
   note?: string
 }
 
+/** Performance grade above the numbered tiers. 'S' = the S-class hot hatches (tier 4): 230+ bhp modern hot hatches. */
+export type CarGrade = 'S'
+export const GRADE_LABEL: Record<CarGrade, string> = { S: 'S-class' }
+/** Real figures copied from the car's own ui_car.json "specs" block (numbers parsed from its strings; nothing estimated). */
+export interface CarSpecs {
+  bhp: number; torqueNm: number; weightKg: number; kgPerBhp: number
+  topSpeedKmh?: number; accel0to100?: number
+  /** Peak of the mod's own power/torque curves in ui_car.json (cross-check for the headline figures). */
+  curvePeakBhp?: number; curvePeakNm?: number
+  /** The exact strings the mod ships, so the source is never in doubt. */
+  raw: { bhp: string; torque: string; weight: string; topspeed?: string; acceleration?: string; pwratio: string }
+  source: 'ui_car.json'
+}
+/** Who made a mod car, taken from its own files, and whether its brand is trademarked (shown "personal use only"). */
+export interface ModCredit { author: string; authorNote?: string; version?: string; url?: string; brand: string; country?: string; year?: number; folder: string; trademark: boolean }
+
 export interface CareerCar {
   id: string
   series: SeriesId
-  tier: 1 | 2 | 3
+  tier: 1 | 2 | 3 | 4
+  /** Set on S-class cars: they only race (and are only gridded) against other S-class cars. */
+  grade?: CarGrade
+  specs?: CarSpecs
+  credit?: ModCredit
   name: string
   era: string
   price: number
@@ -180,6 +201,8 @@ export const CAREER_CARS: CareerCar[] = [
   { id: 'rally-quattro', series: 'rally', tier: 3, name: 'Audi Sport quattro (rally)', era: '1985', price: 39000, drivetrain: 'AWD', class: 'other', body: 'rally', surfaces: ['tarmac'],
     sims: [AC(['ks_audi_sport_quattro_rally'], 'base', { note: 'Kunos base-game folder ks_audi_sport_quattro_rally. The car scanner shows its exact name once scanned.' })] }
 ]
+// v1.5.2: S-class hot hatches (Liam's mod cars) join the dealership as tier 4 of the Hot Hatch series.
+CAREER_CARS.push(...S_CLASS_CARS)
 export const careerCarById = (id: string) => CAREER_CARS.find((c) => c.id === id)
 
 // ───────────────────────────── garages & facilities

@@ -105,7 +105,7 @@ describe('car ↔ sim mapping', () => {
     expect(acStockStatus('abarth500')).toBe('base')
     expect(acStockStatus('ks_audi_a1s1')).toBe('dlc')
     expect(acStockStatus('ks_vw_golf_mk2')).toBeNull()
-    for (const c of CAREER_CARS) for (const m of c.sims.filter((x) => x.sim === 'ac')) for (const id of [...m.ids, ...Object.values(m.variants ?? {})]) expect(acStockStatus(id as string), id as string).not.toBeNull()
+    for (const c of CAREER_CARS) for (const m of c.sims.filter((x) => x.sim === 'ac' && x.ownership !== 'mod')) for (const id of [...m.ids, ...Object.values(m.variants ?? {})]) expect(acStockStatus(id as string), id as string).not.toBeNull()
   })
   it('karts and classic VWs need a mod in AC, but map to AMS2', () => {
     const rows = mappingRows(car('kart-rental'), [], ['ac', 'ams2'])

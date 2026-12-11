@@ -1,7 +1,7 @@
 // v1.4.2 Career → About & credits: how launching works, where every picture comes from, and the
 // photo credits (source, author, licence) for every bundled Commons photo.
-import { Box, Camera, PackagePlus } from 'lucide-react'
-import { ACHIEVEMENT_TROPHY_MODELS, AWARD_MODELS, COLLECTIBLES, HELMET_LIVERIES, RACEWEAR, TROPHY_PERSONAL_USE, UNLOCKS } from '@shared/career'
+import { Box, Camera, CarFront, PackagePlus } from 'lucide-react'
+import { ACHIEVEMENT_TROPHY_MODELS, AWARD_MODELS, COLLECTIBLES, HELMET_LIVERIES, HRL_SUPPORT_MOD, RACEWEAR, S_CLASS_CARS, TROPHY_PERSONAL_USE, UNLOCKS } from '@shared/career'
 import { EXTRACTOR_CREDITS, TRACK_PACK_CREDITS } from '@shared/tracklib/trackCredits'
 import { Card, CardHead } from '../../components/ui'
 import { HowLaunching } from '../../components/career/launch'
@@ -38,6 +38,14 @@ export function About() {
           {ACHIEVEMENT_TROPHY_MODELS.map((m) => <li key={m.id} data-testid={`trophy-credit-${m.id}`}><b>{UNLOCKS.find((u) => u.id === m.id)?.name ?? m.id}</b> — replica of {m.replicaOf}. {m.meshy ? <>Meshy model “{m.meshy}”.</> : <>No Meshy model yet; shown with the replica reference image.</>} Reference photo: {m.refAuthor}, {m.refLicence} (<span className="mono">{m.refPage}</span>).</li>)}
           {Object.values(AWARD_MODELS).map((m) => <li key={m.key} data-testid={`trophy-credit-${m.key}`}><b>{m.name}</b> (award) — {m.credit}</li>)}
           {COLLECTIBLES.map((c) => <li key={c.id} data-testid={`trophy-credit-${c.id}`}><b>{c.name}</b> (collectible) — {c.credit}</li>)}
+        </ul>
+      </Card>
+      <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="sclass-credits">
+        <CardHead icon={<CarFront size={16} />} title="S-class hot hatches · mod cars" right={<span className="dim" style={{ fontSize: 11 }}>Personal use only</span>} />
+        <div className="dim" style={{ fontSize: 12, lineHeight: 1.5, marginBottom: 8 }}>Mod cars Liam installed in Assetto Corsa. Apex doesn’t ship them; their figures come from each car’s own ui_car.json. Volkswagen, Mercedes-Benz and Toyota are trademarks of their owners and appear for personal use only, with no affiliation or endorsement.</div>
+        <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, lineHeight: 1.6 }}>
+          {S_CLASS_CARS.map((c) => <li key={c.id} data-testid={`sclass-credit-${c.id}`}><b>{c.name}</b> (<span className="mono">{c.credit!.folder}</span>) — by {c.credit!.author}{c.credit!.version ? `, v${c.credit!.version}` : ''}{c.credit!.authorNote ? <span className="dim"> · {c.credit!.authorNote}</span> : null}</li>)}
+          <li data-testid="sclass-credit-hrl"><b>{HRL_SUPPORT_MOD.name}</b> v{HRL_SUPPORT_MOD.version} — by {HRL_SUPPORT_MOD.author} ({HRL_SUPPORT_MOD.description}). <span className="dim">{HRL_SUPPORT_MOD.note}</span></li>
         </ul>
       </Card>
       <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="photo-credits">
