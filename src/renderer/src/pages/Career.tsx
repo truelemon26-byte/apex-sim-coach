@@ -9,6 +9,7 @@ import { api } from '../lib/api'
 import { useCareer } from '../lib/career'
 import { useChallenges } from '../lib/challenges'
 import { useApp } from '../lib/store'
+import { careerUi, takeInitialCareerTab } from '../lib/trayUi'
 import { Ctx, type CareerTab } from './career/ctx'
 import { Start } from './career/Start'
 import { Hub } from './career/Hub'
@@ -43,8 +44,11 @@ export default function Career() {
   const progress = useApp((s) => s.progress)
   const reduce = useApp((s) => s.settings?.reducedMotion ?? false)
   const ch = useChallenges((s) => s.st)
-  const [tab, setTab] = useState<CareerTab>('hub')
-  const [sel, setSel] = useState<string | null>(null)
+  // v1.5.2: after a reopen from the tray the Career opens on the saved / results tab
+  const [restored] = useState(() => takeInitialCareerTab())
+  const [tab, setTab] = useState<CareerTab>((restored?.tab as CareerTab | null) ?? 'hub')
+  const [sel, setSel] = useState<string | null>(restored?.sel ?? null)
+  useEffect(() => { careerUi.tab = tab; careerUi.sel = sel }, [tab, sel])
   const { ask, modal } = useConfirm()
   useEffect(() => { if (loaded) claim(progress, ch) }, [loaded, progress, ch.passes])
   // v1.4.4: rescan AC content every time Career opens (diffed against what the career last saw)

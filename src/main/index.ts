@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, net, protocol, session as eSession, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, net, protocol, screen, session as eSession, shell } from 'electron'
 import { ContentWatcher } from './contentWatch'
 import { crashHint } from './ac/crash'
 import { join } from 'path'
@@ -12,6 +12,7 @@ import { recommendGraphics, type BenchResult } from '../shared/bench'
 import { emptyCareer } from '../shared/career/engine'
 import { chat, ChatMessage } from './llm'
 import { TelemetryManager } from './telemetry/manager'
+import { captureEvents } from './telemetry/wiring'
 import { parseIbt } from './telemetry/decoders/iracing'
 import { LapRecorder } from '../shared/recorder'
 import type { DriverProfile, Session, Settings, SimId } from '../shared/types'
@@ -22,7 +23,11 @@ import { CarLibraryService } from './cars/service'
 import { testSimHub } from './telemetry/simhub'
 import { applyAc, previewAc } from './wheel'
 import { allowUserImage, carMedia, isAllowedImage, trackMedia } from './cars/media'
-import { detectEnv, launchAc, waitForResult, type LaunchHandle } from './ac/launcher'
+import { detectEnv, launchAc, processRunning, readRaceOut, waitForResult, type AcEnv, type LaunchHandle } from './ac/launcher'
+import { RaceTray, type ActiveRace, type Persisted, type WinLike } from './raceTray'
+import { makeTrayUi } from './trayUi'
+import { fitBounds, type Rect } from '../shared/trayMode'
+import { randomUUID } from 'crypto'
 import { defaultPacksFolder, installPacks, scanPacks } from './tracks/packInstaller'
 import type { PackInstallItem } from '../shared/tracklib/packs'
 import type { LaunchSpec } from '../shared/career/acLaunch'
@@ -77,16 +82,25 @@ async function finishBench(h: BenchHandle, docs: string, fixture: boolean): Prom
   return r
 }
 
+/** v1.5.2: while the race tray holds the app (no full window) renderer-bound events are queued/dropped there; capture itself never goes through here. */
 function send(channel: string, payload: unknown) {
+  if (raceTray?.route(channel, payload)) return
   if (win && !win.isDestroyed()) win.webContents.send(channel, payload)
 }
 
-async function createWindow() {
-  win = new BrowserWindow({
-    width: 1560,
-    height: 960,
-    minWidth: 1200,
-    minHeight: 760,
+let raceTray: RaceTray | null = null
+const snapWaiters = new Map<string, (s: unknown) => void>()
+
+/** Full window, or (peek) the light mid-race window. A full window is remembered in `win`; the peek window never receives app events. */
+async function createWindow(o: { bounds?: Rect | null; maximised?: boolean; peek?: boolean; onClosed?: () => void } = {}): Promise<BrowserWindow> {
+  const peek = !!o.peek
+  const fit = peek ? null : fitBounds(o.bounds, screen.getAllDisplays().map((d) => d.workArea))
+  const w = new BrowserWindow({
+    width: peek ? 640 : fit?.width ?? 1560,
+    height: peek ? 420 : fit?.height ?? 960,
+    ...(fit ? { x: fit.x, y: fit.y } : {}),
+    minWidth: peek ? 480 : 1200,
+    minHeight: peek ? 320 : 760,
     backgroundColor: '#06070b',
     show: false,
     ...(process.platform === 'win32' ? { titleBarStyle: 'hidden' as const, titleBarOverlay: { color: '#06070b', symbolColor: '#cfd3dc', height: 40 } } : {}),
@@ -95,13 +109,25 @@ async function createWindow() {
     icon: join(__dirname, '../../resources/icon.png'),
     webPreferences: { preload: join(__dirname, '../preload/index.js'), sandbox: true, contextIsolation: true, nodeIntegration: false, webSecurity: true }
   })
-  win.once('ready-to-show', () => win?.show())
+  if (!peek) win = w
+  w.on('closed', () => { if (win === w) win = null; o.onClosed?.() })
+  w.once('ready-to-show', () => { w.show(); if (o.maximised && !peek) w.maximize() })
   // v1.4.3: only http(s) links open in the browser; the app window itself never navigates away.
-  win.webContents.setWindowOpenHandler(({ url }) => { if (isSafeExternalUrl(url)) shell.openExternal(url).catch(() => {}); return { action: 'deny' } })
-  win.webContents.on('will-navigate', (e, url) => { const dev = process.env.ELECTRON_RENDERER_URL; if (dev && url.startsWith(dev)) return; e.preventDefault(); if (isSafeExternalUrl(url)) shell.openExternal(url).catch(() => {}) })
-  win.webContents.on('render-process-gone', (_e, d) => { console.error('[apex] renderer gone:', d.reason); if (d.reason !== 'clean-exit' && win && !win.isDestroyed()) win.reload() })
-  if (process.env.ELECTRON_RENDERER_URL) await win.loadURL(process.env.ELECTRON_RENDERER_URL)
-  else await win.loadFile(join(__dirname, '../renderer/index.html'))
+  w.webContents.setWindowOpenHandler(({ url }) => { if (isSafeExternalUrl(url)) shell.openExternal(url).catch(() => {}); return { action: 'deny' } })
+  w.webContents.on('will-navigate', (e, url) => { const dev = process.env.ELECTRON_RENDERER_URL; if (dev && url.startsWith(dev)) return; e.preventDefault(); if (isSafeExternalUrl(url)) shell.openExternal(url).catch(() => {}) })
+  w.webContents.on('render-process-gone', (_e, d) => { console.error('[apex] renderer gone:', d.reason); if (d.reason !== 'clean-exit' && !w.isDestroyed()) w.reload() })
+  const dev = process.env.ELECTRON_RENDERER_URL
+  if (dev) await w.loadURL(peek ? `${dev}?mode=peek` : dev)
+  else await w.loadFile(join(__dirname, '../renderer/index.html'), peek ? { query: { mode: 'peek' } } : undefined)
+  return w
+}
+
+/** Windows won't always let a background app take the foreground; the brief always-on-top toggle does it. */
+function bringToFront(w: BrowserWindow) {
+  if (w.isDestroyed()) return
+  if (w.isMinimized()) w.restore()
+  w.show(); w.setAlwaysOnTop(true); w.focus(); w.moveTop(); app.focus({ steal: true })
+  setTimeout(() => { if (!w.isDestroyed()) w.setAlwaysOnTop(false) }, 700)
 }
 
 app.whenReady().then(async () => {
@@ -131,22 +157,11 @@ app.whenReady().then(async () => {
   settings = await store.settings()
   slotStore = new SlotStore(dataDir())
   await slotStore.migrate((await store.profile()).name || settings.driverName || 'Driver').then((r) => { if (r.migrated) console.log('[apex] career.json moved into save slot 1; backup at', r.backup) }).catch((e) => console.error('[apex] save-slot migration failed:', e))
-  manager = new TelemetryManager(settings, {
-    frame: (f) => send('telemetry:frame', f),
-    restart: (r) => send('telemetry:restart', r),
-    lap: async (lap, session) => {
-      if ((!session.demo && session.sim !== 'demo') || fixtureDataAllowed(process.env)) await store.saveSession(session) // v1.4.8: simulated (demo) sessions are never stored in a normal install
-      // challenges validate from this event: the sim's lap counter/time/validity plus where and in what it was driven
-      send('telemetry:lap', { lap: { ...lap, trace: undefined }, sessionId: session.id, laps: session.laps.length, sim: session.sim, track: session.track, trackKey: session.trackKey, car: session.car, demo: !!session.demo || session.sim === 'demo' })
-      send('sessions:changed', null)
-    },
-    callout: (c) => send('telemetry:callout', c),
-    session: async (s) => { if (s.laps.length && ((!s.demo && s.sim !== 'demo') || fixtureDataAllowed(process.env))) { await store.saveSession(s); send('sessions:changed', null) } },
-    detected: (sim) => send('telemetry:detected', sim)
-  })
+  manager = new TelemetryManager(settings, captureEvents({ saveSession: (x) => store.saveSession(x), send, fixtureAllowed: () => fixtureDataAllowed(process.env) }))
   manager.start()
-  setInterval(() => send('telemetry:status', manager?.statuses()), 1000)
-  // connected/driving time -> attendance, flushed to progress.json every few seconds
+  // UI-only: nobody is listening while the race tray has no window (paused there). Capture is NOT paused.
+  let statusTimer: NodeJS.Timeout | null = setInterval(() => send('telemetry:status', manager?.statuses()), 1000)
+  // connected/driving time -> attendance, flushed to progress.json every few seconds (capture: keeps running in tray mode)
   setInterval(() => { flushDriving().catch(() => {}) }, 5000)
 
   ipcMain.handle('settings:get', () => store.settings())
@@ -242,25 +257,33 @@ app.whenReady().then(async () => {
   ipcMain.handle('career:carMedia', async (_e, carId: string, skin?: string | null) => (typeof carId === 'string' ? carMedia(carId, (await cars.load()).cars, typeof skin === 'string' ? skin : null) : { skins: [] }))
   ipcMain.handle('career:trackMedia', async (_e, folder: string, layout?: string) => (typeof folder === 'string' ? trackMedia(folder, typeof layout === 'string' ? layout : undefined, (await tracks.load()).entries) : {}))
   // v1.4.2 Launch in Assetto Corsa (Content Manager preferred, direct race.ini fallback)
-  ipcMain.handle('ac:env', async () => detectEnv((await cars.load()).cars, app.getPath('documents')))
+  ipcMain.handle('ac:env', async () => harness?.env() ?? detectEnv((await cars.load()).cars, app.getPath('documents')))
   let watching: LaunchHandle | null = null
+  /** Waits for AC to finish (main process — keeps working with no window), then sends ac:result (queued by the race tray while there is no window). */
+  const watchRace = async (h: LaunchHandle, env: AcEnv, bench: BenchHandle | null) => {
+    watching = h
+    const spec = h.spec
+    // a failed wait must still end the race for the tray (reopens on a sensible screen) — never leave it hidden forever
+    const r = await (harness ? harness.wait(h, env) : waitForResult(h, env, { isCancelled: () => watching !== h })).catch(() => null)
+    const benchResult = bench ? await finishBench(bench, env.docs, !!spec.tag.fixture).catch(() => null) : null
+    if (watching === h) { watching = null; const crash = await crashHint(env.docs, h.startedAt); send('ac:result', { tag: spec.tag, method: h.method, result: r?.parsed ?? null, file: r?.file ?? null, crash: r ? null : crash, bench: benchResult }) }
+  }
   ipcMain.handle('ac:launch', async (_e, spec: LaunchSpec, preferDirect?: boolean) => {
     if (!isPlainObject(spec) || !isPlainObject(spec.car) || !isPlainObject(spec.track) || !isPlainObject(spec.tag) || typeof spec.car.model !== 'string' || typeof spec.track.folder !== 'string') return { ok: false, error: 'Invalid launch request.' }
-    const env = await detectEnv((await cars.load()).cars, app.getPath('documents'))
+    const env = harness?.env() ?? await detectEnv((await cars.load()).cars, app.getPath('documents'))
     if (env.method === 'unavailable') return { ok: false, error: env.notes.join(' ') }
     try {
-      const h = await launchAc(spec, env, { dataDir: app.getPath('userData'), openExternal: (u) => shell.openExternal(u), preferDirect })
+      const h = harness ? await harness.launch(spec, env) : await launchAc(spec, env, { dataDir: app.getPath('userData'), openExternal: (u) => shell.openExternal(u), preferDirect })
       watching = h
       // v1.5.1: the sponsor try-out (and "Re-run benchmark") also benchmarks the PC while AC runs
       const bench = spec.tag.kind === 'tryout' || spec.tag.kind === 'bench' ? await startBench({ id: spec.tag.id, dir: join(dataDir(), 'bench', 'raw'), presentMonPath: settings.presentMonPath, dataDir: dataDir() }).catch(() => null) : null
-      waitForResult(h, env, { isCancelled: () => watching !== h }).then(async (r) => {
-        const benchResult = bench ? await finishBench(bench, env.docs, !!spec.tag.fixture).catch(() => null) : null
-        if (watching === h) { watching = null; crashHint(env.docs, h.startedAt).then((crash) => send('ac:result', { tag: spec.tag, method: h.method, result: r?.parsed ?? null, file: r?.file ?? null, crash: r ? null : crash, bench: benchResult })) }
-      }).catch(() => {})
+      watchRace(h, env, bench).catch(() => {})
+      // v1.5.2: hand the race over to the tray (window destroyed after the renderer reports where it was). Runs after this handler returns.
+      setTimeout(() => { raceTray?.begin({ method: h.method, iniPath: h.iniPath, startedAt: h.startedAt, spec, docs: env.docs } as ActiveRace).catch((e) => console.error('[apex] tray hand-off failed:', e)) }, 0)
       return { ok: true, method: h.method, iniPath: h.iniPath }
     } catch (err) { return { ok: false, error: (err as Error).message } }
   })
-  ipcMain.handle('ac:cancelWatch', () => { watching = null; return true })
+  ipcMain.handle('ac:cancelWatch', () => { watching = null; raceTray?.onCancelled(); return true })
   // v1.5.1 benchmark + graphics (bench.ts): nothing is written to AC's cfg until Apply is clicked
   const acDocs = () => join(app.getPath('documents'), 'Assetto Corsa')
   const benchBackups = () => join(dataDir(), 'bench', 'graphics-backups')
@@ -311,6 +334,43 @@ app.whenReady().then(async () => {
   ipcMain.handle('voice:openPacks', () => shell.openPath(packsDir()))
   ipcMain.handle('app:info', () => ({ version: app.getVersion(), platform: process.platform, dataDir: dataDir() }))
   ipcMain.handle('app:openData', () => shell.openPath(dataDir()))
+  // v1.5.2 tray during races
+  const trayUi = makeTrayUi({ icon: join(__dirname, '../../resources/icon.png'), onShow: () => { raceTray?.onShow().catch(() => {}) }, onQuit: () => { raceTray?.onQuit().catch(() => app.quit()) } })
+  const harness = process.env.APEX_TRAY_HARNESS === '1' ? await import('./trayHarness') : null
+  const persistFile = () => join(dataDir(), 'tray-race.json')
+  raceTray = new RaceTray({
+    settings: () => settings,
+    getWindow: () => (win && !win.isDestroyed() ? (win as WinLike) : null),
+    createWindow: (o) => createWindow(o),
+    bringToFront: (w) => bringToFront(w as BrowserWindow),
+    requestSnapshot: (w, race) => new Promise((resolve) => {
+      const id = randomUUID()
+      const t = setTimeout(() => { snapWaiters.delete(id); resolve(null) }, 4000)
+      snapWaiters.set(id, (snap) => { clearTimeout(t); snapWaiters.delete(id); resolve(snap as never) })
+      ;(w as BrowserWindow).webContents.send('tray:snapshot-request', { id, tagId: race.spec.tag.id, kind: race.spec.tag.kind })
+    }),
+    sendToWindow: (w, channel, payload) => { if (!w.isDestroyed()) (w as BrowserWindow).webContents.send(channel, payload) },
+    ui: trayUi,
+    persist: {
+      read: async () => { try { return JSON.parse(await fsp.readFile(persistFile(), 'utf8')) as Persisted } catch { return null } },
+      write: async (p) => { if (!p) { await fsp.rm(persistFile(), { force: true }); return } await atomicWrite(persistFile(), JSON.stringify(p)) }
+    },
+    quit: () => app.quit(),
+    isAcRunning: async () => (harness ? harness.acRunning() : (await processRunning('acs.exe')) || (await processRunning('acs_pro.exe'))),
+    readResult: async (race) => {
+      const r = await (harness ? harness.readResult(race) : readRaceOut(race, race.docs))
+      return { tag: race.spec.tag, method: race.method, result: r?.parsed ?? null, file: r?.file ?? null, crash: r ? null : await crashHint(race.docs, race.startedAt), bench: null }
+    },
+    resumeWatch: (race) => { watchRace({ method: race.method, iniPath: race.iniPath, startedAt: race.startedAt, spec: race.spec }, { acRoot: null, docs: race.docs, cmExe: null, steamRunning: false, weathers: [], method: race.method, notes: [] }, null).catch(() => {}) },
+    log: (m) => console.log(m)
+  })
+  if (harness) (globalThis as unknown as Record<string, unknown>).__apexRaceTray = raceTray // harness only
+  await raceTray.recover().catch((e) => console.error('[apex] tray recovery failed:', e))
+  ipcMain.on('tray:snapshot', (_e, id: string, snap: unknown) => { snapWaiters.get(String(id))?.(isPlainObject(snap) ? snap : null) })
+  ipcMain.handle('tray:restore', (e) => (win && e.sender === win.webContents ? raceTray?.takeRestore() ?? null : null))
+  ipcMain.handle('tray:ready', async (e) => { if (win && e.sender === win.webContents) await raceTray?.rendererReady(win as WinLike); return true })
+  ipcMain.handle('tray:peekInfo', () => raceTray?.info() ?? null)
+  ipcMain.handle('tray:closePeek', () => { raceTray?.closePeek(); return true })
   await createWindow()
   warmKokoro()
   // v1.4.4: rescan AC/CM cars and tracks at every start-up (background), then tell the renderer so Career can
@@ -367,6 +427,11 @@ app.whenReady().then(async () => {
   const watcher = new ContentWatcher((what) => { rescanAll(`${what.join(' & ')} folder changed`).catch(() => {}) })
   rescanAll('start-up').then(() => watcher.watch(tracks.lib.reports.filter((r) => r.sim === 'ac').flatMap((r) => r.roots))).catch(() => {})
   app.on('before-quit', () => watcher.close())
+  // v1.5.2 what is paused in tray mode: UI-only streams and idle-time work. NOT paused: telemetry capture, shared memory, driving-time flush, the AC-exit watcher.
+  const watchRoots = () => tracks.lib.reports.filter((r) => r.sim === 'ac').flatMap((r) => r.roots)
+  raceTray.registerHook({ name: 'telemetry:status broadcast', pause: () => { if (statusTimer) clearInterval(statusTimer); statusTimer = null }, resume: () => { if (!statusTimer) statusTimer = setInterval(() => send('telemetry:status', manager?.statuses()), 1000) } })
+  raceTray.registerHook({ name: 'AC content folder watchers', pause: () => watcher.close(), resume: () => { watcher.watch(watchRoots()) } })
+  raceTray.registerHook({ name: 'Kokoro TTS worker', pause: () => stopKokoro(), resume: () => warmKokoro() })
 })
 
 let flushing: Promise<void> | null = null
@@ -383,10 +448,11 @@ async function flushDriving() {
   return flushing
 }
 
-app.on('window-all-closed', () => { manager?.stop(); stopKokoro(); app.quit() })
+app.on('window-all-closed', () => { if (raceTray?.keepAlive()) return; manager?.stop(); stopKokoro(); app.quit() })
 let quitFlushed = false
 let quitAutosaved = false
 app.on('before-quit', (e) => {
+  raceTray?.flushForQuit().catch(() => {}) // a race still running keeps its hand-off record so the next start can settle it
   // v1.5.1: autosave the career on quit (Settings → Career autosave)
   if (!quitAutosaved && slotStore && settings?.careerAutosave !== false) {
     e.preventDefault(); quitAutosaved = true

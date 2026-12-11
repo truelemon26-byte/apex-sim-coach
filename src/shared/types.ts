@@ -252,6 +252,10 @@ export interface Settings {
   presentMonPath?: string
   /** v1.5.1 benchmark: headset refresh rate (Hz) when SteamVR's settings don't say. */
   vrRefreshHz?: number
+  /** v1.5.2 Settings → Career / Performance: minimise Apex to the system tray (renderer destroyed) while an AC race runs. Missing = on. */
+  trayDuringRaces?: boolean
+  /** v1.5.2: reopen the window (on the results screen) when the race finishes. Missing = on. When off, results wait until Show Apex Coach is clicked. */
+  trayReopen?: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = {
