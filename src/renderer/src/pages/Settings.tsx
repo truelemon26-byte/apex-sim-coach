@@ -4,7 +4,7 @@ import { Skull } from 'lucide-react'
 import { careerModeLabel, isHardcore, setHardcore } from '@shared/career/hardcore'
 import { useCareer } from '../lib/career'
 import { Car, Flag, Gauge, Save as SaveIcon } from 'lucide-react'
-import { NO_TWO_REAL, TWO_REAL, TWO_REAL_CREDITS, TRAFFIC_TRACK_TYPES, classifyLayout, freeRoamOf, fmtMiles } from '@shared/career'
+import { NO_TWO_REAL, TWO_REAL, TWO_REAL_CREDITS, TRAFFIC_TRACK_TYPES, classifyLayout, freeRoamOf, fmtMiles, mapTitleFor } from '@shared/career'
 import { twoRealStatus } from '../lib/acCareer'
 import { TRYOUT } from '@shared/career'
 import { Bot, Cable, Database, Download, FolderOpen, GraduationCap, Mic, PackagePlus, Play, Radio, Sparkles, Trash2, User, Volume2 } from 'lucide-react'
@@ -256,13 +256,18 @@ function FreeRoamCard({ settings, set }: { settings: Settings; set: (p: Partial<
       <div style={{ paddingTop: 10 }}>
         <div style={{ fontWeight: 600, fontSize: 13.5 }}>Open maps and race routes</div>
         <div className="dim" style={{ fontSize: 12, marginTop: 3, lineHeight: 1.45 }}>Apex reads each map’s own files: a layout with an AI line, a start grid, a timing line or point-to-point gates is a race route and goes into your series. One with none of those is an open map and goes to Free Roam. Overrule any call here.</div>
-        {rows.map(({ e, v }) => (
-          <div key={e.key} className="spread" style={{ padding: '8px 0', borderBottom: '1px solid var(--line)', gap: 10 }} data-testid="fr-setting-row">
-            <div><div style={{ fontSize: 12.5, fontWeight: 700 }}>{e.name}{e.layout ? ` · ${e.layout}` : ''}</div><div className="dim" style={{ fontSize: 11 }}>{v.freeRoam ? 'Free Roam' : 'Race route'} · {v.reason}</div></div>
-            <div className="row" style={{ gap: 6, flex: 'none' }}>
-              {fr.marks[e.key] ? <button className="btn sm" onClick={() => markLayout(e.key, null)}>Back to automatic</button> : <button className="btn sm" onClick={() => markLayout(e.key, v.freeRoam ? 'race' : 'free-roam')}>{v.freeRoam ? 'Treat as race route' : 'Treat as free roam'}</button>}
-            </div>
-          </div>
+        {Object.entries(rows.reduce<Record<string, typeof rows>>((m, r) => { (m[r.e.folder!.toLowerCase()] ??= []).push(r); return m }, {})).map(([folder, list]) => (
+          <details key={folder} style={{ borderBottom: '1px solid var(--line)' }} open={list.length <= 2} data-testid="fr-setting-group">
+            <summary style={{ cursor: 'pointer', padding: '8px 0', fontSize: 12.5, fontWeight: 700 }}>{mapTitleFor(list[0].e.folder!)} <span className="dim" style={{ fontWeight: 500 }}>· {list.length} layout{list.length === 1 ? '' : 's'} · {list.filter((r) => r.v.freeRoam).length} Free Roam{list.some((r) => !r.v.freeRoam) ? ` · ${list.filter((r) => !r.v.freeRoam).length} race route` : ''}</span></summary>
+            {list.map(({ e, v }) => (
+              <div key={e.key} className="spread" style={{ padding: '6px 0 6px 14px', gap: 10 }} data-testid="fr-setting-row">
+                <div><div style={{ fontSize: 12.5, fontWeight: 700 }}>{e.name}{e.layout ? ` · ${e.layout}` : ''}</div><div className="dim" style={{ fontSize: 11 }}>{v.freeRoam ? 'Free Roam' : 'Race route'} · {v.reason}</div></div>
+                <div className="row" style={{ gap: 6, flex: 'none' }}>
+                  {fr.marks[e.key] ? <button className="btn sm" onClick={() => markLayout(e.key, null)}>Back to automatic</button> : <button className="btn sm" onClick={() => markLayout(e.key, v.freeRoam ? 'race' : 'free-roam')}>{v.freeRoam ? 'Treat as race route' : 'Treat as free roam'}</button>}
+                </div>
+              </div>
+            ))}
+          </details>
         ))}
         {!rows.length && <div className="dim" style={{ fontSize: 12, padding: '8px 0' }}>No open maps found yet. Install a big map with the track pack installer and it shows up here.</div>}
         {addable.length > 0 && (

@@ -10,7 +10,7 @@
 //
 // Only the career's own rules decide where a layout goes: race routes stay in the normal track pool (class, length and
 // region rules unchanged); free-roam layouts are removed from every series pool and listed here instead.
-import type { TrackEntry } from '../tracklib/library'
+import { prettyName, trackKey, type TrackEntry } from '../tracklib/library'
 import type { CareerState, Trophy } from './engine'
 import { areaOf, countryCode } from './regions'
 
@@ -28,7 +28,10 @@ export const looksOpenWorld = (e: Pick<TrackEntry, 'name' | 'tags' | 'descriptio
 }
 
 /** Should the scanner read this layout's kn5 models for route markers? (Only open-map candidates: models are huge.) */
-export const worthMarkerScan = (e: Pick<TrackEntry, 'name' | 'tags' | 'description' | 'lengthM' | 'trafficRoute' | 'hrlLods' | 'aiLine'>) => !e.aiLine && (!!e.hrlLods || looksOpenWorld(e) || (!!e.trafficRoute && (e.lengthM ?? 0) >= OPEN_MAP_MIN_NOMINAL_M))
+/** A traffic route on a layout whose length is at least this (or is not a believable lap length at all) makes it worth reading the models. */
+export const TRAFFIC_SCAN_MIN_M = 5000
+export const worthMarkerScan = (e: Pick<TrackEntry, 'name' | 'tags' | 'description' | 'lengthM' | 'lengthSuspect' | 'trafficRoute' | 'hrlLods' | 'aiLine'>) =>
+  !e.aiLine && (!!e.hrlLods || looksOpenWorld(e) || (!!e.trafficRoute && (!e.lengthM || !!e.lengthSuspect || e.lengthM >= TRAFFIC_SCAN_MIN_M)))
 
 export function classifyLayout(e: TrackEntry, marks: Record<string, FreeRoamMark> = {}): FreeRoamVerdict {
   const m = marks[e.key]
@@ -49,12 +52,28 @@ export function classifyLayout(e: TrackEntry, marks: Record<string, FreeRoamMark
 // ───────────────────────────── maps
 
 /** Authors and add-ons we know by folder id. Anything else is credited from its own ui_track.json. */
-export const FREE_ROAM_REGISTRY: Record<string, { credit: string; site?: string; addon?: string; licence: string }> = {
-  horizon_life_nevada_roads: {
-    credit: 'Horizon Life', site: 'https://patreon.com/Horizon_Life', addon: 'HRL_Lods_Protect_V2',
-    licence: 'Third-party Patreon map, used from your own AC install for personal use only. Apex Sim Coach does not bundle, edit or redistribute it.'
-  }
+type RegistryEntry = { title: string; credit: string; site?: string; addon?: string; licence: string }
+const HL_LICENCE = 'Third-party Patreon map, used from your own AC install for personal use only. Apex Sim Coach does not bundle, edit or redistribute it.'
+const HL = { credit: 'Horizon Life', site: 'https://patreon.com/Horizon_Life', licence: HL_LICENCE } as const
+export const FREE_ROAM_REGISTRY: Record<string, RegistryEntry> = {
+  horizon_life_nevada_roads: { ...HL, title: 'Nevada Roads', addon: 'HRL_Lods_Protect_V2' },
+  horizon_hautes_alpes: { ...HL, title: 'Hautes-Alpes' },
+  horizon_life_guadalupe: { ...HL, title: 'Guadalupe' },
+  horizon_life_les_adret: { ...HL, title: 'Les Adrets de l’Estérel' },
+  horizon_life_mexico_roads: { ...HL, title: 'Mexico Roads' },
+  'horizon_life_paris_idf_1.0': { ...HL, title: 'Paris Île-de-France' },
+  horizon_life_singapore_project_extension: { ...HL, title: 'Singapore Project' },
+  'horizon_life_florida_1.0': { ...HL, title: 'Florida' }
 }
+/** A map whose author link or tags say Horizon Life is credited to them even when its folder is not listed above (new releases). */
+export const isHorizonLife = (e: Pick<TrackEntry, 'author' | 'tags' | 'folder'>) => /patreon\.com\/Horizon_Life/i.test(e.author ?? '') || (e.tags ?? []).some((t) => /^horizon life$/i.test(t)) || /^horizon_/i.test(e.folder ?? '')
+const registryFor = (e: Pick<TrackEntry, 'author' | 'tags' | 'folder'>): RegistryEntry | undefined =>
+  FREE_ROAM_REGISTRY[(e.folder ?? '').toLowerCase()] ?? (isHorizonLife(e) ? { ...HL, title: mapTitleFor(e.folder ?? '') } : undefined)
+/** A readable name for a map folder ("horizon_life_nevada_roads" → "Nevada Roads"). */
+/** The id a library key carries for a folder (what trackKey makes of it): "horizon_life_paris_idf_1.0" → "horizon_life_paris_idf_1_0". Idempotent. */
+export const mapId = (folder: string): string => trackKey('ac', folder).slice(3)
+const REGISTRY_BY_ID = new Map(Object.entries(FREE_ROAM_REGISTRY).map(([f, r]) => [mapId(f), r] as const))
+export const mapTitleFor = (folderOrId: string): string => REGISTRY_BY_ID.get(mapId(folderOrId))?.title ?? prettyName(mapId(folderOrId).replace(/^horizon_life_|^horizon_/, ''))
 export const HRL_ADDON = { id: 'HRL_Lods_Protect_V2', name: 'HRL LOD & Patreon activation app', lua: 'apps\\lua\\HRL_Lods_Protect_V2', author: 'Horizon Life (HRL)' } as const
 
 export interface FreeRoamMap {
@@ -64,6 +83,10 @@ export interface FreeRoamMap {
   name: string
   /** from ui_track.json: an open map's "length" is nominal, not a lap */
   nominalLengthM?: number
+  /** the author's own text when it is not a believable lap length ("1700km") */
+  lengthText?: string
+  /** the map (folder) this layout belongs to, e.g. "Paris Île-de-France" */
+  title: string
   country?: string
   city?: string
   pitboxes?: number
@@ -94,18 +117,40 @@ export function freeRoamMaps(entries: TrackEntry[], marks: Record<string, FreeRo
     if (e.sim !== 'ac' || !e.folder) continue
     const v = classifyLayout(e, marks)
     if (!v.freeRoam) continue
-    const reg = FREE_ROAM_REGISTRY[e.folder.toLowerCase()]
+    const reg = registryFor(e)
     const author = e.author?.replace(/\?.*$/, '')
     out.push({
-      key: e.key, folder: e.folder, layout: e.layout, name: e.name, nominalLengthM: e.lengthM, country: e.country, city: e.city, pitboxes: e.pitboxes,
-      author: reg?.credit ?? author, description: e.description, tags: e.tags ?? [], trafficRoute: !!e.trafficRoute, needsHrlApp: !!e.hrlLods, hrlApp: !!reg?.addon || !!e.hrlLods,
+      key: e.key, folder: e.folder, layout: e.layout, name: e.name, title: reg?.title ?? e.name, nominalLengthM: e.lengthM, lengthText: e.lengthM ? undefined : e.lengthRaw, country: e.country, city: e.city, pitboxes: e.pitboxes,
+      author: reg?.credit ?? author, description: e.description, tags: e.tags ?? [], trafficRoute: !!e.trafficRoute, needsHrlApp: !!e.hrlLods, hrlApp: !!e.hrlLods || !!reg?.addon,
       region: regionLabelFor(e.country),
       credit: reg ? `${reg.credit}${reg.site ? ` · ${reg.site}` : ''}` : author ? `Map by ${author}` : 'Author not stated in the map’s files',
       licence: reg?.licence ?? 'Third-party map, used from your own AC install for personal use only.',
       verdict: v
     })
   }
-  return out.sort((a, b) => a.name.localeCompare(b.name) || (a.layout ?? '').localeCompare(b.layout ?? ''))
+  return out.sort((a, b) => a.title.localeCompare(b.title) || a.name.localeCompare(b.name) || (a.layout ?? '').localeCompare(b.layout ?? ''))
+}
+
+/** One map (folder) with its drivable layouts, for the picker: 8 maps instead of 31 rows. */
+export interface FreeRoamGroup {
+  folder: string
+  title: string
+  region: string
+  country?: string
+  credit: string
+  licence: string
+  layouts: FreeRoamMap[]
+  trafficRoute: boolean
+  needsHrlApp: boolean
+}
+export function groupFreeRoamMaps(maps: FreeRoamMap[]): FreeRoamGroup[] {
+  const by = new Map<string, FreeRoamGroup>()
+  for (const m of maps) {
+    const g = by.get(m.folder.toLowerCase())
+    if (g) { g.layouts.push(m); g.trafficRoute ||= m.trafficRoute; g.needsHrlApp ||= m.needsHrlApp }
+    else by.set(m.folder.toLowerCase(), { folder: m.folder, title: m.title, region: m.region, country: m.country, credit: m.credit, licence: m.licence, layouts: [m], trafficRoute: m.trafficRoute, needsHrlApp: m.needsHrlApp })
+  }
+  return [...by.values()].sort((a, b) => a.title.localeCompare(b.title))
 }
 
 /** Keys of the layouts that must never reach a series calendar. */
@@ -185,8 +230,23 @@ export const MILESTONES = [
 ] as const
 export const nextMilestone = (metres: number) => MILESTONES.find((m) => m.miles * KM_PER_MILE * 1000 > metres) ?? null
 
+/** Per-map trophies: miles driven on one map, across all of its layouts. Trophies only, like the totals above. */
+export const MAP_MILESTONE_MILES = [10, 50, 150] as const
+export interface MapMilestone { id: string; miles: number; title: string; detail: string; folder: string }
+export const mapMilestones = (folderOrId: string): MapMilestone[] => {
+  const t = mapTitleFor(folderOrId)
+  const f = mapId(folderOrId)
+  return MAP_MILESTONE_MILES.map((miles) => ({ id: `frm:${f}:${miles}`, miles, folder: f, title: `${t}: ${miles} miles`, detail: `${miles} miles driven on ${t} in Free Roam.` }))
+}
+/** "ac:horizon_life_paris_idf_1_0/la_plaine" → "horizon_life_paris_idf_1_0" (the map a layout key belongs to) */
+export const folderOfKey = (key: string) => key.replace(/^[a-z0-9]+:/, '').split('/')[0]
+/** Metres driven on one map (folder), summed over its layouts. */
+export const mapMetres = (stats: Pick<FreeRoamStats, 'perMap'>, folder: string) =>
+  Object.entries(stats.perMap).filter(([k]) => folderOfKey(k) === mapId(folder)).reduce((a, [, v]) => a + v.metres, 0)
+export const nextMapMilestone = (metres: number, folder: string) => mapMilestones(folder).find((m) => m.miles * KM_PER_MILE * 1000 > metres) ?? null
+
 /** Add one finished session to the career. Under 100 m is ignored (a launch that never moved). */
-export function recordFreeRoam(st: CareerState, o: { metres: number; mapKey: string; carUid: string; at?: string }): { state: CareerState; awarded: typeof MILESTONES[number][] } {
+export function recordFreeRoam(st: CareerState, o: { metres: number; mapKey: string; carUid: string; at?: string }): { state: CareerState; awarded: { id: string; title: string; detail: string }[] } {
   const at = o.at ?? new Date().toISOString()
   const fr = freeRoamOf(st)
   const metres = Math.max(0, Math.min(2_000_000, Math.round(o.metres)))
@@ -199,7 +259,12 @@ export function recordFreeRoam(st: CareerState, o: { metres: number; mapKey: str
     perCar: { ...fr.stats.perCar, [o.carUid]: (fr.stats.perCar[o.carUid] ?? 0) + metres },
     awarded: [...fr.stats.awarded]
   }
-  const awarded = MILESTONES.filter((m) => !stats.awarded.includes(m.id) && total >= m.miles * KM_PER_MILE * 1000)
+  const folder = folderOfKey(o.mapKey)
+  const onMap = mapMetres(stats, folder)
+  const awarded: { id: string; title: string; detail: string }[] = [
+    ...MILESTONES.filter((m) => !stats.awarded.includes(m.id) && total >= m.miles * KM_PER_MILE * 1000),
+    ...mapMilestones(folder).filter((m) => !stats.awarded.includes(m.id) && onMap >= m.miles * KM_PER_MILE * 1000)
+  ]
   let seq = st.seq
   const trophies: Trophy[] = [...st.trophies]
   for (const m of awarded) {

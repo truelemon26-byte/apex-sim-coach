@@ -62,7 +62,8 @@ describe('Free Roam screen', () => {
 
     useApp.setState({ library: { entries: [entry('north_nevada'), entry('south_nevada')] as never, reports: [], scannedAt: null } })
     await mount()
-    expect(host.querySelectorAll('[data-testid="fr-map"]').length).toBe(2)
+    expect(host.querySelectorAll('[data-testid="fr-map"]').length).toBe(1) // one map (Nevada Roads)…
+    expect(host.querySelectorAll('[data-testid="fr-layout"]').length).toBe(2) // …with two layouts to start from
     expect(host.querySelectorAll('[data-testid="fr-car"]').length).toBe(1)
     const text = host.textContent ?? ''
     expect(text).toContain('Open map · no race route')

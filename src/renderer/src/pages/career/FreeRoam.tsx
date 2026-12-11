@@ -4,7 +4,7 @@ import { motion } from 'framer-motion'
 import { Car, CloudSun, Compass, Gauge, HardHat, Map as MapIcon, Play, Route, Trophy, Wrench } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import {
-  DEFAULT_FREE_ROAM, HELMET_LIVERIES, HRL_ADDON, KM_PER_MILE, MILESTONES, RACEWEAR, STAGE_LABEL, TRAFFIC_LEVELS, allCareerCars, fmtKm, fmtMiles, freeRoamMaps, freeRoamOf,
+  DEFAULT_FREE_ROAM, HELMET_LIVERIES, HRL_ADDON, KM_PER_MILE, MILESTONES, RACEWEAR, STAGE_LABEL, TRAFFIC_LEVELS, allCareerCars, fmtKm, fmtMiles, freeRoamMaps, freeRoamOf, groupFreeRoamMaps, mapMetres, mapMilestones, nextMapMilestone,
   nextMilestone, planFreeRoam, type FreeRoamMap, type FreeRoamOptions, type PoolTrack, type TrafficLevel, type TwoRealStatus, NO_TWO_REAL
 } from '@shared/career'
 import { Card, CardHead, Tabs } from '../../components/ui'
@@ -18,6 +18,12 @@ import { useCtx } from './ctx'
 const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
 const PRESETS = [{ label: 'Dawn', m: 6 * 60 + 30 }, { label: 'Midday', m: 12 * 60 }, { label: 'Golden hour', m: 17 * 60 + 30 }, { label: 'Night', m: 22 * 60 }]
 const poolOf = (m: FreeRoamMap): PoolTrack => ({ key: m.key, sim: 'ac', name: m.name, type: 'street', origin: 'mod', folder: m.folder, layout: m.layout })
+/** "Singapore Project v1.2 | Alexandra Rd" → "Alexandra Rd"; falls back to the layout folder name. */
+const layoutLabel = (m: FreeRoamMap) => {
+  const part = m.name.split('|').map((x) => x.trim()).filter((x) => x && !/horizon life|project v\d|^v?\d+(\.\d+)*$/i.test(x))
+  const tail = part.length ? part[part.length - 1] : ''
+  return tail && tail.toLowerCase() !== m.title.toLowerCase() ? tail : (m.layout ?? m.name).replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+}
 const prettyWeather = (w: string) => w.replace(/^\d+_/, '').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())
 
 export function FreeRoam() {
@@ -27,6 +33,7 @@ export function FreeRoam() {
   const settings = useApp((s) => s.settings)
   const fr = freeRoamOf(st)
   const maps = useMemo(() => freeRoamMaps(library.entries, fr.marks), [library.entries, fr.marks])
+  const groups = useMemo(() => groupFreeRoamMaps(maps), [maps])
   const catalog = cars()
   const last = fr.last ?? {}
   const [carPick, setCarUid] = useState<string>(last.carUid && st.cars.some((c) => c.uid === last.carUid) ? last.carUid : st.activeCar ?? st.cars[0]?.uid ?? '')
@@ -41,6 +48,13 @@ export function FreeRoam() {
   const [busy, setBusy] = useState(false)
   const carUid = st.cars.some((c) => c.uid === carPick) ? carPick : st.activeCar && st.cars.some((c) => c.uid === st.activeCar) ? st.activeCar : st.cars[0]?.uid ?? ''
   const map = maps.find((m) => m.key === mapKey) ?? maps[0]
+  const group = groups.find((g) => g.folder.toLowerCase() === map?.folder.toLowerCase())
+  const pickGroup = (folder: string) => {
+    const g = groups.find((x) => x.folder === folder); if (!g) return
+    // reopen the layout you drove most on this map, else the first
+    const best = [...g.layouts].sort((a, b) => (fr.stats.perMap[b.key]?.metres ?? 0) - (fr.stats.perMap[a.key]?.metres ?? 0))[0]
+    setMapKey(best.key)
+  }
   useEffect(() => { if (!mapKey && maps[0]) setMapKey(maps[0].key) }, [maps.length])
   useEffect(() => { acEnv().then(setEnv).catch(() => {}) }, [])
   useEffect(() => { api?.ac?.hrlApp?.().then(setHrl).catch(() => setHrl(null)) }, [])
@@ -77,7 +91,7 @@ export function FreeRoam() {
               <div style={{ fontSize: 38, fontWeight: 900, letterSpacing: '-0.03em', lineHeight: 1.05 }} data-testid="fr-map-name">{map.name}</div>
               <div className="row" style={{ gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
                 <span className="chip">Open map · no race route</span>
-                {map.nominalLengthM ? <span className="chip" title="The author’s figure for the map; an open map has no lap">{fmtKm(map.nominalLengthM)} (author’s figure)</span> : null}
+                {map.nominalLengthM ? <span className="chip" title="The author’s figure for the map; an open map has no lap">{fmtKm(map.nominalLengthM)} (author’s figure)</span> : map.lengthText ? <span className="chip" title="The author’s own figure; an open map has no lap">{map.lengthText} (author’s figure)</span> : null}
                 {map.pitboxes ? <span className="chip">{map.pitboxes} spawn points</span> : null}
                 <span className={`chip ${map.trafficRoute ? 'green' : ''}`}>{map.trafficRoute ? 'Traffic route ✓' : 'No traffic route'}</span>
               </div>
@@ -123,19 +137,34 @@ export function FreeRoam() {
         </Card>
 
         <Card hover={false} style={{ padding: 18 }}>
-          <CardHead icon={<MapIcon size={16} />} title="Map" right={<span className="dim" style={{ fontSize: 11 }}>{maps.length} open map{maps.length === 1 ? '' : 's'}</span>} />
-          <div style={{ display: 'grid', gap: 8 }}>
-            {maps.map((m) => {
-              const stat = fr.stats.perMap[m.key]
+          <CardHead icon={<MapIcon size={16} />} title="Map" right={<span className="dim" style={{ fontSize: 11 }}>{groups.length} open map{groups.length === 1 ? '' : 's'} · {maps.length} layout{maps.length === 1 ? '' : 's'}</span>} />
+          <div style={{ display: 'grid', gap: 8 }} data-testid="fr-maps">
+            {groups.map((g) => {
+              const sel = g.folder.toLowerCase() === group?.folder.toLowerCase()
+              const metres = mapMetres(fr.stats, g.folder)
               return (
-                <button key={m.key} className="btn" data-testid="fr-map" data-selected={m.key === map?.key} aria-pressed={m.key === map?.key} onClick={() => setMapKey(m.key)}
-                  style={{ textAlign: 'left', padding: 10, borderColor: m.key === map?.key ? 'var(--accent)' : undefined, background: m.key === map?.key ? 'rgba(255,45,85,0.10)' : undefined }}>
-                  <div style={{ fontWeight: 800, fontSize: 13 }}>{m.name}</div>
-                  <div className="dim" style={{ fontSize: 11 }}>{m.layout ? `Layout ${m.layout} · ` : ''}{m.region}{m.pitboxes ? ` · ${m.pitboxes} spawn points` : ''} · {stat ? `${fmtMiles(stat.metres)} driven` : 'not driven yet'}</div>
+                <button key={g.folder} className="btn" data-testid="fr-map" data-folder={g.folder} data-selected={sel} aria-pressed={sel} onClick={() => pickGroup(g.folder)}
+                  style={{ textAlign: 'left', padding: 10, borderColor: sel ? 'var(--accent)' : undefined, background: sel ? 'rgba(255,45,85,0.10)' : undefined }}>
+                  <div style={{ fontWeight: 800, fontSize: 13 }}>{g.title}</div>
+                  <div className="dim" style={{ fontSize: 11 }}>{g.layouts.length} layout{g.layouts.length === 1 ? '' : 's'} · {g.region}{g.country ? ` · ${g.country}` : ''} · {g.trafficRoute ? 'traffic route' : 'no traffic route'} · {metres ? `${fmtMiles(metres)} driven` : 'not driven yet'}</div>
                 </button>
               )
             })}
           </div>
+          {group && group.layouts.length > 1 && (
+            <div style={{ marginTop: 12 }} data-testid="fr-layouts">
+              <div style={{ fontSize: 12.5, fontWeight: 700, marginBottom: 6 }}>Where you start · {group.layouts.length} layouts</div>
+              <div className="row" style={{ gap: 6, flexWrap: 'wrap', maxHeight: 132, overflowY: 'auto' }}>
+                {group.layouts.map((m) => (
+                  <button key={m.key} className="btn sm" data-testid="fr-layout" data-selected={m.key === map?.key} aria-pressed={m.key === map?.key} onClick={() => setMapKey(m.key)}
+                    title={`${m.name}${m.pitboxes ? ` · ${m.pitboxes} spawn points` : ''}`} style={{ borderColor: m.key === map?.key ? 'var(--accent)' : undefined, background: m.key === map?.key ? 'rgba(255,45,85,0.10)' : undefined }}>
+                    {layoutLabel(m)}
+                  </button>
+                ))}
+              </div>
+              <div className="dim" style={{ fontSize: 11, marginTop: 4 }}>Every layout is the same map; they differ in where you spawn.</div>
+            </div>
+          )}
           {map && (
             <div className="dim" style={{ fontSize: 11.5, lineHeight: 1.55, marginTop: 10 }}>
               {map.description ? <div style={{ marginBottom: 6 }}>{map.description}</div> : null}
@@ -197,7 +226,22 @@ export function FreeRoam() {
         <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginTop: 12 }}>
           {MILESTONES.map((m) => <span key={m.id} className={`chip ${fr.stats.awarded.includes(m.id) ? 'green' : ''}`}>{fr.stats.awarded.includes(m.id) ? '✓ ' : ''}{m.miles} mi</span>)}
         </div>
-        <div className="dim" style={{ fontSize: 11.5, marginTop: 8 }}>Milestones add a trophy to your cabinet (Trophies &amp; unlocks). There is deliberately no money in it: no credits, no prize, nothing to repeat for profit. Switch counting off in Settings → Career → Free Roam.</div>
+        <div style={{ marginTop: 14 }} data-testid="fr-per-map">
+          <div style={{ fontSize: 12.5, fontWeight: 700, marginBottom: 6 }}>By map</div>
+          <div style={{ display: 'grid', gap: 6 }}>
+            {groups.map((g) => {
+              const metres = mapMetres(fr.stats, g.folder)
+              const nm = nextMapMilestone(metres, g.folder)
+              return (
+                <div key={g.folder} className="row spread" style={{ gap: 10, flexWrap: 'wrap', fontSize: 12 }} data-testid="fr-map-miles">
+                  <div><b>{g.title}</b> <span className="dim">· {metres ? fmtMiles(metres) : 'not driven yet'}{nm ? ` · next trophy at ${nm.miles} mi (${fmtMiles(Math.max(0, nm.miles * KM_PER_MILE * 1000 - metres))} to go)` : ' · every trophy earned'}</span></div>
+                  <div className="row" style={{ gap: 4 }}>{mapMilestones(g.folder).map((m) => <span key={m.id} className={`chip ${fr.stats.awarded.includes(m.id) ? 'green' : ''}`}>{fr.stats.awarded.includes(m.id) ? '✓ ' : ''}{m.miles} mi</span>)}</div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+        <div className="dim" style={{ fontSize: 11.5, marginTop: 8 }}>Milestones, overall and for each map, add a trophy to your cabinet (Trophies &amp; unlocks). There is deliberately no money in it: no credits, no prize, nothing to repeat for profit. Switch counting off in Settings → Career → Free Roam.</div>
       </Card>
       <Credits />
     </div>

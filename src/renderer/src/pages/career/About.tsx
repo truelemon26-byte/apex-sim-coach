@@ -30,7 +30,7 @@ export function About() {
       <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="free-roam-credits-about">
         <CardHead icon={<Box size={16} />} title="Free Roam maps · credit and licence" right={<span className="dim" style={{ fontSize: 11 }}>Used from your own AC install · not bundled</span>} />
         <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, lineHeight: 1.6 }}>
-          {Object.entries(FREE_ROAM_REGISTRY).map(([folder, r]) => <li key={folder}><span className="mono">{folder}</span>: {r.credit}{r.site ? ` (${r.site})` : ''}. {r.licence}</li>)}
+          {Object.entries(FREE_ROAM_REGISTRY).map(([folder, r]) => <li key={folder}><b>{r.title}</b> (<span className="mono">{folder}</span>): {r.credit}{r.site ? ` (${r.site})` : ''}. {r.licence}</li>)}
           <li>{HRL_ADDON.name} ({HRL_ADDON.id}, {HRL_ADDON.author}): an optional companion app for Horizon Life maps that carry an <span className="mono">extension\hrl_lods.lua</span>. Apex only detects it and never edits, copies or redistributes it. It does an online Patreon activation check of its own.</li>
           <li>Every other open map is credited from the author named in its own ui_track.json. Trademarks and sponsor marks on third-party content are for personal use only.</li>
         </ul>

@@ -84,7 +84,7 @@ await page.locator('.tab', { hasText: 'Busy' }).first().evaluate((el) => el.clic
 installFixtureHrl(); await ctab('hub'); await ctab('freeroam'); await wait(1200); await scrollTo('[data-testid="fr-hrl"]', 300); await shot('05-hrl-app-installed-still-not-needed.png')
 // other layout (south, 87 spawn points)
 await page.evaluate(() => { document.querySelector('.page').scrollTop = 0 }); await wait(300)
-await scrollTo('[data-testid="fr-map"]', 200); await page.locator('[data-testid="fr-map"]').nth(1).evaluate((el) => el.click()); await wait(1200); await shot('06-second-layout-selected.png')
+await scrollTo('[data-testid="fr-layouts"]', 200); await page.locator('[data-testid="fr-layout"]').nth(1).evaluate((el) => el.click()); await wait(1200); await shot('06-second-layout-selected.png')
 // seeded miles (FIXTURE)
 await page.evaluate(() => { const S = window.__apexCareer.getState(); const uid = S.st.cars[0].uid; S.save({ ...S.st, freeRoam: { ...(S.st.freeRoam ?? { marks: {} }), marks: S.st.freeRoam?.marks ?? {}, stats: { metres: 61200, sessions: 3, perMap: { 'ac:horizon_life_nevada_roads:south_nevada': { metres: 61200, sessions: 3, lastAt: new Date().toISOString() } }, perCar: { [uid]: 61200 }, awarded: ['fr-25'] } } }) }); await wait(1200)
 await scrollTo('[data-testid="fr-stats"]', 120); await shot('07-miles-driven-FIXTURE-seed.png')

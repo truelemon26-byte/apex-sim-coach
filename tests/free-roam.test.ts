@@ -82,7 +82,7 @@ describe('route rules', () => {
     expect(classifyLayout(unscanned({ description: 'Open world map for free roam and cruising.' }))).toMatchObject({ freeRoam: true, basis: 'words' })
     expect(classifyLayout(unscanned({ description: 'Open world map', trafficRoute: false, lengthM: 4000 })).freeRoam).toBe(false) // words alone are not enough
     expect(classifyLayout(unscanned({ description: 'A mountain road with traffic.', tags: ['road'], trafficRoute: true })).freeRoam).toBe(false) // "road"/"traffic" are not cues
-    expect(classifyLayout(unscanned({ incomplete: true } as Partial<TrackEntry>, )).freeRoam).toBe(true)
+    expect(classifyLayout(unscanned({ description: 'Open world map for free roam and cruising.' })).freeRoam).toBe(true) // traffic route + words, never scanned
   })
   it('an incomplete marker scan (hit its size budget) is not trusted on its own', () => {
     const e = nev('north_nevada', { routeMarkers: { ...NONE, complete: false }, description: 'A nice road.', tags: [] })
@@ -104,6 +104,10 @@ describe('route rules', () => {
     expect(worthMarkerScan({ name: 'Nevada', tags: [], trafficRoute: true, lengthM: 15000 })).toBe(true)
     expect(worthMarkerScan({ name: 'Short Club', tags: [], lengthM: 2500 })).toBe(false)
     expect(worthMarkerScan({ name: 'Anything', hrlLods: true })).toBe(true)
+    // v1.5.3 maps pack: a 9 km road with a traffic route, and authors' lengths like "1700km" (suspect, so no lengthM), are still read
+    expect(worthMarkerScan({ name: 'Les Adrets', tags: [], trafficRoute: true, lengthM: 9000 })).toBe(true)
+    expect(worthMarkerScan({ name: 'Singapore', tags: [], trafficRoute: true, lengthM: undefined, lengthSuspect: 'longer than any real venue' })).toBe(true)
+    expect(worthMarkerScan({ name: 'Short road', tags: [], trafficRoute: true, lengthM: 3000 })).toBe(false)
     expect(worthMarkerScan({ name: 'Open world', tags: [], trafficRoute: true, aiLine: 'x' })).toBe(false)
   })
 })
@@ -184,8 +188,9 @@ describe('miles driven: real AC frames only, never money', () => {
     const r1 = recordFreeRoam(st, { metres: 50, mapKey: NORTH.key, carUid: st.cars[0].uid })
     expect(r1.state).toBe(st) // under 100 m is ignored
     const r2 = recordFreeRoam(st, { metres: 45_000, mapKey: NORTH.key, carUid: st.cars[0].uid })
-    expect(r2.awarded.map((m) => m.id)).toEqual(['fr-25'])
-    expect(r2.state.trophies.at(-1)).toMatchObject({ title: 'Open road: 25 miles', tier: 'special' })
+    expect(r2.awarded.map((m) => m.id)).toEqual(['fr-25', 'frm:horizon_life_nevada_roads:10']) // 28 mi on Nevada Roads: the overall and the map's 10-mile trophy
+    expect(r2.state.trophies.at(-2)).toMatchObject({ title: 'Open road: 25 miles', tier: 'special' })
+    expect(r2.state.trophies.at(-1)).toMatchObject({ title: 'Nevada Roads: 10 miles', tier: 'special' })
     expect(r2.state.credits).toBe(before.credits); expect(r2.state.ledger.length).toBe(before.ledger)
     const r3 = recordFreeRoam(r2.state, { metres: 1000, mapKey: SOUTH.key, carUid: st.cars[0].uid })
     expect(r3.awarded).toEqual([]) // the 25-mile trophy is not given twice
@@ -193,7 +198,7 @@ describe('miles driven: real AC frames only, never money', () => {
     expect(fr.stats.metres).toBe(46_000); expect(fr.stats.sessions).toBe(2)
     expect(fr.stats.perMap[NORTH.key].metres).toBe(45_000); expect(fr.stats.perCar[st.cars[0].uid]).toBe(46_000)
     const big = recordFreeRoam(r3.state, { metres: 1_700_000, mapKey: NORTH.key, carUid: st.cars[0].uid })
-    expect(big.awarded.map((m) => m.id)).toEqual(['fr-100', 'fr-250', 'fr-500', 'fr-1000'])
+    expect(big.awarded.map((m) => m.id)).toEqual(['fr-100', 'fr-250', 'fr-500', 'fr-1000', 'frm:horizon_life_nevada_roads:50', 'frm:horizon_life_nevada_roads:150'])
     expect(nextMilestone(freeRoamOf(big.state).stats.metres)).toBeNull()
     expect(MILESTONES.length).toBe(5)
     expect(fmtMiles(1609.344)).toBe('1.0 mi')

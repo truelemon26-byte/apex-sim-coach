@@ -1,0 +1,955 @@
+{
+ "note": "REAL metadata of the Horizon Life free-roam maps Liam supplied (ui_track.json, folder scan, kn5 node scan) read from his laptop on 11 Dec 2026. Only metadata: no models, textures or other map content. Descriptions trimmed to 600 characters as the app does.",
+ "maps": [
+  {
+   "folder": "horizon_hautes_alpes",
+   "hrlLodsLua": false,
+   "layouts": [
+    {
+     "layout": null,
+     "ui_track": {
+      "name": "Horizon Life | Hautes Alpes v1.0",
+      "description": "",
+      "tags": [
+       "Traffic",
+       "Horizon Life",
+       "#1"
+      ],
+      "country": "France",
+      "city": "France",
+      "length": "150km",
+      "pitboxes": "104",
+      "year": 2023,
+      "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link",
+      "version": "1.0",
+      "url": null,
+      "width": null
+     },
+     "aiLine": false,
+     "aiFolder": [
+      "fast_lane.aip"
+     ],
+     "trafficJson": true,
+     "trafficLanes": 20,
+     "markers": {
+      "start": false,
+      "timing": false,
+      "ab": false,
+      "hotlap": false,
+      "pits": 104,
+      "startSlots": 0,
+      "timingGates": 0
+     },
+     "kn5Count": 12
+    }
+   ]
+  },
+  {
+   "folder": "horizon_life_guadalupe",
+   "hrlLodsLua": false,
+   "layouts": [
+    {
+     "layout": null,
+     "ui_track": {
+      "name": "Guadalupe | Horizon Life 0.0.1",
+      "description": "Guadalupe is a drift map set in a Mexico-inspired environment. It features mountain roads and canyon passages, offering a route well-suited for spirited driving and drifting. The map supports both single-player and multiplayer modes, making it ideal for sessions with friends or vehicle testing. Its layout focuses on corners and driving enjoyment within a simple, pleasant setting.",
+      "tags": [
+       "Horizon Life",
+       "Guadalupe"
+      ],
+      "country": "Mexico",
+      "city": "Mexico",
+      "length": "25km",
+      "pitboxes": "10",
+      "year": 2026,
+      "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link"
+     },
+     "aiLine": false,
+     "aiFolder": [],
+     "trafficJson": true,
+     "trafficLanes": 2,
+     "markers": {
+      "start": false,
+      "timing": false,
+      "ab": false,
+      "hotlap": false,
+      "pits": 11,
+      "startSlots": 0,
+      "timingGates": 0
+     },
+     "kn5Count": 5
+    }
+   ]
+  },
+  {
+   "folder": "horizon_life_les_adret",
+   "hrlLodsLua": false,
+   "layouts": [
+    {
+     "layout": null,
+     "ui_track": {
+      "name": "Les adrets de l'esterel | Horizon Life",
+      "description": "Horizon Life",
+      "tags": [
+       "Horizon Life",
+       "les adrets de l'esterel"
+      ],
+      "country": "France",
+      "city": "Les Adrets",
+      "length": "9km",
+      "pitboxes": "37",
+      "year": 2025,
+      "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link"
+     },
+     "aiLine": false,
+     "aiFolder": [
+      "lesadret.ai"
+     ],
+     "trafficJson": true,
+     "trafficLanes": 1,
+     "markers": {
+      "start": false,
+      "timing": false,
+      "ab": false,
+      "hotlap": false,
+      "pits": 39,
+      "startSlots": 0,
+      "timingGates": 0
+     },
+     "kn5Count": 2
+    }
+   ]
+  },
+  {
+   "folder": "horizon_life_mexico_roads",
+   "hrlLodsLua": false,
+   "layouts": [
+    {
+     "layout": null,
+     "ui_track": {
+      "name": "Mexico Roads | Horizon Life 0.0.1",
+      "description": "A road map set in Mexico, blending mountainous landscapes with an urban atmosphere. It features a fast main road that winds through long tunnels carved into the rock and soaring over bridges, ideal for high-speed runs with dynamic AI traffic. Around this main road, a vast network of winding, narrow, and technical secondary roads offers plenty of tight corners and perfect drifting opportunities. All of this is enhanced by typical Mexican panoramas: arid landscapes, lush vegetation, and warm lighting.",
+      "tags": [
+       "Horizon Life",
+       "Mexico Roads"
+      ],
+      "country": "Mexico",
+      "city": "Mexico",
+      "length": "50km",
+      "pitboxes": "51",
+      "year": 2025,
+      "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link"
+     },
+     "aiLine": false,
+     "aiFolder": [],
+     "trafficJson": true,
+     "trafficLanes": 6,
+     "markers": {
+      "start": false,
+      "timing": false,
+      "ab": false,
+      "hotlap": false,
+      "pits": 51,
+      "startSlots": 0,
+      "timingGates": 0
+     },
+     "kn5Count": 7
+    }
+   ]
+  },
+  {
+   "folder": "horizon_life_paris_idf_1.0",
+   "hrlLodsLua": true,
+   "layouts": [
+    {
+     "layout": "arc_triomphe",
+     "ui_track": {
+      "name": "Paris Arc de triomphe | Horizon Life 1.0",
+      "description": "This fictional highway map is inspired by Paris, featuring a mix of wide open plains and dense urban infrastructure. It includes areas reminiscent of La Courneuve, the Paris ring road, and sections around Saint-Denis and Exelmans.The map focuses on multi-lane highways, complex interchanges, and fast straight sections, combined with tighter urban segments and surrounding flat landscapes, creating a varied and realistic driving experience.",
+      "tags": [
+       "Horizon Life",
+       "Paris IDF"
+      ],
+      "country": "France",
+      "city": "Paris",
+      "length": "35km",
+      "pitboxes": "59",
+      "year": 2026,
+      "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link"
+     },
+     "aiLine": false,
+     "aiFolder": [],
+     "trafficJson": true,
+     "trafficLanes": 126,
+     "markers": {
+      "start": false,
+      "timing": false,
+      "ab": false,
+      "hotlap": false,
+      "pits": 28,
+      "startSlots": 0,
+      "timingGates": 0
+     },
+     "kn5Count": 16
+    },
+    {
+     "layout": "exelmans",
+     "ui_track": {
+      "name": "Paris Exelmans | Horizon Life 1.0",
+      "description": "This fictional highway map is inspired by Paris, featuring a mix of wide open plains and dense urban infrastructure. It includes areas reminiscent of La Courneuve, the Paris ring road, and sections around Saint-Denis and Exelmans.The map focuses on multi-lane highways, complex interchanges, and fast straight sections, combined with tighter urban segments and surrounding flat landscapes, creating a varied and realistic driving experience.",
+      "tags": [
+       "Horizon Life",
+       "Paris IDF"
+      ],
+      "country": "France",
+      "city": "Paris",
+      "length": "35km",
+      "pitboxes": "69",
+      "year": 2026,
+      "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link"
+     },
+     "aiLine": false,
+     "aiFolder": [],
+     "trafficJson": true,
+     "trafficLanes": 126,
+     "markers": {
+      "start": false,
+      "timing": false,
+      "ab": false,
+      "hotlap": false,
+      "pits": 69,
+      "startSlots": 0,
+      "timingGates": 0
+     },
+     "kn5Count": 16
+    },
+    {
+     "layout": "la_courneuve",
+     "ui_track": {
+      "name": "Paris La Courneuve | Horizon Life 1.0",
+      "description": "This fictional highway map is inspired by Paris, featuring a mix of wide open plains and dense urban infrastructure. It includes areas reminiscent of La Courneuve, the Paris ring road, and sections around Saint-Denis and Exelmans.The map focuses on multi-lane highways, complex interchanges, and fast straight sections, combined with tighter urban segments and surrounding flat landscapes, creating a varied and realistic driving experience.",
+      "tags": [
+       "Horizon Life",
+       "Paris IDF"
+      ],
+      "country": "France",
+      "city": "Paris",
+      "length": "35km",
+      "pitboxes": "123",
+      "year": 2026,
+      "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link"
+     },
+     "aiLine": false,
+     "aiFolder": [],
+     "trafficJson": true,
+     "trafficLanes": 126,
+     "markers": {
+      "start": false,
+      "timing": false,
+      "ab": false,
+      "hotlap": false,
+      "pits": 123,
+      "startSlots": 0,
+      "timingGates": 0
+     },
+     "kn5Count": 16
+    },
+    {
+     "layout": "la_plaine",
+     "ui_track": {
+      "name": "Paris La Plaine | Horizon Life 1.0",
+      "description": "This fictional highway map is inspired by Paris, featuring a mix of wide open plains and dense urban infrastructure. It includes areas reminiscent of La Courneuve, the Paris ring road, and sections around Saint-Denis and Exelmans.The map focuses on multi-lane highways, complex interchanges, and fast straight sections, combined with tighter urban segments and surrounding flat landscapes, creating a varied and realistic driving experience.",
+      "tags": [
+       "Horizon Life",
+       "Paris IDF"
+      ],
+      "country": "France",
+      "city": "Paris",
+      "length": "35km",
+      "pitboxes": "78",
+      "year": 2026,
+      "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link"
+     },
+     "aiLine": false,
+     "aiFolder": [],
+     "trafficJson": true,
+     "trafficLanes": 126,
+     "markers": {
+      "start": false,
+      "timing": false,
+      "ab": false,
+      "hotlap": false,
+      "pits": 78,
+      "startSlots": 0,
+      "timingGates": 0
+     },
+     "kn5Count": 16
+    },
+    {
+     "layout": "peripherique",
+     "ui_track": {
+      "name": "Paris Peripherique | Horizon Life 1.0",
+      "description": "This fictional highway map is inspired by Paris, featuring a mix of wide open plains and dense urban infrastructure. It includes areas reminiscent of La Courneuve, the Paris ring road, and sections around Saint-Denis and Exelmans.The map focuses on multi-lane highways, complex interchanges, and fast straight sections, combined with tighter urban segments and surrounding flat landscapes, creating a varied and realistic driving experience.",
+      "tags": [
+       "Horizon Life",
+       "Paris IDF"
+      ],
+      "country": "France",
+      "city": "Paris",
+      "length": "35km",
+      "pitboxes": "16",
+      "year": 2026,
+      "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link"
+     },
+     "aiLine": false,
+     "aiFolder": [],
+     "trafficJson": true,
+     "trafficLanes": 126,
+     "markers": {
+      "start": false,
+      "timing": false,
+      "ab": false,
+      "hotlap": false,
+      "pits": 16,
+      "startSlots": 0,
+      "timingGates": 0
+     },
+     "kn5Count": 16
+    },
+    {
+     "layout": "tour_eiffel",
+     "ui_track": {
+      "name": "Paris IDF | Horizon Life 1.0",
+      "description": "This fictional highway map is inspired by Paris, featuring a mix of wide open plains and dense urban infrastructure. It includes areas reminiscent of La Courneuve, the Paris ring road, and sections around Saint-Denis and Exelmans.The map focuses on multi-lane highways, complex interchanges, and fast straight sections, combined with tighter urban segments and surrounding flat landscapes, creating a varied and realistic driving experience.",
+      "tags": [
+       "Horizon Life",
+       "Paris IDF"
+      ],
+      "country": "France",
+      "city": "Paris",
+      "length": "35km",
+      "pitboxes": "16",
+      "year": 2026,
+      "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link"
+     },
+     "aiLine": false,
+     "aiFolder": [],
+     "trafficJson": true,
+     "trafficLanes": 126,
+     "markers": {
+      "start": false,
+      "timing": false,
+      "ab": false,
+      "hotlap": false,
+      "pits": 59,
+      "startSlots": 0,
+      "timingGates": 0
+     },
+     "kn5Count": 16
+    }
+   ]
+  },
+  {
+   "folder": "horizon_life_singapore_project_extension",
+   "hrlLodsLua": false,
+   "layouts": [
+    {
+     "layout": "alexandra_rd",
+     "ui_track": {
+      "name": "Singapore Project v1.2 | Alexandra Rd",
+      "description": "Discover SIngapore Project: a breathtaking map of Singapore, recreated with 1:1 accuracy. Dive into one of the largest maps ever made for the game, where endless highways wind through a gigantic metropolis. With every turn revealing a new wonder, this project will continue to grow, promising constant updates that will push the boundaries of immersion even further. Prepare to explore a world that is constantly evolving !",
+      "tags": [
+       "Horizon Life",
+       "Singapore Project"
+      ],
+      "country": "Singapore",
+      "city": "Singapore",
+      "length": "1700km",
+      "pitboxes": "126",
+      "year": 2025,
+      "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link"
+     },
+     "aiLine": false,
+     "aiFolder": [],
+     "trafficJson": true,
+     "trafficLanes": 2031,
+     "markers": {
+      "start": false,
+      "timing": false,
+      "ab": false,
+      "hotlap": false,
+      "pits": 126,
+      "startSlots": 0,
+      "timingGates": 0
+     },
+     "kn5Count": 32
+    },
+    {
+     "layout": "ang_mo_kio",
+     "ui_track": {
+      "name": "Singapore Project v1.2 | Ang Mo Kio Rd",
+      "description": "Discover SIngapore Project: a breathtaking map of Singapore, recreated with 1:1 accuracy. Dive into one of the largest maps ever made for the game, where endless highways wind through a gigantic metropolis. With every turn revealing a new wonder, this project will continue to grow, promising constant updates that will push the boundaries of immersion even further. Prepare to explore a world that is constantly evolving !",
+      "tags": [
+       "Horizon Life",
+       "Singapore Project"
+      ],
+      "country": "Singapore",
+      "city": "Singapore",
+      "length": "1700km",
+      "pitboxes": "35",
+      "year": 2025,
+      "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link"
+     },
+     "aiLine": false,
+     "aiFolder": [],
+     "trafficJson": true,
+     "trafficLanes": 2031,
+     "markers": {
+      "start": false,
+      "timing": false,
+      "ab": false,
+      "hotlap": false,
+      "pits": 35,
+      "startSlots": 0,
+      "timingGates": 0
+     },
+     "kn5Count": 32
+    },
+    {
+     "layout": "bedok_s_rd",
+     "ui_track": {
+      "name": "Singapore Project v1.2 | Bedok S RD",
+      "description": "Discover SIngapore Project: a breathtaking map of Singapore, recreated with 1:1 accuracy. Dive into one of the largest maps ever made for the game, where endless highways wind through a gigantic metropolis. With every turn revealing a new wonder, this project will continue to grow, promising constant updates that will push the boundaries of immersion even further. Prepare to explore a world that is constantly evolving !",
+      "tags": [
+       "Horizon Life",
+       "Singapore Project"
+      ],
+      "country": "Singapore",
+      "city": "Singapore",
+      "length": "1700km",
+      "pitboxes": "52",
+      "year": 2025,
+      "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link"
+     },
+     "aiLine": false,
+     "aiFolder": [],
+     "trafficJson": true,
+     "trafficLanes": 2031,
+     "markers": {
+      "start": false,
+      "timing": false,
+      "ab": false,
+      "hotlap": false,
+      "pits": 52,
+      "startSlots": 0,
+      "timingGates": 0
+     },
+     "kn5Count": 32
+    },
+    {
+     "layout": "cargo_port",
+     "ui_track": {
+      "name": "Singapore Project v1.2 | Cargo Port |",
+      "description": "Discover SIngapore Project: a breathtaking map of Singapore, recreated with 1:1 accuracy. Dive into one of the largest maps ever made for the game, where endless highways wind through a gigantic metropolis. With every turn revealing a new wonder, this project will continue to grow, promising constant updates that will push the boundaries of immersion even further. Prepare to explore a world that is constantly evolving !",
+      "tags": [
+       "Horizon Life",
+       "Singapore Project"
+      ],
+      "country": "Singapore",
+      "city": "Singapore",
+      "length": "1700km",
+      "pitboxes": "80",
+      "year": 2025,
+      "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link"
+     },
+     "aiLine": false,
+     "aiFolder": [],
+     "trafficJson": true,
+     "trafficLanes": 2031,
+     "markers": {
+      "start": false,
+      "timing": false,
+      "ab": false,
+      "hotlap": false,
+      "pits": 80,
+      "startSlots": 0,
+      "timingGates": 0
+     },
+     "kn5Count": 32
+    },
+    {
+     "layout": "changi_airport",
+     "ui_track": {
+      "name": "Singapore Project v1.2 | Changi Airport",
+      "description": "Discover SIngapore Project: a breathtaking map of Singapore, recreated with 1:1 accuracy. Dive into one of the largest maps ever made for the game, where endless highways wind through a gigantic metropolis. With every turn revealing a new wonder, this project will continue to grow, promising constant updates that will push the boundaries of immersion even further. Prepare to explore a world that is constantly evolving !",
+      "tags": [
+       "Horizon Life",
+       "Singapore Project"
+      ],
+      "country": "Singapore",
+      "city": "Singapore",
+      "length": "1700km",
+      "pitboxes": "93",
+      "year": 2025,
+      "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link"
+     },
+     "aiLine": false,
+     "aiFolder": [],
+     "trafficJson": true,
+     "trafficLanes": 2031,
+     "markers": {
+      "start": false,
+      "timing": false,
+      "ab": false,
+      "hotlap": false,
+      "pits": 93,
+      "startSlots": 0,
+      "timingGates": 0
+     },
+     "kn5Count": 32
+    },
+    {
+     "layout": "east_cost_park",
+     "ui_track": {
+      "name": "Horizon Life | Singapore Project Extension",
+      "description": "Discover SIngapore Project: a breathtaking map of Singapore, recreated with 1:1 accuracy. Dive into one of the largest maps ever made for the game, where endless highways wind through a gigantic metropolis. With every turn revealing a new wonder, this project will continue to grow, promising constant updates that will push the boundaries of immersion even further. Prepare to explore a world that is constantly evolving !",
+      "tags": [
+       "Horizon Life",
+       "Singapore Project"
+      ],
+      "country": "Singapore",
+      "city": "Singapore",
+      "length": "1700km",
+      "pitboxes": "268",
+      "year": 2025,
+      "version": "1.2",
+      "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link"
+     },
+     "aiLine": false,
+     "aiFolder": [],
+     "trafficJson": true,
+     "trafficLanes": 2031,
+     "markers": {
+      "start": false,
+      "timing": false,
+      "ab": false,
+      "hotlap": false,
+      "pits": 268,
+      "startSlots": 0,
+      "timingGates": 0
+     },
+     "kn5Count": 32
+    },
+    {
+     "layout": "fernvale_st",
+     "ui_track": {
+      "name": "Singapore Project v1.2 | Fernvale St",
+      "description": "Discover SIngapore Project: a breathtaking map of Singapore, recreated with 1:1 accuracy. Dive into one of the largest maps ever made for the game, where endless highways wind through a gigantic metropolis. With every turn revealing a new wonder, this project will continue to grow, promising constant updates that will push the boundaries of immersion even further. Prepare to explore a world that is constantly evolving !",
+      "tags": [
+       "Horizon Life",
+       "Singapore Project"
+      ],
+      "country": "Singapore",
+      "city": "Singapore",
+      "length": "1700km",
+      "pitboxes": "99",
+      "year": 2025,
+      "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link"
+     },
+     "aiLine": false,
+     "aiFolder": [],
+     "trafficJson": true,
+     "trafficLanes": 2031,
+     "markers": {
+      "start": false,
+      "timing": false,
+      "ab": false,
+      "hotlap": false,
+      "pits": 99,
+      "startSlots": 0,
+      "timingGates": 0
+     },
+     "kn5Count": 32
+    },
+    {
+     "layout": "hougang_centrale_rd",
+     "ui_track": {
+      "name": "Singapore Project v1.2 | Hougang Centrale Rd",
+      "description": "Discover SIngapore Project: a breathtaking map of Singapore, recreated with 1:1 accuracy. Dive into one of the largest maps ever made for the game, where endless highways wind through a gigantic metropolis. With every turn revealing a new wonder, this project will continue to grow, promising constant updates that will push the boundaries of immersion even further. Prepare to explore a world that is constantly evolving !",
+      "tags": [
+       "Horizon Life",
+       "Singapore Project"
+      ],
+      "country": "Singapore",
+      "city": "Singapore",
+      "length": "1700km",
+      "pitboxes": "26",
+      "year": 2025,
+      "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link"
+     },
+     "aiLine": false,
+     "aiFolder": [],
+     "trafficJson": true,
+     "trafficLanes": 2031,
+     "markers": {
+      "start": false,
+      "timing": false,
+      "ab": false,
+      "hotlap": false,
+      "pits": 26,
+      "startSlots": 0,
+      "timingGates": 0
+     },
+     "kn5Count": 32
+    },
+    {
+     "layout": "loyang_ln",
+     "ui_track": {
+      "name": "Singapore Project v1.2 | Loyang LN |",
+      "description": "Discover SIngapore Project: a breathtaking map of Singapore, recreated with 1:1 accuracy. Dive into one of the largest maps ever made for the game, where endless highways wind through a gigantic metropolis. With every turn revealing a new wonder, this project will continue to grow, promising constant updates that will push the boundaries of immersion even further. Prepare to explore a world that is constantly evolving !",
+      "tags": [
+       "Horizon Life",
+       "Singapore Project"
+      ],
+      "country": "Singapore",
+      "city": "Singapore",
+      "length": "1700km",
+      "pitboxes": "122",
+      "year": 2025,
+      "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link"
+     },
+     "aiLine": false,
+     "aiFolder": [],
+     "trafficJson": true,
+     "trafficLanes": 2031,
+     "markers": {
+      "start": false,
+      "timing": false,
+      "ab": false,
+      "hotlap": false,
+      "pits": 122,
+      "startSlots": 0,
+      "timingGates": 0
+     },
+     "kn5Count": 32
+    },
+    {
+     "layout": "marina_bay_f1",
+     "ui_track": {
+      "name": "Singapore Project v1.2 | Marina Bay F1 |",
+      "description": "Discover SIngapore Project: a breathtaking map of Singapore, recreated with 1:1 accuracy. Dive into one of the largest maps ever made for the game, where endless highways wind through a gigantic metropolis. With every turn revealing a new wonder, this project will continue to grow, promising constant updates that will push the boundaries of immersion even further. Prepare to explore a world that is constantly evolving !",
+      "tags": [
+       "Horizon Life",
+       "Singapore Project"
+      ],
+      "country": "Singapore",
+      "city": "Singapore",
+      "length": "1700km",
+      "pitboxes": "35",
+      "year": 2025,
+      "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link"
+     },
+     "aiLine": false,
+     "aiFolder": [],
+     "trafficJson": true,
+     "trafficLanes": 2031,
+     "markers": {
+      "start": false,
+      "timing": false,
+      "ab": false,
+      "hotlap": false,
+      "pits": 30,
+      "startSlots": 0,
+      "timingGates": 0
+     },
+     "kn5Count": 32
+    },
+    {
+     "layout": "pasir_ris_industrial",
+     "ui_track": {
+      "name": "Singapore Project v1.2 | Pasir Ris Industrial",
+      "description": "Discover SIngapore Project: a breathtaking map of Singapore, recreated with 1:1 accuracy. Dive into one of the largest maps ever made for the game, where endless highways wind through a gigantic metropolis. With every turn revealing a new wonder, this project will continue to grow, promising constant updates that will push the boundaries of immersion even further. Prepare to explore a world that is constantly evolving !",
+      "tags": [
+       "Horizon Life",
+       "Singapore Project"
+      ],
+      "country": "Singapore",
+      "city": "Singapore",
+      "length": "1700km",
+      "pitboxes": "275",
+      "year": 2025,
+      "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link"
+     },
+     "aiLine": false,
+     "aiFolder": [],
+     "trafficJson": true,
+     "trafficLanes": 2031,
+     "markers": {
+      "start": false,
+      "timing": false,
+      "ab": false,
+      "hotlap": false,
+      "pits": 275,
+      "startSlots": 0,
+      "timingGates": 0
+     },
+     "kn5Count": 32
+    },
+    {
+     "layout": "paya_lebar_rd",
+     "ui_track": {
+      "name": "Singapore Project v1.2 | Paya Lebar RD",
+      "description": "Discover SIngapore Project: a breathtaking map of Singapore, recreated with 1:1 accuracy. Dive into one of the largest maps ever made for the game, where endless highways wind through a gigantic metropolis. With every turn revealing a new wonder, this project will continue to grow, promising constant updates that will push the boundaries of immersion even further. Prepare to explore a world that is constantly evolving !",
+      "tags": [
+       "Horizon Life",
+       "Singapore Project"
+      ],
+      "country": "Singapore",
+      "city": "Singapore",
+      "length": "1700km",
+      "pitboxes": "36",
+      "year": 2025,
+      "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link"
+     },
+     "aiLine": false,
+     "aiFolder": [],
+     "trafficJson": true,
+     "trafficLanes": 2031,
+     "markers": {
+      "start": false,
+      "timing": false,
+      "ab": false,
+      "hotlap": false,
+      "pits": 36,
+      "startSlots": 0,
+      "timingGates": 0
+     },
+     "kn5Count": 32
+    },
+    {
+     "layout": "river_valley_rd",
+     "ui_track": {
+      "name": "Singapore Project v1.2 | River Valley Rd",
+      "description": "Discover SIngapore Project: a breathtaking map of Singapore, recreated with 1:1 accuracy. Dive into one of the largest maps ever made for the game, where endless highways wind through a gigantic metropolis. With every turn revealing a new wonder, this project will continue to grow, promising constant updates that will push the boundaries of immersion even further. Prepare to explore a world that is constantly evolving !",
+      "tags": [
+       "Horizon Life",
+       "Singapore Project"
+      ],
+      "country": "Singapore",
+      "city": "Singapore",
+      "length": "1700km",
+      "pitboxes": "48",
+      "year": 2025,
+      "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link"
+     },
+     "aiLine": false,
+     "aiFolder": [],
+     "trafficJson": true,
+     "trafficLanes": 2031,
+     "markers": {
+      "start": false,
+      "timing": false,
+      "ab": false,
+      "hotlap": false,
+      "pits": 48,
+      "startSlots": 0,
+      "timingGates": 0
+     },
+     "kn5Count": 32
+    },
+    {
+     "layout": "tampine_ave_5",
+     "ui_track": {
+      "name": "Singapore Project v1.2 | Tampine Ave 5",
+      "description": "Discover SIngapore Project: a breathtaking map of Singapore, recreated with 1:1 accuracy. Dive into one of the largest maps ever made for the game, where endless highways wind through a gigantic metropolis. With every turn revealing a new wonder, this project will continue to grow, promising constant updates that will push the boundaries of immersion even further. Prepare to explore a world that is constantly evolving !",
+      "tags": [
+       "Horizon Life",
+       "Singapore Project"
+      ],
+      "country": "Singapore",
+      "city": "Singapore",
+      "length": "1700km",
+      "pitboxes": "64",
+      "year": 2025,
+      "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link"
+     },
+     "aiLine": false,
+     "aiFolder": [],
+     "trafficJson": true,
+     "trafficLanes": 2031,
+     "markers": {
+      "start": false,
+      "timing": false,
+      "ab": false,
+      "hotlap": false,
+      "pits": 64,
+      "startSlots": 0,
+      "timingGates": 0
+     },
+     "kn5Count": 32
+    },
+    {
+     "layout": "upper_e_coast_rd",
+     "ui_track": {
+      "name": "Singapore Project v1.2 | Upper E Coast RD",
+      "description": "Discover SIngapore Project: a breathtaking map of Singapore, recreated with 1:1 accuracy. Dive into one of the largest maps ever made for the game, where endless highways wind through a gigantic metropolis. With every turn revealing a new wonder, this project will continue to grow, promising constant updates that will push the boundaries of immersion even further. Prepare to explore a world that is constantly evolving !",
+      "tags": [
+       "Horizon Life",
+       "Singapore Project"
+      ],
+      "country": "Singapore",
+      "city": "Singapore",
+      "length": "1700km",
+      "pitboxes": "70",
+      "year": 2025,
+      "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link"
+     },
+     "aiLine": false,
+     "aiFolder": [],
+     "trafficJson": true,
+     "trafficLanes": 2031,
+     "markers": {
+      "start": false,
+      "timing": false,
+      "ab": false,
+      "hotlap": false,
+      "pits": 70,
+      "startSlots": 0,
+      "timingGates": 0
+     },
+     "kn5Count": 32
+    },
+    {
+     "layout": "w_coast_highway",
+     "ui_track": {
+      "name": "Singapore Project v1.2 | W Coast Highway",
+      "description": "Discover SIngapore Project: a breathtaking map of Singapore, recreated with 1:1 accuracy. Dive into one of the largest maps ever made for the game, where endless highways wind through a gigantic metropolis. With every turn revealing a new wonder, this project will continue to grow, promising constant updates that will push the boundaries of immersion even further. Prepare to explore a world that is constantly evolving !",
+      "tags": [
+       "Horizon Life",
+       "Singapore Project"
+      ],
+      "country": "Singapore",
+      "city": "Singapore",
+      "length": "1700km",
+      "pitboxes": "256",
+      "year": 2025,
+      "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link"
+     },
+     "aiLine": false,
+     "aiFolder": [],
+     "trafficJson": true,
+     "trafficLanes": 2031,
+     "markers": {
+      "start": false,
+      "timing": false,
+      "ab": false,
+      "hotlap": false,
+      "pits": 256,
+      "startSlots": 0,
+      "timingGates": 0
+     },
+     "kn5Count": 32
+    },
+    {
+     "layout": "yio_chu_kang_rd",
+     "ui_track": {
+      "name": "Singapore Project v1.2 | Yio Chu Kang Rd",
+      "description": "Discover SIngapore Project: a breathtaking map of Singapore, recreated with 1:1 accuracy. Dive into one of the largest maps ever made for the game, where endless highways wind through a gigantic metropolis. With every turn revealing a new wonder, this project will continue to grow, promising constant updates that will push the boundaries of immersion even further. Prepare to explore a world that is constantly evolving !",
+      "tags": [
+       "Horizon Life",
+       "Singapore Project"
+      ],
+      "country": "Singapore",
+      "city": "Singapore",
+      "length": "1700km",
+      "pitboxes": "65",
+      "year": 2025,
+      "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link"
+     },
+     "aiLine": false,
+     "aiFolder": [],
+     "trafficJson": true,
+     "trafficLanes": 2031,
+     "markers": {
+      "start": false,
+      "timing": false,
+      "ab": false,
+      "hotlap": false,
+      "pits": 65,
+      "startSlots": 0,
+      "timingGates": 0
+     },
+     "kn5Count": 32
+    }
+   ]
+  },
+  {
+   "folder": "horizon_life_florida_1.0",
+   "hrlLodsLua": true,
+   "layouts": [
+    {
+     "layout": "miami",
+     "ui_track": {
+      "name": "Florida Miami | Horizon Life 1.0",
+      "description": "A map inspired by Florida’s highways, connecting the areas around Miami and Orlando. Designed for traffic, it features long highway stretches, interchanges, and smooth-flowing roads, making it ideal for both solo and multiplayer driving. Whether you’re looking for a relaxed cruise, convoys with friends, or vehicle testing, this map offers a simple and enjoyable environment inspired by Florida’s major roads.",
+      "tags": [
+       "Horizon Life",
+       "Florida"
+      ],
+      "country": "usa",
+      "city": "Miami",
+      "length": "100km",
+      "pitboxes": "168",
+      "year": 2026,
+      "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link"
+     },
+     "aiLine": false,
+     "aiFolder": [],
+     "trafficJson": true,
+     "trafficLanes": 229,
+     "markers": {
+      "start": false,
+      "timing": false,
+      "ab": false,
+      "hotlap": false,
+      "pits": 168,
+      "startSlots": 0,
+      "timingGates": 0
+     },
+     "kn5Count": 17
+    },
+    {
+     "layout": "orlando",
+     "ui_track": {
+      "name": "Florida Orlando | Horizon Life 1.0",
+      "description": "A map inspired by Florida’s highways, connecting the areas around Miami and Orlando. Designed for traffic, it features long highway stretches, interchanges, and smooth-flowing roads, making it ideal for both solo and multiplayer driving. Whether you’re looking for a relaxed cruise, convoys with friends, or vehicle testing, this map offers a simple and enjoyable environment inspired by Florida’s major roads.",
+      "tags": [
+       "Horizon Life",
+       "Florida"
+      ],
+      "country": "usa",
+      "city": "Orlando",
+      "length": "100km",
+      "pitboxes": "50",
+      "year": 2026,
+      "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link"
+     },
+     "aiLine": false,
+     "aiFolder": [],
+     "trafficJson": true,
+     "trafficLanes": 229,
+     "markers": {
+      "start": false,
+      "timing": false,
+      "ab": false,
+      "hotlap": false,
+      "pits": 114,
+      "startSlots": 0,
+      "timingGates": 0
+     },
+     "kn5Count": 17
+    }
+   ]
+  }
+ ]
+}
