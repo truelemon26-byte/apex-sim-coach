@@ -21,6 +21,7 @@ import { detectEnv, launchAc, waitForResult, type LaunchHandle } from './ac/laun
 import type { LaunchSpec } from '../shared/career/acLaunch'
 import { promises as fsp, existsSync as fexists } from 'fs'
 import { listAcSkins } from './cars/skins'
+import { fixtureDataAllowed } from '../shared/profile/provenance'
 import { isAudioFile, isPlainObject, isSafeExternalUrl, isSafeId } from '../shared/safety'
 import { recoverRaceIni } from './ac/launcher'
 import { resolve as resolvePath } from 'path'
@@ -98,7 +99,8 @@ app.whenReady().then(async () => {
   installYouTubeReferer()
   setTrackResolver((s) => tracks.resolve(s))
   await tracks.load()
-  await store.ensureSeeded()
+  await store.ensureSeeded() // v1.4.8: only with APEX_SEED_DEMO=1 (dev / screenshots); a normal install is never seeded
+  await store.cleanSeededData().then((r) => { if (r && (r.sessionsRemoved.length || r.programmeStartReset || r.progress)) console.log('[apex] removed data seeded by older versions:', JSON.stringify(r)) }).catch((e) => console.error('[apex] seed clean-up failed:', e))
   await store.migrate().catch(() => {})
   await store.migrateDrivingTime().catch(() => {})
   await store.migrateTiming().catch(() => {})
@@ -110,13 +112,13 @@ app.whenReady().then(async () => {
     frame: (f) => send('telemetry:frame', f),
     restart: (r) => send('telemetry:restart', r),
     lap: async (lap, session) => {
-      await store.saveSession(session)
+      if ((!session.demo && session.sim !== 'demo') || fixtureDataAllowed(process.env)) await store.saveSession(session) // v1.4.8: simulated (demo) sessions are never stored in a normal install
       // challenges validate from this event: the sim's lap counter/time/validity plus where and in what it was driven
       send('telemetry:lap', { lap: { ...lap, trace: undefined }, sessionId: session.id, laps: session.laps.length, sim: session.sim, track: session.track, trackKey: session.trackKey, car: session.car, demo: !!session.demo || session.sim === 'demo' })
       send('sessions:changed', null)
     },
     callout: (c) => send('telemetry:callout', c),
-    session: async (s) => { if (s.laps.length) { await store.saveSession(s); send('sessions:changed', null) } },
+    session: async (s) => { if (s.laps.length && ((!s.demo && s.sim !== 'demo') || fixtureDataAllowed(process.env))) { await store.saveSession(s); send('sessions:changed', null) } },
     detected: (sim) => send('telemetry:detected', sim)
   })
   manager.start()
@@ -133,13 +135,13 @@ app.whenReady().then(async () => {
     if (portsChanged) manager?.restart(s)
     return s
   })
-  ipcMain.handle('sessions:list', () => store.index())
-  ipcMain.handle('sessions:get', (_e, id: string) => (isSafeId(id) ? store.session(id) : null))
-  ipcMain.handle('sessions:all', () => store.allSessions())
+  ipcMain.handle('sessions:list', async () => store.visible(await store.index()))
+  ipcMain.handle('sessions:get', async (_e, id: string) => { if (!isSafeId(id)) return null; const x = await store.session(id); return x && store.visible([x]).length ? x : null })
+  ipcMain.handle('sessions:all', async () => store.visible(await store.allSessions()))
   ipcMain.handle('sessions:delete', async (_e, id: string) => { if (!isSafeId(id)) return false; await store.deleteSession(id); return true })
   ipcMain.handle('sessions:save', async (_e, s: Session) => { if (!isPlainObject(s) || !isSafeId(s.id) || !Array.isArray(s.laps)) return false; await store.saveSession(s); return true })
   ipcMain.handle('sessions:removeDemo', async () => { await store.removeDemoData(); return true })
-  ipcMain.handle('sessions:restoreDemo', async () => { await store.restoreDemoData(); return true })
+  ipcMain.handle('sessions:restoreDemo', async () => { if (!fixtureDataAllowed(process.env)) return false; await store.restoreDemoData(); return true })
   ipcMain.handle('sessions:importIbt', async () => {
     const r = await dialog.showOpenDialog(win!, { title: 'Import iRacing telemetry', filters: [{ name: 'iRacing telemetry', extensions: ['ibt'] }], properties: ['openFile', 'multiSelections'] })
     if (r.canceled) return []

@@ -4,6 +4,7 @@ import type { LapTrace } from '@shared/types'
 import type { CornerZone } from '@shared/analysis/corners'
 import { idxAt } from '@shared/analysis/interp'
 import { ease } from './ui'
+import { useCalm } from '../lib/motion'
 
 export function useWidth<T extends HTMLElement>(): [React.RefObject<T | null>, number] {
   const ref = useRef<T>(null)
@@ -38,6 +39,7 @@ export function LineChart({ series, height = 140, xMax, yMin, yMax, cursor, onCu
   zones?: CornerZone[]; label?: ReactNode; unit?: string; fmt?: (v: number) => string; zeroLine?: boolean; xLabel?: (v: number) => string
 }) {
   const [ref, w] = useWidth<HTMLDivElement>()
+  const calm = useCalm()
   const padL = 44, padR = 12, padT = 10, padB = 20
   const all = series.flatMap((s) => s.y)
   const lo = yMin ?? Math.min(...all)
@@ -83,11 +85,11 @@ export function LineChart({ series, height = 140, xMax, yMin, yMax, cursor, onCu
         </g>
         {zeroLine && <line x1={padL} x2={w - padR} y1={sy(0)} y2={sy(0)} stroke="rgba(255,255,255,0.25)" strokeDasharray="3 4" />}
         {series.map((s, i) => s.fill && (
-          <motion.path key={`f${i}`} d={`${paths[i]}L${sx(s.x[s.x.length - 1])},${sy(lo)}L${sx(s.x[0])},${sy(lo)}Z`} fill={`url(#fill-${i}-${s.color.replace(/[^a-z0-9]/gi, '')})`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1.2, delay: 0.3 }} />
+          <motion.path key={`f${i}`} d={`${paths[i]}L${sx(s.x[s.x.length - 1])},${sy(lo)}L${sx(s.x[0])},${sy(lo)}Z`} fill={`url(#fill-${i}-${s.color.replace(/[^a-z0-9]/gi, '')})`} initial={calm ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: calm ? 0 : 1.2, delay: calm ? 0 : 0.3 }} />
         ))}
         {series.map((s, i) => (
           <motion.path key={`${i}-${s.label}`} d={paths[i]} fill="none" stroke={s.color} strokeWidth={s.dashed ? 1.4 : 1.8} strokeDasharray={s.dashed ? '4 4' : undefined}
-            strokeLinejoin="round" initial={{ pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ duration: 1.2, ease, delay: i * 0.12 }}
+            strokeLinejoin="round" initial={calm ? false : { pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ duration: calm ? 0 : 1.2, ease, delay: calm ? 0 : i * 0.12 }}
             style={{ filter: `drop-shadow(0 0 4px ${s.color}55)` }} />
         ))}
         {cx != null && (
@@ -199,6 +201,7 @@ export function TrackMap({ trace, mode = 'speed', zones, cursor, height = 340, l
 }
 
 export function Radar({ values, labels, size = 280, compare }: { values: number[]; labels: string[]; size?: number; compare?: number[] }) {
+  const calm = useCalm()
   const c = size / 2, R = size / 2 - 42, n = values.length
   const pt = (i: number, v: number) => { const a = -Math.PI / 2 + (i / n) * Math.PI * 2; return [c + Math.cos(a) * R * v, c + Math.sin(a) * R * v] }
   const poly = (vals: number[]) => vals.map((v, i) => pt(i, v / 100).join(',')).join(' ')
@@ -210,7 +213,7 @@ export function Radar({ values, labels, size = 280, compare }: { values: number[
       {[0.25, 0.5, 0.75, 1].map((f) => <polygon key={f} points={Array.from({ length: n }, (_, i) => pt(i, f).join(',')).join(' ')} fill="none" stroke="rgba(255,255,255,0.07)" />)}
       {Array.from({ length: n }, (_, i) => { const [x, y] = pt(i, 1); return <line key={i} x1={c} y1={c} x2={x} y2={y} stroke="rgba(255,255,255,0.06)" /> })}
       {compare && <polygon points={poly(compare)} fill="rgba(34,211,238,0.08)" stroke="#22d3ee" strokeDasharray="4 4" strokeWidth={1.2} />}
-      <motion.polygon points={poly(values)} fill="url(#radarFill)" stroke="#ff2d55" strokeWidth={2} initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 1, ease }} style={{ transformOrigin: `${c}px ${c}px`, filter: 'drop-shadow(0 0 12px rgba(255,45,85,0.5))' }} />
+      <motion.polygon points={poly(values)} fill="url(#radarFill)" stroke="#ff2d55" strokeWidth={2} initial={calm ? false : { scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: calm ? 0 : 1, ease }} style={{ transformOrigin: `${c}px ${c}px`, filter: 'drop-shadow(0 0 12px rgba(255,45,85,0.5))' }} />
       {values.map((v, i) => { const [x, y] = pt(i, v / 100); return <motion.circle key={i} cx={x} cy={y} r={3.5} fill="#fff" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.8 + i * 0.05 }} /> })}
       {labels.map((l, i) => {
         const [x, y] = pt(i, 1.24)

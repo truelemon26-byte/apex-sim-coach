@@ -5,6 +5,7 @@ import { useWidth } from './charts'
 import type { DriverProfile, LearningLevel } from '@shared/types'
 import { LEVELS, WeekAttendance } from '@shared/profile/levels'
 import { AnimatedNumber, ease } from './ui'
+import { useCalm } from '../lib/motion'
 
 const FLAG_SVGS = FLAGS as unknown as Record<string, string>
 const regionNames = typeof Intl !== 'undefined' && 'DisplayNames' in Intl ? new Intl.DisplayNames(['en-GB'], { type: 'region' }) : null
@@ -60,6 +61,7 @@ export function ScoreGauge({ value, max = 100, size = 200, label, sub, colour = 
   }
   const id = `g-${label.replace(/\W/g, '')}-${colour}`
   const stops = colour === 'cool' ? ['#22d3ee', '#6366f1'] : colour === 'green' ? ['#35f29a', '#22d3ee'] : ['#ff2d55', '#ff9a1a']
+  const calm = useCalm()
   const len = (Math.PI * 2 * r * sweep) / 360
   const tipA = ((start + sweep * frac) * Math.PI) / 180
   return (
@@ -75,9 +77,9 @@ export function ScoreGauge({ value, max = 100, size = 200, label, sub, colour = 
         })}
         <path d={arc(start, start + sweep)} stroke="rgba(255,255,255,0.07)" strokeWidth={stroke} fill="none" strokeLinecap="round" />
         <motion.path d={arc(start, start + sweep)} stroke={`url(#${id})`} strokeWidth={stroke} fill="none" strokeLinecap="round" strokeDasharray={len}
-          initial={{ strokeDashoffset: len }} animate={{ strokeDashoffset: len * (1 - frac) }} transition={{ duration: 1.6, ease }}
+          initial={calm ? false : { strokeDashoffset: len }} animate={{ strokeDashoffset: len * (1 - frac) }} transition={{ duration: calm ? 0 : 1.6, ease }}
           style={{ filter: `drop-shadow(0 0 10px ${stops[0]}88)` }} />
-        <motion.circle r={stroke * 0.42} fill="#fff" initial={{ opacity: 0 }} animate={{ opacity: frac > 0 ? 1 : 0, cx: cx + r * Math.cos(tipA), cy: cy + r * Math.sin(tipA) }} transition={{ duration: 1.6, ease }} style={{ filter: `drop-shadow(0 0 8px ${stops[1]})` }} />
+        <motion.circle r={stroke * 0.42} fill="#fff" initial={calm ? false : { opacity: 0 }} animate={{ opacity: frac > 0 ? 1 : 0, cx: cx + r * Math.cos(tipA), cy: cy + r * Math.sin(tipA) }} transition={{ duration: calm ? 0 : 1.6, ease }} style={{ filter: `drop-shadow(0 0 8px ${stops[1]})` }} />
       </svg>
       <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', textAlign: 'center' }}>
         {children ?? (

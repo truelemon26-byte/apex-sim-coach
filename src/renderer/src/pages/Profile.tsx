@@ -54,7 +54,7 @@ export default function Profile() {
               {profile.nickname && <div className="muted" style={{ marginTop: 2 }}>“{profile.nickname}”</div>}
               <div className="row" style={{ gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
                 <span className="chip" style={{ borderColor: level.colour, color: level.colour }}><Zap size={11} /> {level.name} · {level.daysPerWeek}/wk</span>
-                <span className="chip violet">{driver.ratingClass} class</span>
+                {driver.sessionsUsed > 0 && <span className="chip violet">{driver.ratingClass} class</span>}
                 {profile.disciplines.slice(0, 3).map((x) => <span key={x} className="chip">{DISCIPLINES.find((y) => y.id === x)?.label}</span>)}
               </div>
               <div className="dim" style={{ fontSize: 12, marginTop: 10, display: 'flex', gap: 14, flexWrap: 'wrap' }}>
@@ -68,7 +68,7 @@ export default function Profile() {
               <ScoreGauge value={driver.score} label="Driver score" sub={driver.sessionsUsed ? `${driver.confidence} confidence` : 'drive to unlock'} size={170} />
             </div>
             <div style={{ textAlign: 'center' }}>
-              <ScoreGauge value={driver.rating} max={5000} label="Apex rating" colour="cool" sub={driver.ratingClass} size={170} />
+              <ScoreGauge value={driver.sessionsUsed ? driver.rating : 0} max={5000} label="Apex rating" colour="cool" sub={driver.sessionsUsed ? driver.ratingClass : 'drive to unlock'} size={170} />
             </div>
             <div style={{ textAlign: 'center' }}>
               <ScoreGauge value={academy.score} label="Academy score" colour="green" sub={`${academy.lessonsDone} lessons · ${academy.drillsPassed} drills`} size={170} />

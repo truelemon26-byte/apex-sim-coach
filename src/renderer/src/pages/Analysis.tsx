@@ -1,3 +1,4 @@
+import { NoDataCard } from '../components/NoDataCard'
 import { motion } from 'framer-motion'
 import { Activity, CornerDownRight, GitCompare, Map as MapIcon, TrendingUp } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -13,7 +14,7 @@ import type { LapTrace } from '@shared/types'
 const REF = -1
 
 export default function Analysis() {
-  const { sessions, selectedSessionId, selectSession, compare, setCompare } = useApp()
+  const { sessions, selectedSessionId, selectSession, compare, setCompare, go } = useApp()
   const s = useSession(selectedSessionId)
   const report = useReport(s)
   const [cursor, setCursor] = useState<number | null>(null)
@@ -39,7 +40,9 @@ export default function Analysis() {
   }, [trA, traceB, zones.length])
   const maxLost = Math.max(0.05, ...cornerRows.map((r) => Math.abs(r.lost)))
 
-  if (!s || !report || !trA) return <Page key="empty"><PageHeader eyebrow="Lap analysis" title="Lap" accent="analysis" subtitle="Select a session first." /></Page>
+  if (!s || !report || !trA) return <Page key="empty"><PageHeader eyebrow="Lap analysis" title="Lap" accent="analysis" subtitle={sessions.length ? 'Select a session first.' : 'Nothing to analyse yet.'} />
+    {sessions.length ? <Card><div className="empty">Pick a session from the archive to analyse it.<div style={{ marginTop: 12 }}><button className="btn primary" onClick={() => go('sessions')}>Open sessions</button></div></div></Card>
+      : <NoDataCard line="Lap analysis works on laps recorded from your sims. Nothing has been recorded yet, so there is nothing to analyse." />}</Page>
   const lapOpts = s.laps.map((l) => ({ v: l.number, label: `Lap ${l.number} · ${formatLapTime(l.time)}${l.kind === 'out' ? ' (out)' : l.kind === 'in' ? ' (in)' : l.timing === 'unreliable' ? ' (timing unreliable)' : l.valid ? '' : ' (inv)'}${l.number === bestNo ? ' ★' : ''}` }))
 
   return (

@@ -13,9 +13,10 @@ import { WeekAttendance, LEVELS, drivingByDay } from '@shared/profile/levels'
 import { computeAchievements } from '@shared/programme/achievements'
 import { SYSTEMS } from '@shared/mechanics/systems'
 import { PROGRAMME } from '@shared/programme/curriculum'
+import { realOnly } from '@shared/profile/provenance'
 
 const refCache = new Map<string, number>()
-function referenceFor(s: Session): number | null {
+export function referenceFor(s: Session): number | null {
   const id = s.trackId ?? TRACKS.find((t) => t.name === s.track)?.id
   if (!id || !TRACKS.some((t) => t.id === id)) return null
   if (!refCache.has(id)) refCache.set(id, idealLap(id).time)
@@ -34,8 +35,11 @@ export interface ProfileData {
 }
 
 export function useProfileData(): ProfileData {
-  const { sessions: summaries, progress, profile, settings } = useApp()
-  const all = useAllSessions()
+  const { sessions: allSummaries, progress, profile, settings } = useApp()
+  // v1.4.8: statistics are computed from real recorded sessions only (simulated/demo records never count)
+  const summaries = useMemo(() => realOnly(allSummaries), [allSummaries])
+  const everything = useAllSessions()
+  const all = useMemo(() => realOnly(everything), [everything])
   const chSt = useChallenges((s) => s.st)
   const key = all.map((s) => `${s.id}:${s.laps.length}`).join('|')
   return useMemo(() => {

@@ -7,7 +7,8 @@ import { dayKey } from '../shared/profile/levels'
 import { summarise } from '../shared/analysis/laps'
 import { migrateDriving } from '../shared/profile/driving'
 import { normalisePiperId } from '../shared/voice/registry'
-import { demoHistory } from '../shared/sim/synth'
+import { demoHistory, isGeneratedDemoSession } from '../shared/sim/synth'
+import { SEED_GOALS, SEED_LESSONS, SEED_PLAN, SEED_PROGRAMME_OFFSET_DAYS, cleanSeededProgrammeStart, cleanSeededProgress, fixtureDataAllowed, isDemoRecord, looksSeeded, programmeStartWasSeeded, realOnly } from '../shared/profile/provenance'
 import { EMPTY_STATE, type ChallengeState } from '../shared/challenges/engine'
 import { migrateCareer, CAREER_VERSION, type CareerState } from '../shared/career/engine'
 import { weekForDate } from '../shared/programme/curriculum'
@@ -180,29 +181,80 @@ export const store = {
     for (const s of idx) { const full = await this.session(s.id); if (full) out.push(full) }
     return out
   },
-  /** First run: seed six weeks of realistic demo practice so every screen is alive. */
+  /**
+   * v1.4.8: a normal install is NEVER seeded. Only an explicit dev / screenshot run (APEX_SEED_DEMO=1) gets the old six weeks of
+   * simulated practice, and those sessions are flagged demo so no statistic counts them.
+   */
   async ensureSeeded() {
+    if (process.env.APEX_SEED_DEMO !== '1') return
     const flag = join(root(), '.seeded')
     if (existsSync(flag)) return
     const settings = await this.settings()
-    const start = new Date(Date.now() - 44 * 86400000)
+    const start = new Date(Date.now() - SEED_PROGRAMME_OFFSET_DAYS * 86400000)
     await this.saveSettings({ ...settings, programmeStart: start.toISOString() })
     for (const s of demoHistory()) await this.saveSession(s)
     const p = await this.progress()
-    p.completedLessons = ['m1w1-lesson', 'm1w2-lesson', 'm1w3-lesson', 'm1w4-lesson', 'm2w1-lesson', 'm2w2-lesson']
-    p.goals = [
-      { id: 'g1', title: 'Brands Hatch Indy under 49.5 s', kind: 'laptime', target: '49.5', done: false, created: new Date().toISOString(), due: new Date(Date.now() + 21 * 86400000).toISOString() },
-      { id: 'g2', title: 'Earn iRacing D licence', kind: 'licence', target: 'D', done: false, created: new Date().toISOString() },
-      { id: 'g3', title: '10 clean laps in a row', kind: 'consistency', target: '10', done: true, created: new Date().toISOString() }
-    ]
-    p.plan = [
-      { id: 'p1', day: 0, title: 'Warm-up + exit-focus drill', minutes: 30, drillId: 'm2w2-drill', done: true },
-      { id: 'p2', day: 2, title: 'Combination corners (Monza)', minutes: 40, drillId: 'm2w3-drill' },
-      { id: 'p3', day: 4, title: 'Data review with coach', minutes: 20 },
-      { id: 'p4', day: 5, title: 'Five within 1% milestone', minutes: 45, drillId: 'm2w4-drill' }
-    ]
+    const now = new Date().toISOString()
+    p.completedLessons = [...SEED_LESSONS]
+    p.goals = SEED_GOALS.map((g, i) => ({ ...g, done: i === 2, created: now }))
+    p.plan = SEED_PLAN.map((x, i) => ({ ...x, day: [0, 2, 4, 5][i], done: i === 0 }))
     await this.saveProgress(p)
     await fs.writeFile(flag, new Date().toISOString())
+  },
+  /** Fixture/demo records are visible only in dev / screenshot runs; in a normal install every list hides them. */
+  visible<T extends { demo?: boolean; sim?: string }>(list: T[]): T[] { return fixtureDataAllowed(process.env) ? list : realOnly(list) },
+  /**
+   * v1.4.8 one-time clean-up of what the old first-run seeding wrote into a real profile (see shared/profile/provenance.ts).
+   * Removes ONLY provably seeded records: sessions whose id is demo_N_<track>, flagged demo/sim 'demo', and whose laps are
+   * identical to what the generator makes; the seeded programme start (flag file time − 44 days); the seeded goals/plan/lessons
+   * (exact match) and the achievements cache. Real sessions, driving time, career, credits, purchases and helmets are never touched.
+   * Everything it is about to change is first copied to backup-1.4.8-seed-cleanup/. Returns a report (also written to cleanup-report.json).
+   */
+  async cleanSeededData() {
+    const marker = join(root(), '.seed-cleaned-1.4.8')
+    if (existsSync(marker)) return null
+    const dir = root()
+    const report: { at: string; sessionsRemoved: string[]; sessionsKeptDemo: string[]; sessionsKeptReal: number; programmeStartReset: { from: string; to: string } | null; progress: ReturnType<typeof cleanSeededProgress>['removed'] | null; progressNotes: string[]; challengesGrandfatheredReset: boolean } =
+      { at: new Date().toISOString(), sessionsRemoved: [], sessionsKeptDemo: [], sessionsKeptReal: 0, programmeStartReset: null, progress: null, progressNotes: [], challengesGrandfatheredReset: false }
+    const seededAt = existsSync(join(dir, '.seeded')) ? (await fs.readFile(join(dir, '.seeded'), 'utf8').catch(() => '')).trim() : null
+    const idx = await this.index()
+    const candidates = idx.filter(looksSeeded)
+    const settings = await this.settings()
+    const progress = await this.progress()
+    const startSeeded = programmeStartWasSeeded(settings.programmeStart, seededAt)
+    const progressClean = seededAt ? cleanSeededProgress(progress) : null
+    const touches = candidates.length > 0 || startSeeded || (progressClean && (progressClean.removed.goals.length || progressClean.removed.plan.length || progressClean.removed.lessons.length || progressClean.removed.achievements))
+    if (touches) {
+      const bak = join(dir, 'backup-1.4.8-seed-cleanup')
+      await fs.mkdir(bak, { recursive: true })
+      for (const f of ['index.json', 'settings.json', 'progress.json', 'challenges.json']) { try { await fs.copyFile(join(dir, f), join(bak, f)) } catch { /* not there */ } }
+    }
+    for (const c of candidates) {
+      const full = await this.session(c.id)
+      if (full && full.demo === true && full.sim === 'demo' && isGeneratedDemoSession(full)) { await this.deleteSession(c.id); report.sessionsRemoved.push(c.id) }
+      else report.sessionsKeptDemo.push(c.id) // id looks seeded but the laps differ: not provable, keep it (hidden from every list anyway)
+    }
+    const left = await this.index()
+    report.sessionsKeptReal = realOnly(left).length
+    report.sessionsKeptDemo.push(...left.filter((x) => isDemoRecord(x) && !report.sessionsKeptDemo.includes(x.id)).map((x) => x.id))
+    if (startSeeded) {
+      const realDates = [...realOnly(left).map((x) => x.date), ...Object.keys((await this.progress()).driving ?? {})]
+      const r = cleanSeededProgrammeStart(settings, seededAt, realDates, new Date().toISOString())
+      if (r.changed) { await this.saveSettings(r.settings); report.programmeStartReset = { from: settings.programmeStart, to: r.settings.programmeStart } }
+      const chFile = join(dir, 'challenges.json')
+      if (existsSync(chFile)) {
+        const ch = await readJson<Partial<ChallengeState>>(chFile, {})
+        const seededMonth = weekForDate(new Date(settings.programmeStart)).month
+        if (ch.grandfatheredMonth === seededMonth && seededMonth > 1) { await writeJson(chFile, { ...ch, grandfatheredMonth: 1 }); report.challengesGrandfatheredReset = true }
+      }
+    }
+    if (progressClean) {
+      await this.saveProgress({ ...progressClean.progress, driving: progress.driving })
+      report.progress = progressClean.removed; report.progressNotes = progressClean.kept
+    }
+    await writeJson(join(dir, 'cleanup-report.json'), report)
+    await fs.writeFile(marker, report.at)
+    return report
   },
   async removeDemoData() {
     for (const s of await this.index()) if (s.demo) await this.deleteSession(s.id)

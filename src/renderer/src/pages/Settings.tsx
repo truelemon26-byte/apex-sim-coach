@@ -198,9 +198,9 @@ export default function SettingsPage() {
 
           <Card hover={false}>
             <CardHead icon={<Database size={16} />} title="Data" />
-            <Row label="Demo sessions" hint="The app ships with 6 weeks of simulated practice so you can explore every feature.">
+            <Row label="Simulated data" hint="Apex only shows laps recorded from your sims. Demo sessions from the Live screen are never saved or counted; this clears any left over from older versions.">
               <button className="btn sm" onClick={async () => { await api.sessions.removeDemo(); refreshSessions() }} data-narrate="Remove demo data"><Trash2 size={14} /> Remove</button>
-              <button className="btn sm" onClick={async () => { await api.sessions.restoreDemo(); refreshSessions() }} data-narrate="Restore demo data"><Sparkles size={14} /> Restore</button>
+              {api.fixtureData && <button className="btn sm" onClick={async () => { await api.sessions.restoreDemo(); refreshSessions() }} data-narrate="Restore demo data"><Sparkles size={14} /> Add FIXTURE demo data (dev)</button>}
             </Row>
             <div className="dim" style={{ fontSize: 12, marginTop: 12, lineHeight: 1.6 }}>Apex Sim Coach {info?.version} · {info?.platform}<br />Data folder: <span className="mono" style={{ userSelect: 'text' }}>{info?.dataDir}</span></div>
             <div className="row" style={{ gap: 8, marginTop: 10 }}><button className="btn sm" onClick={() => api.app.openData()} data-narrate="Open data folder"><FolderOpen size={14} /> Open data folder</button><span className="dim" style={{ fontSize: 11.5 }}>Back this folder up to keep your sessions, career and progress.</span></div>

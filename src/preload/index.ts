@@ -57,6 +57,8 @@ const api = {
   },
   /** True only when launched by the screenshot scripts (APEX_SCREENSHOT=1): enables the fixture hook. */
   screenshotMode: process.env.APEX_SCREENSHOT === '1',
+  /** v1.4.8: demo/fixture data may be shown only in dev or screenshot runs. */
+  fixtureData: process.env.APEX_SCREENSHOT === '1' || process.env.APEX_SEED_DEMO === '1',
   career: { get: () => ipcRenderer.invoke('career:get'), set: (c: unknown) => ipcRenderer.invoke('career:set', c), skins: (carId: string) => ipcRenderer.invoke('career:skins', carId) as Promise<{ id: string; name: string; number?: string; preview?: string }[]>,
     carMedia: (carId: string, skin?: string | null) => ipcRenderer.invoke('career:carMedia', carId, skin) as Promise<{ preview?: string; skins: { id: string; preview: string }[] }>,
     trackMedia: (folder: string, layout?: string) => ipcRenderer.invoke('career:trackMedia', folder, layout) as Promise<{ preview?: string; outline?: string }>,

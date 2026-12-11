@@ -1,3 +1,4 @@
+import { NoDataCard } from '../components/NoDataCard'
 import { AnimatePresence, motion } from 'framer-motion'
 import { BarChart3, Brain, FileUp, Search, Trash2, Timer, Layers, AlertTriangle } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -59,7 +60,7 @@ export default function Sessions() {
               </div>
             </motion.button>
           ))}
-          {!filtered.length && <div className="empty">No sessions match.</div>}
+          {!filtered.length && (sessions.length ? <div className="empty">No sessions match.</div> : <div className="empty" data-testid="sessions-none">No sessions recorded yet.</div>)}
         </Card>
 
         <AnimatePresence mode="wait">
@@ -118,7 +119,7 @@ export default function Sessions() {
                 </table>
               </Card>
             </motion.div>
-          ) : <Card><div className="empty">Select a session.</div></Card>}
+          ) : sessions.length ? <Card><div className="empty">Select a session.</div></Card> : <NoDataCard line="Every lap you record from a sim appears here with full telemetry. Nothing has been recorded yet, so there is nothing to show." />}
         </AnimatePresence>
       </div>
     </Page>

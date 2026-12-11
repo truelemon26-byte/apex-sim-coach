@@ -1,5 +1,6 @@
 import { animate, motion, useMotionValue, useTransform, type HTMLMotionProps } from 'framer-motion'
 import { ReactNode, useEffect, useRef, useState } from 'react'
+import { useCalm } from '../lib/motion'
 
 export const ease = [0.22, 1, 0.36, 1] as const
 
@@ -39,19 +40,21 @@ export function CardHead({ icon, title, right }: { icon?: ReactNode; title: Reac
 export function AnimatedNumber({ value, format = (v) => v.toFixed(0), duration = 1.1 }: { value: number; format?: (v: number) => string; duration?: number }) {
   const [display, setDisplay] = useState(format(0))
   const prev = useRef(0)
+  const calm = useCalm() // v1.4.8: OS or in-app Reduce motion = the value is shown instantly
   useEffect(() => {
     if (!isFinite(value)) { setDisplay('—'); return }
-    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    const c = animate(prev.current, value, { duration: reduced ? 0 : duration, ease, onUpdate: (v) => setDisplay(format(v)) })
+    if (calm) { prev.current = value; setDisplay(format(value)); return }
+    const c = animate(prev.current, value, { duration, ease, onUpdate: (v) => setDisplay(format(v)) })
     prev.current = value
     return () => c.stop()
-  }, [value])
+  }, [value, calm])
   return <>{display}</>
 }
 
 export function Ring({ value, size = 120, stroke = 10, color = 'url(#ringGrad)', label, sub, children }: { value: number; size?: number; stroke?: number; color?: string; label?: ReactNode; sub?: ReactNode; children?: ReactNode }) {
   const r = (size - stroke) / 2
   const c = 2 * Math.PI * r
+  const calm = useCalm()
   return (
     <div style={{ position: 'relative', width: size, height: size }}>
       <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
@@ -64,9 +67,9 @@ export function Ring({ value, size = 120, stroke = 10, color = 'url(#ringGrad)',
         <motion.circle
           cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth={stroke} fill="none" strokeLinecap="round"
           strokeDasharray={c}
-          initial={{ strokeDashoffset: c }}
+          initial={calm ? false : { strokeDashoffset: c }}
           animate={{ strokeDashoffset: c * (1 - Math.max(0, Math.min(1, value))) }}
-          transition={{ duration: 1.4, ease }}
+          transition={{ duration: calm ? 0 : 1.4, ease }}
           style={{ filter: 'drop-shadow(0 0 6px rgba(255,45,85,0.45))' }}
         />
       </svg>
@@ -127,8 +130,9 @@ export function Stat({ label, value, delta, deltaGood, mono, icon }: { label: st
 }
 
 export function Page({ children }: { children: ReactNode }) {
+  const calm = useCalm() // reduced motion: content is simply there, no entrance
   return (
-    <motion.div className="page" variants={stagger} initial="hidden" animate="show">
+    <motion.div className="page" variants={stagger} initial={calm ? false : 'hidden'} animate="show">
       {children}
     </motion.div>
   )

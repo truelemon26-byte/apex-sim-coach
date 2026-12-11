@@ -39,7 +39,15 @@ Screenshots come from the real built app (`npm run screenshots` for v1.0's set i
 - **Goals & planner:** goals with auto-progress for lap-time goals, a weekly practice planner, streaks and 14 achievements.
 - **Garage:** per-sim connection guides, an FOV calculator (single or triple screens, in each sim's own FOV convention), wheel rotation and FFB/pedal guidance, and a symptom → setup-change table.
 - **Voice:** a natural British voice narrates menus and screens and speaks as the coach. Details are in the [Voice](#voice) section.
-- Everything is stored locally as JSON. Six weeks of simulated demo sessions are seeded on first run so every screen has data. You can remove them in Settings → Data.
+- Everything is stored locally as JSON. A new profile starts completely empty: nothing is seeded, and every score is zero until you record real laps. (Developers can set `APEX_SEED_DEMO=1` to get sample data.)
+
+## New in 1.4.8: honest Dashboard, per-sim tabs, broadcast-style motion
+
+- **No more made-up data.** Older builds seeded 11 sample sessions (plus sample lessons, goals and a back-dated programme start) on first run, which is where a Dashboard full of laps you never drove came from. Nothing is seeded now. Sample data exists only when `APEX_SEED_DEMO=1` or in the screenshot scripts, and Live-tab demo laps are never saved or counted.
+- **Careful clean-up of existing saves.** On first start of 1.4.8 only records that provably equal the built-in generator's output (or carry the seed marker) are removed, after being copied to `backup-1.4.8-seed-cleanup/` with a report. Your own telemetry, Career, credits, purchases and helmets are untouched; progress that only came from the sample data (achievement cache, seeded programme start) is reset.
+- **Dashboard tabs.** All sims plus one tab per supported sim (Assetto Corsa, ACC, iRacing, rFactor 2, Le Mans Ultimate, AMS2, F1, Forza, Gran Turismo 7, BeamNG, DiRT / EA WRC): best laps per track and car, laps, sessions, time driven, rating, skill profile, progression and recent sessions.
+- **More Driver Data Needed.** A sim with no recorded laps shows zeros and dashes, no charts, and a working action (launch Assetto Corsa from the Dashboard; setup steps for the others). Streak, weekly target and programme progress come only from real activity. Sessions, Lap Analysis and Profile show the same honest empty state.
+- **Motion.** Staggered card entrances, count-up numbers, sweeping gauges, a self-drawing line chart, a radar that grows out, a sliding tab underline with a cross-fade, hover lift and glow, and a gentle pulse on the empty state. Reduced motion (the OS setting or Settings → Reduce motion) shows everything instantly.
 
 ## New in 1.4.7: 3D helmets, one helmet shop, tidy attributes
 

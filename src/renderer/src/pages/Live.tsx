@@ -61,7 +61,7 @@ export default function Live() {
   return (
     <Page>
       <PageHeader eyebrow="Live telemetry" title="On" accent="track"
-        subtitle="Apex auto-detects the sim you launch and starts recording. No sim to hand? Stream a physics-simulated demo session through the exact same pipeline."
+        subtitle="Apex auto-detects the sim you launch and starts recording. No sim to hand? Stream a physics-simulated demo session through the exact same pipeline (demo laps are never saved or counted anywhere)."
         right={running?.id === 'demo' ? <button className="btn" onClick={stop} data-narrate="Stop demo"><CircleStop size={16} /> Stop demo</button> : (
           <>
             <div className="tabs">

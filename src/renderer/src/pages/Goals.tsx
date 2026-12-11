@@ -23,8 +23,8 @@ export default function Goals() {
   const drivingStreak = dailyStreak(sessions, progress) // days with a sim connected and driving
   const monthsDone = PROGRAMME.filter((m) => m.weeks.every((w) => progress.completedLessons.includes(w.lesson.id))).map((m) => m.month)
   const pd = useProfileData()
-  const earned = useMemo(() => new Set(all.length ? pd.badges : progress.achievements), [pd.badges, all.length])
-  useEffect(() => { if (all.length && earned.size !== progress.achievements.length) saveProgress({ ...progress, achievements: [...earned] }) }, [earned.size])
+  const earned = useMemo(() => new Set(pd.badges), [pd.badges]) // v1.4.8: always derived from real data, never from a stored cache
+  useEffect(() => { if (earned.size !== progress.achievements.length) saveProgress({ ...progress, achievements: [...earned] }) }, [earned.size])
   const [title, setTitle] = useState('')
   const [kind, setKind] = useState<Goal['kind']>('laptime')
   const [target, setTarget] = useState('')

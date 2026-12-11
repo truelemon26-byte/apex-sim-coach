@@ -165,7 +165,8 @@ export function computeAcademyScore(progress: Progress, weeks: WeekAttendance[],
   const current = weeks[weeks.length - 1]
   const ratios = counted.map((w) => Math.min(1, w.attended / w.target))
   const wts = ratios.map((_, i) => Math.pow(1.2, i))
-  const base = ratios.length ? ratios.reduce((a, r, i) => a + r * wts[i], 0) / wts.reduce((a, b) => a + b, 0) : 1
+  // v1.4.8: no completed week yet = no attendance credit (it used to default to full marks, i.e. ~27 Academy points for doing nothing)
+  const base = ratios.length ? ratios.reduce((a, r, i) => a + r * wts[i], 0) / wts.reduce((a, b) => a + b, 0) : 0
   const curBonus = current ? Math.min(1, current.attended / current.target) : 0
   const weeksMissed = counted.filter((w) => !w.met).length
   const attendance = clamp(base * 90 + curBonus * 10)
@@ -173,7 +174,7 @@ export function computeAcademyScore(progress: Progress, weeks: WeekAttendance[],
   return {
     score: Math.round(clamp(s + testBonus)), testBonus, parts: { lessons, drills, quizzes, attendance }, lessonsDone, lessonsDue: due, drillsPassed: passed, drillsDue: due,
     quizAccuracy, weeksMet: counted.filter((w) => w.met).length, weeksMissed, currentWeekIndex: weekIdx,
-    missedPenalty: Math.round((100 - base * 100) * 0.9 * 0.3)
+    missedPenalty: ratios.length ? Math.round((100 - base * 100) * 0.9 * 0.3) : 0
   }
 }
 

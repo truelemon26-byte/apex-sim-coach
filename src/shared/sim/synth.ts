@@ -357,3 +357,10 @@ export function demoHistory(now = new Date()): Session[] {
   })
   return out
 }
+
+/** v1.4.8: proves a stored session is one the old first-run seeding generated (same id, same lap count, identical lap times and validity). */
+export function isGeneratedDemoSession(s: Session): boolean {
+  if (!/^demo_\d+_/.test(s.id) || !Array.isArray(s.laps)) return false
+  const ref = demoHistory(new Date(s.date)).find((x) => x.id === s.id)
+  return !!ref && ref.laps.length === s.laps.length && ref.laps.every((l, i) => l.time === s.laps[i]?.time && l.valid === s.laps[i]?.valid)
+}
