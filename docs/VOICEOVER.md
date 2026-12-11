@@ -4,7 +4,7 @@ Apex Sim Coach ships **pre-recorded voice narration**. It was recorded **once, a
 the MP3s are bundled inside the app. Playing it never contacts ElevenLabs and never spends credits. The app has no
 ElevenLabs key and no ElevenLabs code.
 
-**Sound effects** use Liam's own audio files. The earlier ElevenLabs-generated effects were removed. Each effect has a
+**Sound effects** use Liam's own audio files (win, podium and purchase supplied so far). The earlier ElevenLabs-generated effects were removed. Each effect has a
 named slot (see "Sound-effect slots" below). Until a file is added, a slot falls back to the app's earlier synthesised
 sound where there was one, and otherwise stays silent.
 
@@ -94,18 +94,29 @@ They're stored in `settings.voiceover`. If it's missing, the defaults in `DEFAUL
 
 ## Sound-effect slots
 
+**Supplied by Liam (1.5.0-demo):** three effects, all 48 kHz stereo 16-bit WAVs, bundled byte-for-byte unaltered
+(SHA-256 checked by `tests/voiceover-player.test.tsx`). None had more than 0.3 s of true silence at either end, so
+nothing was trimmed ("Ui alert" ends in a quiet −50 dB decay tail, kept as is).
+
+- `sfx.win.wav` — "massive sport.wav" (10 s): race win (P1), including a Clubman Cup win
+- `sfx.podium.wav` — "sound of cheering.wav" (4 s): P2 or P3, including a Cup podium
+- `sfx.purchase.wav` — "Ui alert.wav" (2 s): garage, car, helmet, facility, livery, attire or upgrade bought
+
+They obey the Sound effects switch and Effects volume, never play while AC runs, and fade with everything else
+when a race launches. The other slots keep their earlier fallback (synth cue) or stay silent until Liam sends a file.
+
 Put one file per slot in `resources/voiceover/sfx/`, named after the slot id, for example `sfx.win.wav`. **Liam can
 send any audio format, and we'll convert it** if needed. The app reads mp3, wav, ogg, flac, m4a, aac, webm and opus
 directly. Then rebuild (`npx electron-vite build`).
 
 | Slot id | Plays when | Until a file arrives |
 |---|---|---|
-| `sfx.win` | race win (P1 result) | earlier trophy synth cue (as for any podium result before) |
-| `sfx.podium` | podium (P2 or P3 result) | earlier trophy synth cue |
+| `sfx.win` | race win (P1 result) | **Liam's file:** `sfx.win.wav` ("massive sport.wav", 10 s) |
+| `sfx.podium` | podium (P2 or P3 result) | **Liam's file:** `sfx.podium.wav` ("sound of cheering.wav", 4 s) |
 | `sfx.trophy` | trophy or unlockable revealed; free-roam milestone | earlier trophy or unlock synth cue |
 | `sfx.championship` | championship won | earlier championship synth cue |
 | `sfx.sponsor` | sponsor signed; team contract | earlier sign synth cue |
-| `sfx.purchase` | garage, car, helmet, facility, livery or attire bought | silent |
+| `sfx.purchase` | garage, car, helmet, facility, livery or attire bought | **Liam's file:** `sfx.purchase.wav` ("Ui alert.wav", 2 s) |
 | `sfx.levelup` | licence granted; season complete | earlier unlock or trophy synth cue |
 | `sfx.posgain` | race finished ahead of the grid slot | silent |
 | `sfx.poslose` | race finished behind the grid slot | silent |

@@ -3,7 +3,7 @@
 // events cut short a screen line, ducks on race launch, never plays while AC runs, missing audio is silent.
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 const played: string[] = []
@@ -105,11 +105,41 @@ describe('Settings → Career · Audio card', () => {
   })
 })
 
-describe('effect slots without Liam\'s files', () => {
-  beforeEach(() => { vo.stopVoiceover(); vo.setLaunchProbe(() => null); played.length = 0; setVo({}) })
-  it('report that there is no file, so callers fall back to the earlier synthesised cue', () => {
-    expect(vo.sfxFiles()).toEqual([])
-    expect(vo.playSfx('sfx.win')).toBe(false)
+describe('effect slots: Liam\'s own files (win, podium, purchase), the rest fall back', () => {
+  let clock = 1_000_000
+  beforeEach(() => { vo.stopVoiceover(); vo.setLaunchProbe(() => null); played.length = 0; setVo({}); clock += 10_000; vi.spyOn(Date, 'now').mockImplementation(() => clock) })
+  afterEach(() => { vi.restoreAllMocks() })
+  it('bundles exactly Liam\'s three WAVs, unaltered, in their slots', async () => {
+    expect(vo.sfxFiles().sort()).toEqual(['sfx.podium', 'sfx.purchase', 'sfx.win'])
+    const { readFileSync } = await import('node:fs'); const { createHash } = await import('node:crypto'); const { join } = await import('node:path')
+    const sha = (p: string) => createHash('sha256').update(readFileSync(join(__dirname, '..', 'resources/voiceover/sfx', p))).digest('hex')
+    expect(sha('sfx.win.wav')).toBe('3c539590fd385c194569aa962d9f839c755f4a3419e0143aa8cc802ff7a3821a') // "massive sport.wav"
+    expect(sha('sfx.podium.wav')).toBe('2ac72144e54b70690ecc60c48340d4983075df9e7cd9fafa6f30f3839a1f9174') // "sound of cheering.wav"
+    expect(sha('sfx.purchase.wav')).toBe('b15866505b8498c5f1646a254a7fdf4d8a5710b53cf3bdd3925c9ce1931f104f') // "Ui alert.wav"
+  })
+  it('win → sfx.win, podium → sfx.podium, purchases → sfx.purchase, at the effects volume', async () => {
+    const { celebrationAnnouncement } = await import('../src/shared/voice/voiceover')
+    expect(celebrationAnnouncement({ kind: 'podium', position: 1 }).sfx).toBe('sfx.win')
+    expect(celebrationAnnouncement({ kind: 'podium', position: 2 }).sfx).toBe('sfx.podium')
+    expect(celebrationAnnouncement({ kind: 'podium', position: 3 }).sfx).toBe('sfx.podium')
+    for (const k of ['garage', 'car', 'purchase', 'livery']) expect(celebrationAnnouncement({ kind: k }).sfx).toBe('sfx.purchase')
+    setVo({ sfxVolume: 0.4 })
+    for (const id of ['sfx.win', 'sfx.podium', 'sfx.purchase'] as const) {
+      clock += 5000; played.length = 0
+      expect(vo.playSfx(id)).toBe(true)
+      expect(played).toHaveLength(1); expect(played[0]).toMatch(new RegExp(`${id.replace('.', '\\.')}\\.wav`))
+    }
+  })
+  it('respects the effects switch and volume, and never plays while AC runs', () => {
+    setVo({ sfx: false }); expect(vo.playSfx('sfx.win')).toBe(false); expect(played).toHaveLength(0)
+    setVo({ sfxVolume: 0 }); expect(vo.playSfx('sfx.podium')).toBe(false); expect(played).toHaveLength(0)
+    setVo({}); vo.setLaunchProbe(() => ({ tagId: 'round-1' }))
+    expect(vo.playSfx('sfx.purchase')).toBe(false); expect(played).toHaveLength(0)
+    vo.setLaunchProbe(() => null); expect(vo.playSfx('sfx.purchase')).toBe(true); expect(played).toHaveLength(1)
+  })
+  it('slots without a file report it, so callers fall back to the earlier synthesised cue or stay silent', () => {
+    expect(vo.playSfx('sfx.trophy')).toBe(false)
+    expect(vo.playSfx('sfx.invite')).toBe(false)
     expect(vo.cueViaSlot('trophy')).toBe(false) // → earlier synth cue
     expect(vo.cueViaSlot('light')).toBe(false) // grid lights never had a slot: earlier synth cue
     setVo({ sfx: false }); expect(vo.cueViaSlot('light')).toBe(true) // effects off: silent
