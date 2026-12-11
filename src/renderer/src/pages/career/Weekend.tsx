@@ -3,7 +3,7 @@ import { Skull } from 'lucide-react'
 import { HARDCORE_BANNER, hardcoreRules, roundBadges, CIRCUIT_ONLY_LABEL, restrictionFor } from '@shared/career'
 import { Flag, Gamepad2, Headphones, Play, Rocket, Square, Timer, Users, Volume2 } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { BAND_LABEL, ENGINEER, EVENT_TIERS, SERIES, acModelFor, briefing, buildGrid, classify, debrief, ensureRoster, findRound, fmtCr, suggestedAiLevel, careerAiLevel, fitToPitboxes, type GridPlan, type SessionKind } from '@shared/career'
+import { BAND_LABEL, ENGINEER, EVENT_TIERS, SERIES, acModelFor, briefing, buildGrid, classify, debrief, ensureRoster, findRound, fmtCr, suggestedAiLevel, careerAiLevel, fitToPitboxes, balanceOptionsFrom, stageNoteFor, type GridPlan, type SessionKind } from '@shared/career'
 import { Card, CardHead } from '../../components/ui'
 import { DriverPhoto } from '../../components/career/photos'
 import { HowLaunching } from '../../components/career/launch'
@@ -11,6 +11,7 @@ import { poolWithSkins } from '../../lib/acCareer'
 import { FixtureBadge } from '../../components/career/parts'
 import { StepGuide } from '../../components/career/guide'
 import { CarPhoto, TrackPhoto } from '../../components/career/media'
+import { GridBalancePanel } from '../../components/career/GridBalancePanel'
 import { RaceIntro } from '../../components/career/fx'
 import { useCareer } from '../../lib/career'
 import { useApp } from '../../lib/store'
@@ -22,7 +23,8 @@ const fmtLap = (t: number | null | undefined) => (t == null ? '—' : `${Math.fl
 export function Weekend() {
   const { st, cars, startSession, endSession, lastTable, enter, launchRound, acLaunch, gridPlans } = useCareer()
   const { sel, go } = useCtx()
-  const { profile, library } = useApp()
+  const carLib = useApp((s) => s.carLibrary)
+  const { profile, library, settings } = useApp()
   const season = st.seasons.find((s) => !s.done) ?? st.seasons[st.seasons.length - 1]
   const round = (sel && findRound(st, sel)?.round) || season?.rounds.find((r) => r.status === 'entered') || season?.rounds.find((r) => r.status !== 'done') || season?.rounds[season.rounds.length - 1]
   const f = round ? findRound(st, round.id) : null
@@ -48,11 +50,13 @@ export function Weekend() {
     const rs = ensureRoster(st, f.season.series, f.season.rivals.map((r) => r.name))
     poolWithSkins(rs, f.season.series, [model], def?.grade).then(({ pool, installed }) => {
       if (!live) return
-      const rivals = [...f.season.rivals].sort((a, b) => (a.teamId === f.season.playerTeam ? -1 : 0) - (b.teamId === f.season.playerTeam ? -1 : 0) || (Number(a.teamId?.slice(2)) || 0) - (Number(b.teamId?.slice(2)) || 0)).map((r) => rs.rivalRoster.find((p) => p.series === f.season.series && p.name === r.name)!).filter(Boolean)
-      setGridPrev(buildGrid({ series: f.season.series, playerModel: model, playerSkin: own.activeSkin, pool, installed, rivals, size: Math.min(rivals.length, fitToPitboxes(f.season.rivals.length + 1, f.round.track.pitboxes, !!f.season.teams) - 1), suggested: careerAiLevel(st, f.season.tier, f.round.stage ?? own.stage), eventId: `${f.season.id}-${f.round.id}` }))
+      const sorted = [...f.season.rivals].sort((a, b) => (a.teamId === f.season.playerTeam ? -1 : 0) - (b.teamId === f.season.playerTeam ? -1 : 0) || (Number(a.teamId?.slice(2)) || 0) - (Number(b.teamId?.slice(2)) || 0))
+      const paired = sorted.map((r) => ({ p: rs.rivalRoster.find((p) => p.series === f.season.series && p.name === r.name)!, teamId: r.teamId })).filter((x) => !!x.p)
+      const rivals = paired.map((x) => x.p)
+      setGridPrev(buildGrid({ series: f.season.series, playerModel: model, playerSkin: own.activeSkin, pool, installed, rivals, size: Math.min(rivals.length, fitToPitboxes(f.season.rivals.length + 1, f.round.track.pitboxes, !!f.season.teams) - 1), suggested: careerAiLevel(st, f.season.tier, f.round.stage ?? own.stage), eventId: `${f.season.id}-${f.round.id}`, balance: balanceOptionsFrom(settings?.careerBalance), teamIds: f.season.teams ? paired.map((x) => x.teamId) : undefined, playerTeam: f.season.playerTeam, stageNote: stageNoteFor(st, f.season, f.round.stage ?? own.stage, model) }))
     }).catch(() => {})
     return () => { live = false }
-  }, [round?.id, own?.uid, own?.activeSkin])
+  }, [round?.id, own?.uid, own?.activeSkin, settings?.careerBalance?.enabled, settings?.careerBalance?.tolerancePct, settings?.careerBalance?.ballast, settings?.careerBalance?.restrictor, settings?.careerBalance?.equalisePlayer])
   const setup = useMemo(() => (def && own && round ? stageSetup(def, round.stage ?? own.stage, round, library.entries, profile.level === 'casual') : null), [def?.id, own?.stage, round?.id])
   if (!f || !round || !def || !own) return (
     <StepGuide testid="weekend-empty" icon={<Flag size={16} />} title="No race weekend yet"
@@ -180,6 +184,8 @@ export function Weekend() {
           </Card>
         )
       })()}
+
+      {!rally && (gridPlans[round.id] ?? gridPrev)?.balance && <GridBalancePanel plan={(gridPlans[round.id] ?? gridPrev)!} playerName={profile.name || 'You'} names={Object.fromEntries(carLib.cars.filter((c) => c.sim === 'ac').map((c) => [c.id.toLowerCase(), c.name]))} />}
 
       {table && (
         <Card hover={false} style={{ padding: 18, marginTop: 16 }}>

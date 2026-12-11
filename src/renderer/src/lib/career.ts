@@ -3,7 +3,7 @@
 import { create } from 'zustand'
 import * as careerEngine from '@shared/career'
 import {
-  CareerError, EVENT_TIERS, allCareerCars, autoLinks, careerCarById, classify, claimTraining, emptyCareer, enterRound, findRound, fmtCr, lapAccepted, mapRound,
+  CareerError, balanceOptionsFrom, EVENT_TIERS, allCareerCars, autoLinks, careerCarById, classify, claimTraining, emptyCareer, enterRound, findRound, fmtCr, lapAccepted, mapRound,
   applyUnlocks, outcomeFromRace, referenceFor, referenceFromSession, settleRound, stageTarget, summarise, tx, unlockById,
   acModelFor, buildPool, challengeResult, ensureRoster, expireChallenges, generateChallenges, installedState, lapsFromAc, rankByBest, roundPositionFromAc, settleChallenge,
   specForChallenge, specForRound, suggestedAiLevel, updateRivalry, classPool, careerAiLevel, autosaveReason, adaptAiAfterRound,
@@ -300,7 +300,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
     if (withRoster !== st) { await get().save(withRoster); st = withRoster }
     const { pool, installed } = await poolWithSkins(st, f.season.series, [model], car.grade)
     let built
-    try { built = specForRound(st, f.season, f.round, kind, { driverName: driverName(), installed, weathers: env.weathers, pool, model, skin: own.activeSkin, stageIndex }) }
+    try { built = specForRound(st, f.season, f.round, kind, { driverName: driverName(), installed, weathers: env.weathers, pool, model, skin: own.activeSkin, stageIndex, balance: balanceOptionsFrom(useApp.getState().settings?.careerBalance) }) }
     catch (e) { set({ toast: { text: (e as Error).message, tone: 'err' } }); return }
     if (!st.active || st.active.roundId !== roundId || st.active.kind !== kind || st.active.stageIndex !== stageIndex) get().startSession(roundId, kind, stageIndex)
     set((s) => ({ gridPlans: { ...s.gridPlans, [roundId]: built.grid } }))
@@ -318,7 +318,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
     const env = await acEnv(true)
     if (env.method === 'unavailable') { set({ toast: { text: env.notes.join(' '), tone: 'err' } }); return }
     const { pool, installed } = await poolWithSkins(st, ch.series, [ch.carModel, ch.rivalCar.model], carFor(st, ch.carUid)?.grade)
-    const spec = specForChallenge(st, ch, { driverName: driverName(), installed, weathers: env.weathers, pool, skin: own.activeSkin, heat: (ch.heats?.length ?? 0) + 1 })
+    const spec = specForChallenge(st, ch, { driverName: driverName(), installed, weathers: env.weathers, pool, balance: balanceOptionsFrom(useApp.getState().settings?.careerBalance), skin: own.activeSkin, heat: (ch.heats?.length ?? 0) + 1 })
     const r = await api.ac.launch(spec)
     if (!r.ok) { set({ toast: { text: `Couldn't launch AC: ${r.error}`, tone: 'err' } }); return }
     set({ acLaunch: { tagId: spec.tag.id, label: spec.tag.label, method: r.method, challengeId: id, at: new Date().toISOString() }, toast: { text: `Launching ${spec.tag.label} in Assetto Corsa${r.method === 'cm' ? ' through Content Manager' : ''}.`, tone: 'ok' } })

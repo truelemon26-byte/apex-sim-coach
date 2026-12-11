@@ -2,6 +2,7 @@
 // from disk (packed archives or console games). Scanned cars come from src/main/cars/scanner.ts.
 import type { SimId } from '../types'
 import { isEngineFolder } from '../tracklib/validate'
+import type { AcCarSpecs } from './acData'
 
 export type CarClass =
   | 'hypercar' | 'lmp2' | 'lmp3' | 'gte' | 'gt3' | 'gt4' | 'gt2' | 'cup' | 'tcr' | 'touring' | 'stock-car'
@@ -24,6 +25,8 @@ export interface CarEntry {
   year?: number
   tags?: string[]
   path?: string
+  /** v1.5.2 fair grids: the real numbers read from ui_car.json and (when unpacked) the car's data folder. */
+  specs?: AcCarSpecs
 }
 
 export interface CarScanReport { sim: SimId; label: string; roots: string[]; found: number; mods: number; method: 'scanned' | 'list' | 'not-found'; note?: string }

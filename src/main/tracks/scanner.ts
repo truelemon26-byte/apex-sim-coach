@@ -68,7 +68,7 @@ export async function files(p: string): Promise<string[]> {
 export function lenientJson(text: string): Record<string, unknown> | null {
   const clean = text.replace(/^\uFEFF/, '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ' ').replace(/,\s*([}\]])/g, '$1')
   try { return JSON.parse(clean) } catch {
-    try { return JSON.parse(clean.replace(/\r?\n/g, ' ')) } catch { return null }
+    try { return JSON.parse(clean.replace(/[\r\n\t]/g, ' ')) } catch { return null }
   }
 }
 
