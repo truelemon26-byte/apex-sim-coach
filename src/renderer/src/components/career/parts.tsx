@@ -3,7 +3,8 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { CheckCircle2, Coins, Gamepad2, Sparkles, X, XCircle, Info } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { LICENCES, fmtCr } from '@shared/career'
-import { playCue } from '../../lib/sfx'
+import { celebrationSfx } from '../../lib/careerNarration'
+import { playSfx } from '../../lib/voiceover'
 import { useApp } from '../../lib/store'
 import { LicenceCard } from './fx'
 import { AnimatedNumber } from '../ui'
@@ -51,8 +52,8 @@ export function useConfirm() {
               <span>After purchase</span><span className="mono" style={{ fontWeight: 800, color: req.balance - req.price < 0 ? '#ff6f8a' : 'var(--green)' }}>{fmtCr(req.balance - req.price)}</span>
             </div>
             <div className="row" style={{ gap: 10, marginTop: 20, justifyContent: 'flex-end' }}>
-              <button className="btn" onClick={() => setReq(null)}>Cancel</button>
-              <button className="btn primary" disabled={req.balance - req.price < 0} onClick={() => { const f = req.onConfirm; setReq(null); f() }}>{req.cta ?? 'Buy'} · {fmtCr(req.price)}</button>
+              <button className="btn" onClick={() => { playSfx('sfx.back'); setReq(null) }}>Cancel</button>
+              <button className="btn primary" disabled={req.balance - req.price < 0} onClick={() => { const f = req.onConfirm; playSfx('sfx.confirm'); setReq(null); f() }}>{req.cta ?? 'Buy'} · {fmtCr(req.price)}</button>
             </div>
             <div className="dim" style={{ fontSize: 11, marginTop: 12 }}>Apex Credits are fictional career money — no real payments.</div>
           </motion.div>
@@ -69,7 +70,7 @@ export function CelebrationLayer() {
   const reduce = useReducedMotion()
   useEffect(() => {
     if (!c) return
-    if (c.kind === 'sponsor') playCue('sign'); else if (c.kind === 'podium' || c.kind === 'season') playCue('trophy'); else if (c.kind === 'licence') playCue('unlock')
+    celebrationSfx(c) // v1.5.2 recorded effect (falls back to the synth cue)
     if ((window as unknown as { __apexHold?: boolean }).__apexHold) return
     const t = setTimeout(dismiss, c.kind === 'purchase' ? 2600 : 5600); return () => clearTimeout(t)
   }, [c])

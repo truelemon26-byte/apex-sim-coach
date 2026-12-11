@@ -56,6 +56,17 @@ const api = {
     onChanged: on('tracks:changed')
   },
   /** v1.5 track-pack installer (.zip / .7z / .rar → AC content/tracks). */
+  trophies: {
+    status: () => ipcRenderer.invoke('trophies:status'),
+    detect: () => ipcRenderer.invoke('trophies:detect'),
+    dismissOffer: () => ipcRenderer.invoke('trophies:dismissOffer'),
+    pickFolder: () => ipcRenderer.invoke('trophies:pickFolder'),
+    scan: (folders?: string[]) => ipcRenderer.invoke('trophies:scan', folders),
+    install: (sources: string[], force?: boolean) => ipcRenderer.invoke('trophies:install', sources, force === true),
+    cancel: () => ipcRenderer.invoke('trophies:cancel'),
+    verify: () => ipcRenderer.invoke('trophies:verify'),
+    onProgress: on('trophies:progress')
+  },
   packs: {
     defaultFolder: () => ipcRenderer.invoke('packs:defaultFolder'),
     pickFolder: () => ipcRenderer.invoke('packs:pickFolder'),
@@ -65,7 +76,7 @@ const api = {
     onProgress: on('packs:progress')
   },
   /** True only when launched by the screenshot scripts (APEX_SCREENSHOT=1): enables the fixture hook. */
-  screenshotMode: process.env.APEX_SCREENSHOT === '1',
+  screenshotMode: process.env.APEX_SCREENSHOT === '1' || process.env.APEX_TRAY_HARNESS === '1', // harness: the test hooks (__apexCareer…) are exposed for scripts/tray-measure.mjs
   /** v1.4.8: demo/fixture data may be shown only in dev or screenshot runs. */
   fixtureData: process.env.APEX_SCREENSHOT === '1' || process.env.APEX_SEED_DEMO === '1',
   bench: {
@@ -84,9 +95,22 @@ const api = {
       remove: (key: string) => ipcRenderer.invoke('career:slots:delete', key), restore: (file: string, key: string) => ipcRenderer.invoke('career:slots:restore', file, key)
     } },
   ac: { env: () => ipcRenderer.invoke('ac:env') as Promise<{ acRoot: string | null; docs: string; cmExe: string | null; steamRunning: boolean; weathers: string[]; method: 'cm' | 'direct' | 'unavailable'; notes: string[] }>,
-    launch: (spec: unknown, preferDirect?: boolean) => ipcRenderer.invoke('ac:launch', spec, preferDirect) as Promise<{ ok: boolean; method?: 'cm' | 'direct'; iniPath?: string; error?: string }>,
+    launch: (spec: unknown, preferDirect?: boolean) => ipcRenderer.invoke('ac:launch', spec, preferDirect) as Promise<{ ok: boolean; method?: 'cm' | 'direct'; iniPath?: string; twoReal?: boolean; error?: string }>,
     cancelWatch: () => ipcRenderer.invoke('ac:cancelWatch'),
+    hrlApp: () => ipcRenderer.invoke('freeRoam:hrlApp') as Promise<{ installed: boolean; version: string | null; id: string }>,
+    twoRealStatus: (track?: { folder?: string; layout?: string | null }) => ipcRenderer.invoke('twoReal:status', track) as Promise<import('../shared/career/twoReal').TwoRealStatus>,
     onResult: (cb: (r: { tag: { kind: string; id: string; label: string; fixture?: boolean }; method: 'cm' | 'direct'; result: unknown; file: string | null }) => void) => { const h = (_e: unknown, r: Parameters<typeof cb>[0]) => cb(r); ipcRenderer.on('ac:result', h); return () => { ipcRenderer.removeListener('ac:result', h) } } },
+  /** v1.5.2 tray during races (docs/TRAY-MODE.md) */
+  tray: {
+    restore: () => ipcRenderer.invoke('tray:restore') as Promise<{ snapshot: unknown; landing: { route: string; careerTab: string | null; careerSel: string | null }; outcome: 'finished' | 'closed-early' | null; kind: string; label: string } | null>,
+    ready: () => ipcRenderer.invoke('tray:ready') as Promise<boolean>,
+    peekInfo: () => ipcRenderer.invoke('tray:peekInfo') as Promise<{ label: string; kind: string; startedAt: number; phase: string } | null>,
+    closePeek: () => ipcRenderer.invoke('tray:closePeek') as Promise<boolean>,
+    onSnapshotRequest: (cb: (r: { id: string; tagId: string; kind: string }) => void) => { const h = (_e: unknown, r: { id: string; tagId: string; kind: string }) => cb(r); ipcRenderer.on('tray:snapshot-request', h); return () => { ipcRenderer.removeListener('tray:snapshot-request', h) } },
+    reply: (id: string, snapshot: unknown) => ipcRenderer.send('tray:snapshot', id, snapshot),
+    /** release-demo: the race tray's voiceover pause hook (stop narration, effects and music before the window goes) */
+    onAudioStop: on('voiceover:stop')
+  },
   challenges: { get: () => ipcRenderer.invoke('challenges:get'), set: (c: unknown) => ipcRenderer.invoke('challenges:set', c) },
   wheel: { acPreview: (v: unknown) => ipcRenderer.invoke('wheel:acPreview', v), acApply: (v: unknown) => ipcRenderer.invoke('wheel:acApply', v) },
   cars: { list: () => ipcRenderer.invoke('cars:list'), rescan: () => ipcRenderer.invoke('cars:rescan'), onChanged: on('cars:changed') },

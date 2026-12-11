@@ -12,6 +12,7 @@ import { TrackPhoto } from '../../components/career/media'
 import { useCareer } from '../../lib/career'
 import { useApp } from '../../lib/store'
 import { useCtx } from './ctx'
+import { roundsFor } from '@shared/career/seasonLength'
 
 const TYPES = Object.keys(TRACK_TYPE_LABEL) as TrackType[]
 
@@ -39,7 +40,7 @@ function SeasonSetup() {
   // v1.4.2: career mode is Assetto Corsa only (the rest of the app stays multi-sim)
   const ownedSims = ['ac' as const]
   const d = def ? drivable(def, carLibrary.cars, ownedSims as never, st.links[def.id]) : null
-  const pool = useMemo(() => buildPool(library.entries, st.trackTypes, st.lengthOverrides ?? {}).filter((t) => t.sim === 'ac' && installedState(t, library.entries) !== 'not-found'), [library.entries, st.trackTypes, st.lengthOverrides])
+  const pool = useMemo(() => buildPool(library.entries, st.trackTypes, st.lengthOverrides ?? {}, st.freeRoam?.marks).filter((t) => t.sim === 'ac' && installedState(t, library.entries) !== 'not-found'), [library.entries, st.trackTypes, st.lengthOverrides])
   // v1.5 regional series: British → European → International; Far East / Africa / Oceania open when their tracks are installed
   const installedPool = useMemo(() => pool.filter((t) => installedState(t, library.entries) === 'installed'), [pool, library.entries])
   const regions = useMemo(() => regionStatus(regionsDone(st), installedPool), [st.seasons, installedPool])
@@ -61,7 +62,7 @@ function SeasonSetup() {
   const mix = { stock: raceable.filter((t) => t.origin === 'stock').length, mod: raceable.filter((t) => t.origin === 'mod').length }
   const restrictedOut = useMemo(() => restriction ? pool.filter((t) => installedState(t, library.entries) === 'installed' && [...series.trackTypes, ...series.fallbackTypes].includes(t.type) && !trackSuitable(t, restriction).ok) : [], [pool, restriction, series.id])
   const notInstalled = sp.tracks.filter((t) => !raceable.includes(t))
-  const n = series.roundsPerSeason[profile.level]
+  const n = roundsFor(series.id, Math.min(tier, max), profile.level) // v1.5: by tier and discipline
   const locked = series.minLicence && !st.licences.includes(series.minLicence)
   const missingRecs = sp.recommended.filter((r) => !r.matches.length && !r.rec.stock).slice(0, 4)
   if (!st.cars.length) return <Card style={{ padding: 22 }}><div className="dim">Buy a car first.</div></Card>
@@ -73,8 +74,9 @@ function SeasonSetup() {
         <label className="field">Series<input className="input" readOnly value={st.seriesNames[series.id] ?? series.name} /></label>
         <label className="field">Event tier (max {max})<select className="input" value={Math.min(tier, max)} onChange={(e) => setTier(Number(e.target.value))}>{EVENT_TIERS.filter((t) => t.tier <= max).map((t) => <option key={t.tier} value={t.tier}>{t.name} · entry {fmtCr(t.entry)} · win {fmtCr(t.prize[0])}</option>)}</select></label>
       </div>
-      <div className="dim" style={{ fontSize: 12.5, marginTop: 10 }}>
-        {n} rounds ({profile.level === 'semipro' ? 'Semi-Pro' : profile.level} plan: up to {EVENTS_PER_WEEK[profile.level]} race weekend{EVENTS_PER_WEEK[profile.level] > 1 ? 's' : ''} a week). {d && (d.ok ? `Drivable in: ${d.why}.` : `Not drivable yet: ${d.why}`)}
+      <div className="dim" style={{ fontSize: 12.5, marginTop: 10 }} data-testid="season-length-note">
+        {n} {series.id === 'rally' ? 'rally events, each a set of stages' : 'rounds'}, about {Math.ceil(n / EVENTS_PER_WEEK[profile.level])} weeks ({profile.level === 'semipro' ? 'Semi-Pro' : profile.level} plan: up to {EVENTS_PER_WEEK[profile.level]} race weekend{EVENTS_PER_WEEK[profile.level] > 1 ? 's' : ''} a week). {d && (d.ok ? `Drivable in: ${d.why}.` : `Not drivable yet: ${d.why}`)}
+        <div style={{ fontSize: 11, marginTop: 3 }} data-testid="season-length-why">Season length grows with the tier: club seasons run 6–8 rounds, national 8–10 and international 10–12 (endurance two fewer; rally 5–8 stage events). Seasons you've already started keep their length.</div>
       </div>
       {locked && <div className="chip amber" style={{ marginTop: 8 }}>Needs the {licenceById(series.minLicence!).name}</div>}
       <TrackPackInstaller open={packsOpen} onClose={() => setPacksOpen(false)} />

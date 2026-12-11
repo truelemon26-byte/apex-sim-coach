@@ -235,6 +235,10 @@ export interface Settings {
   trackFolders: { sim: SimId; path: string }[]
   /** v1.5: last folder the track-pack installer read (.zip/.7z/.rar packs). */
   trackPackFolder?: string
+  /** v1.5: last folder the full-detail trophy models were installed from (the Meshy downloads). */
+  trophyModelFolder?: string
+  /** v1.5: the Trophy Room's first-open offer to install the full-detail models was dismissed ("Not now"). */
+  trophyOfferDismissed?: boolean
   liveCallouts: boolean
   autoDetect: boolean
   ports: { f1: number; forza: number; gt7: number; outgauge: number; dirt: number }
@@ -252,6 +256,24 @@ export interface Settings {
   presentMonPath?: string
   /** v1.5.1 benchmark: headset refresh rate (Hz) when SteamVR's settings don't say. */
   vrRefreshHz?: number
+  /** v1.5.2 fair grids (Settings → Career): AI cars are picked within a tight performance-index band and evened with ballast/restrictor. Missing = on, ±4%, both levers, player car untouched. */
+  careerBalance?: { enabled?: boolean; tolerancePct?: number; ballast?: boolean; restrictor?: boolean; equalisePlayer?: boolean }
+  /** v1.5.2 Clubman Cup options (Settings → Career): invitations on/off (default on) and skin policy (default varied). */
+  clubmanCup?: { invites?: boolean; skins?: 'varied' | 'identical' }
+  /** v1.5.2 2REAL Traffic integration in career races (street/rally rounds whose track has a traffic route). Missing = on. */
+  twoRealEnabled?: boolean
+  /** v1.5.3 2REAL traffic in Free Roam drives (needs twoRealEnabled too). Missing = on. */
+  freeRoamTraffic?: boolean
+  /** v1.5.3 count Free Roam miles toward career milestones. Missing = on. */
+  freeRoamMiles?: boolean
+  /** v1.5.2 pre-recorded ElevenLabs narration + sound effects (missing = defaults in shared/voice/voiceover.ts). */
+  voiceover?: Partial<import('./voice/voiceover').VoiceoverSettings>
+  /** 1.5.0-demo soundtrack (music by Dj Ap3Xxx) in menus and career screens (missing = defaults in shared/soundtrack.ts). */
+  soundtrack?: Partial<import('./soundtrack').SoundtrackSettings>
+  /** v1.5.2 Settings → Career / Performance: minimise Apex to the system tray (renderer destroyed) while an AC race runs. Missing = on. */
+  trayDuringRaces?: boolean
+  /** v1.5.2: reopen the window (on the results screen) when the race finishes. Missing = on. When off, results wait until Show Apex Coach is clicked. */
+  trayReopen?: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = {

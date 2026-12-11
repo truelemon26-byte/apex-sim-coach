@@ -1,0 +1,421 @@
+{
+  "note": "Linux/Xvfb/SwiftShader (software GL). PSS = proportional set size summed over the Electron process tree (shared pages counted once); workingSet/private = Electron app.getAppMetrics() (workingSet double-counts shared pages). FIXTURE AC: no real game ran.",
+  "platform": "linux",
+  "electron": "45.6.2 / chrome 156.0.8078.129",
+  "scenarios": {
+    "handOffMs": 225,
+    "reopenMs": 443,
+    "finished": {
+      "windows": [
+        {
+          "bounds": {
+            "x": 120,
+            "y": 90,
+            "width": 1440,
+            "height": 880
+          },
+          "visible": true,
+          "focused": true,
+          "url": "out/renderer/index.html",
+          "title": "Apex Sim Coach"
+        }
+      ],
+      "bounds": {
+        "x": 120,
+        "y": 90,
+        "width": 1440,
+        "height": 880
+      },
+      "route": "career",
+      "careerTab": "weekend",
+      "careerSel": "FIXTURE-round",
+      "entryScreenSkipped": true,
+      "acLaunchCleared": true,
+      "focused": true
+    },
+    "crash": {
+      "windows": 1,
+      "route": "career",
+      "careerTab": "weekend",
+      "restoredTabHasContent": true,
+      "acLaunchCleared": true
+    },
+    "settingOff": {
+      "windowsAfterLaunch": 1
+    },
+    "peek": {
+      "url": "out/renderer/index.html?mode=peek",
+      "size": {
+        "x": 640,
+        "y": 390,
+        "width": 640,
+        "height": 420
+      },
+      "memoryPssKB": 293073,
+      "text": "RACE IN PROGRESS\nFIXTURE race · Magione · 0:14\n\nApex Coach is resting in the system tray to leave memory for the sim. Lap recording carries on as normal. This w",
+      "backToTray": "tray"
+    },
+    "quitAndRestart": {
+      "handOffRecordWrittenOnQuit": true,
+      "windows": 1,
+      "route": "career",
+      "careerTab": "weekend",
+      "acLaunchSettled": true,
+      "recordRemoved": true
+    }
+  },
+  "before": {
+    "samples": 5,
+    "medianTotalWorkingSetKB": 930336,
+    "medianTotalPrivateKB": 0,
+    "medianTotalPssKB": 597400,
+    "minPssKB": 595592,
+    "maxPssKB": 602089,
+    "medianRun": {
+      "processes": 4,
+      "totalWorkingSetKB": 930336,
+      "totalPrivateKB": 0,
+      "totalPssKB": 597400,
+      "mainProcess": {
+        "pid": 434622,
+        "residentSet": 199140,
+        "private": 49324,
+        "shared": 2824
+      },
+      "byType": {
+        "Browser": {
+          "count": 1,
+          "workingSetKB": 199180,
+          "privateKB": 0,
+          "pssKB": 87455
+        },
+        "GPU": {
+          "count": 1,
+          "workingSetKB": 456576,
+          "privateKB": 0,
+          "pssKB": 378059
+        },
+        "Utility": {
+          "count": 1,
+          "workingSetKB": 81168,
+          "privateKB": 0,
+          "pssKB": 20615
+        },
+        "Tab": {
+          "count": 1,
+          "workingSetKB": 193412,
+          "privateKB": 0,
+          "pssKB": 111271
+        }
+      },
+      "procs": [
+        {
+          "pid": 434622,
+          "type": "Browser",
+          "name": "",
+          "workingSetKB": 199180,
+          "privateKB": 0,
+          "sharedKB": 0,
+          "pssKB": 87455
+        },
+        {
+          "pid": 434647,
+          "type": "GPU",
+          "name": "",
+          "workingSetKB": 456576,
+          "privateKB": 0,
+          "sharedKB": 0,
+          "pssKB": 378059
+        },
+        {
+          "pid": 434653,
+          "type": "Utility",
+          "name": "Network Service",
+          "workingSetKB": 81168,
+          "privateKB": 0,
+          "sharedKB": 0,
+          "pssKB": 20615
+        },
+        {
+          "pid": 434673,
+          "type": "Tab",
+          "name": "",
+          "workingSetKB": 193412,
+          "privateKB": 0,
+          "sharedKB": 0,
+          "pssKB": 111271
+        }
+      ]
+    },
+    "allPss": [
+      602089,
+      595592,
+      596208,
+      597400,
+      598129
+    ]
+  },
+  "during": {
+    "samples": 5,
+    "medianTotalWorkingSetKB": 678180,
+    "medianTotalPrivateKB": 0,
+    "medianTotalPssKB": 432584,
+    "minPssKB": 421592,
+    "maxPssKB": 432592,
+    "medianRun": {
+      "processes": 3,
+      "totalWorkingSetKB": 678176,
+      "totalPrivateKB": 0,
+      "totalPssKB": 432584,
+      "mainProcess": {
+        "pid": 434622,
+        "residentSet": 206472,
+        "private": 53776,
+        "shared": 260
+      },
+      "byType": {
+        "Browser": {
+          "count": 1,
+          "workingSetKB": 206460,
+          "privateKB": 0,
+          "pssKB": 96224
+        },
+        "GPU": {
+          "count": 1,
+          "workingSetKB": 390548,
+          "privateKB": 0,
+          "pssKB": 315218
+        },
+        "Utility": {
+          "count": 1,
+          "workingSetKB": 81168,
+          "privateKB": 0,
+          "pssKB": 21142
+        }
+      },
+      "procs": [
+        {
+          "pid": 434622,
+          "type": "Browser",
+          "name": "",
+          "workingSetKB": 206460,
+          "privateKB": 0,
+          "sharedKB": 0,
+          "pssKB": 96224
+        },
+        {
+          "pid": 434647,
+          "type": "GPU",
+          "name": "",
+          "workingSetKB": 390548,
+          "privateKB": 0,
+          "sharedKB": 0,
+          "pssKB": 315218
+        },
+        {
+          "pid": 434653,
+          "type": "Utility",
+          "name": "Network Service",
+          "workingSetKB": 81168,
+          "privateKB": 0,
+          "sharedKB": 0,
+          "pssKB": 21142
+        }
+      ]
+    },
+    "allPss": [
+      432572,
+      432584,
+      432588,
+      432592,
+      421592
+    ],
+    "windows": 0
+  },
+  "reduction": {
+    "pssKB": 164816,
+    "pssPct": 27.6,
+    "privateKB": 0,
+    "privatePct": null,
+    "workingSetKB": 252156,
+    "workingSetPct": 27.1
+  },
+  "after": {
+    "samples": 3,
+    "medianTotalWorkingSetKB": 911580,
+    "medianTotalPrivateKB": 0,
+    "medianTotalPssKB": 578587,
+    "minPssKB": 574771,
+    "maxPssKB": 579549,
+    "medianRun": {
+      "processes": 4,
+      "totalWorkingSetKB": 911580,
+      "totalPrivateKB": 0,
+      "totalPssKB": 578587,
+      "mainProcess": {
+        "pid": 434622,
+        "residentSet": 201232,
+        "private": 47100,
+        "shared": 2816
+      },
+      "byType": {
+        "Browser": {
+          "count": 1,
+          "workingSetKB": 201192,
+          "privateKB": 0,
+          "pssKB": 87572
+        },
+        "GPU": {
+          "count": 1,
+          "workingSetKB": 463236,
+          "privateKB": 0,
+          "pssKB": 385087
+        },
+        "Utility": {
+          "count": 1,
+          "workingSetKB": 81172,
+          "privateKB": 0,
+          "pssKB": 20613
+        },
+        "Tab": {
+          "count": 1,
+          "workingSetKB": 165980,
+          "privateKB": 0,
+          "pssKB": 85315
+        }
+      },
+      "procs": [
+        {
+          "pid": 434622,
+          "type": "Browser",
+          "name": "",
+          "workingSetKB": 201192,
+          "privateKB": 0,
+          "sharedKB": 0,
+          "pssKB": 87572
+        },
+        {
+          "pid": 434647,
+          "type": "GPU",
+          "name": "",
+          "workingSetKB": 463236,
+          "privateKB": 0,
+          "sharedKB": 0,
+          "pssKB": 385087
+        },
+        {
+          "pid": 434653,
+          "type": "Utility",
+          "name": "Network Service",
+          "workingSetKB": 81172,
+          "privateKB": 0,
+          "sharedKB": 0,
+          "pssKB": 20613
+        },
+        {
+          "pid": 435183,
+          "type": "Tab",
+          "name": "",
+          "workingSetKB": 165980,
+          "privateKB": 0,
+          "sharedKB": 0,
+          "pssKB": 85315
+        }
+      ]
+    },
+    "allPss": [
+      578587,
+      579549,
+      574771
+    ]
+  },
+  "peek": {
+    "samples": 3,
+    "medianTotalWorkingSetKB": 612468,
+    "medianTotalPrivateKB": 0,
+    "medianTotalPssKB": 293073,
+    "minPssKB": 292316,
+    "maxPssKB": 293096,
+    "medianRun": {
+      "processes": 4,
+      "totalWorkingSetKB": 612468,
+      "totalPrivateKB": 0,
+      "totalPssKB": 293073,
+      "mainProcess": {
+        "pid": 434622,
+        "residentSet": 196264,
+        "private": 41852,
+        "shared": 516
+      },
+      "byType": {
+        "Browser": {
+          "count": 1,
+          "workingSetKB": 196200,
+          "privateKB": 0,
+          "pssKB": 83189
+        },
+        "GPU": {
+          "count": 1,
+          "workingSetKB": 222996,
+          "privateKB": 0,
+          "pssKB": 146561
+        },
+        "Utility": {
+          "count": 1,
+          "workingSetKB": 81148,
+          "privateKB": 0,
+          "pssKB": 20497
+        },
+        "Tab": {
+          "count": 1,
+          "workingSetKB": 112124,
+          "privateKB": 0,
+          "pssKB": 42826
+        }
+      },
+      "procs": [
+        {
+          "pid": 434622,
+          "type": "Browser",
+          "name": "",
+          "workingSetKB": 196200,
+          "privateKB": 0,
+          "sharedKB": 0,
+          "pssKB": 83189
+        },
+        {
+          "pid": 434647,
+          "type": "GPU",
+          "name": "",
+          "workingSetKB": 222996,
+          "privateKB": 0,
+          "sharedKB": 0,
+          "pssKB": 146561
+        },
+        {
+          "pid": 434653,
+          "type": "Utility",
+          "name": "Network Service",
+          "workingSetKB": 81148,
+          "privateKB": 0,
+          "sharedKB": 0,
+          "pssKB": 20497
+        },
+        {
+          "pid": 436108,
+          "type": "Tab",
+          "name": "",
+          "workingSetKB": 112124,
+          "privateKB": 0,
+          "sharedKB": 0,
+          "pssKB": 42826
+        }
+      ]
+    },
+    "allPss": [
+      293073,
+      293096,
+      292316
+    ]
+  }
+}

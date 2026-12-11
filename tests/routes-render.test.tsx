@@ -81,6 +81,19 @@ describe('every route renders without errors and with content', () => {
       expect(host.querySelector('[data-testid="error-boundary"]'), `${r}: error boundary`).toBeNull()
       results[r] = (main.textContent ?? '').trim().length
       expect(results[r], `${r}: main has content`).toBeGreaterThan(150)
+      if (r === 'settings') {
+        // 1.5.0-demo: every career option sits in one Settings → Career section, in Liam's order
+        const sec = host.querySelector('[data-testid="settings-career"]') as HTMLElement
+        expect(sec).toBeTruthy()
+        const ids = [...sec.querySelectorAll('[data-career-section]')].map((e) => e.getAttribute('data-career-section'))
+        expect(ids.sort()).toEqual(['audio', 'balance', 'cup', 'freeroam', 'general', 'grid', 'performance', 'traffic', 'trophies'])
+        const navs = [...sec.querySelectorAll('[data-testid="career-settings-nav"] button')].map((b) => b.textContent)
+        expect(navs).toEqual(['General & saves', 'Grid & benchmark', 'Grid balance', 'Clubman Cup', '2REAL traffic', 'Free roam', 'Trophies', 'Audio', 'Performance'])
+        for (const t of ['Career · General & saves', 'Career · Hardcore mode', 'Career · Grid & benchmark', 'Career · Grid balance', 'Career · Clubman Cup', 'Career · 2REAL', 'Career · Free', 'Career · Trophies', 'Career · Audio', 'Career · Performance']) expect(sec.textContent, t).toContain(t)
+        // nothing career-related is left outside the section
+        const outside = (main.textContent ?? '').replace(sec.textContent ?? '', '')
+        expect(outside).not.toContain('Career ·')
+      }
     }
     // career: start, buy a garage and a car through the real engine, then every tab
     const careerMod = await import('../src/renderer/src/lib/career')
@@ -97,7 +110,7 @@ describe('every route renders without errors and with content', () => {
       S.setState({ unlockQueue: [], celebration: null })
     })
     await act(async () => { await wait(300) })
-    for (const t of ['hub', 'dealer', 'garage', 'driver', 'licences', 'season', 'weekend', 'rivals', 'trophies', 'team', 'ledger', 'about']) {
+    for (const t of ['hub', 'dealer', 'garage', 'driver', 'licences', 'season', 'weekend', 'freeroam', 'rivals', 'trophies', 'team', 'ledger', 'about']) {
       const btn = host.querySelector(`.career-tab[data-tab="${t}"]`) as HTMLButtonElement
       expect(btn, `career tab ${t}`).toBeTruthy()
       await act(async () => { btn.click() })
@@ -106,6 +119,11 @@ describe('every route renders without errors and with content', () => {
       const len = (host.querySelector('.main')!.textContent ?? '').trim().length
       results[`career/${t}`] = len
       expect(len, `career ${t}: content`).toBeGreaterThan(600)
+      if (t === 'about') {
+        const txt = host.querySelector('.main')!.textContent ?? ''
+        expect(host.querySelector('[data-testid="demo-badge"]')?.textContent).toContain('Demo build')
+        expect(txt).toContain('Music: Dj Ap3Xxx')
+      }
     }
     process.stdout.write(`route text lengths: ${JSON.stringify(results)}\n`)
     await act(async () => { root.unmount() })

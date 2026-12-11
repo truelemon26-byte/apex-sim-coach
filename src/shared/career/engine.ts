@@ -3,6 +3,7 @@
 // built from Liam's own recorded laps (or a record-based estimate), never against an invented AI race.
 import { gridFor, TEAM_NAMES, type GridSetting, type Team } from './gridSize'
 import type { LearningLevel } from '../types'
+import { roundsFor } from './seasonLength'
 import type { SimId } from '../types'
 import {
   CLEAN_LAP_BONUS, CONSISTENCY_BONUS, CONSUMABLES, EVENT_TIERS, FACILITIES, GARAGES, LICENCES, LIVERIES, MAINTENANCE_RATE, POINTS, RACEWEAR, REPAIR_PER_INCIDENT,
@@ -17,6 +18,7 @@ import { CIRCUIT_ONLY_LABEL, SERIES_GROUP, CLASS_GROUP_LABEL, CLASS_GROUP_RULE, 
 import { inRegion, inferRegion, regionById, regionStatus, type RegionId } from './regions'
 
 import { ensureRoster, type RivalChallenge, type RivalProfile } from './rivals'
+import type { CupState } from './cup'
 /** v3 (v1.5): seasons carry a region; the driver can set track lengths (lengthOverrides). */
 export const CAREER_VERSION = 3
 
@@ -49,7 +51,7 @@ export interface Round {
 }
 export interface Season { id: string; number: number; series: SeriesId; carUid: string; tier: 1 | 2 | 3 | 4; startDate: string; rounds: Round[]; rivals: Rival[]; done: boolean; points: number; finalPosition?: number; /** v1.5 regional tier. */ region?: RegionId; /** v1.5.1 team league: teams of 2 (Liam's team = playerTeam); absent = all independents */ teams?: Team[]; playerTeam?: string }
 export interface NewsItem { id: string; at: string; kind: 'result' | 'purchase' | 'contract' | 'sponsor' | 'licence' | 'season' | 'pb' | 'info'; text: string; sessionId?: string }
-export interface Trophy { id: string; at: string; title: string; detail: string; tier: 'gold' | 'silver' | 'bronze' | 'championship' | 'special'; seasonId?: string; /** v1.4.4: earned in a hardcore career */ hardcore?: boolean }
+export interface Trophy { id: string; at: string; title: string; detail: string; tier: 'gold' | 'silver' | 'bronze' | 'championship' | 'special'; seasonId?: string; /** v1.4.4: earned in a hardcore career */ hardcore?: boolean; /** v1.5.2: award id for the Trophy Room (Clubman Cup awards: clubman-cup/<series>/<kind>, see cup.ts) */ award?: string }
 export interface ActiveSession { seasonId: string; roundId: string; kind: SessionKind; stageIndex?: number; laps: CareerLap[]; startedAt: string; target: number; fixture?: boolean }
 
 export interface CareerState {
@@ -125,6 +127,10 @@ export interface CareerState {
   aiProfile?: AiProfile | null
   /** v1.5.1 grid size accepted from the try-out benchmark (or set by hand); absent = 12 cars */
   gridSize?: GridSetting | null
+  /** v1.5.2 Clubman Cup (invite-only one-make cup beside the Clubman season): decisions, cup seasons, awards. Missing = never invited. */
+  cup?: CupState
+  /** v1.5.3 Free Roam: map overrides, miles driven and milestones. Missing = nothing driven yet. */
+  freeRoam?: import('./freeRoam').FreeRoamState
 }
 
 // ───────────────────────────── v1.5.1 sponsor try-out (types + gate; the logic lives in tryout.ts)
@@ -394,9 +400,11 @@ export function setSkin(st: CareerState, uid: string, skin: string | null): Care
   return { ...st, cars: st.cars.map((x) => (x.uid === uid ? { ...x, activeSkin: skin } : x)) }
 }
 
-export function buyWear(st: CareerState, id: string): CareerState {
+export function buyWear(st: CareerState, id: string, opts: { driverUnlocked?: (driverId: string) => boolean } = {}): CareerState {
   const w = RACEWEAR.find((x) => x.id === id) ?? fail('Unknown item.')
   if (st.wardrobe.includes(id)) fail('Already in your kit bag.')
+  // v1.5: a driver model's own kit is sold once that driver is unlocked (Legends challenge for the Renault racer)
+  if (w.driver && !opts.driverUnlocked?.(w.driver)) fail(`${w.name} comes with the ${w.driver === 'renault-blue' ? 'Blue Renault racer' : 'driver'} model — unlock that driver first (Driver & kit shows how).`)
   if (w.unlock) fail('This item is earned in the career, not sold. Check the trophy cabinet for how to unlock it.')
   if (!wearLicenceOk(st, w)) fail(`${w.name} needs the ${WEAR_LICENCE_NAME[w.licence!]} first. Licences tab shows what's left to pass.`)
   const s = tx(st, -w.price, 'racewear', w.name)
@@ -545,7 +553,8 @@ export function newSeason(st: CareerState, o: { series: SeriesId; car: CareerCar
   if (!suitable.length) fail(`No installed track for this series is in the ${regionById(o.region)?.short ?? ''} region yet. Pick another region or install track packs.`)
   o = { ...o, tracks: suitable }
   const series = SERIES.find((s) => s.id === o.series)!
-  const n = series.roundsPerSeason[o.level]
+  // v1.5: length by tier and discipline (seasonLength.ts); seasons already created keep their own rounds
+  const n = roundsFor(o.series, o.tier, o.level)
   const number = currentSeasonNo(st) + 1
   const seed = o.seed ?? `${o.series}-${number}-${o.startDate}`
   const r = rng(seed)

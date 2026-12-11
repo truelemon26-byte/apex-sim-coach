@@ -206,7 +206,7 @@ export interface ChallengeContext {
   /** series of an owned car */
   seriesFor: (uid: string) => SeriesId | undefined
   /** same-class installed car models for a series (see grid.ts classPool) */
-  classPool: (series: SeriesId) => string[]
+  classPool: (series: SeriesId, carUid?: string) => string[]
   suggested: number
   /** weather folders installed (content/weather) */
   weathers: string[]
@@ -268,7 +268,7 @@ export function generateChallenges(st: CareerState, ctx: ChallengeContext): Care
   const track = [...pool].sort((a, b) => a.key.localeCompare(b.key))[Math.floor(r() * pool.length)]
   const format: ChallengeFormat = ser.discipline === 'rally' ? (pick.p.format === 'hotlap' ? 'hotlap' : 'stage') : pick.p.format === 'stage' ? 'sprint' : pick.p.format
   const sameModel = ctx.installedCars.find((c) => c.id === pick.model)
-  const classModels = ctx.classPool(pick.series).filter((m) => ctx.installedCars.some((c) => c.id === m))
+  const classModels = ctx.classPool(pick.series, pick.carUid).filter((m) => ctx.installedCars.some((c) => c.id === m))
   const rivalModel = sameModel ? pick.model : classModels[0]
   if (!rivalModel) return st
   const skins = ctx.installedCars.find((c) => c.id === rivalModel)?.skins ?? []

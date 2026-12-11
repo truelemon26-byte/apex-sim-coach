@@ -5,21 +5,29 @@
 // formula). Skins are varied. If too few same-class cars are installed, the available ones are
 // duplicated in different skins and a hint asks for more — other classes are never mixed in.
 import type { CarClass, CarEntry } from '../cars'
-import { SERIES, type CareerCar, type SeriesId } from './catalog'
+import type { AcCarSpecs } from '../cars/acData'
+import { balanceField, selectGridModels, BALANCE_DEFAULTS, BALANCE_CAPS, type Applied, type BalanceOptions, type FieldBalance, type Selection } from './balance'
+import { INDEX_FORMULA, rateAll, type CarRating } from './perf'
+import { SERIES, type CarGrade, type CareerCar, type SeriesId } from './catalog'
 import type { CarLink } from './mapping'
 import { aiLevelFor, BAND_LABEL, type RivalBand, type RivalProfile } from './rivals'
 
-export interface InstalledAcCar { id: string; skins: string[]; cls?: CarClass }
+/** An installed AC car. The optional fields feed the performance index (src/shared/career/perf.ts). */
+export interface InstalledAcCar { id: string; skins: string[]; cls?: CarClass; name?: string; year?: number; tags?: string[]; bhp?: number; weightKg?: number; drivetrain?: 'FWD' | 'RWD' | 'AWD'; specs?: AcCarSpecs }
 
 /** Scanner classes that unambiguously belong to a series (used for loose matching of installed content). */
 export const LOOSE_CLASS: Partial<Record<SeriesId, CarClass[]>> = { kart: ['kart'], gt3: ['gt3'], gt4: ['gt4'], formula: ['formula', 'formula-junior'], endurance: ['lmp2', 'lmp3', 'hypercar'], touring: ['touring', 'tcr'] }
 
-/** Every installed AC car folder that belongs to `series`. */
-export function classPool(series: SeriesId, careerCars: CareerCar[], links: Record<string, CarLink>, installed: InstalledAcCar[]): string[] {
+/**
+ * Every installed AC car folder that belongs to `series`. `grade` is the player's car grade: an S-class hot hatch is gridded
+ * only against other S-class cars, and every other car never meets S-class cars (a 360 bhp A45 is not a fair fight for a 205 GTI).
+ */
+export function classPool(series: SeriesId, careerCars: CareerCar[], links: Record<string, CarLink>, installed: InstalledAcCar[], grade?: CarGrade): string[] {
   const have = new Set(installed.map((c) => c.id.toLowerCase()))
   const ids = new Set<string>()
   for (const c of careerCars) {
     if (c.series !== series) continue
+    if ((c.grade ?? null) !== (grade ?? null)) continue
     for (const m of c.sims) if (m.sim === 'ac') for (const id of [...m.ids, ...Object.values(m.variants ?? {})]) if (id && have.has(id.toLowerCase())) ids.add(id.toLowerCase())
     const l = links[c.id]
     if (l?.sim === 'ac' && have.has(l.carId.toLowerCase())) ids.add(l.carId.toLowerCase())
@@ -31,39 +39,124 @@ export function classPool(series: SeriesId, careerCars: CareerCar[], links: Reco
 
 /** Installed AC cars from the scanner library (folder id, class, skins provided by the main process). */
 export const installedFromLibrary = (cars: CarEntry[], skins: Record<string, string[]>): InstalledAcCar[] =>
-  cars.filter((c) => c.sim === 'ac').map((c) => ({ id: c.id.toLowerCase(), cls: c.class, skins: skins[c.id.toLowerCase()] ?? [] }))
+  cars.filter((c) => c.sim === 'ac').map((c) => ({ id: c.id.toLowerCase(), cls: c.class, skins: skins[c.id.toLowerCase()] ?? [], name: c.name, year: c.year, tags: c.tags, bhp: c.bhp, weightKg: c.weightKg, drivetrain: c.drivetrain, specs: c.specs }))
 
-export interface GridEntry { model: string; skin: string | null; driverName: string; aiLevel: number; aiAggression: number; rivalId: string; band: RivalBand; duplicate: boolean }
-export interface GridPlan { entries: GridEntry[]; distinctModels: number; duplicated: boolean; hint?: string; poolSize: number }
+export interface GridEntry {
+  model: string; skin: string | null; driverName: string; aiLevel: number; aiAggression: number; rivalId: string; band: RivalBand; duplicate: boolean
+  /** v1.5.2 fair grids: team (team leagues, both team-mates share a car), the car's performance index and the AC BALLAST (kg) / RESTRICTOR (%) written to race.ini */
+  teamId?: string; index?: number | null; indexAfter?: number | null; indexQuality?: 'measured' | 'estimate' | 'unrated'; ballastKg?: number; restrictorPct?: number
+}
+export interface GridBalance {
+  /** 'one-make' = identical cars, ballast 0, restrictor 0 for everybody */
+  mode: FieldBalance['mode'] | 'one-make'
+  options: BalanceOptions
+  toleranceUsed: number
+  widened: boolean
+  fallback: boolean
+  reference: Selection['reference']
+  target: number | null
+  /** the player's car: rating and what (if anything) was applied */
+  player: { model: string; rating?: CarRating; applied: Applied; stageNote?: string }
+  spreadBeforePct: number | null
+  spreadAfterPct: number | null
+  /** AI cars the band left out, with the reason */
+  excluded: Selection['excluded']
+  notes: string[]
+  formula: string
+  caps: { ballastKg: number; ballastFrac: number; restrictorPct: number }
+}
+export interface GridPlan { entries: GridEntry[]; distinctModels: number; duplicated: boolean; hint?: string; poolSize: number; balance?: GridBalance }
+
+export interface BuildGridOptions {
+  series: SeriesId; playerModel: string; playerSkin?: string | null; pool: string[]; installed: InstalledAcCar[]; rivals: RivalProfile[]; size: number; suggested: number; eventId: string; aggressionOffset?: number
+  /** Settings → Career balancing options (defaults: on, ±4%, ballast + restrictor, player untouched) */
+  balance?: BalanceOptions
+  /** team leagues: the season rival's teamId for each entry of `rivals` (same order); team-mates get the same car */
+  teamIds?: (string | undefined)[]
+  /** the player's team (his team-mate drives his car) */
+  playerTeam?: string
+  /** identical cars for everybody (one-make cups): ballast 0, restrictor 0 */
+  oneMake?: boolean
+  /** shown on the briefing, e.g. "Stage 1 has no separate AC car, rated as the base car" */
+  stageNote?: string
+}
 
 /**
  * Build the AI field. `rivals` are the season's persistent rivals in grid order; `size` = AI cars wanted
- * (bounded by the track's pit boxes by the caller).
+ * (bounded by the track's pit boxes by the caller). v1.5.2: cars come from a tight performance-index band around
+ * the player's car (or the class median) and are evened out with ballast/restrictor where they still differ.
  */
-export function buildGrid(o: { series: SeriesId; playerModel: string; playerSkin?: string | null; pool: string[]; installed: InstalledAcCar[]; rivals: RivalProfile[]; size: number; suggested: number; eventId: string; aggressionOffset?: number }): GridPlan {
+export function buildGrid(o: BuildGridOptions): GridPlan {
   const label = SERIES.find((s) => s.id === o.series)?.short ?? o.series
-  const pool = o.pool.length ? o.pool : [o.playerModel.toLowerCase()]
+  const opt = o.balance ?? BALANCE_DEFAULTS
+  const ratings = rateAll(o.installed)
+  const playerId = o.playerModel.toLowerCase()
+  const sel = o.oneMake ? null : selectGridModels({ pool: o.pool, playerModel: o.playerModel, ratings, options: opt })
+  const pool = o.oneMake ? [playerId] : o.pool.length || sel?.models.length ? (sel?.models.length ? sel.models : o.pool) : [playerId]
   const skinsOf = (m: string) => o.installed.find((c) => c.id === m)?.skins ?? []
   const used = new Map<string, Set<string>>()
-  if (o.playerSkin) used.set(o.playerModel.toLowerCase(), new Set([o.playerSkin]))
+  if (o.playerSkin) used.set(playerId, new Set([o.playerSkin]))
   const n = Math.min(o.size, o.rivals.length)
+  // team leagues: both team-mates share a car; Liam's team-mate drives Liam's car
+  const teamModel = new Map<string, string>()
+  if (o.playerTeam) teamModel.set(o.playerTeam, playerId)
+  let nextTeam = 0
+  const modelFor = (i: number): string => {
+    if (o.oneMake) return playerId
+    const t = o.teamIds?.[i]
+    if (t) {
+      if (!teamModel.has(t)) teamModel.set(t, pool[nextTeam++ % pool.length])
+      return teamModel.get(t)!
+    }
+    return pool[i % pool.length]
+  }
   const entries: GridEntry[] = []
   for (let i = 0; i < n; i++) {
     const p = o.rivals[i]
-    const model = pool[i % pool.length]
+    const model = modelFor(i)
     const taken = used.get(model) ?? new Set<string>()
     const skins = skinsOf(model)
     const free = skins.filter((s) => !taken.has(s))
     const skin = free.length ? free[(i * 7) % free.length] : skins.length ? skins[i % skins.length] : null
     if (skin) taken.add(skin)
     used.set(model, taken)
-    entries.push({ model, skin, driverName: p.name, aiLevel: aiLevelFor(p, o.suggested, o.eventId), aiAggression: Math.round(Math.max(0, Math.min(100, p.aggression + (o.aggressionOffset ?? 0)))), rivalId: p.id, band: p.band, duplicate: i >= pool.length })
+    entries.push({ model, skin, driverName: p.name, aiLevel: aiLevelFor(p, o.suggested, o.eventId), aiAggression: Math.round(Math.max(0, Math.min(100, p.aggression + (o.aggressionOffset ?? 0)))), rivalId: p.id, band: p.band, duplicate: !o.oneMake && entries.some((e) => e.model === model && (!o.teamIds?.[i] || e.teamId !== o.teamIds[i])), ...(o.teamIds?.[i] ? { teamId: o.teamIds[i] } : {}) })
   }
-  const duplicated = n > pool.length
-  const hint = !o.pool.length
+  // evening out: ballast/restrictor on cars above the target; the player is the reference unless equalise-all is on
+  const playerR = ratings.get(playerId)
+  const fb = o.oneMake ? null : balanceField({ player: playerR, ai: entries.map((e) => ratings.get(e.model)), options: opt })
+  entries.forEach((e, i) => {
+    const r = ratings.get(e.model)
+    const a = fb?.ai[i]
+    e.index = r?.index ?? null
+    e.indexQuality = r?.quality ?? 'unrated'
+    e.indexAfter = a?.indexAfter ?? r?.index ?? null
+    e.ballastKg = a?.ballastKg ?? 0
+    e.restrictorPct = a?.restrictorPct ?? 0
+  })
+  const distinct = new Set(entries.map((e) => e.model)).size
+  const duplicated = entries.some((e) => e.duplicate)
+  const narrowed = !!sel && sel.models.length < new Set(o.pool.map((m) => m.toLowerCase())).size
+  const hint = o.oneMake ? undefined : !o.pool.length
     ? `No other installed ${label} cars found — the grid uses your own car in different skins. Install more ${label} cars from the mod list.`
-    : pool.length < Math.min(n, 4) || duplicated ? `Only ${pool.length} installed ${label} car${pool.length > 1 ? 's' : ''} — some are duplicated in different skins. Install more ${label} cars from the mod list.` : undefined
-  return { entries, distinctModels: new Set(entries.map((e) => e.model)).size, duplicated, hint, poolSize: o.pool.length }
+    : pool.length < Math.min(n, 4) || duplicated ? `Only ${pool.length} installed ${label} car${pool.length > 1 ? 's' : ''}${narrowed ? ' match your car’s performance' : ''} — some are duplicated in different skins. Install more ${label} cars from the mod list.` : undefined
+  const mode: GridBalance['mode'] = o.oneMake ? 'one-make' : fb!.mode
+  const playerApplied: Applied = fb?.player ?? { ballastKg: 0, restrictorPct: 0, index: playerR?.index ?? null, indexAfter: playerR?.index ?? null, quality: playerR?.quality ?? 'none' }
+  const notes = [...(sel?.notes ?? []), ...(fb?.notes ?? []), ...(o.oneMake ? ['One-make cup: identical cars for everybody, ballast 0 and restrictor 0 on every car, yours included.'] : []), ...(o.stageNote ? [o.stageNote] : [])]
+  const balance: GridBalance = {
+    mode, options: opt, toleranceUsed: sel?.toleranceUsed ?? opt.tolerancePct, widened: sel?.widened ?? false, fallback: sel?.fallback ?? false, reference: sel?.reference ?? null,
+    target: fb?.target ?? null, player: { model: playerId, rating: playerR, applied: playerApplied, stageNote: o.stageNote }, spreadBeforePct: fb?.spreadBeforePct ?? 0, spreadAfterPct: fb?.spreadAfterPct ?? 0,
+    excluded: sel?.excluded ?? [], notes, formula: INDEX_FORMULA, caps: { ballastKg: BALANCE_CAPS.ballastKg, ballastFrac: BALANCE_CAPS.ballastFrac, restrictorPct: BALANCE_CAPS.restrictorPct }
+  }
+  return { entries, distinctModels: distinct, duplicated, hint, poolSize: o.pool.length, balance }
+}
+
+/**
+ * One-make cups (the Clubman Cup and any other series where everybody races the same car): identical car for every
+ * entry, BALLAST 0 and RESTRICTOR 0 on all of them, the player's included. Use with `oneMakeLaunch` on the LaunchSpec.
+ */
+export function buildOneMakeGrid(o: Omit<BuildGridOptions, 'pool' | 'oneMake' | 'balance' | 'teamIds' | 'playerTeam'>): GridPlan {
+  return buildGrid({ ...o, pool: [o.playerModel.toLowerCase()], oneMake: true })
 }
 
 export const bandLabel = (b: RivalBand) => BAND_LABEL[b]

@@ -74,7 +74,7 @@ export function Trophies() {
         ))}
       </div>
       <Card hover={false} style={{ padding: 18 }}>
-        <CardHead icon={<TrophyIcon size={16} />} title={<span className="row" style={{ gap: 8 }}>Trophy cabinet <CareerModeBadge compact /></span>} right={<span className="dim" style={{ fontSize: 11 }}>Earned only from real, settled career events · {totalEarned} unlocked in total</span>} />
+        <CardHead icon={<TrophyIcon size={16} />} title={<span className="row" style={{ gap: 8 }}>Trophy cabinet <CareerModeBadge compact /></span>} right={<span className="row" style={{ gap: 8 }}><span className="dim" style={{ fontSize: 11 }}>Earned only from real, settled career events · {totalEarned} unlocked in total</span><button className="btn sm primary" data-testid="open-trophy-room" onClick={() => go('trophyroom')}>Open the 3D Trophy Room</button></span>} />
         {TROPHY_TIERS.map((tier: TrophyTier, ti) => (
           <div key={tier} style={{ marginTop: 14 }}>
             <div className="row" style={{ gap: 8, marginBottom: 8 }}><span style={{ width: 10, height: 10, borderRadius: '50%', background: TROPHY_COLOUR[tier], boxShadow: `0 0 10px ${TROPHY_COLOUR[tier]}` }} /><b>{TROPHY_TIER_LABEL[tier]}</b></div>

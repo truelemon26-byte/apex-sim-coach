@@ -1,4 +1,6 @@
 // Career Mode (Assetto Corsa): garage → cars → upgrades → seasons launched in AC and settled from AC's results.
+import { openCareerSettings } from '../lib/careerSettingsNav'
+import { Settings as SettingsIcon } from 'lucide-react'
 import { AnimatePresence, MotionConfig, motion, type Variants } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import { Page, PageHeader, swap } from '../components/ui'
@@ -9,6 +11,7 @@ import { api } from '../lib/api'
 import { useCareer } from '../lib/career'
 import { useChallenges } from '../lib/challenges'
 import { useApp } from '../lib/store'
+import { careerUi, takeInitialCareerTab } from '../lib/trayUi'
 import { Ctx, type CareerTab } from './career/ctx'
 import { Start } from './career/Start'
 import { Hub } from './career/Hub'
@@ -22,20 +25,26 @@ import { Weekend } from './career/Weekend'
 import { Team } from './career/Team'
 import { Ledger } from './career/Ledger'
 import { Trophies } from './career/Trophies'
+import { TrophyRoom } from './career/TrophyRoom'
 import { Rivals } from './career/Rivals'
 import { About } from './career/About'
 import { TutorialButton } from '../components/career/CareerTutorial'
 import { Tryout } from './career/Tryout'
+import { CupPage } from './career/Cup'
+import { FreeRoam } from './career/FreeRoam'
 import { CareerEntry, SavesPanel } from '../components/career/Saves'
 import { useSlots } from '../lib/slots'
 import { tryoutPending, SLOT_COUNT } from '@shared/career'
+import { careerScreenClip } from '@shared/voice/voiceover'
+import { narrateScreen } from '../lib/voiceover'
+import { useTutorial } from '../components/career/CareerTutorial'
 
 // screen transition: slide + de-blur; variant names match the children's (rise/stagger) so they cascade
 const PAGE: Variants = { hidden: { opacity: 0, x: 40, filter: 'blur(6px)' }, show: { opacity: 1, x: 0, filter: 'blur(0px)', transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] as const, staggerChildren: 0.05 } }, exit: { opacity: 0, x: -30, filter: 'blur(4px)', transition: { duration: 0.18 } } }
 
 const TABS: { id: CareerTab; label: string }[] = [
   { id: 'hub', label: 'Hub' }, { id: 'dealer', label: 'Dealership' }, { id: 'garage', label: 'Garage' }, { id: 'driver', label: 'Driver & kit' }, { id: 'helmets', label: 'Helmets' }, { id: 'licences', label: 'Licence centre' },
-  { id: 'season', label: 'Calendar & logistics' }, { id: 'weekend', label: 'Race weekend' }, { id: 'rivals', label: 'Rivals' }, { id: 'trophies', label: 'Trophies & unlocks' }, { id: 'team', label: 'Sponsors & teams' }, { id: 'ledger', label: 'Ledger' }, { id: 'saves', label: 'Saves' }, { id: 'tryout', label: 'Try-out & benchmark' }, { id: 'about', label: 'About & credits' }
+  { id: 'season', label: 'Calendar & logistics' }, { id: 'weekend', label: 'Race weekend' }, { id: 'freeroam', label: 'Free Roam' }, { id: 'rivals', label: 'Rivals' }, { id: 'cup', label: 'Clubman Cup' }, { id: 'trophyroom', label: 'Trophy Room' }, { id: 'trophies', label: 'Trophies & unlocks' }, { id: 'team', label: 'Sponsors & teams' }, { id: 'ledger', label: 'Ledger' }, { id: 'saves', label: 'Saves' }, { id: 'tryout', label: 'Try-out & benchmark' }, { id: 'about', label: 'About & credits' }
 ]
 
 export default function Career() {
@@ -43,8 +52,11 @@ export default function Career() {
   const progress = useApp((s) => s.progress)
   const reduce = useApp((s) => s.settings?.reducedMotion ?? false)
   const ch = useChallenges((s) => s.st)
-  const [tab, setTab] = useState<CareerTab>('hub')
-  const [sel, setSel] = useState<string | null>(null)
+  // v1.5.2: after a reopen from the tray the Career opens on the saved / results tab
+  const [restored] = useState(() => takeInitialCareerTab())
+  const [tab, setTab] = useState<CareerTab>((restored?.tab as CareerTab | null) ?? 'hub')
+  const [sel, setSel] = useState<string | null>(restored?.sel ?? null)
+  useEffect(() => { careerUi.tab = tab; careerUi.sel = sel }, [tab, sel])
   const { ask, modal } = useConfirm()
   useEffect(() => { if (loaded) claim(progress, ch) }, [loaded, progress, ch.passes])
   // v1.4.4: rescan AC content every time Career opens (diffed against what the career last saw)
@@ -64,18 +76,21 @@ export default function Career() {
   const [seenResult, setSeenResult] = useState(resultId)
   useEffect(() => { if (resultId && resultId !== seenResult) { setSeenResult(resultId); setTab('tryout') } }, [resultId])
   const gated = !st.started || !st.garage
+  // v1.5.2 recorded narration for the screen in view (the guided tour narrates its own steps)
+  const touring = useTutorial((s) => s.active)
+  useEffect(() => { if (loaded && !touring) narrateScreen(careerScreenClip({ entry: showEntry, gated, tryoutPending: !!pending, tab, activeRound: !!st.active || st.seasons.some((x) => x.rounds.some((r) => r.status === 'entered')) })) }, [loaded, showEntry, gated, !!pending, tab])
   const newCareer = async () => { const empty = (slots.list?.slots ?? []).findIndex((x) => !x); if (await slots.newCareer(empty >= 0 && empty < SLOT_COUNT ? `slot-${empty + 1}` : null)) { slots.setEntered(true); setTab('hub') } }
   const body = showEntry ? <CareerEntry onContinue={() => { slots.setEntered(true); setTab('hub') }} onNew={newCareer} />
     : tab === 'saves' ? <SavesPanel onLoaded={() => setTab('hub')} />
     : gated ? (pending || (st.started && tab === 'tryout') ? <Tryout /> : <Start />)
-    : tab === 'tryout' ? <Tryout /> : tab === 'hub' ? <Hub /> : tab === 'dealer' ? <Dealer /> : tab === 'garage' ? <GarageTab /> : tab === 'driver' ? <Driver /> : tab === 'helmets' ? <Helmets /> : tab === 'licences' ? <Licences /> : tab === 'season' ? <Season /> : tab === 'weekend' ? <Weekend /> : tab === 'team' ? <Team /> : tab === 'trophies' ? <Trophies /> : tab === 'rivals' ? <Rivals /> : tab === 'about' ? <About /> : <Ledger />
+    : tab === 'tryout' ? <Tryout /> : tab === 'hub' ? <Hub /> : tab === 'dealer' ? <Dealer /> : tab === 'garage' ? <GarageTab /> : tab === 'driver' ? <Driver /> : tab === 'helmets' ? <Helmets /> : tab === 'licences' ? <Licences /> : tab === 'season' ? <Season /> : tab === 'weekend' ? <Weekend /> : tab === 'freeroam' ? <FreeRoam /> : tab === 'team' ? <Team /> : tab === 'trophies' ? <Trophies /> : tab === 'trophyroom' ? <TrophyRoom /> : tab === 'cup' ? <CupPage /> : tab === 'rivals' ? <Rivals /> : tab === 'about' ? <About /> : <Ledger />
   return (
     <Ctx.Provider value={{ ask, go, sel }}>
       <MotionConfig reducedMotion={reduce ? 'always' : 'user'}>
       <Page>
         <PageHeader eyebrow="Career mode · Apex Credits (fictional)" title="Racing" accent="career"
           subtitle="Assetto Corsa career: buy a garage and a car, launch every session in AC with one click, and work up from hot hatches, karts, VW club racing and rally to GT and prototypes."
-          right={<div className="row" style={{ gap: 14, alignItems: 'center' }}><CareerModeBadge /><TutorialButton /><RescanButton />{st.started ? <Credits value={st.credits} /> : null}</div>} />
+          right={<div className="row" style={{ gap: 14, alignItems: 'center' }}><CareerModeBadge /><TutorialButton /><RescanButton /><button className="btn sm ghost" data-testid="career-settings-cog" onClick={() => openCareerSettings()} title="Career settings (Settings → Career)" aria-label="Career settings" data-narrate="Career settings"><SettingsIcon size={15} /></button>{st.started ? <Credits value={st.credits} /> : null}</div>} />
         <CrashPrompt />
         <ContentNotice />
         {!showEntry && gated && st.started && (

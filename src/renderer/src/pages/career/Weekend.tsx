@@ -1,16 +1,17 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { Skull } from 'lucide-react'
 import { HARDCORE_BANNER, hardcoreRules, roundBadges, CIRCUIT_ONLY_LABEL, restrictionFor } from '@shared/career'
-import { Flag, Gamepad2, Headphones, Play, Rocket, Square, Timer, Users, Volume2 } from 'lucide-react'
+import { Car, Flag, Gamepad2, Headphones, Play, Rocket, Square, Timer, Users, Volume2 } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { BAND_LABEL, ENGINEER, EVENT_TIERS, SERIES, acModelFor, briefing, buildGrid, classify, debrief, ensureRoster, findRound, fmtCr, suggestedAiLevel, careerAiLevel, fitToPitboxes, type GridPlan, type SessionKind } from '@shared/career'
+import { BAND_LABEL, ENGINEER, EVENT_TIERS, NO_TWO_REAL, SERIES, TWO_REAL, twoRealPlanFor, acModelFor, briefing, buildGrid, classify, debrief, ensureRoster, findRound, fmtCr, suggestedAiLevel, careerAiLevel, fitToPitboxes, balanceOptionsFrom, stageNoteFor, type GridPlan, type SessionKind } from '@shared/career'
 import { Card, CardHead } from '../../components/ui'
 import { DriverPhoto } from '../../components/career/photos'
 import { HowLaunching } from '../../components/career/launch'
-import { poolWithSkins } from '../../lib/acCareer'
+import { poolWithSkins, twoRealEnabled, twoRealStatus } from '../../lib/acCareer'
 import { FixtureBadge } from '../../components/career/parts'
 import { StepGuide } from '../../components/career/guide'
 import { CarPhoto, TrackPhoto } from '../../components/career/media'
+import { GridBalancePanel } from '../../components/career/GridBalancePanel'
 import { RaceIntro } from '../../components/career/fx'
 import { useCareer } from '../../lib/career'
 import { useApp } from '../../lib/store'
@@ -22,7 +23,8 @@ const fmtLap = (t: number | null | undefined) => (t == null ? '—' : `${Math.fl
 export function Weekend() {
   const { st, cars, startSession, endSession, lastTable, enter, launchRound, acLaunch, gridPlans } = useCareer()
   const { sel, go } = useCtx()
-  const { profile, library } = useApp()
+  const carLib = useApp((s) => s.carLibrary)
+  const { profile, library, settings } = useApp()
   const season = st.seasons.find((s) => !s.done) ?? st.seasons[st.seasons.length - 1]
   const round = (sel && findRound(st, sel)?.round) || season?.rounds.find((r) => r.status === 'entered') || season?.rounds.find((r) => r.status !== 'done') || season?.rounds[season.rounds.length - 1]
   const f = round ? findRound(st, round.id) : null
@@ -46,13 +48,24 @@ export function Weekend() {
     const model = acModelFor(def, st.links[def.id], f.round.stage ?? own.stage)
     if (!model) { setGridPrev(null); return }
     const rs = ensureRoster(st, f.season.series, f.season.rivals.map((r) => r.name))
-    poolWithSkins(rs, f.season.series, [model]).then(({ pool, installed }) => {
+    poolWithSkins(rs, f.season.series, [model], def?.grade).then(({ pool, installed }) => {
       if (!live) return
-      const rivals = [...f.season.rivals].sort((a, b) => (a.teamId === f.season.playerTeam ? -1 : 0) - (b.teamId === f.season.playerTeam ? -1 : 0) || (Number(a.teamId?.slice(2)) || 0) - (Number(b.teamId?.slice(2)) || 0)).map((r) => rs.rivalRoster.find((p) => p.series === f.season.series && p.name === r.name)!).filter(Boolean)
-      setGridPrev(buildGrid({ series: f.season.series, playerModel: model, playerSkin: own.activeSkin, pool, installed, rivals, size: Math.min(rivals.length, fitToPitboxes(f.season.rivals.length + 1, f.round.track.pitboxes, !!f.season.teams) - 1), suggested: careerAiLevel(st, f.season.tier, f.round.stage ?? own.stage), eventId: `${f.season.id}-${f.round.id}` }))
+      const sorted = [...f.season.rivals].sort((a, b) => (a.teamId === f.season.playerTeam ? -1 : 0) - (b.teamId === f.season.playerTeam ? -1 : 0) || (Number(a.teamId?.slice(2)) || 0) - (Number(b.teamId?.slice(2)) || 0))
+      const paired = sorted.map((r) => ({ p: rs.rivalRoster.find((p) => p.series === f.season.series && p.name === r.name)!, teamId: r.teamId })).filter((x) => !!x.p)
+      const rivals = paired.map((x) => x.p)
+      setGridPrev(buildGrid({ series: f.season.series, playerModel: model, playerSkin: own.activeSkin, pool, installed, rivals, size: Math.min(rivals.length, fitToPitboxes(f.season.rivals.length + 1, f.round.track.pitboxes, !!f.season.teams) - 1), suggested: careerAiLevel(st, f.season.tier, f.round.stage ?? own.stage), eventId: `${f.season.id}-${f.round.id}`, balance: balanceOptionsFrom(settings?.careerBalance), teamIds: f.season.teams ? paired.map((x) => x.teamId) : undefined, playerTeam: f.season.playerTeam, stageNote: stageNoteFor(st, f.season, f.round.stage ?? own.stage, model) }))
     }).catch(() => {})
     return () => { live = false }
-  }, [round?.id, own?.uid, own?.activeSkin])
+  }, [round?.id, own?.uid, own?.activeSkin, settings?.careerBalance?.enabled, settings?.careerBalance?.tolerancePct, settings?.careerBalance?.ballast, settings?.careerBalance?.restrictor, settings?.careerBalance?.equalisePlayer])
+  // v1.5.2 2REAL traffic: install status + whether this layout has a traffic route (re-read when the round or the Settings toggle changes)
+  const [twoStatus, setTwoStatus] = useState(NO_TWO_REAL)
+  const twoOn = useApp((x) => x.settings?.twoRealEnabled !== false)
+  useEffect(() => {
+    if (!round) return
+    let live = true
+    twoRealStatus({ folder: round.track.folder, layout: round.track.layout }).then((x) => { if (live) setTwoStatus(x) }).catch(() => {})
+    return () => { live = false }
+  }, [round?.id, round?.track.folder, round?.track.layout])
   const setup = useMemo(() => (def && own && round ? stageSetup(def, round.stage ?? own.stage, round, library.entries, profile.level === 'casual') : null), [def?.id, own?.stage, round?.id])
   if (!f || !round || !def || !own) return (
     <StepGuide testid="weekend-empty" icon={<Flag size={16} />} title="No race weekend yet"
@@ -162,6 +175,28 @@ export function Weekend() {
         </Card>
       </div>
 
+      {twoStatus.installed && (() => {
+        const kind: SessionKind = rally ? 'stage' : 'race'
+        const plan = twoRealPlanFor(st, f.season, round, kind, { enabled: twoOn && twoRealEnabled(), status: twoStatus, stage })
+        return (
+          <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="two-real-briefing">
+            <CardHead icon={<Car size={16} />} title={`${TWO_REAL.name} · ${rally ? 'stages' : 'race'}`} right={<span className={`chip ${plan.active ? 'green' : ''}`} data-testid="two-real-state">{plan.active ? 'On for this round' : 'Not used here'}</span>} />
+            <div style={{ fontSize: 13, fontWeight: 700 }}>{plan.headline}</div>
+            {plan.reasons.map((r) => <div key={r} className="dim" style={{ fontSize: 12, marginTop: 3, lineHeight: 1.45 }}>{r}</div>)}
+            {plan.active && (
+              <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 6, marginTop: 10 }} data-testid="two-real-applied">
+                {plan.applied.map((a) => (
+                  <div key={a.key} className="row spread" style={{ fontSize: 12.5, padding: '5px 8px', borderRadius: 6, background: 'rgba(255,255,255,0.04)' }} title={a.why}>
+                    <span>{a.label}</span><span className="mono">{a.value}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+            {plan.active && <div className="dim" style={{ fontSize: 11.5, marginTop: 8, lineHeight: 1.45 }}>Hover a row for why. Practice and qualifying run traffic-free. Racing AI strength and aggression are not 2REAL settings: they stay with your try-out level (AI level {careerAiLevel(st, f.season.tier, stage)}). Your own 2REAL mode settings are backed up and put back when AC closes. Built against 2REAL {TWO_REAL.testedVersion}; not yet run end-to-end in AC.</div>}
+          </Card>
+        )
+      })()}
+
       {!rally && (gridPlans[round.id] ?? gridPrev) && (() => {
         const g = (gridPlans[round.id] ?? gridPrev)!
         const bandColour = { front: 'var(--accent)', mid: 'var(--cyan)', back: 'var(--text-3)' } as const
@@ -180,6 +215,8 @@ export function Weekend() {
           </Card>
         )
       })()}
+
+      {!rally && (gridPlans[round.id] ?? gridPrev)?.balance && <GridBalancePanel plan={(gridPlans[round.id] ?? gridPrev)!} playerName={profile.name || 'You'} names={Object.fromEntries(carLib.cars.filter((c) => c.sim === 'ac').map((c) => [c.id.toLowerCase(), c.name]))} />}
 
       {table && (
         <Card hover={false} style={{ padding: 18, marginTop: 16 }}>

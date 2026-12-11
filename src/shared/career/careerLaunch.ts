@@ -7,9 +7,12 @@ import type { CarLink } from './mapping'
 import type { SimMapping } from './catalog'
 import { idForStage } from './mapping'
 import type { PoolTrack } from './tracks'
+import type { BalanceOptions } from './balance'
 import { buildGrid, type GridEntry, type GridPlan, type InstalledAcCar } from './grid'
 import { aiLevelFor, careerAggressionOffset, careerAiLevel, rosterFor, type RivalChallenge, profileByName } from './rivals'
+import { stageNoteFor } from './stageNote'
 import { careerLapsFrom, rankByBest, type AcSessionKind, type LaunchSpec, type ParsedResult } from './acLaunch'
+import { launchFromPlan, planTwoReal, type TwoRealPlan, type TwoRealStatus } from './twoReal'
 
 export const DEFAULT_TIME_MIN = 14 * 60
 const hash = (s: string) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0 }
@@ -39,12 +42,25 @@ export interface LaunchContext {
   /** installed same-class car models (grid.ts classPool) */
   pool: string[]
   fixture?: boolean
+  /** Settings → Career grid-balance options (balanceOptionsFrom) */
+  balance?: BalanceOptions
 }
 
 export function weekendSessionKind(kind: SessionKind): AcSessionKind { return kind === 'stage' ? 'stage' : kind }
 
+/** v1.5.2: what 2REAL traffic would do for this session (shown on the briefing and written into the launch). Pure. */
+export function twoRealPlanFor(st: CareerState, season: Season, round: Round, kind: SessionKind, o: { enabled: boolean; status: TwoRealStatus; stage?: Stage }): TwoRealPlan {
+  const stage = o.stage ?? round.stage ?? 'street'
+  const eventId = `${season.id}-${round.id}`
+  const cars = fitToPitboxes(season.rivals.length + 1, round.track.pitboxes, !!season.teams)
+  return planTwoReal({
+    enabled: o.enabled, status: o.status, kind, trackType: round.track.type, tier: season.tier, aiLevel: careerAiLevel(st, season.tier, stage),
+    aiCars: kind === 'stage' ? 0 : Math.max(0, cars - 1), maxAi: st.gridSize?.maxAi, hardcore: !!st.hardcore, timeMin: season.series === 'rally' ? 10 * 60 + (hash(eventId) % 6) * 60 : DEFAULT_TIME_MIN
+  })
+}
+
 /** Launch spec for a weekend session or rally stage of a career round. */
-export function specForRound(st: CareerState, season: Season, round: Round, kind: SessionKind, o: LaunchContext & { model: string; skin: string | null; stageIndex?: number }): { spec: LaunchSpec; grid: GridPlan } {
+export function specForRound(st: CareerState, season: Season, round: Round, kind: SessionKind, o: LaunchContext & { model: string; skin: string | null; stageIndex?: number; twoReal?: { enabled: boolean; status: TwoRealStatus } }): { spec: LaunchSpec; grid: GridPlan; twoReal?: TwoRealPlan } {
   if (round.track.sim !== 'ac' || !round.track.folder) throw new Error('Career rounds run in Assetto Corsa — this round has no AC track.')
   const ev = EVENT_TIERS[season.tier - 1]
   const stage = round.stage ?? 'street'
@@ -54,11 +70,12 @@ export function specForRound(st: CareerState, season: Season, round: Round, kind
   // v1.5.1 grid: the season's field (sized from the try-out benchmark), clamped to the layout's pit boxes.
   // Team leagues keep whole teams (Liam's team-mate first, then teams in order); Clubman = independents.
   const ordered = season.teams ? [...season.rivals].sort((a, b) => teamOrder(season, a.teamId) - teamOrder(season, b.teamId)) : season.rivals
-  const rivals = ordered.map((r) => profileByName(st, season.series, r.name)).filter((p): p is NonNullable<typeof p> => !!p)
+  const paired = ordered.map((r) => ({ p: profileByName(st, season.series, r.name), teamId: r.teamId })).filter((x): x is { p: NonNullable<typeof x.p>; teamId: string | undefined } => !!x.p)
+  const rivals = paired.map((x) => x.p)
   const cars = fitToPitboxes(season.rivals.length + 1, round.track.pitboxes, !!season.teams)
   const maxAi = Math.max(0, cars - 1)
   const solo = kind === 'stage'
-  const grid = solo ? { entries: [], distinctModels: 0, duplicated: false, poolSize: o.pool.length } : buildGrid({ series: season.series, playerModel: o.model, playerSkin: o.skin, pool: o.pool, installed: o.installed, rivals, size: Math.min(maxAi, rivals.length), suggested, eventId, aggressionOffset: careerAggressionOffset(st) })
+  const grid = solo ? { entries: [], distinctModels: 0, duplicated: false, poolSize: o.pool.length } : buildGrid({ series: season.series, playerModel: o.model, playerSkin: o.skin, pool: o.pool, installed: o.installed, rivals, size: Math.min(maxAi, rivals.length), suggested, eventId, aggressionOffset: careerAggressionOffset(st), balance: o.balance, teamIds: season.teams ? paired.map((x) => x.teamId) : undefined, playerTeam: season.playerTeam, stageNote: stageNoteFor(st, season, stage, o.model) })
   const weather = pickWeather(o.weathers, eventId, season.series === 'rally')
   if (!weather) throw new Error('No weather presets found in your AC content/weather folder.')
   // v1.4.4 Hardcore: a restarted qualifying forfeits the time → start from the back
@@ -68,9 +85,13 @@ export function specForRound(st: CareerState, season: Season, round: Round, kind
     tag, session: weekendSessionKind(kind), car: { model: o.model, skin: o.skin }, track: { folder: round.track.folder, layout: round.track.layout ?? null }, driverName: o.driverName,
     grid: grid.entries, aiLevel: suggested, laps: kind === 'race' ? ev.raceLaps : undefined, durationMin: kind === 'practice' ? 20 : kind === 'qualifying' ? 15 : solo ? 10 : undefined,
     weather, timeMin: season.series === 'rally' ? 10 * 60 + (hash(eventId) % 6) * 60 : DEFAULT_TIME_MIN, ambientC: 20, roadC: 26,
-    penalties: true, jumpStartPenalty: 1, fixedSetup: false, startingPosition
+    penalties: true, jumpStartPenalty: 1, fixedSetup: false, startingPosition,
+    player: { ballastKg: grid.balance?.player.applied.ballastKg ?? 0, restrictorPct: grid.balance?.player.applied.restrictorPct ?? 0 }
   }
-  return { spec, grid }
+  const twoReal = o.twoReal ? twoRealPlanFor(st, season, round, kind, { ...o.twoReal, stage }) : undefined
+  const lt = twoReal ? launchFromPlan(twoReal) : undefined
+  if (lt) spec.twoReal = lt
+  return { spec, grid, twoReal }
 }
 
 /** Spec for a programme test / challenge / hotlap from the Challenges page (solo hotlap or time attack). */
@@ -89,7 +110,7 @@ export function specForChallenge(st: CareerState, ch: RivalChallenge, o: LaunchC
   let grid: GridEntry[] = [rival]
   if (ch.format === 'minigrid') {
     const others = rosterFor(st, ch.series).filter((x) => x.id !== ch.rivalId).slice(0, 4)
-    const g = buildGrid({ series: ch.series as SeriesId, playerModel: ch.carModel, pool: o.pool, installed: o.installed, rivals: others, size: others.length, suggested: ch.aiLevel, eventId: ch.id })
+    const g = buildGrid({ series: ch.series as SeriesId, playerModel: ch.carModel, pool: o.pool, installed: o.installed, rivals: others, size: others.length, suggested: ch.aiLevel, eventId: ch.id, balance: o.balance })
     grid = [rival, ...g.entries]
   }
   const race = ch.format === 'sprint' || ch.format === 'bo3' || ch.format === 'minigrid'

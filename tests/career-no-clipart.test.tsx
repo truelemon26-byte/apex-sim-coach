@@ -64,6 +64,8 @@ describe('career tabs render only real images (FIXTURE career)', () => {
     photoUrls.push(...E.HELMET_LIVERIES.flatMap((h) => E.HELMET_VIEWS.map((v) => hm.helmetUrl(h.key, v)!)).filter(Boolean)) // v1.4.6: bundled helmet renders
     const dv = await import('../src/renderer/src/components/career/DriverViewer')
     photoUrls.push(...E.DRIVER_MODELS.map((d) => dv.driverAsset(d.still)!).filter(Boolean)) // v1.4.9: bundled renders of Liam's Meshy driver models
+    const tr = await import('../src/renderer/src/components/career/trophies')
+    photoUrls.push(...tr.ALL_TROPHY_STILL_URLS()) // v1.5: studio stills of Liam's Meshy trophy replicas
     photoUrls.push(...E.RACEWEAR.filter((w) => w.still).map((w) => photos.attireStillUrl(w.still)!).filter(Boolean)) // race-attire baseline: renders of the 3D pieces
     let st = E.buyGarage(E.startCareer(E.emptyCareer(), '2027-01-04T10:00:00Z'), 'lockup')
     st = E.buyCar(st, E.careerCarById('hh-abarth500')!)
@@ -80,7 +82,7 @@ describe('career tabs render only real images (FIXTURE career)', () => {
   })
   afterAll(() => host?.remove())
 
-  const TABS = ['hub', 'dealer', 'garage', 'driver', 'helmets', 'licences', 'season', 'weekend', 'rivals', 'trophies', 'team', 'ledger', 'about']
+  const TABS = ['hub', 'dealer', 'garage', 'driver', 'helmets', 'licences', 'season', 'weekend', 'rivals', 'trophyroom', 'trophies', 'team', 'ledger', 'about']
   for (const tab of TABS) {
     it(`${tab}: only lucide icons as SVG; images are AC previews or credited photos`, async () => {
       const w = window as unknown as { __apexCareerTab: (t: string) => void }
@@ -116,15 +118,16 @@ describe('career tabs render only real images (FIXTURE career)', () => {
   it('trophies use real photos; driver shows initials (no photo) and kit photos; garage shows text tiles when nothing is installed', async () => {
     const w = window as unknown as { __apexCareerTab: (t: string) => void }
     await act(async () => { w.__apexCareerTab('trophies'); await wait(80) })
-    expect(host.querySelectorAll('[data-testid="trophy-photo"]').length).toBeGreaterThan(3)
+    expect(host.querySelectorAll('[data-testid="trophy-still"]').length).toBeGreaterThanOrEqual(23) // v1.5: achievement trophies show the Meshy replica stills
+    expect(host.querySelectorAll('[data-testid="trophy-photo"]').length).toBeGreaterThanOrEqual(1) // race-result trophies keep the Commons photos
     await act(async () => { w.__apexCareerTab('driver'); await wait(80) })
     expect(host.querySelector('[data-testid="driver-photo"]')!.textContent).toContain('LG')
     // v1.4.7: attributes are whole numbers, never raw floats
     expect(host.textContent!.replace(/\d+:\d{2}\.\d{3}/g, '')).not.toMatch(/\d\.\d{3,}/) // lap times (m:ss.sss, v1.4.9 driver unlock hint) are fine
     expect(host.textContent).toMatch(/pace\s*23/); expect(host.textContent).toMatch(/consistency\s*70/); expect(host.textContent).toMatch(/racecraft\s*72/)
     // one helmet system: the Helmets sub-tab of the racewear shop is the livery shop, no photo helmets
-    expect(host.querySelector('[data-testid="racewear-helmets-note"]')).not.toBeNull()
-    expect(host.querySelectorAll('[data-testid^="helmet-card-"]').length).toBe(11)
+    expect(host.querySelector('[data-testid="racewear-helmets"]')).not.toBeNull() // v1.5: all 11 helmets are in the attire shop itself
+    expect(host.querySelectorAll('[data-testid^="shop-helmet-"]').length).toBe(11)
     expect(host.textContent).not.toMatch(/photo helmets|Open-face helmet|Full-face helmet/)
     expect(host.querySelectorAll('[data-testid="kit-photo"]').length).toBeGreaterThanOrEqual(3)
     // race-attire baseline: the suits tab shows the 3D pieces (render still, 3D chip); licence-locked ones link to Licences
@@ -139,7 +142,7 @@ describe('career tabs render only real images (FIXTURE career)', () => {
     await act(async () => { helmetsBtn.click(); await wait(30) })
     await act(async () => { w.__apexCareerTab('about'); await wait(50) })
     const cr = host.querySelector('[data-testid="attire-credits"]')!
-    expect(cr.querySelectorAll('li').length).toBe(10) // 5 Meshy helmets + 4 overalls + gloves
+    expect(cr.querySelectorAll('li').length).toBe(12) // 5 Meshy helmets + 4 overalls + 3 pairs of gloves
     expect(cr.textContent).toMatch(/personal use only/); expect(cr.textContent).toMatch(/Red Bull/)
     await act(async () => { w.__apexCareerTab('driver'); await wait(50) })
     await act(async () => { w.__apexCareerTab('garage'); await wait(80) })

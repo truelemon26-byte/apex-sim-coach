@@ -1,11 +1,20 @@
 import { DEFAULT_EXPRESSIVENESS, DEFAULT_REVERB, EXPRESSIVENESS_LABEL, REVERB_LABEL, type Expressiveness, type ReverbLevel } from '@shared/voice/expression'
 import { motion } from 'framer-motion'
 import { Skull } from 'lucide-react'
+import { TrophyInstaller } from '../components/career/TrophyInstaller'
+import { useTrophyModels } from '../lib/trophyModels'
+import { TROPHY_SOURCES } from '@shared/career/trophyInstall'
 import { careerModeLabel, isHardcore, setHardcore } from '@shared/career/hardcore'
 import { useCareer } from '../lib/career'
 import { Flag, Gauge, Save as SaveIcon } from 'lucide-react'
-import { TRYOUT } from '@shared/career'
-import { Bot, Cable, Database, Download, FolderOpen, GraduationCap, Mic, PackagePlus, Play, Radio, Sparkles, Trash2, User, Volume2 } from 'lucide-react'
+import { TRYOUT, cupOptions } from '@shared/career'
+import { Car } from 'lucide-react'
+import { NO_TWO_REAL, TWO_REAL, TWO_REAL_CREDITS, TRAFFIC_TRACK_TYPES, classifyLayout, freeRoamOf, fmtMiles, mapTitleFor } from '@shared/career'
+import { twoRealStatus } from '../lib/acCareer'
+import { TrayModeCard } from '../components/TrayModeCard'
+import { balanceOptionsFrom, BALANCE_CAPS, TOLERANCE_CHOICES } from '@shared/career/balance'
+import { Scale } from 'lucide-react'
+import { Bot, Box, Cable, Database, Download, FolderOpen, GraduationCap, Mic, PackagePlus, Play, Radio, Sparkles, Trash2, User, Volume2 } from 'lucide-react'
 import { TrackPackInstaller } from '../components/tracks/TrackPackInstaller'
 import { LevelCard } from '../components/profile'
 import { LEVELS } from '@shared/profile/levels'
@@ -15,6 +24,12 @@ import { useApp } from '../lib/store'
 import { api } from '../lib/api'
 import { say, speak, stopSpeaking } from '../lib/voice'
 import { VoicePicker } from '../components/VoicePicker'
+import { VoiceoverCard } from '../components/VoiceoverSettings'
+import { CAREER_SETTINGS_SECTIONS, careerAnchorId, scrollToCareerSection, takePendingCareerSection, type CareerSettingsSection } from '../lib/careerSettingsNav'
+import { useCalm } from '../lib/motion'
+import { GridPanel } from './career/Tryout'
+import { DEFAULT_GRID, MAX_DRIVERS, MIN_DRIVERS, MIN_TEAM_DRIVERS, setGridSize } from '@shared/career'
+import type { Recommendation } from '@shared/bench'
 import { voicesInGroup } from '@shared/voice/registry'
 import type { LearningLevel, Settings } from '@shared/types'
 
@@ -170,8 +185,6 @@ export default function SettingsPage() {
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-          <HardcoreCard />
-          <CareerSavesCard settings={settings} set={set} />
           <Card hover={false}>
             <CardHead icon={<Bot size={16} />} title="AI coach chat (optional)" right={settings.llm.enabled && settings.llm.apiKey ? <span className="chip green">On</span> : <span className="chip">Off · offline engine</span>} />
             <div className="dim" style={{ fontSize: 12.5, lineHeight: 1.55, marginBottom: 6 }}>The coaching engine works fully offline. Optionally connect any OpenAI-compatible API with your own key for free-form chat — it only receives the engine's findings for the session you ask about. The key stays on this PC: it's encrypted with your Windows account (DPAPI) in the local settings file and only sent to the URL above.</div>
@@ -222,7 +235,90 @@ export default function SettingsPage() {
           <div className="row dim" style={{ gap: 8, fontSize: 11.5 }}><Volume2 size={13} />Voices: Kokoro-82M (Apache-2.0, hexgrad) via kokoro-js; Piper voices Cori (public domain), Northern English Male (CC BY-SA 4.0), Alba (CC BY 4.0), Jenny (Dioco) (attribution required, commercial use OK) and Alan (Mycroft AI, all rights reserved — non-commercial). Phonemes by espeak-ng (GPL-3.0).</div>
         </div>
       </motion.div>
+      <CareerSettingsSection settings={settings} set={set} save={saveSettings} />
     </Page>
+  )
+}
+
+/**
+ * 1.5.0-demo Settings → Career: every career option in one place (career screens only link here with a cog).
+ * Cards are grouped General & saves · Grid & benchmark · Grid balance · Clubman Cup · 2REAL traffic · Free roam ·
+ * Trophies · Audio · Performance.
+ */
+function CareerSettingsSection({ settings, set, save }: { settings: Settings; set: (p: Partial<Settings>) => void; save: (s: Settings) => void }) {
+  const calm = useCalm()
+  useEffect(() => { const p = takePendingCareerSection(); if (p) { const t = setTimeout(() => scrollToCareerSection(p, calm), 120); return () => clearTimeout(t) } }, [])
+  const at = (id: CareerSettingsSection, el: React.ReactNode) => <div id={careerAnchorId(id)} data-career-section={id} style={{ display: 'flex', flexDirection: 'column', gap: 18, scrollMarginTop: 24 }}>{el}</div>
+  return (
+    <section id="settings-career" data-testid="settings-career" style={{ marginTop: 34, scrollMarginTop: 24 }}>
+      <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 14, padding: '14px 18px', marginBottom: 16, background: 'linear-gradient(100deg, #0b0e15 0%, #131a27 60%, #1b1220 100%)', border: '1px solid var(--line)' }}>
+        <div aria-hidden style={{ position: 'absolute', left: -20, top: 0, bottom: 0, width: 110, background: 'linear-gradient(100deg, var(--accent), transparent)', transform: 'skewX(-18deg)', opacity: 0.5 }} />
+        <div style={{ position: 'relative' }}>
+          <div className="eyebrow">Settings</div>
+          <div style={{ fontWeight: 900, fontStyle: 'italic', fontSize: 26, textTransform: 'uppercase', letterSpacing: '-0.02em' }}>Career</div>
+          <div className="dim" style={{ fontSize: 12.5, marginTop: 2 }}>Every career option lives here, never on the career screens.</div>
+          <nav className="row" aria-label="Career settings sections" style={{ gap: 6, flexWrap: 'wrap', marginTop: 10 }} data-testid="career-settings-nav">
+            {CAREER_SETTINGS_SECTIONS.map((x) => <button key={x.id} className="btn sm" onClick={() => scrollToCareerSection(x.id, calm)} data-section={x.id}>{x.label}</button>)}
+          </nav>
+        </div>
+      </div>
+      <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', alignItems: 'start' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          {at('general', <><CareerSavesCard settings={settings} set={set} /><HardcoreCard /></>)}
+          {at('grid', <GridBenchmarkCard settings={settings} set={set} />)}
+          {at('balance', <CareerBalanceCard settings={settings} set={set} />)}
+          {at('cup', <ClubmanCupCard settings={settings} set={set} />)}
+          {at('trophies', <TrophyModelsCard />)}
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          {at('traffic', <TwoRealCard settings={settings} set={set} />)}
+          {at('freeroam', <FreeRoamCard settings={settings} set={set} />)}
+          {at('audio', <VoiceoverCard settings={settings} save={save} />)}
+          {at('performance', <TrayModeCard settings={settings} set={set} />)}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/** Career · Grid & benchmark: re-run the benchmark, where frame times come from, and the grid size (teams of 2, Clubman independents). */
+function GridBenchmarkCard({ settings, set }: { settings: Settings; set: (p: Partial<Settings>) => void }) {
+  const { st, act, bench, loadBench, launchTryout } = useCareer()
+  const [rec, setRec] = useState<Recommendation | null>(null)
+  useEffect(() => { if (!bench) loadBench() }, [])
+  useEffect(() => { let live = true; if (bench) api.bench?.recommend?.(bench).then((r) => { if (live) setRec((r as Recommendation) ?? null) }).catch(() => {}); return () => { live = false } }, [bench?.id])
+  const cur = st.gridSize ?? null
+  const [teams, setTeams] = useState(cur?.teams ?? Math.round(DEFAULT_GRID.drivers / 2))
+  const [clubman, setClubman] = useState(cur?.clubman ?? DEFAULT_GRID.drivers)
+  return (
+    <Card hover={false} data-testid="settings-career-grid">
+      <CardHead icon={<Gauge size={16} />} title="Career · Grid & benchmark" right={<span className="chip">{cur ? `${cur.drivers} drivers · Clubman ${cur.clubman}` : `Default ${DEFAULT_GRID.drivers} cars`}</span>} />
+      <Row label="Re-run benchmark" hint="Launches a solo benchmark run at Magione in VR. Drive a few laps, then quit to the menu; the results and the graphics recommendation (CAS always off, applied only when you click, with a backup and revert) appear in Career → Try-out & benchmark.">
+        <button className="btn sm" onClick={() => launchTryout({ bench: true })} disabled={!st.started}><Gauge size={14} /> Benchmark</button>
+      </Row>
+      <Row label="Benchmark: PresentMon" hint="Frame times come from Intel PresentMon (free, open source). Leave blank to look on PATH and in Program Files\\Intel\\PresentMon. Without it, FPS and frame times show as not measured.">
+        <input className="input" style={{ width: 240 }} placeholder="C:\\Tools\\PresentMon.exe" value={settings.presentMonPath ?? ''} onChange={(e) => set({ presentMonPath: e.target.value || undefined })} aria-label="PresentMon path" />
+      </Row>
+      <Row label="Benchmark: headset refresh" hint="Used for the VR frame-time budget only when SteamVR's settings don't say.">
+        <select className="input" style={{ width: 150 }} value={settings.vrRefreshHz ?? 0} onChange={(e) => set({ vrRefreshHz: +e.target.value || undefined })} aria-label="Headset refresh rate">
+          {[[0, 'From SteamVR'], [72, '72 Hz'], [80, '80 Hz'], [90, '90 Hz'], [120, '120 Hz'], [144, '144 Hz']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select>
+      </Row>
+      <div style={{ paddingTop: 6 }}>
+        {bench ? <GridPanel b={bench} rec={rec} />
+          : (
+            <div data-testid="grid-manual" style={{ marginTop: 10 }}>
+              <div style={{ fontWeight: 600, fontSize: 13.5 }}>Grid size</div>
+              <div className="dim" style={{ fontSize: 12, margin: '3px 0 8px', lineHeight: 1.45 }}>No benchmark yet, so there’s no recommendation. Team leagues run teams of 2 (minimum 3 teams); Clubman drivers are all independents (minimum 5 cars including you).</div>
+              <div className="row" style={{ gap: 14, flexWrap: 'wrap', alignItems: 'center', fontSize: 13 }}>
+                <label className="row" style={{ gap: 6 }}>Teams (2 drivers each) <input type="number" className="input" style={{ width: 72 }} min={MIN_TEAM_DRIVERS / 2} max={MAX_DRIVERS / 2} value={teams} onChange={(e) => setTeams(Math.max(MIN_TEAM_DRIVERS / 2, Math.min(MAX_DRIVERS / 2, Math.round(+e.target.value || 0))))} aria-label="Teams" /></label>
+                <label className="row" style={{ gap: 6 }}>Clubman independents <input type="number" className="input" style={{ width: 72 }} min={MIN_DRIVERS} max={MAX_DRIVERS} value={clubman} onChange={(e) => setClubman(Math.max(MIN_DRIVERS, Math.min(MAX_DRIVERS, Math.round(+e.target.value || 0))))} aria-label="Clubman independents" /></label>
+                <button className="btn sm primary" disabled={!st.started} onClick={() => act((s) => setGridSize(s, { teams, clubman, source: 'manual' }))}>Use this grid</button>
+              </div>
+            </div>
+          )}
+      </div>
+    </Card>
   )
 }
 
@@ -235,6 +331,88 @@ function PortInput({ value, onCommit }: { value: number; onCommit: (p: number) =
   const commit = () => { if (ok && n !== value) onCommit(n); else if (!ok) setT(String(value)) }
   return <input className="input mono" style={{ width: 110, borderColor: ok ? undefined : 'var(--accent)' }} type="number" min={1024} max={65535} value={t} title={ok ? undefined : 'Port must be 1024–65535'} aria-invalid={!ok}
     onChange={(e) => setT(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') commit() }} />
+}
+
+/** v1.5 career setting: the full-detail trophy models (built from the original Meshy downloads into this app's data folder). */
+function TrophyModelsCard() {
+  const { status } = useTrophyModels()
+  const [open, setOpen] = useState(false)
+  const n = status ? Object.keys(status.installed).length : 0
+  const triangles = status ? Object.values(status.installed).reduce((a, m) => a + m.triangles, 0) : 0
+  return (
+    <Card hover={false} data-testid="settings-trophy-models">
+      <CardHead icon={<Box size={16} />} title="Career · Trophies" right={<span className={`chip ${n >= TROPHY_SOURCES.length ? 'green' : n ? 'amber' : ''}`}>{status ? `${n} of ${TROPHY_SOURCES.length} at full detail` : 'Checking…'}</span>} />
+      <Row label="Install trophy models" hint="Builds the full-detail 3D trophies (every triangle, original 4096² maps) from your original Meshy downloads in Desktop\Asseto\trophy, with progress, Cancel and a SHA-256 check. Until a model is installed the Trophy Room shows the lower-detail copy bundled with the app. Your downloads are only read, never changed.">
+        <button className="btn primary" onClick={() => setOpen(true)} data-testid="settings-trophy-install"><Box size={14} /> Install trophy models</button>
+      </Row>
+      {status && n > 0 && <div className="dim" style={{ fontSize: 11.5, paddingTop: 8 }}>Installed in {status.dir} · {(triangles / 1e6).toFixed(1)} M triangles in total.</div>}
+      <TrophyInstaller open={open} onClose={() => setOpen(false)} />
+    </Card>
+  )
+}
+
+/** v1.5.3 Career · Free Roam: traffic and mileage switches, and which installed layouts count as open maps (the driver can overrule the automatic call). */
+function FreeRoamCard({ settings, set }: { settings: Settings; set: (p: Partial<Settings>) => void }) {
+  const { st, markLayout } = useCareer()
+  const library = useApp((s) => s.library)
+  const fr = freeRoamOf(st)
+  const rows = library.entries.filter((e) => e.sim === 'ac' && e.isMod && e.folder).map((e) => ({ e, v: classifyLayout(e, fr.marks) })).filter((r) => r.v.freeRoam || fr.marks[r.e.key] || r.e.routeMarkers || r.e.hrlLods)
+  const addable = library.entries.filter((e) => e.sim === 'ac' && e.isMod && e.folder && !classifyLayout(e, fr.marks).freeRoam)
+  return (
+    <Card hover={false} data-testid="settings-free-roam">
+      <CardHead icon={<Flag size={16} />} title="Career · Free roam" right={<span className="chip">{fmtMiles(fr.stats.metres)} driven</span>} />
+      <Row label="2REAL traffic in Free Roam" hint="Civilian traffic on open maps that have a traffic route (data\\traffic.json). Needs 2REAL (see above). Police and carnage mode stay off."><Toggle on={settings.freeRoamTraffic !== false} onChange={(x) => set({ freeRoamTraffic: x })} label="2REAL traffic in Free Roam" /></Row>
+      <Row label="Count Free Roam miles" hint="Adds up the miles AC reports while you drive, for milestone trophies. No credits are ever paid for miles."><Toggle on={settings.freeRoamMiles !== false} onChange={(x) => set({ freeRoamMiles: x })} label="Count Free Roam miles" /></Row>
+      <div style={{ paddingTop: 10 }}>
+        <div style={{ fontWeight: 600, fontSize: 13.5 }}>Open maps and race routes</div>
+        <div className="dim" style={{ fontSize: 12, marginTop: 3, lineHeight: 1.45 }}>Apex reads each map’s own files: a layout with an AI line, a start grid, a timing line or point-to-point gates is a race route and goes into your series. One with none of those is an open map and goes to Free Roam. Overrule any call here.</div>
+        {Object.entries(rows.reduce<Record<string, typeof rows>>((m, r) => { (m[r.e.folder!.toLowerCase()] ??= []).push(r); return m }, {})).map(([folder, list]) => (
+          <details key={folder} style={{ borderBottom: '1px solid var(--line)' }} open={list.length <= 2} data-testid="fr-setting-group">
+            <summary style={{ cursor: 'pointer', padding: '8px 0', fontSize: 12.5, fontWeight: 700 }}>{mapTitleFor(list[0].e.folder!)} <span className="dim" style={{ fontWeight: 500 }}>· {list.length} layout{list.length === 1 ? '' : 's'} · {list.filter((r) => r.v.freeRoam).length} Free Roam{list.some((r) => !r.v.freeRoam) ? ` · ${list.filter((r) => !r.v.freeRoam).length} race route` : ''}</span></summary>
+            {list.map(({ e, v }) => (
+              <div key={e.key} className="spread" style={{ padding: '6px 0 6px 14px', gap: 10 }} data-testid="fr-setting-row">
+                <div><div style={{ fontSize: 12.5, fontWeight: 700 }}>{e.name}{e.layout ? ` · ${e.layout}` : ''}</div><div className="dim" style={{ fontSize: 11 }}>{v.freeRoam ? 'Free Roam' : 'Race route'} · {v.reason}</div></div>
+                <div className="row" style={{ gap: 6, flex: 'none' }}>
+                  {fr.marks[e.key] ? <button className="btn sm" onClick={() => markLayout(e.key, null)}>Back to automatic</button> : <button className="btn sm" onClick={() => markLayout(e.key, v.freeRoam ? 'race' : 'free-roam')}>{v.freeRoam ? 'Treat as race route' : 'Treat as free roam'}</button>}
+                </div>
+              </div>
+            ))}
+          </details>
+        ))}
+        {!rows.length && <div className="dim" style={{ fontSize: 12, padding: '8px 0' }}>No open maps found yet. Install a big map with the track pack installer and it shows up here.</div>}
+        {addable.length > 0 && (
+          <div className="row" style={{ gap: 8, marginTop: 10 }}>
+            <select className="input" style={{ width: 280 }} defaultValue="" aria-label="Add a layout to Free Roam" onChange={(e) => { if (e.target.value) { markLayout(e.target.value, 'free-roam'); e.target.value = '' } }}>
+              <option value="">Add an installed layout to Free Roam…</option>
+              {addable.slice(0, 200).map((e) => <option key={e.key} value={e.key}>{e.name}{e.layout ? ` · ${e.layout}` : ''}</option>)}
+            </select>
+          </div>
+        )}
+      </div>
+    </Card>
+  )
+}
+
+/** v1.5.2 2REAL Traffic: install status, the on/off switch for career races, credits and the licence note. */
+function TwoRealCard({ settings, set }: { settings: Settings; set: (p: Partial<Settings>) => void }) {
+  const [status, setStatus] = useState(NO_TWO_REAL)
+  useEffect(() => { let live = true; twoRealStatus().then((x) => { if (live) setStatus(x) }).catch(() => {}); return () => { live = false } }, [])
+  const ready = status.installed && status.modeInstalled && status.csp.present
+  return (
+    <Card hover={false} data-testid="settings-two-real">
+      <CardHead icon={<Car size={16} />} title="Career · 2REAL traffic" right={<span className={`chip ${ready ? 'green' : ''}`} data-testid="two-real-install">{ready ? `Installed · v${status.version ?? '?'}` : status.installed ? 'Mode missing' : 'Not installed'}</span>} />
+      <Row label="Use 2REAL in career races" hint={`Adds civilian traffic to career races and rally stages on street, rally and hill-climb courses whose track has a traffic route (data\\traffic.json). Traffic density follows the event tier, your try-out AI level and your PC’s benchmark headroom. Practice, qualifying, circuits, the try-out and challenges never get traffic. 2REAL has no racing-AI setting: AI level and aggression stay with Apex.`}>
+        <Toggle on={settings.twoRealEnabled !== false} onChange={(x) => set({ twoRealEnabled: x })} label="Use 2REAL in career races" />
+      </Row>
+      <div className="dim" style={{ fontSize: 11.5, lineHeight: 1.55, paddingTop: 6 }} data-testid="two-real-detail">
+        {ready ? <>App: apps\lua\TrafficTool · mode: new-modes\traffic · Custom Shaders Patch build {status.csp.build ?? '?'}{status.csp.build != null && status.csp.build < TWO_REAL.minCspBuild ? ` (too old: needs ${TWO_REAL.minCspBuild}+)` : ''} · used on {TRAFFIC_TRACK_TYPES.join(', ')} rounds.</> : <>Install 2REAL ({TWO_REAL.site}) with its own install.bat, then restart Apex. It needs Custom Shaders Patch 0.2.9 or newer (build {TWO_REAL.minCspBuild}+).</>}
+      </div>
+      <details style={{ marginTop: 8 }}>
+        <summary style={{ cursor: 'pointer', fontSize: 12, fontWeight: 700 }}>Credits and licence</summary>
+        <ul style={{ margin: '6px 0 0', paddingLeft: 18, fontSize: 11.5, lineHeight: 1.55 }} data-testid="two-real-credits">{TWO_REAL_CREDITS.map((c) => <li key={c}>{c}</li>)}</ul>
+      </details>
+    </Card>
+  )
 }
 
 /** v1.4.4 career setting: Hardcore mode (switching off mid-career needs confirmation and marks the career for good). */
@@ -265,27 +443,60 @@ function HardcoreCard() {
   )
 }
 
+/** v1.5.2 Career · Grid balance: how AI cars are matched to your car. The race briefing's Grid balance panel only reports the result. */
+export function CareerBalanceCard({ settings, set }: { settings: Settings; set: (p: Partial<Settings>) => void }) {
+  const o = balanceOptionsFrom(settings.careerBalance)
+  const put = (p: Partial<typeof o>) => set({ careerBalance: { ...settings.careerBalance, ...p } })
+  return (
+    <Card hover={false} data-testid="settings-career-balance">
+      <CardHead icon={<Scale size={16} />} title="Career · Grid balance" right={<span className={`chip ${o.enabled ? 'green' : ''}`}>{o.enabled ? `±${o.tolerancePct}%` : 'Off'}</span>} />
+      <Row label="Balance AI cars by performance" hint="AI cars are picked from installed cars whose performance index (power-to-weight, drivetrain and tyre grip from the car’s own data) is close to yours. Off = the plain class-matched grid.">
+        <Toggle on={o.enabled} onChange={(x) => put({ enabled: x })} label="Balance AI cars by performance" />
+      </Row>
+      <Row label="Matching tolerance" hint="How close an AI car’s index must be to yours. It only widens (to 1.5×, 2× or 3×) when fewer than 3 car models fit, and the race briefing says so.">
+        <select className="input" style={{ width: 150 }} value={o.tolerancePct} disabled={!o.enabled} onChange={(e) => put({ tolerancePct: +e.target.value })} aria-label="Matching tolerance">
+          {TOLERANCE_CHOICES.map((v) => <option key={v} value={v}>±{v}%{v === 4 ? ' (default)' : ''}</option>)}
+        </select>
+      </Row>
+      <Row label="Ballast" hint={`Even out faster AI cars with Assetto Corsa’s per-car ballast: up to ${BALANCE_CAPS.ballastKg} kg or ${Math.round(BALANCE_CAPS.ballastFrac * 100)}% of the car’s weight, whichever is less.`}>
+        <Toggle on={o.ballast} onChange={(x) => put({ ballast: x })} label="Ballast" />
+      </Row>
+      <Row label="Restrictor" hint={`Even out faster AI cars by cutting engine power, up to ${BALANCE_CAPS.restrictorPct}%. It doesn’t change handling.`}>
+        <Toggle on={o.restrictor} onChange={(x) => put({ restrictor: x })} label="Restrictor" />
+      </Row>
+      <Row label="Include my car when equalising" hint="Off (default): your car is the reference and never gets ballast or a restrictor; only faster AI cars are trimmed. On: the whole field, yours included, is trimmed to one level, and the race briefing shows exactly what you got. One-make cups are always identical cars with no ballast or restrictor.">
+        <Toggle on={o.equalisePlayer} onChange={(x) => put({ equalisePlayer: x })} label="Include my car when equalising" />
+      </Row>
+    </Card>
+  )
+}
+
 /** v1.5.1 Career autosave, optional re-assessment try-out, and benchmark sources. */
 function CareerSavesCard({ settings, set }: { settings: Settings; set: (p: Partial<Settings>) => void }) {
   const { st, launchTryout } = useCareer()
   return (
     <Card hover={false} data-testid="settings-career-saves">
-      <CardHead icon={<SaveIcon size={16} />} title="Career saves & difficulty" />
+      <CardHead icon={<SaveIcon size={16} />} title="Career · General & saves" />
       <Row label="Career autosave" hint="Autosaves after every race result, purchase or sale, and when you quit. The last 3 autosaves are kept beside your 5 save slots (Career → Saves)."><Toggle on={settings.careerAutosave !== false} onChange={(x) => set({ careerAutosave: x })} label="Career autosave" /></Row>
       <Row label="Re-assess AI difficulty" hint={`Drive the sponsor try-out again (5 laps of ${TRYOUT.track.name} in the ${TRYOUT.carName}) to reset the AI level from your current pace. Sponsors and money are unchanged.${st.aiProfile ? ` Current AI level: ${st.aiProfile.level}.` : ''}`}>
         <button className="btn sm" data-testid="settings-reassess" disabled={!st.started || !!st.tryout?.live} onClick={() => launchTryout({ reassess: true })}><Flag size={14} /> Re-assess</button>
       </Row>
-      <Row label="Benchmark: PresentMon" hint="Frame times come from Intel PresentMon (free, open source). Leave blank to look on PATH and in Program Files\Intel\PresentMon. Without it, FPS and frame times show as not measured.">
-        <input className="input" style={{ width: 260 }} placeholder="C:\Tools\PresentMon.exe" value={settings.presentMonPath ?? ''} onChange={(e) => set({ presentMonPath: e.target.value || undefined })} aria-label="PresentMon path" />
+    </Card>
+  )
+}
+
+/** v1.5.2 Clubman Cup options. These live here, not on the career screens. */
+export function ClubmanCupCard({ settings, set }: { settings: Settings; set: (p: Partial<Settings>) => void }) {
+  const o = cupOptions(settings.clubmanCup)
+  const put = (p: Partial<typeof o>) => set({ clubmanCup: { ...settings.clubmanCup, ...p } })
+  return (
+    <Card hover={false} data-testid="settings-clubman-cup">
+      <CardHead icon={<Flag size={16} />} title="Career · Clubman Cup" />
+      <Row label="Cup invitations" hint="The invite-only one-make Clubman Cup invites you after 3 normal career races in a Clubman season. Switch off to stop the invitation card appearing; a Cup you have already accepted carries on."><Toggle on={o.invites} onChange={(x) => put({ invites: x })} label="Cup invitations" /></Row>
+      <Row label="Cup skins" hint="Every cup car is the identical model either way. Varied gives each car a different skin of it so you can tell them apart; Identical puts the whole grid in one skin. Applies to cups you accept from now on.">
+        <Tabs id="cup-skins" value={o.skins} onChange={(x) => put({ skins: x })} options={[{ value: 'varied', label: 'Varied' }, { value: 'identical', label: 'Identical' }]} />
       </Row>
-      <Row label="Benchmark: headset refresh" hint="Used for the VR frame-time budget only when SteamVR's settings don't say.">
-        <select className="input" style={{ width: 150 }} value={settings.vrRefreshHz ?? 0} onChange={(e) => set({ vrRefreshHz: +e.target.value || undefined })} aria-label="Headset refresh rate">
-          {[[0, 'From SteamVR'], [72, '72 Hz'], [80, '80 Hz'], [90, '90 Hz'], [120, '120 Hz'], [144, '144 Hz']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-        </select>
-      </Row>
-      <Row label="Re-run benchmark" hint="Launches a solo benchmark run at Magione. Drive a few laps, then quit to the menu; the results and graphics recommendation appear in Career → Try-out & benchmark.">
-        <button className="btn sm" onClick={() => launchTryout({ bench: true })} disabled={!st.started}><Gauge size={14} /> Benchmark</button>
-      </Row>
+      <div className="dim" style={{ fontSize: 12, marginTop: 8 }}>Fair grid is not optional: identical car, stock spec, default setup, ballast 0 and restrictor 0 for every entry.</div>
     </Card>
   )
 }
