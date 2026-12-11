@@ -82,5 +82,9 @@ Installer: `ApexSimCoach-Setup-1.5.0-demo.exe` (Windows x64, NSIS, built the sam
 
 ## Installer
 - File: `ApexSimCoach-Setup-1.5.0-demo.exe`
-- SHA-256: _see below_
-- Size: _see below_
+- SHA-256: `c0786517f343aff1e985be0740e37a3f47b88f1dc2bf9cdfc1d3f70860b51b15`
+- Size: 221,084,146 bytes (210.8 MiB)
+
+The installer was built the same way as 1.4.9 (`npm run dist:win`: electron-vite, then electron-builder NSIS x64). It is unsigned.
+The full-detail trophy GLBs are not bundled; only the lower-detail copies are (largest 0.88 MB).
+The soundtrack added 11.9 MB to the app.
