@@ -121,7 +121,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
       speak(fresh.length === 1 ? `Unlocked: ${fresh[0].name.replace(/"/g, '')}.` : `${fresh.length} new unlocks, including ${fresh[0].name.replace(/"/g, '')}.`, { priority: 'coach' })
     }
     if (!st.active?.fixture) {
-      await api.career.set(st)
+      await trackSave(api.career.set(st))
       // v1.5.1 autosave after a race settlement, a purchase or a sale (rotating, last 3 kept; Settings → Career autosave)
       const why = autosaveReason(prev, st)
       if (why && get().loaded && useApp.getState().settings?.careerAutosave !== false) api.career.slots?.autosave(why).catch(() => {})
@@ -562,6 +562,11 @@ export const useCareer = create<CareerUI>((set, get) => ({
     }
   }
 }))
+
+// v1.5.2: saves in flight, so the tray hand-off can wait for them before the renderer is destroyed
+const pendingSaves = new Set<Promise<unknown>>()
+function trackSave<T>(p: Promise<T>): Promise<T> { pendingSaves.add(p); const done = () => { pendingSaves.delete(p) }; p.then(done, done); return p }
+export async function flushCareerSaves() { while (pendingSaves.size) await Promise.allSettled([...pendingSaves]) }
 
 export function installCareer() {
   const off = api.telemetry.onLap((e) => { useCareer.getState().onLap(e as LapEvent) })

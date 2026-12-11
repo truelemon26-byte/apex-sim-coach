@@ -268,6 +268,10 @@ export interface Settings {
   freeRoamMiles?: boolean
   /** v1.5.2 pre-recorded ElevenLabs narration + sound effects (missing = defaults in shared/voice/voiceover.ts). */
   voiceover?: Partial<import('./voice/voiceover').VoiceoverSettings>
+  /** v1.5.2 Settings → Career / Performance: minimise Apex to the system tray (renderer destroyed) while an AC race runs. Missing = on. */
+  trayDuringRaces?: boolean
+  /** v1.5.2: reopen the window (on the results screen) when the race finishes. Missing = on. When off, results wait until Show Apex Coach is clicked. */
+  trayReopen?: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = {

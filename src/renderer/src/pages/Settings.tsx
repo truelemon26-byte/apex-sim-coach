@@ -11,6 +11,7 @@ import { TRYOUT, cupOptions } from '@shared/career'
 import { Car } from 'lucide-react'
 import { NO_TWO_REAL, TWO_REAL, TWO_REAL_CREDITS, TRAFFIC_TRACK_TYPES, classifyLayout, freeRoamOf, fmtMiles, mapTitleFor } from '@shared/career'
 import { twoRealStatus } from '../lib/acCareer'
+import { TrayModeCard } from '../components/TrayModeCard'
 import { balanceOptionsFrom, BALANCE_CAPS, TOLERANCE_CHOICES } from '@shared/career/balance'
 import { Scale } from 'lucide-react'
 import { Bot, Box, Cable, Database, Download, FolderOpen, GraduationCap, Mic, PackagePlus, Play, Radio, Sparkles, Trash2, User, Volume2 } from 'lucide-react'
@@ -187,6 +188,7 @@ export default function SettingsPage() {
           <TwoRealCard settings={settings} set={set} />
           <FreeRoamCard settings={settings} set={set} />
           <VoiceoverCard settings={settings} save={saveSettings} />
+          <TrayModeCard settings={settings} set={set} />
           <Card hover={false}>
             <CardHead icon={<Bot size={16} />} title="AI coach chat (optional)" right={settings.llm.enabled && settings.llm.apiKey ? <span className="chip green">On</span> : <span className="chip">Off · offline engine</span>} />
             <div className="dim" style={{ fontSize: 12.5, lineHeight: 1.55, marginBottom: 6 }}>The coaching engine works fully offline. Optionally connect any OpenAI-compatible API with your own key for free-form chat — it only receives the engine's findings for the session you ask about. The key stays on this PC: it's encrypted with your Windows account (DPAPI) in the local settings file and only sent to the URL above.</div>

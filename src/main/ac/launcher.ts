@@ -92,7 +92,6 @@ export async function launchAc(spec: LaunchSpec, env: AcEnv, o: { dataDir: strin
  * without writing a newer result (the caller then falls back to telemetry-based settling).
  */
 export async function waitForResult(h: LaunchHandle, env: AcEnv, o: { pollMs?: number; maxMs?: number; isCancelled?: () => boolean } = {}): Promise<{ parsed: ParsedResult; file: string } | null> {
-  const file = join(env.docs, 'out', 'race_out.json')
   const poll = o.pollMs ?? 4000, max = o.maxMs ?? 6 * 3600 * 1000
   const exe = env.acRoot && existsSync(join(env.acRoot, 'acs_pro.exe')) ? 'acs_pro.exe' : 'acs.exe'
   let seenRunning = false
@@ -104,6 +103,12 @@ export async function waitForResult(h: LaunchHandle, env: AcEnv, o: { pollMs?: n
     if (!seenRunning && Date.now() - t0 < 180000) continue // CM / AC still loading
     break
   }
+  return readRaceOut(h, env.docs)
+}
+
+/** Reads Documents\Assetto Corsa\out\race_out.json when it is newer than the launch. Null = AC wrote nothing for this session. */
+export async function readRaceOut(h: Pick<LaunchHandle, 'startedAt' | 'spec'>, docs: string): Promise<{ parsed: ParsedResult; file: string } | null> {
+  const file = join(docs, 'out', 'race_out.json')
   try {
     const st = await fs.stat(file)
     if (st.mtimeMs < h.startedAt) return null

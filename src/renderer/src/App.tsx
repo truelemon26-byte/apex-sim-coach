@@ -34,6 +34,7 @@ import { ChallengeHud, ChallengeToast, RewardCelebration } from './components/ch
 import Career from './pages/Career'
 import { installCareer } from './lib/career'
 import { installCup } from './lib/cup'
+import { installTray } from './lib/tray'
 import { CareerToast, CelebrationLayer } from './components/career/parts'
 import { UnlockRevealLayer } from './components/career/fx'
 import { CareerTutorial } from './components/career/CareerTutorial'
@@ -73,6 +74,7 @@ export default function App() {
   useEffect(() => { if (ready) return installChallenges() }, [ready])
   useEffect(() => { if (ready) { const a = installCareer(), b = installCup(); return () => { a(); b() } } }, [ready])
   useEffect(() => { if (ready) return installCareerNarration() }, [ready]) // v1.5.2 recorded narration + effects
+  useEffect(() => { if (ready) return installTray() }, [ready]) // v1.5.2 tray during races
   useEffect(() => { if (ready && route !== 'track' && !onboarding) narrateRoute(route) }, [route, ready])
   // greeting + weekly attendance nudge, once per launch (after onboarding)
   const [greeted, setGreeted] = useState(false)
