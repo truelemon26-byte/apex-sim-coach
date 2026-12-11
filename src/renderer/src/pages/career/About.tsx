@@ -1,7 +1,7 @@
 // v1.4.2 Career → About & credits: how launching works, where every picture comes from, and the
 // photo credits (source, author, licence) for every bundled Commons photo.
 import { Box, Camera, PackagePlus } from 'lucide-react'
-import { HELMET_LIVERIES, RACEWEAR } from '@shared/career'
+import { ACHIEVEMENT_TROPHY_MODELS, AWARD_MODELS, COLLECTIBLES, HELMET_LIVERIES, RACEWEAR, TROPHY_PERSONAL_USE, UNLOCKS } from '@shared/career'
 import { EXTRACTOR_CREDITS, TRACK_PACK_CREDITS } from '@shared/tracklib/trackCredits'
 import { Card, CardHead } from '../../components/ui'
 import { HowLaunching } from '../../components/career/launch'
@@ -16,7 +16,7 @@ export function About() {
         <CardHead icon={<Camera size={16} />} title="Pictures in career mode" />
         <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, lineHeight: 1.6 }}>
           <li>Cars and tracks: only your own Assetto Corsa / Content Manager content — <span className="mono">content/cars/&lt;car&gt;/skins/&lt;skin&gt;/preview.jpg</span>, <span className="mono">content/tracks/&lt;track&gt;/ui[/&lt;layout&gt;]/preview.png</span> and <span className="mono">outline.png</span>. Nothing installed → a plain text tile.</li>
-          <li>Trophies, race suits, gloves, boots and the pit garage: real photos from Wikimedia Commons under free licences (public domain, CC0, CC BY, CC BY-SA), each licence checked on its file page. Listed below.</li>
+          <li>Achievement trophies and awards (Trophy Room): 3D replicas of real motorsport trophies made by Liam Gate in Meshy, listed in their own card below with the reference photo of each real trophy. Race-result trophies, race suits, gloves, boots and the pit garage: real photos from Wikimedia Commons under free licences (public domain, CC0, CC BY, CC BY-SA), each licence checked on its file page. Listed below.</li>
           <li>Helmet liveries (Helmets tab): six original Apex designs, rendered in Blender on a GT3 helmet 3D model. They are renders of a model, not photographs, and are cosmetic only (not installed into Assetto Corsa).</li>
           <li data-testid="credit-meshy">3D driver models (Driver &amp; kit): “Racing Driver In White Suit” (the default driver) and “Blue Renault Racer” (unlocked by a Legends challenge), and the Iridium Charger helmet, were made by Liam Gate in Meshy (Mixamo rig and animations via Meshy). The Blue Renault Racer suit and the Iridium Charger paint carry real sponsor marks; they are for Liam’s personal use. Converted for the app with Blender and glTF-Transform (meshopt, webp). The race-attire baseline (four more Meshy helmets, four overalls and a pair of gloves) is listed in its own card below.</li>
           <li>Your driver: an optional photo you choose from your computer; otherwise your name and initials.</li>
@@ -29,6 +29,15 @@ export function About() {
         <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, lineHeight: 1.6 }}>
           {HELMET_LIVERIES.filter((h) => h.credit).map((h) => <li key={h.id} data-testid={`attire-credit-${h.id}`}><b>{h.name}</b> (helmet) — {h.credit}</li>)}
           {RACEWEAR.filter((w) => w.credit).map((w) => <li key={w.id} data-testid={`attire-credit-${w.id}`}><b>{w.name}</b> ({w.slot}) — {w.credit}</li>)}
+        </ul>
+      </Card>
+      <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="trophy-credits">
+        <CardHead icon={<Box size={16} />} title="Trophy Room · 3D models" right={<span className="dim" style={{ fontSize: 11 }}>Made by Liam Gate in Meshy · personal use</span>} />
+        <div className="dim" style={{ fontSize: 11.5, marginBottom: 8 }}>{TROPHY_PERSONAL_USE} Converted for the app with Blender and glTF-Transform (meshopt, webp). Reference photos are from Wikimedia Commons; author and licence as listed.</div>
+        <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, lineHeight: 1.6 }}>
+          {ACHIEVEMENT_TROPHY_MODELS.map((m) => <li key={m.id} data-testid={`trophy-credit-${m.id}`}><b>{UNLOCKS.find((u) => u.id === m.id)?.name ?? m.id}</b> — replica of {m.replicaOf}. {m.meshy ? <>Meshy model “{m.meshy}”.</> : <>No Meshy model yet; shown with the replica reference image.</>} Reference photo: {m.refAuthor}, {m.refLicence} (<span className="mono">{m.refPage}</span>).</li>)}
+          {Object.values(AWARD_MODELS).map((m) => <li key={m.key} data-testid={`trophy-credit-${m.key}`}><b>{m.name}</b> (award) — {m.credit}</li>)}
+          {COLLECTIBLES.map((c) => <li key={c.id} data-testid={`trophy-credit-${c.id}`}><b>{c.name}</b> (collectible) — {c.credit}</li>)}
         </ul>
       </Card>
       <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="photo-credits">

@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion'
 import { Activity, Box, Check, Layers, Lock, Shirt } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { UNLOCKS, RACEWEAR, TRAINING_PER_ATTR, WEAR_LICENCE_NAME, attireFor, attrValue, buyWear, equip, fmtCr, trainingBonus, trainingMultiplier, trainingXp, wearLicenceOk, type Attr, type WearSlot } from '@shared/career'
+import { RACEWEAR, TRAINING_PER_ATTR, HELMET_LIVERIES, attireFor, attireShopRows, buyHelmet, equipHelmet, wearRow, attrValue, buyWear, equip, fmtCr, trainingBonus, trainingMultiplier, trainingXp, type Attr, type WearSlot } from '@shared/career'
 import { Card, CardHead, Bar } from '../../components/ui'
 import { DriverCard, KitPhoto } from '../../components/career/photos'
 import { api } from '../../lib/api'
@@ -10,7 +10,7 @@ import { Credits } from '../../components/career/parts'
 import { useCareer } from '../../lib/career'
 import { useProfileData } from '../../lib/profileData'
 import { useCtx } from './ctx'
-import { Helmets } from './Helmets'
+import { HelmetImage } from '../../components/career/helmet'
 import { DriverPicker, DriverStage, lookFor, useDriverModels } from '../../components/career/drivers'
 import { ATTIRE_FILES } from '../../components/career/DriverViewer'
 import { activeDriverModel, driverModelById, parseAttireFile, type DriverMoment } from '@shared/career'
@@ -54,6 +54,7 @@ export function Driver() {
   const [previewId, setPreviewId] = useState<string>(active.id)
   const previewRow = rows.find((r) => r.def.id === previewId) ?? rows[0]!
   const previewDef = driverModelById(previewId) ?? active
+  const driverUnlocked = (id: string) => !!rows.find((r) => r.def.id === id)?.status.unlocked
   const unseen = (id: string) => { const r = rows.find((x) => x.def.id === id); return !!r && r.status.unlocked && r.def.unlock.kind !== 'default' && !(st.driverModelsSeen ?? []).includes(id) }
   const [initial] = useState<DriverMoment>(() => unseen(active.id) ? 'celebrate' : st.stats.wins > (st.driverVictorySeen ?? 0) ? 'victory' : 'greet')
   useEffect(() => { if (st.stats.wins > (st.driverVictorySeen ?? 0)) save({ ...st, driverVictorySeen: st.stats.wins }) }, [])
@@ -93,35 +94,51 @@ export function Driver() {
       <div>
         <Card hover={false} style={{ padding: 18 }}>
           <CardHead icon={<Shirt size={16} />} title="Racewear shop" right={<div className="row" style={{ gap: 6 }}>{SLOTS.map((s) => <button key={s.id} className="btn sm" style={{ borderColor: slot === s.id ? 'var(--accent)' : undefined }} onClick={() => setSlot(s.id)}>{s.label}</button>)}</div>} />
-          {slot === 'helmet' ? <div className="dim" style={{ fontSize: 12.5, lineHeight: 1.5 }} data-testid="racewear-helmets-note">Helmets are the eleven 3D helmets (six liveries plus Liam’s five Meshy helmets): buy, equip and rotate them below. The equipped one is worn by your 3D driver. It’s the same shop as the Helmets tab and the same save.</div> : (
-          <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10 }}>
+          {slot === 'helmet' ? (
+            <div data-testid="racewear-helmets">
+              <div className="dim" style={{ fontSize: 12, lineHeight: 1.5, marginBottom: 10 }}>All {HELMET_LIVERIES.length} helmets: six original liveries plus Liam’s Meshy helmets. The equipped one is worn by your 3D driver. Same shop and save as the Helmets tab, where you can rotate each one in 3D.</div>
+              <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10 }}>
+                {attireShopRows(st, 'helmet').map((r) => {
+                  const h = HELMET_LIVERIES.find((x) => x.id === r.id)!
+                  return (
+                    <div key={r.id} data-testid={`shop-helmet-${r.id}`} data-state={r.state} style={{ padding: 12, borderRadius: 12, border: `1px ${r.state === 'locked' ? 'dashed' : 'solid'} ${r.state === 'equipped' ? 'var(--accent)' : 'var(--line)'}`, background: 'rgba(255,255,255,0.02)' }} data-narrate={`${r.name}, ${r.state === 'locked' ? `locked. ${r.reason}` : r.state}`}>
+                      <HelmetImage id={h.id} width="100%" locked={r.state === 'locked'} />
+                      <div style={{ fontWeight: 700, fontSize: 12.5, marginTop: 8 }}>{r.name}</div>
+                      <div className="dim" style={{ fontSize: 11 }}>{r.state === 'locked' ? <><Lock size={10} /> {r.reason} · {fmtCr(r.price)}</> : r.state === 'equipped' ? <><Check size={11} /> Wearing</> : r.state === 'owned' ? 'Owned' : r.price ? fmtCr(r.price) : 'Free'}</div>
+                      {r.personalUse && <span className="chip" style={{ fontSize: 9.5, marginTop: 4 }} title={h.credit}>Personal use only</span>}
+                      <div className="row" style={{ gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
+                        {r.state === 'buy' && <button className="btn sm primary" data-testid={`shop-helmet-buy-${r.id}`} onClick={() => ask({ title: `${h.name} · ${h.tier} helmet`, price: h.price, balance: st.credits, detail: 'A helmet livery for your driver. Cosmetic; it doesn’t change your pace.', onConfirm: () => act((x) => buyHelmet(x, h.id), { celebrate: { kind: 'purchase', title: h.name, sub: `${h.tier} helmet livery`, colour: h.accent } }) })}>Buy</button>}
+                        {r.state === 'owned' && <button className="btn sm primary" onClick={() => act((x) => equipHelmet(x, h.id), { ok: `${h.name} fitted.` })}>Equip</button>}
+                        {r.state === 'locked' && <button className="btn sm ghost" onClick={() => go('licences')}>Open Licences</button>}
+                        <button className="btn sm ghost" onClick={() => go('helmets', h.id)}>View in 3D</button>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          ) : (
+          <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10 }} data-testid={`racewear-${slot}`}>
             {RACEWEAR.filter((w) => w.slot === slot).map((w) => {
-              const own = st.wardrobe.includes(w.id) || (w.price === 0 && !w.unlock)
-              const on = st.avatar[slot] === w.id
-              if (w.unlock && !own) {
-                const u = UNLOCKS.find((x) => x.grants === w.id)
+              const row = wearRow(st, w, driverUnlocked)
+              const own = row.state === 'owned' || row.state === 'equipped'
+              const on = row.state === 'equipped'
+              if (row.state === 'locked') {
+                const licenceGate = !w.unlock && !w.driver
                 return (
-                  <div key={w.id} style={{ padding: 12, borderRadius: 12, border: '1px dashed var(--line)', background: 'rgba(255,255,255,0.01)' }} data-narrate={`${w.name}, locked. ${u?.hint ?? ''}`}>
+                  <div key={w.id} data-testid={`wear-locked-${w.id}`} style={{ padding: 12, borderRadius: 12, border: '1px dashed var(--line)', background: 'rgba(255,255,255,0.01)' }} data-narrate={`${w.name}, locked. ${row.reason}`}>
                     <div style={{ filter: 'grayscale(1) brightness(0.5)' }}><KitPhoto wearId={w.id} size={124} /></div>
                     <div style={{ fontWeight: 700, fontSize: 12.5, marginTop: 8 }}>{w.name}</div>
-                    <div className="dim" style={{ fontSize: 11 }}>Locked · {u?.hint ?? 'Career unlock'}</div>
-                  </div>
-                )
-              }
-              if (!own && !wearLicenceOk(st, w)) {
-                const lic = WEAR_LICENCE_NAME[w.licence!]
-                return (
-                  <div key={w.id} data-testid={`wear-locked-${w.id}`} style={{ padding: 12, borderRadius: 12, border: '1px dashed var(--line)', background: 'rgba(255,255,255,0.01)' }} data-narrate={`${w.name}, locked. Needs the ${lic}.`}>
-                    <div style={{ filter: 'grayscale(1) brightness(0.5)' }}><KitPhoto wearId={w.id} size={124} /></div>
-                    <div style={{ fontWeight: 700, fontSize: 12.5, marginTop: 8 }}>{w.name}</div>
-                    <div className="dim" style={{ fontSize: 11 }}><Lock size={10} /> Hold the {lic} · {fmtCr(w.price)}</div>
-                    <button className="btn sm ghost" style={{ marginTop: 6 }} onClick={() => go('licences')} data-testid={`wear-licence-link-${w.id}`}>Open Licences</button>
+                    <div className="dim" style={{ fontSize: 11 }}><Lock size={10} /> {w.unlock ? `Locked · ${row.reason}` : row.reason}</div>
+                    {licenceGate && <button className="btn sm ghost" style={{ marginTop: 6 }} onClick={() => go('licences')} data-testid={`wear-licence-link-${w.id}`}>Open Licences</button>}
+                    {w.unlock && <button className="btn sm ghost" style={{ marginTop: 6 }} onClick={() => go('trophies')}>How to earn it</button>}
+                    {w.driver && <button className="btn sm ghost" style={{ marginTop: 6 }} onClick={() => setPreviewId(w.driver!)} data-testid={`wear-driver-link-${w.id}`}>See the driver unlock</button>}
                   </div>
                 )
               }
               return (
                 <motion.button key={w.id} data-testid={`wear-${w.id}`} whileHover={{ y: -3 }} onMouseEnter={() => setTryOn(w.id)} onMouseLeave={() => setTryOn(null)} data-narrate={`${w.name}, ${w.price ? fmtCr(w.price) : 'free'}`}
-                  onClick={() => own ? act((s) => equip(s.wardrobe.includes(w.id) ? s : { ...s, wardrobe: [...s.wardrobe, w.id] }, slot, w.id), { ok: `${w.name} on.` }) : ask({ title: w.name, price: w.price, balance: st.credits, detail: w.model ? `A 3D race-attire piece: your driver wears this exact ${w.slot === 'gloves' ? 'pair of gloves' : 'suit'} (it replaces the model’s own). ${w.credit ?? ''}` : 'Recolours your 3D driver’s kit in this slot, and shows as a real-photo kit display next to your driver photo.', onConfirm: () => act((s) => buyWear(s, w.id), { celebrate: { kind: 'purchase', title: w.name, sub: 'Looking sharp' } }) })}
+                  onClick={() => own ? act((s) => equip(s.wardrobe.includes(w.id) ? s : { ...s, wardrobe: [...s.wardrobe, w.id] }, slot, w.id), { ok: `${w.name} on.` }) : ask({ title: w.name, price: w.price, balance: st.credits, detail: w.model ? `A 3D race-attire piece: your driver wears this exact ${w.slot === 'gloves' ? 'pair of gloves' : 'suit'} (it replaces the model’s own). ${w.credit ?? ''}` : 'Recolours your 3D driver’s kit in this slot, and shows as a real-photo kit display next to your driver photo.', onConfirm: () => act((s) => buyWear(s, w.id, { driverUnlocked }), { celebrate: { kind: 'purchase', title: w.name, sub: 'Looking sharp' } }) })}
                   style={{ padding: 12, borderRadius: 12, border: `1px solid ${on ? 'var(--accent)' : 'var(--line)'}`, background: 'rgba(255,255,255,0.02)', color: 'inherit', cursor: 'pointer', textAlign: 'left' }}>
                   <KitPhoto wearId={w.id} size={124} />
                   <div style={{ fontWeight: 700, fontSize: 12.5, marginTop: 8 }}>{w.name}</div>
@@ -148,7 +165,6 @@ export function Driver() {
             </div>
           ))}
         </Card>
-        {slot === 'helmet' && <div style={{ marginTop: 16 }}><Helmets /></div>}
         <Card hover={false} style={{ padding: 18, marginTop: 16 }}>
           <CardHead icon={<Activity size={16} />} title="Attributes" right={<span className="dim" style={{ fontSize: 11 }}>From your real telemetry · training adds up to +5 · XP ×{trainingMultiplier(st).toFixed(2)}</span>} />
           {attrs.map((a, i) => (
