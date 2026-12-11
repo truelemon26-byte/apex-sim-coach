@@ -35,6 +35,7 @@ import Career from './pages/Career'
 import { installCareer } from './lib/career'
 import { CareerToast, CelebrationLayer } from './components/career/parts'
 import { UnlockRevealLayer } from './components/career/fx'
+import { CareerTutorial } from './components/career/CareerTutorial'
 
 const NAV: { section: string; items: { id: Route; label: string; icon: typeof Gauge }[] }[] = [
   { section: 'Drive', items: [
@@ -165,6 +166,7 @@ export default function App() {
       {ready && <CelebrationLayer />}
       {ready && <UnlockRevealLayer />}
       {ready && <CareerToast />}
+      {ready && !onboarding && <CareerTutorial />}
       {ready && !onboarding && <BreakReminder />}
       <AnimatePresence>{ready && onboarding && <Onboarding key="onboarding" />}</AnimatePresence>
       <AnimatePresence>

@@ -50,8 +50,8 @@ export default function Legends() {
           </motion.div>
         ) : (
           <motion.div key="gallery" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
-            <PageHeader eyebrow="Legends Challenge" title="Chase the" accent="legends"
-              subtitle={<>Every stock circuit in your sims with its real race lap record — the driver, the car and the time — next to your own best lap. Records come only from cited sources; where none can be verified for the exact layout, it says so.</>} />
+            <div data-tour="legends"><PageHeader eyebrow="Legends Challenge" title="Chase the" accent="legends"
+              subtitle={<>Every stock circuit in your sims with its real race lap record — the driver, the car and the time — next to your own best lap. Records come only from cited sources; where none can be verified for the exact layout, it says so.</>} /></div>
             <div className="grid" style={{ gridTemplateColumns: 'repeat(4, minmax(0,1fr))' }}>
               {[[Crown, 'Layouts', CARDS.length], [Trophy, 'Verified records', verified], [Square, 'No verified record', CARDS.length - verified], [Timer, 'You’ve driven', driven]].map(([I, l, v], i) => {
                 const Icon = I as typeof Crown

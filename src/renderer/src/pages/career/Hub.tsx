@@ -32,7 +32,7 @@ export function Hub() {
   return (
     <motion.div variants={stagger} initial="hidden" animate="show">
       {/* full-bleed hero: the next event's real AC track preview (or the real pit-garage photo) */}
-      <Card hover={false} style={{ padding: 0, overflow: 'hidden' }}>
+      <Card hover={false} style={{ padding: 0, overflow: 'hidden' }} data-tour="hub-hero">
         {(() => {
           const overlay = (
             <>
@@ -111,7 +111,7 @@ export function Hub() {
       </Card>
 
       <div className="grid" style={{ gridTemplateColumns: '1fr', gap: 16, marginTop: 16 }}>
-        <Card style={{ padding: 18 }}>
+        <Card style={{ padding: 18 }} data-tour="hub-money">
           <CardHead icon={<HandCoins size={16} />} title="Money" right={<button className="btn sm" onClick={() => go('ledger')}>Ledger</button>} />
           <div className="kv" style={{ fontSize: 12.5 }}>
             <span>Licence grade</span><span>{grade}</span>

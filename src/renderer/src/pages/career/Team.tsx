@@ -13,7 +13,7 @@ export function Team() {
   const team = st.team ? TEAMS.find((t) => t.id === st.team!.id) : null
   return (
     <div>
-      <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+      <div className="grid" data-tour="sponsors" style={{ gridTemplateColumns: '1fr 1fr', gap: 16 }}>
         <Card hover={false} style={{ padding: 18 }}>
           <CardHead icon={<Handshake size={16} />} title="Sponsors" right={<span className="dim" style={{ fontSize: 11 }}>Up to 2 at once · retainer paid per round entered</span>} />
           {SPONSORS.map((s) => {

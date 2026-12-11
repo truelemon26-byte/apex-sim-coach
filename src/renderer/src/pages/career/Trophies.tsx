@@ -65,7 +65,7 @@ export function Trophies() {
   }
 
   return (
-    <div>
+    <div data-tour="trophies">
       <div className="grid" style={{ gridTemplateColumns: '1fr 1fr 1fr', gap: 12, marginBottom: 16 }}>
         {[{ k: 'Trophies', v: `${earned} / ${trophies.length}` }, { k: 'Unlockables', v: `${unlockables.filter((u) => isUnlocked(st, u.id)).length} / ${unlockables.length}` }, { k: 'Race trophies (results)', v: String(st.trophies.length) }].map((m, i) => (
           <motion.div key={m.k} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08 }} className="card" style={{ padding: 14 }}>

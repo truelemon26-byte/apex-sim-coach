@@ -30,7 +30,7 @@ export function GarageTab() {
   const own = st.cars.find((c) => c.uid === selected)
   const def = own ? catalog.find((c) => c.id === own.carId) : undefined
   return (
-    <div>
+    <div data-tour="garage">
       <Card hover={false} style={{ padding: 0, overflow: 'hidden' }}>
         <GaragePhoto height={200} tier={g.id}>
           <div style={{ position: 'absolute', left: 22, bottom: 16 }}>

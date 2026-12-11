@@ -24,6 +24,7 @@ import { Ledger } from './career/Ledger'
 import { Trophies } from './career/Trophies'
 import { Rivals } from './career/Rivals'
 import { About } from './career/About'
+import { TutorialButton } from '../components/career/CareerTutorial'
 
 // screen transition: slide + de-blur; variant names match the children's (rise/stagger) so they cascade
 const PAGE: Variants = { hidden: { opacity: 0, x: 40, filter: 'blur(6px)' }, show: { opacity: 1, x: 0, filter: 'blur(0px)', transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] as const, staggerChildren: 0.05 } }, exit: { opacity: 0, x: -30, filter: 'blur(4px)', transition: { duration: 0.18 } } }
@@ -55,11 +56,11 @@ export default function Career() {
       <Page>
         <PageHeader eyebrow="Career mode · Apex Credits (fictional)" title="Racing" accent="career"
           subtitle="Assetto Corsa career: buy a garage and a car, launch every session in AC with one click, and work up from hot hatches, karts, VW club racing and rally to GT and prototypes."
-          right={<div className="row" style={{ gap: 14, alignItems: 'center' }}><CareerModeBadge /><RescanButton />{st.started ? <Credits value={st.credits} /> : null}</div>} />
+          right={<div className="row" style={{ gap: 14, alignItems: 'center' }}><CareerModeBadge /><TutorialButton /><RescanButton />{st.started ? <Credits value={st.credits} /> : null}</div>} />
         <CrashPrompt />
         <ContentNotice />
         {!gated && (
-          <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginBottom: 16 }}>
+          <div className="row" data-tour="career-tabs" style={{ gap: 6, flexWrap: 'wrap', marginBottom: 16 }}>
             {TABS.map((t) => (
               <motion.button key={t.id} className="btn sm career-tab" data-tab={t.id} whileTap={{ scale: 0.95 }} onClick={() => go(t.id)}
                 style={{ borderColor: tab === t.id ? 'var(--accent)' : undefined, background: tab === t.id ? 'rgba(255,45,85,0.14)' : undefined }}>

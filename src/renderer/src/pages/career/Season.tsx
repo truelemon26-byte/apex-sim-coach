@@ -17,7 +17,7 @@ export function Season() {
   const { st } = useCareer()
   const season = st.seasons.find((s) => !s.done)
   return (
-    <div>
+    <div data-tour="season">
       {season ? <Calendar /> : <SeasonSetup />}
       <Logistics />
     </div>

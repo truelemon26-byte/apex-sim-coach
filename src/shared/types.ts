@@ -242,6 +242,8 @@ export interface Settings {
   reducedMotion: boolean
   /** v1.4.3: minutes of connected driving before a break reminder (0 = off) */
   breakReminderMin?: number
+  /** Career tutorial outcome: set when the guided tour is finished or skipped, so it only auto-starts once. */
+  careerTutorial?: 'completed' | 'skipped'
 }
 
 export const DEFAULT_SETTINGS: Settings = {

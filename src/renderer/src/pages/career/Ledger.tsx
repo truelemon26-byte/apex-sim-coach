@@ -16,7 +16,7 @@ export function Ledger() {
   const rows = [...st.ledger].reverse().filter((e) => kind === 'all' || e.kind === kind)
   const byKind = kinds.map((k) => ({ k, v: st.ledger.filter((e) => e.kind === k).reduce((a, e) => a + e.amount, 0) })).sort((a, b) => a.v - b.v)
   return (
-    <div>
+    <div data-tour="ledger-summary">
       <div className="grid" style={{ gridTemplateColumns: '1.2fr 1fr 1fr 1fr', gap: 14 }}>
         <Card style={{ padding: 16 }}><Credits value={st.credits} big /></Card>
         <Card style={{ padding: 16 }}><div className="stat-label">Earned</div><div className="mono" style={{ fontSize: 24, fontWeight: 900, color: 'var(--green)' }}>+<AnimatedNumber value={income} format={(v) => Math.round(v).toLocaleString('en-GB')} /></div></Card>

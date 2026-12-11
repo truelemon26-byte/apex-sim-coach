@@ -64,7 +64,7 @@ export function Driver() {
   const useDriver = (id: string) => { save({ ...st, driverModel: id, driverModelsSeen: [...new Set([...(st.driverModelsSeen ?? []), id])] }); setPreviewId(id) }
   const pick = async () => { const p = await api?.career?.pickDriverPhoto?.(); if (p) save({ ...st, driverPhoto: p }) }
   return (
-    <div className="grid" style={{ gridTemplateColumns: '330px 1fr', gap: 16 }}>
+    <div className="grid" data-tour="driver" style={{ gridTemplateColumns: '330px 1fr', gap: 16 }}>
       <Card hover={false} style={{ padding: 20, textAlign: 'center' }}>
         <div className="eyebrow">Your driver</div>
         <div style={{ margin: '10px 0' }} data-testid="driver-stage">
