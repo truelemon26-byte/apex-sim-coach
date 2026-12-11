@@ -10,6 +10,7 @@ import { Card, stagger } from '../../components/ui'
 import { CarPhoto, TrackPhoto } from '../../components/career/media'
 import { useCareer } from '../../lib/career'
 import { api } from '../../lib/api'
+import { narrateEvent } from '../../lib/voiceover'
 import { useCtx } from './ctx'
 
 /** Shown wherever buying is locked by the try-out (garage step, dealership). */
@@ -214,10 +215,11 @@ export function BenchPanel() {
               <button className="btn primary" data-testid="bench-apply" disabled={!rec.diff.length} onClick={async () => {
                 const vals = rec.values
                 const r = await api.bench?.apply?.(vals, rec.preset ? `${rec.label} preset` : 'CAS off')
+                if (r?.ok) narrateEvent('bench.applied')
                 setMsg(r?.ok ? { text: `Applied ${rec.label}. The old video.ini and graphics_adjustments.ini are backed up; Revert puts them back.`, tone: 'ok' } : { text: r?.error ?? 'Couldn’t apply.', tone: 'err' })
                 refresh()
               }}><Wrench size={14} /> Apply {rec.preset ? rec.label : 'CAS off'}</button>
-              <button className="btn" data-testid="bench-revert" disabled={!lastApplied} onClick={async () => { const r = await api.bench?.revert?.(); setMsg(r?.ok ? { text: 'Reverted to your previous AC graphics files (CAS kept off).', tone: 'ok' } : { text: r?.error ?? 'Nothing to revert.', tone: 'err' }); refresh() }}><RotateCcw size={14} /> Revert{lastApplied ? ` (${new Date(lastApplied.at).toLocaleString('en-GB', { timeZone: 'Europe/London', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })})` : ''}</button>
+              <button className="btn" data-testid="bench-revert" disabled={!lastApplied} onClick={async () => { const r = await api.bench?.revert?.(); if (r?.ok) narrateEvent('bench.reverted'); setMsg(r?.ok ? { text: 'Reverted to your previous AC graphics files (CAS kept off).', tone: 'ok' } : { text: r?.error ?? 'Nothing to revert.', tone: 'err' }); refresh() }}><RotateCcw size={14} /> Revert{lastApplied ? ` (${new Date(lastApplied.at).toLocaleString('en-GB', { timeZone: 'Europe/London', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })})` : ''}</button>
               <span className="dim" style={{ fontSize: 11.5 }}>Nothing changes until you click Apply. Close AC first; Content Manager reads the same video.ini.</span>
             </div>
             {msg && <div style={{ marginTop: 8, fontSize: 12.5 }} className={msg.tone === 'ok' ? 'up' : 'down'}>{msg.text}</div>}

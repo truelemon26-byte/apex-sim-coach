@@ -1,6 +1,7 @@
 // Short synthesised sound cues for career moments (unlocks, grid lights). Uses the app's voice volume
 // setting; silent when volume is 0. Generated with WebAudio — no sound files.
 import { useApp } from './store'
+import { cueViaRecording } from './voiceover'
 
 let ctx: AudioContext | null = null
 const ac = () => { try { ctx ??= new AudioContext(); return ctx } catch { return null } }
@@ -17,6 +18,7 @@ function tone(freq: number, at: number, dur: number, vol: number, type: Oscillat
 
 export type Cue = 'unlock' | 'trophy' | 'championship' | 'light' | 'go' | 'install' | 'sign'
 export function playCue(cue: Cue) {
+  if (cueViaRecording(cue)) return // v1.5.2: recorded ElevenLabs effect, or silenced (effects off / sim running)
   const v = useApp.getState().settings.voice?.volume ?? 0.8
   if (v <= 0 || (window as unknown as { __apexMute?: boolean }).__apexMute) return
   const k = 0.18 * v

@@ -252,6 +252,8 @@ export interface Settings {
   presentMonPath?: string
   /** v1.5.1 benchmark: headset refresh rate (Hz) when SteamVR's settings don't say. */
   vrRefreshHz?: number
+  /** v1.5.2 pre-recorded ElevenLabs narration + sound effects (missing = defaults in shared/voice/voiceover.ts). */
+  voiceover?: Partial<import('./voice/voiceover').VoiceoverSettings>
 }
 
 export const DEFAULT_SETTINGS: Settings = {

@@ -36,6 +36,8 @@ import { installCareer } from './lib/career'
 import { CareerToast, CelebrationLayer } from './components/career/parts'
 import { UnlockRevealLayer } from './components/career/fx'
 import { CareerTutorial } from './components/career/CareerTutorial'
+import { Subtitles } from './components/Subtitles'
+import { installCareerNarration } from './lib/careerNarration'
 
 const NAV: { section: string; items: { id: Route; label: string; icon: typeof Gauge }[] }[] = [
   { section: 'Drive', items: [
@@ -69,6 +71,7 @@ export default function App() {
   useEffect(() => { init(); const off = installNarration(); const off2 = onSpeaking(setSpeaking); const off3 = installA11y(); return () => { off(); off2(); off3() } }, [])
   useEffect(() => { if (ready) return installChallenges() }, [ready])
   useEffect(() => { if (ready) return installCareer() }, [ready])
+  useEffect(() => { if (ready) return installCareerNarration() }, [ready]) // v1.5.2 recorded narration + effects
   useEffect(() => { if (ready && route !== 'track' && !onboarding) narrateRoute(route) }, [route, ready])
   // greeting + weekly attendance nudge, once per launch (after onboarding)
   const [greeted, setGreeted] = useState(false)
@@ -168,6 +171,7 @@ export default function App() {
       {ready && <CareerToast />}
       {ready && !onboarding && <CareerTutorial />}
       {ready && !onboarding && <BreakReminder />}
+      <Subtitles />
       <AnimatePresence>{ready && onboarding && <Onboarding key="onboarding" />}</AnimatePresence>
       <AnimatePresence>
         {showCallout && (
