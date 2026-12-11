@@ -298,7 +298,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
     if (env.method === 'unavailable') { set({ toast: { text: env.notes.join(' '), tone: 'err' } }); return }
     const withRoster = ensureRoster(st, f.season.series, f.season.rivals.map((r) => r.name))
     if (withRoster !== st) { await get().save(withRoster); st = withRoster }
-    const { pool, installed } = await poolWithSkins(st, f.season.series, [model])
+    const { pool, installed } = await poolWithSkins(st, f.season.series, [model], car.grade)
     let built
     try { built = specForRound(st, f.season, f.round, kind, { driverName: driverName(), installed, weathers: env.weathers, pool, model, skin: own.activeSkin, stageIndex }) }
     catch (e) { set({ toast: { text: (e as Error).message, tone: 'err' } }); return }
@@ -317,7 +317,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
     if (!own) { set({ toast: { text: 'You no longer own the car this challenge needs.', tone: 'err' } }); return }
     const env = await acEnv(true)
     if (env.method === 'unavailable') { set({ toast: { text: env.notes.join(' '), tone: 'err' } }); return }
-    const { pool, installed } = await poolWithSkins(st, ch.series, [ch.carModel, ch.rivalCar.model])
+    const { pool, installed } = await poolWithSkins(st, ch.series, [ch.carModel, ch.rivalCar.model], carFor(st, ch.carUid)?.grade)
     const spec = specForChallenge(st, ch, { driverName: driverName(), installed, weathers: env.weathers, pool, skin: own.activeSkin, heat: (ch.heats?.length ?? 0) + 1 })
     const r = await api.ac.launch(spec)
     if (!r.ok) { set({ toast: { text: `Couldn't launch AC: ${r.error}`, tone: 'err' } }); return }
@@ -398,7 +398,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
         now, tracks, installedCars: installed, weathers: env.weathers,
         acModelFor: (uid) => { const o = next.cars.find((c) => c.uid === uid); const c = carFor(next, uid); return o && c ? acModelFor(c, next.links[c.id], o.stage) ?? undefined : undefined },
         seriesFor: (uid) => carFor(next, uid)?.series,
-        classPool: (series) => classPool(series, allCareerCars(next.modList), next.links, installed),
+        classPool: (series, uid) => classPool(series, allCareerCars(next.modList), next.links, installed, uid ? carFor(next, uid)?.grade : undefined),
         suggested: careerAiLevel(st, cur?.tier ?? 1, (st.cars.find((c) => c.uid === cur?.carUid)?.stage) ?? 'street')
       })
     }

@@ -46,7 +46,7 @@ export function Weekend() {
     const model = acModelFor(def, st.links[def.id], f.round.stage ?? own.stage)
     if (!model) { setGridPrev(null); return }
     const rs = ensureRoster(st, f.season.series, f.season.rivals.map((r) => r.name))
-    poolWithSkins(rs, f.season.series, [model]).then(({ pool, installed }) => {
+    poolWithSkins(rs, f.season.series, [model], def?.grade).then(({ pool, installed }) => {
       if (!live) return
       const rivals = [...f.season.rivals].sort((a, b) => (a.teamId === f.season.playerTeam ? -1 : 0) - (b.teamId === f.season.playerTeam ? -1 : 0) || (Number(a.teamId?.slice(2)) || 0) - (Number(b.teamId?.slice(2)) || 0)).map((r) => rs.rivalRoster.find((p) => p.series === f.season.series && p.name === r.name)!).filter(Boolean)
       setGridPrev(buildGrid({ series: f.season.series, playerModel: model, playerSkin: own.activeSkin, pool, installed, rivals, size: Math.min(rivals.length, fitToPitboxes(f.season.rivals.length + 1, f.round.track.pitboxes, !!f.season.teams) - 1), suggested: careerAiLevel(st, f.season.tier, f.round.stage ?? own.stage), eventId: `${f.season.id}-${f.round.id}` }))

@@ -1,7 +1,7 @@
 // v1.4.2 renderer side of "Launch in Assetto Corsa": gathers what's installed (AC cars + skins,
 // weather presets, Content Manager), builds the launch spec with shared/career, and sends it to the
 // main process. Results come back on api.ac.onResult and are settled by the career store.
-import { allCareerCars, classPool, installedFromLibrary, type CareerState, type InstalledAcCar, type SeriesId } from '@shared/career'
+import { allCareerCars, classPool, installedFromLibrary, type CarGrade, type CareerState, type InstalledAcCar, type SeriesId } from '@shared/career'
 import { api } from './api'
 import { useApp } from './store'
 
@@ -29,9 +29,9 @@ export function installedAcCars(): InstalledAcCar[] {
 }
 
 /** Same-class installed pool for a series, with skins loaded for each pool car. */
-export async function poolWithSkins(st: CareerState, series: SeriesId, extra: string[] = []): Promise<{ pool: string[]; installed: InstalledAcCar[] }> {
+export async function poolWithSkins(st: CareerState, series: SeriesId, extra: string[] = [], grade?: CarGrade): Promise<{ pool: string[]; installed: InstalledAcCar[] }> {
   const base = installedAcCars()
-  const pool = classPool(series, allCareerCars(st.modList), st.links, base)
+  const pool = classPool(series, allCareerCars(st.modList), st.links, base, grade)
   for (const id of new Set([...pool, ...extra])) await skinsOf(id)
   return { pool, installed: installedAcCars() }
 }
