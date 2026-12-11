@@ -1,6 +1,9 @@
 // v1.4.2 Career → About & credits: how launching works, where every picture comes from, and the
 // photo credits (source, author, licence) for every bundled Commons photo.
-import { Box, Camera, CarFront, PackagePlus } from 'lucide-react'
+import { Box, Camera, CarFront, FlaskConical, Music, PackagePlus } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { SOUNDTRACK, SOUNDTRACK_ARTIST, SOUNDTRACK_CREDIT } from '@shared/soundtrack'
+import { api } from '../../lib/api'
 import { ACHIEVEMENT_TROPHY_MODELS, AWARD_MODELS, COLLECTIBLES, FREE_ROAM_REGISTRY, HELMET_LIVERIES, HRL_ADDON, HRL_SUPPORT_MOD, RACEWEAR, S_CLASS_CARS, TROPHY_PERSONAL_USE, TWO_REAL, TWO_REAL_CREDITS, UNLOCKS } from '@shared/career'
 import { EXTRACTOR_CREDITS, TRACK_PACK_CREDITS } from '@shared/tracklib/trackCredits'
 import { Card, CardHead } from '../../components/ui'
@@ -11,6 +14,7 @@ export function About() {
   const counts = PHOTO_CREDITS.reduce<Record<string, number>>((a, c) => { const k = c.licence.replace(/ \d\.\d$/, ''); a[k] = (a[k] ?? 0) + 1; return a }, {})
   return (
     <div>
+      <DemoBadge />
       <HowLaunching />
       <Card hover={false} style={{ padding: 18, marginTop: 16 }}>
         <CardHead icon={<Camera size={16} />} title="Pictures in career mode" />
@@ -22,6 +26,15 @@ export function About() {
           <li>Your driver: an optional photo you choose from your computer; otherwise your name and initials.</li>
           <li>No drawings, clipart or illustrated people, cars, tracks or trophies. Apex's own design only — no series, manufacturer or game logos.</li>
         </ul>
+      </Card>
+      <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="audio-credits">
+        <CardHead icon={<Music size={16} />} title="Music, voice and sound effects" right={<span className="dim" style={{ fontSize: 11 }}>Personal use</span>} />
+        <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, lineHeight: 1.6 }}>
+          <li data-testid="credit-music"><b>Music: {SOUNDTRACK_ARTIST}</b> — supplied by Liam Gate: {SOUNDTRACK.map((t) => `“${t.title}” (${t.album}, ${t.genre})`).join('; ')}. Animated artwork by {SOUNDTRACK_ARTIST}, cut down to small silent loops for the Now playing widget.</li>
+          <li>Narration: recorded once with ElevenLabs text-to-speech (voice “George”, British English) under Liam Gate’s ElevenLabs subscription, for personal use.</li>
+          <li>Sound effects: win, podium and purchase supplied by Liam Gate; other cues are Apex’s own synthesised sounds.</li>
+        </ul>
+        <div className="dim" style={{ fontSize: 11, marginTop: 6 }}>{SOUNDTRACK_CREDIT}.</div>
       </Card>
       <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="two-real-credits-about">
         <CardHead icon={<Box size={16} />} title={`${TWO_REAL.name} · credit and licence`} right={<span className="dim" style={{ fontSize: 11 }}>Used for career traffic · not bundled</span>} />
@@ -95,6 +108,20 @@ export function About() {
           ))}
         </div>
       </Card>
+    </div>
+  )
+}
+
+/** 1.5.0-demo: a small "Demo build" badge with the installed version. */
+function DemoBadge() {
+  const [version, setVersion] = useState<string | null>(null)
+  useEffect(() => { let live = true; api.app?.info?.().then((i: { version?: string }) => { if (live) setVersion(i?.version ?? null) }).catch(() => {}); return () => { live = false } }, [])
+  return (
+    <div data-testid="demo-badge" className="row" style={{ gap: 10, marginBottom: 14, padding: '8px 12px', borderRadius: 10, border: '1px solid rgba(255,176,32,0.5)', background: 'linear-gradient(100deg, rgba(255,176,32,0.14), rgba(255,176,32,0.03))', width: 'fit-content' }}>
+      <FlaskConical size={15} color="#ffb020" />
+      <span style={{ fontWeight: 900, fontStyle: 'italic', letterSpacing: '0.12em', textTransform: 'uppercase', fontSize: 12.5, color: '#ffb020' }}>Demo build</span>
+      <span className="mono dim" style={{ fontSize: 11.5 }}>v{version ?? '1.5.0-demo'}</span>
+      <span className="dim" style={{ fontSize: 11.5 }}>· a preview of 1.5: features may still change</span>
     </div>
   )
 }

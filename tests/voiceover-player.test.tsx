@@ -98,7 +98,7 @@ describe('Settings → Career · Audio card', () => {
     const input = host.querySelector('input[aria-label="Voice ID"]') as HTMLInputElement
     expect(input.value).toBe('WrjxnKxK0m1uiaH0uteU')
     const toggles = host.querySelectorAll('button.toggle')
-    expect(toggles.length).toBe(3)
+    expect(toggles.length).toBe(5) // narration, subtitles, effects + soundtrack, shuffle (1.5.0-demo)
     await act(async () => { (toggles[0] as HTMLButtonElement).click() })
     expect(saved).toMatchObject({ enabled: false, voiceId: 'WrjxnKxK0m1uiaH0uteU' })
     root.unmount()

@@ -1,10 +1,12 @@
 // Settings → Career · Audio: the pre-recorded ElevenLabs narration and sound effects (v1.5.2).
 // Lives in Settings only (never on career screens). Playback is offline: the clips ship with the app.
-import { AudioLines, Play } from 'lucide-react'
+import { AudioLines, Music, Play, SkipForward } from 'lucide-react'
 import { Card, CardHead, Toggle } from './ui'
 import type { Settings } from '@shared/types'
 import { DEFAULT_VOICE_ID, voiceoverSettings, type VoiceoverSettings } from '@shared/voice/voiceover'
 import { clipCount, narrateEvent, playSfx, recordedVoices, stopVoiceover } from '../lib/voiceover'
+import { SOUNDTRACK, SOUNDTRACK_ARTIST, SOUNDTRACK_CREDIT, soundtrackSettings, type SoundtrackSettings } from '@shared/soundtrack'
+import { skipTrack, stopSoundtrack, useSoundtrack } from '../lib/soundtrack'
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -20,9 +22,12 @@ export function VoiceoverCard({ settings, save }: { settings: Settings; save: (s
   const set = (p: Partial<VoiceoverSettings>) => save({ ...settings, voiceover: { ...vo, ...p } })
   const recorded = recordedVoices()
   const voiceReady = recorded.includes(vo.voiceId)
+  const st = soundtrackSettings(settings)
+  const setSt = (p: Partial<SoundtrackSettings>) => save({ ...settings, soundtrack: { ...st, ...p } })
+  const now = useSoundtrack((x) => (x.playing ? x.track : null))
   return (
     <Card hover={false} data-testid="settings-voiceover">
-      <CardHead icon={<AudioLines size={16} />} title="Career · Audio (voice-over & effects)" right={voiceReady ? <span className="chip green">{clipCount()} clips recorded</span> : <span className="chip amber">Voice not recorded</span>} />
+      <CardHead icon={<AudioLines size={16} />} title="Career · Audio (voice-over, effects & music)" right={voiceReady ? <span className="chip green">{clipCount()} clips recorded</span> : <span className="chip amber">Voice not recorded</span>} />
       <Row label="Narration" hint="Pre-recorded commentary for the career (and the app’s main screens). Recorded once with ElevenLabs and installed with the app, so playing it is offline and free.">
         <Toggle on={vo.enabled} onChange={(x) => { if (!x) stopVoiceover(); set({ enabled: x }) }} label="Narration" />
       </Row>
@@ -40,11 +45,24 @@ export function VoiceoverCard({ settings, save }: { settings: Settings; save: (s
         <input type="range" min={0} max={1} step={0.05} value={vo.sfxVolume} onChange={(e) => set({ sfxVolume: +e.target.value })} style={{ width: 180 }} aria-label="Effects volume" />
         <button className="btn sm" onClick={() => playSfx('sfx.podium')} data-testid="sfx-test"><Play size={13} /> Test</button>
       </Row>
+      <div style={{ paddingTop: 14, display: 'flex', alignItems: 'center', gap: 8, fontWeight: 800, fontSize: 12, letterSpacing: '0.14em', textTransform: 'uppercase' }}><Music size={14} /> Soundtrack</div>
+      <Row label="Soundtrack" hint={`Music by ${SOUNDTRACK_ARTIST} in menus and career screens (${SOUNDTRACK.length} tracks). It dips under narration and voice lines, fades out when a race launches and never plays while Assetto Corsa is running; it comes back after the race.`}>
+        <Toggle on={st.enabled} onChange={(x) => { if (!x) stopSoundtrack(); setSt({ enabled: x }) }} label="Soundtrack" />
+      </Row>
+      <Row label={`Music volume · ${Math.round(st.volume * 100)}%`}>
+        <input type="range" min={0} max={1} step={0.05} value={st.volume} onChange={(e) => setSt({ volume: +e.target.value })} style={{ width: 180 }} aria-label="Music volume" />
+      </Row>
+      <Row label="Shuffle" hint="On: a new random order each time round (never the same track twice in a row). Off: the tracks play in order and repeat.">
+        <Toggle on={st.shuffle} onChange={(x) => setSt({ shuffle: x })} label="Shuffle" />
+      </Row>
+      <Row label="Skip track" hint={now ? `Now playing: ${now.title} — ${SOUNDTRACK_ARTIST} (${now.album})` : st.enabled ? 'Nothing playing right now.' : 'The soundtrack is off.'}>
+        <button className="btn sm" disabled={!st.enabled} onClick={() => skipTrack()} data-testid="st-skip"><SkipForward size={13} /> Skip track</button>
+      </Row>
       <Row label="Voice ID" hint={`ElevenLabs voice for the recorded clips (default ${DEFAULT_VOICE_ID}). A different voice has to be re-recorded at build time (tools/voiceover/generate.mjs --voice <id>); until then narration stays silent.`}>
         <input className="input mono" style={{ width: 230 }} value={vo.voiceId} onChange={(e) => set({ voiceId: e.target.value.trim() || DEFAULT_VOICE_ID })} aria-label="Voice ID" spellCheck={false} />
         {vo.voiceId !== DEFAULT_VOICE_ID && <button className="btn sm ghost" onClick={() => set({ voiceId: DEFAULT_VOICE_ID })}>Default</button>}
       </Row>
-      <div className="dim" style={{ fontSize: 11.5, marginTop: 8, lineHeight: 1.5 }}>Voice and sound effects generated with ElevenLabs. The generated voice (Voice · Profile Settings) still covers anything that isn’t recorded, such as names and lap times.</div>
+      <div className="dim" style={{ fontSize: 11.5, marginTop: 8, lineHeight: 1.5 }}>Voice generated with ElevenLabs. Win, podium and purchase sound effects supplied by Liam. {SOUNDTRACK_CREDIT}. The generated voice (Voice · Profile Settings) still covers anything that isn’t recorded, such as names and lap times.</div>
     </Card>
   )
 }

@@ -10,6 +10,7 @@ import { useSlots } from './slots'
 import { careerUi } from './trayUi'
 import { useCup } from './cup'
 import { markTrayReopen, stopVoiceover } from './voiceover'
+import { stopSoundtrack } from './soundtrack'
 
 const NEEDS_LAUNCH_MARKER = new Set(['weekend', 'stage', 'rival', 'challenge', 'tryout', 'bench', 'cup', 'freeroam'])
 
@@ -54,7 +55,7 @@ export function installTray(): () => void {
     await flushCareerSaves() // a save started a moment ago must reach disk before this renderer is destroyed
     api.tray.reply(req.id, takeSnapshot())
   })
-  const offStop = api.tray.onAudioStop?.(() => { stopVoiceover() }) ?? (() => {})
+  const offStop = api.tray.onAudioStop?.(() => { stopVoiceover(); stopSoundtrack() }) ?? (() => {})
   let done = false
   const tryRestore = async () => {
     if (done || !useApp.getState().ready || !useCareer.getState().loaded) return
