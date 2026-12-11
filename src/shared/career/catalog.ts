@@ -243,7 +243,18 @@ export const SKIN_UNLOCK_PRICE = 300
 // ───────────────────────────── racewear
 
 export type WearSlot = 'suit' | 'gloves' | 'boots'
-export interface WearItem { id: string; slot: WearSlot; name: string; price: number; primary: string; secondary: string; design: 'plain' | 'stripe' | 'halo' | 'chequer' | 'flame' | 'split'; unlock?: true }
+export interface WearItem {
+  id: string; slot: WearSlot; name: string; price: number; primary: string; secondary: string; design: 'plain' | 'stripe' | 'halo' | 'chequer' | 'flame' | 'split'; unlock?: true
+  /** Race-attire baseline (Meshy 3D piece): the attire GLB in assets/attire3d that this item puts on your 3D driver. */
+  model?: string
+  /** Licence grade needed before it can be bought (2 Club, 3 National, 4 International). */
+  licence?: 2 | 3 | 4
+  /** Studio render used for the shop card (assets/attire), instead of a kit photo. */
+  still?: string
+  /** Credit / trademark line shown on the card and in Credits. */
+  credit?: string
+}
+const MESHY_CREDIT = (model: string, marks: string) => `3D model made by Liam Gate in Meshy (${model}, image-to-3D). Carries ${marks}; personal use only, not affiliated with or endorsed by the mark owners.`
 export const RACEWEAR: WearItem[] = [
   { id: 's-basic', slot: 'suit', name: 'Club overalls — blue', price: 0, primary: '#24324f', secondary: '#4b5d82', design: 'plain' },
   { id: 's-red', slot: 'suit', name: 'Race suit — red', price: 1500, primary: '#ff2d55', secondary: '#12151e', design: 'split' },
@@ -258,8 +269,17 @@ export const RACEWEAR: WearItem[] = [
   // unlock-only racewear (v1.4.7: the photo helmets are retired; helmets are the six 3D liveries below)
   { id: 's-podium', slot: 'suit', name: 'Podium suit — silver', price: 0, primary: '#c0c6d4', secondary: '#12151e', design: 'stripe', unlock: true },
   { id: 'g-clean', slot: 'gloves', name: 'Clean-hands gloves — white/black', price: 0, primary: '#35f29a', secondary: '#12151e', design: 'stripe', unlock: true },
-  { id: 'b-veteran', slot: 'boots', name: 'Veteran driving shoes — classic', price: 0, primary: '#5b1e4f', secondary: '#c9a227', design: 'stripe', unlock: true }
+  { id: 'b-veteran', slot: 'boots', name: 'Veteran driving shoes — classic', price: 0, primary: '#5b1e4f', secondary: '#c9a227', design: 'stripe', unlock: true },
+  // Race-attire baseline (Liam's Meshy 3D pieces, fitted and skinned to the shared Mixamo skeleton). Equipping one swaps the
+  // actual mesh on your 3D driver. Prices sit across the existing suit/glove range, stepped by licence; change them here.
+  { id: 's-sodi', slot: 'suit', name: 'SODI kart overalls — black/orange', price: 1800, primary: '#0c0909', secondary: '#f9680b', design: 'stripe', model: 'suit_sodi-kart.glb', still: 'suit_sodi-kart.webp', credit: MESHY_CREDIT('SODI Racing Overalls', 'SODI, Rotax and sponsor marks') },
+  { id: 's-white-team', slot: 'suit', name: 'Team overalls — white', price: 2800, primary: '#fafbfb', secondary: '#ed1e1c', design: 'stripe', licence: 2, model: 'suit_white-team.glb', still: 'suit_white-team.webp', credit: MESHY_CREDIT('White Racing Overalls', 'Red Bull and sponsor marks') },
+  { id: 's-petronas', slot: 'suit', name: 'Works overalls — black/teal', price: 4800, primary: '#101111', secondary: '#7feeec', design: 'split', licence: 3, model: 'suit_petronas-works.glb', still: 'suit_petronas-works.webp', credit: MESHY_CREDIT('Petronas Racing Overalls', 'Petronas and sponsor marks') },
+  { id: 's-navy-team', slot: 'suit', name: 'Team overalls — navy/red', price: 6200, primary: '#050e30', secondary: '#e52018', design: 'split', licence: 4, model: 'suit_navy-team.glb', still: 'suit_navy-team.webp', credit: MESHY_CREDIT('Racing Overalls', 'Red Bull and sponsor marks') },
+  { id: 'g-ferrari', slot: 'gloves', name: 'Gauntlet race gloves — red', price: 1100, primary: '#e00b0a', secondary: '#080606', design: 'plain', licence: 2, model: 'gloves_ferrari-red.glb', still: 'gloves_ferrari-red.webp', credit: MESHY_CREDIT('Ferrari Left/Right Glove', 'Ferrari marks') }
 ]
+/** Licence grade name for racewear gates. */
+export const WEAR_LICENCE_NAME: Record<2 | 3 | 4, string> = { 2: 'Apex Club Licence', 3: 'Apex National Licence', 4: 'Apex International Licence' }
 export const wearById = (id: string) => RACEWEAR.find((w) => w.id === id)
 /** v1.4.7: photo helmets retired. Prices people may have paid for them, refunded on save migration. */
 export const RETIRED_PHOTO_HELMETS: { id: string; name: string; price: number }[] = [
@@ -270,18 +290,24 @@ export const RETIRED_PHOTO_HELMET_IDS = ['h-basic', 'h-stripe', 'h-halo', 'h-che
 export const SKIN_TONES = ['#f1d3bd', '#e0b394', '#c68a62', '#9a6440', '#6b4129', '#3f2617']
 
 // ───────────────────────────── helmet liveries (v1.4.6)
-// Six rendered liveries (Blender, GT3 helmet model, original graphics, no real brands), one per career tier.
+// Six rendered liveries (Blender, GT3 helmet model, original graphics, no real brands), one per career tier, plus Liam's
+// Meshy helmets (Signature tier; credit lines carry the personal-use note for any real marks).
 // Separate from the photo helmets in RACEWEAR: these are bought and equipped through career.helmets.
-export type HelmetLiveryId = 'hl-rookie' | 'hl-club' | 'hl-national' | 'hl-iridium' | 'hl-pro' | 'hl-elite' | 'hl-champion'
+export type HelmetLiveryId = 'hl-rookie' | 'hl-club' | 'hl-crimson' | 'hl-national' | 'hl-claw' | 'hl-iridium' | 'hl-spectrum' | 'hl-pro' | 'hl-redshadow' | 'hl-elite' | 'hl-champion'
 export type HelmetRule = { kind: 'start' } | { kind: 'licence'; grade: 2 | 3 | 4 } | { kind: 'title'; topTier: boolean }
 export interface HelmetLiveryDef { id: HelmetLiveryId; key: string; tier: string; name: string; price: number; rule: HelmetRule; blurb: string; accent: string; unlockText: string; /** v1.4.9: set for helmets that aren't the original Blender liveries (credit line shown in the shop). */ credit?: string }
 export const HELMET_LIVERIES: HelmetLiveryDef[] = [
   { id: 'hl-rookie', key: 'rookie', tier: 'Rookie', name: 'Grid Start', price: 0, rule: { kind: 'start' }, accent: '#ff7a3d', unlockText: 'Issued with your career', blurb: 'Gloss white with twin orange-and-red centre stripes and a satin-black lower band. Clean, classic, quick.' },
   { id: 'hl-club', key: 'club', tier: 'Club', name: 'Chevron Club', price: 1800, rule: { kind: 'licence', grade: 2 }, accent: '#ff8a3d', unlockText: 'Hold the Apex Club Licence', blurb: 'Gunmetal metallic flake with orange chevrons over the crown and a white #27 number roundel.' },
+  // Liam's Meshy helmets (image-to-3D), added as race-attire baselines. Each sits on the price ladder by licence; change them here.
+  { id: 'hl-crimson', key: 'crimson', tier: 'Signature', name: 'Crimson Fury', price: 3200, rule: { kind: 'licence', grade: 2 }, accent: '#c8102e', unlockText: 'Hold the Apex Club Licence', blurb: 'Matte black shell with crimson skull graphics, a rear spoiler and an amber-to-red mirrored visor.', credit: 'Helmet 3D model made by Liam Gate in Meshy (Crimson Fury, image-to-3D). Carries Red Bull marks; personal use only, not affiliated.' },
   { id: 'hl-national', key: 'national', tier: 'National', name: 'Heritage Green', price: 4500, rule: { kind: 'licence', grade: 3 }, accent: '#c9a24a', unlockText: 'Hold the Apex National Licence', blurb: 'Deep British racing green with an ivory centre band, gold pinstripes and a classic #7 roundel.' },
   // v1.4.9: Liam's own Meshy helmet (image-to-3D). Price/unlock chosen to sit between National and Pro; change them here.
+  { id: 'hl-claw', key: 'claw', tier: 'Signature', name: 'Purple Claw', price: 5200, rule: { kind: 'licence', grade: 3 }, accent: '#7b3fe4', unlockText: 'Hold the Apex National Licence', blurb: 'Gloss black with a deep purple chrome sheen, sculpted crown vents and Monster Energy claw marks in the paint.', credit: 'Helmet 3D model made by Liam Gate in Meshy (Purple Monster Energy Racing Helmet, image-to-3D). Carries Monster Energy marks; personal use only, not affiliated.' },
   { id: 'hl-iridium', key: 'iridium', tier: 'Signature', name: 'Iridium Charger', price: 6500, rule: { kind: 'licence', grade: 3 }, accent: '#e8412c', unlockText: 'Hold the Apex National Licence', blurb: 'Gloss white with red and navy flashes, twin crown fins and an iridium gold-to-red mirrored visor.', credit: 'Helmet 3D model made by Liam Gate in Meshy (image-to-3D). Its paint carries real sponsor marks; personal use only.' },
+  { id: 'hl-spectrum', key: 'spectrum', tier: 'Signature', name: 'Sponsor Spectrum', price: 7800, rule: { kind: 'licence', grade: 3 }, accent: '#e46fa8', unlockText: 'Hold the Apex National Licence', blurb: 'White crown splashed with pink, navy and sky-blue geometric graphics, a dark tinted visor and a sponsor-covered chin bar.', credit: 'Helmet 3D model made by Liam Gate in Meshy (Multicolored Racing Helmet With Sponsor, image-to-3D). Carries Binance and other sponsor marks; personal use only, not affiliated.' },
   { id: 'hl-pro', key: 'pro', tier: 'Pro', name: 'Carbon Strike', price: 9000, rule: { kind: 'licence', grade: 4 }, accent: '#ff5a1f', unlockText: 'Hold the Apex International Licence', blurb: 'Exposed twill carbon over matte black, cut by a red-to-orange strike blade along each side. #44.' },
+  { id: 'hl-redshadow', key: 'redshadow', tier: 'Signature', name: 'Red Shadow', price: 12000, rule: { kind: 'licence', grade: 4 }, accent: '#e0262b', unlockText: 'Hold the Apex International Licence', blurb: 'Arai full-face in gloss black and red-orange with a white star on each side and a clear visor.', credit: 'Helmet 3D model made by Liam Gate in Meshy (Arai Red And Black Racer Helmet, image-to-3D). Carries Arai marks; personal use only, not affiliated.' },
   { id: 'hl-elite', key: 'elite', tier: 'Elite', name: 'Pearl Inferno', price: 16000, rule: { kind: 'title', topTier: false }, accent: '#d7261e', unlockText: 'Win a season championship', blurb: 'Pearl-white flake shell with swept flame blades burning from amber to deep red, outlined in gloss black.' },
   { id: 'hl-champion', key: 'champion', tier: 'Champion', name: 'Gold Leaf Champion', price: 28000, rule: { kind: 'title', topTier: true }, accent: '#f1c75b', unlockText: 'Win a Masters (tier 4) championship', blurb: 'Gold-leaf crown over piano black, tone-on-tone chequers down the side, and a #1 roundel.' }
 ]

@@ -117,7 +117,7 @@ describe('modular attire', () => {
   })
   it('bundled attire pieces are skinned GLBs on the same 52-bone skeleton, one slot mesh each, no animation', () => {
     const files = readdirSync(aDir).filter((f) => f.endsWith('.glb'))
-    expect(files.length).toBe(6)
+    expect(files.length).toBe(11) // 6 split from the two drivers + 5 race-attire baseline pieces
     for (const f of files) {
       const a = parseAttireFile(f)!; expect(a, f).not.toBeNull()
       const j = glbJson(join(aDir, f))

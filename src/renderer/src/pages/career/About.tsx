@@ -1,6 +1,7 @@
 // v1.4.2 Career → About & credits: how launching works, where every picture comes from, and the
 // photo credits (source, author, licence) for every bundled Commons photo.
-import { Camera, PackagePlus } from 'lucide-react'
+import { Box, Camera, PackagePlus } from 'lucide-react'
+import { HELMET_LIVERIES, RACEWEAR } from '@shared/career'
 import { EXTRACTOR_CREDITS, TRACK_PACK_CREDITS } from '@shared/tracklib/trackCredits'
 import { Card, CardHead } from '../../components/ui'
 import { HowLaunching } from '../../components/career/launch'
@@ -17,9 +18,17 @@ export function About() {
           <li>Cars and tracks: only your own Assetto Corsa / Content Manager content — <span className="mono">content/cars/&lt;car&gt;/skins/&lt;skin&gt;/preview.jpg</span>, <span className="mono">content/tracks/&lt;track&gt;/ui[/&lt;layout&gt;]/preview.png</span> and <span className="mono">outline.png</span>. Nothing installed → a plain text tile.</li>
           <li>Trophies, race suits, gloves, boots and the pit garage: real photos from Wikimedia Commons under free licences (public domain, CC0, CC BY, CC BY-SA), each licence checked on its file page. Listed below.</li>
           <li>Helmet liveries (Helmets tab): six original Apex designs, rendered in Blender on a GT3 helmet 3D model. They are renders of a model, not photographs, and are cosmetic only (not installed into Assetto Corsa).</li>
-          <li data-testid="credit-meshy">3D driver models (Driver &amp; kit): “Racing Driver In White Suit” (the default driver) and “Blue Renault Racer” (unlocked by a Legends challenge), and the Iridium Charger helmet, were made by Liam Gate in Meshy (Mixamo rig and animations via Meshy). The Blue Renault Racer suit and the Iridium Charger paint carry real sponsor marks; they are for Liam’s personal use. Converted for the app with Blender and glTF-Transform (meshopt, webp).</li>
+          <li data-testid="credit-meshy">3D driver models (Driver &amp; kit): “Racing Driver In White Suit” (the default driver) and “Blue Renault Racer” (unlocked by a Legends challenge), and the Iridium Charger helmet, were made by Liam Gate in Meshy (Mixamo rig and animations via Meshy). The Blue Renault Racer suit and the Iridium Charger paint carry real sponsor marks; they are for Liam’s personal use. Converted for the app with Blender and glTF-Transform (meshopt, webp). The race-attire baseline (four more Meshy helmets, four overalls and a pair of gloves) is listed in its own card below.</li>
           <li>Your driver: an optional photo you choose from your computer; otherwise your name and initials.</li>
           <li>No drawings, clipart or illustrated people, cars, tracks or trophies. Apex's own design only — no series, manufacturer or game logos.</li>
+        </ul>
+      </Card>
+      <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="attire-credits">
+        <CardHead icon={<Box size={16} />} title="Race-attire baseline · 3D models" right={<span className="dim" style={{ fontSize: 11 }}>Made by Liam Gate in Meshy · personal use</span>} />
+        <div className="dim" style={{ fontSize: 12, lineHeight: 1.5, marginBottom: 8 }}>Image-to-3D models Liam made in Meshy, decimated and converted with Blender and glTF-Transform. Unrigged overalls and gloves were fitted to the shared Mixamo skeleton and skinned in Blender. Real team, sponsor and maker marks in the paint (Red Bull, Petronas, Ferrari, SODI, Arai, Monster Energy, Binance and others) stay their owners’ property: personal use only, no affiliation or endorsement.</div>
+        <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, lineHeight: 1.6 }}>
+          {HELMET_LIVERIES.filter((h) => h.credit).map((h) => <li key={h.id} data-testid={`attire-credit-${h.id}`}><b>{h.name}</b> (helmet) — {h.credit}</li>)}
+          {RACEWEAR.filter((w) => w.credit).map((w) => <li key={w.id} data-testid={`attire-credit-${w.id}`}><b>{w.name}</b> ({w.slot}) — {w.credit}</li>)}
         </ul>
       </Card>
       <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="photo-credits">

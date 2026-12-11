@@ -45,8 +45,17 @@ export function TrophyPhoto({ tier, seed = '', size = 90 }: { tier: TrophyTier; 
 }
 
 /** Real photo of a racewear/helmet item, or a text tile when there's no suitable photo. */
+const attireStills = import.meta.glob('../../assets/attire/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
+export const attireStillUrl = (file?: string) => (file ? attireStills[`../../assets/attire/${file}`] : undefined)
 export function KitPhoto({ wearId, size = 90 }: { wearId: string; size?: number }) {
   const w = wearById(wearId)
+  // race-attire baseline pieces: a studio render of the 3D driver wearing it (Blender, from Liam's Meshy model)
+  const still = attireStillUrl(w?.still)
+  if (w && still) return (
+    <div data-testid="kit-still" data-wear={w.id} style={{ width: size, height: size, borderRadius: 12, overflow: 'hidden', background: '#0b0d12', flex: 'none' }}>
+      <img src={still} alt={`${w.name} — 3D render (Meshy model by Liam Gate)`} title={w.credit} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 30%', display: 'block' }} draggable={false} />
+    </div>
+  )
   const c = PHOTO_CREDITS.find((x) => x.use === wearId)
   if (!c) return <TextTile title={w?.name ?? wearId} sub={w ? w.slot : undefined} size={size} />
   return <Photo c={c} size={size} testid="kit-photo" />

@@ -112,3 +112,12 @@ The scripts live in `tools/driver3d/` (Blender 4.2 headless + glTF-Transform):
 All three Meshy models (Racing Driver In White Suit, Blue Renault Racer, Iridium Charger helmet) were made by Liam Gate
 in Meshy. The Blue Renault Racer suit and the Iridium Charger paint carry real sponsor marks (Renault, Telefónica,
 Red Bull, Oracle and others); they're for personal use, which is why the app says so next to them.
+
+## Race-attire baseline (Meshy folder import)
+
+Five helmets, four overalls and a pair of gloves from Liam's Meshy folder are in career mode as catalogue items (`HELMET_LIVERIES`, `RACEWEAR` in `src/shared/career/catalog.ts`).
+
+- Unrigged overalls and gloves: `tools/attire` notes below. Each piece was scaled to the White Suit driver, matched to its posture, decimated to ~24k tris (suits) / 12k (gloves) and skinned to the 52-bone Mixamo skeleton in Blender (nearest-bone-segment weights for the overalls, nearest-surface transfer from the driver for the gloves). Export is a `suit_<id>.glb` / `gloves_<id>.glb` in `assets/attire3d`, run through the meshopt + webp finish.
+- `WearItem.model` links the shop item to its GLB, so equipping swaps the mesh. `licence` gates the sale, `still` is the shop card render, `credit` carries the personal-use line.
+- Recolour: `tools/attire/attire_mask.py <base.png> <mask.webp>` writes the R/G/B mask and prints the `refs` that go in `ATTIRE_RECOLOUR` (`driver3d.ts`). The mask lives in `assets/attire3d/masks/<file>.webp`.
+- Helmets: decimated to ~32k tris, turned to face −Z, scaled to the 2.1085 width and topped at +1.07, same as the Iridium Charger.

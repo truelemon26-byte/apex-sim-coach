@@ -17,9 +17,9 @@ const champSeason = (tier: 1 | 2 | 3 | 4, fixture = false): Season => ({
 })
 
 describe('helmet catalogue', () => {
-  it('seven helmets (six tier liveries + the v1.4.9 Signature Meshy helmet), unique ids, prices strictly rising from a free Rookie', () => {
-    expect(HELMET_LIVERIES.map((h) => h.tier)).toEqual(['Rookie', 'Club', 'National', 'Signature', 'Pro', 'Elite', 'Champion'])
-    expect(new Set(HELMET_LIVERIES.map((h) => h.id)).size).toBe(7)
+  it('eleven helmets (six tier liveries + five Signature Meshy helmets), unique ids, prices strictly rising from a free Rookie', () => {
+    expect(HELMET_LIVERIES.map((h) => h.tier)).toEqual(['Rookie', 'Club', 'Signature', 'National', 'Signature', 'Signature', 'Signature', 'Pro', 'Signature', 'Elite', 'Champion'])
+    expect(new Set(HELMET_LIVERIES.map((h) => h.id)).size).toBe(11)
     expect(HELMET_LIVERIES[0]!.price).toBe(0)
     for (let i = 1; i < HELMET_LIVERIES.length; i++) expect(HELMET_LIVERIES[i]!.price).toBeGreaterThan(HELMET_LIVERIES[i - 1]!.price)
     for (const h of HELMET_LIVERIES) { expect(h.unlockText.length).toBeGreaterThan(8); expect(h.blurb.length).toBeGreaterThan(20); expect(helmetById(h.id)).toBe(h) }
@@ -31,7 +31,7 @@ describe('helmet catalogue', () => {
       expect(existsSync(f), f).toBe(true)
       expect(statSync(f).size, f).toBeLessThan(260 * 1024)
     }
-    expect(readdirSync(dir).filter((f) => f.endsWith('.webp')).length).toBe(HELMET_LIVERIES.length * 3) // 21 since v1.4.9
+    expect(readdirSync(dir).filter((f) => f.endsWith('.webp')).length).toBe(HELMET_LIVERIES.length * 3) // 33 with the race-attire baseline helmets
     const total = readdirSync(dir).reduce((a, f) => a + statSync(join(dir, f)).size, 0)
     expect(total).toBeLessThan(3 * 1024 * 1024)
   })

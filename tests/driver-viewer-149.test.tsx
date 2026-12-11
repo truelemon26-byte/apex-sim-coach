@@ -23,8 +23,8 @@ describe('DriverViewer fallback', () => {
     }
     await act(async () => { root.unmount() })
   })
-  it('bundles every model asset and the six attire pieces', () => {
+  it('bundles every model asset, the six driver-split attire pieces and the five race-attire baseline pieces', () => {
     for (const d of DRIVER_MODELS) for (const f of [d.file, d.still, d.recolourMask]) expect(driverAsset(f), f).toBeTruthy()
-    expect(Object.keys(ATTIRE_FILES).sort()).toEqual(['boots_renault-blue.glb', 'boots_white-suit.glb', 'gloves_renault-blue.glb', 'gloves_white-suit.glb', 'suit_renault-blue.glb', 'suit_white-suit.glb'])
+    expect(Object.keys(ATTIRE_FILES).sort()).toEqual(['boots_renault-blue.glb', 'boots_white-suit.glb', 'gloves_renault-blue.glb', 'gloves_white-suit.glb', 'suit_renault-blue.glb', 'suit_white-suit.glb'].concat(['gloves_ferrari-red.glb', 'suit_navy-team.glb', 'suit_petronas-works.glb', 'suit_sodi-kart.glb', 'suit_white-team.glb']).sort())
   })
 })

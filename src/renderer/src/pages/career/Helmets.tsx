@@ -1,4 +1,4 @@
-// v1.4.6/1.4.7/1.4.9 Career → Helmets: seven tier-locked helmet liveries (six Blender originals + Liam's Meshy helmet) (original Blender renders + interactive 3D models). Buy with career credits, equip one,
+// v1.4.6/1.4.7/1.4.9 Career → Helmets: eleven tier-locked helmet liveries (six Blender originals + Liam's five Meshy helmets) (original Blender renders + interactive 3D models). Buy with career credits, equip one,
 // drag the 3D helmet to look all round it, or snap to three-quarter / side / rear. Locked designs say exactly what unlocks them.
 import { Check, Lock, ShoppingCart } from 'lucide-react'
 import { useState } from 'react'

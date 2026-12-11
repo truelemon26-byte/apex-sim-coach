@@ -5,7 +5,7 @@
 // Change DEFAULT_DRIVER_MODEL_ID below to another entry in DRIVER_MODELS (or add a new entry pointing at a new GLB in
 // src/renderer/src/assets/drivers3d/ and make it the default). Nothing else needs touching: the career hub, the
 // driver card, Driver & kit, the model picker and the unlock logic all read from this file. See docs/MESHY-ATTIRE-GUIDE.md.
-import type { WearSlot } from './catalog'
+import { wearById, type WearSlot } from './catalog'
 
 export type DriverModelId = 'white-suit' | 'renault-blue'
 export type DriverMoment = 'idle' | 'greet' | 'celebrate' | 'victory'
@@ -164,7 +164,25 @@ export const KIT_RECOLOUR: Record<string, [string, string, string | null] | null
   's-basic': null, 'g-basic': null, 'b-basic': null,
   's-red': ['#d01f3c', '#4a0b16', '#14161c'], 's-cyan': ['#eef3f6', '#1fb6cf', '#22d3ee'], 's-gold': ['#e2b52a', '#15171c', '#15171c'], 's-podium': ['#c3c9d3', '#3a4150', '#15171c'],
   'g-red': ['#1c1e23', '#e0213f', null], 'g-white': ['#f1f2f3', '#22d3ee', null], 'g-clean': ['#f4f4f4', '#15171c', null],
-  'b-red': ['#d81f3e', '#f2f2f2', null], 'b-gold': ['#eef0f2', '#1f9d55', null], 'b-veteran': ['#3b2a20', '#c9a227', null]
+  'b-red': ['#d81f3e', '#f2f2f2', null], 'b-gold': ['#eef0f2', '#1f9d55', null], 'b-veteran': ['#3b2a20', '#c9a227', null],
+  // race-attire baseline 3D pieces: worn as their own mesh, so no recolour (they look as Liam made them)
+  's-sodi': null, 's-white-team': null, 's-petronas': null, 's-navy-team': null, 'g-ferrari': null
+}
+/** Recolour masks for the race-attire baseline GLBs (assets/attire3d/masks/<file>.webp; R main, G panel, B accent) and the
+ *  linear-luminance reference of each channel. Lets a kit colour from the Racewear shop recolour a swapped mesh too. */
+export const ATTIRE_RECOLOUR: Record<string, { refs: [number, number, number] }> = {
+  'suit_sodi-kart.glb': { refs: [0.00158, 0.30632, 0.98225] },
+  'suit_white-team.glb': { refs: [0.98161, 0.19402, 0.55638] },
+  'suit_petronas-works.glb': { refs: [0.00521, 0.0715, 0.78495] },
+  'suit_navy-team.glb': { refs: [0.00534, 0.03125, 0.19824] },
+  'gloves_ferrari-red.glb': { refs: [0.15613, 0.00182, 0.0331] }
+}
+export const attireMaskFile = (file: string) => file.replace(/\.glb$/, '.webp')
+/** Which attire GLB each slot wears: a try-on choice first, else the equipped racewear item's own 3D piece (if it has one). */
+export function attireFor(kit: Partial<Record<WearSlot, string>>, tryOn: Partial<Record<WearSlot, string>> = {}, modelOf: (id: string) => string | undefined = (id) => wearById(id)?.model): Partial<Record<WearSlot, string>> {
+  const out: Partial<Record<WearSlot, string>> = {}
+  for (const s of ['suit', 'gloves', 'boots'] as WearSlot[]) { const f = tryOn[s] ?? (kit[s] ? modelOf(kit[s]!) : undefined); if (f) out[s] = f }
+  return out
 }
 export function kitColours(kit: Partial<Record<WearSlot, string>>): Record<WearSlot, [string, string, string | null] | null> {
   return { suit: KIT_RECOLOUR[kit.suit ?? ''] ?? null, gloves: KIT_RECOLOUR[kit.gloves ?? ''] ?? null, boots: KIT_RECOLOUR[kit.boots ?? ''] ?? null }

@@ -6,8 +6,8 @@ import type { SimId } from '../types'
 import {
   CLEAN_LAP_BONUS, CONSISTENCY_BONUS, CONSUMABLES, EVENT_TIERS, FACILITIES, GARAGES, LICENCES, LIVERIES, MAINTENANCE_RATE, POINTS, RACEWEAR, REPAIR_PER_INCIDENT,
   HELMET_DEFAULT_OWNED, HELMET_LIVERIES, RESALE, RETIRED_PHOTO_HELMETS, RETIRED_PHOTO_HELMET_IDS, RIVAL_NAMES, ROOKIE_LOAN, SERIES, SERIES_TRAVEL, SKIN_UNLOCK_PRICE, SPONSORS, SPONSOR_BAILOUT, STAFF, STAGES, STAGE_COST, STAGE_EVENT_TIER, STAGE_RIVAL_PACE,
-  STARTING_CREDITS, TEAMS, TRANSPORT, TRAVEL, fmtCr, garageById, licenceById,
-  type CareerCar, type FacilityId, type GarageTier, type LicenceDef, type LicenceId, type SeriesId, type Stage, type StaffId, type TransportId, type WearSlot
+  STARTING_CREDITS, TEAMS, TRANSPORT, TRAVEL, WEAR_LICENCE_NAME, fmtCr, garageById, licenceById,
+  type CareerCar, type FacilityId, type GarageTier, type LicenceDef, type LicenceId, type SeriesId, type Stage, type StaffId, type TransportId, type WearSlot, type WearItem
 } from './catalog'
 import type { CarLink, ModListEntry } from './mapping'
 import { mixCalendar, travelBand, type PoolTrack } from './tracks'
@@ -342,9 +342,14 @@ export function buyWear(st: CareerState, id: string): CareerState {
   const w = RACEWEAR.find((x) => x.id === id) ?? fail('Unknown item.')
   if (st.wardrobe.includes(id)) fail('Already in your kit bag.')
   if (w.unlock) fail('This item is earned in the career, not sold. Check the trophy cabinet for how to unlock it.')
+  if (!wearLicenceOk(st, w)) fail(`${w.name} needs the ${WEAR_LICENCE_NAME[w.licence!]} first. Licences tab shows what's left to pass.`)
   const s = tx(st, -w.price, 'racewear', w.name)
   return equip({ ...s, wardrobe: [...s.wardrobe, id] }, w.slot, id)
 }
+/** Highest licence grade held (0 = none). */
+export const licenceGradeHeld = (st: CareerState) => Math.max(0, ...st.licences.map((id) => licenceById(id)?.grade ?? 0))
+/** Race-attire items can need a licence grade before they're sold. */
+export const wearLicenceOk = (st: CareerState, w: WearItem) => !w.licence || licenceGradeHeld(st) >= w.licence
 export function equip(st: CareerState, slot: WearSlot, id: string): CareerState {
   if (!st.wardrobe.includes(id)) fail('Buy it first.')
   return { ...st, avatar: { ...st.avatar, [slot]: id } }

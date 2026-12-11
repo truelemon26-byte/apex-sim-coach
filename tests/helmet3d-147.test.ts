@@ -9,7 +9,7 @@ const glbDir = join(root, 'src', 'renderer', 'src', 'assets', 'helmets3d')
 
 describe('3D helmet asset manifest', () => {
   it('has exactly one GLB per livery, named after its key', () => {
-    expect(HELMET_MODELS).toHaveLength(7) // v1.4.9: + Liam's Meshy helmet
+    expect(HELMET_MODELS).toHaveLength(11) // v1.4.9: + Liam's Meshy helmet; race-attire baseline: + four more Meshy helmets
     expect(HELMET_MODELS.map((m) => m.id)).toEqual(HELMET_LIVERIES.map((h) => h.id))
     for (const h of HELMET_LIVERIES) expect(modelFor(h.id)?.file).toBe(`helmet_${h.key}.glb`)
     expect(modelFor('nope')).toBeUndefined()
@@ -30,7 +30,7 @@ describe('3D helmet asset manifest', () => {
       const json = JSON.parse(buf.toString('utf8', 20, 20 + jsonLen)) as { extensionsUsed?: string[]; nodes: { name?: string }[]; materials: unknown[]; images: { mimeType?: string }[] }
       expect(json.extensionsUsed).toContain('EXT_meshopt_compression')
       const names = json.nodes.map((n) => n.name)
-      if (m.id === 'hl-iridium') {
+      if (HELMET_LIVERIES.find((h) => h.id === m.id)?.credit) {
         // v1.4.9 Liam's Meshy helmet: one fused mesh (shell + visor in one), one PBR material, 3 webp maps
         expect(names).toContain('Helmet_meshy'); expect(json.materials.length).toBe(1); expect(json.images.length).toBe(3)
       } else {
@@ -40,7 +40,7 @@ describe('3D helmet asset manifest', () => {
       }
       expect(json.images.every((i) => i.mimeType === 'image/webp')).toBe(true)
     }
-    expect(total).toBeLessThan(16 * 1024 * 1024)
+    expect(total).toBeLessThan(20 * 1024 * 1024) // 7 originals ~14 MB + five Meshy helmets under 1 MB each
   })
   it('the stills stay as the fallback and for the cards (18 renders)', () => {
     for (const h of HELMET_LIVERIES) for (const v of HELMET_VIEWS) expect(existsSync(join(root, 'src', 'renderer', 'src', 'assets', 'helmets', `${h.key}_${v}.webp`))).toBe(true)

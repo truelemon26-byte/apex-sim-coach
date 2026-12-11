@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useReducedMotion } from 'framer-motion'
 import {
-  DRIVER_CAMERA, HELMET_MOUNT_NODE, WEBGL_FALLBACK_NOTE, boneKey, clipFor, driverModelById, driverMotion, kitColours, modelFor, slotMeshName, slotVisibility, viewerMode,
+  ATTIRE_RECOLOUR, DRIVER_CAMERA, HELMET_MOUNT_NODE, attireMaskFile, WEBGL_FALLBACK_NOTE, boneKey, clipFor, driverModelById, driverMotion, kitColours, modelFor, slotMeshName, slotVisibility, viewerMode,
   type AttireSlot, type DriverModelDef, type DriverMoment, type WearSlot
 } from '@shared/career'
 import { glbUrl as helmetGlbUrl, studioEnvironment, webglAvailable } from './HelmetViewer'
@@ -18,6 +18,9 @@ export const driverAsset = (file: string) => assets[`../../assets/drivers3d/${fi
 const attireGlbs = import.meta.glob('../../assets/attire3d/*.glb', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
 /** Bundled attire files (<slot>_<name>.glb in assets/attire3d), keyed by file name. */
 export const ATTIRE_FILES: Record<string, string> = Object.fromEntries(Object.entries(attireGlbs).map(([k, v]) => [k.split('/').pop()!, v]))
+const attireMasks = import.meta.glob('../../assets/attire3d/masks/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
+/** Recolour mask URL for an attire GLB (race-attire baseline pieces have one; the driver-split pieces don't). */
+export const attireMaskUrl = (file: string) => attireMasks[`../../assets/attire3d/masks/${attireMaskFile(file)}`]
 
 export interface DriverLook {
   modelId: string
@@ -139,7 +142,8 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
   const texLoader = new T.TextureLoader()
   const maxAniso = renderer.capabilities.getMaxAnisotropy()
   let base: { def: DriverModelDef; root: O3; mixer: import('three').AnimationMixer; clips: import('three').AnimationClip[]; bones: import('three').Bone[]; mask: import('three').Texture; mats: Partial<Record<WearSlot, { mat: import('three').MeshStandardMaterial; u: Record<string, { value: unknown }> }>> } | null = null
-  const extras: { helmet: O3 | null; attire: Partial<Record<WearSlot, { file: string; meshes: O3[] }>>; helmetId: string | null } = { helmet: null, attire: {}, helmetId: null }
+  type RC = { mat: import('three').MeshStandardMaterial; u: Record<string, { value: unknown }> }
+  const extras: { helmet: O3 | null; attire: Partial<Record<WearSlot, { file: string; meshes: O3[]; rc: RC[]; mask?: import('three').Texture }>>; helmetId: string | null; kit: DriverLook['kit'] } = { helmet: null, attire: {}, helmetId: null, kit: {} }
   const disposeTree = (o: O3) => o.traverse((x) => {
     const m = x as import('three').Mesh; if (!m.isMesh) return
     m.geometry.dispose(); const mats = Array.isArray(m.material) ? m.material : [m.material]
@@ -197,12 +201,16 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
   }
   const applyKit = (kit: DriverLook['kit']) => {
     if (!base) return
+    extras.kit = kit
     const cols = kitColours(kit)
-    for (const s of ['suit', 'gloves', 'boots'] as WearSlot[]) {
-      const r = base.mats[s]; if (!r) continue
-      const c = cols[s]
+    const paint = (r: RC, c: [string, string, string | null] | null) => {
       ;(r.u.rcOn.value as import('three').Vector3).set(c ? 1 : 0, c ? 1 : 0, c && c[2] ? 1 : 0)
       if (c) { (r.u.rcMain.value as import('three').Color).set(c[0]); (r.u.rcPanel.value as import('three').Color).set(c[1]); if (c[2]) (r.u.rcAccent.value as import('three').Color).set(c[2]) }
+    }
+    for (const s of ['suit', 'gloves', 'boots'] as WearSlot[]) {
+      const r = base.mats[s]; if (r) paint(r, cols[s])
+      // a swapped race-attire mesh with a mask takes the kit colour too (its own item has no recolour, so it shows as made)
+      for (const ar of extras.attire[s]?.rc ?? []) paint(ar, cols[s])
     }
     dirty = true
   }
@@ -220,7 +228,7 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
     if (!base) return
     const cur = extras.attire[slot]
     if (cur?.file === file) return
-    if (cur) { for (const m of cur.meshes) { m.parent?.remove(m); disposeTree(m) } delete extras.attire[slot] }
+    if (cur) { for (const m of cur.meshes) { m.parent?.remove(m); disposeTree(m) } cur.mask?.dispose(); delete extras.attire[slot] }
     const url = file ? ATTIRE_FILES[file] : undefined
     if (url) {
       const g = await loader.loadAsync(url)
@@ -238,8 +246,15 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
         m.frustumCulled = false; meshes.push(m)
       })
       for (const m of meshes) parent.add(m)
-      if (meshes.length) extras.attire[slot] = { file: file!, meshes }
+      const rc: RC[] = []; let mask: import('three').Texture | undefined
+      const ref = ATTIRE_RECOLOUR[file!]; const maskUrl = attireMaskUrl(file!)
+      if (ref && maskUrl && meshes.length) {
+        mask = await texLoader.loadAsync(maskUrl); mask.flipY = false; mask.colorSpace = T.NoColorSpace; mask.needsUpdate = true
+        for (const m of meshes) (m as import('three').Mesh).traverse((o) => { const mm = o as import('three').Mesh; if (mm.isMesh) { const r = recolourMaterial(mm.material as import('three').MeshStandardMaterial, mask!, ref.refs); mm.material = r.mat; rc.push(r) } })
+      }
+      if (meshes.length) extras.attire[slot] = { file: file!, meshes, rc, mask }
       disposeTree(g.scene)
+      applyKit(extras.kit)
     }
     applyVisibility()
   }
@@ -281,6 +296,7 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
         const nb = await loadBase(def)
         if (disposed || mine !== modelToken) { disposeTree(nb.root); return }
         if (base) { base.mixer.stopAllAction(); scene.remove(base.root); disposeTree(base.root); base.mask.dispose() }
+        for (const a of Object.values(extras.attire)) a?.mask?.dispose()
         extras.helmet = null; extras.helmetId = null; extras.attire = {}
         base = nb; scene.add(nb.root); rigObj.modelId = def.id
       }
