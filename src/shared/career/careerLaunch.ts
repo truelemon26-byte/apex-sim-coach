@@ -1,5 +1,6 @@
 // v1.4.2 career → Assetto Corsa launch specs (pure; the renderer gathers installed content and calls
 // the main-process launcher). Career mode is AC-only.
+import { fitToPitboxes } from './gridSize'
 import type { CareerLap, CareerState, Round, Season, SessionKind } from './engine'
 import { EVENT_TIERS, type SeriesId, type Stage } from './catalog'
 import type { CarLink } from './mapping'
@@ -7,7 +8,7 @@ import type { SimMapping } from './catalog'
 import { idForStage } from './mapping'
 import type { PoolTrack } from './tracks'
 import { buildGrid, type GridEntry, type GridPlan, type InstalledAcCar } from './grid'
-import { aiLevelFor, rosterFor, suggestedAiLevel, type RivalChallenge, profileByName } from './rivals'
+import { aiLevelFor, careerAggressionOffset, careerAiLevel, rosterFor, type RivalChallenge, profileByName } from './rivals'
 import { careerLapsFrom, rankByBest, type AcSessionKind, type LaunchSpec, type ParsedResult } from './acLaunch'
 
 export const DEFAULT_TIME_MIN = 14 * 60
@@ -29,6 +30,8 @@ export function pickWeather(weathers: string[], seed: string, varied = false): s
   return pool[hash(seed) % pool.length]
 }
 
+const teamOrder = (season: Season, id?: string) => (id === season.playerTeam ? -1 : id ? Number(id.replace(/\D/g, '')) || 0 : 999)
+
 export interface LaunchContext {
   driverName: string
   installed: InstalledAcCar[]
@@ -45,12 +48,17 @@ export function specForRound(st: CareerState, season: Season, round: Round, kind
   if (round.track.sim !== 'ac' || !round.track.folder) throw new Error('Career rounds run in Assetto Corsa — this round has no AC track.')
   const ev = EVENT_TIERS[season.tier - 1]
   const stage = round.stage ?? 'street'
-  const suggested = suggestedAiLevel(season.tier, stage)
+  // v1.5.1: the try-out AI profile (adapted from real results) when the career has one, else the tier suggestion
+  const suggested = careerAiLevel(st, season.tier, stage)
   const eventId = `${season.id}-${round.id}`
-  const rivals = season.rivals.map((r) => profileByName(st, season.series, r.name)).filter((p): p is NonNullable<typeof p> => !!p)
-  const maxAi = round.track.pitboxes ? Math.max(0, round.track.pitboxes - 1) : 11
+  // v1.5.1 grid: the season's field (sized from the try-out benchmark), clamped to the layout's pit boxes.
+  // Team leagues keep whole teams (Liam's team-mate first, then teams in order); Clubman = independents.
+  const ordered = season.teams ? [...season.rivals].sort((a, b) => teamOrder(season, a.teamId) - teamOrder(season, b.teamId)) : season.rivals
+  const rivals = ordered.map((r) => profileByName(st, season.series, r.name)).filter((p): p is NonNullable<typeof p> => !!p)
+  const cars = fitToPitboxes(season.rivals.length + 1, round.track.pitboxes, !!season.teams)
+  const maxAi = Math.max(0, cars - 1)
   const solo = kind === 'stage'
-  const grid = solo ? { entries: [], distinctModels: 0, duplicated: false, poolSize: o.pool.length } : buildGrid({ series: season.series, playerModel: o.model, playerSkin: o.skin, pool: o.pool, installed: o.installed, rivals, size: Math.min(maxAi, rivals.length), suggested, eventId })
+  const grid = solo ? { entries: [], distinctModels: 0, duplicated: false, poolSize: o.pool.length } : buildGrid({ series: season.series, playerModel: o.model, playerSkin: o.skin, pool: o.pool, installed: o.installed, rivals, size: Math.min(maxAi, rivals.length), suggested, eventId, aggressionOffset: careerAggressionOffset(st) })
   const weather = pickWeather(o.weathers, eventId, season.series === 'rally')
   if (!weather) throw new Error('No weather presets found in your AC content/weather folder.')
   // v1.4.4 Hardcore: a restarted qualifying forfeits the time → start from the back

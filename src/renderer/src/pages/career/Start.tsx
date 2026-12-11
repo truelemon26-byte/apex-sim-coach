@@ -9,6 +9,8 @@ import { useApp } from '../../lib/store'
 import { Credits } from '../../components/career/parts'
 import { useCareer } from '../../lib/career'
 import { useCtx } from './ctx'
+import { TryoutLock } from './Tryout'
+import { tryoutPending } from '@shared/career'
 
 export function Start() {
   const { st, act } = useCareer()
@@ -28,7 +30,8 @@ export function Start() {
           <div className="eyebrow">New career</div>
           <h2 style={{ fontSize: 34, margin: '6px 0 10px', letterSpacing: '-0.02em' }}>From lock-up to the big time.</h2>
           <p className="dim" style={{ fontSize: 14, lineHeight: 1.6, maxWidth: 620 }}>
-            You start with <b>{fmtCr(STARTING_CREDITS)}</b>. Buy a garage first — nothing else unlocks without one — then a car from the Hot Hatch, Karting, VW Club or Rally dealers.
+            First, a sponsor try-out: 5 laps of Magione in a loaned Alfa Romeo Giulietta QV. It sets the AI difficulty to your pace and wins your first sponsor.
+            Then you have <b>{fmtCr(STARTING_CREDITS)}</b>. Buy a garage — nothing else unlocks without one — then a car from the Hot Hatch, Karting, VW Club or Rally dealers.
             The cheapest garage ({fmtCr(GARAGES[0].price)}) plus the cheapest starter car ({fmtCr(cheapestCar)}) leaves {fmtCr(STARTING_CREDITS - GARAGES[0].price - cheapestCar)} change.
             Career mode runs in Assetto Corsa: every session launches in AC with one click (through Content Manager when installed) and settles from AC's own results. Earn more by racing, passing challenges and programme tests, and keeping sponsors happy.
           </p>
@@ -44,13 +47,14 @@ export function Start() {
           </div>
           <div className="dim" style={{ fontSize: 11.5, marginTop: 6 }}>You can change this later in Settings. Switching Hardcore off mid-career marks the career non-hardcore for good.</div>
           <div className="row" style={{ gap: 12, marginTop: 14 }}>
-            <button className="btn primary" onClick={() => act((s) => startCareer(s, undefined, { hardcore }), { say: `Welcome to your career. You've got ${STARTING_CREDITS.toLocaleString('en-GB')} Apex Credits. First job: find a garage.` })}>Start my career</button>
+            <button className="btn primary" onClick={() => act((s) => startCareer(s, undefined, { hardcore, tryout: true }), { say: `Welcome to your career. You've got ${STARTING_CREDITS.toLocaleString('en-GB')} Apex Credits. First job: the sponsor try-out.` })}>Start my career</button>
             <span className="dim" style={{ fontSize: 12 }}>Apex Credits are fictional — no real money anywhere.</span>
           </div>
         </div>
       </div></Card>
       <div className="grid" style={{ gridTemplateColumns: 'minmax(0,1.3fr) minmax(0,1fr)', gap: 16, marginTop: 16 }}>
         <StepGuide testid="career-how" icon={<Route size={16} />} title="How your career works" steps={[
+          <><b>Sponsor try-out.</b> 5 laps at Magione in the Giulietta QV. Your pace, consistency and clean laps set the AI difficulty and your first sponsor.</>,
           <><b>Garage.</b> Buy a lock-up first. Every car needs a bay, and you can buy more bays or trade up later.</>,
           <><b>First car.</b> Choose a Hot Hatch, Kart, VW Club or Rally starter. Each series races on its own kind of track: hot hatches on street and club circuits, rally on stages.</>,
           <><b>Seasons in Assetto Corsa.</b> Every practice, qualifying, race and stage launches in AC with the car, track, AI field and weather set for you. Results come back from AC’s own results file.</>,
@@ -68,9 +72,10 @@ export function Start() {
   }
   return (
     <div>
+      {tryoutPending(st) && <div style={{ marginBottom: 14 }}><TryoutLock what="The garage is" /></div>}
       <Card hover={false} style={{ padding: 22 }}><div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <div className="eyebrow">Step 1 of 2</div>
+          <div className="eyebrow">{st.tryout ? 'Step 2 of 3' : 'Step 1 of 2'}</div>
           <h2 style={{ fontSize: 26, margin: '4px 0 6px' }}>Buy your first garage</h2>
           <div className="dim" style={{ fontSize: 13 }}>Every car needs a bay. You can trade up later (50% of the old garage price comes back).</div>
         </div>

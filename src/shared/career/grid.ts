@@ -40,7 +40,7 @@ export interface GridPlan { entries: GridEntry[]; distinctModels: number; duplic
  * Build the AI field. `rivals` are the season's persistent rivals in grid order; `size` = AI cars wanted
  * (bounded by the track's pit boxes by the caller).
  */
-export function buildGrid(o: { series: SeriesId; playerModel: string; playerSkin?: string | null; pool: string[]; installed: InstalledAcCar[]; rivals: RivalProfile[]; size: number; suggested: number; eventId: string }): GridPlan {
+export function buildGrid(o: { series: SeriesId; playerModel: string; playerSkin?: string | null; pool: string[]; installed: InstalledAcCar[]; rivals: RivalProfile[]; size: number; suggested: number; eventId: string; aggressionOffset?: number }): GridPlan {
   const label = SERIES.find((s) => s.id === o.series)?.short ?? o.series
   const pool = o.pool.length ? o.pool : [o.playerModel.toLowerCase()]
   const skinsOf = (m: string) => o.installed.find((c) => c.id === m)?.skins ?? []
@@ -57,7 +57,7 @@ export function buildGrid(o: { series: SeriesId; playerModel: string; playerSkin
     const skin = free.length ? free[(i * 7) % free.length] : skins.length ? skins[i % skins.length] : null
     if (skin) taken.add(skin)
     used.set(model, taken)
-    entries.push({ model, skin, driverName: p.name, aiLevel: aiLevelFor(p, o.suggested, o.eventId), aiAggression: p.aggression, rivalId: p.id, band: p.band, duplicate: i >= pool.length })
+    entries.push({ model, skin, driverName: p.name, aiLevel: aiLevelFor(p, o.suggested, o.eventId), aiAggression: Math.round(Math.max(0, Math.min(100, p.aggression + (o.aggressionOffset ?? 0)))), rivalId: p.id, band: p.band, duplicate: i >= pool.length })
   }
   const duplicated = n > pool.length
   const hint = !o.pool.length

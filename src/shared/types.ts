@@ -246,6 +246,12 @@ export interface Settings {
   breakReminderMin?: number
   /** Career tutorial outcome: set when the guided tour is finished or skipped, so it only auto-starts once. */
   careerTutorial?: 'completed' | 'skipped'
+  /** v1.5.1 career autosave (after race settlement, purchase/sale, and on quit). Missing = on. */
+  careerAutosave?: boolean
+  /** v1.5.1 benchmark: path to PresentMon (frame times). Missing = look on PATH and in common folders. */
+  presentMonPath?: string
+  /** v1.5.1 benchmark: headset refresh rate (Hz) when SteamVR's settings don't say. */
+  vrRefreshHz?: number
 }
 
 export const DEFAULT_SETTINGS: Settings = {

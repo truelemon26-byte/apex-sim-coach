@@ -3,6 +3,8 @@ import { motion } from 'framer-motion'
 import { Skull } from 'lucide-react'
 import { careerModeLabel, isHardcore, setHardcore } from '@shared/career/hardcore'
 import { useCareer } from '../lib/career'
+import { Flag, Gauge, Save as SaveIcon } from 'lucide-react'
+import { TRYOUT } from '@shared/career'
 import { Bot, Cable, Database, Download, FolderOpen, GraduationCap, Mic, PackagePlus, Play, Radio, Sparkles, Trash2, User, Volume2 } from 'lucide-react'
 import { TrackPackInstaller } from '../components/tracks/TrackPackInstaller'
 import { LevelCard } from '../components/profile'
@@ -169,6 +171,7 @@ export default function SettingsPage() {
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           <HardcoreCard />
+          <CareerSavesCard settings={settings} set={set} />
           <Card hover={false}>
             <CardHead icon={<Bot size={16} />} title="AI coach chat (optional)" right={settings.llm.enabled && settings.llm.apiKey ? <span className="chip green">On</span> : <span className="chip">Off · offline engine</span>} />
             <div className="dim" style={{ fontSize: 12.5, lineHeight: 1.55, marginBottom: 6 }}>The coaching engine works fully offline. Optionally connect any OpenAI-compatible API with your own key for free-form chat — it only receives the engine's findings for the session you ask about. The key stays on this PC: it's encrypted with your Windows account (DPAPI) in the local settings file and only sent to the URL above.</div>
@@ -258,6 +261,31 @@ function HardcoreCard() {
         </div>
       )}
       <div className="dim" style={{ fontSize: 12, marginTop: 8 }}>{st.started ? mode.detail : 'Chosen when you start a career (default: on).'}</div>
+    </Card>
+  )
+}
+
+/** v1.5.1 Career autosave, optional re-assessment try-out, and benchmark sources. */
+function CareerSavesCard({ settings, set }: { settings: Settings; set: (p: Partial<Settings>) => void }) {
+  const { st, launchTryout } = useCareer()
+  return (
+    <Card hover={false} data-testid="settings-career-saves">
+      <CardHead icon={<SaveIcon size={16} />} title="Career saves & difficulty" />
+      <Row label="Career autosave" hint="Autosaves after every race result, purchase or sale, and when you quit. The last 3 autosaves are kept beside your 5 save slots (Career → Saves)."><Toggle on={settings.careerAutosave !== false} onChange={(x) => set({ careerAutosave: x })} label="Career autosave" /></Row>
+      <Row label="Re-assess AI difficulty" hint={`Drive the sponsor try-out again (5 laps of ${TRYOUT.track.name} in the ${TRYOUT.carName}) to reset the AI level from your current pace. Sponsors and money are unchanged.${st.aiProfile ? ` Current AI level: ${st.aiProfile.level}.` : ''}`}>
+        <button className="btn sm" data-testid="settings-reassess" disabled={!st.started || !!st.tryout?.live} onClick={() => launchTryout({ reassess: true })}><Flag size={14} /> Re-assess</button>
+      </Row>
+      <Row label="Benchmark: PresentMon" hint="Frame times come from Intel PresentMon (free, open source). Leave blank to look on PATH and in Program Files\Intel\PresentMon. Without it, FPS and frame times show as not measured.">
+        <input className="input" style={{ width: 260 }} placeholder="C:\Tools\PresentMon.exe" value={settings.presentMonPath ?? ''} onChange={(e) => set({ presentMonPath: e.target.value || undefined })} aria-label="PresentMon path" />
+      </Row>
+      <Row label="Benchmark: headset refresh" hint="Used for the VR frame-time budget only when SteamVR's settings don't say.">
+        <select className="input" style={{ width: 150 }} value={settings.vrRefreshHz ?? 0} onChange={(e) => set({ vrRefreshHz: +e.target.value || undefined })} aria-label="Headset refresh rate">
+          {[[0, 'From SteamVR'], [72, '72 Hz'], [80, '80 Hz'], [90, '90 Hz'], [120, '120 Hz'], [144, '144 Hz']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select>
+      </Row>
+      <Row label="Re-run benchmark" hint="Launches a solo benchmark run at Magione. Drive a few laps, then quit to the menu; the results and graphics recommendation appear in Career → Try-out & benchmark.">
+        <button className="btn sm" onClick={() => launchTryout({ bench: true })} disabled={!st.started}><Gauge size={14} /> Benchmark</button>
+      </Row>
     </Card>
   )
 }

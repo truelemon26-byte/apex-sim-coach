@@ -3,7 +3,7 @@ import { Skull } from 'lucide-react'
 import { HARDCORE_BANNER, hardcoreRules, roundBadges, CIRCUIT_ONLY_LABEL, restrictionFor } from '@shared/career'
 import { Flag, Gamepad2, Headphones, Play, Rocket, Square, Timer, Users, Volume2 } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { BAND_LABEL, ENGINEER, EVENT_TIERS, SERIES, acModelFor, briefing, buildGrid, classify, debrief, ensureRoster, findRound, fmtCr, suggestedAiLevel, type GridPlan, type SessionKind } from '@shared/career'
+import { BAND_LABEL, ENGINEER, EVENT_TIERS, SERIES, acModelFor, briefing, buildGrid, classify, debrief, ensureRoster, findRound, fmtCr, suggestedAiLevel, careerAiLevel, fitToPitboxes, type GridPlan, type SessionKind } from '@shared/career'
 import { Card, CardHead } from '../../components/ui'
 import { DriverPhoto } from '../../components/career/photos'
 import { HowLaunching } from '../../components/career/launch'
@@ -48,8 +48,8 @@ export function Weekend() {
     const rs = ensureRoster(st, f.season.series, f.season.rivals.map((r) => r.name))
     poolWithSkins(rs, f.season.series, [model]).then(({ pool, installed }) => {
       if (!live) return
-      const rivals = f.season.rivals.map((r) => rs.rivalRoster.find((p) => p.series === f.season.series && p.name === r.name)!).filter(Boolean)
-      setGridPrev(buildGrid({ series: f.season.series, playerModel: model, playerSkin: own.activeSkin, pool, installed, rivals, size: rivals.length, suggested: suggestedAiLevel(f.season.tier, f.round.stage ?? own.stage), eventId: `${f.season.id}-${f.round.id}` }))
+      const rivals = [...f.season.rivals].sort((a, b) => (a.teamId === f.season.playerTeam ? -1 : 0) - (b.teamId === f.season.playerTeam ? -1 : 0) || (Number(a.teamId?.slice(2)) || 0) - (Number(b.teamId?.slice(2)) || 0)).map((r) => rs.rivalRoster.find((p) => p.series === f.season.series && p.name === r.name)!).filter(Boolean)
+      setGridPrev(buildGrid({ series: f.season.series, playerModel: model, playerSkin: own.activeSkin, pool, installed, rivals, size: Math.min(rivals.length, fitToPitboxes(f.season.rivals.length + 1, f.round.track.pitboxes, !!f.season.teams) - 1), suggested: careerAiLevel(st, f.season.tier, f.round.stage ?? own.stage), eventId: `${f.season.id}-${f.round.id}` }))
     }).catch(() => {})
     return () => { live = false }
   }, [round?.id, own?.uid, own?.activeSkin])

@@ -68,11 +68,21 @@ const api = {
   screenshotMode: process.env.APEX_SCREENSHOT === '1',
   /** v1.4.8: demo/fixture data may be shown only in dev or screenshot runs. */
   fixtureData: process.env.APEX_SCREENSHOT === '1' || process.env.APEX_SEED_DEMO === '1',
+  bench: {
+    latest: () => ipcRenderer.invoke('bench:latest'), graphics: () => ipcRenderer.invoke('bench:graphics'), recommend: (b: unknown) => ipcRenderer.invoke('bench:recommend', b),
+    apply: (values: Record<string, string>, label: string) => ipcRenderer.invoke('bench:apply', values, label), revert: (id?: string) => ipcRenderer.invoke('bench:revert', id)
+  },
   career: { get: () => ipcRenderer.invoke('career:get'), set: (c: unknown) => ipcRenderer.invoke('career:set', c), skins: (carId: string) => ipcRenderer.invoke('career:skins', carId) as Promise<{ id: string; name: string; number?: string; preview?: string }[]>,
     carMedia: (carId: string, skin?: string | null) => ipcRenderer.invoke('career:carMedia', carId, skin) as Promise<{ preview?: string; skins: { id: string; preview: string }[] }>,
     trackMedia: (folder: string, layout?: string) => ipcRenderer.invoke('career:trackMedia', folder, layout) as Promise<{ preview?: string; outline?: string }>,
     pickDriverPhoto: () => ipcRenderer.invoke('career:pickDriverPhoto') as Promise<string | null>,
-    allowDriverPhoto: (p: string) => ipcRenderer.invoke('career:allowDriverPhoto', p) as Promise<string | null> },
+    allowDriverPhoto: (p: string) => ipcRenderer.invoke('career:allowDriverPhoto', p) as Promise<string | null>,
+    slots: {
+      list: () => ipcRenderer.invoke('career:slots:list'), save: (key: string, name?: string) => ipcRenderer.invoke('career:slots:save', key, name),
+      autosave: (reason: string) => ipcRenderer.invoke('career:slots:autosave', reason), load: (key: string) => ipcRenderer.invoke('career:slots:load', key),
+      newCareer: (key: string | null) => ipcRenderer.invoke('career:slots:new', key), rename: (key: string, name: string) => ipcRenderer.invoke('career:slots:rename', key, name),
+      remove: (key: string) => ipcRenderer.invoke('career:slots:delete', key), restore: (file: string, key: string) => ipcRenderer.invoke('career:slots:restore', file, key)
+    } },
   ac: { env: () => ipcRenderer.invoke('ac:env') as Promise<{ acRoot: string | null; docs: string; cmExe: string | null; steamRunning: boolean; weathers: string[]; method: 'cm' | 'direct' | 'unavailable'; notes: string[] }>,
     launch: (spec: unknown, preferDirect?: boolean) => ipcRenderer.invoke('ac:launch', spec, preferDirect) as Promise<{ ok: boolean; method?: 'cm' | 'direct'; iniPath?: string; error?: string }>,
     cancelWatch: () => ipcRenderer.invoke('ac:cancelWatch'),

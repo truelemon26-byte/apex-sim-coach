@@ -1,6 +1,6 @@
 // Career tutorial: the guided tour's steps and the small rules around them (pure, so they can be tested without a DOM).
 // Every fact below is read from the career rules in src/shared/career (catalog.ts, engine.ts, driver3d.ts) — keep them in step.
-import { EVENTS_PER_WEEK, EVENT_TIERS, ROOKIE_LOAN, SPONSOR_BAILOUT, fmtCr } from '@shared/career'
+import { AUTOSAVE_KEEP, EVENTS_PER_WEEK, EVENT_TIERS, ROOKIE_LOAN, SLOT_COUNT, SPONSOR_BAILOUT, TRYOUT, TRYOUT_SPONSOR_TIERS, fmtCr } from '@shared/career'
 import type { Settings } from '@shared/types'
 import type { Route } from '../../lib/store'
 import type { CareerTab } from '../../pages/career/ctx'
@@ -84,8 +84,17 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     id: 'sponsors', title: 'Sponsors and teams', route: 'career', tab: 'team',
     targets: ['[data-tour="sponsors"]'],
     body: [
-      'Sign up to two sponsors at once. Each pays a retainer for every round you enter, plus bonuses when you meet its objectives. Some sponsors ask for a minimum licence grade.',
+      'Your first sponsor comes from the try-out. Sign up to two sponsors at once. Each pays a retainer for every round you enter, plus bonuses when you meet its objectives. Some sponsors ask for a minimum licence grade.',
       'Teams offer contracts after four real race results, if your licence grade and recent finishing average are good enough. A team pays a salary each round, and some cover entry fees.'
+    ]
+  },
+  {
+    id: 'tryout', title: 'The sponsor try-out', route: 'career', tab: 'tryout',
+    targets: ['[data-tour="tryout"]'],
+    body: [
+      `A new career starts with a sponsor try-out: ${TRYOUT.laps} laps of ${TRYOUT.track.name} in a loaned ${TRYOUT.carName}, launched in Assetto Corsa through Content Manager. The garage and the dealership stay locked until it is done. All ${TRYOUT.laps} laps must be completed or the attempt doesn’t count, and you can retry.`,
+      'Your best lap, average lap, consistency and off-track laps are compared with a published reference for that car at that track. The result sets the AI difficulty (AC’s AI level and aggression) for the whole career, and it adapts from your real race results afterwards.',
+      `Better result, better first sponsor: ${Object.values(TRYOUT_SPONSOR_TIERS).filter((t) => t.bonus).map((t) => `${t.label} ${fmtCr(t.bonus)} signing bonus`).join(', ')}. The try-out also benchmarks your PC and can recommend AC graphics settings, applied only when you click Apply. Re-assess any time from Settings.`
     ]
   },
   {
@@ -102,6 +111,14 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     body: [
       'Legends Challenge (in the side menu) sets lap-time targets against verified real-world records at famous layouts.',
       'A Legends challenge counts as complete when you record a lap within 107% of that layout’s verified record. Demo and FIXTURE laps never count. Completing the Oulton Park Island challenge unlocks the Blue Renault driver.'
+    ]
+  },
+  {
+    id: 'saves', title: 'Save slots and autosave', route: 'career', tab: 'saves',
+    targets: ['[data-tour="saves"]'],
+    body: [
+      `Career mode has ${SLOT_COUNT} save slots. Each one is a whole career: Save, Save as, Load, Rename and Delete are on the Saves tab, and loading a slot switches everything over.`,
+      `Autosave runs after every race result, purchase or sale, and when you quit, keeping the last ${AUTOSAVE_KEEP} autosaves. Turn it off in Settings. Deleted saves go to a deleted-saves folder, so you can restore them.`
     ]
   },
   {

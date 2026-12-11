@@ -11,6 +11,8 @@ import { Credits } from '../../components/career/parts'
 import { useCareer } from '../../lib/career'
 import { useApp } from '../../lib/store'
 import { useCtx } from './ctx'
+import { TryoutLock } from './Tryout'
+import { tryoutPending } from '@shared/career'
 
 const STATUS: Record<MapStatus, { label: string; tone: string }> = {
   installed: { label: 'Installed', tone: 'green' }, 'linked-mod': { label: 'Linked', tone: 'green' }, 'stock-not-scanned': { label: 'Stock · not scanned', tone: 'cyan' },
@@ -43,6 +45,7 @@ export function Dealer() {
 
   return (
     <div>
+      {tryoutPending(st) && <div style={{ marginBottom: 14 }}><TryoutLock what="The dealership is" /></div>}
       <Card hover={false} style={{ padding: 18 }}>
         <div className="row spread">
           <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>

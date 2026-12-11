@@ -105,6 +105,15 @@ export const profileByName = (st: CareerState, series: SeriesId, name: string) =
 /** The career's suggested AI level for an event tier and car upgrade stage. */
 export const suggestedAiLevel = (tier: number, stage: Stage = 'street') => clamp(TIER_AI_BASE[clamp(tier, 1, 4) - 1] + STAGE_AI_BONUS[stage], AI_MIN, AI_MAX)
 
+/** AI level for a career event: the try-out profile (+1 per event tier above 1, + the car's upgrade-stage bonus), else the tier suggestion. */
+export function careerAiLevel(st: Pick<CareerState, 'aiProfile'>, tier: number, stage: Stage = 'street'): number {
+  const p = st.aiProfile
+  if (!p) return suggestedAiLevel(tier, stage)
+  return clamp(Math.round(p.level + (clamp(tier, 1, 4) - 1) + STAGE_AI_BONUS[stage]), AI_MIN, AI_MAX)
+}
+/** Offset added to each rival's own AI_AGGRESSION (rivals average ~30). */
+export const careerAggressionOffset = (st: Pick<CareerState, 'aiProfile'>) => (st.aiProfile ? st.aiProfile.aggression - 30 : 0)
+
 /** Per-event form for a rival: deterministic per (rival, event), so a result can be reproduced. */
 export const formFor = (rivalId: string, eventId: string) => +(((rng(`form-${rivalId}-${eventId}`)() - 0.5) * 2) * FORM_SWING).toFixed(1)
 

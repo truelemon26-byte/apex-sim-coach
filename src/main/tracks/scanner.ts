@@ -81,6 +81,46 @@ export function isModLayout(kunosFolder: boolean, author?: string): boolean {
   return !!author && (!/kunos/i.test(author) || /\+/.test(author))
 }
 
+/** kn5 model files of an AC layout: models_<layout>.ini / models.ini FILE= entries, else the folder's *.kn5. */
+async function layoutKn5s(root: string, layout?: string): Promise<string[]> {
+  for (const ini of [layout ? join(root, `models_${layout}.ini`) : '', join(root, 'models.ini')]) {
+    if (!ini || !existsSync(ini)) continue
+    try {
+      const list = [...(await fs.readFile(ini, 'utf8')).matchAll(/^\s*FILE\s*=\s*([^;\r\n]+?)\s*$/gim)].map((m) => join(root, m[1].trim())).filter((f) => existsSync(f))
+      if (list.length) return list
+    } catch { /* fall through */ }
+  }
+  return (await files(root)).filter((f) => f.toLowerCase().endsWith('.kn5')).map((f) => join(root, f))
+}
+/**
+ * v1.5.1 pit boxes when ui_track.json has none: the number of distinct AC_PIT_n nodes in the layout's kn5
+ * models (node names are stored as plain text in kn5). Streams the files (max 1.5 GB in total). Exported for tests.
+ */
+export async function countAcPits(root: string, layout?: string): Promise<number | undefined> {
+  const seen = new Set<string>()
+  let budget = 1.5 * 1024 ** 3
+  for (const f of await layoutKn5s(root, layout)) {
+    let size = 0
+    try { size = (await fs.stat(f)).size } catch { continue }
+    if (size > budget) break
+    budget -= size
+    const fh = await fs.open(f, 'r').catch(() => null)
+    if (!fh) continue
+    try {
+      const buf = Buffer.alloc(4 * 1024 * 1024)
+      let carry = ''
+      for (let pos = 0; pos < size; pos += buf.length) {
+        const { bytesRead } = await fh.read(buf, 0, buf.length, pos)
+        if (!bytesRead) break
+        const text = carry + buf.subarray(0, bytesRead).toString('latin1')
+        for (const m of text.matchAll(/AC_PIT_(\d{1,3})(?!\d)/g)) { if (m.index! + m[0].length >= text.length && pos + bytesRead < size) continue; seen.add(m[1]) }
+        carry = text.slice(-12)
+      }
+    } finally { await fh.close() }
+  }
+  return seen.size || undefined
+}
+
 /** Reads one AC tracks folder (content/tracks). Exported for tests. */
 export async function scanAcTracks(tracksDir: string): Promise<TrackEntry[]> {
   const out: TrackEntry[] = []
@@ -114,7 +154,7 @@ export async function scanAcTracks(tracksDir: string): Promise<TrackEntry[]> {
         lengthRaw: len.raw, lengthSuspect: len.suspect ? len.note : undefined,
         country: str(meta.country), city: str(meta.city), description: str(meta.description)?.slice(0, 600),
         tags: Array.isArray(meta.tags) ? (meta.tags as unknown[]).filter((t): t is string => typeof t === 'string').slice(0, 8) : undefined,
-        pitboxes: typeof meta.pitboxes === 'number' ? meta.pitboxes : parseInt(String(meta.pitboxes ?? ''), 10) || undefined,
+        pitboxes: (typeof meta.pitboxes === 'number' ? meta.pitboxes : parseInt(String(meta.pitboxes ?? ''), 10) || undefined) ?? (await countAcPits(root, L.layout).catch(() => undefined)),
         aiLine: ai, outline, circuit: c?.id, builtinId: builtinFor(name, c?.id),
         aliases: [id, name, ...(L.layout ? [`${id} ${L.layout}`, `${name} ${L.layout}`] : [])]
       })

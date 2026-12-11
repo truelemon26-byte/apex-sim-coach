@@ -13,13 +13,13 @@ import { useApp } from '../src/renderer/src/lib/store'
 const text = TUTORIAL_STEPS.map((s) => `${s.title} ${s.body.join(' ')}`).join(' ')
 
 describe('career tutorial steps', () => {
-  it('has 6–10 steps with unique ids, titles and text', () => {
-    expect(TUTORIAL_STEPS.length).toBeGreaterThanOrEqual(6); expect(TUTORIAL_STEPS.length).toBeLessThanOrEqual(10)
+  it('has 6–12 steps with unique ids, titles and text', () => {
+    expect(TUTORIAL_STEPS.length).toBeGreaterThanOrEqual(6); expect(TUTORIAL_STEPS.length).toBeLessThanOrEqual(12)
     expect(new Set(TUTORIAL_STEPS.map((s) => s.id)).size).toBe(TUTORIAL_STEPS.length)
     for (const s of TUTORIAL_STEPS) { expect(s.title.length).toBeGreaterThan(3); expect(s.body.length).toBeGreaterThan(0); expect(s.targets.length).toBeGreaterThan(0) }
   })
   it('covers every topic in the brief', () => {
-    for (const id of ['hub', 'money', 'ledger', 'weekend', 'garage', 'licences', 'sponsors', 'driver', 'legends', 'trophies']) expect(TUTORIAL_STEPS.some((s) => s.id === id), id).toBe(true)
+    for (const id of ['hub', 'tryout', 'saves', 'money', 'ledger', 'weekend', 'garage', 'licences', 'sponsors', 'driver', 'legends', 'trophies']) expect(TUTORIAL_STEPS.some((s) => s.id === id), id).toBe(true)
   })
   it('states the real rookie loan and bailout rules', () => {
     const money = TUTORIAL_STEPS.find((s) => s.id === 'money')!.body.join(' ')

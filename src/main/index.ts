@@ -5,6 +5,11 @@ import { join } from 'path'
 import { pathToFileURL } from 'url'
 import { readFileSync } from 'fs'
 import { dataDir, setTrackResolver, store } from './storage'
+import { SlotStore, atomicWrite } from './careerSlots'
+import { applyGraphics, detectHardware, listGraphicsBackups, readGraphics, revertGraphics, startBench, type BenchHandle } from './bench'
+import { steamLibraries } from './tracks/scanner'
+import { recommendGraphics, type BenchResult } from '../shared/bench'
+import { emptyCareer } from '../shared/career/engine'
 import { chat, ChatMessage } from './llm'
 import { TelemetryManager } from './telemetry/manager'
 import { parseIbt } from './telemetry/decoders/iracing'
@@ -57,6 +62,20 @@ protocol.registerSchemesAsPrivileged([{ scheme: 'apexaudio', privileges: { stand
 let win: BrowserWindow | null = null
 let manager: TelemetryManager | null = null
 let settings: Settings
+let slotStore: SlotStore
+
+/** Stop the sampler, read hardware + cfg, store bench.json (latest + last 10). */
+async function finishBench(h: BenchHandle, docs: string, fixture: boolean): Promise<BenchResult> {
+  const hardware = await detectHardware({ acDocs: docs, steamRoots: await steamLibraries().catch(() => []) })
+  const refreshHz = hardware.vr ? hardware.vrHz ?? settings.vrRefreshHz ?? null : hardware.monitorHz ?? null
+  const r = { ...(await h.stop({ refreshHz, hardware, current: await readGraphics(docs) })), ...(fixture ? { fixture: true } : {}) }
+  const file = join(dataDir(), 'bench', 'bench.json')
+  let prev: { latest: BenchResult | null; history: BenchResult[] } = { latest: null, history: [] }
+  try { prev = JSON.parse(await fsp.readFile(file, 'utf8')) } catch { /* first run */ }
+  await fsp.mkdir(join(dataDir(), 'bench'), { recursive: true })
+  await atomicWrite(file, JSON.stringify({ latest: r, history: [r, ...(prev.history ?? [])].slice(0, 10) }))
+  return r
+}
 
 function send(channel: string, payload: unknown) {
   if (win && !win.isDestroyed()) win.webContents.send(channel, payload)
@@ -110,6 +129,8 @@ app.whenReady().then(async () => {
   // v1.4.3: put back Documents\Assetto Corsa\cfg\race.ini if a previous run crashed while AC was running
   recoverRaceIni(join(app.getPath('documents'), 'Assetto Corsa')).then((r) => { if (r) console.log('[apex] race.ini recovery:', r) }).catch(() => {})
   settings = await store.settings()
+  slotStore = new SlotStore(dataDir())
+  await slotStore.migrate((await store.profile()).name || settings.driverName || 'Driver').then((r) => { if (r.migrated) console.log('[apex] career.json moved into save slot 1; backup at', r.backup) }).catch((e) => console.error('[apex] save-slot migration failed:', e))
   manager = new TelemetryManager(settings, {
     frame: (f) => send('telemetry:frame', f),
     restart: (r) => send('telemetry:restart', r),
@@ -198,6 +219,24 @@ app.whenReady().then(async () => {
   ipcMain.handle('challenges:set', async (_e, c) => { if (!isPlainObject(c)) return false; await store.saveChallenges(c as never); return true })
   // career
   ipcMain.handle('career:get', () => store.career())
+  // v1.5.1 save slots (careerSlots.ts): the working career.json + 5 manual slots + 3 rotating autosaves
+  const drv = async () => (await store.profile()).name || settings.driverName || 'Driver'
+  // one slot operation at a time (autosave rotation after quick back-to-back purchases must not interleave)
+  let slotsQueue: Promise<unknown> = Promise.resolve()
+  const slotsCall = <T>(f: () => Promise<T>) => { const run = slotsQueue.then(async () => { try { return { ok: true as const, value: await f() } } catch (err) { return { ok: false as const, error: (err as Error).message } } }); slotsQueue = run.catch(() => {}); return run }
+  ipcMain.handle('career:slots:list', async () => slotsCall(async () => slotStore.list(await store.career(), await drv())))
+  ipcMain.handle('career:slots:save', async (_e, key: string, name?: string) => slotsCall(async () => slotStore.save(String(key), await store.career(), { name: typeof name === 'string' ? name : undefined, driverName: await drv() })))
+  ipcMain.handle('career:slots:autosave', async (_e, reason: string) => slotsCall(async () => (settings.careerAutosave === false ? null : slotStore.autosave(await store.career(), { driverName: await drv(), reason: String(reason ?? 'autosave').slice(0, 40) }))))
+  ipcMain.handle('career:slots:load', async (_e, key: string) => slotsCall(async () => slotStore.load(String(key))))
+  ipcMain.handle('career:slots:new', async (_e, key: string | null) => slotsCall(async () => {
+    const cur = await store.career()
+    if (cur.started && settings.careerAutosave !== false) await slotStore.autosave(cur, { driverName: await drv(), reason: 'new career' })
+    await slotStore.startNew(typeof key === 'string' ? key : null, emptyCareer())
+    return store.career()
+  }))
+  ipcMain.handle('career:slots:rename', async (_e, key: string, name: string) => slotsCall(() => slotStore.rename(String(key), String(name ?? ''))))
+  ipcMain.handle('career:slots:delete', async (_e, key: string) => slotsCall(() => slotStore.remove(String(key))))
+  ipcMain.handle('career:slots:restore', async (_e, file: string, key: string) => slotsCall(() => slotStore.restore(String(file), String(key))))
   ipcMain.handle('career:set', async (_e, c) => { if (!isPlainObject(c)) return false; await store.saveCareer(c as never); return true })
   ipcMain.handle('career:skins', async (_e, carId: string) => (typeof carId === 'string' ? listAcSkins(carId, (await cars.load()).cars) : []))
   ipcMain.handle('career:carMedia', async (_e, carId: string, skin?: string | null) => (typeof carId === 'string' ? carMedia(carId, (await cars.load()).cars, typeof skin === 'string' ? skin : null) : { skins: [] }))
@@ -212,11 +251,24 @@ app.whenReady().then(async () => {
     try {
       const h = await launchAc(spec, env, { dataDir: app.getPath('userData'), openExternal: (u) => shell.openExternal(u), preferDirect })
       watching = h
-      waitForResult(h, env, { isCancelled: () => watching !== h }).then((r) => { if (watching === h) { watching = null; crashHint(env.docs, h.startedAt).then((crash) => send('ac:result', { tag: spec.tag, method: h.method, result: r?.parsed ?? null, file: r?.file ?? null, crash: r ? null : crash })) } }).catch(() => {})
+      // v1.5.1: the sponsor try-out (and "Re-run benchmark") also benchmarks the PC while AC runs
+      const bench = spec.tag.kind === 'tryout' || spec.tag.kind === 'bench' ? await startBench({ id: spec.tag.id, dir: join(dataDir(), 'bench', 'raw'), presentMonPath: settings.presentMonPath, dataDir: dataDir() }).catch(() => null) : null
+      waitForResult(h, env, { isCancelled: () => watching !== h }).then(async (r) => {
+        const benchResult = bench ? await finishBench(bench, env.docs, !!spec.tag.fixture).catch(() => null) : null
+        if (watching === h) { watching = null; crashHint(env.docs, h.startedAt).then((crash) => send('ac:result', { tag: spec.tag, method: h.method, result: r?.parsed ?? null, file: r?.file ?? null, crash: r ? null : crash, bench: benchResult })) }
+      }).catch(() => {})
       return { ok: true, method: h.method, iniPath: h.iniPath }
     } catch (err) { return { ok: false, error: (err as Error).message } }
   })
   ipcMain.handle('ac:cancelWatch', () => { watching = null; return true })
+  // v1.5.1 benchmark + graphics (bench.ts): nothing is written to AC's cfg until Apply is clicked
+  const acDocs = () => join(app.getPath('documents'), 'Assetto Corsa')
+  const benchBackups = () => join(dataDir(), 'bench', 'graphics-backups')
+  ipcMain.handle('bench:latest', async () => { try { return JSON.parse(await fsp.readFile(join(dataDir(), 'bench', 'bench.json'), 'utf8')) } catch { return { latest: null, history: [] } } })
+  ipcMain.handle('bench:graphics', async () => ({ current: await readGraphics(acDocs()), backups: await listGraphicsBackups(benchBackups()), docs: acDocs() }))
+  ipcMain.handle('bench:recommend', async (_e, b: BenchResult) => (isPlainObject(b) ? recommendGraphics({ ...b, current: await readGraphics(acDocs()) }) : null))
+  ipcMain.handle('bench:apply', async (_e, values: Record<string, string>, label: string) => { if (!isPlainObject(values)) return { ok: false, error: 'Bad values.' }; try { return { ok: true, value: await applyGraphics(acDocs(), benchBackups(), Object.fromEntries(Object.entries(values).filter(([, v]) => typeof v === 'string')), String(label ?? 'Apex preset')) } } catch (err) { return { ok: false, error: (err as Error).message } } })
+  ipcMain.handle('bench:revert', async (_e, id?: string) => { try { return { ok: true, value: await revertGraphics(acDocs(), benchBackups(), typeof id === 'string' ? id : undefined) } } catch (err) { return { ok: false, error: (err as Error).message } } })
   // v1.4.2 optional driver photo (picked from disk, copied into the app data folder)
   ipcMain.handle('career:pickDriverPhoto', async () => {
     const r = await dialog.showOpenDialog(win!, { title: 'Choose a driver photo', properties: ['openFile'], filters: [{ name: 'Images', extensions: ['jpg', 'jpeg', 'png', 'webp'] }] })
@@ -333,7 +385,14 @@ async function flushDriving() {
 
 app.on('window-all-closed', () => { manager?.stop(); stopKokoro(); app.quit() })
 let quitFlushed = false
+let quitAutosaved = false
 app.on('before-quit', (e) => {
+  // v1.5.1: autosave the career on quit (Settings → Career autosave)
+  if (!quitAutosaved && slotStore && settings?.careerAutosave !== false) {
+    e.preventDefault(); quitAutosaved = true
+    Promise.all([store.career(), store.profile()]).then(([c, p]) => slotStore.autosave(c, { driverName: p.name || settings.driverName || 'Driver', reason: 'quit' })).catch(() => {}).finally(() => app.quit())
+    return
+  }
   // v1.4.4: save a session still being recorded (its last completed lap included)
   if (!quitFlushed && manager?.currentSession()) {
     e.preventDefault(); quitFlushed = true

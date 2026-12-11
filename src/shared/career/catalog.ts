@@ -371,6 +371,8 @@ export const TEAMS: TeamDef[] = [
 ]
 
 export const RIVAL_NAMES = ['Tommy Vance', 'Priya Halden', 'Jonah Krell', 'Ana Ruiz', 'Callum Reid', 'Niamh Doyle', 'Felix Brandt', 'Sofia Marchetti', 'Owen Pryce', 'Kenji Arai', 'Lena Vos', 'Marcus Hale', 'Isla Fenwick', 'Dario Conti', 'Freya Lund']
+/** v1.5.1 extra fictional names for grids bigger than 16 cars (dealt from their own random stream so 12-car grids are unchanged). */
+export const RIVAL_NAMES_EXTRA = ['Rory Calder', 'Mateo Silva', 'Hannah Okafor', 'Luca Bianchi', 'Elise Moreau', 'Ben Ashworth', 'Yuki Tanabe', 'Sam Whitlock', 'Clara Jensen', 'Aiden Brooks', 'Maya Patel', 'Viktor Novak', 'Grace Lindqvist', 'Theo Castell', 'Ruby Hargreaves']
 
 // ───────────────────────────── events
 

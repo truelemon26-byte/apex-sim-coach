@@ -25,13 +25,17 @@ import { Trophies } from './career/Trophies'
 import { Rivals } from './career/Rivals'
 import { About } from './career/About'
 import { TutorialButton } from '../components/career/CareerTutorial'
+import { Tryout } from './career/Tryout'
+import { CareerEntry, SavesPanel } from '../components/career/Saves'
+import { useSlots } from '../lib/slots'
+import { tryoutPending, SLOT_COUNT } from '@shared/career'
 
 // screen transition: slide + de-blur; variant names match the children's (rise/stagger) so they cascade
 const PAGE: Variants = { hidden: { opacity: 0, x: 40, filter: 'blur(6px)' }, show: { opacity: 1, x: 0, filter: 'blur(0px)', transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] as const, staggerChildren: 0.05 } }, exit: { opacity: 0, x: -30, filter: 'blur(4px)', transition: { duration: 0.18 } } }
 
 const TABS: { id: CareerTab; label: string }[] = [
   { id: 'hub', label: 'Hub' }, { id: 'dealer', label: 'Dealership' }, { id: 'garage', label: 'Garage' }, { id: 'driver', label: 'Driver & kit' }, { id: 'helmets', label: 'Helmets' }, { id: 'licences', label: 'Licence centre' },
-  { id: 'season', label: 'Calendar & logistics' }, { id: 'weekend', label: 'Race weekend' }, { id: 'rivals', label: 'Rivals' }, { id: 'trophies', label: 'Trophies & unlocks' }, { id: 'team', label: 'Sponsors & teams' }, { id: 'ledger', label: 'Ledger' }, { id: 'about', label: 'About & credits' }
+  { id: 'season', label: 'Calendar & logistics' }, { id: 'weekend', label: 'Race weekend' }, { id: 'rivals', label: 'Rivals' }, { id: 'trophies', label: 'Trophies & unlocks' }, { id: 'team', label: 'Sponsors & teams' }, { id: 'ledger', label: 'Ledger' }, { id: 'saves', label: 'Saves' }, { id: 'tryout', label: 'Try-out & benchmark' }, { id: 'about', label: 'About & credits' }
 ]
 
 export default function Career() {
@@ -48,8 +52,23 @@ export default function Career() {
   useEffect(() => { if (loaded && !api.screenshotMode) scanContent({ reason: 'Career opened' }).catch(() => {}) }, [loaded])
   useEffect(() => { const w = window as unknown as Record<string, unknown>; w.__apexCareerTab = (t: CareerTab, s?: string) => { setTab(t); setSel(s ?? null) } }, [])
   const go = (t: CareerTab, s?: string) => { setTab(t); setSel(s ?? null) }
+  // v1.5.1: entry screen (Continue / Load / New career) once per app run when there is anything to continue
+  const slots = useSlots()
+  useEffect(() => { if (loaded) slots.refresh() }, [loaded])
+  const hasSaves = !!slots.list && (slots.list.slots.some(Boolean) || slots.list.autosaves.length > 0 || !!slots.list.working)
+  // decided once per app run, on the first slot listing: nothing to continue → straight in (no entry screen later)
+  useEffect(() => { if (slots.list && !slots.entered && !hasSaves) slots.setEntered(true) }, [!!slots.list])
+  const showEntry = loaded && !slots.entered && hasSaves
+  const pending = tryoutPending(st)
+  const resultId = st.tryout?.result?.id
+  const [seenResult, setSeenResult] = useState(resultId)
+  useEffect(() => { if (resultId && resultId !== seenResult) { setSeenResult(resultId); setTab('tryout') } }, [resultId])
   const gated = !st.started || !st.garage
-  const body = gated ? <Start /> : tab === 'hub' ? <Hub /> : tab === 'dealer' ? <Dealer /> : tab === 'garage' ? <GarageTab /> : tab === 'driver' ? <Driver /> : tab === 'helmets' ? <Helmets /> : tab === 'licences' ? <Licences /> : tab === 'season' ? <Season /> : tab === 'weekend' ? <Weekend /> : tab === 'team' ? <Team /> : tab === 'trophies' ? <Trophies /> : tab === 'rivals' ? <Rivals /> : tab === 'about' ? <About /> : <Ledger />
+  const newCareer = async () => { const empty = (slots.list?.slots ?? []).findIndex((x) => !x); if (await slots.newCareer(empty >= 0 && empty < SLOT_COUNT ? `slot-${empty + 1}` : null)) { slots.setEntered(true); setTab('hub') } }
+  const body = showEntry ? <CareerEntry onContinue={() => { slots.setEntered(true); setTab('hub') }} onNew={newCareer} />
+    : tab === 'saves' ? <SavesPanel onLoaded={() => setTab('hub')} />
+    : gated ? (pending || (st.started && tab === 'tryout') ? <Tryout /> : <Start />)
+    : tab === 'tryout' ? <Tryout /> : tab === 'hub' ? <Hub /> : tab === 'dealer' ? <Dealer /> : tab === 'garage' ? <GarageTab /> : tab === 'driver' ? <Driver /> : tab === 'helmets' ? <Helmets /> : tab === 'licences' ? <Licences /> : tab === 'season' ? <Season /> : tab === 'weekend' ? <Weekend /> : tab === 'team' ? <Team /> : tab === 'trophies' ? <Trophies /> : tab === 'rivals' ? <Rivals /> : tab === 'about' ? <About /> : <Ledger />
   return (
     <Ctx.Provider value={{ ask, go, sel }}>
       <MotionConfig reducedMotion={reduce ? 'always' : 'user'}>
@@ -59,7 +78,14 @@ export default function Career() {
           right={<div className="row" style={{ gap: 14, alignItems: 'center' }}><CareerModeBadge /><TutorialButton /><RescanButton />{st.started ? <Credits value={st.credits} /> : null}</div>} />
         <CrashPrompt />
         <ContentNotice />
-        {!gated && (
+        {!showEntry && gated && st.started && (
+          <div className="row" style={{ gap: 6, marginBottom: 16 }}>
+            <button className="btn sm career-tab" data-tab={pending ? 'tryout' : 'hub'} onClick={() => go(pending ? 'tryout' : 'hub')} style={{ borderColor: tab !== 'saves' ? 'var(--accent)' : undefined }}>{pending ? 'Sponsor try-out' : st.tryout?.result && tab === 'tryout' ? 'Try-out result' : 'Garage'}</button>
+            {!pending && st.tryout?.result && <button className="btn sm career-tab" onClick={() => go('tryout')} style={{ borderColor: tab === 'tryout' ? 'var(--accent)' : undefined }}>Try-out & benchmark</button>}
+            <button className="btn sm career-tab" data-tab="saves" onClick={() => go('saves')} style={{ borderColor: tab === 'saves' ? 'var(--accent)' : undefined }}>Saves</button>
+          </div>
+        )}
+        {!showEntry && !gated && (
           <div className="row" data-tour="career-tabs" style={{ gap: 6, flexWrap: 'wrap', marginBottom: 16 }}>
             {TABS.map((t) => (
               <motion.button key={t.id} className="btn sm career-tab" data-tab={t.id} whileTap={{ scale: 0.95 }} onClick={() => go(t.id)}
@@ -70,7 +96,7 @@ export default function Career() {
           </div>
         )}
         <AnimatePresence mode="wait">
-          <motion.div key={gated ? 'start' : tab} variants={PAGE} initial="hidden" animate="show" exit="exit">{body}</motion.div>
+          <motion.div key={showEntry ? 'entry' : gated ? `start-${tab}` : tab} variants={PAGE} initial="hidden" animate="show" exit="exit">{body}</motion.div>
         </AnimatePresence>
         {modal}
       </Page>

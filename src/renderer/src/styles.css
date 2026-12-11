@@ -251,3 +251,11 @@ a.btn:hover { text-decoration: none; color: var(--text); }
 .card-head > .card-title { white-space: nowrap; max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .setup-basics-grid { grid-template-columns: minmax(0,1.6fr) minmax(0,1fr); }
 @media (max-width: 1560px) { .setup-basics-grid { grid-template-columns: minmax(0,1fr); } }
+/* v1.5.1 danger actions (delete save) */
+.btn.danger { background: rgba(255,45,85,0.14); border-color: rgba(255,45,85,0.55); color: #ff8da2; }
+.btn.danger:hover { background: rgba(255,45,85,0.26); border-color: #ff2d55; color: #fff; }
+.btn.danger.solid { background: #d91e45; border-color: #ff2d55; color: #fff; }
+.slot-card { position: relative; border-radius: 14px; border: 1px solid var(--line-hi); background: linear-gradient(135deg, rgba(255,255,255,0.05), rgba(255,255,255,0.01)); padding: 14px; display: grid; grid-template-columns: 64px 1fr; gap: 12px; }
+.slot-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.slot-card .slot-no { position: absolute; top: 10px; right: 12px; font-family: var(--mono); font-size: 11px; color: var(--text-3); letter-spacing: 0.1em; }
+.fixture-badge { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 6px; font-size: 11px; font-weight: 900; letter-spacing: 0.12em; color: #111; background: var(--amber); }

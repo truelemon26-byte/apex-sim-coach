@@ -72,7 +72,7 @@ export function Hub() {
           <CardHead icon={<Trophy size={16} />} title="Standings" right={<button className="btn sm" onClick={() => go('season')}>Full table</button>} />
           {season ? standings(season).slice(0, 8).map((r, i) => (
             <motion.div key={r.id} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04 }} className="row spread" style={{ padding: '6px 4px', fontSize: 14, fontWeight: r.id === 'me' ? 900 : 500, color: r.id === 'me' ? 'var(--accent)' : undefined, borderBottom: '1px solid var(--line)' }}>
-              <span><span className="mono" style={{ display: 'inline-block', width: 30, fontWeight: 900 }}>{i + 1}</span><span style={{ display: 'inline-block', width: 4, height: 14, borderRadius: 2, background: r.colour, margin: '0 8px -2px 0' }} />{r.id === 'me' ? driverName : r.name}</span><span className="mono">{r.points}</span>
+              <span><span className="mono" style={{ display: 'inline-block', width: 30, fontWeight: 900 }}>{i + 1}</span><span style={{ display: 'inline-block', width: 4, height: 14, borderRadius: 2, background: r.colour, margin: '0 8px -2px 0' }} />{r.id === 'me' ? driverName : r.name}{r.team && <span className="dim" style={{ fontSize: 11.5, fontWeight: 500, marginLeft: 6 }}>{r.team}</span>}</span><span className="mono">{r.points}</span>
             </motion.div>
           )) : <div className="dim" style={{ fontSize: 13 }}>Standings appear once a season starts.</div>}
         </Card>
