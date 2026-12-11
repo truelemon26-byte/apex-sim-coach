@@ -1,7 +1,7 @@
 // v1.4.2 Career → About & credits: how launching works, where every picture comes from, and the
 // photo credits (source, author, licence) for every bundled Commons photo.
 import { Box, Camera, PackagePlus } from 'lucide-react'
-import { HELMET_LIVERIES, RACEWEAR, TWO_REAL, TWO_REAL_CREDITS } from '@shared/career'
+import { FREE_ROAM_REGISTRY, HELMET_LIVERIES, HRL_ADDON, RACEWEAR, TWO_REAL, TWO_REAL_CREDITS } from '@shared/career'
 import { EXTRACTOR_CREDITS, TRACK_PACK_CREDITS } from '@shared/tracklib/trackCredits'
 import { Card, CardHead } from '../../components/ui'
 import { HowLaunching } from '../../components/career/launch'
@@ -26,6 +26,14 @@ export function About() {
       <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="two-real-credits-about">
         <CardHead icon={<Box size={16} />} title={`${TWO_REAL.name} · credit and licence`} right={<span className="dim" style={{ fontSize: 11 }}>Used for career traffic · not bundled</span>} />
         <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, lineHeight: 1.6 }}>{TWO_REAL_CREDITS.map((c) => <li key={c}>{c}</li>)}</ul>
+      </Card>
+      <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="free-roam-credits-about">
+        <CardHead icon={<Box size={16} />} title="Free Roam maps · credit and licence" right={<span className="dim" style={{ fontSize: 11 }}>Used from your own AC install · not bundled</span>} />
+        <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, lineHeight: 1.6 }}>
+          {Object.entries(FREE_ROAM_REGISTRY).map(([folder, r]) => <li key={folder}><span className="mono">{folder}</span>: {r.credit}{r.site ? ` (${r.site})` : ''}. {r.licence}</li>)}
+          <li>{HRL_ADDON.name} ({HRL_ADDON.id}, {HRL_ADDON.author}): an optional companion app for Horizon Life maps that carry an <span className="mono">extension\hrl_lods.lua</span>. Apex only detects it and never edits, copies or redistributes it. It does an online Patreon activation check of its own.</li>
+          <li>Every other open map is credited from the author named in its own ui_track.json. Trademarks and sponsor marks on third-party content are for personal use only.</li>
+        </ul>
       </Card>
       <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="attire-credits">
         <CardHead icon={<Box size={16} />} title="Race-attire baseline · 3D models" right={<span className="dim" style={{ fontSize: 11 }}>Made by Liam Gate in Meshy · personal use</span>} />

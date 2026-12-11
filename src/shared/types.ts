@@ -254,6 +254,10 @@ export interface Settings {
   vrRefreshHz?: number
   /** v1.5.2 2REAL Traffic integration in career races (street/rally rounds whose track has a traffic route). Missing = on. */
   twoRealEnabled?: boolean
+  /** v1.5.3 2REAL traffic in Free Roam drives (needs twoRealEnabled too). Missing = on. */
+  freeRoamTraffic?: boolean
+  /** v1.5.3 count Free Roam miles toward career milestones. Missing = on. */
+  freeRoamMiles?: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = {

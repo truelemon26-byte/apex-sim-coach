@@ -4,7 +4,7 @@ import { Skull } from 'lucide-react'
 import { careerModeLabel, isHardcore, setHardcore } from '@shared/career/hardcore'
 import { useCareer } from '../lib/career'
 import { Car, Flag, Gauge, Save as SaveIcon } from 'lucide-react'
-import { NO_TWO_REAL, TWO_REAL, TWO_REAL_CREDITS, TRAFFIC_TRACK_TYPES } from '@shared/career'
+import { NO_TWO_REAL, TWO_REAL, TWO_REAL_CREDITS, TRAFFIC_TRACK_TYPES, classifyLayout, freeRoamOf, fmtMiles } from '@shared/career'
 import { twoRealStatus } from '../lib/acCareer'
 import { TRYOUT } from '@shared/career'
 import { Bot, Cable, Database, Download, FolderOpen, GraduationCap, Mic, PackagePlus, Play, Radio, Sparkles, Trash2, User, Volume2 } from 'lucide-react'
@@ -175,6 +175,7 @@ export default function SettingsPage() {
           <HardcoreCard />
           <CareerSavesCard settings={settings} set={set} />
           <TwoRealCard settings={settings} set={set} />
+          <FreeRoamCard settings={settings} set={set} />
           <Card hover={false}>
             <CardHead icon={<Bot size={16} />} title="AI coach chat (optional)" right={settings.llm.enabled && settings.llm.apiKey ? <span className="chip green">On</span> : <span className="chip">Off · offline engine</span>} />
             <div className="dim" style={{ fontSize: 12.5, lineHeight: 1.55, marginBottom: 6 }}>The coaching engine works fully offline. Optionally connect any OpenAI-compatible API with your own key for free-form chat — it only receives the engine's findings for the session you ask about. The key stays on this PC: it's encrypted with your Windows account (DPAPI) in the local settings file and only sent to the URL above.</div>
@@ -238,6 +239,43 @@ function PortInput({ value, onCommit }: { value: number; onCommit: (p: number) =
   const commit = () => { if (ok && n !== value) onCommit(n); else if (!ok) setT(String(value)) }
   return <input className="input mono" style={{ width: 110, borderColor: ok ? undefined : 'var(--accent)' }} type="number" min={1024} max={65535} value={t} title={ok ? undefined : 'Port must be 1024–65535'} aria-invalid={!ok}
     onChange={(e) => setT(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') commit() }} />
+}
+
+/** v1.5.3 Career · Free Roam: traffic and mileage switches, and which installed layouts count as open maps (the driver can overrule the automatic call). */
+function FreeRoamCard({ settings, set }: { settings: Settings; set: (p: Partial<Settings>) => void }) {
+  const { st, markLayout } = useCareer()
+  const library = useApp((s) => s.library)
+  const fr = freeRoamOf(st)
+  const rows = library.entries.filter((e) => e.sim === 'ac' && e.isMod && e.folder).map((e) => ({ e, v: classifyLayout(e, fr.marks) })).filter((r) => r.v.freeRoam || fr.marks[r.e.key] || r.e.routeMarkers || r.e.hrlLods)
+  const addable = library.entries.filter((e) => e.sim === 'ac' && e.isMod && e.folder && !classifyLayout(e, fr.marks).freeRoam)
+  return (
+    <Card hover={false} data-testid="settings-free-roam">
+      <CardHead icon={<Flag size={16} />} title="Career · Free Roam" right={<span className="chip">{fmtMiles(fr.stats.metres)} driven</span>} />
+      <Row label="2REAL traffic in Free Roam" hint="Civilian traffic on open maps that have a traffic route (data\\traffic.json). Needs 2REAL (see above). Police and carnage mode stay off."><Toggle on={settings.freeRoamTraffic !== false} onChange={(x) => set({ freeRoamTraffic: x })} label="2REAL traffic in Free Roam" /></Row>
+      <Row label="Count Free Roam miles" hint="Adds up the miles AC reports while you drive, for milestone trophies. No credits are ever paid for miles."><Toggle on={settings.freeRoamMiles !== false} onChange={(x) => set({ freeRoamMiles: x })} label="Count Free Roam miles" /></Row>
+      <div style={{ paddingTop: 10 }}>
+        <div style={{ fontWeight: 600, fontSize: 13.5 }}>Open maps and race routes</div>
+        <div className="dim" style={{ fontSize: 12, marginTop: 3, lineHeight: 1.45 }}>Apex reads each map’s own files: a layout with an AI line, a start grid, a timing line or point-to-point gates is a race route and goes into your series. One with none of those is an open map and goes to Free Roam. Overrule any call here.</div>
+        {rows.map(({ e, v }) => (
+          <div key={e.key} className="spread" style={{ padding: '8px 0', borderBottom: '1px solid var(--line)', gap: 10 }} data-testid="fr-setting-row">
+            <div><div style={{ fontSize: 12.5, fontWeight: 700 }}>{e.name}{e.layout ? ` · ${e.layout}` : ''}</div><div className="dim" style={{ fontSize: 11 }}>{v.freeRoam ? 'Free Roam' : 'Race route'} · {v.reason}</div></div>
+            <div className="row" style={{ gap: 6, flex: 'none' }}>
+              {fr.marks[e.key] ? <button className="btn sm" onClick={() => markLayout(e.key, null)}>Back to automatic</button> : <button className="btn sm" onClick={() => markLayout(e.key, v.freeRoam ? 'race' : 'free-roam')}>{v.freeRoam ? 'Treat as race route' : 'Treat as free roam'}</button>}
+            </div>
+          </div>
+        ))}
+        {!rows.length && <div className="dim" style={{ fontSize: 12, padding: '8px 0' }}>No open maps found yet. Install a big map with the track pack installer and it shows up here.</div>}
+        {addable.length > 0 && (
+          <div className="row" style={{ gap: 8, marginTop: 10 }}>
+            <select className="input" style={{ width: 280 }} defaultValue="" aria-label="Add a layout to Free Roam" onChange={(e) => { if (e.target.value) { markLayout(e.target.value, 'free-roam'); e.target.value = '' } }}>
+              <option value="">Add an installed layout to Free Roam…</option>
+              {addable.slice(0, 200).map((e) => <option key={e.key} value={e.key}>{e.name}{e.layout ? ` · ${e.layout}` : ''}</option>)}
+            </select>
+          </div>
+        )}
+      </div>
+    </Card>
+  )
 }
 
 /** v1.5.2 2REAL Traffic: install status, the on/off switch for career races, credits and the licence note. */

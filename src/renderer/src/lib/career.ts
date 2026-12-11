@@ -7,6 +7,7 @@ import {
   applyUnlocks, outcomeFromRace, referenceFor, referenceFromSession, settleRound, stageTarget, summarise, tx, unlockById,
   acModelFor, buildPool, challengeResult, ensureRoster, expireChallenges, generateChallenges, installedState, lapsFromAc, rankByBest, roundPositionFromAc, settleChallenge,
   specForChallenge, specForRound, suggestedAiLevel, updateRivalry, classPool, careerAiLevel, autosaveReason, adaptAiAfterRound,
+  planFreeRoam, recordFreeRoam, stepOdo, newOdo, fmtMiles, emptyFreeRoam, freeRoamOf, type FreeRoamOptions, type OdoState,
   startTryout, cancelTryout, addTryoutLap, completeTryout, tryoutLapAccepted, tryoutLapsDone, specForTryout, TRYOUT,
   type UnlockDef, type CareerCar, type CareerLap, type CareerState, type SessionKind, type GridPlan, type ParsedResult, type Season
 } from '@shared/career'
@@ -44,7 +45,12 @@ interface CareerUI {
   dismiss: () => void
   setToast: (text: string, tone?: 'ok' | 'err' | 'info') => void
   /** v1.4.2 Launch in Assetto Corsa */
-  acLaunch: { tagId: string; label: string; method?: 'cm' | 'direct'; roundId?: string; kind?: SessionKind; challengeId?: string; tryout?: boolean; bench?: boolean; at: string } | null
+  acLaunch: { tagId: string; label: string; method?: 'cm' | 'direct'; roundId?: string; kind?: SessionKind; challengeId?: string; tryout?: boolean; bench?: boolean; freeroam?: { mapKey: string; carUid: string }; at: string } | null
+  /** v1.5.3 Free Roam: metres counted so far in the drive that is running now */
+  freeRoamLive: number
+  launchFreeRoam: (o: FreeRoamOptions) => Promise<{ ok: boolean; error?: string }>
+  /** v1.5.3 mark a layout as a free-roam map / a race route (null = back to automatic) */
+  markLayout: (key: string, mark: 'free-roam' | 'race' | null) => void
   gridPlans: Record<string, GridPlan>
   launchRound: (roundId: string, kind: SessionKind, stageIndex?: number) => Promise<void>
   launchChallenge: (id: string) => Promise<void>
@@ -70,6 +76,8 @@ interface CareerUI {
 
 const carFor = (st: CareerState, uid: string) => { const o = st.cars.find((c) => c.uid === uid); return o ? allCareerCars(st.modList).find((c) => c.id === o.carId) ?? careerCarById(o.carId) : undefined }
 const driverName = () => useApp.getState().profile.name || 'Driver'
+/** v1.5.3 Free Roam odometer for the drive in progress (AC's own speed on AC's own clock). */
+let odo: OdoState = newOdo()
 /** Classification table from AC's own result (names matched to the season's rivals for colours). */
 function acTable(season: Season, r: ParsedResult, race: boolean) {
   const rows = race && r.order.length ? r.order.map((o) => ({ name: o.name, position: o.position, index: r.drivers.find((d) => d.name === o.name)?.index ?? -1 })) : rankByBest(r).map((x) => ({ name: x.name, position: x.position, index: x.index }))
@@ -90,6 +98,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
   unlockQueue: [],
   lastTable: null,
   acLaunch: null,
+  freeRoamLive: 0,
   gridPlans: {},
   bench: null,
   setToast: (text, tone = 'info') => set({ toast: { text, tone } }),
@@ -309,6 +318,35 @@ export const useCareer = create<CareerUI>((set, get) => ({
     if (!r.ok) { set({ toast: { text: `Couldn't launch AC: ${r.error}. The session stays live — laps from telemetry still count.`, tone: 'err' } }); return }
     set({ acLaunch: { tagId: built.spec.tag.id, label: built.spec.tag.label, method: r.method, roundId, kind, at: new Date().toISOString() }, toast: { text: `Launching ${built.spec.tag.label} in Assetto Corsa ${r.method === 'cm' ? 'through Content Manager' : 'directly (race.ini, original backed up)'}${r.twoReal && built.twoReal?.settings ? ` with ${built.twoReal.settings.TRAFFIC_DENSITY} 2REAL traffic cars` : ''}.`, tone: 'ok' } })
   },
+  launchFreeRoam: async (o) => {
+    let st = get().st
+    const fail = (error: string) => { set({ toast: { text: error, tone: 'err' } }); return { ok: false, error } }
+    if (!st.started) return fail('Start your career first.')
+    const env = await acEnv(true)
+    if (env.method === 'unavailable') return fail(env.notes.join(' '))
+    const entries = useApp.getState().library.entries
+    const map = entries.find((e) => e.key === o.mapKey)
+    const twoReal = { enabled: twoRealEnabled() && useApp.getState().settings?.freeRoamTraffic !== false, status: await twoRealStatus({ folder: map?.folder, layout: map?.layout }) }
+    const id = `freeroam-${Date.now().toString(36)}`
+    const plan = planFreeRoam(st, entries, { ...o, driverName: driverName(), weathers: env.weathers, id, twoReal })
+    if (!plan.ok || !plan.spec) return fail(plan.blocker?.text ?? 'Couldn’t plan this drive.')
+    // remember the choices so the screen opens as it was left
+    const fr = freeRoamOf(st)
+    st = { ...st, freeRoam: { ...fr, last: { carUid: o.carUid, mapKey: o.mapKey, timeMin: o.timeMin, weather: o.weather, traffic: o.traffic, timeMult: o.timeMult } } }
+    await get().save(st)
+    const r = await api.ac.launch(plan.spec)
+    if (!r.ok) return fail(`Couldn’t launch AC: ${r.error}`)
+    odo = newOdo()
+    set({ freeRoamLive: 0, acLaunch: { tagId: id, label: plan.spec.tag.label, method: r.method, freeroam: { mapKey: o.mapKey, carUid: o.carUid }, at: new Date().toISOString() }, toast: { text: `Launching ${plan.carName} on ${plan.map!.name} in Assetto Corsa${r.method === 'cm' ? ' through Content Manager' : ''}${r.twoReal && plan.twoReal?.settings ? ` with ${plan.twoReal.settings.TRAFFIC_DENSITY} 2REAL traffic cars` : ''}. No opponents, no clock.`, tone: 'ok' } })
+    return { ok: true }
+  },
+  markLayout: (key, mark) => {
+    const st = get().st
+    const fr = freeRoamOf(st)
+    const marks = { ...fr.marks }
+    if (mark) marks[key] = mark; else delete marks[key]
+    get().save({ ...st, freeRoam: { ...fr, marks } })
+  },
   launchChallenge: async (id) => {
     const st = get().st
     const ch = st.challenges.find((c) => c.id === id)
@@ -331,6 +369,16 @@ export const useCareer = create<CareerUI>((set, get) => ({
     const res = msg.result as ParsedResult | null
     const st = get().st
     if (msg.bench) set({ bench: msg.bench })
+    if (L.freeroam) {
+      set({ freeRoamLive: 0 })
+      const metres = odo.metres; odo = newOdo()
+      if (useApp.getState().settings?.freeRoamMiles === false) { set({ toast: { text: 'Free Roam drive finished. Miles aren’t being counted (Settings → Career → Free Roam).', tone: 'info' } }); return }
+      const done = recordFreeRoam(get().st, { metres, mapKey: L.freeroam.mapKey, carUid: L.freeroam.carUid })
+      if (done.state === get().st) { set({ toast: { text: 'Free Roam drive finished with under 100 m driven, so nothing was recorded.', tone: 'info' } }); return }
+      await get().save(done.state)
+      set({ toast: { text: `Free Roam: ${fmtMiles(metres)} driven${done.awarded.length ? `. New trophy: ${done.awarded.map((a) => a.title).join(', ')}` : ''}.`, tone: 'ok' } })
+      return
+    }
     if (L.bench) { set({ toast: { text: msg.bench ? 'Benchmark recorded. See the results on the try-out screen.' : 'AC closed but no benchmark was recorded.', tone: msg.bench ? 'ok' : 'err' } }); return }
     if (L.tryout) {
       const live = st.tryout?.live
@@ -392,7 +440,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
     const env = await acEnv().catch(() => null)
     const app = useApp.getState()
     if (env && env.weathers.length && app.library.entries.length) {
-      const tracks = buildPool(app.library.entries, st.trackTypes, st.lengthOverrides ?? {}).filter((t) => t.sim === 'ac' && installedState(t, app.library.entries) === 'installed')
+      const tracks = buildPool(app.library.entries, st.trackTypes, st.lengthOverrides ?? {}, st.freeRoam?.marks).filter((t) => t.sim === 'ac' && installedState(t, app.library.entries) === 'installed')
       const installed = installedAcCars()
       const cur = st.seasons.find((s) => !s.done)
       next = generateChallenges(next, {
@@ -451,7 +499,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
     const st = get().st
     const scannedSims = new Set(lib.filter((e) => e.source === 'scanned' || e.source === 'mod').map((e) => e.sim as string))
     if (!scannedSims.has('ac')) return null // AC wasn't found/scanned: don't treat everything as uninstalled
-    const pool = careerEngine.buildPool(lib, st.trackTypes, st.lengthOverrides ?? {})
+    const pool = careerEngine.buildPool(lib, st.trackTypes, st.lengthOverrides ?? {}, st.freeRoam?.marks)
     const acTracks = pool.filter((t) => t.sim === 'ac' && installedState(t, lib) === 'installed')
     const installedTrackKeys = new Set(acTracks.map((t) => t.key))
     const cars = carLib.filter((c) => c.sim === 'ac' && c.source === 'scanned').map((c) => ({ id: c.id, name: c.name }))
@@ -528,6 +576,16 @@ export function installCareer() {
     if (p) await api.career?.allowDriverPhoto?.(p)
     if (!api.screenshotMode) setTimeout(() => { useCareer.getState().refreshChallenges().catch(() => {}) }, 4000)
   })
+  // v1.5.3 Free Roam miles: only while a Free Roam drive launched from Apex is running, only AC frames
+  let liveAt = 0
+  const offFrames = useApp.subscribe((s, prev) => {
+    if (s.frame === prev.frame || !s.frame) return
+    const L = useCareer.getState().acLaunch
+    if (!L?.freeroam || s.frame.sim !== 'ac' || s.settings?.freeRoamMiles === false) return
+    odo = stepOdo(odo, s.frame)
+    const now = Date.now()
+    if (now - liveAt > 1000) { liveAt = now; useCareer.setState({ freeRoamLive: Math.round(odo.metres) }) }
+  })
   let last = ''
   const unsub = useApp.subscribe((s) => { const k = `${s.carLibrary.cars.length}`; if (k !== last && useCareer.getState().loaded) { last = k; useCareer.getState().relink() } })
   if (api.screenshotMode) {
@@ -537,6 +595,6 @@ export function installCareer() {
     // screenshot-only: play an unlock animation as a labelled FIXTURE preview without granting anything
     w.__apexUnlockPreview = (id: string) => { const def = unlockById(id); if (def) useCareer.setState((s) => ({ unlockQueue: [...s.unlockQueue, { def, preview: true }] })) }
   }
-  return () => { off?.(); offAc?.(); offContent?.(); offRestart?.(); unsub() }
+  return () => { off?.(); offAc?.(); offContent?.(); offRestart?.(); offFrames(); unsub() }
 }
 export { fmtCr }

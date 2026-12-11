@@ -33,6 +33,7 @@ import { isAudioFile, isPlainObject, isSafeExternalUrl, isSafeId } from '../shar
 import { recoverRaceIni, processRunning } from './ac/launcher'
 import { applyTwoReal, detectTwoReal, recoverTwoReal, restoreTwoReal } from './ac/twoReal'
 import { NO_TWO_REAL } from '../shared/career/twoReal'
+import { detectHrlApp } from './ac/freeRoam'
 import { resolve as resolvePath } from 'path'
 
 // v1.4.3: apexaudio:// only serves clips the app produced this run (voice:speak) — before, any local file path was readable.
@@ -259,7 +260,7 @@ app.whenReady().then(async () => {
       const want = spec.twoReal
       spec = { ...spec, twoReal: undefined }
       const status = await detectTwoReal(env.acRoot, env.docs, spec.track).catch(() => NO_TWO_REAL)
-      const ok = settings.twoRealEnabled !== false && want.active === true && want.mode === 'traffic' && ['race', 'stage'].includes(spec.session) && spec.tag.kind !== 'tryout' && spec.tag.kind !== 'bench' && status.installed && status.modeInstalled && status.csp.present && (status.csp.build == null || status.csp.build >= 3425) && status.trackTraffic === true
+      const ok = settings.twoRealEnabled !== false && want.active === true && want.mode === 'traffic' && (['race', 'stage'].includes(spec.session) || (spec.session === 'freeroam' && spec.tag.kind === 'freeroam' && settings.freeRoamTraffic !== false)) && spec.tag.kind !== 'tryout' && spec.tag.kind !== 'bench' && status.installed && status.modeInstalled && status.csp.present && (status.csp.build == null || status.csp.build >= 3425) && status.trackTraffic === true
       if (ok) {
         try { const w = await applyTwoReal(env.docs, twoBackup, want.settings); spec = { ...spec, twoReal: { active: true, mode: 'traffic', settings: w.settings } }; twoRealApplied = true } catch { /* launch without 2REAL */ }
       }
@@ -282,6 +283,8 @@ app.whenReady().then(async () => {
     const env = await detectEnv((await cars.load()).cars, app.getPath('documents'))
     return detectTwoReal(env.acRoot, env.docs, isPlainObject(track) ? { folder: typeof track.folder === 'string' ? track.folder : undefined, layout: typeof track.layout === 'string' ? track.layout : null } : undefined).catch(() => NO_TWO_REAL)
   })
+  // v1.5.3 Free Roam: is the optional Horizon Life app installed in AC?
+  ipcMain.handle('freeRoam:hrlApp', async () => detectHrlApp((await detectEnv((await cars.load()).cars, app.getPath('documents'))).acRoot).catch(() => ({ installed: false, version: null, id: 'HRL_Lods_Protect_V2' })))
   ipcMain.handle('ac:cancelWatch', () => { watching = null; return true })
   // v1.5.1 benchmark + graphics (bench.ts): nothing is written to AC's cfg until Apply is clicked
   const acDocs = () => join(app.getPath('documents'), 'Assetto Corsa')

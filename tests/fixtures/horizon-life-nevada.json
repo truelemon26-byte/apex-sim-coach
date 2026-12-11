@@ -1,0 +1,56 @@
+{
+ "note": "FIXTURE for tests: REAL metadata of Horizon Life's Nevada Roads map as read from Liam's laptop on 11 Dec 2026 (ui_track.json of both layouts, data/traffic.json lane summary, kn5 node scan). The map's images and meshes are not in the repo.",
+ "folder": "horizon_life_nevada_roads",
+ "scan": {
+  "aiLine": false,
+  "extensionHrlLodsLua": false,
+  "routeMarkers": {
+   "start": false,
+   "timing": false,
+   "ab": false,
+   "hotlap": false,
+   "complete": true
+  },
+  "kn5Files": 9,
+  "trafficLanes": 5,
+  "trafficLaneMetres": 46722
+ },
+ "layouts": [
+  {
+   "layout": "north_nevada",
+   "ui_track": {
+    "name": "Nevada Roads North | Horizon Life 0.0.1",
+    "description": "Mixed map inspired by Nevada, combining forest areas, rocky desert zones, and dry plateaus. The layout offers long winding roads, perfect for cruising, light drifting, or fast runs. Compatible with AI traffic, solo and multiplayer. Environments transition smoothly: scattered pine trees, red cliffs, desert valleys, and open sections with great visibility. Several natural viewpoints and isolated spots complete the route. Ideal for group drives, setup testing, or simply cruising on varied and scenic roads.",
+    "tags": [
+     "Horizon Life",
+     "Nevada Roads"
+    ],
+    "country": "United States",
+    "city": "Nevada",
+    "length": "15km",
+    "pitboxes": "27",
+    "year": 2025,
+    "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link"
+   },
+   "pitNodesInKn5": 27
+  },
+  {
+   "layout": "south_nevada",
+   "ui_track": {
+    "name": "Nevada Roads | Horizon Life 0.0.1",
+    "description": "Mixed map inspired by Nevada, combining forest areas, rocky desert zones, and dry plateaus. The layout offers long winding roads, perfect for cruising, light drifting, or fast runs. Compatible with AI traffic, solo and multiplayer. Environments transition smoothly: scattered pine trees, red cliffs, desert valleys, and open sections with great visibility. Several natural viewpoints and isolated spots complete the route. Ideal for group drives, setup testing, or simply cruising on varied and scenic roads.",
+    "tags": [
+     "Horizon Life",
+     "Nevada Roads"
+    ],
+    "country": "United States",
+    "city": "Nevada",
+    "length": "15km",
+    "pitboxes": "87",
+    "year": 2025,
+    "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link"
+   },
+   "pitNodesInKn5": 87
+  }
+ ]
+}

@@ -97,7 +97,7 @@ describe('every route renders without errors and with content', () => {
       S.setState({ unlockQueue: [], celebration: null })
     })
     await act(async () => { await wait(300) })
-    for (const t of ['hub', 'dealer', 'garage', 'driver', 'licences', 'season', 'weekend', 'rivals', 'trophies', 'team', 'ledger', 'about']) {
+    for (const t of ['hub', 'dealer', 'garage', 'driver', 'licences', 'season', 'weekend', 'freeroam', 'rivals', 'trophies', 'team', 'ledger', 'about']) {
       const btn = host.querySelector(`.career-tab[data-tab="${t}"]`) as HTMLButtonElement
       expect(btn, `career tab ${t}`).toBeTruthy()
       await act(async () => { btn.click() })

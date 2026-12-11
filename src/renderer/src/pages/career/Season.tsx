@@ -39,7 +39,7 @@ function SeasonSetup() {
   // v1.4.2: career mode is Assetto Corsa only (the rest of the app stays multi-sim)
   const ownedSims = ['ac' as const]
   const d = def ? drivable(def, carLibrary.cars, ownedSims as never, st.links[def.id]) : null
-  const pool = useMemo(() => buildPool(library.entries, st.trackTypes, st.lengthOverrides ?? {}).filter((t) => t.sim === 'ac' && installedState(t, library.entries) !== 'not-found'), [library.entries, st.trackTypes, st.lengthOverrides])
+  const pool = useMemo(() => buildPool(library.entries, st.trackTypes, st.lengthOverrides ?? {}, st.freeRoam?.marks).filter((t) => t.sim === 'ac' && installedState(t, library.entries) !== 'not-found'), [library.entries, st.trackTypes, st.lengthOverrides])
   // v1.5 regional series: British → European → International; Far East / Africa / Oceania open when their tracks are installed
   const installedPool = useMemo(() => pool.filter((t) => installedState(t, library.entries) === 'installed'), [pool, library.entries])
   const regions = useMemo(() => regionStatus(regionsDone(st), installedPool), [st.seasons, installedPool])

@@ -125,6 +125,8 @@ export interface CareerState {
   aiProfile?: AiProfile | null
   /** v1.5.1 grid size accepted from the try-out benchmark (or set by hand); absent = 12 cars */
   gridSize?: GridSetting | null
+  /** v1.5.3 Free Roam: map overrides, miles driven and milestones. Missing = nothing driven yet. */
+  freeRoam?: import('./freeRoam').FreeRoamState
 }
 
 // ───────────────────────────── v1.5.1 sponsor try-out (types + gate; the logic lives in tryout.ts)

@@ -88,6 +88,8 @@ export function modeSettingsIni(s: TwoRealSettings): string {
   return `; written by Apex Sim Coach for one career race — your original is restored afterwards\n[SETTINGS]\n${(Object.keys(s) as (keyof TwoRealSettings)[]).map((k) => `${k}=${s[k]}`).join('\n')}\n`
 }
 
+/** The part of the inputs every caller supplies. */
+export interface TwoRealInputsBase { enabled: boolean; status: TwoRealStatus; timeMin: number }
 export interface TwoRealInputs {
   /** Settings toggle (missing = on) */
   enabled: boolean

@@ -7,6 +7,7 @@ import { trackKey } from '../tracklib/library'
 import { EU, TRAVEL, type Series, type TrackType } from './catalog'
 import { restrictedForSeries, streetCircuitOf, suitableForSeries, trackKind } from './suitability'
 import { areaOf, countryCode, inRegion, type RegionId } from './regions'
+import { classifyLayout, type FreeRoamMark } from './freeRoam'
 
 export interface PoolTrack {
   key: string
@@ -150,11 +151,13 @@ export function poolName(name: string | undefined, layout: string | undefined): 
   return lw.length && lw.every((w) => have.has(w)) ? n : `${n} — ${l}`
 }
 
-export function buildPool(entries: TrackEntry[], overrides: Record<string, string> = {}, lengthOverrides: Record<string, number> = {}): PoolTrack[] {
+export function buildPool(entries: TrackEntry[], overrides: Record<string, string> = {}, lengthOverrides: Record<string, number> = {}, freeRoamMarks: Record<string, FreeRoamMark> = {}): PoolTrack[] {
   const stockKeys = new Set(STOCK_TRACKS.map((t) => t.key))
   const extra: PoolTrack[] = entries
     .filter((e) => (e.source === 'scanned' || e.source === 'mod') && (e.sim === 'ac' || e.sim === 'ams2' || e.sim === 'acc' || e.sim === 'rf2' || e.sim === 'lmu') && !stockKeys.has(e.key))
     .filter((e) => (e.sim === 'ac' ? !NON_RACE_FOLDERS.has(e.folder ?? '') && !(e.tags ?? []).some((t) => /^drag$/i.test(t)) : e.isMod))
+    // v1.5.3: open maps (no AI line, no start grid, no timing) are Free Roam options, never series rounds
+    .filter((e) => !classifyLayout(e, freeRoamMarks).freeRoam)
     .map((e) => {
       const stock = e.sim === 'ac' && !e.isMod && KUNOS_FOLDER(e.folder)
       return {
