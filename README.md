@@ -41,6 +41,15 @@ Screenshots come from the real built app (`npm run screenshots` for v1.0's set i
 - **Voice:** a natural British voice narrates menus and screens and speaks as the coach. Details are in the [Voice](#voice) section.
 - Everything is stored locally as JSON. A new profile starts completely empty: nothing is seeded, and every score is zero until you record real laps. (Developers can set `APEX_SEED_DEMO=1` to get sample data.)
 
+## New in 1.4.9: 3D Meshy driver, unlockable Renault driver, attire, Iridium Charger helmet
+
+- **Your driver in 3D.** Career Hub and Driver & kit now show a skinned, animated 3D racing driver in a white suit (drag to rotate, scroll to zoom). He greets you on reveal, breathes and looks around on an idle loop, and plays a fist pump once after each new win. With reduced motion (the OS setting or Settings → Reduce motion) he holds a still pose and nothing plays on its own.
+- **Unlockable Blue Renault driver.** A second driver in a blue Renault-style suit unlocks when you complete the Oulton Park Island Legends challenge (a Formula Renault 2.0 record, Automobilista 2 only): record a non-demo lap within 107% of the record. Career and Driver & kit show him locked with the target and a link straight to the Legends card. A driver picker switches between unlocked models.
+- **One-file default.** The default driver is `DEFAULT_DRIVER_MODEL_ID` in `src/shared/career/driver3d.ts`; changing that one line swaps it.
+- **Attire (prototype).** Suit, gloves, boots and helmet are separate pieces on the shared Mixamo skeleton, bound by bone name, so pieces from either driver can be mixed. The equipped livery helmet sits on the driver's head, and racewear bought in the shop recolours his kit. How to make new pieces in Meshy and drop them in: [docs/MESHY-ATTIRE-GUIDE.md](docs/MESHY-ATTIRE-GUIDE.md).
+- **Iridium Charger helmet.** A seventh 3D helmet (Signature tier, 6,500 AC¢, needs the Apex National Licence): gloss white with red and navy flashes and an iridium gold-to-red mirrored visor.
+- **Credits.** Both driver models and the Iridium Charger helmet were made by Liam Gate in Meshy. The Renault suit and the Iridium Charger paint carry real sponsor marks, so they are for personal use only.
+
 ## New in 1.4.8: honest Dashboard, per-sim tabs, broadcast-style motion
 
 - **No more made-up data.** Older builds seeded 11 sample sessions (plus sample lessons, goals and a back-dated programme start) on first run, which is where a Dashboard full of laps you never drove came from. Nothing is seeded now. Sample data exists only when `APEX_SEED_DEMO=1` or in the screenshot scripts, and Live-tab demo laps are never saved or counted.

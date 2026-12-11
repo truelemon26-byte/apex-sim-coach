@@ -61,6 +61,14 @@ export interface CareerState {
   liveries: string[]
   /** v1.4.6 helmet liveries (catalogue ids from HELMET_LIVERIES): owned + the one shown on the driver */
   helmets: { owned: string[]; equipped: string | null }
+  /** v1.4.9 3D driver model picked in Driver & kit (DRIVER_MODELS id). Missing = the default model. */
+  driverModel?: string
+  /** v1.4.9 driver models whose unlock celebration has been shown (so it plays once). */
+  driverModelsSeen?: string[]
+  /** v1.4.9 show the driver model's own (Meshy) helmet instead of the equipped livery helmet. */
+  driverOwnHelmet?: boolean
+  /** v1.4.9 career wins already celebrated by the 3D driver (the victory clip plays once per new win). */
+  driverVictorySeen?: number
   avatar: Avatar
   wardrobe: string[]
   licences: LicenceId[]

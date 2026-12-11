@@ -11,6 +11,9 @@ import { useApp } from '../../lib/store'
 import { UNLOCKS, careerFacts, isUnlocked, unlockById, unlockDone } from '@shared/career'
 import { useCareer } from '../../lib/career'
 import { useCtx } from './ctx'
+import { LegendLink, useDriverModels } from '../../components/career/drivers'
+import { DriverStill } from '../../components/career/DriverViewer'
+import { activeDriverModel } from '@shared/career'
 
 export function Hub() {
   const { st, act, cars } = useCareer()
@@ -22,6 +25,9 @@ export function Hub() {
   const topLicence = [...st.licences].map(licenceById).sort((a, b) => b.grade - a.grade)[0]
   const team = st.team ? TEAMS.find((t) => t.id === st.team!.id) : null
   const driverName = useApp((x) => x.profile.name) || 'Driver'
+  const driverRows = useDriverModels()
+  const driver3d = activeDriverModel(st.driverModel, (d) => !!driverRows.find((r) => r.def.id === d.id)?.status.unlocked)
+  const lockedDrivers = driverRows.filter((r) => !r.status.unlocked)
   const seriesName = (id: string) => st.seriesNames[id as keyof typeof st.seriesNames] ?? seriesById(id)?.name ?? id
   return (
     <motion.div variants={stagger} initial="hidden" animate="show">
@@ -43,7 +49,7 @@ export function Hub() {
                 </div>
               </div>
               <div style={{ position: 'absolute', right: 18, top: 18, textAlign: 'right', padding: 12, borderRadius: 14, background: 'rgba(5,6,10,0.6)', backdropFilter: 'blur(6px)' }}>
-                <div style={{ display: 'flex', justifyContent: 'flex-end' }}><DriverPhoto name={driverName} photo={st.driverPhoto} size={110} title={team ? `${team.name} driver` : `Privateer · #${st.avatar.number}`} /></div>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, alignItems: 'flex-end' }}><button data-testid="hub-driver-3d" onClick={() => go('driver')} title={`${driver3d.name} — open Driver & kit`} style={{ width: 82, height: 124, padding: 0, border: '1px solid rgba(255,255,255,0.15)', borderRadius: 12, background: 'radial-gradient(ellipse at 50% 70%, #5c2a14 0%, #1a0c07 100%)', overflow: 'hidden', cursor: 'pointer' }}><DriverStill def={driver3d} /></button><DriverPhoto name={driverName} photo={st.driverPhoto} size={110} title={team ? `${team.name} driver` : `Privateer · #${st.avatar.number}`} /></div>
                 {st.cosmetics.title && <div style={{ fontWeight: 900, color: unlockById(st.cosmetics.title)?.colour, marginTop: 4 }}>{unlockById(st.cosmetics.title)?.name}</div>}
                 <div style={{ marginTop: 16, position: 'relative' }}><Credits value={st.credits} big /></div>
               </div>
@@ -56,6 +62,8 @@ export function Hub() {
           {st.garage && <span className="chip amber">{garageById(st.garage.tier).name} · {st.cars.length}/{st.garage.slots} bays</span>}
           <span className="chip">{st.stats.races} races · {st.stats.podiums} podiums · {st.stats.wins} wins</span>
           <span className="chip violet">Reputation {st.reputation}</span>
+          <button className="chip" data-testid="hub-driver-chip" onClick={() => go('driver')} style={{ cursor: 'pointer' }}>3D driver: {driver3d.name}</button>
+          {lockedDrivers.map((r) => <span key={r.def.id} className="row" style={{ gap: 6 }} data-testid={`hub-locked-driver-${r.def.id}`}><span className="chip amber">Locked driver: {r.def.name} · {r.status.hint.split(':')[0]}</span><LegendLink cardId={r.status.cardId} label="Go to challenge" /></span>)}
         </div>
       </Card>
 

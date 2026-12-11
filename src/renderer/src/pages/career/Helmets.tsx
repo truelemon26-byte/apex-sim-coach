@@ -1,4 +1,4 @@
-// v1.4.6/1.4.7 Career → Helmets: six tier-locked helmet liveries (original Blender renders + interactive 3D models). Buy with career credits, equip one,
+// v1.4.6/1.4.7/1.4.9 Career → Helmets: seven tier-locked helmet liveries (six Blender originals + Liam's Meshy helmet) (original Blender renders + interactive 3D models). Buy with career credits, equip one,
 // drag the 3D helmet to look all round it, or snap to three-quarter / side / rear. Locked designs say exactly what unlocks them.
 import { Check, Lock, ShoppingCart } from 'lucide-react'
 import { useState } from 'react'
@@ -49,7 +49,7 @@ export function Helmets() {
             <div className="eyebrow" style={{ color: def.accent }}>{def.tier} livery</div>
             <div style={{ fontWeight: 900, fontSize: 28, letterSpacing: '-0.02em', margin: '2px 0 6px' }} data-testid="helmet-name">{def.name}</div>
             <div style={{ fontSize: 13.5, lineHeight: 1.55 }}>{def.blurb}</div>
-            <div className="dim" style={{ fontSize: 12, marginTop: 8 }}>Every livery carries the Apex Sim Coach visor strip and your LG badge.</div>
+            <div className="dim" style={{ fontSize: 12, marginTop: 8 }} data-testid="helmet-credit">{def.credit ?? 'Every livery carries the Apex Sim Coach visor strip and your LG badge.'}</div>
             <div className="kv" style={{ fontSize: 13, marginTop: 14 }}>
               <span>Price</span><span className="mono">{def.price ? fmtCr(def.price) : 'Free'}</span>
               <span>Unlocks</span><span>{def.unlockText}</span>
@@ -82,7 +82,7 @@ export function Helmets() {
         })}
       </div>
       <div className="dim" style={{ fontSize: 11.5, marginTop: 12, lineHeight: 1.5 }}>
-        Original designs on a GT3 helmet model built in Blender (cards show renders; the big view is a live 3D model); no real-world brands or drivers. The helmet is cosmetic inside Apex Sim Coach and isn’t added to Assetto Corsa itself.
+        Six original designs on a GT3 helmet model built in Blender (cards show renders; the big view is a live 3D model), with no real-world brands or drivers, plus the Iridium Charger, a helmet Liam made in Meshy whose paint carries real sponsor marks (personal use). The helmet is cosmetic inside Apex Sim Coach and isn’t added to Assetto Corsa itself.
         Liveries unlock from real career milestones only (practice or FIXTURE results never count).
       </div>
     </div>

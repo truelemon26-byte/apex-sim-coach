@@ -17,11 +17,11 @@ const champSeason = (tier: 1 | 2 | 3 | 4, fixture = false): Season => ({
 })
 
 describe('helmet catalogue', () => {
-  it('six liveries, one per tier, unique ids, prices strictly rising from a free Rookie', () => {
-    expect(HELMET_LIVERIES.map((h) => h.tier)).toEqual(['Rookie', 'Club', 'National', 'Pro', 'Elite', 'Champion'])
-    expect(new Set(HELMET_LIVERIES.map((h) => h.id)).size).toBe(6)
+  it('seven helmets (six tier liveries + the v1.4.9 Signature Meshy helmet), unique ids, prices strictly rising from a free Rookie', () => {
+    expect(HELMET_LIVERIES.map((h) => h.tier)).toEqual(['Rookie', 'Club', 'National', 'Signature', 'Pro', 'Elite', 'Champion'])
+    expect(new Set(HELMET_LIVERIES.map((h) => h.id)).size).toBe(7)
     expect(HELMET_LIVERIES[0]!.price).toBe(0)
-    for (let i = 1; i < 6; i++) expect(HELMET_LIVERIES[i]!.price).toBeGreaterThan(HELMET_LIVERIES[i - 1]!.price)
+    for (let i = 1; i < HELMET_LIVERIES.length; i++) expect(HELMET_LIVERIES[i]!.price).toBeGreaterThan(HELMET_LIVERIES[i - 1]!.price)
     for (const h of HELMET_LIVERIES) { expect(h.unlockText.length).toBeGreaterThan(8); expect(h.blurb.length).toBeGreaterThan(20); expect(helmetById(h.id)).toBe(h) }
   })
   it('every livery has hero / side / rear renders bundled as small webp files', () => {
@@ -31,9 +31,9 @@ describe('helmet catalogue', () => {
       expect(existsSync(f), f).toBe(true)
       expect(statSync(f).size, f).toBeLessThan(260 * 1024)
     }
-    expect(readdirSync(dir).filter((f) => f.endsWith('.webp')).length).toBe(18)
+    expect(readdirSync(dir).filter((f) => f.endsWith('.webp')).length).toBe(HELMET_LIVERIES.length * 3) // 21 since v1.4.9
     const total = readdirSync(dir).reduce((a, f) => a + statSync(join(dir, f)).size, 0)
-    expect(total).toBeLessThan(2.5 * 1024 * 1024)
+    expect(total).toBeLessThan(3 * 1024 * 1024)
   })
 })
 

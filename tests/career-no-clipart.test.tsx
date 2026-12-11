@@ -62,6 +62,8 @@ describe('career tabs render only real images (FIXTURE career)', () => {
     photoUrls = photos.PHOTO_CREDITS.map((c) => photos.photoUrl(c)!).filter(Boolean)
     const hm = await import('../src/renderer/src/components/career/helmet')
     photoUrls.push(...E.HELMET_LIVERIES.flatMap((h) => E.HELMET_VIEWS.map((v) => hm.helmetUrl(h.key, v)!)).filter(Boolean)) // v1.4.6: bundled helmet renders
+    const dv = await import('../src/renderer/src/components/career/DriverViewer')
+    photoUrls.push(...E.DRIVER_MODELS.map((d) => dv.driverAsset(d.still)!).filter(Boolean)) // v1.4.9: bundled renders of Liam's Meshy driver models
     let st = E.buyGarage(E.startCareer(E.emptyCareer(), '2027-01-04T10:00:00Z'), 'lockup')
     st = E.buyCar(st, E.careerCarById('hh-abarth500')!)
     const tracks = E.STOCK_TRACKS.filter((t) => t.sim === 'ac' && ['club', 'gp'].includes(t.type))
@@ -94,7 +96,7 @@ describe('career tabs render only real images (FIXTURE career)', () => {
   it('v1.4.6 helmets tab: six liveries with renders, locked ones say what unlocks them, view flipper works, equipped helmet shows on the driver card', async () => {
     const w = window as unknown as { __apexCareerTab: (t: string) => void }
     await act(async () => { w.__apexCareerTab('helmets'); await wait(80) })
-    expect(host.querySelectorAll('[data-testid^="helmet-card-"]').length).toBe(6)
+    expect(host.querySelectorAll('[data-testid^="helmet-card-"]').length).toBe(7)
     expect(host.querySelector('[data-testid="helmet-card-hl-rookie"]')!.getAttribute('data-status')).toBe('equipped')
     const pro = host.querySelector('[data-testid="helmet-card-hl-pro"]')!
     expect(pro.getAttribute('data-status')).toBe('locked')
@@ -117,11 +119,11 @@ describe('career tabs render only real images (FIXTURE career)', () => {
     await act(async () => { w.__apexCareerTab('driver'); await wait(80) })
     expect(host.querySelector('[data-testid="driver-photo"]')!.textContent).toContain('LG')
     // v1.4.7: attributes are whole numbers, never raw floats
-    expect(host.textContent).not.toMatch(/\d\.\d{3,}/)
+    expect(host.textContent!.replace(/\d+:\d{2}\.\d{3}/g, '')).not.toMatch(/\d\.\d{3,}/) // lap times (m:ss.sss, v1.4.9 driver unlock hint) are fine
     expect(host.textContent).toMatch(/pace\s*23/); expect(host.textContent).toMatch(/consistency\s*70/); expect(host.textContent).toMatch(/racecraft\s*72/)
     // one helmet system: the Helmets sub-tab of the racewear shop is the livery shop, no photo helmets
     expect(host.querySelector('[data-testid="racewear-helmets-note"]')).not.toBeNull()
-    expect(host.querySelectorAll('[data-testid^="helmet-card-"]').length).toBe(6)
+    expect(host.querySelectorAll('[data-testid^="helmet-card-"]').length).toBe(7)
     expect(host.textContent).not.toMatch(/photo helmets|Open-face helmet|Full-face helmet/)
     expect(host.querySelectorAll('[data-testid="kit-photo"]').length).toBeGreaterThanOrEqual(3)
     await act(async () => { w.__apexCareerTab('garage'); await wait(80) })

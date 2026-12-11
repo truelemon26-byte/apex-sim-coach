@@ -1,0 +1,10 @@
+{
+ "fbx": "/workspace/meshy-driver/src/renault/Meshy_AI_Blue_Renault_Racer_20261210_animated_mixamo_60fps_All_animation.fbx",
+ "tex": "/workspace/meshy-driver/work/tex_renault",
+ "out": "/workspace/meshy-driver/work/renault_raw.glb",
+ "clips": {
+  "Idle": "Idle",
+  "Greet": "Big_Wave_Hello",
+  "Celebrate": "Cheer_with_Both_Hands_Up"
+ }
+}

@@ -31,6 +31,9 @@ interface State {
   carLibrary: CarLibrary
   carScanning: boolean
   mechanicsFocus: string | null
+  /** v1.4.9: Legends card to open when the Legends page mounts (from a driver unlock hint). */
+  legendFocus: string | null
+  openLegend: (cardId: string) => void
   refreshCars: (rescan?: boolean) => Promise<void>
   openMechanics: (systemId: string) => void
   go: (r: Route) => void
@@ -74,6 +77,8 @@ export const useApp = create<State>((set, get) => ({
   carLibrary: { cars: [], reports: [], scannedAt: null },
   carScanning: false,
   mechanicsFocus: null,
+  legendFocus: null,
+  openLegend: (cardId) => set({ legendFocus: cardId, route: 'legends' }),
   openMechanics: (id) => set({ mechanicsFocus: id, route: 'mechanics' }),
   refreshCars: async (rescan = false) => {
     if (rescan) set({ carScanning: true })

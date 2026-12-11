@@ -21,7 +21,9 @@ export default function Legends() {
   const [sim, setSim] = useState<string>('all')
   const [recOnly, setRecOnly] = useState(false)
   const [mineOnly, setMineOnly] = useState(false)
-  const [open, setOpen] = useState<string | null>(null)
+  const focus = useApp((x) => x.legendFocus)
+  const [open, setOpen] = useState<string | null>(() => (focus && CARDS.some((c) => c.id === focus) ? focus : null))
+  useEffect(() => { if (focus) useApp.setState({ legendFocus: null }) }, [focus])
 
   const times = useMemo(() => {
     const m = new Map<string, MyTimes>()

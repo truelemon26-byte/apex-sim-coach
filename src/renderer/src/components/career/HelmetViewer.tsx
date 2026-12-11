@@ -9,7 +9,7 @@ import { HelmetImage } from './helmet'
 import { useApp } from '../../lib/store'
 
 const glbs = import.meta.glob('../../assets/helmets3d/*.glb', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
-const glbUrl = (file: string) => glbs[`../../assets/helmets3d/${file}`]
+export const glbUrl = (file: string) => glbs[`../../assets/helmets3d/${file}`]
 
 export function webglAvailable(): boolean {
   try {
@@ -210,7 +210,7 @@ async function createRig(el: HTMLDivElement, get: () => { id: string; view: Helm
 const clampOrbitSafe = (o: Orbit): Orbit => o
 
 /** A small studio built from emissive panels (like the Blender area lights): big soft key left/top, cool fill right, warm ember rim lights behind, top strip. */
-function studioEnvironment(T: THREE) {
+export function studioEnvironment(T: THREE) {
   const room = new T.Scene()
   const shell = new T.Mesh(new T.BoxGeometry(60, 40, 60), new T.MeshBasicMaterial({ color: 0x1a1210, side: T.BackSide }))
   shell.position.y = 10; room.add(shell)
