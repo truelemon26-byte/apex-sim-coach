@@ -31,9 +31,10 @@ describe('grid recommendation from the benchmark (heuristic)', () => {
     expect(recommendGridSize(bench(6.0, { gpu: 60 })).maxAi!).toBeLessThan(recommendGridSize(bench(6.0, { gpu: 95 })).maxAi!)
     expect(recommendGridSize(bench(6.0, { cpuMax: 96 })).reasons.join(' ')).toMatch(/CPU peaked at 96%/)
   })
-  it('bounds: never under 6 cars or over 30 cars', () => {
+  it('bounds: low-end minimum 5 cars (Clubman) / 6 cars (team leagues, 3 teams of 2); never over 30 cars', () => {
     const tight = recommendGridSize(bench(11.0))
-    expect(tight.maxAi).toBe(MIN_DRIVERS - 1); expect(tight.drivers).toBe(MIN_DRIVERS)
+    expect(tight.maxAi).toBe(MIN_DRIVERS - 1); expect(tight.clubman).toBe(5); expect(tight.drivers).toBe(6); expect(tight.teams).toBe(3)
+    expect(tight.reasons.join(' ')).toMatch(/low-end minimum: 5 cars including you in Clubman, 6 cars \(3 teams of 2\) in team leagues/)
     const loose = recommendGridSize(bench(1.0, { hz: 60 }))
     expect(loose.maxAi).toBe(MAX_DRIVERS - 1); expect(loose.drivers).toBe(MAX_DRIVERS); expect(loose.clubman).toBe(MAX_DRIVERS)
   })
@@ -57,9 +58,10 @@ describe('league structure and pit boxes', () => {
     expect(fitToPitboxes(20, 15, true)).toBe(14); expect(fitToPitboxes(20, 15, false)).toBe(15)
     expect(fitToPitboxes(18, 40, false)).toBe(18); expect(fitToPitboxes(18, undefined, false)).toBe(18)
   })
-  it('setGridSize validates: teams × 2 even within 6–30, Clubman 6–30', () => {
+  it('setGridSize validates: teams × 2 within 6–30 (3–15 teams), Clubman 5–30', () => {
     const st = setGridSize(emptyCareer(), { teams: 40, clubman: 2, source: 'manual' }, '2026-12-11T19:00:00Z')
-    expect(st.gridSize).toEqual({ teams: 15, drivers: 30, clubman: 6, source: 'manual', at: '2026-12-11T19:00:00Z' })
+    expect(st.gridSize).toEqual({ teams: 15, drivers: 30, clubman: 5, source: 'manual', at: '2026-12-11T19:00:00Z' })
+    expect(setGridSize(emptyCareer(), { teams: 1, clubman: 5, source: 'manual' }).gridSize).toMatchObject({ teams: 3, drivers: 6, clubman: 5 })
   })
   it('countAcPits counts distinct AC_PIT_n in the layout’s kn5 models (fallback when ui_track.json has no pitboxes)', async () => {
     const root = mkdtempSync(join(tmpdir(), 'pits-'))

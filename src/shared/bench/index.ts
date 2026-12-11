@@ -3,6 +3,7 @@
 // nvidia-smi, WMI/CIM hardware, AC/SteamVR config files). A metric that can't be read stays null and is
 // listed in `unavailable` so the UI says so. The preset cost model is an Apex estimate and is labelled so.
 import { parseIni } from '../career/acLaunch'
+import { MIN_GRID_AI, MIN_GRID_TEXT, minGridReserveMs } from '../career/gridSize'
 
 export interface BenchHardware {
   cpu: string | null; cores: number | null; gpu: string | null; gpuVramMB: number | null; ramGB: number | null
@@ -183,7 +184,7 @@ export function diffGraphics(current: GraphicsValues, next: GraphicsValues): Dif
     .map((k) => ({ id: k.id, label: k.label, file: k.file, section: k.section, key: k.key, from: current[k.id] ?? null, to: next[k.id] }))
 }
 
-export interface Recommendation { preset: PresetId | null; label: string; predictedMs: number | null; budgetMs: number | null; diff: DiffRow[]; reasons: string[]; casOff: boolean; /** exactly what Apply writes (CAS always 0) */ values: GraphicsValues }
+export interface Recommendation { preset: PresetId | null; label: string; predictedMs: number | null; budgetMs: number | null; diff: DiffRow[]; reasons: string[]; casOff: boolean; /** exactly what Apply writes (CAS always 0) */ values: GraphicsValues; /** ms held back for the low-end minimum grid (5 AI) */ reserveMs: number | null; /** false when even the lightest option can’t sustain the minimum grid */ sustainsMinGrid: boolean }
 /** Headroom kept under the refresh budget (reprojection / ASW kicks in at the budget). */
 export const BUDGET_HEADROOM = 0.92
 
@@ -192,15 +193,21 @@ export const BUDGET_HEADROOM = 0.92
  * Prediction: measured p95 × (GPU share × preset cost ÷ current cost + CPU share), GPU share = measured
  * average GPU load (1 when unknown). No frame times → no recommendation (nothing is guessed).
  */
-export function recommendGraphics(b: Pick<BenchResult, 'frames' | 'gpu' | 'budgetMs' | 'current' | 'refreshHz'>): Recommendation {
+export function recommendGraphics(b: Pick<BenchResult, 'frames' | 'gpu' | 'budgetMs' | 'current' | 'refreshHz'> & { vr?: boolean }): Recommendation {
   const reasons: string[] = []
   const casOff = b.current[CAS_KEY] !== '1'
-  if (!b.frames) return { preset: null, label: 'No recommendation', predictedMs: null, budgetMs: b.budgetMs, diff: casForced(b.current), values: casFix(b.current), casOff, reasons: ['Frame times couldn’t be read during the try-out, so there is no recommendation: Apex won’t guess. Install PresentMon (Settings → Benchmark) and re-run the benchmark.'] }
-  if (!b.budgetMs) return { preset: null, label: 'No recommendation', predictedMs: null, budgetMs: null, diff: casForced(b.current), values: casFix(b.current), casOff, reasons: ['The refresh rate isn’t known (headset or monitor), so there is no frame-time budget. Set it in Settings → Benchmark and re-run.'] }
+  if (!b.frames) return { reserveMs: null, sustainsMinGrid: false, preset: null, label: 'No recommendation', predictedMs: null, budgetMs: b.budgetMs, diff: casForced(b.current), values: casFix(b.current), casOff, reasons: ['Frame times couldn’t be read during the try-out, so there is no recommendation: Apex won’t guess. Install PresentMon (Settings → Benchmark) and re-run the benchmark.'] }
+  if (!b.budgetMs) return { reserveMs: null, sustainsMinGrid: false, preset: null, label: 'No recommendation', predictedMs: null, budgetMs: null, diff: casForced(b.current), values: casFix(b.current), casOff, reasons: ['The refresh rate isn’t known (headset or monitor), so there is no frame-time budget. Set it in Settings → Benchmark and re-run.'] }
   const share = b.gpu ? Math.max(0.3, Math.min(1, b.gpu.avg / 100)) : 1
   if (!b.gpu) reasons.push('GPU load wasn’t readable, so the estimate assumes the frame time is all GPU (cautious).')
   const curCost = graphicsCost(b.current)
   const target = b.budgetMs * BUDGET_HEADROOM
+  // v1.5.1: hold back the estimated cost of the low-end minimum grid (5 AI cars; stricter team minimum of 6 cars)
+  const vr = b.vr ?? isVrMode(b.current['CAMERA.MODE'])
+  const reserve = minGridReserveMs(vr, b.gpu?.avg)
+  const limit = target - reserve
+  const sustains = (ms: number) => ms <= limit + 1e-9
+  reasons.push(`Grid reserve: ${reserve.toFixed(2)} ms for ${MIN_GRID_AI} AI cars (${MIN_GRID_TEXT}); a preset must fit ${(limit).toFixed(2)} ms solo. Per-car cost is an Apex estimate (the try-out runs solo).`)
   reasons.push(`Budget: ${b.budgetMs.toFixed(2)} ms per frame (${b.refreshHz} Hz); Apex aims for ${target.toFixed(2)} ms (${Math.round(BUDGET_HEADROOM * 100)}%) at the 95th percentile.`)
   reasons.push(`Measured: p95 ${b.frames.p95Ms.toFixed(2)} ms, average ${b.frames.avgFps} fps (${b.frames.source}); GPU share ${Math.round(share * 100)}%.`)
   for (const p of PRESETS) {
@@ -209,19 +216,22 @@ export function recommendGraphics(b: Pick<BenchResult, 'frames' | 'gpu' | 'budge
     const predicted = b.frames.p95Ms * (share * (cost / curCost) + (1 - share))
     // never step DOWN from what already fits: if this preset is lighter than the current settings and the
     // current settings are inside the budget, keep them (only CAS gets switched off)
-    if (cost < curCost - 1e-9 && b.frames.p95Ms <= target) {
-      reasons.push(`${p.label} would be lighter than what you run now, and your current settings already fit (p95 ${b.frames.p95Ms.toFixed(2)} ms ≤ ${target.toFixed(2)} ms), so Apex keeps them.`)
-      return { preset: null, label: 'Keep your current settings', predictedMs: +b.frames.p95Ms.toFixed(2), budgetMs: b.budgetMs, diff: casForced(b.current), values: casFix(b.current), casOff, reasons }
+    if (cost < curCost - 1e-9 && sustains(b.frames.p95Ms)) {
+      reasons.push(`${p.label} would be lighter than what you run now, and your current settings already fit with the minimum grid (p95 ${b.frames.p95Ms.toFixed(2)} ms + ${reserve.toFixed(2)} ms ≤ ${target.toFixed(2)} ms), so Apex keeps them.`)
+      return { reserveMs: reserve, sustainsMinGrid: true, preset: null, label: 'Keep your current settings', predictedMs: +b.frames.p95Ms.toFixed(2), budgetMs: b.budgetMs, diff: casForced(b.current), values: casFix(b.current), casOff, reasons }
     }
-    if (predicted <= target) {
-      reasons.push(`${p.label}: predicted p95 ${predicted.toFixed(2)} ms — inside the budget. Preset costs are an Apex estimate; re-run the benchmark after applying to confirm.`)
-      return { preset: p.id, label: p.label, predictedMs: +predicted.toFixed(2), budgetMs: b.budgetMs, diff: diffGraphics(b.current, vals), values: vals, casOff, reasons }
+    const gridMs = predicted + reserve
+    if (sustains(predicted)) {
+      reasons.push(`${p.label}: predicted p95 ${predicted.toFixed(2)} ms + ${reserve.toFixed(2)} ms for the minimum grid = ${gridMs.toFixed(2)} ms — inside the budget. Preset costs are an Apex estimate; re-run the benchmark after applying to confirm.`)
+      return { reserveMs: reserve, sustainsMinGrid: true, preset: p.id, label: p.label, predictedMs: +predicted.toFixed(2), budgetMs: b.budgetMs, diff: diffGraphics(b.current, vals), values: vals, casOff, reasons }
     }
-    reasons.push(`${p.label}: predicted p95 ${predicted.toFixed(2)} ms — over the budget.`)
+    reasons.push(predicted <= target ? `${p.label}: predicted p95 ${predicted.toFixed(2)} ms is inside the budget solo, but ${gridMs.toFixed(2)} ms with the minimum grid — it can’t sustain the minimum grid.` : `${p.label}: predicted p95 ${predicted.toFixed(2)} ms — over the budget.`)
   }
-  if (share < 0.75) reasons.push('GPU load stayed under 75%: the frame time looks CPU-limited, so lower graphics presets help little. Fewer AI cars or lower mirror/reflection updates help more.')
   const low = presetValues('low', b.current)
-  return { preset: 'low', label: 'Low (still over budget)', predictedMs: null, budgetMs: b.budgetMs, diff: diffGraphics(b.current, low), values: low, casOff, reasons }
+  const lowPredicted = b.frames.p95Ms * (share * (graphicsCost({ ...b.current, ...low }) / curCost) + (1 - share))
+  if (share < 0.75) reasons.push('GPU load stayed under 75%: the frame time looks CPU-limited, so lower graphics presets help little. Fewer AI cars or lower mirror/reflection updates help more.')
+  reasons.push(`Even the Low preset can’t keep the ${MIN_GRID_TEXT} inside the budget (predicted p95 ${lowPredicted.toFixed(2)} ms + ${reserve.toFixed(2)} ms for ${MIN_GRID_AI} AI cars > ${target.toFixed(2)} ms). Apex recommends the lightest preset, Low, but a full minimum grid may cause reprojection; lower the headset/monitor refresh rate or reduce CSP effects if it stutters.`)
+  return { reserveMs: reserve, sustainsMinGrid: false, preset: 'low', label: 'Low (can’t sustain the minimum grid)', predictedMs: +lowPredicted.toFixed(2), budgetMs: b.budgetMs, diff: diffGraphics(b.current, low), values: low, casOff, reasons }
 }
 function casFix(cur: GraphicsValues): GraphicsValues { return cur[CAS_KEY] === '1' ? { [CAS_KEY]: '0' } : {} }
 function casForced(cur: GraphicsValues): DiffRow[] { return cur[CAS_KEY] === '1' ? diffGraphics(cur, { [CAS_KEY]: '0' }) : [] }

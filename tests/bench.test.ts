@@ -82,8 +82,12 @@ describe('graphics recommendation', () => {
     expect(cur).toMatchObject({ 'VIDEO.AASAMPLES': '2', 'CAMERA.MODE': 'OPENVR', 'POST_PROCESS.QUALITY': '2', [CAS_KEY]: '1' })
   })
   it('picks the highest preset whose predicted p95 stays inside the refresh budget', () => {
-    // lots of headroom at 90 Hz → Ultra
-    expect(recommendGraphics(bench(4.5, 60, cur)).preset).toBe('ultra')
+    // lots of headroom at 90 Hz (GPU-bound) → the highest preset that still leaves room for the minimum grid (High:
+    // Ultra is over the budget from these light current settings)
+    const fast = recommendGraphics(bench(4.5, 95, cur))
+    expect(fast.preset).toBe('high'); expect(fast.predictedMs! + fast.reserveMs!).toBeLessThanOrEqual((1000 / 90) * 0.92)
+    // same frame time but CPU-bound (GPU 60%): AI cars cost 1.5× → the reserve is bigger, so not Ultra
+    expect(recommendGraphics(bench(4.5, 60, cur)).preset).not.toBe('ultra')
     // tight → something lower, and it is the first (highest) preset that fits
     const r = recommendGraphics(bench(9.6, 95, cur))
     const order = PRESETS.map((p) => p.id)
@@ -91,8 +95,26 @@ describe('graphics recommendation', () => {
     expect(r.predictedMs!).toBeLessThanOrEqual((1000 / 90) * 0.92)
     for (const p of order.slice(0, order.indexOf(r.preset!))) expect(r.reasons.join(' ')).toContain(`${PRESETS.find((x) => x.id === p)!.label}: predicted`)
   })
-  it('never steps down from settings that already fit: keeps them (only CAS goes off); Apply writes exactly rec.values', () => {
-    const r = recommendGraphics(bench(9.4, 78, cur)) // Medium is heavier and over budget, Low is lighter than now
+  it('holds back room for the low-end minimum grid (5 AI cars; stricter team minimum of 6 cars)', () => {
+    const r = recommendGraphics(bench(7.2, 78.4, cur))
+    expect(r.reserveMs).toBeCloseTo(0.22 * 1.35 * 5, 3) // VR
+    expect(r.preset).not.toBeNull()
+    expect(r.predictedMs! + r.reserveMs!).toBeLessThanOrEqual((1000 / 90) * 0.92 + 1e-9)
+    expect(r.reasons.join(' ')).toMatch(/Grid reserve/)
+    // flat monitor: smaller reserve (no per-eye factor)
+    expect(recommendGraphics({ ...bench(7.2, 78.4, cur), vr: false }).reserveMs).toBeCloseTo(0.22 * 5, 3)
+    // a preset that fits solo but not with the minimum grid is refused
+    const tight = recommendGraphics(bench(9.0, 95, cur))
+    expect(tight.reasons.join(' ')).toMatch(/can’t sustain the minimum grid|inside the budget/)
+  })
+  it('even the lightest preset can’t sustain the minimum grid → Low, said plainly', () => {
+    const r = recommendGraphics(bench(11.5, 95, cur))
+    expect(r.preset).toBe('low'); expect(r.sustainsMinGrid).toBe(false)
+    expect(r.label).toMatch(/can’t sustain the minimum grid/)
+    expect(r.reasons.join(' ')).toMatch(/Even the Low preset can’t keep the low-end minimum/)
+  })
+  it('never steps down from settings that already fit with the minimum grid: keeps them (only CAS goes off); Apply writes exactly rec.values', () => {
+    const r = recommendGraphics(bench(8.2, 78, cur)) // measured p95 + reserve fits; Medium is heavier, Low is lighter than now
     expect(r.preset).toBeNull(); expect(r.label).toBe('Keep your current settings')
     expect(r.values).toEqual({ [CAS_KEY]: '0' }); expect(r.diff.map((d) => d.id)).toEqual([CAS_KEY])
     const up = recommendGraphics(bench(6, 80, cur))

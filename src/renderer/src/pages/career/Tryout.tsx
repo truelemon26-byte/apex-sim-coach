@@ -4,7 +4,7 @@
 import { motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import { Activity, Check, Cpu, Users, Flag, Gauge, Lock, Monitor, Play, RefreshCw, RotateCcw, ShieldCheck, Trophy, Wrench, X } from 'lucide-react'
-import { DEFAULT_GRID, MAX_DRIVERS, MIN_DRIVERS, recommendGridSize, setGridSize, teamDrivers, SPONSORS, TRYOUT, TRYOUT_SPONSOR_TIERS, careerCarById, fmtCr, fmtLap, tryoutLapsDone, tryoutPending } from '@shared/career'
+import { DEFAULT_GRID, MAX_DRIVERS, MIN_DRIVERS, MIN_TEAM_DRIVERS, recommendGridSize, setGridSize, teamDrivers, SPONSORS, TRYOUT, TRYOUT_SPONSOR_TIERS, careerCarById, fmtCr, fmtLap, tryoutLapsDone, tryoutPending } from '@shared/career'
 import { CAS_KEY, type BenchResult, type Recommendation } from '@shared/bench'
 import { Card, stagger } from '../../components/ui'
 import { CarPhoto, TrackPhoto } from '../../components/career/media'
@@ -114,12 +114,13 @@ function Metric({ label, value, unit, source, icon }: { label: string; value: st
 }
 
 /** v1.5.1 grid size from the benchmark: teams of 2 in team leagues, independents in Clubman; accept or override. */
-export function GridPanel({ b, predictedMs }: { b: BenchResult; predictedMs: number | null }) {
+export function GridPanel({ b, rec }: { b: BenchResult; rec: Recommendation | null }) {
   const { st, act } = useCareer()
   const inp = { frames: b.frames, gpu: b.gpu, cpu: b.cpu, budgetMs: b.budgetMs, refreshHz: b.refreshHz, vr: !!b.hardware?.vr }
-  // primary: the graphics you ran the try-out with (measured); the recommended preset's trade-off is shown beside it
-  const g = recommendGridSize(inp)
-  const after = predictedMs != null ? recommendGridSize({ ...inp, predictedMs }) : null
+  // based on the recommended graphics when there is one (it holds back room for the minimum grid), else as measured
+  const useRec = !!rec && rec.predictedMs != null && (rec.preset != null || rec.label.startsWith('Keep'))
+  const g = recommendGridSize({ ...inp, predictedMs: useRec ? rec!.predictedMs : null, graphicsLabel: useRec ? rec!.label : null })
+  const measured = useRec ? recommendGridSize(inp) : null
   const cur = st.gridSize ?? null
   const [teams, setTeams] = useState(g.teams)
   const [clubman, setClubman] = useState(g.clubman)
@@ -137,12 +138,13 @@ export function GridPanel({ b, predictedMs }: { b: BenchResult; predictedMs: num
         {g.maxAi == null ? 'No recommendation' : `${g.teams} teams · ${g.drivers} drivers; Clubman: ${g.clubman} independents`}
       </div>
       <ul className="dim" style={{ fontSize: 12, lineHeight: 1.55, paddingLeft: 18, margin: '8px 0' }}>{g.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
-      {after && after.maxAi != null && after.maxAi !== g.maxAi && <div data-testid="grid-tradeoff" style={{ fontSize: 12.5, margin: '0 0 10px', padding: 10, borderRadius: 10, background: 'rgba(255,176,32,0.07)', border: '1px solid rgba(255,176,32,0.3)' }}>
-        <b style={{ color: 'var(--amber)' }}>Trade-off:</b> with the recommended graphics applied (predicted p95 {predictedMs!.toFixed(2)} ms) the headroom is {after.headroomMs!.toFixed(2)} ms → {after.teams} teams · {after.drivers} drivers; Clubman {after.clubman}. The try-out is solo, so the graphics recommendation doesn’t reserve room for AI cars: pick graphics or grid, and re-run the benchmark after applying graphics so the grid follows.
-        <button className="btn sm" style={{ marginLeft: 8 }} data-testid="grid-use-after" onClick={() => { setTeams(after.teams); setClubman(after.clubman) }}>Use this grid</button>
+      {measured && measured.maxAi !== g.maxAi && <div className="dim" data-testid="grid-measured-note" style={{ fontSize: 12, margin: '0 0 8px' }}>With your current graphics (p95 {b.frames?.p95Ms.toFixed(2)} ms as measured): {measured.teams} teams · {measured.drivers} drivers; Clubman {measured.clubman}. The figures above assume the recommended graphics ({rec!.label}).</div>}
+      {rec && rec.preset != null && !rec.sustainsMinGrid && <div data-testid="grid-warning" style={{ fontSize: 12.5, margin: '0 0 10px', padding: 10, borderRadius: 10, background: 'rgba(255,176,32,0.07)', border: '1px solid rgba(255,176,32,0.3)' }}>
+        <b style={{ color: 'var(--amber)' }}>Low-end minimum at risk:</b> even the lightest preset can’t leave room for the low-end minimum grid (5 cars including you in Clubman, 6 cars — 3 teams of 2 — in team leagues). Apex still recommends at least that minimum, but expect reprojection with a full grid.
       </div>}
+      <div className="dim" data-testid="grid-minimum-note" style={{ fontSize: 12, margin: '0 0 8px' }}>Low-end minimum: 5 cars including you in Clubman (independents); team leagues have a minimum of 6 cars (3 teams of 2). The graphics recommendation holds back room for that.</div>
       <div className="row" style={{ gap: 14, flexWrap: 'wrap', alignItems: 'center', fontSize: 13 }}>
-        <label className="row" style={{ gap: 6, alignItems: 'center' }}>Teams (2 drivers each) {num(teams, setTeams, MIN_DRIVERS / 2, MAX_DRIVERS / 2, 'grid-teams')} <span className="dim">= {teamDrivers(teams * 2)} drivers</span></label>
+        <label className="row" style={{ gap: 6, alignItems: 'center' }}>Teams (2 drivers each) {num(teams, setTeams, MIN_TEAM_DRIVERS / 2, MAX_DRIVERS / 2, 'grid-teams')} <span className="dim">= {teamDrivers(teams * 2)} drivers</span></label>
         <label className="row" style={{ gap: 6, alignItems: 'center' }}>Clubman independents {num(clubman, setClubman, MIN_DRIVERS, MAX_DRIVERS, 'grid-clubman')}</label>
       </div>
       <div className="row" style={{ gap: 8, marginTop: 12, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -221,7 +223,7 @@ export function BenchPanel() {
             {msg && <div style={{ marginTop: 8, fontSize: 12.5 }} className={msg.tone === 'ok' ? 'up' : 'down'}>{msg.text}</div>}
           </div>
         )}
-        <GridPanel b={b} predictedMs={rec?.preset ? rec.predictedMs : null} />
+        <GridPanel b={b} rec={rec} />
       </>)}
     </Card>
   )

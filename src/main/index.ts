@@ -266,7 +266,7 @@ app.whenReady().then(async () => {
   const benchBackups = () => join(dataDir(), 'bench', 'graphics-backups')
   ipcMain.handle('bench:latest', async () => { try { return JSON.parse(await fsp.readFile(join(dataDir(), 'bench', 'bench.json'), 'utf8')) } catch { return { latest: null, history: [] } } })
   ipcMain.handle('bench:graphics', async () => ({ current: await readGraphics(acDocs()), backups: await listGraphicsBackups(benchBackups()), docs: acDocs() }))
-  ipcMain.handle('bench:recommend', async (_e, b: BenchResult) => (isPlainObject(b) ? recommendGraphics({ ...b, current: await readGraphics(acDocs()) }) : null))
+  ipcMain.handle('bench:recommend', async (_e, b: BenchResult) => (isPlainObject(b) ? recommendGraphics({ ...b, current: await readGraphics(acDocs()), vr: b.hardware?.vr ?? undefined }) : null))
   ipcMain.handle('bench:apply', async (_e, values: Record<string, string>, label: string) => { if (!isPlainObject(values)) return { ok: false, error: 'Bad values.' }; try { return { ok: true, value: await applyGraphics(acDocs(), benchBackups(), Object.fromEntries(Object.entries(values).filter(([, v]) => typeof v === 'string')), String(label ?? 'Apex preset')) } } catch (err) { return { ok: false, error: (err as Error).message } } })
   ipcMain.handle('bench:revert', async (_e, id?: string) => { try { return { ok: true, value: await revertGraphics(acDocs(), benchBackups(), typeof id === 'string' ? id : undefined) } } catch (err) { return { ok: false, error: (err as Error).message } } })
   // v1.4.2 optional driver photo (picked from disk, copied into the app data folder)
