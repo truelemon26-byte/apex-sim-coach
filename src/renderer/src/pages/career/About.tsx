@@ -1,6 +1,6 @@
 // v1.4.2 Career → About & credits: how launching works, where every picture comes from, and the
 // photo credits (source, author, licence) for every bundled Commons photo.
-import { Box, Camera, CarFront, FlaskConical, Music, PackagePlus } from 'lucide-react'
+import { Box, Camera, CarFront, Music, PackagePlus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { SOUNDTRACK, SOUNDTRACK_ARTIST, SOUNDTRACK_CREDIT } from '@shared/soundtrack'
 import { api } from '../../lib/api'
@@ -14,7 +14,7 @@ export function About() {
   const counts = PHOTO_CREDITS.reduce<Record<string, number>>((a, c) => { const k = c.licence.replace(/ \d\.\d$/, ''); a[k] = (a[k] ?? 0) + 1; return a }, {})
   return (
     <div>
-      <DemoBadge />
+      <VersionLabel />
       <HowLaunching />
       <Card hover={false} style={{ padding: 18, marginTop: 16 }}>
         <CardHead icon={<Camera size={16} />} title="Pictures in career mode" />
@@ -112,16 +112,11 @@ export function About() {
   )
 }
 
-/** 1.5.0-demo: a small "Demo build" badge with the installed version. */
-function DemoBadge() {
+/** Installed version. The 1.5.0-demo "Demo build" badge was only for that preview. */
+function VersionLabel() {
   const [version, setVersion] = useState<string | null>(null)
   useEffect(() => { let live = true; api.app?.info?.().then((i: { version?: string }) => { if (live) setVersion(i?.version ?? null) }).catch(() => {}); return () => { live = false } }, [])
   return (
-    <div data-testid="demo-badge" className="row" style={{ gap: 10, marginBottom: 14, padding: '8px 12px', borderRadius: 10, border: '1px solid rgba(255,176,32,0.5)', background: 'linear-gradient(100deg, rgba(255,176,32,0.14), rgba(255,176,32,0.03))', width: 'fit-content' }}>
-      <FlaskConical size={15} color="#ffb020" />
-      <span style={{ fontWeight: 900, fontStyle: 'italic', letterSpacing: '0.12em', textTransform: 'uppercase', fontSize: 12.5, color: '#ffb020' }}>Demo build</span>
-      <span className="mono dim" style={{ fontSize: 11.5 }}>v{version ?? '1.5.0-demo'}</span>
-      <span className="dim" style={{ fontSize: 11.5 }}>· a preview of 1.5: features may still change</span>
-    </div>
+    <div data-testid="app-version" className="mono dim" style={{ fontSize: 12, marginBottom: 12 }}>Apex Sim Coach v{version ?? '1.5.1'}</div>
   )
 }
