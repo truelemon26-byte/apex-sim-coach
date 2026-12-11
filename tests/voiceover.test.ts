@@ -3,7 +3,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { CUE_TO_SFX, DEFAULT_VOICE_ID, DEFAULT_VOICEOVER, careerScreenClip, celebrationAnnouncement, enqueueAnnouncement, positionClips, simBusy, sponsorIdFromTitle, toastClip, tryoutResultClip, voiceoverSettings } from '../src/shared/voice/voiceover'
+import { CUE_TO_SFX, type SfxId, DEFAULT_VOICE_ID, DEFAULT_VOICEOVER, careerScreenClip, celebrationAnnouncement, enqueueAnnouncement, positionClips, simBusy, sponsorIdFromTitle, toastClip, tryoutResultClip, voiceoverSettings } from '../src/shared/voice/voiceover'
 import { TUTORIAL_STEPS } from '../src/renderer/src/components/career/tutorialSteps'
 import { SPONSORS, TRYOUT_SPONSOR_TIERS } from '../src/shared/career'
 // @ts-expect-error plain ESM build script
@@ -12,7 +12,7 @@ import { hashOf, parseArgs, pending, plan, withinBudget } from '../tools/voiceov
 const ROOT = join(__dirname, '..')
 const lines = JSON.parse(readFileSync(join(ROOT, 'tools/voiceover/lines.json'), 'utf8'))
 const manifest = JSON.parse(readFileSync(join(ROOT, 'resources/voiceover/manifest.json'), 'utf8'))
-const ids = new Set<string>([...lines.lines, ...lines.sfx].map((l: { id: string }) => l.id))
+const ids = new Set<string>(lines.lines.map((l: { id: string }) => l.id))
 const src = (p: string) => readFileSync(join(ROOT, p), 'utf8')
 const CAREER_TABS = ['hub', 'dealer', 'garage', 'driver', 'helmets', 'licences', 'season', 'weekend', 'rivals', 'trophies', 'team', 'ledger', 'saves', 'tryout', 'about']
 
@@ -44,15 +44,19 @@ describe('narration script', () => {
     expect(lines.lines.find((l: { id: string }) => l.id === 'sponsor.brakeline').text).toContain('Brakeline Pads')
     expect(lines.lines.find((l: { id: string }) => l.id === 'sponsor.kerbside').text).toContain('Kerbside Coffee')
   })
-  it('has the 14 requested sound effects, each 0.5–5 s with duration set', () => {
-    const fx = lines.sfx.map((s: { id: string }) => s.id).sort()
-    expect(fx).toEqual(['sfx.back', 'sfx.championship', 'sfx.confirm', 'sfx.invite', 'sfx.levelup', 'sfx.lightsout', 'sfx.podium', 'sfx.posgain', 'sfx.poslose', 'sfx.purchase', 'sfx.sponsor', 'sfx.trophy', 'sfx.tryout', 'sfx.win'])
-    for (const s of lines.sfx) { expect(s.duration).toBeGreaterThanOrEqual(0.5); expect(s.duration).toBeLessThanOrEqual(5) }
+  it('never generates sound effects: no effect entries or prompts in the script or generator', () => {
+    expect(lines.sfx).toBeUndefined()
+    expect(lines.defaults.sfx).toBeUndefined()
+    expect(src('tools/voiceover/generate.mjs')).not.toMatch(/sound-generation/)
+    expect(src('tools/voiceover/build-lines.mjs')).not.toMatch(/sound-generation/)
+    const sfxDir = join(ROOT, 'resources/voiceover/sfx')
+    const gen = existsSync(sfxDir) ? readdirSync(sfxDir).filter((f) => /\.(mp3|wav|ogg)$/.test(f)) : []
+    for (const f of gen) expect(Object.values(manifest.clips).some((c: any) => c.kind === 'sfx'), `${f} must not be a generated clip`).toBe(false)
   })
 })
 
 describe('generator (cache, dry run, budget)', () => {
-  const m = { defaults: lines.defaults, lines: [{ id: 'a', text: 'Hello.' }, { id: 'b', text: 'World, again.' }], sfx: [{ id: 'sfx.x', text: 'click', duration: 1 }] }
+  const m = { defaults: lines.defaults, lines: [{ id: 'a', text: 'Hello.' }, { id: 'b', text: 'World, again.' }] }
   it('hashes text + voice + model + settings, so only changes re-record', () => {
     const [a] = plan(m)
     expect(plan({ ...m, lines: [{ id: 'a', text: 'Hello.' }] })[0].hash).toBe(a.hash)
@@ -67,10 +71,10 @@ describe('generator (cache, dry run, budget)', () => {
     expect(pending(jobs, manifest, join(ROOT, 'resources/voiceover'))).toEqual([])
     expect(pending(jobs, { clips: {} }, join(ROOT, 'resources/voiceover')).length).toBe(jobs.length)
   })
-  it('stops at the budget and counts effects by the second', () => {
+  it('stops at the budget and plans voice lines only', () => {
     const jobs = plan(m)
-    expect(jobs.map((j: { cost: number }) => j.cost)).toEqual([6, 13, 40])
-    expect(withinBudget(jobs, 20)).toMatchObject({ total: 19, skipped: 1 })
+    expect(jobs.map((j: { cost: number }) => j.cost)).toEqual([6, 13])
+    expect(withinBudget(jobs, 13)).toMatchObject({ total: 6, skipped: 1 })
     expect(parseArgs(['--dry-run', '--budget', '100'])).toMatchObject({ dryRun: true, budget: 100, hardCap: 90000 })
   })
 })
@@ -127,7 +131,7 @@ describe('event mapping', () => {
     expect(celebrationAnnouncement({ kind: 'licence', title: 'x' }).sfx).toBe('sfx.levelup')
     expect(sponsorIdFromTitle('Gridlock Insurance signed')).toBe('gridlock')
     for (const k of ['podium', 'result', 'season', 'garage', 'car', 'purchase', 'livery', 'licence', 'sponsor']) for (const c of celebrationAnnouncement({ kind: k, position: 2 }).clips) expect(ids.has(c), c).toBe(true)
-    for (const v of Object.values(CUE_TO_SFX)) if (v) expect(ids.has(v)).toBe(true)
+    for (const v of Object.values(CUE_TO_SFX)) if (v) expect(v).toMatch(/^sfx\./)
   })
   it('toast wording the mapping relies on is still what the app shows', () => {
     expect(src('src/renderer/src/lib/slots.ts')).toMatch(/`Saved to slot \$\{m\.index\}/)
@@ -149,5 +153,15 @@ describe('event mapping', () => {
     let q: { key: string }[] = []
     for (const k of ['a', 'b', 'a', 'c', 'd', 'e', 'f', 'g', 'h']) q = enqueueAnnouncement(q, { key: k })
     expect(q.map((x) => x.key)).toEqual(['c', 'd', 'e', 'f', 'g', 'h'])
+  })
+})
+
+describe('sound-effect slots (Liam supplies the files)', () => {
+  const SLOTS: SfxId[] = ['sfx.win', 'sfx.podium', 'sfx.trophy', 'sfx.championship', 'sfx.sponsor', 'sfx.purchase', 'sfx.levelup', 'sfx.posgain', 'sfx.poslose', 'sfx.tryout', 'sfx.invite', 'sfx.confirm', 'sfx.back', 'sfx.lightsout']
+  it('documents every slot id and lets it fall back silently', () => {
+    const doc = src('docs/VOICEOVER.md')
+    for (const s of SLOTS) expect(doc, s).toContain(`\`${s}\``)
+    expect(doc).toMatch(/any audio format/i)
+    expect(doc).not.toMatch(/sound effects generated with ElevenLabs|sound-effects API/i)
   })
 })

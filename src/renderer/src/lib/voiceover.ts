@@ -1,4 +1,6 @@
-// Pre-recorded narration player (ElevenLabs clips recorded once at build time, bundled with the app).
+// Pre-recorded narration player (ElevenLabs voice clips recorded once at build time, bundled with the app).
+// Sound effects come from Liam's own files in resources/voiceover/sfx/<slot>.<ext> (mp3, wav, ogg, …); a slot without
+// a file plays nothing here, and the caller falls back to the app's earlier synthesised cue where there was one.
 // One line at a time, never overlapping: screen lines replace each other, event lines queue behind (and cut short a
 // screen line). Everything goes quiet when a session launches in Assetto Corsa. Missing clips are skipped silently.
 // Never calls ElevenLabs: the files come from resources/voiceover via Vite.
@@ -6,7 +8,8 @@ import { create } from 'zustand'
 import { useApp } from './store'
 import { CUE_TO_SFX, enqueueAnnouncement, simBusy, voiceoverSettings, type SfxId } from '@shared/voice/voiceover'
 
-const FILES = import.meta.glob('../../../../resources/voiceover/**/*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
+const FILES = import.meta.glob(['../../../../resources/voiceover/**/*.mp3', '../../../../resources/voiceover/sfx/*.{wav,ogg,oga,flac,m4a,aac,webm,opus}'], { eager: true, query: '?url', import: 'default' }) as Record<string, string>
+export const SFX_EXTENSIONS = ['mp3', 'wav', 'ogg', 'oga', 'flac', 'm4a', 'aac', 'webm', 'opus']
 const MANIFESTS = import.meta.glob('../../../../resources/voiceover/manifest.json', { eager: true, import: 'default' }) as Record<string, { clips?: Record<string, { text?: string }> }>
 const URLS = new Map<string, string>()
 for (const [k, url] of Object.entries(FILES)) URLS.set(k.slice(k.indexOf('resources/voiceover/') + 'resources/voiceover/'.length), url)
@@ -14,12 +17,19 @@ const TEXT = new Map<string, string>()
 for (const m of Object.values(MANIFESTS)) for (const [rel, c] of Object.entries(m.clips ?? {})) if (c.text) TEXT.set(rel, c.text)
 
 const settings = () => voiceoverSettings(useApp.getState().settings)
-const relFor = (id: string) => (id.startsWith('sfx.') ? `sfx/${id}.mp3` : `${settings().voiceId}/${id}.mp3`)
-export const clipUrl = (id: string): string | null => URLS.get(relFor(id)) ?? null
-export const hasClip = (id: string) => URLS.has(relFor(id))
+const relFor = (id: string) => `${settings().voiceId}/${id}.mp3`
+/** The file for an effect slot: sfx/<slot>.<any supported extension>. */
+function sfxUrl(id: string): string | null {
+  for (const ext of SFX_EXTENSIONS) { const u = URLS.get(`sfx/${id}.${ext}`); if (u) return u }
+  return null
+}
+export const clipUrl = (id: string): string | null => (id.startsWith('sfx.') ? sfxUrl(id) : URLS.get(relFor(id)) ?? null)
+export const hasClip = (id: string) => clipUrl(id) !== null
 export const clipText = (id: string) => TEXT.get(relFor(id)) ?? ''
 export const recordedVoices = () => [...new Set([...URLS.keys()].filter((k) => !k.startsWith('sfx/')).map((k) => k.split('/')[0]))]
-export const clipCount = () => URLS.size
+export const clipCount = () => [...URLS.keys()].filter((k) => !k.startsWith('sfx/')).length
+/** Slots that have one of Liam's files. */
+export const sfxFiles = () => [...URLS.keys()].filter((k) => k.startsWith('sfx/')).map((k) => k.slice(4).replace(/\.[^.]+$/, ''))
 
 // ── subtitles
 export const useSubtitle = create<{ text: string | null }>(() => ({ text: null }))
@@ -145,7 +155,7 @@ export function stopVoiceover() { queue = []; stopAudio(); useSubtitle.setState(
 const SUBTLE = new Set<SfxId>(['sfx.confirm', 'sfx.back', 'sfx.posgain', 'sfx.poslose'])
 const sfxPlaying = new Set<HTMLAudioElement>()
 let lastBigAt = 0
-/** Play a recorded effect. Never while the sim runs; big effects don't stack within 1.5 s. Returns false if nothing played. */
+/** Play the file in an effect slot (Liam's own audio). Never while the sim runs; big effects don't stack within 1.5 s. Returns false if nothing played. */
 export function playSfx(id: SfxId): boolean {
   const s = settings()
   if (!s.sfx || s.sfxVolume <= 0 || simRunning()) return false
@@ -161,9 +171,16 @@ export function playSfx(id: SfxId): boolean {
   try { const pr = a.play(); if (pr && typeof pr.catch === 'function') pr.catch(() => sfxPlaying.delete(a)) } catch { sfxPlaying.delete(a) }
   return true
 }
-/** Recorded replacement for an existing synthesised cue; true = handled (played, or deliberately silent). */
-export function cueViaRecording(cue: string): boolean {
-  if (!settings().sfx || simRunning()) return true // effects off / sim running: the synth cue stays silent too
+/**
+ * Gate for the app's earlier synthesised cues (lib/sfx.ts). Returns true when the cue was handled here:
+ * played from Liam's file for the matching slot, or deliberately silent (effects off, or AC running).
+ * Returns false when the slot has no file, so the earlier synthesised cue plays as it did before.
+ */
+export function cueViaSlot(cue: string): boolean {
+  if (!settings().sfx || simRunning()) return true
   const id = CUE_TO_SFX[cue]
   return id ? playSfx(id) : false
 }
+/** Effects switched on and AC not running (used when deciding whether a fallback sound may play). */
+export const sfxAllowed = () => settings().sfx && !simRunning()
+

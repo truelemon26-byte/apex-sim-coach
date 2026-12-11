@@ -1,4 +1,4 @@
-// Source of the narration + sound-effect script. Run `node tools/voiceover/build-lines.mjs` to rewrite lines.json.
+// Source of the narration script. (Sound effects are NOT generated: Liam supplies his own files, see docs/VOICEOVER.md.) Run `node tools/voiceover/build-lines.mjs` to rewrite lines.json.
 // Every line maps to a real screen or event in the app (see docs/VOICEOVER.md for where each one is hooked).
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -146,24 +146,6 @@ add('saves', {
   'save.new': 'A new career. Let’s get you started.'
 })
 
-// ── sound effects (POST /v1/sound-generation). Prompts are our own, styled after motorsport broadcasts.
-const SFX = {
-  'sfx.win': [4.5, 'Motorsport race victory: triumphant short brass fanfare with a roaring stadium crowd cheering and a chequered flag moment, broadcast style'],
-  'sfx.podium': [3.5, 'Podium celebration: short bright orchestral fanfare hit with applause and a champagne cork pop, sports broadcast'],
-  'sfx.trophy': [2.5, 'Trophy unlocked: shimmering metallic chime with a rising sparkle and a warm gold reward sting, video game achievement'],
-  'sfx.championship': [5, 'Championship won: epic sports broadcast victory fanfare with big drums, brass and a huge cheering crowd, celebratory finale'],
-  'sfx.sponsor': [2.5, 'Sponsor deal signed: confident pen signature scratch followed by a short upbeat corporate success chime'],
-  'sfx.purchase': [1.5, 'Purchase: classic cash register cha-ching with coins, crisp and short'],
-  'sfx.levelup': [2, 'Level up: quick ascending synth arpeggio with a bright whoosh, modern sports game tier up sting'],
-  'sfx.posgain': [1, 'Subtle soft rising two-note UI blip, gentle and positive, minimal'],
-  'sfx.poslose': [1, 'Subtle soft falling two-note UI blip, gentle and muted, minimal'],
-  'sfx.tryout': [3, 'Results reveal: short dramatic sports broadcast sting with a timing beep and a rising whoosh into a confident hit'],
-  'sfx.invite': [2.5, 'Invitation received: elegant short notification fanfare with a soft envelope whoosh, motorsport club prestige'],
-  'sfx.confirm': [0.6, 'Very subtle soft clean UI confirm click, short and quiet'],
-  'sfx.back': [0.6, 'Very subtle soft muted UI back tap, short and quiet'],
-  'sfx.lightsout': [3, 'Race start, lights out: a pack of racing engines roaring away off the line with a short dramatic sports broadcast sting, no beeps']
-}
-
 const out = {
   version: 1,
   defaults: {
@@ -171,11 +153,9 @@ const out = {
     model: 'eleven_multilingual_v2',
     output_format: 'mp3_44100_128',
     settings: { stability: 0.6, similarity_boost: 0.8, style: 0.15, use_speaker_boost: true, speed: 1.0 },
-    sfx: { model: 'eleven_text_to_sound_v2', output_format: 'mp3_44100_128', prompt_influence: 0.5 }
   },
-  lines: Object.entries(T).map(([id, x]) => ({ id, kind: 'tts', group: x.group, text: x.text })),
-  sfx: Object.entries(SFX).map(([id, [duration, text]]) => ({ id, kind: 'sfx', text, duration }))
+  lines: Object.entries(T).map(([id, x]) => ({ id, kind: 'tts', group: x.group, text: x.text }))
 }
 const file = fileURLToPath(new URL('./lines.json', import.meta.url))
 writeFileSync(file, JSON.stringify(out, null, 2) + '\n')
-console.log(`lines.json: ${out.lines.length} lines, ${out.lines.reduce((n, l) => n + l.text.length, 0)} characters; ${out.sfx.length} effects`)
+console.log(`lines.json: ${out.lines.length} lines, ${out.lines.reduce((n, l) => n + l.text.length, 0)} characters`)

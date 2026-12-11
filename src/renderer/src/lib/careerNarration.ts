@@ -29,12 +29,13 @@ export function celebrationClips(c: Celebration): string[] {
   return celebrationAnnouncement(c).clips
 }
 
-/** Effect for the celebration overlay (components/career/parts.tsx); falls back to the old synth cue. */
+/** Effect for the celebration overlay (components/career/parts.tsx): Liam's file for the slot, else the earlier synth cue. */
 export function celebrationSfx(c: Celebration) {
   const a = celebrationAnnouncement(c, { grid: c.kind === 'result' ? gridOfLastRound() : null })
-  if (a.sfx && playSfx(a.sfx)) return
+  if (a.sfx && playSfx(a.sfx)) return // Liam's own file for this slot
+  // no file in the slot: the earlier synthesised cue, exactly as before (playCue respects the effects switch and AC)
   const legacy: Cue | null = c.kind === 'sponsor' ? 'sign' : c.kind === 'podium' || c.kind === 'season' ? 'trophy' : c.kind === 'licence' ? 'unlock' : null
-  if (legacy && !a.sfx) playCue(legacy)
+  if (legacy) playCue(legacy)
 }
 
 /** Clubman Cup invite (cup branch: call when the invite card first shows). */

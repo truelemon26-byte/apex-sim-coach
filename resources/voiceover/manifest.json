@@ -19,16 +19,6 @@
       "model": "eleven_multilingual_v2",
       "bytes": 16761
     },
-    "sfx/sfx.confirm.mp3": {
-      "id": "sfx.confirm",
-      "kind": "sfx",
-      "voice": null,
-      "text": "Very subtle soft clean UI confirm click, short and quiet",
-      "hash": "950761ae2c6ec052",
-      "model": "eleven_text_to_sound_v2",
-      "bytes": 10492,
-      "duration": 0.6
-    },
     "WrjxnKxK0m1uiaH0uteU/nav.dashboard.mp3": {
       "id": "nav.dashboard",
       "kind": "tts",
@@ -1207,138 +1197,8 @@
       "hash": "d345c0b5ef0b1e00",
       "model": "eleven_multilingual_v2",
       "bytes": 31390
-    },
-    "sfx/sfx.win.mp3": {
-      "id": "sfx.win",
-      "kind": "sfx",
-      "voice": null,
-      "text": "Motorsport race victory: triumphant short brass fanfare with a roaring stadium crowd cheering and a chequered flag moment, broadcast style",
-      "hash": "7ad654b349c9cc18",
-      "model": "eleven_text_to_sound_v2",
-      "bytes": 72767,
-      "duration": 4.5
-    },
-    "sfx/sfx.podium.mp3": {
-      "id": "sfx.podium",
-      "kind": "sfx",
-      "voice": null,
-      "text": "Podium celebration: short bright orchestral fanfare hit with applause and a champagne cork pop, sports broadcast",
-      "hash": "5a95cdcef6bb57ee",
-      "model": "eleven_text_to_sound_v2",
-      "bytes": 56885,
-      "duration": 3.5
-    },
-    "sfx/sfx.trophy.mp3": {
-      "id": "sfx.trophy",
-      "kind": "sfx",
-      "voice": null,
-      "text": "Trophy unlocked: shimmering metallic chime with a rising sparkle and a warm gold reward sting, video game achievement",
-      "hash": "099987f1d4e33ef8",
-      "model": "eleven_text_to_sound_v2",
-      "bytes": 40585,
-      "duration": 2.5
-    },
-    "sfx/sfx.championship.mp3": {
-      "id": "sfx.championship",
-      "kind": "sfx",
-      "voice": null,
-      "text": "Championship won: epic sports broadcast victory fanfare with big drums, brass and a huge cheering crowd, celebratory finale",
-      "hash": "a8501fcee0d94fd5",
-      "model": "eleven_text_to_sound_v2",
-      "bytes": 81127,
-      "duration": 5
-    },
-    "sfx/sfx.sponsor.mp3": {
-      "id": "sfx.sponsor",
-      "kind": "sfx",
-      "voice": null,
-      "text": "Sponsor deal signed: confident pen signature scratch followed by a short upbeat corporate success chime",
-      "hash": "d47df64d6bc1ee04",
-      "model": "eleven_text_to_sound_v2",
-      "bytes": 40585,
-      "duration": 2.5
-    },
-    "sfx/sfx.purchase.mp3": {
-      "id": "sfx.purchase",
-      "kind": "sfx",
-      "voice": null,
-      "text": "Purchase: classic cash register cha-ching with coins, crisp and short",
-      "hash": "4dfd14cbd4736d83",
-      "model": "eleven_text_to_sound_v2",
-      "bytes": 24702,
-      "duration": 1.5
-    },
-    "sfx/sfx.levelup.mp3": {
-      "id": "sfx.levelup",
-      "kind": "sfx",
-      "voice": null,
-      "text": "Level up: quick ascending synth arpeggio with a bright whoosh, modern sports game tier up sting",
-      "hash": "49d6d094e0071752",
-      "model": "eleven_text_to_sound_v2",
-      "bytes": 33061,
-      "duration": 2
-    },
-    "sfx/sfx.posgain.mp3": {
-      "id": "sfx.posgain",
-      "kind": "sfx",
-      "voice": null,
-      "text": "Subtle soft rising two-note UI blip, gentle and positive, minimal",
-      "hash": "ed102a35c4536f60",
-      "model": "eleven_text_to_sound_v2",
-      "bytes": 17179,
-      "duration": 1
-    },
-    "sfx/sfx.poslose.mp3": {
-      "id": "sfx.poslose",
-      "kind": "sfx",
-      "voice": null,
-      "text": "Subtle soft falling two-note UI blip, gentle and muted, minimal",
-      "hash": "9392dc49517b3a20",
-      "model": "eleven_text_to_sound_v2",
-      "bytes": 17179,
-      "duration": 1
-    },
-    "sfx/sfx.tryout.mp3": {
-      "id": "sfx.tryout",
-      "kind": "sfx",
-      "voice": null,
-      "text": "Results reveal: short dramatic sports broadcast sting with a timing beep and a rising whoosh into a confident hit",
-      "hash": "5cd41558a566fcf0",
-      "model": "eleven_text_to_sound_v2",
-      "bytes": 48944,
-      "duration": 3
-    },
-    "sfx/sfx.invite.mp3": {
-      "id": "sfx.invite",
-      "kind": "sfx",
-      "voice": null,
-      "text": "Invitation received: elegant short notification fanfare with a soft envelope whoosh, motorsport club prestige",
-      "hash": "0c0d2e3b13154c12",
-      "model": "eleven_text_to_sound_v2",
-      "bytes": 40585,
-      "duration": 2.5
-    },
-    "sfx/sfx.back.mp3": {
-      "id": "sfx.back",
-      "kind": "sfx",
-      "voice": null,
-      "text": "Very subtle soft muted UI back tap, short and quiet",
-      "hash": "0d5830e5ee37153f",
-      "model": "eleven_text_to_sound_v2",
-      "bytes": 10492,
-      "duration": 0.6
-    },
-    "sfx/sfx.lightsout.mp3": {
-      "id": "sfx.lightsout",
-      "kind": "sfx",
-      "voice": null,
-      "text": "Race start, lights out: a pack of racing engines roaring away off the line with a short dramatic sports broadcast sting, no beeps",
-      "hash": "142f6b7cd9e17913",
-      "model": "eleven_text_to_sound_v2",
-      "bytes": 48944,
-      "duration": 3
     }
   },
   "generatedAt": "2026-12-11T21:34:16.549Z",
-  "credit": "Voice and sound effects generated with ElevenLabs (elevenlabs.io)."
+  "credit": "Voice generated with ElevenLabs (elevenlabs.io)."
 }

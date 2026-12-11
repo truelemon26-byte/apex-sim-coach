@@ -20,7 +20,6 @@ describe('narration player', () => {
 
   it('finds the bundled clips for the default voice, with subtitles from the manifest', () => {
     expect(vo.hasClip('career.tab.hub')).toBe(true)
-    expect(vo.hasClip('sfx.win')).toBe(true)
     expect(vo.clipText('race.win')).toMatch(/Chequered flag/)
     expect(vo.recordedVoices()).toEqual(['WrjxnKxK0m1uiaH0uteU'])
   })
@@ -52,14 +51,14 @@ describe('narration player', () => {
     expect(vo.useSubtitle.getState().text).toBeNull()
     expect(vo.narrateEvent('event.car')).toBe(false)
     expect(vo.playSfx('sfx.win')).toBe(false)
-    expect(vo.cueViaRecording('trophy')).toBe(true) // the synth cue is silenced too
+    expect(vo.cueViaSlot('trophy')).toBe(true) // the synth cue is silenced too while AC runs
     launch = null
     expect(vo.narrateEvent('event.car')).toBe(true)
   })
   it('respects the switches; another voice without recordings falls back silently', () => {
     setVo({ enabled: false }); expect(vo.narrateEvent('event.car')).toBe(false)
     setVo({ subtitles: false }); vo.narrateEvent('event.car'); expect(vo.useSubtitle.getState().text).toBeNull(); vo.stopVoiceover()
-    setVo({ voiceId: 'SomeOtherVoice' }); expect(vo.narrateEvent('event.car')).toBe(false); expect(vo.hasClip('sfx.win')).toBe(true)
+    setVo({ voiceId: 'SomeOtherVoice' }); expect(vo.narrateEvent('event.car')).toBe(false)
     setVo({ sfx: false }); expect(vo.playSfx('sfx.win')).toBe(false)
     expect(played.length).toBe(1)
   })
@@ -103,5 +102,19 @@ describe('Settings → Career · Audio card', () => {
     await act(async () => { (toggles[0] as HTMLButtonElement).click() })
     expect(saved).toMatchObject({ enabled: false, voiceId: 'WrjxnKxK0m1uiaH0uteU' })
     root.unmount()
+  })
+})
+
+describe('effect slots without Liam\'s files', () => {
+  beforeEach(() => { vo.stopVoiceover(); vo.setLaunchProbe(() => null); played.length = 0; setVo({}) })
+  it('report that there is no file, so callers fall back to the earlier synthesised cue', () => {
+    expect(vo.sfxFiles()).toEqual([])
+    expect(vo.playSfx('sfx.win')).toBe(false)
+    expect(vo.cueViaSlot('trophy')).toBe(false) // → earlier synth cue
+    expect(vo.cueViaSlot('light')).toBe(false) // grid lights never had a slot: earlier synth cue
+    setVo({ sfx: false }); expect(vo.cueViaSlot('light')).toBe(true) // effects off: silent
+  })
+  it('accept mp3, wav, ogg and the other common formats by slot name', () => {
+    for (const e of ['mp3', 'wav', 'ogg', 'flac', 'm4a', 'aac', 'webm', 'opus']) expect(vo.SFX_EXTENSIONS).toContain(e)
   })
 })

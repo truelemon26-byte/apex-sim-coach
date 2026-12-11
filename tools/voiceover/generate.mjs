@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-// Records the Apex Sim Coach narration and sound effects ONCE with ElevenLabs, at build time.
+// Records the Apex Sim Coach narration ONCE with ElevenLabs, at build time. Voice only: sound effects are never
+// generated (Liam supplies his own files for the sfx/ slots, see docs/VOICEOVER.md).
 // The app only ever plays the MP3s written here; it never calls ElevenLabs at runtime.
 //
 //   node tools/voiceover/generate.mjs --dry-run            count characters/credits, record nothing
 //   ELEVENLABS_API_KEY=… node tools/voiceover/generate.mjs  record new or changed lines only
 //   options: --voice <id>  (record the whole script in another voice)  --budget <credits> (default 60000)
 //            --hard-cap <credits> (default 90000, combined with what the account has already used this month)
-//            --only <id,id>  --sfx-only  --tts-only  --force
+//            --only <id,id>  --force
 //
 // Cache: each clip's file name stays <id>.mp3, and manifest.json stores a hash of text + voice + model + settings.
 // A line whose hash is unchanged (and whose file exists) is skipped, so re-runs cost nothing.
@@ -21,10 +22,9 @@ const ROOT = resolve(HERE, '../..')
 const OUT = join(ROOT, 'resources', 'voiceover')
 const API = 'https://api.elevenlabs.io'
 
-export const SFX_CREDITS_PER_SECOND = 40 // ElevenLabs bills sound effects per second of audio when duration_seconds is set
 
 export function parseArgs(argv) {
-  const a = { dryRun: false, force: false, budget: 60000, hardCap: 90000, voice: null, only: null, sfx: true, tts: true }
+  const a = { dryRun: false, force: false, budget: 60000, hardCap: 90000, voice: null, only: null }
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i]
     if (k === '--dry-run') a.dryRun = true
@@ -33,8 +33,6 @@ export function parseArgs(argv) {
     else if (k === '--hard-cap') a.hardCap = +argv[++i]
     else if (k === '--voice') a.voice = argv[++i]
     else if (k === '--only') a.only = new Set(argv[++i].split(','))
-    else if (k === '--sfx-only') a.tts = false
-    else if (k === '--tts-only') a.sfx = false
   }
   return a
 }
@@ -47,13 +45,9 @@ export function plan(manifest, o = {}) {
   const d = manifest.defaults
   const voice = o.voice ?? d.voice
   const jobs = []
-  if (o.tts !== false) for (const l of manifest.lines) {
+  for (const l of manifest.lines) {
     const v = l.voice ?? voice, model = l.model ?? d.model, settings = { ...d.settings, ...(l.settings ?? {}) }, format = l.output_format ?? d.output_format
     jobs.push({ id: l.id, kind: 'tts', group: l.group, text: l.text, voice: v, model, settings, format, rel: `${v}/${l.id}.mp3`, hash: hashOf({ text: l.text, voice: v, model, settings, format }), cost: l.text.length })
-  }
-  if (o.sfx !== false) for (const s of manifest.sfx ?? []) {
-    const model = s.model ?? d.sfx.model, settings = { duration_seconds: s.duration, prompt_influence: s.prompt_influence ?? d.sfx.prompt_influence }, format = d.sfx.output_format
-    jobs.push({ id: s.id, kind: 'sfx', text: s.text, voice: null, model, settings, format, rel: `sfx/${s.id}.mp3`, hash: hashOf({ text: s.text, model, settings, format }), cost: Math.ceil(s.duration * SFX_CREDITS_PER_SECOND) })
   }
   return o.only ? jobs.filter((j) => o.only.has(j.id)) : jobs
 }
@@ -100,12 +94,9 @@ export async function subscription(key) {
 }
 
 async function record(j, key) {
-  const path = j.kind === 'tts'
-    ? `/v1/text-to-speech/${encodeURIComponent(j.voice)}?output_format=${j.format}`
-    : `/v1/sound-generation?output_format=${j.format}`
-  const body = j.kind === 'tts'
-    ? { text: j.text, model_id: j.model, language_code: 'en', voice_settings: j.settings }
-    : { text: j.text, model_id: j.model, ...j.settings }
+  if (j.kind !== 'tts') throw new Error('Only voice lines are generated') // sound effects are never generated
+  const path = `/v1/text-to-speech/${encodeURIComponent(j.voice)}?output_format=${j.format}`
+  const body = { text: j.text, model_id: j.model, language_code: 'en', voice_settings: j.settings }
   const r = await call(path, key, { method: 'POST', body: JSON.stringify(body) })
   const buf = Buffer.from(await r.arrayBuffer())
   if (buf.length < 512) throw new Error(`suspiciously small audio (${buf.length} bytes)`)
@@ -122,8 +113,8 @@ async function main() {
   const todo = pending(jobs, existing, OUT, a.force)
   const est = todo.reduce((n, j) => n + j.cost, 0)
   const ttsChars = todo.filter((j) => j.kind === 'tts').reduce((n, j) => n + j.cost, 0)
-  console.log(`${jobs.length} clips in the script (${jobs.filter((j) => j.kind === 'tts').length} lines, ${jobs.filter((j) => j.kind === 'sfx').length} effects); ${todo.length} new or changed.`)
-  console.log(`Estimated cost: ${est} credits (${ttsChars} characters of speech + ~${est - ttsChars} for effects). Budget ${a.budget}, hard cap ${a.hardCap}.`)
+  console.log(`${jobs.length} voice lines in the script; ${todo.length} new or changed.`)
+  console.log(`Estimated cost: ${ttsChars} characters. Budget ${a.budget}, hard cap ${a.hardCap}.`)
   if (a.dryRun) { for (const j of todo) console.log(`  ${j.kind}  ${String(j.cost).padStart(4)}  ${j.rel}`); return }
 
   const key = process.env.ELEVENLABS_API_KEY
@@ -146,22 +137,23 @@ async function main() {
     const { buf, billed } = await withRetry(() => record(j, key), j.rel)
     mkdirSync(dirname(join(OUT, j.rel)), { recursive: true })
     writeFileSync(join(OUT, j.rel), buf)
-    existing.clips[j.rel] = { id: j.id, kind: j.kind, voice: j.voice, text: j.text, hash: j.hash, model: j.model, bytes: buf.length, ...(j.kind === 'sfx' ? { duration: j.settings.duration_seconds } : {}) }
+    existing.clips[j.rel] = { id: j.id, kind: j.kind, voice: j.voice, text: j.text, hash: j.hash, model: j.model, bytes: buf.length, }
     spent += billed; n++
     if (n % 10 === 0) save()
     console.log(`  ✓ ${j.rel} (${(buf.length / 1024).toFixed(0)} KB, ${billed} credits)`)
   }
   // prune clips that left the script (whole-script runs only; other recorded voices are kept)
-  if (!a.only && a.tts && a.sfx) {
+  if (!a.only) {
     const keep = new Set(jobs.map((j) => j.rel))
     const voices = new Set(jobs.filter((j) => j.voice).map((j) => j.voice))
     for (const rel of Object.keys(existing.clips)) {
       const c = existing.clips[rel]
-      if (!keep.has(rel) && (c.kind === 'sfx' || voices.has(c.voice))) { try { rmSync(join(OUT, rel)) } catch { /* already gone */ } delete existing.clips[rel]; console.log(`  - pruned ${rel}`) }
+      if (!keep.has(rel) && c.kind !== 'sfx' && voices.has(c.voice)) { // files Liam adds to sfx/ are never touched
+        try { rmSync(join(OUT, rel)) } catch { /* already gone */ } delete existing.clips[rel]; console.log(`  - pruned ${rel}`) }
     }
   }
   existing.generatedAt = new Date().toISOString()
-  existing.credit = 'Voice and sound effects generated with ElevenLabs (elevenlabs.io).'
+  existing.credit = 'Voice generated with ElevenLabs (elevenlabs.io).'
   save()
   const after = await subscription(key)
   const bytes = Object.keys(existing.clips).reduce((s, rel) => s + (existsSync(join(OUT, rel)) ? statSync(join(OUT, rel)).size : 0), 0)
