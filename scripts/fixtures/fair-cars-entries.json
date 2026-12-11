@@ -1,0 +1,1126 @@
+{
+ "_SOURCE": "CarEntry list produced by the app scanner (scanAcCars) from tests/fixtures/ac-cars/laptop-ac-cars.json: real data from Liam’s installed Assetto Corsa cars (read-only extract, 11 Dec 2026).",
+ "cars": [
+  {
+   "key": "ac:car:abarth500",
+   "sim": "ac",
+   "id": "abarth500",
+   "name": "Abarth 500 EsseEsse",
+   "brand": "Abarth",
+   "class": "road",
+   "drivetrain": "FWD",
+   "source": "scanned",
+   "isMod": true,
+   "bhp": 160,
+   "weightKg": 1025,
+   "tags": [
+    "small sports",
+    "fwd",
+    "manual",
+    "turbo",
+    "street",
+    "hot hatchback",
+    "italy"
+   ],
+   "specs": {
+    "ui": {
+     "bhp": 160,
+     "bhpUnit": "bhp",
+     "torqueNm": 230,
+     "weightKg": 1025,
+     "pwKgPerHp": 6.4
+    },
+    "packed": true
+   }
+  },
+  {
+   "key": "ac:car:abarth500_s1",
+   "sim": "ac",
+   "id": "abarth500_s1",
+   "name": "Abarth 500 EsseEsse Step1",
+   "brand": "Abarth",
+   "class": "road",
+   "drivetrain": "FWD",
+   "source": "scanned",
+   "isMod": true,
+   "bhp": 175,
+   "weightKg": 1025,
+   "tags": [
+    "small sports",
+    "fwd",
+    "manual",
+    "turbo",
+    "street",
+    "hot hatchback",
+    "italy"
+   ],
+   "specs": {
+    "ui": {
+     "bhp": 175,
+     "bhpUnit": "bhp",
+     "torqueNm": 245,
+     "weightKg": 1025,
+     "pwKgPerHp": 6.4
+    },
+    "packed": true
+   }
+  },
+  {
+   "key": "ac:car:alfa_romeo_giulietta_qv",
+   "sim": "ac",
+   "id": "alfa_romeo_giulietta_qv",
+   "name": "Giulietta QV",
+   "brand": "Alfa Romeo",
+   "class": "road",
+   "drivetrain": "FWD",
+   "source": "scanned",
+   "isMod": true,
+   "bhp": 235,
+   "weightKg": 1390,
+   "tags": [
+    "small sports",
+    "fwd",
+    "manual",
+    "turbo",
+    "street",
+    "hot hatchback",
+    "italy"
+   ],
+   "specs": {
+    "ui": {
+     "bhp": 235,
+     "bhpUnit": "bhp",
+     "torqueNm": 349,
+     "weightKg": 1390,
+     "pwKgPerHp": 5.91
+    },
+    "packed": true
+   }
+  },
+  {
+   "key": "ac:car:audi_a3_8p_tdi",
+   "sim": "ac",
+   "id": "audi_a3_8p_tdi",
+   "name": "Audi A3 8P TDI",
+   "brand": "Audi",
+   "class": "road",
+   "source": "scanned",
+   "isMod": true,
+   "bhp": 491,
+   "weightKg": 1200,
+   "tags": [
+    "manual",
+    "street",
+    "germany",
+    "vintage"
+   ],
+   "specs": {
+    "ui": {
+     "bhp": 491,
+     "bhpUnit": "whp",
+     "torqueNm": 752,
+     "weightKg": 1200,
+     "pwKgPerHp": 2.44
+    },
+    "packed": true
+   }
+  },
+  {
+   "key": "ac:car:audi_rs6_performance_c7",
+   "sim": "ac",
+   "id": "audi_rs6_performance_c7",
+   "name": "Audi RS6 Avant Performance C7",
+   "brand": "Audi",
+   "class": "road-sport",
+   "drivetrain": "AWD",
+   "source": "scanned",
+   "isMod": true,
+   "bhp": 597,
+   "weightKg": 1950,
+   "year": 2015,
+   "tags": [
+    "Germany",
+    "4.0 V8 32v",
+    "bi-turbo",
+    "8-speed",
+    "semi-auto",
+    "awd",
+    "street/trackday"
+   ],
+   "specs": {
+    "ui": {
+     "bhp": 597,
+     "bhpUnit": "bhp",
+     "torqueNm": 750,
+     "weightKg": 1950,
+     "pwKgPerHp": 3.27
+    },
+    "data": {
+     "peakKw": 208.1,
+     "peakKwRpm": 6200,
+     "massKg": 1968,
+     "drivetrain": "AWD",
+     "tyreDy": 1.25,
+     "turbo": true
+    }
+   }
+  },
+  {
+   "key": "ac:car:bmw_1m",
+   "sim": "ac",
+   "id": "bmw_1m",
+   "name": "BMW 1M",
+   "brand": "BMW",
+   "class": "road",
+   "drivetrain": "RWD",
+   "source": "scanned",
+   "isMod": true,
+   "bhp": 340,
+   "weightKg": 1495,
+   "tags": [
+    "Sportscars",
+    "rwd",
+    "manual",
+    "turbo",
+    "street",
+    "germany"
+   ],
+   "specs": {
+    "ui": {
+     "bhp": 340,
+     "bhpUnit": "bhp",
+     "torqueNm": 500,
+     "weightKg": 1495,
+     "pwKgPerHp": 4.46
+    },
+    "packed": true
+   }
+  },
+  {
+   "key": "ac:car:bmw_z3",
+   "sim": "ac",
+   "id": "bmw_z3",
+   "name": "BMW Z3",
+   "brand": "BMW",
+   "class": "road",
+   "drivetrain": "RWD",
+   "source": "scanned",
+   "isMod": true,
+   "bhp": 140,
+   "weightKg": 1175,
+   "year": 1996,
+   "tags": [
+    "rwd",
+    "street",
+    "germany"
+   ],
+   "specs": {
+    "ui": {
+     "bhp": 140,
+     "bhpUnit": "bhp",
+     "torqueNm": 180,
+     "weightKg": 1175,
+     "pwKgPerHp": 8.39
+    },
+    "data": {
+     "peakKw": 92.4,
+     "peakKwRpm": 6000,
+     "massKg": 1214,
+     "drivetrain": "RWD",
+     "tyreDy": 1.22,
+     "turbo": false
+    }
+   }
+  },
+  {
+   "key": "ac:car:citroen_saxo_cup",
+   "sim": "ac",
+   "id": "citroen_saxo_cup",
+   "name": "Citroen Saxo Cup (VTS)",
+   "brand": "Peugeot",
+   "class": "cup",
+   "drivetrain": "FWD",
+   "source": "scanned",
+   "isMod": true,
+   "bhp": 134,
+   "weightKg": 868,
+   "year": 1998,
+   "tags": [
+    "fwd",
+    "hothatch",
+    "street",
+    "France",
+    "Citroen",
+    "saxo",
+    "Cup",
+    "vts",
+    "1.6L"
+   ],
+   "specs": {
+    "ui": {
+     "bhp": 134,
+     "bhpUnit": "bhp",
+     "torqueNm": 166,
+     "weightKg": 868,
+     "pwKgPerHp": 6.48
+    },
+    "packed": true
+   }
+  },
+  {
+   "key": "ac:car:ford_escort_rsr_cosworth_ss_evo",
+   "sim": "ac",
+   "id": "ford_escort_rsr_cosworth_ss_evo",
+   "name": "Ford Escort RS Cosworth EVO",
+   "brand": "Ford",
+   "class": "road-sport",
+   "drivetrain": "AWD",
+   "source": "scanned",
+   "isMod": true,
+   "weightKg": 1000,
+   "year": 1992,
+   "tags": [
+    "Great Britain",
+    "2.0L inline-4",
+    "turbo",
+    "6-speed",
+    "manual",
+    "awd",
+    "street/trackday",
+    "rally",
+    "Steve S"
+   ],
+   "specs": {
+    "ui": {
+     "weightKg": 1000,
+     "pwKgPerHp": 3.76
+    },
+    "data": {
+     "peakKw": 180,
+     "peakKwRpm": 5750,
+     "massKg": 1075,
+     "drivetrain": "AWD",
+     "tyreDy": 1.52,
+     "turbo": true
+    }
+   }
+  },
+  {
+   "key": "ac:car:gmp_nissan_rps13_stock",
+   "sim": "ac",
+   "id": "gmp_nissan_rps13_stock",
+   "name": "Nissan 240SX (S13)",
+   "brand": "Nissan",
+   "class": "road",
+   "drivetrain": "RWD",
+   "source": "scanned",
+   "isMod": true,
+   "bhp": 155,
+   "weightKg": 1270,
+   "year": 1992,
+   "tags": [
+    "rwd",
+    "japan",
+    "vintage",
+    "manual",
+    "turbo"
+   ],
+   "specs": {
+    "ui": {
+     "bhp": 155,
+     "bhpUnit": "bhp",
+     "torqueNm": 217,
+     "weightKg": 1270,
+     "pwKgPerHp": 8.19
+    },
+    "data": {
+     "peakKw": 100.4,
+     "peakKwRpm": 5750,
+     "massKg": 1345,
+     "drivetrain": "RWD",
+     "tyreDy": 1.41,
+     "turbo": false
+    }
+   }
+  },
+  {
+   "key": "ac:car:gti_2001_golf",
+   "sim": "ac",
+   "id": "gti_2001_golf",
+   "name": "Volkswagen Golf IV GTI 2001",
+   "brand": "Volkswagen",
+   "class": "other",
+   "drivetrain": "FWD",
+   "source": "scanned",
+   "isMod": true,
+   "bhp": 150,
+   "weightKg": 1320,
+   "year": 2001,
+   "tags": [
+    "fwd",
+    "manual",
+    "race",
+    "A5",
+    "roadsport",
+    "seat",
+    "vag"
+   ],
+   "specs": {
+    "ui": {
+     "bhp": 150,
+     "bhpUnit": "bhp",
+     "torqueNm": 210,
+     "weightKg": 1320,
+     "pwKgPerHp": 8.8
+    },
+    "packed": true
+   }
+  },
+  {
+   "key": "ac:car:gti_mkv_2005_golf",
+   "sim": "ac",
+   "id": "gti_mkv_2005_golf",
+   "name": "Volkswagen Golf GTi 2005",
+   "brand": "Volkswagen",
+   "class": "other",
+   "drivetrain": "FWD",
+   "source": "scanned",
+   "isMod": true,
+   "bhp": 200,
+   "weightKg": 1324,
+   "year": 2005,
+   "tags": [
+    "fwd",
+    "manual",
+    "race",
+    "A5",
+    "roadsport"
+   ],
+   "specs": {
+    "ui": {
+     "bhp": 200,
+     "bhpUnit": "bhp",
+     "torqueNm": 280,
+     "weightKg": 1324,
+     "pwKgPerHp": 6.62
+    },
+    "packed": true
+   }
+  },
+  {
+   "key": "ac:car:honda_civic_ep3_track",
+   "sim": "ac",
+   "id": "honda_civic_ep3_track",
+   "name": "Honda Civic Type R EP3 Track",
+   "brand": "Honda",
+   "class": "road",
+   "drivetrain": "FWD",
+   "source": "scanned",
+   "isMod": true,
+   "bhp": 240,
+   "weightKg": 1205,
+   "year": 2004,
+   "tags": [
+    "vtec",
+    "fwd",
+    "japan",
+    "hot hatchback",
+    "small sports",
+    "manual",
+    "typer"
+   ],
+   "specs": {
+    "ui": {
+     "bhp": 240,
+     "bhpUnit": "bhp",
+     "torqueNm": 236,
+     "weightKg": 1205,
+     "pwKgPerHp": 5.02
+    },
+    "packed": true
+   }
+  },
+  {
+   "key": "ac:car:j8_honda_civic_eg6",
+   "sim": "ac",
+   "id": "j8_honda_civic_eg6",
+   "name": "Honda Civic SiR-II",
+   "brand": "Honda",
+   "class": "road",
+   "drivetrain": "FWD",
+   "source": "scanned",
+   "isMod": true,
+   "bhp": 169,
+   "weightKg": 1070,
+   "year": 1993,
+   "tags": [
+    "manual",
+    "street",
+    "Japan",
+    "touge",
+    "fwd",
+    "EG6"
+   ],
+   "specs": {
+    "ui": {
+     "bhp": 169,
+     "bhpUnit": "bhp",
+     "torqueNm": 167,
+     "weightKg": 1070,
+     "pwKgPerHp": 6.49
+    },
+    "packed": true
+   }
+  },
+  {
+   "key": "ac:car:j8_honda_civic_ek9_type_r_98",
+   "sim": "ac",
+   "id": "j8_honda_civic_ek9_type_r_98",
+   "name": "Honda Civic Type R EK9",
+   "brand": "Honda",
+   "class": "road",
+   "drivetrain": "FWD",
+   "source": "scanned",
+   "isMod": true,
+   "bhp": 187,
+   "weightKg": 1070,
+   "year": 1999,
+   "tags": [
+    "manual",
+    "street",
+    "Japan",
+    "touge",
+    "ek9",
+    "fwd"
+   ],
+   "specs": {
+    "ui": {
+     "bhp": 187,
+     "bhpUnit": "bhp",
+     "torqueNm": 173,
+     "weightKg": 1070,
+     "pwKgPerHp": 5.72
+    },
+    "packed": true
+   }
+  },
+  {
+   "key": "ac:car:j8_vw_golf_mk1_gti",
+   "sim": "ac",
+   "id": "j8_vw_golf_mk1_gti",
+   "name": "Volkswagen Golf 1 GTI",
+   "brand": "Volkswagen",
+   "class": "road",
+   "source": "scanned",
+   "isMod": true,
+   "bhp": 110,
+   "weightKg": 815,
+   "year": 1983,
+   "tags": [
+    "manual",
+    "street",
+    "Golf",
+    "GTI",
+    "vw",
+    "touge"
+   ],
+   "specs": {
+    "ui": {
+     "bhp": 110,
+     "bhpUnit": "bhp",
+     "torqueNm": 155,
+     "weightKg": 815,
+     "pwKgPerHp": 7.41
+    },
+    "packed": true
+   }
+  },
+  {
+   "key": "ac:car:ks_abarth_595ss",
+   "sim": "ac",
+   "id": "ks_abarth_595ss",
+   "name": "Abarth 595 SS",
+   "brand": "Abarth",
+   "class": "touring",
+   "drivetrain": "RWD",
+   "source": "scanned",
+   "isMod": false,
+   "bhp": 32,
+   "weightKg": 470,
+   "tags": [
+    "Vintage Touring",
+    "rwd",
+    "manual",
+    "vintage",
+    "street",
+    "hot hatchback",
+    "italy"
+   ],
+   "specs": {
+    "ui": {
+     "bhp": 32,
+     "bhpUnit": "bhp",
+     "torqueNm": 44,
+     "weightKg": 470,
+     "pwKgPerHp": 18.9
+    },
+    "packed": true
+   }
+  },
+  {
+   "key": "ac:car:ks_abarth_595ss_s1",
+   "sim": "ac",
+   "id": "ks_abarth_595ss_s1",
+   "name": "Abarth 595 SS Step 1",
+   "brand": "Abarth",
+   "class": "touring",
+   "drivetrain": "RWD",
+   "source": "scanned",
+   "isMod": false,
+   "bhp": 32,
+   "weightKg": 470,
+   "tags": [
+    "Vintage Touring",
+    "rwd",
+    "manual",
+    "vintage",
+    "street",
+    "hot hatchback",
+    "italy"
+   ],
+   "specs": {
+    "ui": {
+     "bhp": 32,
+     "bhpUnit": "bhp",
+     "torqueNm": 44,
+     "weightKg": 470,
+     "pwKgPerHp": 18.9
+    },
+    "packed": true
+   }
+  },
+  {
+   "key": "ac:car:ks_abarth_595ss_s2",
+   "sim": "ac",
+   "id": "ks_abarth_595ss_s2",
+   "name": "Abarth 595 SS Step 2",
+   "brand": "Abarth",
+   "class": "touring",
+   "drivetrain": "RWD",
+   "source": "scanned",
+   "isMod": false,
+   "bhp": 65,
+   "weightKg": 470,
+   "tags": [
+    "Vintage Touring",
+    "rwd",
+    "manual",
+    "vintage",
+    "street",
+    "hot hatchback",
+    "italy"
+   ],
+   "specs": {
+    "ui": {
+     "bhp": 65,
+     "bhpUnit": "bhp",
+     "torqueNm": 80,
+     "weightKg": 470,
+     "pwKgPerHp": 6.71
+    },
+    "packed": true
+   }
+  },
+  {
+   "key": "ac:car:ks_alfa_mito_qv",
+   "sim": "ac",
+   "id": "ks_alfa_mito_qv",
+   "name": "Alfa Romeo Mito QV",
+   "brand": "Alfa Romeo",
+   "class": "road",
+   "drivetrain": "FWD",
+   "source": "scanned",
+   "isMod": false,
+   "bhp": 168,
+   "weightKg": 1140,
+   "tags": [
+    "small sports",
+    "fwd",
+    "manual",
+    "turbo",
+    "street",
+    "hot hatchback",
+    "italy"
+   ],
+   "specs": {
+    "ui": {
+     "bhp": 168,
+     "bhpUnit": "bhp",
+     "torqueNm": 250,
+     "weightKg": 1140,
+     "pwKgPerHp": 6.7
+    },
+    "packed": true
+   }
+  },
+  {
+   "key": "ac:car:ks_audi_a1s1",
+   "sim": "ac",
+   "id": "ks_audi_a1s1",
+   "name": "Audi S1",
+   "brand": "Audi",
+   "class": "road",
+   "drivetrain": "AWD",
+   "source": "scanned",
+   "isMod": false,
+   "bhp": 231,
+   "weightKg": 1340,
+   "tags": [
+    "small sports",
+    "awd",
+    "street",
+    "hot hatchback",
+    "germany"
+   ],
+   "specs": {
+    "ui": {
+     "bhp": 231,
+     "bhpUnit": "bhp",
+     "torqueNm": 370,
+     "weightKg": 1340,
+     "pwKgPerHp": 5.8
+    },
+    "packed": true
+   }
+  },
+  {
+   "key": "ac:car:ks_ferrari_488_gt3",
+   "sim": "ac",
+   "id": "ks_ferrari_488_gt3",
+   "name": "Ferrari 488 GT3",
+   "brand": "Ferrari",
+   "class": "gte",
+   "drivetrain": "RWD",
+   "source": "scanned",
+   "isMod": false,
+   "bhp": 500,
+   "weightKg": 1270,
+   "tags": [
+    "GTE-GT3",
+    "rwd",
+    "race",
+    "sequential",
+    "gt",
+    "gt3",
+    "italy"
+   ],
+   "specs": {
+    "ui": {
+     "bhp": 500,
+     "bhpUnit": "bhp",
+     "torqueNm": 640,
+     "weightKg": 1270,
+     "pwKgPerHp": 2.54
+    },
+    "packed": true
+   }
+  },
+  {
+   "key": "ac:car:ks_mazda_mx5_cup",
+   "sim": "ac",
+   "id": "ks_mazda_mx5_cup",
+   "name": "Mazda MX5 Cup",
+   "brand": "Mazda",
+   "class": "cup",
+   "drivetrain": "RWD",
+   "source": "scanned",
+   "isMod": false,
+   "bhp": 160,
+   "weightKg": 908,
+   "tags": [
+    "global cup",
+    "rwd",
+    "manual",
+    "race",
+    "japan"
+   ],
+   "specs": {
+    "ui": {
+     "bhp": 160,
+     "bhpUnit": "bhp",
+     "torqueNm": 200,
+     "weightKg": 908,
+     "pwKgPerHp": 5.67
+    },
+    "packed": true
+   }
+  },
+  {
+   "key": "ac:car:ks_mclaren_650_gt3",
+   "sim": "ac",
+   "id": "ks_mclaren_650_gt3",
+   "name": "McLaren 650S GT3",
+   "brand": "McLaren",
+   "class": "gte",
+   "drivetrain": "RWD",
+   "source": "scanned",
+   "isMod": false,
+   "bhp": 500,
+   "weightKg": 1240,
+   "tags": [
+    "GTE-GT3",
+    "rwd",
+    "race",
+    "sequential",
+    "gt3",
+    "turbo",
+    "gt",
+    "great britain"
+   ],
+   "specs": {
+    "ui": {
+     "bhp": 500,
+     "bhpUnit": "bhp",
+     "torqueNm": 500,
+     "weightKg": 1240,
+     "pwKgPerHp": 2.48
+    },
+    "packed": true
+   }
+  },
+  {
+   "key": "ac:car:ks_porsche_cayman_gt4_clubsport",
+   "sim": "ac",
+   "id": "ks_porsche_cayman_gt4_clubsport",
+   "name": "Porsche Cayman GT4 Clubsport",
+   "brand": "Porsche",
+   "class": "gt4",
+   "drivetrain": "RWD",
+   "source": "scanned",
+   "isMod": false,
+   "bhp": 385,
+   "weightKg": 1300,
+   "tags": [
+    "GT4",
+    "rwd",
+    "race",
+    "semiautomatic",
+    "germany"
+   ],
+   "specs": {
+    "ui": {
+     "bhp": 385,
+     "bhpUnit": "bhp",
+     "torqueNm": 420,
+     "weightKg": 1300,
+     "pwKgPerHp": 3.37
+    },
+    "packed": true
+   }
+  },
+  {
+   "key": "ac:car:mercedes_benz_a45s_2024_egcu_spec",
+   "sim": "ac",
+   "id": "mercedes_benz_a45s_2024_egcu_spec",
+   "name": "Mercedes-Benz AMG A45s | EGCU Spec",
+   "brand": "Mercedes-Benz",
+   "class": "road",
+   "source": "scanned",
+   "isMod": true,
+   "bhp": 664,
+   "weightKg": 1605,
+   "year": 2024,
+   "tags": [
+    "Mercedes-Benz AMG A45s | EGCU Spec",
+    "EGCU",
+    "EGCU 5.0",
+    "TG: @assettomods"
+   ],
+   "specs": {
+    "ui": {
+     "bhp": 664,
+     "bhpUnit": "whp",
+     "torqueNm": 943,
+     "weightKg": 1605,
+     "pwKgPerHp": 2.42
+    },
+    "packed": true
+   }
+  },
+  {
+   "key": "ac:car:mini_cooper_2020_trackday",
+   "sim": "ac",
+   "id": "mini_cooper_2020_trackday",
+   "name": "Mini John Cooper GP 2020 Trackday",
+   "brand": "Mini",
+   "class": "road-sport",
+   "drivetrain": "FWD",
+   "source": "scanned",
+   "isMod": true,
+   "bhp": 328,
+   "weightKg": 1085,
+   "year": 2020,
+   "tags": [
+    "Mr_Suzuki",
+    "iPadMester",
+    "mini",
+    "gp3",
+    "fwd",
+    "automatic",
+    "Auto",
+    "TGN"
+   ],
+   "specs": {
+    "ui": {
+     "bhp": 328,
+     "bhpUnit": "bhp",
+     "torqueNm": 431,
+     "weightKg": 1085,
+     "pwKgPerHp": 3.31
+    },
+    "packed": true
+   }
+  },
+  {
+   "key": "ac:car:mini_cooper_johnworks_r56",
+   "sim": "ac",
+   "id": "mini_cooper_johnworks_r56",
+   "name": "Mini John Cooper Works R56 2009",
+   "brand": "Mini",
+   "class": "road",
+   "drivetrain": "FWD",
+   "source": "scanned",
+   "isMod": true,
+   "bhp": 211,
+   "weightKg": 670,
+   "year": 2009,
+   "tags": [
+    "fwd",
+    "manual",
+    "street",
+    "Germany",
+    "turbo"
+   ],
+   "specs": {
+    "ui": {
+     "bhp": 211,
+     "bhpUnit": "bhp",
+     "torqueNm": 280,
+     "weightKg": 670,
+     "pwKgPerHp": 3.18
+    },
+    "packed": true
+   }
+  },
+  {
+   "key": "ac:car:pb_escort_rs_92",
+   "sim": "ac",
+   "id": "pb_escort_rs_92",
+   "name": "Ford Escort RS Cosworth",
+   "brand": "Ford",
+   "class": "road",
+   "drivetrain": "AWD",
+   "source": "scanned",
+   "isMod": true,
+   "bhp": 225,
+   "weightKg": 1275,
+   "year": 1992,
+   "tags": [
+    "small sports",
+    "awd",
+    "manual",
+    "street",
+    "rally",
+    "turbo"
+   ],
+   "specs": {
+    "ui": {
+     "bhp": 225,
+     "bhpUnit": "bhp",
+     "torqueNm": 305,
+     "weightKg": 1275,
+     "pwKgPerHp": 5.67
+    },
+    "data": {
+     "peakKw": 87.7,
+     "peakKwRpm": 6200,
+     "massKg": 1375,
+     "drivetrain": "AWD",
+     "tyreDy": 1.285,
+     "turbo": true
+    }
+   }
+  },
+  {
+   "key": "ac:car:pb_escort_tnr_92",
+   "sim": "ac",
+   "id": "pb_escort_tnr_92",
+   "name": "Ford Escort BLR Specials",
+   "brand": "Ford",
+   "class": "road",
+   "drivetrain": "AWD",
+   "source": "scanned",
+   "isMod": true,
+   "bhp": 445,
+   "weightKg": 1145,
+   "year": 1992,
+   "tags": [
+    "small sports",
+    "awd",
+    "manual",
+    "street",
+    "rally",
+    "turbo",
+    "nitrous"
+   ],
+   "specs": {
+    "ui": {
+     "bhp": 445,
+     "bhpUnit": "bhp",
+     "torqueNm": 565,
+     "weightKg": 1145,
+     "pwKgPerHp": 2.57
+    },
+    "data": {
+     "peakKw": 146.1,
+     "peakKwRpm": 6200,
+     "massKg": 1245,
+     "drivetrain": "AWD",
+     "tyreDy": 1.285,
+     "turbo": true
+    }
+   }
+  },
+  {
+   "key": "ac:car:rs_focus_2003",
+   "sim": "ac",
+   "id": "rs_focus_2003",
+   "name": "Ford Focus rs 2001",
+   "brand": "Ford",
+   "class": "road",
+   "drivetrain": "FWD",
+   "source": "scanned",
+   "isMod": true,
+   "bhp": 212,
+   "weightKg": 1247,
+   "year": 2003,
+   "tags": [
+    "fwd",
+    "street",
+    "manual",
+    "turbo",
+    "Duratec",
+    "ford",
+    "2 LITER"
+   ],
+   "specs": {
+    "ui": {
+     "bhp": 212,
+     "bhpUnit": "bhp",
+     "torqueNm": 311,
+     "weightKg": 1247,
+     "pwKgPerHp": 6.3
+    },
+    "packed": true
+   }
+  },
+  {
+   "key": "ac:car:ste_golf_8_5r_4real",
+   "sim": "ac",
+   "id": "ste_golf_8.5r_4real",
+   "name": "Volkswagen Golf R ( MK8.5 ) Unmarked 2025",
+   "brand": "Volkswagen",
+   "class": "road",
+   "drivetrain": "FWD",
+   "source": "scanned",
+   "isMod": true,
+   "bhp": 482,
+   "weightKg": 1551,
+   "year": 2025,
+   "tags": [
+    "street",
+    "volkswagen",
+    "fwd",
+    "vw",
+    "stelian",
+    "4REAL"
+   ],
+   "specs": {
+    "ui": {
+     "bhp": 482,
+     "bhpUnit": "whp",
+     "torqueNm": 608,
+     "weightKg": 1551,
+     "pwKgPerHp": 3.22
+    },
+    "packed": true
+   }
+  },
+  {
+   "key": "ac:car:uksm_mercedes_benz_a45_2013",
+   "sim": "ac",
+   "id": "uksm_mercedes_benz_a45_2013",
+   "name": "UKSM Mercedes Benz A45 AMG Stage 2+ 2013",
+   "brand": "Mercedes",
+   "class": "road",
+   "source": "scanned",
+   "isMod": true,
+   "bhp": 480,
+   "weightKg": 1480,
+   "year": 2013,
+   "tags": [
+    "UKSM"
+   ],
+   "specs": {
+    "ui": {
+     "bhp": 480,
+     "bhpUnit": "bhp",
+     "torqueNm": 620,
+     "weightKg": 1480,
+     "pwKgPerHp": 0.324
+    },
+    "packed": true
+   }
+  },
+  {
+   "key": "ac:car:vauxhall_cavalier_25xe",
+   "sim": "ac",
+   "id": "vauxhall_cavalier_25xe",
+   "name": "- a3a Vauxhall Cavalier 25XE",
+   "brand": "Vauxhall",
+   "class": "road-sport",
+   "drivetrain": "FWD",
+   "source": "scanned",
+   "isMod": true,
+   "bhp": 293,
+   "weightKg": 1058,
+   "year": 1993,
+   "tags": [
+    "Great Britain",
+    "KGP 2.5L straight-4 16v",
+    "N/A",
+    "6-speed",
+    "manual",
+    "fwd",
+    "street/trackday"
+   ],
+   "specs": {
+    "ui": {
+     "bhp": 293,
+     "bhpUnit": "bhp",
+     "torqueNm": 290,
+     "weightKg": 1058,
+     "pwKgPerHp": 3.61
+    },
+    "data": {
+     "peakKw": 190.3,
+     "peakKwRpm": 8300,
+     "massKg": 1133,
+     "drivetrain": "FWD",
+     "tyreDy": 1.19,
+     "turbo": false
+    }
+   }
+  }
+ ]
+}

@@ -5,6 +5,8 @@ import { careerModeLabel, isHardcore, setHardcore } from '@shared/career/hardcor
 import { useCareer } from '../lib/career'
 import { Flag, Gauge, Save as SaveIcon } from 'lucide-react'
 import { TRYOUT } from '@shared/career'
+import { balanceOptionsFrom, BALANCE_CAPS, TOLERANCE_CHOICES } from '@shared/career/balance'
+import { Scale } from 'lucide-react'
 import { Bot, Cable, Database, Download, FolderOpen, GraduationCap, Mic, PackagePlus, Play, Radio, Sparkles, Trash2, User, Volume2 } from 'lucide-react'
 import { TrackPackInstaller } from '../components/tracks/TrackPackInstaller'
 import { LevelCard } from '../components/profile'
@@ -172,6 +174,7 @@ export default function SettingsPage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           <HardcoreCard />
           <CareerSavesCard settings={settings} set={set} />
+          <CareerBalanceCard settings={settings} set={set} />
           <Card hover={false}>
             <CardHead icon={<Bot size={16} />} title="AI coach chat (optional)" right={settings.llm.enabled && settings.llm.apiKey ? <span className="chip green">On</span> : <span className="chip">Off · offline engine</span>} />
             <div className="dim" style={{ fontSize: 12.5, lineHeight: 1.55, marginBottom: 6 }}>The coaching engine works fully offline. Optionally connect any OpenAI-compatible API with your own key for free-form chat — it only receives the engine's findings for the session you ask about. The key stays on this PC: it's encrypted with your Windows account (DPAPI) in the local settings file and only sent to the URL above.</div>
@@ -261,6 +264,34 @@ function HardcoreCard() {
         </div>
       )}
       <div className="dim" style={{ fontSize: 12, marginTop: 8 }}>{st.started ? mode.detail : 'Chosen when you start a career (default: on).'}</div>
+    </Card>
+  )
+}
+
+/** v1.5.2 Career · Grid balance: how AI cars are matched to your car. The race briefing's Grid balance panel only reports the result. */
+export function CareerBalanceCard({ settings, set }: { settings: Settings; set: (p: Partial<Settings>) => void }) {
+  const o = balanceOptionsFrom(settings.careerBalance)
+  const put = (p: Partial<typeof o>) => set({ careerBalance: { ...settings.careerBalance, ...p } })
+  return (
+    <Card hover={false} data-testid="settings-career-balance">
+      <CardHead icon={<Scale size={16} />} title="Career · Grid balance" right={<span className={`chip ${o.enabled ? 'green' : ''}`}>{o.enabled ? `±${o.tolerancePct}%` : 'Off'}</span>} />
+      <Row label="Balance AI cars by performance" hint="AI cars are picked from installed cars whose performance index (power-to-weight, drivetrain and tyre grip from the car’s own data) is close to yours. Off = the plain class-matched grid.">
+        <Toggle on={o.enabled} onChange={(x) => put({ enabled: x })} label="Balance AI cars by performance" />
+      </Row>
+      <Row label="Matching tolerance" hint="How close an AI car’s index must be to yours. It only widens (to 1.5×, 2× or 3×) when fewer than 3 car models fit, and the race briefing says so.">
+        <select className="input" style={{ width: 150 }} value={o.tolerancePct} disabled={!o.enabled} onChange={(e) => put({ tolerancePct: +e.target.value })} aria-label="Matching tolerance">
+          {TOLERANCE_CHOICES.map((v) => <option key={v} value={v}>±{v}%{v === 4 ? ' (default)' : ''}</option>)}
+        </select>
+      </Row>
+      <Row label="Ballast" hint={`Even out faster AI cars with Assetto Corsa’s per-car ballast: up to ${BALANCE_CAPS.ballastKg} kg or ${Math.round(BALANCE_CAPS.ballastFrac * 100)}% of the car’s weight, whichever is less.`}>
+        <Toggle on={o.ballast} onChange={(x) => put({ ballast: x })} label="Ballast" />
+      </Row>
+      <Row label="Restrictor" hint={`Even out faster AI cars by cutting engine power, up to ${BALANCE_CAPS.restrictorPct}%. It doesn’t change handling.`}>
+        <Toggle on={o.restrictor} onChange={(x) => put({ restrictor: x })} label="Restrictor" />
+      </Row>
+      <Row label="Include my car when equalising" hint="Off (default): your car is the reference and never gets ballast or a restrictor; only faster AI cars are trimmed. On: the whole field, yours included, is trimmed to one level, and the race briefing shows exactly what you got. One-make cups are always identical cars with no ballast or restrictor.">
+        <Toggle on={o.equalisePlayer} onChange={(x) => put({ equalisePlayer: x })} label="Include my car when equalising" />
+      </Row>
     </Card>
   )
 }

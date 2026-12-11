@@ -252,6 +252,8 @@ export interface Settings {
   presentMonPath?: string
   /** v1.5.1 benchmark: headset refresh rate (Hz) when SteamVR's settings don't say. */
   vrRefreshHz?: number
+  /** v1.5.2 fair grids (Settings → Career): AI cars are picked within a tight performance-index band and evened with ballast/restrictor. Missing = on, ±4%, both levers, player car untouched. */
+  careerBalance?: { enabled?: boolean; tolerancePct?: number; ballast?: boolean; restrictor?: boolean; equalisePlayer?: boolean }
 }
 
 export const DEFAULT_SETTINGS: Settings = {

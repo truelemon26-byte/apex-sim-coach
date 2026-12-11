@@ -8,11 +8,26 @@ import { promises as fs, existsSync } from 'fs'
 import { join, basename } from 'path'
 import type { SimId } from '../../shared/types'
 import { acCarLooksReal, builtinCars, carKey, classifyCar, drivetrainOf, iracingCarLooksReal, rf2VehicleLooksReal, type CarEntry, type CarScanReport, type CarLibrary } from '../../shared/cars'
+import { parseCarData, parseUiSpecs, type AcCarSpecs } from '../../shared/cars/acData'
 import { prettyName } from '../../shared/tracklib/library'
 import { STEAM_APPS, dirs, files, lenientJson, steamLibraries } from '../tracks/scanner'
 
 const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.replace(/<[^>]+>/g, '').trim() : undefined)
 const num = (v: unknown) => { const m = String(v ?? '').replace(',', '.').match(/[\d.]+/); const n = m ? parseFloat(m[0]) : NaN; return Number.isFinite(n) && n > 0 ? n : undefined }
+
+/** Real numbers for the performance index: ui_car.json plus the data folder when the car isn't packed in data.acd. Exported for tests. */
+export async function readAcCarSpecs(root: string, meta: Record<string, unknown>): Promise<AcCarSpecs | undefined> {
+  const specs: AcCarSpecs = {}
+  const ui = parseUiSpecs(meta.specs)
+  if (ui) specs.ui = ui
+  const dataDir = join(root, 'data')
+  if (existsSync(dataDir)) {
+    const rd = async (n: string) => { try { return await fs.readFile(join(dataDir, n), 'utf8') } catch { return undefined } }
+    const d = parseCarData({ powerLut: await rd('power.lut'), carIni: await rd('car.ini'), drivetrainIni: await rd('drivetrain.ini'), tyresIni: await rd('tyres.ini'), engineIni: await rd('engine.ini') })
+    if (d) specs.data = d
+  } else if (existsSync(join(root, 'data.acd'))) specs.packed = true
+  return specs.ui || specs.data || specs.packed ? specs : undefined
+}
 
 /** Reads one AC cars folder (content/cars). Exported for tests. */
 export async function scanAcCars(carsDir: string): Promise<CarEntry[]> {
@@ -31,7 +46,7 @@ export async function scanAcCars(carsDir: string): Promise<CarEntry[]> {
     out.push({
       key: carKey('ac', id), sim: 'ac', id, name, brand: str(meta.brand), class: classifyCar(name, tags, str(meta.class)),
       drivetrain: drivetrainOf(name, tags), source: 'scanned', isMod: !/kunos/i.test(author ?? '') && !/^ks_/i.test(id),
-      bhp: num(specs.bhp), weightKg: num(specs.weight), year: typeof meta.year === 'number' ? meta.year : num(meta.year), tags: tags.slice(0, 10), path: root
+      bhp: num(specs.bhp), weightKg: num(specs.weight), year: typeof meta.year === 'number' ? meta.year : num(meta.year), tags: tags.slice(0, 10), path: root, specs: await readAcCarSpecs(root, meta)
     })
   }
   return out
