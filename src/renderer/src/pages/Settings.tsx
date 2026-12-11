@@ -23,6 +23,7 @@ import { useApp } from '../lib/store'
 import { api } from '../lib/api'
 import { say, speak, stopSpeaking } from '../lib/voice'
 import { VoicePicker } from '../components/VoicePicker'
+import { VoiceoverCard } from '../components/VoiceoverSettings'
 import { voicesInGroup } from '@shared/voice/registry'
 import type { LearningLevel, Settings } from '@shared/types'
 
@@ -185,6 +186,7 @@ export default function SettingsPage() {
           <ClubmanCupCard settings={settings} set={set} />
           <TwoRealCard settings={settings} set={set} />
           <FreeRoamCard settings={settings} set={set} />
+          <VoiceoverCard settings={settings} save={saveSettings} />
           <Card hover={false}>
             <CardHead icon={<Bot size={16} />} title="AI coach chat (optional)" right={settings.llm.enabled && settings.llm.apiKey ? <span className="chip green">On</span> : <span className="chip">Off · offline engine</span>} />
             <div className="dim" style={{ fontSize: 12.5, lineHeight: 1.55, marginBottom: 6 }}>The coaching engine works fully offline. Optionally connect any OpenAI-compatible API with your own key for free-form chat — it only receives the engine's findings for the session you ask about. The key stays on this PC: it's encrypted with your Windows account (DPAPI) in the local settings file and only sent to the URL above.</div>

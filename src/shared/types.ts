@@ -266,6 +266,8 @@ export interface Settings {
   freeRoamTraffic?: boolean
   /** v1.5.3 count Free Roam miles toward career milestones. Missing = on. */
   freeRoamMiles?: boolean
+  /** v1.5.2 pre-recorded ElevenLabs narration + sound effects (missing = defaults in shared/voice/voiceover.ts). */
+  voiceover?: Partial<import('./voice/voiceover').VoiceoverSettings>
 }
 
 export const DEFAULT_SETTINGS: Settings = {

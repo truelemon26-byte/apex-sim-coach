@@ -32,6 +32,9 @@ import { FreeRoam } from './career/FreeRoam'
 import { CareerEntry, SavesPanel } from '../components/career/Saves'
 import { useSlots } from '../lib/slots'
 import { tryoutPending, SLOT_COUNT } from '@shared/career'
+import { careerScreenClip } from '@shared/voice/voiceover'
+import { narrateScreen } from '../lib/voiceover'
+import { useTutorial } from '../components/career/CareerTutorial'
 
 // screen transition: slide + de-blur; variant names match the children's (rise/stagger) so they cascade
 const PAGE: Variants = { hidden: { opacity: 0, x: 40, filter: 'blur(6px)' }, show: { opacity: 1, x: 0, filter: 'blur(0px)', transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] as const, staggerChildren: 0.05 } }, exit: { opacity: 0, x: -30, filter: 'blur(4px)', transition: { duration: 0.18 } } }
@@ -67,6 +70,9 @@ export default function Career() {
   const [seenResult, setSeenResult] = useState(resultId)
   useEffect(() => { if (resultId && resultId !== seenResult) { setSeenResult(resultId); setTab('tryout') } }, [resultId])
   const gated = !st.started || !st.garage
+  // v1.5.2 recorded narration for the screen in view (the guided tour narrates its own steps)
+  const touring = useTutorial((s) => s.active)
+  useEffect(() => { if (loaded && !touring) narrateScreen(careerScreenClip({ entry: showEntry, gated, tryoutPending: !!pending, tab, activeRound: !!st.active || st.seasons.some((x) => x.rounds.some((r) => r.status === 'entered')) })) }, [loaded, showEntry, gated, !!pending, tab])
   const newCareer = async () => { const empty = (slots.list?.slots ?? []).findIndex((x) => !x); if (await slots.newCareer(empty >= 0 && empty < SLOT_COUNT ? `slot-${empty + 1}` : null)) { slots.setEntered(true); setTab('hub') } }
   const body = showEntry ? <CareerEntry onContinue={() => { slots.setEntered(true); setTab('hub') }} onNew={newCareer} />
     : tab === 'saves' ? <SavesPanel onLoaded={() => setTab('hub')} />

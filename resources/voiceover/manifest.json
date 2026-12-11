@@ -1,0 +1,1204 @@
+{
+  "version": 1,
+  "clips": {
+    "WrjxnKxK0m1uiaH0uteU/pos.1.mp3": {
+      "id": "pos.1",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "P1.",
+      "hash": "60c992f545f839cb",
+      "model": "eleven_multilingual_v2",
+      "bytes": 12999
+    },
+    "WrjxnKxK0m1uiaH0uteU/pos.12.mp3": {
+      "id": "pos.12",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "P12.",
+      "hash": "337999bf15c4e99f",
+      "model": "eleven_multilingual_v2",
+      "bytes": 16761
+    },
+    "WrjxnKxK0m1uiaH0uteU/nav.dashboard.mp3": {
+      "id": "nav.dashboard",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Your dashboard. Everything at a glance.",
+      "hash": "2ea6dea89ecff259",
+      "model": "eleven_multilingual_v2",
+      "bytes": 35987
+    },
+    "WrjxnKxK0m1uiaH0uteU/nav.profile.mp3": {
+      "id": "nav.profile",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Your driver profile. Scores, streaks and badges.",
+      "hash": "628851cca8d235e1",
+      "model": "eleven_multilingual_v2",
+      "bytes": 48526
+    },
+    "WrjxnKxK0m1uiaH0uteU/nav.live.mp3": {
+      "id": "nav.live",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Live telemetry. Fire up a sim and I’ll pick it up.",
+      "hash": "c81aa379ec80e962",
+      "model": "eleven_multilingual_v2",
+      "bytes": 51034
+    },
+    "WrjxnKxK0m1uiaH0uteU/nav.sessions.mp3": {
+      "id": "nav.sessions",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Your session log. Every outing, lap by lap.",
+      "hash": "3c616aef0f83cfb7",
+      "model": "eleven_multilingual_v2",
+      "bytes": 47690
+    },
+    "WrjxnKxK0m1uiaH0uteU/nav.analysis.mp3": {
+      "id": "nav.analysis",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Lap analysis. Overlays, deltas and corners. Let’s find the time.",
+      "hash": "8dc60beef58dc558",
+      "model": "eleven_multilingual_v2",
+      "bytes": 64826
+    },
+    "WrjxnKxK0m1uiaH0uteU/nav.coach.mp3": {
+      "id": "nav.coach",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The coach’s debrief. Pull up a chair.",
+      "hash": "328055b4ea75c397",
+      "model": "eleven_multilingual_v2",
+      "bytes": 32225
+    },
+    "WrjxnKxK0m1uiaH0uteU/nav.programme.mp3": {
+      "id": "nav.programme",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Your twelve-month programme. One week at a time.",
+      "hash": "fbaf6f83f79ba030",
+      "model": "eleven_multilingual_v2",
+      "bytes": 51452
+    },
+    "WrjxnKxK0m1uiaH0uteU/nav.tracks.mp3": {
+      "id": "nav.tracks",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Your track library. Pick a circuit and I’ll break it down.",
+      "hash": "2cc6a5b8c765295f",
+      "model": "eleven_multilingual_v2",
+      "bytes": 57721
+    },
+    "WrjxnKxK0m1uiaH0uteU/nav.track.mp3": {
+      "id": "nav.track",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Track breakdown. Corner by corner, here’s how to go fast.",
+      "hash": "70b7f80c7e5a3034",
+      "model": "eleven_multilingual_v2",
+      "bytes": 54377
+    },
+    "WrjxnKxK0m1uiaH0uteU/nav.tips.mp3": {
+      "id": "nav.tips",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The tips library. Quick wins and fundamentals.",
+      "hash": "66d861d6d69d9998",
+      "model": "eleven_multilingual_v2",
+      "bytes": 44764
+    },
+    "WrjxnKxK0m1uiaH0uteU/nav.garage.mp3": {
+      "id": "nav.garage",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The garage. Setup, wheel and SimHub.",
+      "hash": "bcbbbfcab7c748aa",
+      "model": "eleven_multilingual_v2",
+      "bytes": 43510
+    },
+    "WrjxnKxK0m1uiaH0uteU/nav.goals.mp3": {
+      "id": "nav.goals",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Goals and achievements. Here’s what we’re chasing.",
+      "hash": "cd276211f6eb7888",
+      "model": "eleven_multilingual_v2",
+      "bytes": 44764
+    },
+    "WrjxnKxK0m1uiaH0uteU/nav.legends.mp3": {
+      "id": "nav.legends",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Legends Challenge. Your laps against the record holders.",
+      "hash": "14af3fdc4b22f774",
+      "model": "eleven_multilingual_v2",
+      "bytes": 56049
+    },
+    "WrjxnKxK0m1uiaH0uteU/nav.career.mp3": {
+      "id": "nav.career",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Career mode. From lock-up to the big time.",
+      "hash": "cbacd0e39ca334c1",
+      "model": "eleven_multilingual_v2",
+      "bytes": 39749
+    },
+    "WrjxnKxK0m1uiaH0uteU/nav.challenges.mp3": {
+      "id": "nav.challenges",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The challenge ladder. Clean laps, real targets, earned rewards.",
+      "hash": "218651eb6b06fb21",
+      "model": "eleven_multilingual_v2",
+      "bytes": 57721
+    },
+    "WrjxnKxK0m1uiaH0uteU/nav.mechanics.mp3": {
+      "id": "nav.mechanics",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Car mechanics. What every setting does, and where to start.",
+      "hash": "9118ca1f012a8ffc",
+      "model": "eleven_multilingual_v2",
+      "bytes": 56049
+    },
+    "WrjxnKxK0m1uiaH0uteU/nav.settings.mp3": {
+      "id": "nav.settings",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Settings. Everything stays on this PC.",
+      "hash": "74c5e584000b964f",
+      "model": "eleven_multilingual_v2",
+      "bytes": 35151
+    },
+    "WrjxnKxK0m1uiaH0uteU/say.profile.welcome.mp3": {
+      "id": "say.profile.welcome",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Welcome to Apex Sim Coach. Let’s build your driver profile. It only takes a minute.",
+      "hash": "65bf019aad2835f7",
+      "model": "eleven_multilingual_v2",
+      "bytes": 74439
+    },
+    "WrjxnKxK0m1uiaH0uteU/say.profile.done.mp3": {
+      "id": "say.profile.done",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Lovely, you’re all set. Let’s go racing.",
+      "hash": "87484d2a4c1f37d5",
+      "model": "eleven_multilingual_v2",
+      "bytes": 33897
+    },
+    "WrjxnKxK0m1uiaH0uteU/say.greet.morning.mp3": {
+      "id": "say.greet.morning",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Good morning. Fancy a few laps?",
+      "hash": "25def9c855318799",
+      "model": "eleven_multilingual_v2",
+      "bytes": 34315
+    },
+    "WrjxnKxK0m1uiaH0uteU/say.greet.afternoon.mp3": {
+      "id": "say.greet.afternoon",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Good afternoon. Ready when you are.",
+      "hash": "8823053aecee5177",
+      "model": "eleven_multilingual_v2",
+      "bytes": 33061
+    },
+    "WrjxnKxK0m1uiaH0uteU/say.greet.evening.mp3": {
+      "id": "say.greet.evening",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Good evening. Perfect time for a session.",
+      "hash": "89d8338efe284fb5",
+      "model": "eleven_multilingual_v2",
+      "bytes": 37659
+    },
+    "WrjxnKxK0m1uiaH0uteU/say.greet.late.mp3": {
+      "id": "say.greet.late",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Bit late for it! Short session, then bed.",
+      "hash": "6cd5c01d1e05f8bc",
+      "model": "eleven_multilingual_v2",
+      "bytes": 40585
+    },
+    "WrjxnKxK0m1uiaH0uteU/say.nudge.met.mp3": {
+      "id": "say.nudge.met",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Weekly target done. Anything extra is a bonus.",
+      "hash": "1bb37819137c0d16",
+      "model": "eleven_multilingual_v2",
+      "bytes": 44346
+    },
+    "WrjxnKxK0m1uiaH0uteU/say.quiz.right.mp3": {
+      "id": "say.quiz.right",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Spot on.",
+      "hash": "323393df6564dee6",
+      "model": "eleven_multilingual_v2",
+      "bytes": 15925
+    },
+    "WrjxnKxK0m1uiaH0uteU/say.quiz.wrong.mp3": {
+      "id": "say.quiz.wrong",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Not quite. Have another look.",
+      "hash": "9eb75c0db279f11b",
+      "model": "eleven_multilingual_v2",
+      "bytes": 22612
+    },
+    "WrjxnKxK0m1uiaH0uteU/say.debrief.open.mp3": {
+      "id": "say.debrief.open",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Right, here’s what I saw.",
+      "hash": "24fe431d8c40205d",
+      "model": "eleven_multilingual_v2",
+      "bytes": 24284
+    },
+    "WrjxnKxK0m1uiaH0uteU/say.debrief.close.mp3": {
+      "id": "say.debrief.close",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Nail those, and the lap time will look after itself.",
+      "hash": "0dd7d6c814bd572f",
+      "model": "eleven_multilingual_v2",
+      "bytes": 58975
+    },
+    "WrjxnKxK0m1uiaH0uteU/career.entry.mp3": {
+      "id": "career.entry",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Welcome back. Continue your career, load a save, or start something new.",
+      "hash": "05285195500c244f",
+      "model": "eleven_multilingual_v2",
+      "bytes": 82798
+    },
+    "WrjxnKxK0m1uiaH0uteU/career.start.mp3": {
+      "id": "career.start",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "From lock-up to the big time. Every great career starts with a garage. Choose yours.",
+      "hash": "09eacd2cb53be635",
+      "model": "eleven_multilingual_v2",
+      "bytes": 75275
+    },
+    "WrjxnKxK0m1uiaH0uteU/career.tab.hub.mp3": {
+      "id": "career.tab.hub",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The Hub. Your next round, your money, your rivals, and the latest from the paddock.",
+      "hash": "0daa41ed6c0a0ab3",
+      "model": "eleven_multilingual_v2",
+      "bytes": 78201
+    },
+    "WrjxnKxK0m1uiaH0uteU/career.tab.dealer.mp3": {
+      "id": "career.tab.dealer",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The dealership. Every car here is matched to a class, and you’ll race it against its own kind.",
+      "hash": "66002c73e497454f",
+      "model": "eleven_multilingual_v2",
+      "bytes": 98263
+    },
+    "WrjxnKxK0m1uiaH0uteU/career.tab.garage.mp3": {
+      "id": "career.tab.garage",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Your garage. Upgrades, setup advice, liveries and skins, one car per bay.",
+      "hash": "ce2d011da9540a51",
+      "model": "eleven_multilingual_v2",
+      "bytes": 85724
+    },
+    "WrjxnKxK0m1uiaH0uteU/career.tab.driver.mp3": {
+      "id": "career.tab.driver",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Driver and kit. The racewear shop has every suit, glove and boot. Kit up and look the part.",
+      "hash": "e530c607b4270fa4",
+      "model": "eleven_multilingual_v2",
+      "bytes": 92412
+    },
+    "WrjxnKxK0m1uiaH0uteU/career.tab.helmets.mp3": {
+      "id": "career.tab.helmets",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The helmet shop. Pick a lid, and it goes straight onto your driver.",
+      "hash": "bf847ea3bb6e4bc7",
+      "model": "eleven_multilingual_v2",
+      "bytes": 61065
+    },
+    "WrjxnKxK0m1uiaH0uteU/career.tab.licences.mp3": {
+      "id": "career.tab.licences",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The licence centre. Each licence opens a new tier of racing.",
+      "hash": "8af51c037cdf872a",
+      "model": "eleven_multilingual_v2",
+      "bytes": 56885
+    },
+    "WrjxnKxK0m1uiaH0uteU/career.tab.season.mp3": {
+      "id": "career.tab.season",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Calendar and logistics. Plan the season, sort the transport, hire your staff.",
+      "hash": "4e5e36826856360b",
+      "model": "eleven_multilingual_v2",
+      "bytes": 74439
+    },
+    "WrjxnKxK0m1uiaH0uteU/career.tab.weekend.mp3": {
+      "id": "career.tab.weekend",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Race weekend. Briefing, practice, qualifying and the race, all launched in Assetto Corsa.",
+      "hash": "64274640870867ff",
+      "model": "eleven_multilingual_v2",
+      "bytes": 98263
+    },
+    "WrjxnKxK0m1uiaH0uteU/career.tab.rivals.mp3": {
+      "id": "career.tab.rivals",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Your rivals. They remember every battle.",
+      "hash": "f38cf611917d2576",
+      "model": "eleven_multilingual_v2",
+      "bytes": 49362
+    },
+    "WrjxnKxK0m1uiaH0uteU/career.tab.trophies.mp3": {
+      "id": "career.tab.trophies",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Trophies and unlocks. Nothing here is for sale. It all has to be earned.",
+      "hash": "8c23ab58d4695c53",
+      "model": "eleven_multilingual_v2",
+      "bytes": 77783
+    },
+    "WrjxnKxK0m1uiaH0uteU/career.tab.team.mp3": {
+      "id": "career.tab.team",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Sponsors and teams. Sign up to two sponsors, and impress the teams for a works drive.",
+      "hash": "b8ec0d85224fea63",
+      "model": "eleven_multilingual_v2",
+      "bytes": 74439
+    },
+    "WrjxnKxK0m1uiaH0uteU/career.tab.ledger.mp3": {
+      "id": "career.tab.ledger",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The ledger. Every credit in and out, with a running balance.",
+      "hash": "4882ae13c08f8f07",
+      "model": "eleven_multilingual_v2",
+      "bytes": 53959
+    },
+    "WrjxnKxK0m1uiaH0uteU/career.tab.saves.mp3": {
+      "id": "career.tab.saves",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Save slots. Save, load, rename or delete. Deleted saves can be restored.",
+      "hash": "c5e812c5ec5c6e2f",
+      "model": "eleven_multilingual_v2",
+      "bytes": 74439
+    },
+    "WrjxnKxK0m1uiaH0uteU/career.tab.tryout.mp3": {
+      "id": "career.tab.tryout",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Try-out and benchmark. Your try-out result, and how your PC held up in VR.",
+      "hash": "8465f45e57362db9",
+      "model": "eleven_multilingual_v2",
+      "bytes": 91158
+    },
+    "WrjxnKxK0m1uiaH0uteU/career.tab.about.mp3": {
+      "id": "career.tab.about",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "About and credits. Everyone who made this possible.",
+      "hash": "c4d56b7b7df99e3c",
+      "model": "eleven_multilingual_v2",
+      "bytes": 53959
+    },
+    "WrjxnKxK0m1uiaH0uteU/career.tab.cup.mp3": {
+      "id": "career.tab.cup",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The Clubman Cup. One make, identical machinery, and nowhere to hide.",
+      "hash": "39776cb653d08b05",
+      "model": "eleven_multilingual_v2",
+      "bytes": 70260
+    },
+    "WrjxnKxK0m1uiaH0uteU/career.tab.freeroam.mp3": {
+      "id": "career.tab.freeroam",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Free roam. No clock, no grid. Just you, the car and the open road.",
+      "hash": "361b84ce123afabd",
+      "model": "eleven_multilingual_v2",
+      "bytes": 56049
+    },
+    "WrjxnKxK0m1uiaH0uteU/career.tab.trophyroom.mp3": {
+      "id": "career.tab.trophyroom",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The Trophy Room. Every piece of silverware you’ve earned, on display.",
+      "hash": "c53e8f812c41a4b7",
+      "model": "eleven_multilingual_v2",
+      "bytes": 66498
+    },
+    "WrjxnKxK0m1uiaH0uteU/tutorial.hub.mp3": {
+      "id": "tutorial.hub",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Welcome to your racing career. The Hub is your base, and the tabs above open every part of the career. Use Next and Back, or Skip at any time.",
+      "hash": "dff25b7fcfe327b8",
+      "model": "eleven_multilingual_v2",
+      "bytes": 149672
+    },
+    "WrjxnKxK0m1uiaH0uteU/tutorial.money.mp3": {
+      "id": "tutorial.money",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Money matters. Short of cash? Take the rookie loan from the Money card. It’s repaid from your prize money. Drop too low, and a sponsor bailout appears, once per season.",
+      "hash": "42dfcd4a35307392",
+      "model": "eleven_multilingual_v2",
+      "bytes": 198155
+    },
+    "WrjxnKxK0m1uiaH0uteU/tutorial.ledger.mp3": {
+      "id": "tutorial.ledger",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The ledger lists every credit in and out, and checks that the books balance.",
+      "hash": "0b4d1d05287a71f2",
+      "model": "eleven_multilingual_v2",
+      "bytes": 64408
+    },
+    "WrjxnKxK0m1uiaH0uteU/tutorial.weekend.mp3": {
+      "id": "tutorial.weekend",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Start a season in Calendar and logistics, then enter each round and launch every session in Assetto Corsa. Entry fees, travel, tyres and fuel all cost money.",
+      "hash": "7f3986b2cc1abad7",
+      "model": "eleven_multilingual_v2",
+      "bytes": 162211
+    },
+    "WrjxnKxK0m1uiaH0uteU/tutorial.garage.mp3": {
+      "id": "tutorial.garage",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Your garage holds your cars, one per bay. Pick a car for upgrades, setup advice and liveries. New cars come from the dealership.",
+      "hash": "68f255859d0f2664",
+      "model": "eleven_multilingual_v2",
+      "bytes": 142985
+    },
+    "WrjxnKxK0m1uiaH0uteU/tutorial.licences.mp3": {
+      "id": "tutorial.licences",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Licences decide which tiers and series you can enter. Each one shows exactly what’s still needed.",
+      "hash": "f72e8df5e616989e",
+      "model": "eleven_multilingual_v2",
+      "bytes": 103696
+    },
+    "WrjxnKxK0m1uiaH0uteU/tutorial.sponsors.mp3": {
+      "id": "tutorial.sponsors",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Your first sponsor comes from the try-out. Sponsors pay a retainer every round, plus bonuses for hitting their objectives. Teams come calling after four real race results.",
+      "hash": "edbd82f074a7d4e9",
+      "model": "eleven_multilingual_v2",
+      "bytes": 167644
+    },
+    "WrjxnKxK0m1uiaH0uteU/tutorial.tryout.mp3": {
+      "id": "tutorial.tryout",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Every new career starts with a sponsor try-out. Five laps at Magione in a loaned Giulietta. The result sets the AI difficulty, and your first sponsor.",
+      "hash": "a39e0df7c0475e12",
+      "model": "eleven_multilingual_v2",
+      "bytes": 160957
+    },
+    "WrjxnKxK0m1uiaH0uteU/tutorial.driver.mp3": {
+      "id": "tutorial.driver",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Driver and kit shows your 3D driver. Buy suits, gloves and boots, and pick a helmet. It all goes straight onto him.",
+      "hash": "afc4167f21ac6bee",
+      "model": "eleven_multilingual_v2",
+      "bytes": 119997
+    },
+    "WrjxnKxK0m1uiaH0uteU/tutorial.legends.mp3": {
+      "id": "tutorial.legends",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Legends challenges set targets against real-world lap records. Get within a hundred and seven per cent to complete one.",
+      "hash": "814342cb17687fa4",
+      "model": "eleven_multilingual_v2",
+      "bytes": 119161
+    },
+    "WrjxnKxK0m1uiaH0uteU/tutorial.saves.mp3": {
+      "id": "tutorial.saves",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Five save slots, each a whole career. Autosave runs after every result, purchase or sale.",
+      "hash": "b9c096eba94b576e",
+      "model": "eleven_multilingual_v2",
+      "bytes": 96173
+    },
+    "WrjxnKxK0m1uiaH0uteU/tutorial.trophies.mp3": {
+      "id": "tutorial.trophies",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Trophies and unlocks are earned, never sold. That’s the tour. Replay it any time from the Tutorial button.",
+      "hash": "7245ae7d5238a0b9",
+      "model": "eleven_multilingual_v2",
+      "bytes": 102025
+    },
+    "WrjxnKxK0m1uiaH0uteU/tryout.intro.mp3": {
+      "id": "tryout.intro",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Five laps. Show them what you’ve got. A loaned Giulietta at Magione, launched through Content Manager. Clean and consistent beats one hero lap.",
+      "hash": "b0d55d74638e02e1",
+      "model": "eleven_multilingual_v2",
+      "bytes": 165136
+    },
+    "WrjxnKxK0m1uiaH0uteU/tryout.result.elite.mp3": {
+      "id": "tryout.result.elite",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Outstanding. That’s an elite try-out. The AI will be set to match you.",
+      "hash": "dd3ceb3556136e3c",
+      "model": "eleven_multilingual_v2",
+      "bytes": 66498
+    },
+    "WrjxnKxK0m1uiaH0uteU/tryout.result.strong.mp3": {
+      "id": "tryout.result.strong",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Strong drive. That’s club racer pace, and the sponsors have noticed.",
+      "hash": "c0d499ab023727db",
+      "model": "eleven_multilingual_v2",
+      "bytes": 76947
+    },
+    "WrjxnKxK0m1uiaH0uteU/tryout.result.developing.mp3": {
+      "id": "tryout.result.developing",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A solid start. There’s pace to find, but the potential is clear.",
+      "hash": "7d9f7f906dfc58e4",
+      "model": "eleven_multilingual_v2",
+      "bytes": 62736
+    },
+    "WrjxnKxK0m1uiaH0uteU/tryout.result.rookie.mp3": {
+      "id": "tryout.result.rookie",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Everyone starts somewhere. The AI is set to give you a fair fight while you learn.",
+      "hash": "ca14ca0bcbccb19c",
+      "model": "eleven_multilingual_v2",
+      "bytes": 74439
+    },
+    "WrjxnKxK0m1uiaH0uteU/tryout.reassess.mp3": {
+      "id": "tryout.reassess",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Re-assessment complete. The AI difficulty has been updated.",
+      "hash": "66bd681cfb4d0e59",
+      "model": "eleven_multilingual_v2",
+      "bytes": 57721
+    },
+    "WrjxnKxK0m1uiaH0uteU/tryout.failed.mp3": {
+      "id": "tryout.failed",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "That attempt didn’t count. All five laps need to be completed. Have another go.",
+      "hash": "59aeb23d8d64a5fd",
+      "model": "eleven_multilingual_v2",
+      "bytes": 75275
+    },
+    "WrjxnKxK0m1uiaH0uteU/sponsor.gridlock.mp3": {
+      "id": "sponsor.gridlock",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Gridlock Insurance have signed you, with a top-tier signing bonus.",
+      "hash": "6b24b750befbd7e6",
+      "model": "eleven_multilingual_v2",
+      "bytes": 57721
+    },
+    "WrjxnKxK0m1uiaH0uteU/sponsor.brakeline.mp3": {
+      "id": "sponsor.brakeline",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Brakeline Pads are on board. A signing bonus is in the bank.",
+      "hash": "284631e7133f5159",
+      "model": "eleven_multilingual_v2",
+      "bytes": 53959
+    },
+    "WrjxnKxK0m1uiaH0uteU/sponsor.kerbside.mp3": {
+      "id": "sponsor.kerbside",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Kerbside Coffee have signed you. Every career needs its first backer.",
+      "hash": "973506e73643f187",
+      "model": "eleven_multilingual_v2",
+      "bytes": 65662
+    },
+    "WrjxnKxK0m1uiaH0uteU/sponsor.dustdevil.mp3": {
+      "id": "sponsor.dustdevil",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Dust Devil Tyres have signed you for the rally stages.",
+      "hash": "5deef559929ee908",
+      "model": "eleven_multilingual_v2",
+      "bytes": 47690
+    },
+    "WrjxnKxK0m1uiaH0uteU/sponsor.signed.mp3": {
+      "id": "sponsor.signed",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "New sponsor signed. Their logo goes on the car.",
+      "hash": "9dd87998759ff7ae",
+      "model": "eleven_multilingual_v2",
+      "bytes": 47272
+    },
+    "WrjxnKxK0m1uiaH0uteU/bench.done.mp3": {
+      "id": "bench.done",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Benchmark recorded. Here’s how your system held up, and the settings it can sustain.",
+      "hash": "2f26dea1d084667c",
+      "model": "eleven_multilingual_v2",
+      "bytes": 75275
+    },
+    "WrjxnKxK0m1uiaH0uteU/bench.none.mp3": {
+      "id": "bench.none",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Assetto Corsa closed, but no benchmark was recorded.",
+      "hash": "ab02c8a4a60e1a4d",
+      "model": "eleven_multilingual_v2",
+      "bytes": 49362
+    },
+    "WrjxnKxK0m1uiaH0uteU/bench.applied.mp3": {
+      "id": "bench.applied",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Graphics settings applied. Your old settings are backed up, and you can revert at any time.",
+      "hash": "b19f80b7b6b75d23",
+      "model": "eleven_multilingual_v2",
+      "bytes": 94083
+    },
+    "WrjxnKxK0m1uiaH0uteU/bench.reverted.mp3": {
+      "id": "bench.reverted",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Reverted to your previous graphics settings.",
+      "hash": "b13e59cc7745c928",
+      "model": "eleven_multilingual_v2",
+      "bytes": 38913
+    },
+    "WrjxnKxK0m1uiaH0uteU/event.garage.mp3": {
+      "id": "event.garage",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The keys are yours. Now let’s go and find a car.",
+      "hash": "1d2a90fe843a8078",
+      "model": "eleven_multilingual_v2",
+      "bytes": 49362
+    },
+    "WrjxnKxK0m1uiaH0uteU/event.car.mp3": {
+      "id": "event.car",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Delivered to your garage. Nice choice.",
+      "hash": "563e65c48f3b70da",
+      "model": "eleven_multilingual_v2",
+      "bytes": 35151
+    },
+    "WrjxnKxK0m1uiaH0uteU/event.purchase.mp3": {
+      "id": "event.purchase",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Bought. It’s yours.",
+      "hash": "1388edeee1934934",
+      "model": "eleven_multilingual_v2",
+      "bytes": 26374
+    },
+    "WrjxnKxK0m1uiaH0uteU/event.attire.mp3": {
+      "id": "event.attire",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "New kit. Looking the part.",
+      "hash": "8312f1f65559b924",
+      "model": "eleven_multilingual_v2",
+      "bytes": 26374
+    },
+    "WrjxnKxK0m1uiaH0uteU/event.livery.mp3": {
+      "id": "event.livery",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Fresh livery applied.",
+      "hash": "45ebdc8e9368b334",
+      "model": "eleven_multilingual_v2",
+      "bytes": 24702
+    },
+    "WrjxnKxK0m1uiaH0uteU/event.upgrade.mp3": {
+      "id": "event.upgrade",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Upgrade fitted. The car’s quicker for it.",
+      "hash": "25bbf291055d2300",
+      "model": "eleven_multilingual_v2",
+      "bytes": 35151
+    },
+    "WrjxnKxK0m1uiaH0uteU/event.licence.mp3": {
+      "id": "event.licence",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Licence granted. A new tier of racing is open.",
+      "hash": "9fdb9ffb0def48df",
+      "model": "eleven_multilingual_v2",
+      "bytes": 46436
+    },
+    "WrjxnKxK0m1uiaH0uteU/event.loan.mp3": {
+      "id": "event.loan",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Rookie loan paid in. It comes back out of your prize money.",
+      "hash": "5d35d46e0360a123",
+      "model": "eleven_multilingual_v2",
+      "bytes": 51034
+    },
+    "WrjxnKxK0m1uiaH0uteU/event.bailout.mp3": {
+      "id": "event.bailout",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Sponsor bailout received. Spend it wisely.",
+      "hash": "8e13889b02332a16",
+      "model": "eleven_multilingual_v2",
+      "bytes": 41003
+    },
+    "WrjxnKxK0m1uiaH0uteU/event.sale.mp3": {
+      "id": "event.sale",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Sold. The credits are in your account.",
+      "hash": "23b90eb28f4de127",
+      "model": "eleven_multilingual_v2",
+      "bytes": 38077
+    },
+    "WrjxnKxK0m1uiaH0uteU/event.team.mp3": {
+      "id": "event.team",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Contract signed. Welcome to the team.",
+      "hash": "ea2e28b4278a828b",
+      "model": "eleven_multilingual_v2",
+      "bytes": 33897
+    },
+    "WrjxnKxK0m1uiaH0uteU/season.start.mp3": {
+      "id": "season.start",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A new season begins. The calendar is set, and the grid is waiting.",
+      "hash": "1ab76b28df6c67c8",
+      "model": "eleven_multilingual_v2",
+      "bytes": 70260
+    },
+    "WrjxnKxK0m1uiaH0uteU/weekend.entered.mp3": {
+      "id": "weekend.entered",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "You’re entered. Costs are paid. Check the briefing.",
+      "hash": "eaac015ce9e72193",
+      "model": "eleven_multilingual_v2",
+      "bytes": 51034
+    },
+    "WrjxnKxK0m1uiaH0uteU/weekend.prerace.mp3": {
+      "id": "weekend.prerace",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Race weekend. Practice to find your pace, qualify for the grid, then go racing.",
+      "hash": "d1c2f44fa43dd86b",
+      "model": "eleven_multilingual_v2",
+      "bytes": 89486
+    },
+    "WrjxnKxK0m1uiaH0uteU/session.practice.mp3": {
+      "id": "session.practice",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Practice done. Let’s see what the data says.",
+      "hash": "ae27b4862120562c",
+      "model": "eleven_multilingual_v2",
+      "bytes": 37659
+    },
+    "WrjxnKxK0m1uiaH0uteU/session.forfeit.mp3": {
+      "id": "session.forfeit",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Qualifying time forfeited after the restart. You start from the back.",
+      "hash": "7f062f1017e276f3",
+      "model": "eleven_multilingual_v2",
+      "bytes": 64826
+    },
+    "WrjxnKxK0m1uiaH0uteU/frag.qualified.mp3": {
+      "id": "frag.qualified",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "You qualified",
+      "hash": "eedf051caa6191e4",
+      "model": "eleven_multilingual_v2",
+      "bytes": 19687
+    },
+    "WrjxnKxK0m1uiaH0uteU/frag.finished.mp3": {
+      "id": "frag.finished",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "You finished",
+      "hash": "5a7ca0be191c402f",
+      "model": "eleven_multilingual_v2",
+      "bytes": 18851
+    },
+    "WrjxnKxK0m1uiaH0uteU/race.win.mp3": {
+      "id": "race.win",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Chequered flag. That’s a win!",
+      "hash": "ecc5da55bab27e44",
+      "model": "eleven_multilingual_v2",
+      "bytes": 25538
+    },
+    "WrjxnKxK0m1uiaH0uteU/race.podium.mp3": {
+      "id": "race.podium",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "That’s a podium.",
+      "hash": "2a69c809d0d5b5c9",
+      "model": "eleven_multilingual_v2",
+      "bytes": 18015
+    },
+    "WrjxnKxK0m1uiaH0uteU/race.points.mp3": {
+      "id": "race.points",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Points on the board. Let’s look at the debrief.",
+      "hash": "eb5678fca3360991",
+      "model": "eleven_multilingual_v2",
+      "bytes": 44764
+    },
+    "WrjxnKxK0m1uiaH0uteU/race.result.mp3": {
+      "id": "race.result",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Let’s look at the debrief, and find the time.",
+      "hash": "a10a6b377498410a",
+      "model": "eleven_multilingual_v2",
+      "bytes": 36823
+    },
+    "WrjxnKxK0m1uiaH0uteU/race.crash.mp3": {
+      "id": "race.crash",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Assetto Corsa closed before the session finished.",
+      "hash": "2dc364c976b4c433",
+      "model": "eleven_multilingual_v2",
+      "bytes": 44764
+    },
+    "WrjxnKxK0m1uiaH0uteU/standings.mp3": {
+      "id": "standings",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Here are the championship standings.",
+      "hash": "9c18fd1b852792b8",
+      "model": "eleven_multilingual_v2",
+      "bytes": 33061
+    },
+    "WrjxnKxK0m1uiaH0uteU/season.end.mp3": {
+      "id": "season.end",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The season is complete. Here’s where you finished in the championship.",
+      "hash": "73b857b2169deaba",
+      "model": "eleven_multilingual_v2",
+      "bytes": 58139
+    },
+    "WrjxnKxK0m1uiaH0uteU/season.champion.mp3": {
+      "id": "season.champion",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Champion! The title is yours.",
+      "hash": "86a28d6ec84c7b3b",
+      "model": "eleven_multilingual_v2",
+      "bytes": 27628
+    },
+    "WrjxnKxK0m1uiaH0uteU/season.podium.mp3": {
+      "id": "season.podium",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A championship podium. Silverware for the cabinet.",
+      "hash": "c05138443d89211b",
+      "model": "eleven_multilingual_v2",
+      "bytes": 44346
+    },
+    "WrjxnKxK0m1uiaH0uteU/event.challenge.mp3": {
+      "id": "event.challenge",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A rival has thrown down a challenge.",
+      "hash": "42c87098455aeb58",
+      "model": "eleven_multilingual_v2",
+      "bytes": 36823
+    },
+    "WrjxnKxK0m1uiaH0uteU/event.unlock.mp3": {
+      "id": "event.unlock",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Unlocked! A new reward in the trophy cabinet.",
+      "hash": "2d0486fd59228e1f",
+      "model": "eleven_multilingual_v2",
+      "bytes": 43510
+    },
+    "WrjxnKxK0m1uiaH0uteU/trophy.award.mp3": {
+      "id": "trophy.award",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A new trophy for the cabinet. Well earned.",
+      "hash": "e17c9935b968e40d",
+      "model": "eleven_multilingual_v2",
+      "bytes": 38913
+    },
+    "WrjxnKxK0m1uiaH0uteU/cup.invite.mp3": {
+      "id": "cup.invite",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "You’ve been invited to the Clubman Cup. One make, identical cars, pure driving.",
+      "hash": "e6e0d5f939c7959f",
+      "model": "eleven_multilingual_v2",
+      "bytes": 72350
+    },
+    "WrjxnKxK0m1uiaH0uteU/freeroam.milestone.mp3": {
+      "id": "freeroam.milestone",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Free roam milestone reached. Another trophy for the cabinet.",
+      "hash": "2b5701cae0b126bd",
+      "model": "eleven_multilingual_v2",
+      "bytes": 58139
+    },
+    "WrjxnKxK0m1uiaH0uteU/pos.2.mp3": {
+      "id": "pos.2",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "P2.",
+      "hash": "502229606e5def5c",
+      "model": "eleven_multilingual_v2",
+      "bytes": 12999
+    },
+    "WrjxnKxK0m1uiaH0uteU/pos.3.mp3": {
+      "id": "pos.3",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "P3.",
+      "hash": "616bed317054ef3f",
+      "model": "eleven_multilingual_v2",
+      "bytes": 12999
+    },
+    "WrjxnKxK0m1uiaH0uteU/pos.4.mp3": {
+      "id": "pos.4",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "P4.",
+      "hash": "82fe9cc6db191972",
+      "model": "eleven_multilingual_v2",
+      "bytes": 13835
+    },
+    "WrjxnKxK0m1uiaH0uteU/pos.5.mp3": {
+      "id": "pos.5",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "P5.",
+      "hash": "def3c07092df7f32",
+      "model": "eleven_multilingual_v2",
+      "bytes": 13835
+    },
+    "WrjxnKxK0m1uiaH0uteU/pos.6.mp3": {
+      "id": "pos.6",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "P6.",
+      "hash": "c65d7ccbfcc9d1bb",
+      "model": "eleven_multilingual_v2",
+      "bytes": 12999
+    },
+    "WrjxnKxK0m1uiaH0uteU/pos.7.mp3": {
+      "id": "pos.7",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "P7.",
+      "hash": "6e74c837611bda73",
+      "model": "eleven_multilingual_v2",
+      "bytes": 14253
+    },
+    "WrjxnKxK0m1uiaH0uteU/pos.8.mp3": {
+      "id": "pos.8",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "P8.",
+      "hash": "1311704ace9f59eb",
+      "model": "eleven_multilingual_v2",
+      "bytes": 13835
+    },
+    "WrjxnKxK0m1uiaH0uteU/pos.9.mp3": {
+      "id": "pos.9",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "P9.",
+      "hash": "0bc4a179798a658e",
+      "model": "eleven_multilingual_v2",
+      "bytes": 14253
+    },
+    "WrjxnKxK0m1uiaH0uteU/pos.10.mp3": {
+      "id": "pos.10",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "P10.",
+      "hash": "6719c389649b0a1b",
+      "model": "eleven_multilingual_v2",
+      "bytes": 15089
+    },
+    "WrjxnKxK0m1uiaH0uteU/pos.11.mp3": {
+      "id": "pos.11",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "P11.",
+      "hash": "794bbb315328ba24",
+      "model": "eleven_multilingual_v2",
+      "bytes": 15925
+    },
+    "WrjxnKxK0m1uiaH0uteU/pos.13.mp3": {
+      "id": "pos.13",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "P13.",
+      "hash": "ee8b5e02251dadd1",
+      "model": "eleven_multilingual_v2",
+      "bytes": 18851
+    },
+    "WrjxnKxK0m1uiaH0uteU/pos.14.mp3": {
+      "id": "pos.14",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "P14.",
+      "hash": "833f1ec59abba387",
+      "model": "eleven_multilingual_v2",
+      "bytes": 17597
+    },
+    "WrjxnKxK0m1uiaH0uteU/pos.15.mp3": {
+      "id": "pos.15",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "P15.",
+      "hash": "905b59c027005dc6",
+      "model": "eleven_multilingual_v2",
+      "bytes": 15925
+    },
+    "WrjxnKxK0m1uiaH0uteU/pos.16.mp3": {
+      "id": "pos.16",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "P16.",
+      "hash": "7657d19701c5930f",
+      "model": "eleven_multilingual_v2",
+      "bytes": 14253
+    },
+    "WrjxnKxK0m1uiaH0uteU/pos.17.mp3": {
+      "id": "pos.17",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "P17.",
+      "hash": "cbc68f3dec5358fe",
+      "model": "eleven_multilingual_v2",
+      "bytes": 13835
+    },
+    "WrjxnKxK0m1uiaH0uteU/pos.18.mp3": {
+      "id": "pos.18",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "P18.",
+      "hash": "f36f94ee65dbfdc7",
+      "model": "eleven_multilingual_v2",
+      "bytes": 15089
+    },
+    "WrjxnKxK0m1uiaH0uteU/pos.19.mp3": {
+      "id": "pos.19",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "P19.",
+      "hash": "d9c41115c685b662",
+      "model": "eleven_multilingual_v2",
+      "bytes": 16761
+    },
+    "WrjxnKxK0m1uiaH0uteU/pos.20.mp3": {
+      "id": "pos.20",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "P20.",
+      "hash": "e72454ecff4674d4",
+      "model": "eleven_multilingual_v2",
+      "bytes": 15089
+    },
+    "WrjxnKxK0m1uiaH0uteU/save.done.mp3": {
+      "id": "save.done",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Career saved.",
+      "hash": "b153f031117fd726",
+      "model": "eleven_multilingual_v2",
+      "bytes": 21776
+    },
+    "WrjxnKxK0m1uiaH0uteU/save.loaded.mp3": {
+      "id": "save.loaded",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Save loaded. Welcome back.",
+      "hash": "614555f6b9ff72d3",
+      "model": "eleven_multilingual_v2",
+      "bytes": 30972
+    },
+    "WrjxnKxK0m1uiaH0uteU/save.deleted.mp3": {
+      "id": "save.deleted",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Save deleted. It can be restored from the deleted saves.",
+      "hash": "23c6dcd64f059488",
+      "model": "eleven_multilingual_v2",
+      "bytes": 54377
+    },
+    "WrjxnKxK0m1uiaH0uteU/save.restored.mp3": {
+      "id": "save.restored",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Save restored.",
+      "hash": "a56caba545a9cd3a",
+      "model": "eleven_multilingual_v2",
+      "bytes": 20523
+    },
+    "WrjxnKxK0m1uiaH0uteU/save.new.mp3": {
+      "id": "save.new",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A new career. Let’s get you started.",
+      "hash": "d345c0b5ef0b1e00",
+      "model": "eleven_multilingual_v2",
+      "bytes": 31390
+    }
+  },
+  "generatedAt": "2026-12-11T21:34:16.549Z",
+  "credit": "Voice generated with ElevenLabs (elevenlabs.io)."
+}

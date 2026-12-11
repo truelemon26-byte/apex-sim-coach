@@ -9,6 +9,7 @@ import { api } from './api'
 import { useApp } from './store'
 import { narratorOf } from './narrator'
 import { humanise, pick, sentenceChunks, Vars } from '@shared/voice/phrases'
+import { hasClip, justAnnounced, narrateEvent, narrateScreen, onVoiceover, voBusy } from './voiceover'
 import { delivery, impulseResponse, moodFor, ROOMS, shapeText, wetDry, type Delivery, type Mood, type ReverbLevel } from '@shared/voice/expression'
 
 export type Priority = 'nav' | 'coach' | 'callout'
@@ -23,6 +24,8 @@ let current: { item: Item; audio?: HTMLAudioElement } | null = null
 const queue: Item[] = []
 let speakingListeners: ((s: boolean) => void)[] = []
 let lastNav = ''
+const deferred: (() => void)[] = []
+onVoiceover((busy) => { if (!busy) deferred.splice(0).forEach((f) => f()) })
 let lastNavAt = 0
 
 export function onSpeaking(cb: (s: boolean) => void) {
@@ -112,6 +115,13 @@ export function speak(text: string, opts: { key?: string; priority?: Priority; r
   const priority = opts.priority ?? 'coach'
   if (priority === 'nav' ? !st.menuNarration : !st.coachVoice) return
   if (!text.trim() || st.volume <= 0) return
+  // v1.5.2 recorded ElevenLabs narration: a recorded line for the same moment replaces this one; anything else
+  // waits until the recorded line has finished (menu lines are simply dropped). Live callouts are never held back.
+  if (priority !== 'callout' && voBusy()) {
+    if (priority === 'nav' || justAnnounced()) return
+    if (deferred.length < 3) deferred.push(() => speak(text, opts))
+    return
+  }
   // v1.4.4: delivery follows the context — excited for a PB or a win, calm coaching, urgent warnings, dry spotter
   const mood = moodFor(priority, opts.key, text, opts.mood)
   const d = delivery(mood, st.expressiveness)
@@ -165,6 +175,7 @@ function routeThroughRoom(audio: HTMLAudioElement, level: ReverbLevel, d?: Deliv
 /** Speak a randomised conversational line from the phrase bank. */
 export function say(key: string, vars: Vars = {}, priority: Priority = 'coach') {
   const p = pick(key, vars)
+  if (p.text && hasClip(`say.${key}`) && narrateEvent(`say.${key}`)) return p.text // recorded version (no names/numbers)
   if (p.text) speak(p.text, { key: p.key, priority })
   return p.text
 }
@@ -201,6 +212,7 @@ export function narrate(text: string, key?: string) {
 
 /** Narrate a screen with a varied, natural line (falls back to the fixed NAV_LINES text). */
 export function narrateRoute(route: string, vars: Vars = {}) {
+  if (useApp.getState().settings.voice.menuNarration && narrateScreen(`nav.${route}`)) return // recorded screen line
   const p = pick(`nav.${route}`, vars)
   narrate(p.text || NAV_LINES[`nav.${route}`] || '', p.text ? p.key : `nav.${route}`)
 }

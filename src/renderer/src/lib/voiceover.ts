@@ -1,0 +1,186 @@
+// Pre-recorded narration player (ElevenLabs voice clips recorded once at build time, bundled with the app).
+// Sound effects come from Liam's own files in resources/voiceover/sfx/<slot>.<ext> (mp3, wav, ogg, …); a slot without
+// a file plays nothing here, and the caller falls back to the app's earlier synthesised cue where there was one.
+// One line at a time, never overlapping: screen lines replace each other, event lines queue behind (and cut short a
+// screen line). Everything goes quiet when a session launches in Assetto Corsa. Missing clips are skipped silently.
+// Never calls ElevenLabs: the files come from resources/voiceover via Vite.
+import { create } from 'zustand'
+import { useApp } from './store'
+import { CUE_TO_SFX, enqueueAnnouncement, simBusy, voiceoverSettings, type SfxId } from '@shared/voice/voiceover'
+
+const FILES = import.meta.glob(['../../../../resources/voiceover/**/*.mp3', '../../../../resources/voiceover/sfx/*.{wav,ogg,oga,flac,m4a,aac,webm,opus}'], { eager: true, query: '?url', import: 'default' }) as Record<string, string>
+export const SFX_EXTENSIONS = ['mp3', 'wav', 'ogg', 'oga', 'flac', 'm4a', 'aac', 'webm', 'opus']
+const MANIFESTS = import.meta.glob('../../../../resources/voiceover/manifest.json', { eager: true, import: 'default' }) as Record<string, { clips?: Record<string, { text?: string }> }>
+const URLS = new Map<string, string>()
+for (const [k, url] of Object.entries(FILES)) URLS.set(k.slice(k.indexOf('resources/voiceover/') + 'resources/voiceover/'.length), url)
+const TEXT = new Map<string, string>()
+for (const m of Object.values(MANIFESTS)) for (const [rel, c] of Object.entries(m.clips ?? {})) if (c.text) TEXT.set(rel, c.text)
+
+const settings = () => voiceoverSettings(useApp.getState().settings)
+const relFor = (id: string) => `${settings().voiceId}/${id}.mp3`
+/** The file for an effect slot: sfx/<slot>.<any supported extension>. */
+function sfxUrl(id: string): string | null {
+  for (const ext of SFX_EXTENSIONS) { const u = URLS.get(`sfx/${id}.${ext}`); if (u) return u }
+  return null
+}
+export const clipUrl = (id: string): string | null => (id.startsWith('sfx.') ? sfxUrl(id) : URLS.get(relFor(id)) ?? null)
+export const hasClip = (id: string) => clipUrl(id) !== null
+export const clipText = (id: string) => TEXT.get(relFor(id)) ?? ''
+export const recordedVoices = () => [...new Set([...URLS.keys()].filter((k) => !k.startsWith('sfx/')).map((k) => k.split('/')[0]))]
+export const clipCount = () => [...URLS.keys()].filter((k) => !k.startsWith('sfx/')).length
+/** Slots that have one of Liam's files. */
+export const sfxFiles = () => [...URLS.keys()].filter((k) => k.startsWith('sfx/')).map((k) => k.slice(4).replace(/\.[^.]+$/, ''))
+
+// ── subtitles
+export const useSubtitle = create<{ text: string | null }>(() => ({ text: null }))
+
+// ── is the sim running? (set by careerNarration: acLaunch; live telemetry frames)
+let lastFrameAt = 0
+let launchActive: () => unknown = () => null
+export function setLaunchProbe(f: () => unknown) { launchActive = f }
+export function noteFrame() { lastFrameAt = Date.now() }
+export const simRunning = () => simBusy({ acLaunch: launchActive(), lastFrameAt, now: Date.now() })
+
+// ── narration queue
+type Kind = 'screen' | 'event'
+interface Item { key: string; clips: string[]; kind: Kind }
+let queue: Item[] = []
+let current: { item: Item; audio: HTMLAudioElement | null; idx: number } | null = null
+let clearTimer: ReturnType<typeof setTimeout> | undefined
+let listeners: ((b: boolean) => void)[] = []
+export function onVoiceover(cb: (busy: boolean) => void) { listeners.push(cb); return () => { listeners = listeners.filter((x) => x !== cb) } }
+const emit = () => { const b = voBusy(); listeners.forEach((l) => l(b)) }
+
+/** True while a recorded line is playing or waiting (the generated voice stays quiet meanwhile). */
+export const voBusy = () => !!current || queue.length > 0
+let lastAnnounceAt = 0
+/** A recorded line for the same moment was just started (the generated voice's duplicate should be dropped). */
+export const justAnnounced = (now = Date.now()) => now - lastAnnounceAt < 300
+
+function stopAudio() {
+  const a = current?.audio
+  if (a) { a.onended = null; a.onerror = null; try { a.pause() } catch { /* jsdom */ } a.src = '' }
+  current = null
+}
+
+function showSubtitle(text: string) {
+  if (clearTimer) clearTimeout(clearTimer)
+  useSubtitle.setState({ text: settings().subtitles ? text : null })
+}
+function hideSubtitleSoon() { if (clearTimer) clearTimeout(clearTimer); clearTimer = setTimeout(() => useSubtitle.setState({ text: null }), 900) }
+
+function playItem(item: Item) {
+  const text = item.clips.map(clipText).filter(Boolean).join(' ')
+  current = { item, audio: null, idx: 0 }
+  showSubtitle(text)
+  playClip()
+  emit()
+}
+
+function playClip(): void {
+  const c = current
+  if (!c) return
+  const id = c.item.clips[c.idx]
+  const url = id ? clipUrl(id) : null
+  if (!url) return advance()
+  if (typeof Audio === 'undefined') { c.audio = null; return } // headless tests: the item stays "playing" until finished/stopped
+  const a = new Audio(url)
+  a.volume = settings().volume
+  c.audio = a
+  a.onended = () => advance()
+  a.onerror = () => advance() // missing/corrupt file: skip silently
+  try { const pr = a.play(); if (pr && typeof pr.catch === 'function') pr.catch(() => advance()) } catch { advance() }
+}
+
+function advance(): void {
+  const c = current
+  if (!c) return
+  c.idx++
+  if (c.idx < c.item.clips.length) return playClip()
+  current = null
+  const n = queue.shift()
+  if (n) playItem(n)
+  else { hideSubtitleSoon(); emit() }
+}
+
+/** Test hook / headless: finish the current line. */
+export function finishCurrent() { if (current) { current.idx = current.item.clips.length - 1; advance() } }
+
+/**
+ * Speak a recorded announcement. Returns false (and plays nothing) when narration is off, the sim is running,
+ * or none of the clips exist for the chosen voice, so the caller can fall back to the generated voice.
+ */
+export function announce(clips: string[], o: { kind?: Kind; key?: string } = {}): boolean {
+  const s = settings()
+  if (!s.enabled || s.volume <= 0 || simRunning()) return false
+  const have = clips.filter(hasClip)
+  if (!have.length) return false
+  const item: Item = { key: o.key ?? have.join('+'), clips: have, kind: o.kind ?? 'event' }
+  lastAnnounceAt = Date.now()
+  if (current?.item.key === item.key) return true
+  if (item.kind === 'screen') {
+    queue = queue.filter((q) => q.kind !== 'screen')
+    if (!current || current.item.kind === 'screen') { stopAudio(); playItem(item); return true }
+    queue = enqueueAnnouncement(queue, item)
+  } else {
+    if (current?.item.kind === 'screen') { stopAudio(); queue = queue.filter((q) => q.kind !== 'screen'); playItem(item); return true }
+    if (!current) { playItem(item); return true }
+    queue = enqueueAnnouncement(queue, item)
+  }
+  emit()
+  return true
+}
+export const narrateScreen = (id: string) => announce([id], { kind: 'screen' })
+export const narrateEvent = (...ids: string[]) => announce(ids, { kind: 'event' })
+
+/** Race launch / sim start: fade the line out and drop everything queued. Reduced motion → cut immediately. */
+export function duck() {
+  queue = []
+  for (const s of sfxPlaying) { try { s.pause() } catch { /* jsdom */ } }
+  sfxPlaying.clear()
+  const a = current?.audio
+  const calm = useApp.getState().settings?.reducedMotion
+  if (a && !calm && typeof window !== 'undefined') {
+    current = null
+    const v0 = a.volume
+    let i = 0
+    const t = setInterval(() => { i++; a.volume = Math.max(0, v0 * (1 - i / 8)); if (i >= 8) { clearInterval(t); try { a.pause() } catch { /* jsdom */ } a.src = '' } }, 40)
+  } else stopAudio()
+  useSubtitle.setState({ text: null })
+  emit()
+}
+export function stopVoiceover() { queue = []; stopAudio(); useSubtitle.setState({ text: null }); emit() }
+
+// ── sound effects
+const SUBTLE = new Set<SfxId>(['sfx.confirm', 'sfx.back', 'sfx.posgain', 'sfx.poslose'])
+const sfxPlaying = new Set<HTMLAudioElement>()
+let lastBigAt = 0
+/** Play the file in an effect slot (Liam's own audio). Never while the sim runs; big effects don't stack within 1.5 s. Returns false if nothing played. */
+export function playSfx(id: SfxId): boolean {
+  const s = settings()
+  if (!s.sfx || s.sfxVolume <= 0 || simRunning()) return false
+  const url = clipUrl(id)
+  if (!url) return false
+  const now = Date.now()
+  if (!SUBTLE.has(id)) { if (now - lastBigAt < 1500) return true; lastBigAt = now }
+  if (typeof Audio === 'undefined') return true
+  const a = new Audio(url)
+  a.volume = s.sfxVolume * (SUBTLE.has(id) ? 0.6 : 1)
+  sfxPlaying.add(a)
+  a.onended = a.onerror = () => sfxPlaying.delete(a)
+  try { const pr = a.play(); if (pr && typeof pr.catch === 'function') pr.catch(() => sfxPlaying.delete(a)) } catch { sfxPlaying.delete(a) }
+  return true
+}
+/**
+ * Gate for the app's earlier synthesised cues (lib/sfx.ts). Returns true when the cue was handled here:
+ * played from Liam's file for the matching slot, or deliberately silent (effects off, or AC running).
+ * Returns false when the slot has no file, so the earlier synthesised cue plays as it did before.
+ */
+export function cueViaSlot(cue: string): boolean {
+  if (!settings().sfx || simRunning()) return true
+  const id = CUE_TO_SFX[cue]
+  return id ? playSfx(id) : false
+}
+/** Effects switched on and AC not running (used when deciding whether a fallback sound may play). */
+export const sfxAllowed = () => settings().sfx && !simRunning()
+

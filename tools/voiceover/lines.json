@@ -1,0 +1,815 @@
+{
+  "version": 1,
+  "defaults": {
+    "voice": "WrjxnKxK0m1uiaH0uteU",
+    "model": "eleven_multilingual_v2",
+    "output_format": "mp3_44100_128",
+    "settings": {
+      "stability": 0.6,
+      "similarity_boost": 0.8,
+      "style": 0.15,
+      "use_speaker_boost": true,
+      "speed": 1
+    }
+  },
+  "lines": [
+    {
+      "id": "nav.dashboard",
+      "kind": "tts",
+      "group": "screens",
+      "text": "Your dashboard. Everything at a glance."
+    },
+    {
+      "id": "nav.profile",
+      "kind": "tts",
+      "group": "screens",
+      "text": "Your driver profile. Scores, streaks and badges."
+    },
+    {
+      "id": "nav.live",
+      "kind": "tts",
+      "group": "screens",
+      "text": "Live telemetry. Fire up a sim and I’ll pick it up."
+    },
+    {
+      "id": "nav.sessions",
+      "kind": "tts",
+      "group": "screens",
+      "text": "Your session log. Every outing, lap by lap."
+    },
+    {
+      "id": "nav.analysis",
+      "kind": "tts",
+      "group": "screens",
+      "text": "Lap analysis. Overlays, deltas and corners. Let’s find the time."
+    },
+    {
+      "id": "nav.coach",
+      "kind": "tts",
+      "group": "screens",
+      "text": "The coach’s debrief. Pull up a chair."
+    },
+    {
+      "id": "nav.programme",
+      "kind": "tts",
+      "group": "screens",
+      "text": "Your twelve-month programme. One week at a time."
+    },
+    {
+      "id": "nav.tracks",
+      "kind": "tts",
+      "group": "screens",
+      "text": "Your track library. Pick a circuit and I’ll break it down."
+    },
+    {
+      "id": "nav.track",
+      "kind": "tts",
+      "group": "screens",
+      "text": "Track breakdown. Corner by corner, here’s how to go fast."
+    },
+    {
+      "id": "nav.tips",
+      "kind": "tts",
+      "group": "screens",
+      "text": "The tips library. Quick wins and fundamentals."
+    },
+    {
+      "id": "nav.garage",
+      "kind": "tts",
+      "group": "screens",
+      "text": "The garage. Setup, wheel and SimHub."
+    },
+    {
+      "id": "nav.goals",
+      "kind": "tts",
+      "group": "screens",
+      "text": "Goals and achievements. Here’s what we’re chasing."
+    },
+    {
+      "id": "nav.legends",
+      "kind": "tts",
+      "group": "screens",
+      "text": "Legends Challenge. Your laps against the record holders."
+    },
+    {
+      "id": "nav.career",
+      "kind": "tts",
+      "group": "screens",
+      "text": "Career mode. From lock-up to the big time."
+    },
+    {
+      "id": "nav.challenges",
+      "kind": "tts",
+      "group": "screens",
+      "text": "The challenge ladder. Clean laps, real targets, earned rewards."
+    },
+    {
+      "id": "nav.mechanics",
+      "kind": "tts",
+      "group": "screens",
+      "text": "Car mechanics. What every setting does, and where to start."
+    },
+    {
+      "id": "nav.settings",
+      "kind": "tts",
+      "group": "screens",
+      "text": "Settings. Everything stays on this PC."
+    },
+    {
+      "id": "say.profile.welcome",
+      "kind": "tts",
+      "group": "app",
+      "text": "Welcome to Apex Sim Coach. Let’s build your driver profile. It only takes a minute."
+    },
+    {
+      "id": "say.profile.done",
+      "kind": "tts",
+      "group": "app",
+      "text": "Lovely, you’re all set. Let’s go racing."
+    },
+    {
+      "id": "say.greet.morning",
+      "kind": "tts",
+      "group": "app",
+      "text": "Good morning. Fancy a few laps?"
+    },
+    {
+      "id": "say.greet.afternoon",
+      "kind": "tts",
+      "group": "app",
+      "text": "Good afternoon. Ready when you are."
+    },
+    {
+      "id": "say.greet.evening",
+      "kind": "tts",
+      "group": "app",
+      "text": "Good evening. Perfect time for a session."
+    },
+    {
+      "id": "say.greet.late",
+      "kind": "tts",
+      "group": "app",
+      "text": "Bit late for it! Short session, then bed."
+    },
+    {
+      "id": "say.nudge.met",
+      "kind": "tts",
+      "group": "app",
+      "text": "Weekly target done. Anything extra is a bonus."
+    },
+    {
+      "id": "say.quiz.right",
+      "kind": "tts",
+      "group": "app",
+      "text": "Spot on."
+    },
+    {
+      "id": "say.quiz.wrong",
+      "kind": "tts",
+      "group": "app",
+      "text": "Not quite. Have another look."
+    },
+    {
+      "id": "say.debrief.open",
+      "kind": "tts",
+      "group": "app",
+      "text": "Right, here’s what I saw."
+    },
+    {
+      "id": "say.debrief.close",
+      "kind": "tts",
+      "group": "app",
+      "text": "Nail those, and the lap time will look after itself."
+    },
+    {
+      "id": "career.entry",
+      "kind": "tts",
+      "group": "career-screens",
+      "text": "Welcome back. Continue your career, load a save, or start something new."
+    },
+    {
+      "id": "career.start",
+      "kind": "tts",
+      "group": "career-screens",
+      "text": "From lock-up to the big time. Every great career starts with a garage. Choose yours."
+    },
+    {
+      "id": "career.tab.hub",
+      "kind": "tts",
+      "group": "career-screens",
+      "text": "The Hub. Your next round, your money, your rivals, and the latest from the paddock."
+    },
+    {
+      "id": "career.tab.dealer",
+      "kind": "tts",
+      "group": "career-screens",
+      "text": "The dealership. Every car here is matched to a class, and you’ll race it against its own kind."
+    },
+    {
+      "id": "career.tab.garage",
+      "kind": "tts",
+      "group": "career-screens",
+      "text": "Your garage. Upgrades, setup advice, liveries and skins, one car per bay."
+    },
+    {
+      "id": "career.tab.driver",
+      "kind": "tts",
+      "group": "career-screens",
+      "text": "Driver and kit. The racewear shop has every suit, glove and boot. Kit up and look the part."
+    },
+    {
+      "id": "career.tab.helmets",
+      "kind": "tts",
+      "group": "career-screens",
+      "text": "The helmet shop. Pick a lid, and it goes straight onto your driver."
+    },
+    {
+      "id": "career.tab.licences",
+      "kind": "tts",
+      "group": "career-screens",
+      "text": "The licence centre. Each licence opens a new tier of racing."
+    },
+    {
+      "id": "career.tab.season",
+      "kind": "tts",
+      "group": "career-screens",
+      "text": "Calendar and logistics. Plan the season, sort the transport, hire your staff."
+    },
+    {
+      "id": "career.tab.weekend",
+      "kind": "tts",
+      "group": "career-screens",
+      "text": "Race weekend. Briefing, practice, qualifying and the race, all launched in Assetto Corsa."
+    },
+    {
+      "id": "career.tab.rivals",
+      "kind": "tts",
+      "group": "career-screens",
+      "text": "Your rivals. They remember every battle."
+    },
+    {
+      "id": "career.tab.trophies",
+      "kind": "tts",
+      "group": "career-screens",
+      "text": "Trophies and unlocks. Nothing here is for sale. It all has to be earned."
+    },
+    {
+      "id": "career.tab.team",
+      "kind": "tts",
+      "group": "career-screens",
+      "text": "Sponsors and teams. Sign up to two sponsors, and impress the teams for a works drive."
+    },
+    {
+      "id": "career.tab.ledger",
+      "kind": "tts",
+      "group": "career-screens",
+      "text": "The ledger. Every credit in and out, with a running balance."
+    },
+    {
+      "id": "career.tab.saves",
+      "kind": "tts",
+      "group": "career-screens",
+      "text": "Save slots. Save, load, rename or delete. Deleted saves can be restored."
+    },
+    {
+      "id": "career.tab.tryout",
+      "kind": "tts",
+      "group": "career-screens",
+      "text": "Try-out and benchmark. Your try-out result, and how your PC held up in VR."
+    },
+    {
+      "id": "career.tab.about",
+      "kind": "tts",
+      "group": "career-screens",
+      "text": "About and credits. Everyone who made this possible."
+    },
+    {
+      "id": "career.tab.cup",
+      "kind": "tts",
+      "group": "career-screens",
+      "text": "The Clubman Cup. One make, identical machinery, and nowhere to hide."
+    },
+    {
+      "id": "career.tab.freeroam",
+      "kind": "tts",
+      "group": "career-screens",
+      "text": "Free roam. No clock, no grid. Just you, the car and the open road."
+    },
+    {
+      "id": "career.tab.trophyroom",
+      "kind": "tts",
+      "group": "career-screens",
+      "text": "The Trophy Room. Every piece of silverware you’ve earned, on display."
+    },
+    {
+      "id": "tutorial.hub",
+      "kind": "tts",
+      "group": "tutorial",
+      "text": "Welcome to your racing career. The Hub is your base, and the tabs above open every part of the career. Use Next and Back, or Skip at any time."
+    },
+    {
+      "id": "tutorial.money",
+      "kind": "tts",
+      "group": "tutorial",
+      "text": "Money matters. Short of cash? Take the rookie loan from the Money card. It’s repaid from your prize money. Drop too low, and a sponsor bailout appears, once per season."
+    },
+    {
+      "id": "tutorial.ledger",
+      "kind": "tts",
+      "group": "tutorial",
+      "text": "The ledger lists every credit in and out, and checks that the books balance."
+    },
+    {
+      "id": "tutorial.weekend",
+      "kind": "tts",
+      "group": "tutorial",
+      "text": "Start a season in Calendar and logistics, then enter each round and launch every session in Assetto Corsa. Entry fees, travel, tyres and fuel all cost money."
+    },
+    {
+      "id": "tutorial.garage",
+      "kind": "tts",
+      "group": "tutorial",
+      "text": "Your garage holds your cars, one per bay. Pick a car for upgrades, setup advice and liveries. New cars come from the dealership."
+    },
+    {
+      "id": "tutorial.licences",
+      "kind": "tts",
+      "group": "tutorial",
+      "text": "Licences decide which tiers and series you can enter. Each one shows exactly what’s still needed."
+    },
+    {
+      "id": "tutorial.sponsors",
+      "kind": "tts",
+      "group": "tutorial",
+      "text": "Your first sponsor comes from the try-out. Sponsors pay a retainer every round, plus bonuses for hitting their objectives. Teams come calling after four real race results."
+    },
+    {
+      "id": "tutorial.tryout",
+      "kind": "tts",
+      "group": "tutorial",
+      "text": "Every new career starts with a sponsor try-out. Five laps at Magione in a loaned Giulietta. The result sets the AI difficulty, and your first sponsor."
+    },
+    {
+      "id": "tutorial.driver",
+      "kind": "tts",
+      "group": "tutorial",
+      "text": "Driver and kit shows your 3D driver. Buy suits, gloves and boots, and pick a helmet. It all goes straight onto him."
+    },
+    {
+      "id": "tutorial.legends",
+      "kind": "tts",
+      "group": "tutorial",
+      "text": "Legends challenges set targets against real-world lap records. Get within a hundred and seven per cent to complete one."
+    },
+    {
+      "id": "tutorial.saves",
+      "kind": "tts",
+      "group": "tutorial",
+      "text": "Five save slots, each a whole career. Autosave runs after every result, purchase or sale."
+    },
+    {
+      "id": "tutorial.trophies",
+      "kind": "tts",
+      "group": "tutorial",
+      "text": "Trophies and unlocks are earned, never sold. That’s the tour. Replay it any time from the Tutorial button."
+    },
+    {
+      "id": "tryout.intro",
+      "kind": "tts",
+      "group": "tryout",
+      "text": "Five laps. Show them what you’ve got. A loaned Giulietta at Magione, launched through Content Manager. Clean and consistent beats one hero lap."
+    },
+    {
+      "id": "tryout.result.elite",
+      "kind": "tts",
+      "group": "tryout",
+      "text": "Outstanding. That’s an elite try-out. The AI will be set to match you."
+    },
+    {
+      "id": "tryout.result.strong",
+      "kind": "tts",
+      "group": "tryout",
+      "text": "Strong drive. That’s club racer pace, and the sponsors have noticed."
+    },
+    {
+      "id": "tryout.result.developing",
+      "kind": "tts",
+      "group": "tryout",
+      "text": "A solid start. There’s pace to find, but the potential is clear."
+    },
+    {
+      "id": "tryout.result.rookie",
+      "kind": "tts",
+      "group": "tryout",
+      "text": "Everyone starts somewhere. The AI is set to give you a fair fight while you learn."
+    },
+    {
+      "id": "tryout.reassess",
+      "kind": "tts",
+      "group": "tryout",
+      "text": "Re-assessment complete. The AI difficulty has been updated."
+    },
+    {
+      "id": "tryout.failed",
+      "kind": "tts",
+      "group": "tryout",
+      "text": "That attempt didn’t count. All five laps need to be completed. Have another go."
+    },
+    {
+      "id": "sponsor.gridlock",
+      "kind": "tts",
+      "group": "tryout",
+      "text": "Gridlock Insurance have signed you, with a top-tier signing bonus."
+    },
+    {
+      "id": "sponsor.brakeline",
+      "kind": "tts",
+      "group": "tryout",
+      "text": "Brakeline Pads are on board. A signing bonus is in the bank."
+    },
+    {
+      "id": "sponsor.kerbside",
+      "kind": "tts",
+      "group": "tryout",
+      "text": "Kerbside Coffee have signed you. Every career needs its first backer."
+    },
+    {
+      "id": "sponsor.dustdevil",
+      "kind": "tts",
+      "group": "tryout",
+      "text": "Dust Devil Tyres have signed you for the rally stages."
+    },
+    {
+      "id": "sponsor.signed",
+      "kind": "tts",
+      "group": "tryout",
+      "text": "New sponsor signed. Their logo goes on the car."
+    },
+    {
+      "id": "bench.done",
+      "kind": "tts",
+      "group": "tryout",
+      "text": "Benchmark recorded. Here’s how your system held up, and the settings it can sustain."
+    },
+    {
+      "id": "bench.none",
+      "kind": "tts",
+      "group": "tryout",
+      "text": "Assetto Corsa closed, but no benchmark was recorded."
+    },
+    {
+      "id": "bench.applied",
+      "kind": "tts",
+      "group": "tryout",
+      "text": "Graphics settings applied. Your old settings are backed up, and you can revert at any time."
+    },
+    {
+      "id": "bench.reverted",
+      "kind": "tts",
+      "group": "tryout",
+      "text": "Reverted to your previous graphics settings."
+    },
+    {
+      "id": "event.garage",
+      "kind": "tts",
+      "group": "purchases",
+      "text": "The keys are yours. Now let’s go and find a car."
+    },
+    {
+      "id": "event.car",
+      "kind": "tts",
+      "group": "purchases",
+      "text": "Delivered to your garage. Nice choice."
+    },
+    {
+      "id": "event.purchase",
+      "kind": "tts",
+      "group": "purchases",
+      "text": "Bought. It’s yours."
+    },
+    {
+      "id": "event.attire",
+      "kind": "tts",
+      "group": "purchases",
+      "text": "New kit. Looking the part."
+    },
+    {
+      "id": "event.livery",
+      "kind": "tts",
+      "group": "purchases",
+      "text": "Fresh livery applied."
+    },
+    {
+      "id": "event.upgrade",
+      "kind": "tts",
+      "group": "purchases",
+      "text": "Upgrade fitted. The car’s quicker for it."
+    },
+    {
+      "id": "event.licence",
+      "kind": "tts",
+      "group": "purchases",
+      "text": "Licence granted. A new tier of racing is open."
+    },
+    {
+      "id": "event.loan",
+      "kind": "tts",
+      "group": "purchases",
+      "text": "Rookie loan paid in. It comes back out of your prize money."
+    },
+    {
+      "id": "event.bailout",
+      "kind": "tts",
+      "group": "purchases",
+      "text": "Sponsor bailout received. Spend it wisely."
+    },
+    {
+      "id": "event.sale",
+      "kind": "tts",
+      "group": "purchases",
+      "text": "Sold. The credits are in your account."
+    },
+    {
+      "id": "event.team",
+      "kind": "tts",
+      "group": "purchases",
+      "text": "Contract signed. Welcome to the team."
+    },
+    {
+      "id": "season.start",
+      "kind": "tts",
+      "group": "racing",
+      "text": "A new season begins. The calendar is set, and the grid is waiting."
+    },
+    {
+      "id": "weekend.entered",
+      "kind": "tts",
+      "group": "racing",
+      "text": "You’re entered. Costs are paid. Check the briefing."
+    },
+    {
+      "id": "weekend.prerace",
+      "kind": "tts",
+      "group": "racing",
+      "text": "Race weekend. Practice to find your pace, qualify for the grid, then go racing."
+    },
+    {
+      "id": "session.practice",
+      "kind": "tts",
+      "group": "racing",
+      "text": "Practice done. Let’s see what the data says."
+    },
+    {
+      "id": "session.forfeit",
+      "kind": "tts",
+      "group": "racing",
+      "text": "Qualifying time forfeited after the restart. You start from the back."
+    },
+    {
+      "id": "frag.qualified",
+      "kind": "tts",
+      "group": "racing",
+      "text": "You qualified"
+    },
+    {
+      "id": "frag.finished",
+      "kind": "tts",
+      "group": "racing",
+      "text": "You finished"
+    },
+    {
+      "id": "race.win",
+      "kind": "tts",
+      "group": "racing",
+      "text": "Chequered flag. That’s a win!"
+    },
+    {
+      "id": "race.podium",
+      "kind": "tts",
+      "group": "racing",
+      "text": "That’s a podium."
+    },
+    {
+      "id": "race.points",
+      "kind": "tts",
+      "group": "racing",
+      "text": "Points on the board. Let’s look at the debrief."
+    },
+    {
+      "id": "race.result",
+      "kind": "tts",
+      "group": "racing",
+      "text": "Let’s look at the debrief, and find the time."
+    },
+    {
+      "id": "race.crash",
+      "kind": "tts",
+      "group": "racing",
+      "text": "Assetto Corsa closed before the session finished."
+    },
+    {
+      "id": "standings",
+      "kind": "tts",
+      "group": "racing",
+      "text": "Here are the championship standings."
+    },
+    {
+      "id": "season.end",
+      "kind": "tts",
+      "group": "racing",
+      "text": "The season is complete. Here’s where you finished in the championship."
+    },
+    {
+      "id": "season.champion",
+      "kind": "tts",
+      "group": "racing",
+      "text": "Champion! The title is yours."
+    },
+    {
+      "id": "season.podium",
+      "kind": "tts",
+      "group": "racing",
+      "text": "A championship podium. Silverware for the cabinet."
+    },
+    {
+      "id": "event.challenge",
+      "kind": "tts",
+      "group": "racing",
+      "text": "A rival has thrown down a challenge."
+    },
+    {
+      "id": "event.unlock",
+      "kind": "tts",
+      "group": "racing",
+      "text": "Unlocked! A new reward in the trophy cabinet."
+    },
+    {
+      "id": "trophy.award",
+      "kind": "tts",
+      "group": "racing",
+      "text": "A new trophy for the cabinet. Well earned."
+    },
+    {
+      "id": "cup.invite",
+      "kind": "tts",
+      "group": "racing",
+      "text": "You’ve been invited to the Clubman Cup. One make, identical cars, pure driving."
+    },
+    {
+      "id": "freeroam.milestone",
+      "kind": "tts",
+      "group": "racing",
+      "text": "Free roam milestone reached. Another trophy for the cabinet."
+    },
+    {
+      "id": "pos.1",
+      "kind": "tts",
+      "group": "positions",
+      "text": "P1."
+    },
+    {
+      "id": "pos.2",
+      "kind": "tts",
+      "group": "positions",
+      "text": "P2."
+    },
+    {
+      "id": "pos.3",
+      "kind": "tts",
+      "group": "positions",
+      "text": "P3."
+    },
+    {
+      "id": "pos.4",
+      "kind": "tts",
+      "group": "positions",
+      "text": "P4."
+    },
+    {
+      "id": "pos.5",
+      "kind": "tts",
+      "group": "positions",
+      "text": "P5."
+    },
+    {
+      "id": "pos.6",
+      "kind": "tts",
+      "group": "positions",
+      "text": "P6."
+    },
+    {
+      "id": "pos.7",
+      "kind": "tts",
+      "group": "positions",
+      "text": "P7."
+    },
+    {
+      "id": "pos.8",
+      "kind": "tts",
+      "group": "positions",
+      "text": "P8."
+    },
+    {
+      "id": "pos.9",
+      "kind": "tts",
+      "group": "positions",
+      "text": "P9."
+    },
+    {
+      "id": "pos.10",
+      "kind": "tts",
+      "group": "positions",
+      "text": "P10."
+    },
+    {
+      "id": "pos.11",
+      "kind": "tts",
+      "group": "positions",
+      "text": "P11."
+    },
+    {
+      "id": "pos.12",
+      "kind": "tts",
+      "group": "positions",
+      "text": "P12."
+    },
+    {
+      "id": "pos.13",
+      "kind": "tts",
+      "group": "positions",
+      "text": "P13."
+    },
+    {
+      "id": "pos.14",
+      "kind": "tts",
+      "group": "positions",
+      "text": "P14."
+    },
+    {
+      "id": "pos.15",
+      "kind": "tts",
+      "group": "positions",
+      "text": "P15."
+    },
+    {
+      "id": "pos.16",
+      "kind": "tts",
+      "group": "positions",
+      "text": "P16."
+    },
+    {
+      "id": "pos.17",
+      "kind": "tts",
+      "group": "positions",
+      "text": "P17."
+    },
+    {
+      "id": "pos.18",
+      "kind": "tts",
+      "group": "positions",
+      "text": "P18."
+    },
+    {
+      "id": "pos.19",
+      "kind": "tts",
+      "group": "positions",
+      "text": "P19."
+    },
+    {
+      "id": "pos.20",
+      "kind": "tts",
+      "group": "positions",
+      "text": "P20."
+    },
+    {
+      "id": "save.done",
+      "kind": "tts",
+      "group": "saves",
+      "text": "Career saved."
+    },
+    {
+      "id": "save.loaded",
+      "kind": "tts",
+      "group": "saves",
+      "text": "Save loaded. Welcome back."
+    },
+    {
+      "id": "save.deleted",
+      "kind": "tts",
+      "group": "saves",
+      "text": "Save deleted. It can be restored from the deleted saves."
+    },
+    {
+      "id": "save.restored",
+      "kind": "tts",
+      "group": "saves",
+      "text": "Save restored."
+    },
+    {
+      "id": "save.new",
+      "kind": "tts",
+      "group": "saves",
+      "text": "A new career. Let’s get you started."
+    }
+  ]
+}
