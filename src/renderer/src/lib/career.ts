@@ -10,7 +10,7 @@ import {
   startTryout, cancelTryout, addTryoutLap, completeTryout, tryoutLapAccepted, tryoutLapsDone, specForTryout, TRYOUT,
   type UnlockDef, type CareerCar, type CareerLap, type CareerState, type SessionKind, type GridPlan, type ParsedResult, type Season
 } from '@shared/career'
-import { acEnv, installedAcCars, poolWithSkins } from './acCareer'
+import { acEnv, installedAcCars, poolWithSkins, twoRealEnabled, twoRealStatus } from './acCareer'
 import { ALL_CHALLENGES, type ChallengeState } from '@shared/challenges'
 import { cardForSession } from '@shared/legends'
 import type { Lap, Progress, Session, SimId } from '@shared/types'
@@ -300,13 +300,14 @@ export const useCareer = create<CareerUI>((set, get) => ({
     if (withRoster !== st) { await get().save(withRoster); st = withRoster }
     const { pool, installed } = await poolWithSkins(st, f.season.series, [model])
     let built
-    try { built = specForRound(st, f.season, f.round, kind, { driverName: driverName(), installed, weathers: env.weathers, pool, model, skin: own.activeSkin, stageIndex }) }
+    const twoReal = { enabled: twoRealEnabled(), status: await twoRealStatus({ folder: f.round.track.folder, layout: f.round.track.layout }) }
+    try { built = specForRound(st, f.season, f.round, kind, { driverName: driverName(), installed, weathers: env.weathers, pool, model, skin: own.activeSkin, stageIndex, twoReal }) }
     catch (e) { set({ toast: { text: (e as Error).message, tone: 'err' } }); return }
     if (!st.active || st.active.roundId !== roundId || st.active.kind !== kind || st.active.stageIndex !== stageIndex) get().startSession(roundId, kind, stageIndex)
     set((s) => ({ gridPlans: { ...s.gridPlans, [roundId]: built.grid } }))
     const r = await api.ac.launch(built.spec)
     if (!r.ok) { set({ toast: { text: `Couldn't launch AC: ${r.error}. The session stays live — laps from telemetry still count.`, tone: 'err' } }); return }
-    set({ acLaunch: { tagId: built.spec.tag.id, label: built.spec.tag.label, method: r.method, roundId, kind, at: new Date().toISOString() }, toast: { text: `Launching ${built.spec.tag.label} in Assetto Corsa ${r.method === 'cm' ? 'through Content Manager' : 'directly (race.ini, original backed up)'}.`, tone: 'ok' } })
+    set({ acLaunch: { tagId: built.spec.tag.id, label: built.spec.tag.label, method: r.method, roundId, kind, at: new Date().toISOString() }, toast: { text: `Launching ${built.spec.tag.label} in Assetto Corsa ${r.method === 'cm' ? 'through Content Manager' : 'directly (race.ini, original backed up)'}${r.twoReal && built.twoReal?.settings ? ` with ${built.twoReal.settings.TRAFFIC_DENSITY} 2REAL traffic cars` : ''}.`, tone: 'ok' } })
   },
   launchChallenge: async (id) => {
     const st = get().st

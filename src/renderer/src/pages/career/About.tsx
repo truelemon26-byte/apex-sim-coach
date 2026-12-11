@@ -1,7 +1,7 @@
 // v1.4.2 Career → About & credits: how launching works, where every picture comes from, and the
 // photo credits (source, author, licence) for every bundled Commons photo.
 import { Box, Camera, PackagePlus } from 'lucide-react'
-import { HELMET_LIVERIES, RACEWEAR } from '@shared/career'
+import { HELMET_LIVERIES, RACEWEAR, TWO_REAL, TWO_REAL_CREDITS } from '@shared/career'
 import { EXTRACTOR_CREDITS, TRACK_PACK_CREDITS } from '@shared/tracklib/trackCredits'
 import { Card, CardHead } from '../../components/ui'
 import { HowLaunching } from '../../components/career/launch'
@@ -22,6 +22,10 @@ export function About() {
           <li>Your driver: an optional photo you choose from your computer; otherwise your name and initials.</li>
           <li>No drawings, clipart or illustrated people, cars, tracks or trophies. Apex's own design only — no series, manufacturer or game logos.</li>
         </ul>
+      </Card>
+      <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="two-real-credits-about">
+        <CardHead icon={<Box size={16} />} title={`${TWO_REAL.name} · credit and licence`} right={<span className="dim" style={{ fontSize: 11 }}>Used for career traffic · not bundled</span>} />
+        <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, lineHeight: 1.6 }}>{TWO_REAL_CREDITS.map((c) => <li key={c}>{c}</li>)}</ul>
       </Card>
       <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="attire-credits">
         <CardHead icon={<Box size={16} />} title="Race-attire baseline · 3D models" right={<span className="dim" style={{ fontSize: 11 }}>Made by Liam Gate in Meshy · personal use</span>} />
