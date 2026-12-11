@@ -129,6 +129,8 @@ export interface CareerState {
   gridSize?: GridSetting | null
   /** v1.5.2 Clubman Cup (invite-only one-make cup beside the Clubman season): decisions, cup seasons, awards. Missing = never invited. */
   cup?: CupState
+  /** v1.5.3 Free Roam: map overrides, miles driven and milestones. Missing = nothing driven yet. */
+  freeRoam?: import('./freeRoam').FreeRoamState
 }
 
 // ───────────────────────────── v1.5.1 sponsor try-out (types + gate; the logic lives in tryout.ts)

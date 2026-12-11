@@ -4,6 +4,9 @@ import { BUILTIN_LISTS, CIRCUITS, Circuit, circuitById } from './circuits'
 import { TRACKS } from '../tracks'
 import { parseTrackLength } from './length'
 
+/** Node names found in a layout's kn5 files (AC reads these to place the car and time it). */
+export interface RouteMarkers { start: boolean; timing: boolean; ab: boolean; hotlap: boolean; pits: number; /** false when the scan hit its size budget before reading every model */ complete: boolean }
+
 export type TrackSource = 'scanned' | 'mod' | 'list' | 'auto' | 'manual'
 
 export interface TrackEntry {
@@ -32,6 +35,12 @@ export interface TrackEntry {
   aiLine?: string
   /** Absolute path to an outline/map image (AC ui/outline.png), when present. */
   outline?: string
+  /** v1.5.3 true when the layout has data/traffic.json (a traffic route, used by 2REAL). */
+  trafficRoute?: boolean
+  /** v1.5.3 what the layout's kn5 models contain: start grid, timing line, point-to-point gates. Only read for layouts with no AI line. */
+  routeMarkers?: RouteMarkers
+  /** v1.5.3 true when extension/hrl_lods.lua exists (a Horizon Life map that uses the HRL_Lods_Protect app). */
+  hrlLods?: boolean
   /** AMS2/PC2: absolute path of the layout's .bff pak in Pakfiles/TRACKS, when found on disk. */
   pakFile?: string
   circuit?: string     // matching Circuit id

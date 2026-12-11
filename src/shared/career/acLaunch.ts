@@ -22,13 +22,14 @@
 import type { CareerLap } from './engine'
 import type { GridEntry } from './grid'
 import { ballastCap, BALANCE_CAPS } from './balance'
+import type { TwoRealLaunch } from './twoReal'
 
-export type AcSessionKind = 'practice' | 'qualifying' | 'race' | 'hotlap' | 'timeattack' | 'stage'
-export const AC_SESSION_TYPE: Record<AcSessionKind, number> = { practice: 1, qualifying: 2, race: 3, hotlap: 4, timeattack: 5, stage: 1 }
+export type AcSessionKind = 'practice' | 'qualifying' | 'race' | 'hotlap' | 'timeattack' | 'stage' | 'freeroam'
+export const AC_SESSION_TYPE: Record<AcSessionKind, number> = { practice: 1, qualifying: 2, race: 3, hotlap: 4, timeattack: 5, stage: 1, freeroam: 1 }
 
 export interface LaunchSpec {
   /** what the career is launching, echoed back when the result is read */
-  tag: { kind: 'weekend' | 'stage' | 'hotlap' | 'challenge' | 'programme' | 'rival' | 'tryout' | 'bench' | 'cup'; id: string; label: string; fixture?: boolean }
+  tag: { kind: 'weekend' | 'stage' | 'hotlap' | 'challenge' | 'programme' | 'rival' | 'tryout' | 'bench' | 'cup' | 'freeroam'; id: string; label: string; fixture?: boolean }
   session: AcSessionKind
   car: { model: string; skin?: string | null }
   track: { folder: string; layout?: string | null }
@@ -50,6 +51,10 @@ export interface LaunchSpec {
   fixedSetup: boolean
   /** race only: 1-based grid slot for the player */
   startingPosition?: number
+  /** v1.5.3 Free Roam: AC's TIME_MULT (1 = real time) */
+  timeMult?: number
+  /** v1.5.2 2REAL traffic for this session (twoReal.ts); written to the traffic mode's settings file by the main process */
+  twoReal?: TwoRealLaunch
   /** v1.5.2 fair grids: what the briefing says was applied to the player's car (0/0 unless Settings → Career equalise-all is on) */
   player?: { ballastKg: number; restrictorPct: number }
   /** one-make cup: BALLAST 0 / RESTRICTOR 0 for every car, whatever the entries say */
@@ -75,29 +80,33 @@ const b = (v: boolean) => (v ? 1 : 0)
 
 /** Spec for a session in the AC ini format. Single-session presets: one career session = one AC launch. */
 export function buildRaceIni(s: LaunchSpec): string {
-  const solo = s.session === 'hotlap' || s.session === 'timeattack' || s.session === 'stage'
+  const solo = s.session === 'hotlap' || s.session === 'timeattack' || s.session === 'stage' || s.session === 'freeroam'
   const grid = solo ? [] : s.grid
   const sec: [string, Record<string, string | number>][] = []
   sec.push(['HEADER', { VERSION: 2 }])
   sec.push(['RACE', {
     TRACK: s.track.folder, CONFIG_TRACK: s.track.layout ?? '', MODEL: s.car.model, MODEL_CONFIG: '', SKIN: s.car.skin ?? '',
     CARS: grid.length + 1, AI_LEVEL: Math.round(s.aiLevel), DRIFT_MODE: 0, RACE_LAPS: s.session === 'race' ? s.laps ?? 5 : 0,
-    FIXED_SETUP: b(s.fixedSetup), PENALTIES: b(s.penalties), JUMP_START_PENALTY: s.jumpStartPenalty
+    FIXED_SETUP: b(s.fixedSetup), PENALTIES: b(s.penalties), JUMP_START_PENALTY: s.jumpStartPenalty,
+    // v1.5.2: CSP "new mode" selector (2REAL's traffic mode); only when 2REAL is driving this session
+    ...(s.twoReal?.active ? { __CM_CUSTOM_MODE: s.twoReal.mode } : {})
   }])
   sec.push(['CAR_0', { SETUP: '', SKIN: s.car.skin ?? '', MODEL: '-', MODEL_CONFIG: '', ...safeBalance(s.player?.ballastKg, s.player?.restrictorPct, s.oneMake), DRIVER_NAME: s.driverName, NATIONALITY: s.nationality ?? '' }])
   grid.forEach((g, i) => sec.push([`CAR_${i + 1}`, {
     MODEL: g.model, SKIN: g.skin ?? '', SETUP: '', MODEL_CONFIG: '', AI_LEVEL: Math.round(g.aiLevel), AI_AGGRESSION: Math.round(g.aiAggression),
     DRIVER_NAME: g.driverName, NATIONALITY: '', ...safeBalance(g.ballastKg, g.restrictorPct, s.oneMake)
   }]))
-  const name = { practice: 'Practice', qualifying: 'Qualifying', race: 'Race', hotlap: 'Hotlap', timeattack: 'Time Attack', stage: 'Stage' }[s.session]
+  const name = { practice: 'Practice', qualifying: 'Qualifying', race: 'Race', hotlap: 'Hotlap', timeattack: 'Time Attack', stage: 'Stage', freeroam: 'Free Roam' }[s.session]
   const session: Record<string, string | number> = { NAME: name, TYPE: AC_SESSION_TYPE[s.session] }
   if (s.session === 'race') { session.LAPS = s.laps ?? 5; session.DURATION_MINUTES = 0; session.SPAWN_SET = 'START'; session.STARTING_POSITION = Math.max(1, Math.min(grid.length + 1, s.startingPosition ?? grid.length + 1)) }
+  // v1.5.3 Free Roam: a practice session from the pits with no AI and no real end (600 minutes), so the drive is as long as you like
+  else if (s.session === 'freeroam') { session.DURATION_MINUTES = s.durationMin ?? 600; session.SPAWN_SET = 'PIT' }
   else if (s.session === 'hotlap') { session.DURATION_MINUTES = s.durationMin ?? 15; session.SPAWN_SET = 'HOTLAP_START' }
   else if (s.session === 'timeattack' || s.session === 'stage') { session.DURATION_MINUTES = s.durationMin ?? 15; session.SPAWN_SET = 'START' }
   else { session.DURATION_MINUTES = s.durationMin ?? (s.session === 'practice' ? 15 : 10); session.SPAWN_SET = 'PIT' }
   sec.push(['SESSION_0', session])
   sec.push(['TEMPERATURE', { AMBIENT: Math.round(s.ambientC), ROAD: Math.round(s.roadC) }])
-  sec.push(['LIGHTING', { SUN_ANGLE: sunAngleFor(s.timeMin).toFixed(2), TIME_MULT: '1.0', CLOUD_SPEED: '0.200' }])
+  sec.push(['LIGHTING', { SUN_ANGLE: sunAngleFor(s.timeMin).toFixed(2), TIME_MULT: (s.timeMult ?? 1).toFixed(1), CLOUD_SPEED: '0.200' }])
   sec.push(['WEATHER', { NAME: s.weather }])
   // CM's "Optimum" dynamic-track preset values
   sec.push(['DYNAMIC_TRACK', { SESSION_START: 100, RANDOMNESS: 0, LAP_GAIN: 1, SESSION_TRANSFER: 100 }])

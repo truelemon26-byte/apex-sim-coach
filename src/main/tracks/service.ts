@@ -3,11 +3,12 @@ import { promises as fs, existsSync } from 'fs'
 import type { Session, SimId } from '../../shared/types'
 import type { TrackEntry, TrackLibrary } from '../../shared/tracklib/library'
 import { resolveTrack } from '../../shared/tracklib/library'
-import { demoEntries, scanTracks } from './scanner'
+import { demoEntries, exportMarkerMemo, importMarkerMemo, scanTracks } from './scanner'
 import { store } from '../storage'
 import { purgeBadEntries } from '../../shared/tracklib/validate'
 
 const FILE = 'tracklib.json'
+const MARKERS_FILE = 'routemarkers.json'
 
 export class TrackLibraryService {
   lib: TrackLibrary = { entries: demoEntries(), reports: [], scannedAt: null }
@@ -17,6 +18,7 @@ export class TrackLibraryService {
   async load(): Promise<TrackLibrary> {
     if (this.loaded) return this.lib
     const saved = await store.readJson<TrackLibrary | null>(FILE, null)
+    importMarkerMemo(await store.readJson<unknown>(MARKERS_FILE, null))
     if (saved?.entries?.length) this.lib = saved
     // v1.1.1: drop engine/install folders cached by the old AMS2 folder scan (AUDIO, GUI, …)
     const { entries, removed } = purgeBadEntries(this.lib.entries)
@@ -38,6 +40,7 @@ export class TrackLibraryService {
       const keepAutos = autos.filter((a) => !keys.has(a.key) && !res.entries.some((e) => e.sim === a.sim && e.folder && a.folder && e.folder.toLowerCase() === a.folder.toLowerCase()))
       this.lib = { entries: [...res.entries, ...keepAutos], reports: res.reports, scannedAt: new Date().toISOString() }
       await this.save()
+      await store.writeJson(MARKERS_FILE, exportMarkerMemo()).catch(() => {})
       return this.lib
     })().finally(() => { this.scanning = null })
     return this.scanning

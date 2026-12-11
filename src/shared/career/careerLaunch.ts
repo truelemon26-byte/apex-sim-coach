@@ -12,6 +12,7 @@ import { buildGrid, type GridEntry, type GridPlan, type InstalledAcCar } from '.
 import { aiLevelFor, careerAggressionOffset, careerAiLevel, rosterFor, type RivalChallenge, profileByName } from './rivals'
 import { stageNoteFor } from './stageNote'
 import { careerLapsFrom, rankByBest, type AcSessionKind, type LaunchSpec, type ParsedResult } from './acLaunch'
+import { launchFromPlan, planTwoReal, type TwoRealPlan, type TwoRealStatus } from './twoReal'
 
 export const DEFAULT_TIME_MIN = 14 * 60
 const hash = (s: string) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0 }
@@ -47,8 +48,19 @@ export interface LaunchContext {
 
 export function weekendSessionKind(kind: SessionKind): AcSessionKind { return kind === 'stage' ? 'stage' : kind }
 
+/** v1.5.2: what 2REAL traffic would do for this session (shown on the briefing and written into the launch). Pure. */
+export function twoRealPlanFor(st: CareerState, season: Season, round: Round, kind: SessionKind, o: { enabled: boolean; status: TwoRealStatus; stage?: Stage }): TwoRealPlan {
+  const stage = o.stage ?? round.stage ?? 'street'
+  const eventId = `${season.id}-${round.id}`
+  const cars = fitToPitboxes(season.rivals.length + 1, round.track.pitboxes, !!season.teams)
+  return planTwoReal({
+    enabled: o.enabled, status: o.status, kind, trackType: round.track.type, tier: season.tier, aiLevel: careerAiLevel(st, season.tier, stage),
+    aiCars: kind === 'stage' ? 0 : Math.max(0, cars - 1), maxAi: st.gridSize?.maxAi, hardcore: !!st.hardcore, timeMin: season.series === 'rally' ? 10 * 60 + (hash(eventId) % 6) * 60 : DEFAULT_TIME_MIN
+  })
+}
+
 /** Launch spec for a weekend session or rally stage of a career round. */
-export function specForRound(st: CareerState, season: Season, round: Round, kind: SessionKind, o: LaunchContext & { model: string; skin: string | null; stageIndex?: number }): { spec: LaunchSpec; grid: GridPlan } {
+export function specForRound(st: CareerState, season: Season, round: Round, kind: SessionKind, o: LaunchContext & { model: string; skin: string | null; stageIndex?: number; twoReal?: { enabled: boolean; status: TwoRealStatus } }): { spec: LaunchSpec; grid: GridPlan; twoReal?: TwoRealPlan } {
   if (round.track.sim !== 'ac' || !round.track.folder) throw new Error('Career rounds run in Assetto Corsa — this round has no AC track.')
   const ev = EVENT_TIERS[season.tier - 1]
   const stage = round.stage ?? 'street'
@@ -76,7 +88,10 @@ export function specForRound(st: CareerState, season: Season, round: Round, kind
     penalties: true, jumpStartPenalty: 1, fixedSetup: false, startingPosition,
     player: { ballastKg: grid.balance?.player.applied.ballastKg ?? 0, restrictorPct: grid.balance?.player.applied.restrictorPct ?? 0 }
   }
-  return { spec, grid }
+  const twoReal = o.twoReal ? twoRealPlanFor(st, season, round, kind, { ...o.twoReal, stage }) : undefined
+  const lt = twoReal ? launchFromPlan(twoReal) : undefined
+  if (lt) spec.twoReal = lt
+  return { spec, grid, twoReal }
 }
 
 /** Spec for a programme test / challenge / hotlap from the Challenges page (solo hotlap or time attack). */

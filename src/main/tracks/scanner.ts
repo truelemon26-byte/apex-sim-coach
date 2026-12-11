@@ -14,10 +14,11 @@ import { join, basename } from 'path'
 import os from 'os'
 import type { SimId } from '../../shared/types'
 import { parseTrackLength } from '../../shared/tracklib/length'
-import { builtinEntries, builtinFor, matchCircuit, parseLibraryFolders, prettyName, ScanReport, TrackEntry, trackKey } from '../../shared/tracklib/library'
+import { builtinEntries, builtinFor, matchCircuit, parseLibraryFolders, prettyName, ScanReport, TrackEntry, trackKey, type RouteMarkers } from '../../shared/tracklib/library'
 import { BUILTIN_LISTS } from '../../shared/tracklib/circuits'
 import { ams2Library, ams2TracksDir } from './ams2'
 import { AMS2_LAYOUTS } from '../../shared/tracklib/ams2'
+import { worthMarkerScan } from '../../shared/career/freeRoam'
 import { iracingTrackLooksReal, isEngineFolder, rf2LocationLooksReal } from '../../shared/tracklib/validate'
 
 export const STEAM_APPS: Partial<Record<SimId, { folder: string; label: string }>> = {
@@ -121,6 +122,71 @@ export async function countAcPits(root: string, layout?: string): Promise<number
   return seen.size || undefined
 }
 
+/**
+ * v1.5.3 route markers: does the layout have a start grid (AC_START_n), a timing line (AC_TIME_n_L/R), point-to-point
+ * gates (AC_AB_START_L / AC_AB_FINISH_L) or a hotlap start? Node names are plain text inside kn5, so the models are
+ * streamed (up to `budget` bytes). A layout with none of these has nothing to race or time: it is an open map for free roam.
+ */
+/** What one kn5 model contains, remembered by path + size + modified time so a model shared by many layouts (Singapore: 17 layouts, 32 models each) is read once. */
+interface Kn5Markers { start: boolean; timing: boolean; ab: boolean; hotlap: boolean; pits: string[] }
+const markerMemo = new Map<string, Kn5Markers>()
+/** Saved between runs by the track library service so a rescan does not re-read tens of gigabytes. */
+export const exportMarkerMemo = (): Record<string, Kn5Markers> => Object.fromEntries(markerMemo)
+export const importMarkerMemo = (saved: unknown) => {
+  if (!saved || typeof saved !== 'object') return
+  for (const [k, v] of Object.entries(saved as Record<string, Kn5Markers>)) if (v && typeof v.start === 'boolean' && Array.isArray(v.pits)) markerMemo.set(k, v)
+}
+export const clearMarkerMemo = () => markerMemo.clear()
+
+async function scanKn5Markers(f: string, size: number): Promise<Kn5Markers> {
+  const found = { start: false, timing: false, ab: false, hotlap: false }
+  const pits = new Set<string>()
+  const fh = await fs.open(f, 'r')
+  try {
+    const buf = Buffer.alloc(8 * 1024 * 1024)
+    let carry = ''
+    for (let pos = 0; pos < size; pos += buf.length) {
+      const { bytesRead } = await fh.read(buf, 0, buf.length, pos)
+      if (!bytesRead) break
+      const text = carry + buf.subarray(0, bytesRead).toString('latin1')
+      if (!found.start && /AC_START_\d/.test(text)) found.start = true
+      if (!found.timing && /AC_TIME_\d+_[LR]/.test(text)) found.timing = true
+      if (!found.ab && /AC_AB_(START|FINISH)_[LR]/.test(text)) found.ab = true
+      if (!found.hotlap && /AC_HOTLAP_START_\d/.test(text)) found.hotlap = true
+      for (const m of text.matchAll(/AC_PIT_(\d{1,3})(?!\d)/g)) pits.add(m[1])
+      carry = text.slice(-24)
+    }
+  } finally { await fh.close() }
+  return { ...found, pits: [...pits] }
+}
+
+/**
+ * v1.5.3 route markers: does the layout have a start grid (AC_START_n), a timing line (AC_TIME_n_L/R), point-to-point
+ * gates (AC_AB_START_L / AC_AB_FINISH_L) or a hotlap start? Node names are plain text inside kn5, so the models are
+ * streamed (up to `budget` bytes of models not already remembered). A layout with none of these has nothing to race or time:
+ * it is an open map for free roam. The default budget (24 GiB) covers the largest Horizon Life maps (Singapore ≈ 9.5 GB).
+ */
+export async function scanRouteMarkers(root: string, layout?: string, budget = 24 * 1024 ** 3): Promise<RouteMarkers> {
+  const found = { start: false, timing: false, ab: false, hotlap: false }
+  const pits = new Set<string>()
+  let complete = true
+  for (const f of await layoutKn5s(root, layout)) {
+    let st: { size: number; mtimeMs: number }
+    try { st = await fs.stat(f) } catch { continue }
+    const key = `${f}|${st.size}|${Math.round(st.mtimeMs)}`
+    let r = markerMemo.get(key)
+    if (!r) {
+      if (st.size > budget) { complete = false; continue }
+      budget -= st.size
+      try { r = await scanKn5Markers(f, st.size) } catch { complete = false; continue }
+      markerMemo.set(key, r)
+    }
+    for (const k of ['start', 'timing', 'ab', 'hotlap'] as const) if (r[k]) found[k] = true
+    for (const p of r.pits) pits.add(p)
+  }
+  return { ...found, pits: pits.size, complete }
+}
+
 /** Reads one AC tracks folder (content/tracks). Exported for tests. */
 export async function scanAcTracks(tracksDir: string): Promise<TrackEntry[]> {
   const out: TrackEntry[] = []
@@ -147,6 +213,11 @@ export async function scanAcTracks(tracksDir: string): Promise<TrackEntry[]> {
       const outline = [L.layout ? join(uiRoot, L.layout, 'outline.png') : '', join(uiRoot, 'outline.png')].find((p) => p && existsSync(p))
       const c = matchCircuit(name, lengthM)
       const author = str(meta.author)
+      // v1.5.3: traffic route, Horizon Life LOD file, and (only for add-on layouts with no AI line) the route markers
+      const trafficRoute = [L.layout ? join(root, L.layout, 'data', 'traffic.json') : '', join(root, 'data', 'traffic.json')].some((p) => p && existsSync(p))
+      const hrlLods = [L.layout ? join(root, L.layout, 'extension', 'hrl_lods.lua') : '', join(root, 'extension', 'hrl_lods.lua')].some((p) => p && existsSync(p))
+      const tags = Array.isArray(meta.tags) ? (meta.tags as unknown[]).filter((t): t is string => typeof t === 'string').slice(0, 8) : undefined
+      const routeMarkers = !kunos && worthMarkerScan({ name, tags, description: str(meta.description), lengthM, lengthSuspect: len.suspect ? len.note ?? 'suspect' : undefined, trafficRoute, hrlLods, aiLine: ai }) ? await scanRouteMarkers(root, L.layout).catch(() => undefined) : undefined
       out.push({
         key: trackKey('ac', id, L.layout), sim: 'ac', name, layout: L.layout, layoutName: L.layout ? str(meta.configuration) ?? prettyName(L.layout) : undefined,
         folder: id, path: root, source: kunos ? 'scanned' : 'mod', isMod: isModLayout(kunos, author), author,
@@ -155,7 +226,7 @@ export async function scanAcTracks(tracksDir: string): Promise<TrackEntry[]> {
         country: str(meta.country), city: str(meta.city), description: str(meta.description)?.slice(0, 600),
         tags: Array.isArray(meta.tags) ? (meta.tags as unknown[]).filter((t): t is string => typeof t === 'string').slice(0, 8) : undefined,
         pitboxes: (typeof meta.pitboxes === 'number' ? meta.pitboxes : parseInt(String(meta.pitboxes ?? ''), 10) || undefined) ?? (await countAcPits(root, L.layout).catch(() => undefined)),
-        aiLine: ai, outline, circuit: c?.id, builtinId: builtinFor(name, c?.id),
+        aiLine: ai, outline, trafficRoute, hrlLods, routeMarkers, circuit: c?.id, builtinId: builtinFor(name, c?.id),
         aliases: [id, name, ...(L.layout ? [`${id} ${L.layout}`, `${name} ${L.layout}`] : [])]
       })
     }

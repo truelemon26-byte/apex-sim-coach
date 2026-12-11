@@ -1,7 +1,7 @@
 // v1.4.2 Career → About & credits: how launching works, where every picture comes from, and the
 // photo credits (source, author, licence) for every bundled Commons photo.
 import { Box, Camera, CarFront, PackagePlus } from 'lucide-react'
-import { ACHIEVEMENT_TROPHY_MODELS, AWARD_MODELS, COLLECTIBLES, HELMET_LIVERIES, HRL_SUPPORT_MOD, RACEWEAR, S_CLASS_CARS, TROPHY_PERSONAL_USE, UNLOCKS } from '@shared/career'
+import { ACHIEVEMENT_TROPHY_MODELS, AWARD_MODELS, COLLECTIBLES, FREE_ROAM_REGISTRY, HELMET_LIVERIES, HRL_ADDON, HRL_SUPPORT_MOD, RACEWEAR, S_CLASS_CARS, TROPHY_PERSONAL_USE, TWO_REAL, TWO_REAL_CREDITS, UNLOCKS } from '@shared/career'
 import { EXTRACTOR_CREDITS, TRACK_PACK_CREDITS } from '@shared/tracklib/trackCredits'
 import { Card, CardHead } from '../../components/ui'
 import { HowLaunching } from '../../components/career/launch'
@@ -21,6 +21,18 @@ export function About() {
           <li data-testid="credit-meshy">3D driver models (Driver &amp; kit): “Racing Driver In White Suit” (the default driver) and “Blue Renault Racer” (unlocked by a Legends challenge), and the Iridium Charger helmet, were made by Liam Gate in Meshy (Mixamo rig and animations via Meshy). The Blue Renault Racer suit and the Iridium Charger paint carry real sponsor marks; they are for Liam’s personal use. Converted for the app with Blender and glTF-Transform (meshopt, webp). The race-attire baseline (four more Meshy helmets, four overalls and a pair of gloves) is listed in its own card below.</li>
           <li>Your driver: an optional photo you choose from your computer; otherwise your name and initials.</li>
           <li>No drawings, clipart or illustrated people, cars, tracks or trophies. Apex's own design only — no series, manufacturer or game logos.</li>
+        </ul>
+      </Card>
+      <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="two-real-credits-about">
+        <CardHead icon={<Box size={16} />} title={`${TWO_REAL.name} · credit and licence`} right={<span className="dim" style={{ fontSize: 11 }}>Used for career traffic · not bundled</span>} />
+        <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, lineHeight: 1.6 }}>{TWO_REAL_CREDITS.map((c) => <li key={c}>{c}</li>)}</ul>
+      </Card>
+      <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="free-roam-credits-about">
+        <CardHead icon={<Box size={16} />} title="Free Roam maps · credit and licence" right={<span className="dim" style={{ fontSize: 11 }}>Used from your own AC install · not bundled</span>} />
+        <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, lineHeight: 1.6 }}>
+          {Object.entries(FREE_ROAM_REGISTRY).map(([folder, r]) => <li key={folder}><b>{r.title}</b> (<span className="mono">{folder}</span>): {r.credit}{r.site ? ` (${r.site})` : ''}. {r.licence}</li>)}
+          <li>{HRL_ADDON.name} ({HRL_ADDON.id}, {HRL_ADDON.author}): an optional companion app for Horizon Life maps that carry an <span className="mono">extension\hrl_lods.lua</span>. Apex only detects it and never edits, copies or redistributes it. It does an online Patreon activation check of its own.</li>
+          <li>Every other open map is credited from the author named in its own ui_track.json. Trademarks and sponsor marks on third-party content are for personal use only.</li>
         </ul>
       </Card>
       <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="attire-credits">
