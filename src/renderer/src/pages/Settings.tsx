@@ -3,7 +3,9 @@ import { motion } from 'framer-motion'
 import { Skull } from 'lucide-react'
 import { careerModeLabel, isHardcore, setHardcore } from '@shared/career/hardcore'
 import { useCareer } from '../lib/career'
-import { Flag, Gauge, Save as SaveIcon } from 'lucide-react'
+import { Car, Flag, Gauge, Save as SaveIcon } from 'lucide-react'
+import { NO_TWO_REAL, TWO_REAL, TWO_REAL_CREDITS, TRAFFIC_TRACK_TYPES } from '@shared/career'
+import { twoRealStatus } from '../lib/acCareer'
 import { TRYOUT } from '@shared/career'
 import { Bot, Cable, Database, Download, FolderOpen, GraduationCap, Mic, PackagePlus, Play, Radio, Sparkles, Trash2, User, Volume2 } from 'lucide-react'
 import { TrackPackInstaller } from '../components/tracks/TrackPackInstaller'
@@ -172,6 +174,7 @@ export default function SettingsPage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           <HardcoreCard />
           <CareerSavesCard settings={settings} set={set} />
+          <TwoRealCard settings={settings} set={set} />
           <Card hover={false}>
             <CardHead icon={<Bot size={16} />} title="AI coach chat (optional)" right={settings.llm.enabled && settings.llm.apiKey ? <span className="chip green">On</span> : <span className="chip">Off · offline engine</span>} />
             <div className="dim" style={{ fontSize: 12.5, lineHeight: 1.55, marginBottom: 6 }}>The coaching engine works fully offline. Optionally connect any OpenAI-compatible API with your own key for free-form chat — it only receives the engine's findings for the session you ask about. The key stays on this PC: it's encrypted with your Windows account (DPAPI) in the local settings file and only sent to the URL above.</div>
@@ -235,6 +238,28 @@ function PortInput({ value, onCommit }: { value: number; onCommit: (p: number) =
   const commit = () => { if (ok && n !== value) onCommit(n); else if (!ok) setT(String(value)) }
   return <input className="input mono" style={{ width: 110, borderColor: ok ? undefined : 'var(--accent)' }} type="number" min={1024} max={65535} value={t} title={ok ? undefined : 'Port must be 1024–65535'} aria-invalid={!ok}
     onChange={(e) => setT(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') commit() }} />
+}
+
+/** v1.5.2 2REAL Traffic: install status, the on/off switch for career races, credits and the licence note. */
+function TwoRealCard({ settings, set }: { settings: Settings; set: (p: Partial<Settings>) => void }) {
+  const [status, setStatus] = useState(NO_TWO_REAL)
+  useEffect(() => { let live = true; twoRealStatus().then((x) => { if (live) setStatus(x) }).catch(() => {}); return () => { live = false } }, [])
+  const ready = status.installed && status.modeInstalled && status.csp.present
+  return (
+    <Card hover={false} data-testid="settings-two-real">
+      <CardHead icon={<Car size={16} />} title="Career · 2REAL traffic" right={<span className={`chip ${ready ? 'green' : ''}`} data-testid="two-real-install">{ready ? `Installed · v${status.version ?? '?'}` : status.installed ? 'Mode missing' : 'Not installed'}</span>} />
+      <Row label="Use 2REAL in career races" hint={`Adds civilian traffic to career races and rally stages on street, rally and hill-climb courses whose track has a traffic route (data\\traffic.json). Traffic density follows the event tier, your try-out AI level and your PC’s benchmark headroom. Practice, qualifying, circuits, the try-out and challenges never get traffic. 2REAL has no racing-AI setting: AI level and aggression stay with Apex.`}>
+        <Toggle on={settings.twoRealEnabled !== false} onChange={(x) => set({ twoRealEnabled: x })} label="Use 2REAL in career races" />
+      </Row>
+      <div className="dim" style={{ fontSize: 11.5, lineHeight: 1.55, paddingTop: 6 }} data-testid="two-real-detail">
+        {ready ? <>App: apps\lua\TrafficTool · mode: new-modes\traffic · Custom Shaders Patch build {status.csp.build ?? '?'}{status.csp.build != null && status.csp.build < TWO_REAL.minCspBuild ? ` (too old: needs ${TWO_REAL.minCspBuild}+)` : ''} · used on {TRAFFIC_TRACK_TYPES.join(', ')} rounds.</> : <>Install 2REAL ({TWO_REAL.site}) with its own install.bat, then restart Apex. It needs Custom Shaders Patch 0.2.9 or newer (build {TWO_REAL.minCspBuild}+).</>}
+      </div>
+      <details style={{ marginTop: 8 }}>
+        <summary style={{ cursor: 'pointer', fontSize: 12, fontWeight: 700 }}>Credits and licence</summary>
+        <ul style={{ margin: '6px 0 0', paddingLeft: 18, fontSize: 11.5, lineHeight: 1.55 }} data-testid="two-real-credits">{TWO_REAL_CREDITS.map((c) => <li key={c}>{c}</li>)}</ul>
+      </details>
+    </Card>
+  )
 }
 
 /** v1.4.4 career setting: Hardcore mode (switching off mid-career needs confirmation and marks the career for good). */

@@ -252,6 +252,8 @@ export interface Settings {
   presentMonPath?: string
   /** v1.5.1 benchmark: headset refresh rate (Hz) when SteamVR's settings don't say. */
   vrRefreshHz?: number
+  /** v1.5.2 2REAL Traffic integration in career races (street/rally rounds whose track has a traffic route). Missing = on. */
+  twoRealEnabled?: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = {

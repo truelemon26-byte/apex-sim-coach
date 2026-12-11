@@ -30,7 +30,9 @@ import { promises as fsp, existsSync as fexists } from 'fs'
 import { listAcSkins } from './cars/skins'
 import { fixtureDataAllowed } from '../shared/profile/provenance'
 import { isAudioFile, isPlainObject, isSafeExternalUrl, isSafeId } from '../shared/safety'
-import { recoverRaceIni } from './ac/launcher'
+import { recoverRaceIni, processRunning } from './ac/launcher'
+import { applyTwoReal, detectTwoReal, recoverTwoReal, restoreTwoReal } from './ac/twoReal'
+import { NO_TWO_REAL } from '../shared/career/twoReal'
 import { resolve as resolvePath } from 'path'
 
 // v1.4.3: apexaudio:// only serves clips the app produced this run (voice:speak) — before, any local file path was readable.
@@ -128,6 +130,8 @@ app.whenReady().then(async () => {
   await writeExamplePack().catch(() => {})
   // v1.4.3: put back Documents\Assetto Corsa\cfg\race.ini if a previous run crashed while AC was running
   recoverRaceIni(join(app.getPath('documents'), 'Assetto Corsa')).then((r) => { if (r) console.log('[apex] race.ini recovery:', r) }).catch(() => {})
+  // v1.5.2: a 2REAL mode-settings backup left by a crashed run is put back (when AC isn't running)
+  recoverTwoReal(join(app.getPath('documents'), 'Assetto Corsa'), join(dataDir(), '2real-backup'), processRunning).then((r) => { if (r) console.log('[apex] 2REAL settings recovery:', r) }).catch(() => {})
   settings = await store.settings()
   slotStore = new SlotStore(dataDir())
   await slotStore.migrate((await store.profile()).name || settings.driverName || 'Driver').then((r) => { if (r.migrated) console.log('[apex] career.json moved into save slot 1; backup at', r.backup) }).catch((e) => console.error('[apex] save-slot migration failed:', e))
@@ -248,17 +252,35 @@ app.whenReady().then(async () => {
     if (!isPlainObject(spec) || !isPlainObject(spec.car) || !isPlainObject(spec.track) || !isPlainObject(spec.tag) || typeof spec.car.model !== 'string' || typeof spec.track.folder !== 'string') return { ok: false, error: 'Invalid launch request.' }
     const env = await detectEnv((await cars.load()).cars, app.getPath('documents'))
     if (env.method === 'unavailable') return { ok: false, error: env.notes.join(' ') }
+    // v1.5.2 2REAL traffic: re-checked here (the renderer's plan is only a request); anything doubtful = no 2REAL
+    let twoRealApplied = false
+    const twoBackup = join(dataDir(), '2real-backup')
+    if (spec.twoReal) {
+      const want = spec.twoReal
+      spec = { ...spec, twoReal: undefined }
+      const status = await detectTwoReal(env.acRoot, env.docs, spec.track).catch(() => NO_TWO_REAL)
+      const ok = settings.twoRealEnabled !== false && want.active === true && want.mode === 'traffic' && ['race', 'stage'].includes(spec.session) && spec.tag.kind !== 'tryout' && spec.tag.kind !== 'bench' && status.installed && status.modeInstalled && status.csp.present && (status.csp.build == null || status.csp.build >= 3425) && status.trackTraffic === true
+      if (ok) {
+        try { const w = await applyTwoReal(env.docs, twoBackup, want.settings); spec = { ...spec, twoReal: { active: true, mode: 'traffic', settings: w.settings } }; twoRealApplied = true } catch { /* launch without 2REAL */ }
+      }
+    }
     try {
       const h = await launchAc(spec, env, { dataDir: app.getPath('userData'), openExternal: (u) => shell.openExternal(u), preferDirect })
       watching = h
       // v1.5.1: the sponsor try-out (and "Re-run benchmark") also benchmarks the PC while AC runs
       const bench = spec.tag.kind === 'tryout' || spec.tag.kind === 'bench' ? await startBench({ id: spec.tag.id, dir: join(dataDir(), 'bench', 'raw'), presentMonPath: settings.presentMonPath, dataDir: dataDir() }).catch(() => null) : null
       waitForResult(h, env, { isCancelled: () => watching !== h }).then(async (r) => {
+        if (twoRealApplied) await restoreTwoReal(env.docs, twoBackup).catch(() => false)
         const benchResult = bench ? await finishBench(bench, env.docs, !!spec.tag.fixture).catch(() => null) : null
         if (watching === h) { watching = null; crashHint(env.docs, h.startedAt).then((crash) => send('ac:result', { tag: spec.tag, method: h.method, result: r?.parsed ?? null, file: r?.file ?? null, crash: r ? null : crash, bench: benchResult })) }
-      }).catch(() => {})
-      return { ok: true, method: h.method, iniPath: h.iniPath }
-    } catch (err) { return { ok: false, error: (err as Error).message } }
+      }).catch(() => { if (twoRealApplied) restoreTwoReal(env.docs, twoBackup).catch(() => {}) })
+      return { ok: true, method: h.method, iniPath: h.iniPath, twoReal: twoRealApplied }
+    } catch (err) { if (twoRealApplied) await restoreTwoReal(env.docs, twoBackup).catch(() => false); return { ok: false, error: (err as Error).message } }
+  })
+  // v1.5.2 2REAL: install status (+ whether a track layout has a traffic route)
+  ipcMain.handle('twoReal:status', async (_e, track?: { folder?: string; layout?: string | null }) => {
+    const env = await detectEnv((await cars.load()).cars, app.getPath('documents'))
+    return detectTwoReal(env.acRoot, env.docs, isPlainObject(track) ? { folder: typeof track.folder === 'string' ? track.folder : undefined, layout: typeof track.layout === 'string' ? track.layout : null } : undefined).catch(() => NO_TWO_REAL)
   })
   ipcMain.handle('ac:cancelWatch', () => { watching = null; return true })
   // v1.5.1 benchmark + graphics (bench.ts): nothing is written to AC's cfg until Apply is clicked

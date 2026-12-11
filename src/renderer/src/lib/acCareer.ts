@@ -2,6 +2,7 @@
 // weather presets, Content Manager), builds the launch spec with shared/career, and sends it to the
 // main process. Results come back on api.ac.onResult and are settled by the career store.
 import { allCareerCars, classPool, installedFromLibrary, type CareerState, type InstalledAcCar, type SeriesId } from '@shared/career'
+import { NO_TWO_REAL, type TwoRealStatus } from '@shared/career'
 import { api } from './api'
 import { useApp } from './store'
 
@@ -37,3 +38,10 @@ export async function poolWithSkins(st: CareerState, series: SeriesId, extra: st
 }
 
 export function resetAcCaches() { envCache = null; skinCache.clear() }
+
+/** v1.5.2 2REAL install status (and whether this track layout has a traffic route). Not installed / no desktop app → NO_TWO_REAL. */
+export async function twoRealStatus(track?: { folder?: string; layout?: string | null }): Promise<TwoRealStatus> {
+  if (!api?.ac?.twoRealStatus) return NO_TWO_REAL
+  return api.ac.twoRealStatus(track).catch(() => NO_TWO_REAL)
+}
+export const twoRealEnabled = () => useApp.getState().settings?.twoRealEnabled !== false

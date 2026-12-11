@@ -21,6 +21,7 @@
 //    tyre, sectors[ms], time(ms)}], lapstotal[], bestLaps[{lap, car, time}], raceResult[car index…]}] }.
 import type { CareerLap } from './engine'
 import type { GridEntry } from './grid'
+import type { TwoRealLaunch } from './twoReal'
 
 export type AcSessionKind = 'practice' | 'qualifying' | 'race' | 'hotlap' | 'timeattack' | 'stage'
 export const AC_SESSION_TYPE: Record<AcSessionKind, number> = { practice: 1, qualifying: 2, race: 3, hotlap: 4, timeattack: 5, stage: 1 }
@@ -49,6 +50,8 @@ export interface LaunchSpec {
   fixedSetup: boolean
   /** race only: 1-based grid slot for the player */
   startingPosition?: number
+  /** v1.5.2 2REAL traffic for this session (twoReal.ts); written to the traffic mode's settings file by the main process */
+  twoReal?: TwoRealLaunch
 }
 
 export const sunAngleFor = (timeMin: number) => Math.max(-80, Math.min(80, (16 * (timeMin * 60 - 46800)) / 3600))
@@ -63,7 +66,9 @@ export function buildRaceIni(s: LaunchSpec): string {
   sec.push(['RACE', {
     TRACK: s.track.folder, CONFIG_TRACK: s.track.layout ?? '', MODEL: s.car.model, MODEL_CONFIG: '', SKIN: s.car.skin ?? '',
     CARS: grid.length + 1, AI_LEVEL: Math.round(s.aiLevel), DRIFT_MODE: 0, RACE_LAPS: s.session === 'race' ? s.laps ?? 5 : 0,
-    FIXED_SETUP: b(s.fixedSetup), PENALTIES: b(s.penalties), JUMP_START_PENALTY: s.jumpStartPenalty
+    FIXED_SETUP: b(s.fixedSetup), PENALTIES: b(s.penalties), JUMP_START_PENALTY: s.jumpStartPenalty,
+    // v1.5.2: CSP "new mode" selector (2REAL's traffic mode); only when 2REAL is driving this session
+    ...(s.twoReal?.active ? { __CM_CUSTOM_MODE: s.twoReal.mode } : {})
   }])
   sec.push(['CAR_0', { SETUP: '', SKIN: s.car.skin ?? '', MODEL: '-', MODEL_CONFIG: '', BALLAST: 0, RESTRICTOR: 0, DRIVER_NAME: s.driverName, NATIONALITY: s.nationality ?? '' }])
   grid.forEach((g, i) => sec.push([`CAR_${i + 1}`, {
