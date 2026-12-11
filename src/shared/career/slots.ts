@@ -53,7 +53,7 @@ const PURCHASE: LedgerKind[] = ['garage', 'car', 'upgrade', 'livery', 'racewear'
 /** Autosave trigger: a race/rally was settled (or DNF'd), something was bought, or something sold. Else null. */
 export function autosaveReason(prev: CareerState, next: CareerState): string | null {
   if (prev === next || !next.started) return null
-  const done = (s: CareerState) => s.seasons.reduce((a, se) => a + se.rounds.filter((r) => r.status === 'done').length, 0)
+  const done = (s: CareerState) => s.seasons.reduce((a, se) => a + se.rounds.filter((r) => r.status === 'done').length, 0) + (s.cup?.seasons ?? []).reduce((a, c) => a + c.rounds.filter((r) => r.status === 'done').length, 0)
   if (done(next) > done(prev)) return 'race settled'
   const fresh = next.ledger.slice(prev.ledger.length)
   if (fresh.some((e) => e.kind === 'sale')) return 'sale'

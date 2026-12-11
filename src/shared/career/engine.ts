@@ -17,6 +17,7 @@ import { CIRCUIT_ONLY_LABEL, SERIES_GROUP, CLASS_GROUP_LABEL, CLASS_GROUP_RULE, 
 import { inRegion, inferRegion, regionById, regionStatus, type RegionId } from './regions'
 
 import { ensureRoster, type RivalChallenge, type RivalProfile } from './rivals'
+import type { CupState } from './cup'
 /** v3 (v1.5): seasons carry a region; the driver can set track lengths (lengthOverrides). */
 export const CAREER_VERSION = 3
 
@@ -49,7 +50,7 @@ export interface Round {
 }
 export interface Season { id: string; number: number; series: SeriesId; carUid: string; tier: 1 | 2 | 3 | 4; startDate: string; rounds: Round[]; rivals: Rival[]; done: boolean; points: number; finalPosition?: number; /** v1.5 regional tier. */ region?: RegionId; /** v1.5.1 team league: teams of 2 (Liam's team = playerTeam); absent = all independents */ teams?: Team[]; playerTeam?: string }
 export interface NewsItem { id: string; at: string; kind: 'result' | 'purchase' | 'contract' | 'sponsor' | 'licence' | 'season' | 'pb' | 'info'; text: string; sessionId?: string }
-export interface Trophy { id: string; at: string; title: string; detail: string; tier: 'gold' | 'silver' | 'bronze' | 'championship' | 'special'; seasonId?: string; /** v1.4.4: earned in a hardcore career */ hardcore?: boolean }
+export interface Trophy { id: string; at: string; title: string; detail: string; tier: 'gold' | 'silver' | 'bronze' | 'championship' | 'special'; seasonId?: string; /** v1.4.4: earned in a hardcore career */ hardcore?: boolean; /** v1.5.2: award id for the Trophy Room (Clubman Cup awards: clubman-cup/<series>/<kind>, see cup.ts) */ award?: string }
 export interface ActiveSession { seasonId: string; roundId: string; kind: SessionKind; stageIndex?: number; laps: CareerLap[]; startedAt: string; target: number; fixture?: boolean }
 
 export interface CareerState {
@@ -125,6 +126,8 @@ export interface CareerState {
   aiProfile?: AiProfile | null
   /** v1.5.1 grid size accepted from the try-out benchmark (or set by hand); absent = 12 cars */
   gridSize?: GridSetting | null
+  /** v1.5.2 Clubman Cup (invite-only one-make cup beside the Clubman season): decisions, cup seasons, awards. Missing = never invited. */
+  cup?: CupState
 }
 
 // ───────────────────────────── v1.5.1 sponsor try-out (types + gate; the logic lives in tryout.ts)

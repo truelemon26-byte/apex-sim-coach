@@ -252,6 +252,8 @@ export interface Settings {
   presentMonPath?: string
   /** v1.5.1 benchmark: headset refresh rate (Hz) when SteamVR's settings don't say. */
   vrRefreshHz?: number
+  /** v1.5.2 Clubman Cup options (Settings → Career): invitations on/off (default on) and skin policy (default varied). */
+  clubmanCup?: { invites?: boolean; skins?: 'varied' | 'identical' }
 }
 
 export const DEFAULT_SETTINGS: Settings = {

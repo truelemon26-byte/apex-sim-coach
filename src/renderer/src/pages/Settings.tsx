@@ -4,7 +4,7 @@ import { Skull } from 'lucide-react'
 import { careerModeLabel, isHardcore, setHardcore } from '@shared/career/hardcore'
 import { useCareer } from '../lib/career'
 import { Flag, Gauge, Save as SaveIcon } from 'lucide-react'
-import { TRYOUT } from '@shared/career'
+import { TRYOUT, cupOptions } from '@shared/career'
 import { Bot, Cable, Database, Download, FolderOpen, GraduationCap, Mic, PackagePlus, Play, Radio, Sparkles, Trash2, User, Volume2 } from 'lucide-react'
 import { TrackPackInstaller } from '../components/tracks/TrackPackInstaller'
 import { LevelCard } from '../components/profile'
@@ -172,6 +172,7 @@ export default function SettingsPage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           <HardcoreCard />
           <CareerSavesCard settings={settings} set={set} />
+          <ClubmanCupCard settings={settings} set={set} />
           <Card hover={false}>
             <CardHead icon={<Bot size={16} />} title="AI coach chat (optional)" right={settings.llm.enabled && settings.llm.apiKey ? <span className="chip green">On</span> : <span className="chip">Off · offline engine</span>} />
             <div className="dim" style={{ fontSize: 12.5, lineHeight: 1.55, marginBottom: 6 }}>The coaching engine works fully offline. Optionally connect any OpenAI-compatible API with your own key for free-form chat — it only receives the engine's findings for the session you ask about. The key stays on this PC: it's encrypted with your Windows account (DPAPI) in the local settings file and only sent to the URL above.</div>
@@ -286,6 +287,22 @@ function CareerSavesCard({ settings, set }: { settings: Settings; set: (p: Parti
       <Row label="Re-run benchmark" hint="Launches a solo benchmark run at Magione. Drive a few laps, then quit to the menu; the results and graphics recommendation appear in Career → Try-out & benchmark.">
         <button className="btn sm" onClick={() => launchTryout({ bench: true })} disabled={!st.started}><Gauge size={14} /> Benchmark</button>
       </Row>
+    </Card>
+  )
+}
+
+/** v1.5.2 Clubman Cup options. These live here, not on the career screens. */
+export function ClubmanCupCard({ settings, set }: { settings: Settings; set: (p: Partial<Settings>) => void }) {
+  const o = cupOptions(settings.clubmanCup)
+  const put = (p: Partial<typeof o>) => set({ clubmanCup: { ...settings.clubmanCup, ...p } })
+  return (
+    <Card hover={false} data-testid="settings-clubman-cup">
+      <CardHead icon={<Flag size={16} />} title="Career · Clubman Cup" />
+      <Row label="Cup invitations" hint="The invite-only one-make Clubman Cup invites you after 3 normal career races in a Clubman season. Switch off to stop the invitation card appearing; a Cup you have already accepted carries on."><Toggle on={o.invites} onChange={(x) => put({ invites: x })} label="Cup invitations" /></Row>
+      <Row label="Cup skins" hint="Every cup car is the identical model either way. Varied gives each car a different skin of it so you can tell them apart; Identical puts the whole grid in one skin. Applies to cups you accept from now on.">
+        <Tabs id="cup-skins" value={o.skins} onChange={(x) => put({ skins: x })} options={[{ value: 'varied', label: 'Varied' }, { value: 'identical', label: 'Identical' }]} />
+      </Row>
+      <div className="dim" style={{ fontSize: 12, marginTop: 8 }}>Fair grid is not optional: identical car, stock spec, default setup, ballast 0 and restrictor 0 for every entry.</div>
     </Card>
   )
 }
