@@ -10,6 +10,8 @@ import credits from '../../assets/career-photos/credits.json'
 import { imgUrl } from './media'
 import { HelmetBadge, HelmetImage } from './helmet'
 import { useCareer } from '../../lib/career'
+import { TrophyStill, trophyStillUrl } from './trophies'
+import { trophyModelFor } from '@shared/career'
 
 export interface PhotoCredit { id: string; file: string; category: string; use: string; title: string; source: string; author: string; credit: string; licence: string; licenceUrl: string; width: number; height: number; verified: string; flags: string[] }
 export const PHOTO_CREDITS = credits as PhotoCredit[]
@@ -123,6 +125,8 @@ export function GaragePhoto({ height = 260, tier, children }: { height?: number;
 /** Visual for any unlockable: trophy → trophy photo; racewear → kit photo; trophy-shelf décor → cabinet photo; everything else → text. locked → greyed. */
 export function UnlockVisual({ def, size = 90, locked = false }: { def: UnlockDef; size?: number; locked?: boolean }) {
   let v: ReactNode
+  const tm = def.kind === 'trophy' ? trophyModelFor(def.id) : undefined
+  if (tm && trophyStillUrl(tm.still)) return <div style={{ display: 'grid', placeItems: 'center', minHeight: size }}><TrophyStill still={tm.still} alt={tm.replicaOf ? `${def.name} — replica of ${tm.replicaOf}` : def.name} size={size * 0.85} locked={locked} /></div>
   if (def.kind === 'trophy') v = <TrophyPhoto tier={def.tier!} seed={def.id} size={size * 0.85} />
   else if (def.kind === 'racewear' && def.grants) v = <KitPhoto wearId={def.grants} size={size} />
   else if (def.kind === 'decor' && photoFor('decor', def.id)[0]) v = <Photo c={photoFor('decor', def.id)[0]} size={size * 1.3} h={size} testid="decor-photo" />

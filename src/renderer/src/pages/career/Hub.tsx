@@ -5,6 +5,8 @@ import { Card, CardHead, stagger } from '../../components/ui'
 import { Credits } from '../../components/career/parts'
 import { TrackPhoto } from '../../components/career/media'
 import { DriverPhoto, GaragePhoto, TrophyPhoto } from '../../components/career/photos'
+import { TrophyStill } from '../../components/career/trophies'
+import { trophyModelFor } from '@shared/career'
 import { GarageCollection } from '../../components/career/garage'
 import { Inbox, RivalRoster } from '../../components/career/rivals'
 import { useApp } from '../../lib/store'
@@ -95,13 +97,13 @@ export function Hub() {
       </Card>
 
       <Card style={{ padding: 18, marginTop: 16 }}>
-        <CardHead icon={<Trophy size={16} />} title="Trophy cabinet" right={<button className="btn sm" onClick={() => go('trophies')}>Open cabinet</button>} />
+        <CardHead icon={<Trophy size={16} />} title="Trophy cabinet" right={<span className="row" style={{ gap: 6 }}><button className="btn sm primary" data-testid="hub-trophy-room" onClick={() => go('trophyroom')}>Trophy Room</button><button className="btn sm" onClick={() => go('trophies')}>Unlocks</button></span>} />
         <div className="row" style={{ gap: 14, alignItems: 'flex-end', overflowX: 'auto' }}>
           {UNLOCKS.filter((u) => u.kind === 'trophy').slice(0, 10).map((u, i) => {
             const got = isUnlocked(st, u.id)
             return (
               <motion.div key={u.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 * i }} whileHover={{ y: -5 }} title={`${u.name}: ${got ? u.detail : u.hint}`} style={{ textAlign: 'center', minWidth: 74 }}>
-                <div style={got ? undefined : { filter: 'grayscale(1) brightness(0.45)' }}><TrophyPhoto tier={u.tier!} seed={u.id} size={64} /></div>
+                {trophyModelFor(u.id) ? <TrophyStill still={trophyModelFor(u.id)!.still} alt={u.name} size={56} locked={!got} /> : <div style={got ? undefined : { filter: 'grayscale(1) brightness(0.45)' }}><TrophyPhoto tier={u.tier!} seed={u.id} size={64} /></div>}
                 <div style={{ fontSize: 10.5, fontWeight: 700, marginTop: 2, opacity: got ? 1 : 0.5 }}>{got ? u.name : '???'}</div>
               </motion.div>
             )

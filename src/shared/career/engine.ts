@@ -3,6 +3,7 @@
 // built from Liam's own recorded laps (or a record-based estimate), never against an invented AI race.
 import { gridFor, TEAM_NAMES, type GridSetting, type Team } from './gridSize'
 import type { LearningLevel } from '../types'
+import { roundsFor } from './seasonLength'
 import type { SimId } from '../types'
 import {
   CLEAN_LAP_BONUS, CONSISTENCY_BONUS, CONSUMABLES, EVENT_TIERS, FACILITIES, GARAGES, LICENCES, LIVERIES, MAINTENANCE_RATE, POINTS, RACEWEAR, REPAIR_PER_INCIDENT,
@@ -394,9 +395,11 @@ export function setSkin(st: CareerState, uid: string, skin: string | null): Care
   return { ...st, cars: st.cars.map((x) => (x.uid === uid ? { ...x, activeSkin: skin } : x)) }
 }
 
-export function buyWear(st: CareerState, id: string): CareerState {
+export function buyWear(st: CareerState, id: string, opts: { driverUnlocked?: (driverId: string) => boolean } = {}): CareerState {
   const w = RACEWEAR.find((x) => x.id === id) ?? fail('Unknown item.')
   if (st.wardrobe.includes(id)) fail('Already in your kit bag.')
+  // v1.5: a driver model's own kit is sold once that driver is unlocked (Legends challenge for the Renault racer)
+  if (w.driver && !opts.driverUnlocked?.(w.driver)) fail(`${w.name} comes with the ${w.driver === 'renault-blue' ? 'Blue Renault racer' : 'driver'} model — unlock that driver first (Driver & kit shows how).`)
   if (w.unlock) fail('This item is earned in the career, not sold. Check the trophy cabinet for how to unlock it.')
   if (!wearLicenceOk(st, w)) fail(`${w.name} needs the ${WEAR_LICENCE_NAME[w.licence!]} first. Licences tab shows what's left to pass.`)
   const s = tx(st, -w.price, 'racewear', w.name)
@@ -545,7 +548,8 @@ export function newSeason(st: CareerState, o: { series: SeriesId; car: CareerCar
   if (!suitable.length) fail(`No installed track for this series is in the ${regionById(o.region)?.short ?? ''} region yet. Pick another region or install track packs.`)
   o = { ...o, tracks: suitable }
   const series = SERIES.find((s) => s.id === o.series)!
-  const n = series.roundsPerSeason[o.level]
+  // v1.5: length by tier and discipline (seasonLength.ts); seasons already created keep their own rounds
+  const n = roundsFor(o.series, o.tier, o.level)
   const number = currentSeasonNo(st) + 1
   const seed = o.seed ?? `${o.series}-${number}-${o.startDate}`
   const r = rng(seed)

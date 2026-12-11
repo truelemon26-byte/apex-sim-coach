@@ -1,11 +1,14 @@
 import { DEFAULT_EXPRESSIVENESS, DEFAULT_REVERB, EXPRESSIVENESS_LABEL, REVERB_LABEL, type Expressiveness, type ReverbLevel } from '@shared/voice/expression'
 import { motion } from 'framer-motion'
 import { Skull } from 'lucide-react'
+import { TrophyInstaller } from '../components/career/TrophyInstaller'
+import { useTrophyModels } from '../lib/trophyModels'
+import { TROPHY_SOURCES } from '@shared/career/trophyInstall'
 import { careerModeLabel, isHardcore, setHardcore } from '@shared/career/hardcore'
 import { useCareer } from '../lib/career'
 import { Flag, Gauge, Save as SaveIcon } from 'lucide-react'
 import { TRYOUT } from '@shared/career'
-import { Bot, Cable, Database, Download, FolderOpen, GraduationCap, Mic, PackagePlus, Play, Radio, Sparkles, Trash2, User, Volume2 } from 'lucide-react'
+import { Bot, Box, Cable, Database, Download, FolderOpen, GraduationCap, Mic, PackagePlus, Play, Radio, Sparkles, Trash2, User, Volume2 } from 'lucide-react'
 import { TrackPackInstaller } from '../components/tracks/TrackPackInstaller'
 import { LevelCard } from '../components/profile'
 import { LEVELS } from '@shared/profile/levels'
@@ -172,6 +175,7 @@ export default function SettingsPage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           <HardcoreCard />
           <CareerSavesCard settings={settings} set={set} />
+          <TrophyModelsCard />
           <Card hover={false}>
             <CardHead icon={<Bot size={16} />} title="AI coach chat (optional)" right={settings.llm.enabled && settings.llm.apiKey ? <span className="chip green">On</span> : <span className="chip">Off · offline engine</span>} />
             <div className="dim" style={{ fontSize: 12.5, lineHeight: 1.55, marginBottom: 6 }}>The coaching engine works fully offline. Optionally connect any OpenAI-compatible API with your own key for free-form chat — it only receives the engine's findings for the session you ask about. The key stays on this PC: it's encrypted with your Windows account (DPAPI) in the local settings file and only sent to the URL above.</div>
@@ -235,6 +239,24 @@ function PortInput({ value, onCommit }: { value: number; onCommit: (p: number) =
   const commit = () => { if (ok && n !== value) onCommit(n); else if (!ok) setT(String(value)) }
   return <input className="input mono" style={{ width: 110, borderColor: ok ? undefined : 'var(--accent)' }} type="number" min={1024} max={65535} value={t} title={ok ? undefined : 'Port must be 1024–65535'} aria-invalid={!ok}
     onChange={(e) => setT(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') commit() }} />
+}
+
+/** v1.5 career setting: the full-detail trophy models (built from the original Meshy downloads into this app's data folder). */
+function TrophyModelsCard() {
+  const { status } = useTrophyModels()
+  const [open, setOpen] = useState(false)
+  const n = status ? Object.keys(status.installed).length : 0
+  const triangles = status ? Object.values(status.installed).reduce((a, m) => a + m.triangles, 0) : 0
+  return (
+    <Card hover={false} data-testid="settings-trophy-models">
+      <CardHead icon={<Box size={16} />} title="Career · Trophy models" right={<span className={`chip ${n >= TROPHY_SOURCES.length ? 'green' : n ? 'amber' : ''}`}>{status ? `${n} of ${TROPHY_SOURCES.length} at full detail` : 'Checking…'}</span>} />
+      <Row label="Install trophy models" hint="Builds the full-detail 3D trophies (every triangle, original 4096² maps) from your original Meshy downloads in Desktop\Asseto\trophy, with progress, Cancel and a SHA-256 check. Until a model is installed the Trophy Room shows the lower-detail copy bundled with the app. Your downloads are only read, never changed.">
+        <button className="btn primary" onClick={() => setOpen(true)} data-testid="settings-trophy-install"><Box size={14} /> Install trophy models</button>
+      </Row>
+      {status && n > 0 && <div className="dim" style={{ fontSize: 11.5, paddingTop: 8 }}>Installed in {status.dir} · {(triangles / 1e6).toFixed(1)} M triangles in total.</div>}
+      <TrophyInstaller open={open} onClose={() => setOpen(false)} />
+    </Card>
+  )
 }
 
 /** v1.4.4 career setting: Hardcore mode (switching off mid-career needs confirmation and marks the career for good). */

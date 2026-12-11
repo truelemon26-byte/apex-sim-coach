@@ -166,7 +166,7 @@ export const KIT_RECOLOUR: Record<string, [string, string, string | null] | null
   'g-red': ['#1c1e23', '#e0213f', null], 'g-white': ['#f1f2f3', '#22d3ee', null], 'g-clean': ['#f4f4f4', '#15171c', null],
   'b-red': ['#d81f3e', '#f2f2f2', null], 'b-gold': ['#eef0f2', '#1f9d55', null], 'b-veteran': ['#3b2a20', '#c9a227', null],
   // race-attire baseline 3D pieces: worn as their own mesh, so no recolour (they look as Liam made them)
-  's-sodi': null, 's-white-team': null, 's-petronas': null, 's-navy-team': null, 'g-ferrari': null
+  's-sodi': null, 's-white-team': null, 's-petronas': null, 's-navy-team': null, 'g-ferrari': null, 'g-white-suit': null, 'g-renault': null
 }
 /** Recolour masks for the race-attire baseline GLBs (assets/attire3d/masks/<file>.webp; R main, G panel, B accent) and the
  *  linear-luminance reference of each channel. Lets a kit colour from the Racewear shop recolour a swapped mesh too. */

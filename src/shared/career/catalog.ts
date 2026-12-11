@@ -253,6 +253,8 @@ export interface WearItem {
   still?: string
   /** Credit / trademark line shown on the card and in Credits. */
   credit?: string
+  /** v1.5: comes with a 3D driver model's kit; can only be bought once that driver is unlocked (e.g. the Renault racer). */
+  driver?: 'white-suit' | 'renault-blue'
 }
 const MESHY_CREDIT = (model: string, marks: string) => `3D model made by Liam Gate in Meshy (${model}, image-to-3D). Carries ${marks}; personal use only, not affiliated with or endorsed by the mark owners.`
 export const RACEWEAR: WearItem[] = [
@@ -276,7 +278,10 @@ export const RACEWEAR: WearItem[] = [
   { id: 's-white-team', slot: 'suit', name: 'Team overalls — white', price: 2800, primary: '#fafbfb', secondary: '#ed1e1c', design: 'stripe', licence: 2, model: 'suit_white-team.glb', still: 'suit_white-team.webp', credit: MESHY_CREDIT('White Racing Overalls', 'Red Bull and sponsor marks') },
   { id: 's-petronas', slot: 'suit', name: 'Works overalls — black/teal', price: 4800, primary: '#101111', secondary: '#7feeec', design: 'split', licence: 3, model: 'suit_petronas-works.glb', still: 'suit_petronas-works.webp', credit: MESHY_CREDIT('Petronas Racing Overalls', 'Petronas and sponsor marks') },
   { id: 's-navy-team', slot: 'suit', name: 'Team overalls — navy/red', price: 6200, primary: '#050e30', secondary: '#e52018', design: 'split', licence: 4, model: 'suit_navy-team.glb', still: 'suit_navy-team.webp', credit: MESHY_CREDIT('Racing Overalls', 'Red Bull and sponsor marks') },
-  { id: 'g-ferrari', slot: 'gloves', name: 'Gauntlet race gloves — red', price: 1100, primary: '#e00b0a', secondary: '#080606', design: 'plain', licence: 2, model: 'gloves_ferrari-red.glb', still: 'gloves_ferrari-red.webp', credit: MESHY_CREDIT('Ferrari Left/Right Glove', 'Ferrari marks') }
+  { id: 'g-ferrari', slot: 'gloves', name: 'Gauntlet race gloves — red', price: 1100, primary: '#e00b0a', secondary: '#080606', design: 'plain', licence: 2, model: 'gloves_ferrari-red.glb', still: 'gloves_ferrari-red.webp', credit: MESHY_CREDIT('Ferrari Left/Right Glove', 'Ferrari marks') },
+  // v1.5: the two driver models' own gloves, previously only in the Mix & match try-on, now in the shop like every other pair
+  { id: 'g-white-suit', slot: 'gloves', name: 'Team race gloves — black/red', price: 350, primary: '#16171b', secondary: '#d0202a', design: 'plain', model: 'gloves_white-suit.glb', still: 'gloves_white-suit.webp', credit: '3D gloves from the Racing Driver In White Suit model made by Liam Gate in Meshy (personal use only).' },
+  { id: 'g-renault', slot: 'gloves', name: 'Works race gloves — silver/blue', price: 900, primary: '#c9ced6', secondary: '#2a5db0', design: 'plain', model: 'gloves_renault-blue.glb', still: 'gloves_renault-blue.webp', driver: 'renault-blue', credit: '3D gloves from the Blue Renault Racer model made by Liam Gate in Meshy (personal use only).' }
 ]
 /** Licence grade name for racewear gates. */
 export const WEAR_LICENCE_NAME: Record<2 | 3 | 4, string> = { 2: 'Apex Club Licence', 3: 'Apex National Licence', 4: 'Apex International Licence' }

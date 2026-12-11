@@ -12,8 +12,8 @@ import { useCtx } from './ctx'
 
 export function Helmets() {
   const { st, act } = useCareer()
-  const { ask } = useCtx()
-  const [sel, setSel] = useState<string>(st.helmets.equipped ?? HELMET_LIVERIES[0]!.id)
+  const { ask, sel: picked } = useCtx()
+  const [sel, setSel] = useState<string>(helmetById(picked)?.id ?? st.helmets.equipped ?? HELMET_LIVERIES[0]!.id)
   const [view, setView] = useState<HelmetView | null>('hero')
   const def = helmetById(sel) ?? HELMET_LIVERIES[0]!
   const status = helmetStatus(st, def.id)
