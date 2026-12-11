@@ -13,7 +13,8 @@ import { promises as fs, existsSync } from 'fs'
 import { join, basename } from 'path'
 import os from 'os'
 import type { SimId } from '../../shared/types'
-import { builtinEntries, builtinFor, matchCircuit, parseLengthString, parseLibraryFolders, prettyName, ScanReport, TrackEntry, trackKey } from '../../shared/tracklib/library'
+import { parseTrackLength } from '../../shared/tracklib/length'
+import { builtinEntries, builtinFor, matchCircuit, parseLibraryFolders, prettyName, ScanReport, TrackEntry, trackKey } from '../../shared/tracklib/library'
 import { BUILTIN_LISTS } from '../../shared/tracklib/circuits'
 import { ams2Library, ams2TracksDir } from './ams2'
 import { AMS2_LAYOUTS } from '../../shared/tracklib/ams2'
@@ -28,7 +29,7 @@ export const STEAM_APPS: Partial<Record<SimId, { folder: string; label: string }
   iracing: { folder: 'iRacing', label: 'iRacing' }
 }
 
-const KUNOS_AC = new Set(['imola', 'magione', 'monza', 'mugello', 'spa', 'trento-bondone', 'drift', 'ks_barcelona', 'ks_black_cat_county', 'ks_brands_hatch', 'ks_drag', 'ks_highlands', 'ks_laguna_seca', 'ks_monza66', 'ks_nordschleife', 'ks_nurburgring', 'ks_red_bull_ring', 'ks_silverstone', 'ks_silverstone1967', 'ks_vallelunga', 'ks_zandvoort'])
+export const KUNOS_AC = new Set(['imola', 'magione', 'monza', 'mugello', 'spa', 'trento-bondone', 'drift', 'ks_barcelona', 'ks_black_cat_county', 'ks_brands_hatch', 'ks_drag', 'ks_highlands', 'ks_laguna_seca', 'ks_monza66', 'ks_nordschleife', 'ks_nurburgring', 'ks_red_bull_ring', 'ks_silverstone', 'ks_silverstone1967', 'ks_vallelunga', 'ks_zandvoort'])
 
 function regQuery(key: string, value: string): Promise<string | null> {
   if (process.platform !== 'win32') return Promise.resolve(null)
@@ -73,6 +74,13 @@ export function lenientJson(text: string): Record<string, unknown> | null {
 
 const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.replace(/<[^>]+>/g, '').trim() : undefined)
 
+/** A layout is an add-on when it sits outside a Kunos folder, or inside one but credits someone else
+ *  (e.g. the "Kunos+" Highlands large-grid layouts merged into ks_highlands). */
+export function isModLayout(kunosFolder: boolean, author?: string): boolean {
+  if (!kunosFolder) return !/kunos/i.test(author ?? '')
+  return !!author && (!/kunos/i.test(author) || /\+/.test(author))
+}
+
 /** Reads one AC tracks folder (content/tracks). Exported for tests. */
 export async function scanAcTracks(tracksDir: string): Promise<TrackEntry[]> {
   const out: TrackEntry[] = []
@@ -93,15 +101,17 @@ export async function scanAcTracks(tracksDir: string): Promise<TrackEntry[]> {
       let meta: Record<string, unknown> = {}
       if (L.ui) { try { meta = lenientJson(await fs.readFile(L.ui, 'utf8')) ?? {} } catch { meta = {} } }
       const name = str(meta.name) ?? prettyName(id)
-      const lengthM = parseLengthString(meta.length)
+      const len = parseTrackLength(meta.length)
+      const lengthM = len.m
       const ai = [L.layout ? join(root, L.layout, 'ai', 'fast_lane.ai') : '', join(root, 'ai', 'fast_lane.ai')].find((p) => p && existsSync(p))
       const outline = [L.layout ? join(uiRoot, L.layout, 'outline.png') : '', join(uiRoot, 'outline.png')].find((p) => p && existsSync(p))
       const c = matchCircuit(name, lengthM)
       const author = str(meta.author)
       out.push({
         key: trackKey('ac', id, L.layout), sim: 'ac', name, layout: L.layout, layoutName: L.layout ? str(meta.configuration) ?? prettyName(L.layout) : undefined,
-        folder: id, path: root, source: kunos ? 'scanned' : 'mod', isMod: !kunos && !/kunos/i.test(author ?? ''), author,
+        folder: id, path: root, source: kunos ? 'scanned' : 'mod', isMod: isModLayout(kunos, author), author,
         lengthM: lengthM ? Math.round(lengthM) : undefined, lengthSource: lengthM ? 'ui_track.json' : undefined,
+        lengthRaw: len.raw, lengthSuspect: len.suspect ? len.note : undefined,
         country: str(meta.country), city: str(meta.city), description: str(meta.description)?.slice(0, 600),
         tags: Array.isArray(meta.tags) ? (meta.tags as unknown[]).filter((t): t is string => typeof t === 'string').slice(0, 8) : undefined,
         pitboxes: typeof meta.pitboxes === 'number' ? meta.pitboxes : parseInt(String(meta.pitboxes ?? ''), 10) || undefined,

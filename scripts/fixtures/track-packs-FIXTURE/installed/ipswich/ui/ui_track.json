@@ -1,0 +1,22 @@
+{
+  "name": "Ipswich",
+  "description": "Converted by Bonkers",
+  "tags": [
+    "Hot Rods",
+    "circuit",
+    "#UK OVAL"
+  ],
+  "geotags": [
+    "52° 03′ 28″ N",
+    "1° 09′ 43″ E"
+  ],
+  "country": "Great Britain",
+  "city": "Ipswich",
+  "length": "1/4 mile",
+  "width": "7",
+  "pitboxes": "24",
+  "run": "clockwise",
+  "author": null,
+  "version": null,
+  "url": null
+}

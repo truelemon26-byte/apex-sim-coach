@@ -8,6 +8,7 @@ import type { CareerState, Round, Season } from './engine'
 import { rng } from './engine'
 import type { PoolTrack } from './tracks'
 import { circuitVerdict, seriesTypeFits, suitableForSeries } from './suitability'
+import { inRegion } from './regions'
 
 export interface ContentSnapshot { cars: string[]; tracks: string[]; at: string }
 export interface ContentDiff { newCars: string[]; newTracks: string[]; removedCars: string[]; removedTracks: string[] }
@@ -58,14 +59,17 @@ export function repairLockedRounds(st: CareerState, o: { installedTrackKeys: Set
   const swaps: ContentNotice['swaps'] = []
   const used = new Set(season.rounds.map((r) => r.track.key))
   const scanned = (sim: string) => !o.scannedSims || o.scannedSims.has(sim)
-  const cands = (r: Round) => o.pool.filter((t) => t.sim === r.track.sim && o.installedTrackKeys.has(t.key) && seriesTypeFits(t, ser) && suitableForSeries(t, season.series).ok)
+  const cands = (r: Round) => o.pool.filter((t) => t.sim === r.track.sim && o.installedTrackKeys.has(t.key) && seriesTypeFits(t, ser) && suitableForSeries(t, season.series).ok && inRegion(t, season.region))
     .sort((a, b) => Number(used.has(a.key)) - Number(used.has(b.key)) || a.key.localeCompare(b.key))
   const rounds = season.rounds.map((r) => {
     if (r.status !== 'upcoming') return r
     const missing = scanned(r.track.sim) && !o.installedTrackKeys.has(r.track.key)
-    const unsuitable = !suitableForSeries(r.track, season.series).ok
+    // v1.5: judge the track as the latest scan sees it (corrected length, AI line), not the copy saved in the round
+    const cur = o.pool.find((t) => t.key === r.track.key) ?? r.track
+    const verdict = suitableForSeries(cur, season.series)
+    const unsuitable = !verdict.ok
     if (!missing && !unsuitable) return r
-    const reason = missing ? `${r.track.name} is no longer installed.` : suitableForSeries(r.track, season.series).reason
+    const reason = missing ? `${r.track.name} is no longer installed.` : verdict.reason
     const list = cands(r).filter((t) => t.key !== r.track.key)
     const pickR = rng(`swap-${season.id}-${r.id}`)
     const unusedFirst = list.filter((t) => !used.has(t.key))

@@ -10,6 +10,7 @@ import type { SimId } from '../types'
 import { BODY, CAREER_CARS, SERIES, norm, type CareerCar, type RecInfo, type Series, type SeriesId, type TrackType } from './catalog'
 import { STOCK_TRACKS, poolForSeries, type PoolTrack, type SeriesPool } from './tracks'
 import { suitableForSeries } from './suitability'
+import { inRegion, type RegionId } from './regions'
 
 export interface RecEntry { series: string; tier: string; kind: 'car' | 'track'; name: string; url: string; free: boolean; acFolderGuess: string | null; notes: string }
 export interface FlaggedEntry { series: string; kind: string; name: string; url: string; reason: string; authors?: string[] }
@@ -193,16 +194,17 @@ export function recTracksFor(seriesId: SeriesId, pool: PoolTrack[], recs: Rec[] 
 }
 
 /** Season track pool: matched recommended tracks first (typed for the series), then the type-tagged pool with labelled fallbacks. */
-export function seasonPool(seriesId: SeriesId, pool: PoolTrack[], sims: SimId[], overrides: Record<string, string> = {}): SeriesPool & { recommended: RecTrack[] } {
+export function seasonPool(seriesId: SeriesId, pool: PoolTrack[], sims: SimId[], overrides: Record<string, string> = {}, region?: RegionId): SeriesPool & { recommended: RecTrack[] } {
   const series = SERIES.find((s) => s.id === seriesId)!
   const recommended = recTracksFor(seriesId, pool)
   const recTracks: PoolTrack[] = []
   for (const rt of recommended) for (const m of rt.matches) {
-    if (!sims.includes(m.sim) || recTracks.some((t) => t.key === m.key)) continue
-    recTracks.push(overrides[m.key] ? { ...m, type: overrides[m.key] as TrackType, overridden: true } : { ...m, type: rt.how === 'stock' && !series.trackTypes.includes(m.type) ? m.type : rt.type, note: `Recommended for ${series.short}${rt.rec.csp ? ' · needs CSP' : ''}` })
+    if (!sims.includes(m.sim) || recTracks.some((t) => t.key === m.key) || !inRegion(m, region)) continue
+    recTracks.push(overrides[m.key] ? { ...m, type: overrides[m.key] as TrackType, overridden: true } : { ...m, type: rt.how === 'stock' ? m.type : rt.type, note: `Recommended for ${series.short}${rt.rec.csp ? ' · needs CSP' : ''}` })
   }
-  const base = poolForSeries(series, pool, sims)
-  // v1.4.4: recommended tracks obey the circuit-only rules too
+  const base = poolForSeries(series, pool, sims, region)
+  // v1.4.4: recommended tracks obey the circuit-only rules too (v1.5: and the class / length / AI rules). Stock tracks keep
+  // their own type so a circuit recommended for a street series is still mixed in as a circuit.
   for (let i = recTracks.length - 1; i >= 0; i--) if (!suitableForSeries(recTracks[i], seriesId).ok) recTracks.splice(i, 1)
   const preferredRec = recTracks.filter((t) => series.trackTypes.includes(t.type))
   if (preferredRec.length >= 2 || (preferredRec.length && !base.usingFallback)) {

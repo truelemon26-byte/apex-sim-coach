@@ -1,0 +1,15 @@
+{
+	"name": "High Force - Hotel",
+	"description": "Real road circuit in Teesdale and Weardale, northern England",
+	"tags" : ["circuit","original"],
+	"geotags": ["54.69", "-2.11"],
+	"country": "UK",
+	"city": "Middleton-in-Teesdale",
+	"length": "50km",
+	"width": "6",
+	"pitboxes": "60",
+	"run": "Free",
+	"year": 2021,
+	"author": "Brun",
+	
+}

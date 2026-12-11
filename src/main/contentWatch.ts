@@ -21,7 +21,12 @@ export class ContentWatcher {
     }
     return this.watchers.length
   }
+  private paused = false
+  /** v1.5: the track-pack installer pauses the watcher while it writes thousands of files, then rescans once itself. */
+  pause() { this.paused = true }
+  resume() { this.paused = false; this.pending.clear(); if (this.timer) clearTimeout(this.timer); this.timer = null }
   private bump(sub: string) {
+    if (this.paused) return
     this.pending.add(sub)
     if (this.timer) clearTimeout(this.timer)
     this.timer = setTimeout(() => { const w = [...this.pending]; this.pending.clear(); this.timer = null; this.onChange(w) }, this.debounceMs)

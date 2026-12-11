@@ -18,6 +18,8 @@ import { testSimHub } from './telemetry/simhub'
 import { applyAc, previewAc } from './wheel'
 import { allowUserImage, carMedia, isAllowedImage, trackMedia } from './cars/media'
 import { detectEnv, launchAc, waitForResult, type LaunchHandle } from './ac/launcher'
+import { defaultPacksFolder, installPacks, scanPacks } from './tracks/packInstaller'
+import type { PackInstallItem } from '../shared/tracklib/packs'
 import type { LaunchSpec } from '../shared/career/acLaunch'
 import { promises as fsp, existsSync as fexists } from 'fs'
 import { listAcSkins } from './cars/skins'
@@ -265,6 +267,51 @@ app.whenReady().then(async () => {
     await Promise.all([tracks.rescan(settings.trackFolders ?? []).catch(() => null), cars.load().then(() => cars.rescan(settings.trackFolders ?? [])).catch(() => null)])
     send('tracks:changed', null); send('cars:changed', null); send('content:changed', { reason })
   }
+  // v1.5 track-pack installer: list packs, show what's inside, then install only the ticked track folders into AC
+  let packAbort: AbortController | null = null
+  let packScanned = new Set<string>()
+  const acTracksDir = async (): Promise<string | null> => {
+    const roots = tracks.lib.reports.filter((r) => r.sim === 'ac').flatMap((r) => r.roots).filter((p) => fexists(p))
+    const real = roots.find((p) => fexists(join(p, '..', '..', 'acs.exe')))
+    if (real ?? roots[0]) return real ?? roots[0]
+    const env = await detectEnv((await cars.load()).cars, app.getPath('documents')).catch(() => null)
+    return env?.acRoot && fexists(join(env.acRoot, 'content', 'tracks')) ? join(env.acRoot, 'content', 'tracks') : null
+  }
+  ipcMain.handle('packs:defaultFolder', () => defaultPacksFolder(app.getPath('desktop'), settings.trackPackFolder))
+  ipcMain.handle('packs:pickFolder', async () => {
+    const r = await dialog.showOpenDialog(win!, { title: 'Choose the folder with your track packs (.zip, .7z, .rar)', defaultPath: defaultPacksFolder(app.getPath('desktop'), settings.trackPackFolder) ?? app.getPath('desktop'), properties: ['openDirectory'] })
+    if (r.canceled || !r.filePaths[0]) return null
+    settings = { ...settings, trackPackFolder: r.filePaths[0] }
+    await store.saveSettings(settings)
+    return r.filePaths[0]
+  })
+  ipcMain.handle('packs:scan', async (_e, folder: string) => {
+    if (typeof folder !== 'string' || !fexists(folder)) return { error: 'That folder no longer exists.' }
+    packAbort?.abort(); packAbort = new AbortController()
+    const tracksDir = await acTracksDir()
+    const res = await scanPacks(folder, tracksDir, (p) => send('packs:progress', p), packAbort.signal)
+    if (!tracksDir) res.tracksDirNote = 'Assetto Corsa content\\tracks wasn\'t found. Scan your tracks in Settings → Track library (or add the AC folder there) first.'
+    packScanned = new Set(res.archives.map((a) => a.file))
+    if (settings.trackPackFolder !== folder) { settings = { ...settings, trackPackFolder: folder }; await store.saveSettings(settings) }
+    return res
+  })
+  ipcMain.handle('packs:install', async (_e, items: PackInstallItem[]) => {
+    // only archives the last scan listed, and plain folder ids (no paths)
+    if (!Array.isArray(items) || !items.every((i) => isPlainObject(i) && typeof i.file === 'string' && packScanned.has(i.file) && Array.isArray(i.ids) && i.ids.every((x: unknown) => typeof x === 'string' && /^[^\\/:*?"<>|]+$/.test(x) && x !== '..' && x !== '.')))
+      return { ok: false, installed: [], cancelled: false, errors: ['Invalid install request — scan the folder again.'] }
+    const tracksDir = await acTracksDir()
+    if (!tracksDir) return { ok: false, installed: [], cancelled: false, errors: ['Assetto Corsa content\\tracks wasn\'t found.'] }
+    packAbort?.abort(); packAbort = new AbortController()
+    watcher.pause()
+    try {
+      const res = await installPacks(items, { tracksDir, workRoot: join(tracksDir, '..', '..'), signal: packAbort.signal, onProgress: (p) => send('packs:progress', p), logFile: join(dataDir(), 'track-installs.json') })
+      send('packs:progress', { phase: 'rescan', message: 'Rescanning tracks…' })
+      await rescanAll('track packs installed')
+      send('packs:progress', { phase: res.cancelled ? 'cancelled' : 'done', message: res.cancelled ? 'Cancelled — nothing half-installed was left behind in staging.' : 'Installed.' })
+      return res
+    } finally { watcher.resume(); packAbort = null }
+  })
+  ipcMain.handle('packs:cancel', () => { packAbort?.abort(); return true })
   const watcher = new ContentWatcher((what) => { rescanAll(`${what.join(' & ')} folder changed`).catch(() => {}) })
   rescanAll('start-up').then(() => watcher.watch(tracks.lib.reports.filter((r) => r.sim === 'ac').flatMap((r) => r.roots))).catch(() => {})
   app.on('before-quit', () => watcher.close())

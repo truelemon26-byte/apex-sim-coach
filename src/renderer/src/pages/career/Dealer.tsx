@@ -32,7 +32,7 @@ export function Dealer() {
   // v1.4.2: career mode is Assetto Corsa only — AMS2 and other mappings are hidden here
   const ownedSims = ['ac' as const]
   const acScanned = carLibrary.cars.filter((c) => c.sim === 'ac' && c.source === 'scanned')
-  const pool = useMemo(() => buildPool(library.entries, st.trackTypes), [library.entries, st.trackTypes])
+  const pool = useMemo(() => buildPool(library.entries, st.trackTypes, st.lengthOverrides ?? {}), [library.entries, st.trackTypes, st.lengthOverrides])
   const recTracks = useMemo(() => recTracksFor(series, pool), [series, pool])
   const slotsFree = st.garage ? st.garage.slots - st.cars.length : 0
   const locked = sDef.minLicence && !st.licences.includes(sDef.minLicence)

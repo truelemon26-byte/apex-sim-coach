@@ -1,0 +1,22 @@
+{
+  "name": "Glen Sheil",
+  "description": "Glen Sheil",
+  "tags": [
+    "circuit",
+    "Scotland",
+    "road"
+  ],
+  "geotags": [
+    "57° 13′ 06″ N",
+    "5° 25′ 06″ W"
+  ],
+  "country": "Scotland",
+  "city": "Inversheil",
+  "length": "106042m",
+  "width": "3m",
+  "pitboxes": "40",
+  "run": "clockwise",
+  "author": "Grant Hendry",
+  "version": "0.32",
+  "url": "www.twitch.tv/artofgrunt"
+}

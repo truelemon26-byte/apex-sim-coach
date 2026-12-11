@@ -1,6 +1,7 @@
 // v1.4.2 Career → About & credits: how launching works, where every picture comes from, and the
 // photo credits (source, author, licence) for every bundled Commons photo.
-import { Camera } from 'lucide-react'
+import { Camera, PackagePlus } from 'lucide-react'
+import { EXTRACTOR_CREDITS, TRACK_PACK_CREDITS } from '@shared/tracklib/trackCredits'
 import { Card, CardHead } from '../../components/ui'
 import { HowLaunching } from '../../components/career/launch'
 import { PHOTO_CREDITS, photoUrl } from '../../components/career/photos'
@@ -33,6 +34,25 @@ export function About() {
                 <div>By {c.author} · <a href={c.licenceUrl} target="_blank" rel="noreferrer">{c.licence}</a></div>
                 <a href={c.source} target="_blank" rel="noreferrer" style={{ fontSize: 10.5 }}>Wikimedia Commons file page ↗</a>
               </div>
+            </div>
+          ))}
+        </div>
+      </Card>
+      <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="track-pack-credits">
+        <CardHead icon={<PackagePlus size={16} />} title="Track packs & archive readers" />
+        <div className="dim" style={{ fontSize: 12, marginBottom: 8 }}>Apex doesn’t ship these tracks: the track-pack installer puts the packs you downloaded into Assetto Corsa. Their authors, as credited in each pack:</div>
+        <div style={{ display: 'grid', gap: 6 }}>
+          {TRACK_PACK_CREDITS.map((c) => (
+            <div key={c.tracks} style={{ fontSize: 11.5, padding: '6px 8px', borderRadius: 8, background: 'rgba(255,255,255,0.02)' }}>
+              <b>{c.tracks}</b> — {c.author}{c.licence ? ` · ${c.licence}` : ''}{c.notes && <div className="dim" style={{ marginTop: 2 }}>{c.notes}</div>}
+            </div>
+          ))}
+        </div>
+        <div className="dim" style={{ fontSize: 12, margin: '12px 0 6px' }}>Archive readers:</div>
+        <div style={{ display: 'grid', gap: 6 }}>
+          {EXTRACTOR_CREDITS.map((c) => (
+            <div key={c.name} style={{ fontSize: 11.5, padding: '6px 8px', borderRadius: 8, background: 'rgba(255,255,255,0.02)' }}>
+              <b>{c.name}</b> — {c.use}. <a href={c.url} target="_blank" rel="noreferrer">{c.licence}</a>
             </div>
           ))}
         </div>

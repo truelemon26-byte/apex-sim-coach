@@ -41,7 +41,7 @@ const NOT_CIRCUIT = new RegExp(`\\b(${NOT_CIRCUIT_WORDS.map((w) => w.replace(/ /
 export const KNOWN_CIRCUITS = ['spa', 'monza', 'silverstone', 'nurburgring', 'nürburgring', 'brands hatch', 'brands', 'imola', 'mugello', 'red bull ring', 'redbullring', 'laguna seca', 'laguna', 'zandvoort', 'vallelunga', 'magione', 'barcelona', 'catalunya', 'suzuka', 'hungaroring', 'bathurst', 'mount panorama', 'kyalami', 'zolder', 'donington', 'oulton', 'snetterton', 'thruxton', 'knockhill', 'croft', 'cadwell', 'castle combe', 'goodwood', 'watkins glen', 'watkins', 'cota', 'circuit of the americas', 'misano', 'le mans', 'sarthe', 'daytona', 'sebring', 'road atlanta', 'road america', 'interlagos', 'paul ricard', 'portimao', 'portimão', 'estoril', 'jerez', 'valencia', 'aragon', 'motorland', 'hockenheim', 'sachsenring', 'lausitz', 'oschersleben', 'assen', 'fuji', 'sepang', 'shanghai', 'bahrain', 'yas marina', 'losail', 'abu dhabi', 'mosport', 'canadian tire motorsport park', 'gilles villeneuve', 'montreal', 'indianapolis', 'phillip island', 'sandown', 'zhuhai', 'okayama', 'tsukuba', 'autopolis', 'motegi', 'brno', 'slovakiaring', 'autodrom most', 'anderstorp', 'mantorp', 'kinnekulle', 'rudskogen', 'ahvenisto', 'keimola', 'imatra circuit', 'nogaro', 'magny cours', 'magny-cours', 'dijon', 'ledenon', 'pau arnos', 'charade', 'monteblanco', 'navarra', 'algarve', 'vir', 'virginia international', 'lime rock', 'mid ohio', 'mid-ohio', 'sonoma', 'thunderhill', 'buttonwillow', 'willow springs', 'barber', 'spielberg', 'salzburgring', 'zeltweg', 'pukekohe', 'hampton downs', 'highlands', 'black cat county']
 
 export type CircuitVerdict = { circuit: boolean; kart: boolean; street?: string; reason: string }
-type TrackLike = Pick<PoolTrack, 'key' | 'name' | 'type' | 'origin' | 'folder'> & { layout?: string; tags?: string[]; description?: string; pitboxes?: number }
+export type TrackLike = Pick<PoolTrack, 'key' | 'name' | 'type' | 'origin' | 'folder'> & { layout?: string; tags?: string[]; description?: string; pitboxes?: number; lengthM?: number; lengthSuspect?: string; ai?: boolean }
 
 /**
  * Is this a proper race circuit? Order: deny-words (road/street/touge/drift/rally/…) → kart → stock circuit
@@ -57,6 +57,8 @@ export function circuitVerdict(t: TrackLike): CircuitVerdict {
   const street = kartish ? null : streetCircuitOf(t)
   if (street) return { circuit: true, kart: false, street: street.name, reason: `${t.name} is a recognised street circuit (${street.name}: ${street.hosts}).` }
   if (t.type === 'street' || t.type === 'rally' || t.type === 'hillclimb' || t.type === 'rallycross') return { circuit: false, kart: false, reason: `${t.name} is a ${t.type === 'street' ? 'street / road course' : t.type === 'rallycross' ? 'rallycross track' : t.type === 'hillclimb' ? 'hillclimb road' : 'rally stage'}.` }
+  // v1.5: stock Kunos circuits first — "Monza 1966 Road" is a circuit layout, not a public road
+  if (t.origin === 'stock' && (t.type === 'gp' || t.type === 'club') && !kartish) return { circuit: true, kart: false, reason: `${t.name} is a stock race circuit.` }
   const deny = text.match(NOT_CIRCUIT)
   // "Road Atlanta" / "Road America" are circuits: the allow-list wins over the word "road" for those only
   const knownRoadCircuit = /\broad (atlanta|america)\b/.test(text)
@@ -75,10 +77,21 @@ export function circuitVerdict(t: TrackLike): CircuitVerdict {
 export function trackSuitable(t: TrackLike, cls: RestrictedClass | null): { ok: boolean; reason: string } {
   if (!cls) return { ok: true, reason: '' }
   const v = circuitVerdict(t)
-  if (cls === 'kart') return v.kart ? { ok: true, reason: v.reason } : { ok: false, reason: `${CIRCUIT_ONLY_LABEL}: karts race on kart circuits only. ${v.reason}` }
+  if (cls === 'kart') {
+    if (v.kart) return { ok: true, reason: v.reason }
+    // v1.5: karts also race short circuits (≤ 2,700 m), e.g. Brands Hatch Indy, Highlands Short
+    if (v.circuit && !v.street && t.lengthM && t.lengthM <= SHORT_CIRCUIT_MAX_M) return { ok: true, reason: `${t.name} is a short circuit (${fmtLen(t.lengthM)}).` }
+    return { ok: false, reason: `${CIRCUIT_ONLY_LABEL}: karts race on kart tracks and short circuits up to ${fmtLen(SHORT_CIRCUIT_MAX_M)} only. ${v.reason}` }
+  }
   return v.circuit ? { ok: true, reason: v.reason } : { ok: false, reason: `${CIRCUIT_ONLY_LABEL} (${RESTRICTED_LABEL[cls]}): race circuits only (recognised street circuits such as Monaco included). ${v.reason}` }
 }
-export const suitableForSeries = (t: TrackLike, series: SeriesId) => trackSuitable(t, restrictedForSeries(series))
+/** Series restriction (circuit-only classes) plus the v1.5 class / length / AI-line rules. */
+export function suitableForSeries(t: TrackLike, series: SeriesId): { ok: boolean; reason: string } {
+  const r = trackSuitable(t, restrictedForSeries(series))
+  if (!r.ok) return r
+  const c = classRule(t, SERIES_GROUP[series])
+  return c.ok ? { ok: true, reason: r.reason || c.reason } : c
+}
 /** Series restriction first; otherwise the car's own class (a GT3/LMP/F3 car entered in an unrestricted series is still circuit-only). */
 export const restrictionFor = (series: SeriesId, car?: Parameters<typeof restrictedClassOf>[0] | null): RestrictedClass | null => restrictedForSeries(series) ?? (car ? restrictedClassOf({ ...car, series: undefined }) : null)
 export const suitableFor = (t: TrackLike, series: SeriesId, car?: Parameters<typeof restrictedClassOf>[0] | null) => trackSuitable(t, restrictionFor(series, car))
@@ -124,4 +137,64 @@ export function seriesTypeFits(t: TrackLike, series: { id: SeriesId; trackTypes:
   if (types.includes(t.type)) return true
   const cls = restrictedForSeries(series.id)
   return !!cls && cls !== 'kart' && types.includes('gp') && !!streetCircuitOf(t)
+}
+
+// ───────────────────────── v1.5 class / length / AI-line rules (Liam, Dec 2026)
+// Rally: street and rally roads only. Clubman (hot hatch, VW Club, touring): a mix of street roads and circuits of
+// any length. Karts: short circuits ≤ 2,700 m. High power (GT4, GT3, formula, Le Mans): long open circuits ≥ 3,800 m.
+// Mid-length circuits (2,700–3,800 m) are Clubman only. Tracks with no AI line: rally stages / time trials only.
+export type ClassGroup = 'rally' | 'clubman' | 'kart' | 'highpower'
+export const SERIES_GROUP: Record<SeriesId, ClassGroup> = { rally: 'rally', hothatch: 'clubman', vwclub: 'clubman', touring: 'clubman', kart: 'kart', gt4: 'highpower', gt3: 'highpower', endurance: 'highpower', formula: 'highpower' }
+export const CLASS_GROUP_LABEL: Record<ClassGroup, string> = { rally: 'Rally', clubman: 'Clubman', kart: 'Karting', highpower: 'High power' }
+export const CLASS_GROUP_RULE: Record<ClassGroup, string> = {
+  rally: 'Street and rally roads only — no circuits.',
+  clubman: 'A mix of street roads and circuits of any length (mid-length circuits are Clubman only).',
+  kart: 'Kart tracks and short circuits up to 2,700 m.',
+  highpower: 'Long circuits of 3,800 m or more (plus recognised street circuits such as Monaco).'
+}
+export const SHORT_CIRCUIT_MAX_M = 2700
+export const LONG_CIRCUIT_MIN_M = 3800
+export const fmtLen = (m: number) => (m >= 10_000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m).toLocaleString('en-GB')} m`)
+export const NO_AI_REASON = 'has no AI line (fast_lane.ai), so it is used for rally stages and time trials only'
+
+export type LengthBand = 'short' | 'mid' | 'long' | 'unknown'
+export function lengthBand(m?: number): LengthBand {
+  if (!m) return 'unknown'
+  return m <= SHORT_CIRCUIT_MAX_M ? 'short' : m >= LONG_CIRCUIT_MIN_M ? 'long' : 'mid'
+}
+
+/** Road-like (street, stage, hillclimb, rallycross) vs circuit — used for the rally rule and for calendar mixing. */
+export function trackKind(t: TrackLike): 'road' | 'circuit' | 'kart' {
+  if (t.type === 'kart') return 'kart'
+  if (t.type === 'rally' || t.type === 'hillclimb' || t.type === 'rallycross') return 'road'
+  if (t.type === 'street') return streetCircuitOf(t) ? 'circuit' : 'road'
+  return 'circuit'
+}
+
+/** Does the track fit the class group's rules? Applied to stock and modded tracks alike. */
+export function classRule(t: TrackLike, group: ClassGroup): { ok: boolean; reason: string } {
+  if (group !== 'rally' && t.ai === false) return { ok: false, reason: `${t.name} ${NO_AI_REASON}.` }
+  const kind = trackKind(t)
+  if (group === 'rally') {
+    return kind === 'road' ? { ok: true, reason: '' } : { ok: false, reason: `Rally: ${CLASS_GROUP_RULE.rally} ${t.name} is a ${kind === 'kart' ? 'kart track' : 'circuit'}.` }
+  }
+  if (group === 'clubman') {
+    return kind === 'kart' || t.type === 'rally' || t.type === 'hillclimb' || t.type === 'rallycross'
+      ? { ok: false, reason: `Clubman: ${CLASS_GROUP_RULE.clubman} ${t.name} is a ${kind === 'kart' ? 'kart track' : 'rally / hillclimb road'}.` }
+      : { ok: true, reason: '' }
+  }
+  if (group === 'kart') {
+    if (kind === 'kart') return { ok: true, reason: '' }
+    if (kind !== 'circuit') return { ok: false, reason: `Karting: ${CLASS_GROUP_RULE.kart} ${t.name} is a road course.` }
+    if (t.lengthSuspect) return { ok: false, reason: `Karting needs the length of ${t.name}: ${t.lengthSuspect}. Set it in Season setup → Track lengths.` }
+    if (!t.lengthM) return { ok: false, reason: `Karting: ${t.name} has no known length, so it isn't counted as a short circuit.` }
+    return t.lengthM <= SHORT_CIRCUIT_MAX_M ? { ok: true, reason: '' } : { ok: false, reason: `Karting: ${t.name} is ${fmtLen(t.lengthM)} — karts race circuits up to ${fmtLen(SHORT_CIRCUIT_MAX_M)}.` }
+  }
+  // high power
+  const v = circuitVerdict(t)
+  if (!v.circuit) return { ok: false, reason: `High power: ${CLASS_GROUP_RULE.highpower} ${v.reason}` }
+  if (v.street) return { ok: true, reason: v.reason }
+  if (t.lengthSuspect) return { ok: false, reason: `High power needs the length of ${t.name}: ${t.lengthSuspect}. Set it in Season setup → Track lengths.` }
+  if (!t.lengthM) return t.type === 'gp' ? { ok: true, reason: `${t.name} is tagged as a GP circuit (length unknown).` } : { ok: false, reason: `High power: ${t.name} has no known length, so it isn't counted as a long circuit.` }
+  return t.lengthM >= LONG_CIRCUIT_MIN_M ? { ok: true, reason: '' } : { ok: false, reason: `High power: ${t.name} is ${fmtLen(t.lengthM)} — ${lengthBand(t.lengthM) === 'mid' ? 'mid-length circuits are Clubman only' : 'short circuits are for karts and Clubman'} (needs ${fmtLen(LONG_CIRCUIT_MIN_M)}+).` }
 }

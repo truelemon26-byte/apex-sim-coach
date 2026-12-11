@@ -1,0 +1,12 @@
+{
+	"name": "The Springs",
+	"description": "Your description",
+	"tags" : ["circuit","original","YourCountry"],
+	"geotags": ["lat", "lon"],
+	"country": "united kingdom",
+	"city": "leeds",
+	"length": "8000",
+	"width": "10m-12m",
+	"pitboxes": "36",
+	"run": "clockwise"
+}

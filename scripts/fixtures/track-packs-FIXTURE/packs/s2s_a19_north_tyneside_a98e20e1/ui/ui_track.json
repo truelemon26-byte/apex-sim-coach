@@ -1,0 +1,34 @@
+{
+  "name": "A19, North Tyneside",
+  "description": "A19, North Tyneside \u2014 generated from real-world road data by Street2Sim. Length 29.7 km, elevation change 71 m.",
+  "tags": [
+    "drift",
+    "touge",
+    "A2B",
+    "street",
+    "street2sim"
+  ],
+  "geotags": [
+    "55.064816",
+    "-1.576571"
+  ],
+  "country": "United Kingdom",
+  "city": "North Tyneside",
+  "length": "29656",
+  "width": "14",
+  "pitboxes": "8",
+  "run": "A-B",
+  "author": "Street2Sim",
+  "version": "0.1.0",
+  "url": "",
+  "timezone": "UTC+00:00",
+  "__dm_golden_hour": {
+    "hour": 6.317,
+    "clock": "06:19",
+    "sun_elevation_deg": 17.9,
+    "sun_azimuth_deg": 78.9,
+    "sun_angle": -80,
+    "sun_angle_clamped": true,
+    "day_of_year": 200
+  }
+}

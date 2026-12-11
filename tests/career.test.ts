@@ -3,7 +3,7 @@ import {
   AI_LEVEL_FOR, CAREER_CARS, GARAGES, STAGE_AI, STAGE_EVENT_TIER, STAGE_RIVAL_PACE, STARTING_CREDITS, STRUGGLING, STRONG, TYPICAL, acStockStatus, allCareerCars, autoLinks, buildPool,
   buyCar, buyGarage, buyLicence, buySlot, buyWear, careerCarById, carMatches, classify, drivable, emptyCareer, enterRound, guessTrackType, idForStage, lapAccepted, licenceById,
   licenceProgress, mappingRows, maxEventTier, migrateCareer, newSeason, poolForSeries, seriesById, settleRound, simulate, startCareer, summarise, upgradeCar, validateModList,
-  verifyLedger, CareerError, STOCK_TRACKS, type CareerState
+  verifyLedger, CareerError, STOCK_TRACKS, CAREER_VERSION, type CareerState
 } from '../src/shared/career'
 import type { CarEntry } from '../src/shared/cars'
 
@@ -146,15 +146,20 @@ describe('car ↔ sim mapping', () => {
 })
 
 describe('track pools', () => {
-  it('series race on their track types; hot hatch falls back to club when no street track is in the sim', () => {
+  it('series race on their track types (v1.5 class rules: Clubman mixes roads and circuits, karts get short circuits, rally gets roads)', () => {
     const pool = buildPool([])
     const hh = poolForSeries(seriesById('hothatch')!, pool, ['ac'])
-    expect(hh.usingFallback).toBe(true)
-    expect(hh.tracks.every((t) => t.type === 'club')).toBe(true)
-    expect(poolForSeries(seriesById('hothatch')!, pool, ['ams2']).tracks.every((t) => t.type === 'street')).toBe(true)
+    expect(hh.usingFallback).toBe(false)
+    expect(hh.tracks.some((t) => t.type === 'club') && hh.tracks.some((t) => t.type === 'gp')).toBe(true)
+    expect(hh.tracks.some((t) => t.type === 'hillclimb')).toBe(false)
+    expect(poolForSeries(seriesById('hothatch')!, pool, ['ams2']).tracks.some((t) => t.type === 'street')).toBe(true)
     expect(poolForSeries(seriesById('kart')!, pool, ['ams2']).tracks.every((t) => t.type === 'kart')).toBe(true)
-    expect(poolForSeries(seriesById('kart')!, pool, ['ac']).tracks).toHaveLength(0)
-    expect(poolForSeries(seriesById('rally')!, pool, ['ac']).tracks.map((t) => t.folder)).toEqual(['trento-bondone'])
+    const acKart = poolForSeries(seriesById('kart')!, pool, ['ac']).tracks
+    expect(acKart.length).toBeGreaterThan(0)
+    expect(acKart.every((t) => (t.lengthM ?? Infinity) <= 2700)).toBe(true)
+    const rally = poolForSeries(seriesById('rally')!, pool, ['ac']).tracks
+    expect(rally.map((t) => t.folder)).toContain('trento-bondone')
+    expect(rally.every((t) => t.type === 'street' || t.type === 'hillclimb' || t.type === 'rally')).toBe(true)
   })
   it('mod tracks are tagged by name and the tag can be overridden', () => {
     expect(guessTrackType({ name: 'Pista Kartodromo Lonato', folder: 'lonato' })).toBe('kart')
@@ -253,12 +258,12 @@ describe('ledger integrity', () => {
 describe('save migration', () => {
   it('empty or junk input gives a fresh career', () => {
     expect(migrateCareer(null).started).toBe(false)
-    expect(migrateCareer('x').version).toBe(2)
+    expect(migrateCareer('x').version).toBe(CAREER_VERSION)
   })
   it('v1 (career plan prototype) → v2 keeps credits in the ledger, licence grade, news and trophies', () => {
     const v1 = { version: 1, division: 'rookie', licence: { grade: 2, points: 40 }, reputation: 10, credits: 1250, offers: [], sponsors: [], seasons: [{ id: 'old' }], rivals: [], news: [{ id: 'n1', at: '2026-12-01', kind: 'info', text: 'Hello' }], trophies: [{ id: 't1', at: '2026-12-01', title: 'Old cup', detail: '', tier: 'gold' }] }
     const st = migrateCareer(v1)
-    expect(st.version).toBe(2)
+    expect(st.version).toBe(CAREER_VERSION)
     expect(st.credits).toBe(STARTING_CREDITS + 1250)
     expect(verifyLedger(st).ok).toBe(true)
     expect(st.licences).toEqual(['novice', 'club'])
@@ -315,24 +320,29 @@ describe('recommended list', () => {
     expect(t[0].matches).toEqual([]) // not installed → unknown, no guessed folder
   })
   it('an installed High Force (loose name match) becomes the first street track of the hot hatch season pool', () => {
-    const entries = [acTrack('test_hf_a', 'High Force', 'hotel', 'Hotel'), acTrack('test_hf_b', 'High Force', 'langdon', 'Langdon Beck')]
+    // v1.5: Clubman races need an AI line (fast_lane.ai) — these scans found one
+    const entries = [acTrack('test_hf_a', 'High Force', 'hotel', 'Hotel'), acTrack('test_hf_b', 'High Force', 'langdon', 'Langdon Beck')].map((e) => ({ ...e, aiLine: `${e.folder}/ai/fast_lane.ai` }))
     const p = seasonPool('hothatch', buildPool(entries), ['ac'])
     expect(p.usingFallback).toBe(false)
-    expect(p.tracks[0].key).toBe('ac:test_hf_a/hotel')
-    expect(p.tracks[0].type).toBe('street')
-    expect(p.tracks[1].key).toBe('ac:test_hf_b/langdon')
+    // v1.5: Clubman pools mix circuits in too; High Force still leads the street tracks
+    const street = p.tracks.filter((t) => t.type === 'street')
+    expect(street[0].key).toBe('ac:test_hf_a/hotel')
+    expect(street[1].key).toBe('ac:test_hf_b/langdon')
   })
-  it('without street content the hot hatch pool falls back to stock tracks, labelled', () => {
+  it('without street content the hot hatch pool still races the stock circuits (v1.5: circuits are part of Clubman, not a fallback)', () => {
     const p = seasonPool('hothatch', buildPool([]), ['ac'])
-    expect(p.usingFallback).toBe(true)
+    expect(p.usingFallback).toBe(false)
     expect(p.tracks.length).toBeGreaterThan(0)
   })
   it('stock recommendations map to the stock table; missing layouts are noted, not guessed', () => {
     const gt3 = recTracksFor('gt3', buildPool([]))
     const nring = gt3.find((x) => x.rec.name.startsWith('Nurburgring GP'))!
     expect(nring.matches[0].name).toMatch(/rburgring/)
-    expect(nring.layoutNote).toBeTruthy()
-    expect(gt3.find((x) => x.rec.name.startsWith('Barcelona'))!.matches).toEqual([])
+    // v1.5: the GP layouts are in the stock table now (real ui_track.json lengths), so they match directly
+    expect(nring.matches.some((m) => m.key === 'ac:nurburgring/layout_gp_a')).toBe(true)
+    const barca = gt3.find((x) => x.rec.name.startsWith('Barcelona'))!.matches
+    expect(barca.length).toBeGreaterThan(0)
+    expect(barca.every((m) => m.folder === 'ks_barcelona')).toBe(true)
   })
   it('loose car matching: thumbnail hint, multi-token names; one-word names stay unknown', () => {
     const cars = recCars()

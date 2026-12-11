@@ -1,0 +1,10 @@
+Disclaimer:
+
+1. In addition to those scratch made, this mod reuses some textures from the original Assetto Corsa: sand, track and tree textures.
+
+2. Credit: The original Thornton Viaduct photographs (used for the viaduct texture) were taken by Tim Green and adapted for use here under the terms of the stated CC BY 2.0 licence.
+https://www.flickr.com/photos/atoach/albums/72157622406751862/ (accessed 22/07/2026).
+
+3. The mod uses some advertising images commonly found on other F1 circuits. These are deemed fair use in recreating circuit realism and immersion, noting also that the track is and always will be for non-commercial use.
+
+4. All other items (meshes and textures) are copyright, released under the GNU GENERAL PUBLIC LICENSE, and should remain free to use with appropriate credit to the author given.

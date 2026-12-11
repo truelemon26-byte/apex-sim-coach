@@ -1,0 +1,34 @@
+{
+  "name": "Deaths hill",
+  "description": "A narrow rural asphalt road, often just wide enough to make opposing traffic feel close, with worn or patched sections and inconsistent centerline markings. Hedges and trees crowd some stretches, while open farmland gives occasional breathing room and distant views. Junctions and roundabouts bring short, noticeably wider paved areas.",
+  "tags": [
+    "drift",
+    "touge",
+    "A2B",
+    "street",
+    "drift maps"
+  ],
+  "geotags": [
+    "55.208580",
+    "-1.593282"
+  ],
+  "country": "United Kingdom",
+  "city": "",
+  "length": "10425",
+  "width": "6",
+  "pitboxes": "4",
+  "run": "A-B",
+  "author": "Drift Maps",
+  "version": "0.1.0",
+  "url": "",
+  "timezone": "UTC+00:00",
+  "__dm_golden_hour": {
+    "hour": 19.317,
+    "clock": "19:19",
+    "sun_elevation_deg": 8.1,
+    "sun_azimuth_deg": 295.3,
+    "sun_angle": 80,
+    "sun_angle_clamped": true,
+    "day_of_year": 200
+  }
+}

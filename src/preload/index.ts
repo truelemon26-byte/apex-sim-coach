@@ -55,6 +55,15 @@ const api = {
     pickFolder: (sim: string) => ipcRenderer.invoke('tracks:pickFolder', sim),
     onChanged: on('tracks:changed')
   },
+  /** v1.5 track-pack installer (.zip / .7z / .rar → AC content/tracks). */
+  packs: {
+    defaultFolder: () => ipcRenderer.invoke('packs:defaultFolder'),
+    pickFolder: () => ipcRenderer.invoke('packs:pickFolder'),
+    scan: (folder: string) => ipcRenderer.invoke('packs:scan', folder),
+    install: (items: unknown) => ipcRenderer.invoke('packs:install', items),
+    cancel: () => ipcRenderer.invoke('packs:cancel'),
+    onProgress: on('packs:progress')
+  },
   /** True only when launched by the screenshot scripts (APEX_SCREENSHOT=1): enables the fixture hook. */
   screenshotMode: process.env.APEX_SCREENSHOT === '1',
   /** v1.4.8: demo/fixture data may be shown only in dev or screenshot runs. */

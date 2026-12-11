@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { CheckCircle2, FolderPlus, HardDrive, List, Loader2, Map as MapIcon, Puzzle, RefreshCw, Route as RouteIcon, Search, XCircle } from 'lucide-react'
+import { CheckCircle2, FolderPlus, HardDrive, List, Loader2, Map as MapIcon, PackagePlus, Puzzle, RefreshCw, Route as RouteIcon, Search, XCircle } from 'lucide-react'
+import { TrackPackInstaller } from '../components/tracks/TrackPackInstaller'
 import { useMemo, useState } from 'react'
 import type { SimId } from '@shared/types'
 import type { TrackEntry } from '@shared/tracklib/library'
@@ -25,6 +26,7 @@ export default function Tracks() {
   const [modsOnly, setModsOnly] = useState(false)
   const [drivenOnly, setDrivenOnly] = useState(false)
   const [addSim, setAddSim] = useState<SimId>('ac')
+  const [packsOpen, setPacksOpen] = useState(false)
 
   const driven = useMemo(() => {
     const m = new Map<string, { n: number; best: number | null; trace?: { x: number[]; y: number[] } }>()
@@ -56,11 +58,13 @@ export default function Tracks() {
 
   return (
     <Page>
+      <TrackPackInstaller open={packsOpen} onClose={() => setPacksOpen(false)} />
       <PageHeader eyebrow="Track library" title="Your" accent="circuits"
         subtitle={<>Every track Apex found on this PC — including mods — plus built-in lists for sims that can’t be scanned. Pick one for a full breakdown: line, speeds, gears, brake points and a plan to go faster.</>}
         right={<>
           <select className="input" style={{ width: 150 }} value={addSim} onChange={(e) => setAddSim(e.target.value as SimId)}>{SCANNABLE.map((s) => <option key={s} value={s}>{simName[s]}</option>)}</select>
           <button className="btn" onClick={addFolder} data-narrate="Add a track folder"><FolderPlus size={15} /> Add folder</button>
+          <button className="btn" onClick={() => setPacksOpen(true)} data-narrate="Install track packs" data-testid="tracks-install-packs"><PackagePlus size={15} /> Install track packs</button>
           <button className="btn primary" onClick={() => refreshLibrary(true)} disabled={scanning} data-narrate="Rescan tracks">{scanning ? <Loader2 size={15} className="spin" /> : <RefreshCw size={15} />} {scanning ? 'Scanning…' : 'Rescan'}</button>
         </>} />
 

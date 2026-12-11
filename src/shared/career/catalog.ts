@@ -42,33 +42,33 @@ export interface Series {
 
 export const SERIES: Series[] = [
   { id: 'hothatch', name: 'Hot Hatch Max Power Cup', editableName: true, short: 'Hot Hatch', colour: '#ff2d55', discipline: 'circuit',
-    blurb: 'Modern and 90s–00s hot hatches on tight street and town circuits. Front-drive, kerb-hopping, door-to-door.',
-    trackTypes: ['street'], fallbackTypes: ['club'], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit', recSeries: 'Hot hatch street' },
+    blurb: 'Modern and 90s–00s hot hatches on street roads and club circuits. Front-drive, kerb-hopping, door-to-door.',
+    trackTypes: ['street', 'club', 'gp'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit', recSeries: 'Hot hatch street' },
   { id: 'kart', name: 'Apex Kart Championship', editableName: true, short: 'Karting', colour: '#22d3ee', discipline: 'circuit',
-    blurb: 'Rental 4-strokes up to 125cc shifters and superkarts on dedicated kart tracks. The purest racecraft school.',
-    trackTypes: ['kart'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit', recSeries: 'Karts' },
+    blurb: 'Rental 4-strokes up to 125cc shifters and superkarts on kart tracks and short circuits (up to 2.7 km). The purest racecraft school.',
+    trackTypes: ['kart', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit', recSeries: 'Karts' },
   { id: 'vwclub', name: 'Classic Dub Club Challenge', editableName: true, short: 'VW Club', colour: '#35f29a', discipline: 'circuit',
-    blurb: 'Club racing for classic Volkswagens — Golf Mk1/Mk2 GTI, Polo, Scirocco, Beetle and Lupo GTI — on short club circuits.',
-    trackTypes: ['club'], fallbackTypes: ['street', 'gp'], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit', recSeries: 'VW Club Classic' },
+    blurb: 'Club racing for classic Volkswagens — Golf Mk1/Mk2 GTI, Polo, Scirocco, Beetle and Lupo GTI — on club circuits and street roads.',
+    trackTypes: ['club', 'street', 'gp'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit', recSeries: 'VW Club Classic' },
   { id: 'rally', name: 'Gravel & Tarmac Rally Trophy', editableName: true, short: 'Rally', colour: '#ffb020', discipline: 'rally',
-    blurb: 'Point-to-point stages against the clock, from a cheap classic on tarmac to gravel specials. Stage times vs targets.',
-    trackTypes: ['rally', 'hillclimb'], fallbackTypes: ['rallycross'], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'rally', recSeries: 'Rally' },
+    blurb: 'Point-to-point rally stages and street roads against the clock, from a cheap classic on tarmac to gravel specials. Stage times vs targets.',
+    trackTypes: ['rally', 'hillclimb', 'street'], fallbackTypes: ['rallycross'], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'rally', recSeries: 'Rally' },
   // Later-career ladder (cars and tracks come from the recommended list + stock Kunos content)
   { id: 'touring', name: 'British Touring Saloon Series', editableName: true, short: 'Touring', colour: '#60a5fa', discipline: 'circuit', minLicence: 'club', recSeries: 'Touring / BTCC',
     blurb: 'Super-touring and Group A saloons on British club and national circuits. Elbows out.',
-    trackTypes: ['club', 'gp'], fallbackTypes: ['street'], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
+    trackTypes: ['club', 'gp', 'street'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
   { id: 'gt4', name: 'GT4 Clubsport Trophy', editableName: true, short: 'GT4', colour: '#f472b6', discipline: 'circuit', minLicence: 'national', recSeries: 'GT4',
-    blurb: 'Production-based GT4 cars: the step from club racing into sports-car racing.',
+    blurb: 'Production-based GT4 cars on long circuits (3.8 km+): the step from club racing into sports-car racing.',
     trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
   { id: 'gt3', name: 'GT3 Sprint Masters', editableName: true, short: 'GT3', colour: '#fb923c', discipline: 'circuit', minLicence: 'national', recSeries: 'GT3',
-    blurb: 'Full GT3 machinery on Grand Prix circuits.',
-    trackTypes: ['gp'], fallbackTypes: ['club'], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
+    blurb: 'Full GT3 machinery on long Grand Prix circuits (3.8 km+).',
+    trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
   { id: 'endurance', name: 'Endurance Prototype Cup', editableName: true, short: 'Endurance', colour: '#c084fc', discipline: 'circuit', minLicence: 'international', recSeries: 'Endurance / prototype',
     blurb: 'Prototypes and hypercars on the great endurance venues.',
-    trackTypes: ['gp'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
+    trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
   { id: 'formula', name: 'Single-Seater Ladder', editableName: true, short: 'Formula', colour: '#facc15', discipline: 'circuit', minLicence: 'club', recSeries: 'Formula ladder',
-    blurb: 'F4 → F3 → F2/F1-style single-seaters. Unforgiving and fast.',
-    trackTypes: ['gp'], fallbackTypes: ['club'], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' }
+    blurb: 'F4 → F3 → F2/F1-style single-seaters on long circuits (3.8 km+). Unforgiving and fast.',
+    trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' }
 ]
 export const seriesById = (id: string) => SERIES.find((s) => s.id === id)
 

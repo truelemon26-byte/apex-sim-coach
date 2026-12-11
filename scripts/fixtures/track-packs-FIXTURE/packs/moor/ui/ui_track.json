@@ -1,0 +1,17 @@
+{
+  "name": "Yorkshire Moors",
+  "description": "North Yorkshire",
+  "tags": [
+    "retro",
+    "circuit"
+  ],
+  "country": "England",
+  "city": "",
+  "length": "5.880 m",
+  "width": "m",
+  "pitboxes": "25",
+  "run": "counter-clockwise",
+  "author": null,
+  "version": null,
+  "url": null
+}

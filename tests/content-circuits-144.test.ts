@@ -16,7 +16,9 @@ describe('circuit-only classes', () => {
   it('rejects Howdon Road for every circuit-only class and allows it for hot hatches / club cars', () => {
     for (const s of RESTRICTED) { const v = suitableForSeries(howdon, s); expect(v.ok).toBe(false); expect(v.reason).toMatch(new RegExp(`^${CIRCUIT_ONLY_LABEL}`)) }
     for (const cls of ['gt', 'formula', 'junior-formula', 'kart', 'lemans'] as const) expect(trackSuitable(howdon, cls).ok).toBe(false)
-    for (const s of ['hothatch', 'vwclub', 'touring', 'gt4', 'rally'] as SeriesId[]) expect(suitableForSeries(howdon, s).ok).toBe(true)
+    for (const s of ['hothatch', 'vwclub', 'touring', 'rally'] as SeriesId[]) expect(suitableForSeries(howdon, s).ok).toBe(true)
+    // v1.5: GT4 is a high-power class — long circuits only
+    expect(suitableForSeries(howdon, 'gt4').ok).toBe(false)
   })
   it('classifies cars by name: GT1–3, F1–F3, juniors, karts and every Le Mans class', () => {
     const cases: [string, string][] = [['Ferrari 488 GT3', 'gt'], ['Maserati MC12 GT1', 'gt'], ['Porsche 911 GT2 RSR', 'gt'], ['Formula 1 2022', 'formula'], ['Dallara F3', 'formula'], ['Tatuus F4', 'junior-formula'], ['Formula Ford 1600', 'junior-formula'],

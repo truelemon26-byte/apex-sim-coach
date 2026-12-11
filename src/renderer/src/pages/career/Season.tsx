@@ -1,9 +1,11 @@
 import { motion } from 'framer-motion'
-import { CalendarDays, ExternalLink, Flag, Package, Truck, Users } from 'lucide-react'
+import { CalendarDays, ExternalLink, Flag, Lock, MapPin, Package, PackagePlus, Ruler, Truck, Users } from 'lucide-react'
+import { TrackPackInstaller } from '../../components/tracks/TrackPackInstaller'
 import { useMemo, useState } from 'react'
 import {
   EVENT_TIERS, EVENTS_PER_WEEK, SERIES, STAFF, TRACK_TYPE_LABEL, TRANSPORT, buildPool, buyTransport, buyTyres, costTotal, drivable, endSeason, eventCosts, fireStaff, fmtCr, hireStaff,
-  CIRCUIT_ONLY_LABEL, RESTRICTED_LABEL, roundBadges, restrictionFor, trackSuitable, installedState, licenceById, maxEventTier, newSeason, seasonPool, travelBand, tyreCapacity, tyreSetPrice, type SeriesId, type TrackType
+  CIRCUIT_ONLY_LABEL, RESTRICTED_LABEL, roundBadges, restrictionFor, trackSuitable, installedState, REGIONS, regionStatus, regionsDone, regionById, inRegion, suitableForSeries, seriesTypeFits,
+  SERIES_GROUP, CLASS_GROUP_LABEL, CLASS_GROUP_RULE, fmtLen, type RegionId, type PoolTrack, licenceById, maxEventTier, newSeason, seasonPool, travelBand, tyreCapacity, tyreSetPrice, type SeriesId, type TrackType
 } from '@shared/career'
 import { Card, CardHead } from '../../components/ui'
 import { TrackPhoto } from '../../components/career/media'
@@ -37,13 +39,26 @@ function SeasonSetup() {
   // v1.4.2: career mode is Assetto Corsa only (the rest of the app stays multi-sim)
   const ownedSims = ['ac' as const]
   const d = def ? drivable(def, carLibrary.cars, ownedSims as never, st.links[def.id]) : null
-  const pool = useMemo(() => buildPool(library.entries, st.trackTypes).filter((t) => t.sim === 'ac' && installedState(t, library.entries) !== 'not-found'), [library.entries, st.trackTypes])
-  const sp = useMemo(() => seasonPool(series.id as SeriesId, pool, ownedSims as never, st.trackTypes), [series.id, pool, d?.sims.join(), st.trackTypes])
+  const pool = useMemo(() => buildPool(library.entries, st.trackTypes, st.lengthOverrides ?? {}).filter((t) => t.sim === 'ac' && installedState(t, library.entries) !== 'not-found'), [library.entries, st.trackTypes, st.lengthOverrides])
+  // v1.5 regional series: British → European → International; Far East / Africa / Oceania open when their tracks are installed
+  const installedPool = useMemo(() => pool.filter((t) => installedState(t, library.entries) === 'installed'), [pool, library.entries])
+  const regions = useMemo(() => regionStatus(regionsDone(st), installedPool), [st.seasons, installedPool])
+  const [regionPick, setRegion] = useState<RegionId>('british')
+  const region: RegionId = regions.find((r) => r.region.id === regionPick)?.unlocked ? regionPick : 'british'
+  const [packsOpen, setPacksOpen] = useState(false)
+  const sp = useMemo(() => seasonPool(series.id as SeriesId, pool, ownedSims as never, st.trackTypes, region), [series.id, pool, d?.sims.join(), st.trackTypes, region])
+  const group = SERIES_GROUP[series.id as SeriesId]
+  // tracks in this region whose type fits the series but that the class / length / AI rules leave out (shown with the reason)
+  const ruledOut = useMemo(() => installedPool.filter((t) => inRegion(t, region) && seriesTypeFits(t, series) && !suitableForSeries(t, series.id as SeriesId).ok), [installedPool, region, series.id])
+  // mods whose author-written length is missing or not believable: the driver can set the real length
+  const needLength = useMemo(() => installedPool.filter((t) => t.origin === 'mod' && inRegion(t, region) && (t.lengthSuspect || t.lengthOverridden || (!t.lengthM && seriesTypeFits(t, series)))), [installedPool, region, series.id])
+  const setLength = (t: PoolTrack, m: number | null) => { const next = { ...(st.lengthOverrides ?? {}) }; if (m && m > 0) next[t.key] = Math.round(m); else delete next[t.key]; save({ ...st, lengthOverrides: next }) }
   // Only tracks the scan actually found can be launched in AC; stock recommendations that aren't installed are listed separately.
   const scannedAc = library.entries.some((e) => e.sim === 'ac' && (e.source === 'scanned' || e.source === 'mod'))
   // v1.4.4: circuit-only classes (GT, F1–F3, juniors, karts, Le Mans) never get streets, roads, touge, drift, freeroam or rally maps
   const restriction = restrictionFor(series.id as SeriesId, def ?? null)
-  const raceable = useMemo(() => sp.tracks.filter((t) => installedState(t, library.entries) === 'installed' && trackSuitable(t, restriction).ok), [sp.tracks, library.entries, restriction])
+  const raceable = useMemo(() => sp.tracks.filter((t) => installedState(t, library.entries) === 'installed' && trackSuitable(t, restriction).ok && suitableForSeries(t, series.id as SeriesId).ok), [sp.tracks, library.entries, restriction, series.id])
+  const mix = { stock: raceable.filter((t) => t.origin === 'stock').length, mod: raceable.filter((t) => t.origin === 'mod').length }
   const restrictedOut = useMemo(() => restriction ? pool.filter((t) => installedState(t, library.entries) === 'installed' && [...series.trackTypes, ...series.fallbackTypes].includes(t.type) && !trackSuitable(t, restriction).ok) : [], [pool, restriction, series.id])
   const notInstalled = sp.tracks.filter((t) => !raceable.includes(t))
   const n = series.roundsPerSeason[profile.level]
@@ -62,19 +77,49 @@ function SeasonSetup() {
         {n} rounds ({profile.level === 'semipro' ? 'Semi-Pro' : profile.level} plan: up to {EVENTS_PER_WEEK[profile.level]} race weekend{EVENTS_PER_WEEK[profile.level] > 1 ? 's' : ''} a week). {d && (d.ok ? `Drivable in: ${d.why}.` : `Not drivable yet: ${d.why}`)}
       </div>
       {locked && <div className="chip amber" style={{ marginTop: 8 }}>Needs the {licenceById(series.minLicence!).name}</div>}
+      <TrackPackInstaller open={packsOpen} onClose={() => setPacksOpen(false)} />
+      <div style={{ marginTop: 14 }} data-testid="season-regions">
+        <b style={{ fontSize: 13 }} className="row" ><MapPin size={13} /> Championship region</b>
+        <div className="row" style={{ gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+          {REGIONS.map((r) => {
+            const stt = regions.find((x) => x.region.id === r.id)!
+            const on = region === r.id
+            return (
+              <button key={r.id} className={`btn${on ? ' primary' : ''}`} disabled={!stt.unlocked} aria-pressed={on} onClick={() => setRegion(r.id)} title={stt.reason} data-testid={`region-${r.id}`} data-locked={!stt.unlocked || undefined}
+                style={{ fontSize: 12, padding: '6px 12px', opacity: stt.unlocked ? 1 : 0.55 }}>
+                {!stt.unlocked && <Lock size={11} />} {r.short}
+              </button>
+            )
+          })}
+        </div>
+        <div className="dim" style={{ fontSize: 11.5, marginTop: 6 }}>{regionById(region)!.blurb}</div>
+        {regions.filter((r) => !r.unlocked).map((r) => (
+          <div key={r.region.id} className="dim row" style={{ fontSize: 11.5, marginTop: 3, gap: 6 }} data-testid={`region-lock-${r.region.id}`}>
+            <Lock size={10} /> <b style={{ color: 'var(--text-2)' }}>{r.region.short}:</b> {r.reason}
+            {r.region.contentGated && <button className="btn sm" style={{ fontSize: 11, padding: '2px 8px' }} onClick={() => setPacksOpen(true)}><PackagePlus size={11} /> Install track packs</button>}
+          </div>
+        ))}
+      </div>
       <div style={{ marginTop: 14 }}>
-        <div className="row spread"><b style={{ fontSize: 13 }}>Track pool · {series.trackTypes.map((t) => TRACK_TYPE_LABEL[t]).join(' / ')}</b>{sp.usingFallback && <span className="chip amber">Fallback: no {sp.preferredMissing.map((t) => TRACK_TYPE_LABEL[t].toLowerCase()).join('/')} tracks installed — using {series.fallbackTypes.map((t) => TRACK_TYPE_LABEL[t].toLowerCase()).join('/')}</span>}</div>
+        <div className="row spread"><b style={{ fontSize: 13 }}>Track pool · {regionById(region)!.short} · {series.trackTypes.map((t) => TRACK_TYPE_LABEL[t]).join(' / ')}</b>{sp.usingFallback && <span className="chip amber">Fallback: no {sp.preferredMissing.map((t) => TRACK_TYPE_LABEL[t].toLowerCase()).join('/')} tracks installed — using {series.fallbackTypes.map((t) => TRACK_TYPE_LABEL[t].toLowerCase()).join('/')}</span>}</div>
+        <div className="row" style={{ gap: 8, flexWrap: 'wrap', marginTop: 6, fontSize: 11.5 }} data-testid="season-class-rule">
+          <span className="chip cyan" style={{ fontSize: 10 }}>{CLASS_GROUP_LABEL[group]}</span><span className="dim">{CLASS_GROUP_RULE[group]}{group !== 'rally' ? ' Tracks without an AI line are for rally stages and time trials only.' : ''}</span>
+          <span className="chip" style={{ fontSize: 10 }} data-testid="season-mix">{mix.stock} stock · {mix.mod} mod — calendars mix both</span>
+          <button className="btn sm" style={{ fontSize: 11, padding: '2px 8px' }} onClick={() => setPacksOpen(true)} data-testid="season-install-packs"><PackagePlus size={11} /> Install track packs</button>
+        </div>
         <div style={{ display: 'grid', gap: 4, marginTop: 8, maxHeight: 260, overflow: 'auto' }}>
           {raceable.map((t) => (
             <div key={t.key} className="row spread" style={{ fontSize: 12.5, padding: '5px 8px', borderRadius: 8, background: 'rgba(255,255,255,0.02)' }}>
-              <span>{t.name} <span className="dim" style={{ fontSize: 11 }}>· {t.origin}{t.note ? ` · ${t.note}` : ''}</span></span>
+              <span>{t.name} <span className="dim" style={{ fontSize: 11 }}>· {t.origin === 'stock' ? 'stock' : 'mod'}{t.lengthM ? ` · ${fmtLen(t.lengthM)}${t.lengthOverridden ? ' (yours)' : ''}` : ''}{t.note ? ` · ${t.note}` : ''}</span></span>
               <select className="input" style={{ width: 170, padding: '4px 8px', fontSize: 11.5 }} value={t.type} onChange={(e) => save({ ...st, trackTypes: { ...st.trackTypes, [t.key]: e.target.value } })} aria-label="Track type">
                 {TYPES.map((ty) => <option key={ty} value={ty}>{TRACK_TYPE_LABEL[ty]}{t.overridden && t.type === ty ? ' (yours)' : ''}</option>)}
               </select>
             </div>
           ))}
-          {!raceable.length && <div className="dim" style={{ fontSize: 12.5 }}>{scannedAc ? 'No installed Assetto Corsa tracks of this type yet.' : 'Scan your Assetto Corsa tracks (Track Library) first — career rounds only use installed tracks.'}</div>}
+          {!raceable.length && <div className="dim" style={{ fontSize: 12.5 }}>{scannedAc ? `No installed Assetto Corsa track in the ${regionById(region)!.short} region fits this series yet — pick another region or install track packs.` : 'Scan your Assetto Corsa tracks (Track Library) first — career rounds only use installed tracks.'}</div>}
           {restriction && restrictedOut.length > 0 && <div style={{ fontSize: 11.5, padding: '4px 8px' }} data-testid="season-circuit-only"><span className="chip violet" style={{ fontSize: 10, marginRight: 6 }}>{CIRCUIT_ONLY_LABEL}</span><span className="dim">{RESTRICTED_LABEL[restriction]} only race at recognised circuits{restriction === 'kart' ? '' : ' (including championship street circuits such as Monaco)'}. Left out: {restrictedOut.slice(0, 6).map((t) => `${t.name} (${trackSuitable(t, restriction).reason.replace(/^Circuit-only class[^.]*\. /, '')})`).join('; ')}{restrictedOut.length > 6 ? ` and ${restrictedOut.length - 6} more` : ''}</span></div>}
+          {ruledOut.length > 0 && <details style={{ fontSize: 11.5, padding: '4px 8px' }} data-testid="season-ruled-out"><summary className="dim" style={{ cursor: 'pointer' }}>{ruledOut.length} installed track{ruledOut.length === 1 ? '' : 's'} in this region left out by the {CLASS_GROUP_LABEL[group]} rules</summary>
+            {ruledOut.slice(0, 40).map((t) => <div key={t.key} className="dim" style={{ marginTop: 3 }}>{suitableForSeries(t, series.id as SeriesId).reason}</div>)}</details>}
           {notInstalled.length > 0 && <div className="dim" style={{ fontSize: 11.5, padding: '4px 8px' }} data-testid="season-not-installed">Not installed, left out of the calendar: {notInstalled.map((t) => t.name).join(', ')}. Install them in Content Manager to race them.</div>}
         </div>
         {missingRecs.length > 0 && (
@@ -83,11 +128,27 @@ function SeasonSetup() {
             {missingRecs.map((r) => <a key={r.rec.url} href={r.rec.url} target="_blank" rel="noreferrer" className="chip cyan" style={{ fontSize: 10.5, marginRight: 6 }}><ExternalLink size={10} /> {r.rec.name}{r.rec.csp ? ' (CSP)' : ''}</a>)}
           </div>
         )}
+        {needLength.length > 0 && (
+          <div style={{ marginTop: 10 }} data-testid="season-lengths">
+            <b className="row" style={{ fontSize: 12.5, gap: 6 }}><Ruler size={12} /> Track lengths</b>
+            <div className="dim" style={{ fontSize: 11, margin: '3px 0 6px' }}>Lengths decide which classes race a circuit (karts ≤ 2,700 m, high power ≥ 3,800 m). These mods give no length or one no real venue has — set the real length in metres.</div>
+            {needLength.map((t) => (
+              <div key={t.key} className="row spread" style={{ fontSize: 12, padding: '4px 8px', borderRadius: 8, background: 'rgba(255,255,255,0.02)' }}>
+                <span>{t.name} <span className="dim" style={{ fontSize: 11 }}>{t.lengthOverridden ? `· yours: ${fmtLen(t.lengthM!)}` : t.lengthSuspect ? `· ${t.lengthSuspect}` : '· no length in ui_track.json'}</span></span>
+                <span className="row" style={{ gap: 6 }}>
+                  <input className="input" type="number" min={150} max={75000} step={1} defaultValue={t.lengthOverridden ? t.lengthM : ''} placeholder="metres" aria-label={`Length of ${t.name} in metres`} style={{ width: 110, padding: '4px 8px', fontSize: 11.5 }}
+                    onBlur={(e) => { const v = Number(e.target.value); if (e.target.value === '') { if (t.lengthOverridden) setLength(t, null) } else if (v >= 150 && v <= 75000) setLength(t, v) }} />
+                  {t.lengthOverridden && <button className="btn sm" style={{ fontSize: 11, padding: '2px 8px' }} onClick={() => setLength(t, null)}>Reset</button>}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
         <div className="dim" style={{ fontSize: 11, marginTop: 6 }}>Change a track's type to move it into or out of a series. Installed recommended tracks are typed for the series automatically; anything not matched by name stays unknown.</div>
       </div>
       <button className="btn primary" style={{ marginTop: 14 }} disabled={!def || !d?.ok || !!locked || !raceable.length}
         title={!def ? 'Choose a car from your garage first.' : locked ? 'This event tier needs a higher licence (Licence centre).' : !raceable.length ? 'No installed AC tracks match this series yet — scan your AC folder in Settings or see the Dealership for free mods.' : !d?.ok ? 'This car isn’t ready to race (see the notes above).' : undefined}
-        onClick={() => def && own && act((s) => newSeason(s, { series: series.id, car: def, carUid: own.uid, tier: Math.min(tier, max) as 1, tracks: raceable, fallback: sp.usingFallback, level: profile.level, startDate: new Date().toISOString().slice(0, 10) }), { ok: 'Season calendar published.', say: `Calendar's out. ${n} rounds. Let's get the first one entered.` })}>
+        onClick={() => def && own && act((s) => newSeason(s, { series: series.id, car: def, carUid: own.uid, tier: Math.min(tier, max) as 1, tracks: raceable, fallback: sp.usingFallback, level: profile.level, startDate: new Date().toISOString().slice(0, 10), region }), { ok: `${regionById(region)!.short} season calendar published.`, say: `Calendar's out. ${n} rounds. Let's get the first one entered.` })}>
         <Flag size={14} /> Start season
       </button>
     </Card>
@@ -105,7 +166,7 @@ function Calendar() {
   const allDone = season.rounds.every((r) => r.status === 'done')
   return (
     <Card hover={false} style={{ padding: 20 }}>
-      <CardHead icon={<CalendarDays size={16} />} title={`Season ${season.number} · ${sName} · ${EVENT_TIERS[season.tier - 1].name}`} right={<span className="row" style={{ gap: 6 }}>{restrictionFor(season.series, def ?? null) && <span className="chip violet" style={{ fontSize: 10 }} data-testid="calendar-circuit-only" title="This class only races at recognised race circuits (and recognised championship street circuits such as Monaco, except karts)">{CIRCUIT_ONLY_LABEL}</span>}<span className="dim" style={{ fontSize: 12 }}>{def?.name}</span></span>} />
+      <CardHead icon={<CalendarDays size={16} />} title={`Season ${season.number} · ${sName} · ${EVENT_TIERS[season.tier - 1].name}`} right={<span className="row" style={{ gap: 6 }}>{season.region && <span className="chip cyan" style={{ fontSize: 10 }} data-testid="calendar-region"><MapPin size={10} /> {regionById(season.region)?.short}</span>}{restrictionFor(season.series, def ?? null) && <span className="chip violet" style={{ fontSize: 10 }} data-testid="calendar-circuit-only" title="This class only races at recognised race circuits (and recognised championship street circuits such as Monaco, except karts)">{CIRCUIT_ONLY_LABEL}</span>}<span className="dim" style={{ fontSize: 12 }}>{def?.name}</span></span>} />
       <div className="dim" style={{ fontSize: 11.5, margin: '-4px 0 8px' }} data-testid="calendar-locked">Calendar locked: venues were decided when the season was published. Tracks you install now join the calendar pool from Season {season.number + 1}.</div>
       <div style={{ position: 'relative', paddingLeft: 22 }}>
         <div style={{ position: 'absolute', left: 8, top: 6, bottom: 6, width: 2, background: 'var(--line)' }} />

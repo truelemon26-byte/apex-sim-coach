@@ -3,7 +3,8 @@ import { motion } from 'framer-motion'
 import { Skull } from 'lucide-react'
 import { careerModeLabel, isHardcore, setHardcore } from '@shared/career/hardcore'
 import { useCareer } from '../lib/career'
-import { Bot, Cable, Database, Download, FolderOpen, GraduationCap, Mic, Play, Radio, Sparkles, Trash2, User, Volume2 } from 'lucide-react'
+import { Bot, Cable, Database, Download, FolderOpen, GraduationCap, Mic, PackagePlus, Play, Radio, Sparkles, Trash2, User, Volume2 } from 'lucide-react'
+import { TrackPackInstaller } from '../components/tracks/TrackPackInstaller'
 import { LevelCard } from '../components/profile'
 import { LEVELS } from '@shared/profile/levels'
 import { useEffect, useState } from 'react'
@@ -38,6 +39,7 @@ export default function SettingsPage() {
   const [vs, setVs] = useState<VoiceStatus | null>(null)
   const [prog, setProg] = useState<{ label: string; pct: number } | null>(null)
   const [err, setErr] = useState<string | null>(null)
+  const [packsOpen, setPacksOpen] = useState(false)
   const [info, setInfo] = useState<{ version: string; platform: string; dataDir: string } | null>(null)
   const refresh = () => api.voice.status().then((s) => setVs(s as VoiceStatus))
   useEffect(() => { refresh(); api.app.info().then((i) => setInfo(i as typeof info)); const off = api.voice.onProgress((p) => setProg(p as { label: string; pct: number })); return () => { off() } }, [])
@@ -175,6 +177,15 @@ export default function SettingsPage() {
             <Row label="API key"><input className="input" type="password" style={{ width: 260 }} placeholder="sk-…" value={settings.llm.apiKey} onChange={(e) => set({ llm: { ...settings.llm, apiKey: e.target.value } })} /></Row>
             <Row label="Model"><input className="input" style={{ width: 260 }} value={settings.llm.model} onChange={(e) => set({ llm: { ...settings.llm, model: e.target.value } })} /></Row>
           </Card>
+
+          <Card hover={false} data-testid="settings-track-packs">
+            <CardHead icon={<PackagePlus size={16} />} title="Assetto Corsa track packs" />
+            <Row label="Install track packs" hint="Reads the .zip, .7z and .rar packs in a folder (Desktop\Asseto\Tracks by default), shows the tracks inside with their lengths, and installs the ones you tick into AC. Stock files are never replaced; anything overwritten is backed up first.">
+              <button className="btn primary" onClick={() => setPacksOpen(true)} data-narrate="Install track packs"><PackagePlus size={14} /> Install track packs</button>
+            </Row>
+            {settings.trackPackFolder && <div className="dim" style={{ fontSize: 11.5, paddingTop: 8 }}>Last folder: {settings.trackPackFolder}</div>}
+          </Card>
+          <TrackPackInstaller open={packsOpen} onClose={() => setPacksOpen(false)} />
 
           <Card hover={false}>
             <CardHead icon={<Radio size={16} />} title="Telemetry" />

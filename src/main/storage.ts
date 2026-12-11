@@ -97,7 +97,11 @@ export const store = {
     const raw = await readJson<Record<string, unknown> | null>(file, null)
     const st = migrateCareer(raw)
     if (raw && raw.version !== CAREER_VERSION) {
-      await writeJson(join(root(), `career.v${typeof raw.version === 'number' ? raw.version : 0}.bak.json`), raw)
+      // never overwrite an older backup of the same version
+      const v = typeof raw.version === 'number' ? raw.version : 0
+      let bak = join(root(), `career.v${v}.bak.json`)
+      if (existsSync(bak)) bak = join(root(), `career.v${v}.${Date.now()}.bak.json`)
+      await writeJson(bak, raw)
       await writeJson(file, st)
     }
     return st

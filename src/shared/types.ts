@@ -233,6 +233,8 @@ export interface Settings {
   simhub: { enabled: boolean; host: string; port: number; rateHz: number }
   /** Extra folders the track scanner should look in (e.g. a second Steam library or a mods folder). */
   trackFolders: { sim: SimId; path: string }[]
+  /** v1.5: last folder the track-pack installer read (.zip/.7z/.rar packs). */
+  trackPackFolder?: string
   liveCallouts: boolean
   autoDetect: boolean
   ports: { f1: number; forza: number; gt7: number; outgauge: number; dirt: number }

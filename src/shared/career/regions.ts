@@ -1,0 +1,122 @@
+// Regional series (v1.5): British → European → International, plus Far East, Africa and Oceania tiers that open
+// themselves once the driver has installed enough tracks there. A track's region comes from the country in its
+// ui_track.json (normalised: "UK", "England", "Scotland", "Great Britain", "United Kingdom" → GB) or the stock data.
+import { EU } from './catalog'
+
+export type RegionId = 'british' | 'european' | 'international' | 'fareast' | 'africa' | 'oceania'
+/** Where a venue is. "americas" and "middleeast" only appear in the International tier. */
+export type Area = 'british' | 'european' | 'americas' | 'middleeast' | 'fareast' | 'africa' | 'oceania'
+
+export interface RegionDef {
+  id: RegionId
+  name: string
+  short: string
+  blurb: string
+  /** Venue areas whose tracks make up this region's calendars. */
+  areas: Area[]
+  /** Completed season in this region needed first (progression). */
+  after?: RegionId
+  /** Opens only once at least MIN_TRACKS_FOR_REGION installed tracks exist there. */
+  contentGated?: boolean
+}
+
+export const MIN_TRACKS_FOR_REGION = 2
+
+export const REGIONS: RegionDef[] = [
+  { id: 'british', name: 'British Championship', short: 'British', blurb: 'Rounds in Great Britain and the Isle of Man — short hops from the home garage.', areas: ['british'] },
+  { id: 'european', name: 'European Championship', short: 'European', blurb: 'Rounds across Europe. Opens after a completed British season.', areas: ['european'], after: 'british' },
+  { id: 'international', name: 'International Series', short: 'International', blurb: 'A world tour: any region, travel costs to match. Opens after a completed European season.', areas: ['british', 'european', 'americas', 'middleeast', 'fareast', 'africa', 'oceania'], after: 'european' },
+  { id: 'fareast', name: 'Far East Series', short: 'Far East', blurb: 'Japan, China, South-East Asia and neighbours.', areas: ['fareast'], contentGated: true },
+  { id: 'africa', name: 'African Series', short: 'Africa', blurb: 'South Africa, Morocco and the rest of the continent.', areas: ['africa'], contentGated: true },
+  { id: 'oceania', name: 'Oceania Series', short: 'Oceania', blurb: 'Australia and New Zealand.', areas: ['oceania'], contentGated: true }
+]
+export const regionById = (id: string | undefined): RegionDef | undefined => REGIONS.find((r) => r.id === id)
+
+// Names authors actually write in ui_track.json "country", lower-cased with dots removed → ISO 3166-1 alpha-2.
+const NAMES: Record<string, string> = {
+  'uk': 'GB', 'u k': 'GB', 'gb': 'GB', 'great britain': 'GB', 'britain': 'GB', 'united kingdom': 'GB', 'england': 'GB', 'scotland': 'GB', 'wales': 'GB', 'cymru': 'GB',
+  'northern ireland': 'GB', 'england uk': 'GB', 'scotland uk': 'GB', 'wales uk': 'GB', 'yorkshire': 'GB', 'cumbria': 'GB',
+  'isle of man': 'IM', 'jersey': 'JE', 'guernsey': 'GG',
+  'ireland': 'IE', 'republic of ireland': 'IE', 'eire': 'IE', 'france': 'FR', 'belgium': 'BE', 'belgique': 'BE', 'netherlands': 'NL', 'the netherlands': 'NL', 'holland': 'NL',
+  'germany': 'DE', 'deutschland': 'DE', 'italy': 'IT', 'italia': 'IT', 'spain': 'ES', 'españa': 'ES', 'espana': 'ES', 'portugal': 'PT', 'austria': 'AT', 'österreich': 'AT', 'osterreich': 'AT',
+  'switzerland': 'CH', 'denmark': 'DK', 'sweden': 'SE', 'norway': 'NO', 'finland': 'FI', 'poland': 'PL', 'czech republic': 'CZ', 'czechia': 'CZ', 'hungary': 'HU',
+  'slovakia': 'SK', 'slovenia': 'SI', 'croatia': 'HR', 'luxembourg': 'LU', 'monaco': 'MC', 'greece': 'GR', 'estonia': 'EE', 'latvia': 'LV', 'lithuania': 'LT',
+  'russia': 'RU', 'turkey': 'TR', 'türkiye': 'TR', 'romania': 'RO', 'bulgaria': 'BG', 'serbia': 'RS', 'ukraine': 'UA', 'iceland': 'IS', 'san marino': 'SM', 'andorra': 'AD', 'malta': 'MT', 'cyprus': 'CY',
+  'usa': 'US', 'us': 'US', 'u s a': 'US', 'united states': 'US', 'united states of america': 'US', 'america': 'US', 'canada': 'CA', 'mexico': 'MX', 'brazil': 'BR', 'brasil': 'BR',
+  'argentina': 'AR', 'chile': 'CL', 'colombia': 'CO', 'uruguay': 'UY', 'peru': 'PE',
+  'bahrain': 'BH', 'uae': 'AE', 'united arab emirates': 'AE', 'abu dhabi': 'AE', 'dubai': 'AE', 'saudi arabia': 'SA', 'qatar': 'QA', 'azerbaijan': 'AZ', 'israel': 'IL',
+  'japan': 'JP', 'china': 'CN', 'macau': 'MO', 'macao': 'MO', 'hong kong': 'HK', 'south korea': 'KR', 'korea': 'KR', 'taiwan': 'TW', 'malaysia': 'MY', 'singapore': 'SG', 'thailand': 'TH',
+  'indonesia': 'ID', 'india': 'IN', 'vietnam': 'VN', 'philippines': 'PH',
+  'australia': 'AU', 'new zealand': 'NZ',
+  'south africa': 'ZA', 'morocco': 'MA', 'egypt': 'EG', 'kenya': 'KE', 'nigeria': 'NG', 'tunisia': 'TN', 'algeria': 'DZ', 'namibia': 'NA', 'zimbabwe': 'ZW'
+}
+
+const AREA_OF: Record<string, Area> = {}
+for (const c of ['GB', 'IM', 'JE', 'GG']) AREA_OF[c] = 'british'
+for (const c of [...EU, 'RU', 'TR', 'RO', 'BG', 'RS', 'UA', 'IS', 'SM', 'AD', 'MT', 'CY']) AREA_OF[c] = 'european'
+for (const c of ['US', 'CA', 'MX', 'BR', 'AR', 'CL', 'CO', 'UY', 'PE']) AREA_OF[c] = 'americas'
+for (const c of ['BH', 'AE', 'SA', 'QA', 'AZ', 'IL']) AREA_OF[c] = 'middleeast'
+for (const c of ['JP', 'CN', 'MO', 'HK', 'KR', 'TW', 'MY', 'SG', 'TH', 'ID', 'IN', 'VN', 'PH']) AREA_OF[c] = 'fareast'
+for (const c of ['AU', 'NZ']) AREA_OF[c] = 'oceania'
+for (const c of ['ZA', 'MA', 'EG', 'KE', 'NG', 'TN', 'DZ', 'NA', 'ZW']) AREA_OF[c] = 'africa'
+
+/** ISO alpha-2 code for a country however the author wrote it; undefined when unknown or blank. */
+export function countryCode(raw?: string | null): string | undefined {
+  if (!raw) return undefined
+  const s = raw.trim()
+  if (!s) return undefined
+  if (/^[A-Z]{2}$/.test(s)) return s === 'UK' ? 'GB' : s
+  const k = s.toLowerCase().replace(/\./g, ' ').replace(/[,()]/g, ' ').replace(/\s+/g, ' ').trim()
+  if (NAMES[k]) return NAMES[k]
+  // "Leeds, England", "Scotland (UK)", "Yorkshire, UK": take the most specific known word group
+  const parts = s.toLowerCase().split(/[,/()-]/).map((p) => p.replace(/\./g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean)
+  for (let i = parts.length - 1; i >= 0; i--) if (NAMES[parts[i]]) return NAMES[parts[i]]
+  return undefined
+}
+
+export const areaOfCountry = (code?: string): Area | undefined => (code ? AREA_OF[code] : undefined)
+export const areaOf = (t: { country?: string }): Area | undefined => areaOfCountry(countryCode(t.country))
+export const AREA_LABEL: Record<Area, string> = { british: 'Britain & Isle of Man', european: 'Europe', americas: 'Americas', middleeast: 'Middle East', fareast: 'Far East', africa: 'Africa', oceania: 'Oceania' }
+
+/** Is this venue in the region's calendar pool? Tracks with no known country only go in the International tier. */
+export function inRegion(t: { country?: string }, region: RegionId | undefined): boolean {
+  if (!region) return true
+  const def = regionById(region)
+  if (!def) return true
+  const a = areaOf(t)
+  if (!a) return region === 'international'
+  return def.areas.includes(a)
+}
+
+export interface RegionStatus { region: RegionDef; unlocked: boolean; reason: string; count?: number }
+
+/** Lock state for every region. `done` = regions with at least one completed season; `installed` = installed tracks (any class). */
+export function regionStatus(done: Set<RegionId>, installed: { country?: string }[]): RegionStatus[] {
+  return REGIONS.map((r) => {
+    if (r.contentGated) {
+      const count = installed.filter((t) => r.areas.includes(areaOf(t) as Area)).length
+      return count >= MIN_TRACKS_FOR_REGION
+        ? { region: r, unlocked: true, reason: `${count} installed tracks in this region.`, count }
+        : { region: r, unlocked: false, reason: `Needs track packs: install at least ${MIN_TRACKS_FOR_REGION} tracks set in ${r.short === 'Africa' ? 'Africa' : r.short === 'Oceania' ? 'Australia or New Zealand' : 'the Far East'} (found ${count}). It opens by itself once they are scanned.`, count }
+    }
+    if (!r.after || done.has(r.after)) return { region: r, unlocked: true, reason: r.after ? `Unlocked by a completed ${regionById(r.after)!.short} season.` : 'Always open.' }
+    return { region: r, unlocked: false, reason: `Finish a ${regionById(r.after)!.short} season to open this.` }
+  })
+}
+
+/** Region of a legacy (pre-v1.5) season: the area most of its rounds were in; British when unclear. */
+export function inferRegion(rounds: { track: { country?: string } }[]): RegionId {
+  const counts = new Map<Area | 'none', number>()
+  for (const r of rounds) { const a = areaOf(r.track) ?? 'none'; counts.set(a, (counts.get(a) ?? 0) + 1) }
+  const areas = [...counts.keys()].filter((a) => a !== 'none') as Area[]
+  if (areas.length > 1) {
+    // a calendar that already mixed continents beyond Britain + Europe was a world tour
+    if (areas.some((a) => a !== 'british' && a !== 'european')) return 'international'
+    return (counts.get('european') ?? 0) > (counts.get('british') ?? 0) ? 'european' : 'british'
+  }
+  const only = areas[0]
+  if (only === 'european') return 'european'
+  if (only === 'fareast' || only === 'africa' || only === 'oceania') return only
+  if (only === 'americas' || only === 'middleeast') return 'international'
+  return 'british'
+}

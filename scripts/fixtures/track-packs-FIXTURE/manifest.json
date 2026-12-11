@@ -1,0 +1,90 @@
+{
+ "note": "FIXTURE: real ui_track.json / credit files from Liam's UK packs and AC install (catalogued 11 Dec 2026). The screenshot script builds small FIXTURE archives and a fake AC folder from these, with placeholder models and AI lines.",
+ "packs": [
+  {
+   "archive": "UK Circuits/2244c2ca201e2573acbbc4261a794424.7z",
+   "style": "top",
+   "folder": "moor",
+   "layouts": [
+    null
+   ],
+   "noAi": false
+  },
+  {
+   "archive": "UK Circuits/asw-highlands-drift-large-grid.zip",
+   "style": "top",
+   "folder": "ks_highlands",
+   "layouts": [
+    "layout_short_large_grid",
+    "layout_drift_large_grid",
+    "layout_int_large_grid",
+    "layout_long_large_grid"
+   ],
+   "noAi": false
+  },
+  {
+   "archive": "UK Circuits/thorntonpark_1.1.1.7z",
+   "style": "top",
+   "folder": "thorntonpark",
+   "layouts": [
+    "layout_grade1",
+    "layout_grade2"
+   ],
+   "noAi": false
+  },
+  {
+   "archive": "UK Street and Rally Courses/dm_a592_to_ullswater_0a4d208b.zip",
+   "style": "wrap",
+   "folder": "dm_a592_to_ullswater_0a4d208b",
+   "layouts": [
+    null
+   ],
+   "noAi": true
+  },
+  {
+   "archive": "UK Street and Rally Courses/dm_deaths_hill_aa1679f9.zip",
+   "style": "wrap",
+   "folder": "dm_deaths_hill_aa1679f9",
+   "layouts": [
+    null
+   ],
+   "noAi": true
+  },
+  {
+   "archive": "UK Street and Rally Courses/s2s_a19_north_tyneside_a98e20e1.zip",
+   "style": "wrap",
+   "folder": "s2s_a19_north_tyneside_a98e20e1",
+   "layouts": [
+    null
+   ],
+   "noAi": false
+  },
+  {
+   "archive": "UK Street and Rally Courses/s2s_windmill_lane_3161db33.zip",
+   "style": "wrap",
+   "folder": "s2s_windmill_lane_3161db33",
+   "layouts": [
+    null
+   ],
+   "noAi": false
+  },
+  {
+   "archive": "UK Street and Rally Courses/s2s_elwick_road_elwick_39647ff6.zip",
+   "style": "wrap",
+   "folder": "s2s_elwick_road_elwick_39647ff6",
+   "layouts": [
+    null
+   ],
+   "noAi": false
+  },
+  {
+   "archive": "UK Street and Rally Courses/Dusk Drive 17.6 - Rivington Road - Compact Pre-release.zip",
+   "style": "wrap",
+   "folder": "rivington_full_alignment_17",
+   "layouts": [
+    null
+   ],
+   "noAi": false
+  }
+ ]
+}

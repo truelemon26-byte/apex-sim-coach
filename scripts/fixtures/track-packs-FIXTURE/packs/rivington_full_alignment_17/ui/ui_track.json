@@ -1,0 +1,21 @@
+{
+  "name": "Rivington Road - Full Run Alignment",
+  "description": "Original Rivington Road footage aligned to the driveable road and verges. Includes Dusk Drive night lighting.",
+  "country": "Great Britain",
+  "city": "Rivington / Belmont",
+  "length": "7916 m",
+  "width": "3.2\u20139.6",
+  "pitboxes": "16",
+  "run": "point-to-point",
+  "author": "Rivington Road project",
+  "version": "alignment-17.6",
+  "tags": [
+    "development",
+    "preview",
+    "free roam"
+  ],
+  "geotags": [
+    "53.63798",
+    "-2.52418"
+  ]
+}

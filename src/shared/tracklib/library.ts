@@ -2,6 +2,7 @@
 import type { SimId } from '../types'
 import { BUILTIN_LISTS, CIRCUITS, Circuit, circuitById } from './circuits'
 import { TRACKS } from '../tracks'
+import { parseTrackLength } from './length'
 
 export type TrackSource = 'scanned' | 'mod' | 'list' | 'auto' | 'manual'
 
@@ -18,6 +19,10 @@ export interface TrackEntry {
   author?: string
   lengthM?: number
   lengthSource?: 'measured' | 'published' | 'ui_track.json' | 'ai-line'
+  /** The length exactly as the track's author wrote it (ui_track.json). */
+  lengthRaw?: string
+  /** Set when the written length is not believable; the career asks the driver for the real length. */
+  lengthSuspect?: string
   country?: string
   city?: string
   description?: string
@@ -171,19 +176,10 @@ export function resolveTrack(lib: TrackEntry[], info: LiveTrackInfo): { entry: T
   return { entry: autoEntry(info), created: true }
 }
 
-/** Parses AC's ui_track.json "length" strings: "5793m", "5.793 km", "3.6 mi", "5793". */
+/** Parses AC's ui_track.json "length" strings: "5793m", "5.793 km", "3.6 mi", "5793", "5.880 m", "1/4 mile".
+ *  Returns undefined for values that cannot be a real venue (see parseTrackLength for the reason). */
 export function parseLengthString(v: unknown): number | undefined {
-  if (typeof v === 'number') return v > 100 ? v : v > 0 ? v * 1000 : undefined
-  if (typeof v !== 'string') return undefined
-  const m = v.replace(',', '.').match(/([\d.]+)\s*(km|mi|miles|m)?/i)
-  if (!m) return undefined
-  const n = parseFloat(m[1])
-  if (!Number.isFinite(n) || n <= 0) return undefined
-  const u = (m[2] || '').toLowerCase()
-  if (u === 'km') return n * 1000
-  if (u.startsWith('mi')) return n * 1609.34
-  if (u === 'm') return n
-  return n > 100 ? n : n * 1000
+  return parseTrackLength(v).m
 }
 
 /** Minimal Valve KeyValues reader for steamapps/libraryfolders.vdf — returns library paths. */

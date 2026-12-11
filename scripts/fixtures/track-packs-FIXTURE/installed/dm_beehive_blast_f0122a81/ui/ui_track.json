@@ -1,0 +1,34 @@
+{
+  "name": "Beehive blast",
+  "description": "The route shifts between narrow, hedge-lined rural two-lane stretches and wider built-up streets with kerbs, sidewalks, parked cars, and occasional traffic-calming markings. Expect close vegetation and limited roadside recovery space in the countryside, with open-field sections offering a more exposed feel. Asphalt is generally serviceable but varies from good rural pavement to fair or locally patched urban surfaces.",
+  "tags": [
+    "drift",
+    "touge",
+    "A2B",
+    "street",
+    "drift maps"
+  ],
+  "geotags": [
+    "55.063664",
+    "-1.506334"
+  ],
+  "country": "United Kingdom",
+  "city": "",
+  "length": "13384",
+  "width": "7",
+  "pitboxes": "4",
+  "run": "A-B",
+  "author": "Drift Maps",
+  "version": "0.1.0",
+  "url": "",
+  "timezone": "UTC+00:00",
+  "__dm_golden_hour": {
+    "hour": 18.1,
+    "clock": "18:06",
+    "sun_elevation_deg": 17.9,
+    "sun_azimuth_deg": 281.1,
+    "sun_angle": 80,
+    "sun_angle_clamped": true,
+    "day_of_year": 200
+  }
+}

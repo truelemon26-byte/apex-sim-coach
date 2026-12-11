@@ -1,0 +1,19 @@
+{
+  "name": "Tamworth UK Streets Full",
+  "description": "Open Uk street area with street circuit, multi-storey, roof circuit and competition circuit.",
+  "tags": [
+    "circuit",
+    "drift",
+    "ctoretto"
+  ],
+  "country": "UK",
+  "city": "Tamworth",
+  "length": "905",
+  "width": "15",
+  "pitboxes": "32",
+  "run": "Fullsend!",
+  "author": "CToretto",
+  "url": null,
+  "version": "1.0",
+  "year": 2023
+}

@@ -1,0 +1,13 @@
+ {
+	"name": "Thornton Park",
+	"description": "Birthplace of the Brontë sisters and home to Thornton Viaduct. The original layout suitable for F1 racing.",
+	"tags" : ["circuit","original"],
+	"geotags": ["53.7898°N", "1.8504°W"],
+	"country": "United Kingdom",
+	"city": "Thornton, West Yorkshire",
+	"length": "5492",
+	"pitboxes": "36",
+	"year": "2026",
+	"author": "John Harding",
+  	"version": "1.1.0"
+}

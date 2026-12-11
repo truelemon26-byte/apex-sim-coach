@@ -1,0 +1,22 @@
+{
+  "name": "west yorkshire loop",
+  "description": "A loop of backroads in west yorkshire",
+  "tags": [
+    "#freeroam",
+    "circuit"
+  ],
+  "geotags": [
+    "lat",
+    "lon"
+  ],
+  "country": "Great Britain",
+  "city": "yorkshiredales",
+  "length": "5000",
+  "width": "10m-12m",
+  "pitboxes": "26",
+  "run": "clockwise",
+  "year": 2023,
+  "author": "Assaultz",
+  "version": "0.1",
+  "url": null
+}

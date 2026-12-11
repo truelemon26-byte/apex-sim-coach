@@ -1,0 +1,34 @@
+{
+  "name": "Elwick Road, Elwick",
+  "description": "Elwick Road, Elwick \u2014 generated from real-world road data by Street2Sim. Length 8.6 km, elevation change 59 m.",
+  "tags": [
+    "drift",
+    "touge",
+    "A2B",
+    "street",
+    "street2sim"
+  ],
+  "geotags": [
+    "54.678649",
+    "-1.275189"
+  ],
+  "country": "United Kingdom",
+  "city": "Elwick",
+  "length": "8589",
+  "width": "8",
+  "pitboxes": "7",
+  "run": "A-B",
+  "author": "Street2Sim",
+  "version": "0.1.0",
+  "url": "",
+  "timezone": "UTC+00:00",
+  "__dm_golden_hour": {
+    "hour": 19.267,
+    "clock": "19:16",
+    "sun_elevation_deg": 8.1,
+    "sun_azimuth_deg": 295.0,
+    "sun_angle": 80,
+    "sun_angle_clamped": true,
+    "day_of_year": 200
+  }
+}

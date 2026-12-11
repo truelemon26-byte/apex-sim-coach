@@ -1,0 +1,1087 @@
+{
+ "note": "FIXTURE for tests: the ui_track.json fields of the 66 layouts installed in Liam's Assetto Corsa (catalogued 11 Dec 2026). Values are copied as the authors wrote them (e.g. '5.880 m', '1/4 mile', '752000m'). Whether each layout has an AI line was not catalogued; the tests assume it does except the Drift Maps (dm_*) roads, which ship without one.",
+ "tracks": [
+  {
+   "folder": "Tamworth_Uk_Streets",
+   "layout": null,
+   "name": "Tamworth UK Streets Full",
+   "country": "UK",
+   "length": "905",
+   "pitboxes": "32",
+   "tags": [
+    "circuit",
+    "drift",
+    "ctoretto"
+   ],
+   "author": "CToretto",
+   "description": "Open Uk street area with street circuit, multi-storey, roof circuit and competition circuit.",
+   "kunos": false
+  },
+  {
+   "folder": "The Springs",
+   "layout": null,
+   "name": "The Springs",
+   "country": "united kingdom",
+   "length": "8000",
+   "pitboxes": "36",
+   "tags": [
+    "circuit",
+    "original",
+    "YourCountry"
+   ],
+   "author": null,
+   "description": "Your description",
+   "kunos": false
+  },
+  {
+   "folder": "dm_beehive_blast_f0122a81",
+   "layout": null,
+   "name": "Beehive blast",
+   "country": "United Kingdom",
+   "length": "13384",
+   "pitboxes": "4",
+   "tags": [
+    "drift",
+    "touge",
+    "A2B",
+    "street",
+    "drift maps"
+   ],
+   "author": "Drift Maps",
+   "description": "The route shifts between narrow, hedge-lined rural two-lane stretches and wider built-up streets with kerbs, sidewalks, parked cars, and occasional traffic-calming markings. Expect close vegetation an",
+   "kunos": false
+  },
+  {
+   "folder": "drift",
+   "layout": null,
+   "name": "Drift",
+   "country": "Japan",
+   "length": "905",
+   "pitboxes": "18",
+   "tags": [
+    "#drift",
+    "drift",
+    "test track",
+    "circuit",
+    "original",
+    "Japan"
+   ],
+   "author": null,
+   "description": "Drift Track",
+   "kunos": true
+  },
+  {
+   "folder": "glensheil",
+   "layout": "lochrace",
+   "name": "Loch Cluanie",
+   "country": "Scotland",
+   "length": "752000m",
+   "pitboxes": "40",
+   "tags": [
+    "circuit",
+    "Scotland",
+    "road"
+   ],
+   "author": "Grant Hendry",
+   "description": "Glen Sheil Race at Loch Cluanie",
+   "kunos": false
+  },
+  {
+   "folder": "glensheil",
+   "layout": null,
+   "name": "Glen Sheil",
+   "country": "Scotland",
+   "length": "106042m",
+   "pitboxes": "40",
+   "tags": [
+    "circuit",
+    "Scotland",
+    "road"
+   ],
+   "author": "Grant Hendry",
+   "description": "Glen Sheil",
+   "kunos": false
+  },
+  {
+   "folder": "highforce",
+   "layout": "high_force",
+   "name": "High Force - Hotel",
+   "country": "UK",
+   "length": "50km",
+   "pitboxes": "60",
+   "tags": [
+    "circuit",
+    "original"
+   ],
+   "author": "Brun",
+   "description": "Real road circuit in Teesdale and Weardale, northern England",
+   "kunos": false
+  },
+  {
+   "folder": "highforce",
+   "layout": "langdon_beck",
+   "name": "High Force - Langdon Beck",
+   "country": "UK",
+   "length": "50km",
+   "pitboxes": "15",
+   "tags": [
+    "circuit",
+    "original"
+   ],
+   "author": "Brun",
+   "description": "Real road circuit in Teesdale and Weardale, northern England",
+   "kunos": false
+  },
+  {
+   "folder": "highforce",
+   "layout": "middleton",
+   "name": "High Force - Middleton",
+   "country": "UK",
+   "length": "50km",
+   "pitboxes": "22",
+   "tags": [
+    "circuit",
+    "original"
+   ],
+   "author": "Brun",
+   "description": "Real road circuit in Teesdale and Weardale, northern England",
+   "kunos": false
+  },
+  {
+   "folder": "highforce",
+   "layout": "saint_johns_chapel",
+   "name": "High Force - Saint John's Chapel",
+   "country": "UK",
+   "length": "50km",
+   "pitboxes": "28",
+   "tags": [
+    "circuit",
+    "original"
+   ],
+   "author": "Brun",
+   "description": "Real road circuit in Teesdale and Weardale, northern England",
+   "kunos": false
+  },
+  {
+   "folder": "highforce",
+   "layout": "stanhope",
+   "name": "High Force - Stanhope",
+   "country": "UK",
+   "length": "50km",
+   "pitboxes": "17",
+   "tags": [
+    "circuit",
+    "original"
+   ],
+   "author": "Brun",
+   "description": "Real road circuit in Teesdale and Weardale, northern England",
+   "kunos": false
+  },
+  {
+   "folder": "imola",
+   "layout": null,
+   "name": "Imola",
+   "country": "Italy",
+   "length": "4909",
+   "pitboxes": "24",
+   "tags": [
+    "circuit",
+    "original",
+    "Italy"
+   ],
+   "author": null,
+   "description": "Autodromo Enzo e Dino Ferrari",
+   "kunos": true
+  },
+  {
+   "folder": "ipswich",
+   "layout": null,
+   "name": "Ipswich",
+   "country": "Great Britain",
+   "length": "1/4 mile",
+   "pitboxes": "24",
+   "tags": [
+    "Hot Rods",
+    "circuit",
+    "#UK OVAL"
+   ],
+   "author": null,
+   "description": "Converted by Bonkers",
+   "kunos": false
+  },
+  {
+   "folder": "isle_of_man",
+   "layout": null,
+   "name": "Isle of Man",
+   "country": "Great Britain",
+   "length": "24.766 m",
+   "pitboxes": "18",
+   "tags": [
+    ""
+   ],
+   "author": null,
+   "description": "short layout",
+   "kunos": false
+  },
+  {
+   "folder": "ks_barcelona",
+   "layout": "layout_gp",
+   "name": "Barcelona - GP",
+   "country": "Spain",
+   "length": "4655",
+   "pitboxes": "24",
+   "tags": [
+    "circuit",
+    "original",
+    "drift",
+    "Spain"
+   ],
+   "author": null,
+   "description": "Circuit de Barcelona",
+   "kunos": true
+  },
+  {
+   "folder": "ks_barcelona",
+   "layout": "layout_moto",
+   "name": "Barcelona - Moto",
+   "country": "Spain",
+   "length": "4727",
+   "pitboxes": "24",
+   "tags": [
+    "circuit",
+    "original",
+    "drift",
+    "Spain"
+   ],
+   "author": null,
+   "description": "Circuit de Barcelona",
+   "kunos": true
+  },
+  {
+   "folder": "ks_black_cat_county",
+   "layout": "layout_int",
+   "name": "Black Cat County",
+   "country": "U.S.A.",
+   "length": "6478",
+   "pitboxes": "24",
+   "tags": [
+    "circuit",
+    "drift",
+    "original",
+    "usa"
+   ],
+   "author": null,
+   "description": "Fictional U.S.A. Road",
+   "kunos": true
+  },
+  {
+   "folder": "ks_black_cat_county",
+   "layout": "layout_long",
+   "name": "Black Cat County - Long",
+   "country": "U.S.A.",
+   "length": "11244",
+   "pitboxes": "24",
+   "tags": [
+    "circuit",
+    "drift",
+    "original",
+    "usa"
+   ],
+   "author": null,
+   "description": "Fictional U.S.A. Road",
+   "kunos": true
+  },
+  {
+   "folder": "ks_black_cat_county",
+   "layout": "layout_short",
+   "name": "Black Cat County - Short",
+   "country": "U.S.A.",
+   "length": "6542",
+   "pitboxes": "24",
+   "tags": [
+    "circuit",
+    "drift",
+    "original",
+    "usa"
+   ],
+   "author": null,
+   "description": "Fictional U.S.A. Road",
+   "kunos": true
+  },
+  {
+   "folder": "ks_brands_hatch",
+   "layout": "gp",
+   "name": "Brands Hatch - GP",
+   "country": "Great Britain",
+   "length": "3908",
+   "pitboxes": "24",
+   "tags": [
+    "circuit",
+    "original",
+    "drift",
+    "Great Britain"
+   ],
+   "author": null,
+   "description": "Brands Hatch Circuit",
+   "kunos": true
+  },
+  {
+   "folder": "ks_brands_hatch",
+   "layout": "indy",
+   "name": "Brands Hatch - Indy",
+   "country": "Great Britain",
+   "length": "1929",
+   "pitboxes": "24",
+   "tags": [
+    "circuit",
+    "original",
+    "drift",
+    "Great Britain"
+   ],
+   "author": null,
+   "description": "Brands Hatch Circuit",
+   "kunos": true
+  },
+  {
+   "folder": "ks_drag",
+   "layout": "drag1000",
+   "name": "Drag 1000m",
+   "country": "Italy",
+   "length": "1000",
+   "pitboxes": "2",
+   "tags": [
+    "drag",
+    "original"
+   ],
+   "author": null,
+   "description": "fast&furious",
+   "kunos": true
+  },
+  {
+   "folder": "ks_drag",
+   "layout": "drag200",
+   "name": "Drag 200m",
+   "country": "Italy",
+   "length": "200",
+   "pitboxes": "2",
+   "tags": [
+    "drag",
+    "original"
+   ],
+   "author": null,
+   "description": "fast&furious",
+   "kunos": true
+  },
+  {
+   "folder": "ks_drag",
+   "layout": "drag2000",
+   "name": "Drag 2000m",
+   "country": "Italy",
+   "length": "2000",
+   "pitboxes": "2",
+   "tags": [
+    "drag",
+    "original"
+   ],
+   "author": null,
+   "description": "fast&furious",
+   "kunos": true
+  },
+  {
+   "folder": "ks_drag",
+   "layout": "drag400",
+   "name": "Drag 400m",
+   "country": "Italy",
+   "length": "400",
+   "pitboxes": "2",
+   "tags": [
+    "drag",
+    "original"
+   ],
+   "author": null,
+   "description": "fast&furious",
+   "kunos": true
+  },
+  {
+   "folder": "ks_drag",
+   "layout": "drag500",
+   "name": "Drag 500m",
+   "country": "Italy",
+   "length": "500",
+   "pitboxes": "2",
+   "tags": [
+    "drag",
+    "original"
+   ],
+   "author": null,
+   "description": "fast&furious",
+   "kunos": true
+  },
+  {
+   "folder": "ks_highlands",
+   "layout": "layout_drift",
+   "name": "Highlands Drift",
+   "country": "Scotland",
+   "length": "5167",
+   "pitboxes": "24",
+   "tags": [
+    "circuit",
+    "original",
+    "drift",
+    "Scotland"
+   ],
+   "author": null,
+   "description": "Highlands drift layout",
+   "kunos": true
+  },
+  {
+   "folder": "ks_highlands",
+   "layout": "layout_int",
+   "name": "Highlands",
+   "country": "Scotland",
+   "length": "8152",
+   "pitboxes": "24",
+   "tags": [
+    "circuit",
+    "original",
+    "Scotland"
+   ],
+   "author": null,
+   "description": "Highlands original layout",
+   "kunos": true
+  },
+  {
+   "folder": "ks_highlands",
+   "layout": "layout_long",
+   "name": "Highlands Long",
+   "country": "Scotland",
+   "length": "12191",
+   "pitboxes": "24",
+   "tags": [
+    "circuit",
+    "original",
+    "Scotland"
+   ],
+   "author": null,
+   "description": "Highlands long layout",
+   "kunos": true
+  },
+  {
+   "folder": "ks_highlands",
+   "layout": "layout_short",
+   "name": "Highlands Short",
+   "country": "Scotland",
+   "length": "1714",
+   "pitboxes": "24",
+   "tags": [
+    "circuit",
+    "original",
+    "drift",
+    "Scotland"
+   ],
+   "author": null,
+   "description": "Highlands short layout",
+   "kunos": true
+  },
+  {
+   "folder": "ks_laguna_seca",
+   "layout": null,
+   "name": "Laguna Seca",
+   "country": "USA",
+   "length": "3.602",
+   "pitboxes": "24",
+   "tags": [
+    "circuit",
+    "original",
+    "drift",
+    "Usa"
+   ],
+   "author": null,
+   "description": "Mazda Raceway Laguna Seca",
+   "kunos": true
+  },
+  {
+   "folder": "ks_monza66",
+   "layout": "full",
+   "name": "Monza 1966 - Full Course",
+   "country": "Italy",
+   "length": "10000",
+   "pitboxes": "25",
+   "tags": [
+    "circuit",
+    "original",
+    "historic",
+    "Italy"
+   ],
+   "author": null,
+   "description": "Autodromo di Monza",
+   "kunos": true
+  },
+  {
+   "folder": "ks_monza66",
+   "layout": "junior",
+   "name": "Monza 1966 - Junior Course",
+   "country": "Italy",
+   "length": "2405",
+   "pitboxes": "25",
+   "tags": [
+    "circuit",
+    "original",
+    "historic",
+    "Italy"
+   ],
+   "author": null,
+   "description": "Autodromo di Monza",
+   "kunos": true
+  },
+  {
+   "folder": "ks_monza66",
+   "layout": "road",
+   "name": "Monza 1966 - Road Course",
+   "country": "Italy",
+   "length": "5793",
+   "pitboxes": "25",
+   "tags": [
+    "circuit",
+    "original",
+    "historic",
+    "Italy"
+   ],
+   "author": null,
+   "description": "Autodromo di Monza",
+   "kunos": true
+  },
+  {
+   "folder": "ks_nordschleife",
+   "layout": "endurance",
+   "name": "Nordschleife - Endurance",
+   "country": "Germany",
+   "length": "25378",
+   "pitboxes": "24",
+   "tags": [
+    "original",
+    "circuit",
+    "Germany"
+   ],
+   "author": null,
+   "description": "Nurburgring Nordschleife",
+   "kunos": true
+  },
+  {
+   "folder": "ks_nordschleife",
+   "layout": "endurance_cup",
+   "name": "Nordschleife - Endurance Cup",
+   "country": "Germany",
+   "length": "24433",
+   "pitboxes": "24",
+   "tags": [
+    "original",
+    "circuit",
+    "Germany"
+   ],
+   "author": null,
+   "description": "Nurburgring Nordschleife",
+   "kunos": true
+  },
+  {
+   "folder": "ks_nordschleife",
+   "layout": "nordschleife",
+   "name": "Nordschleife",
+   "country": "Germany",
+   "length": "20832",
+   "pitboxes": "24",
+   "tags": [
+    "original",
+    "circuit",
+    "Germany"
+   ],
+   "author": null,
+   "description": "Nurburgring Nordschleife",
+   "kunos": true
+  },
+  {
+   "folder": "ks_nordschleife",
+   "layout": "touristenfahrten",
+   "name": "Nordschleife - Tourist",
+   "country": "Germany",
+   "length": "19100",
+   "pitboxes": "32",
+   "tags": [
+    "A2B",
+    "original",
+    "circuit",
+    "Germany"
+   ],
+   "author": null,
+   "description": "Nurburgring Nordschleife",
+   "kunos": true
+  },
+  {
+   "folder": "ks_nurburgring",
+   "layout": "layout_gp_a",
+   "name": "Nurburgring - GP",
+   "country": "Germany",
+   "length": "5148",
+   "pitboxes": "24",
+   "tags": [
+    "original",
+    "circuit",
+    "Germany"
+   ],
+   "author": null,
+   "description": "Nuerburgring",
+   "kunos": true
+  },
+  {
+   "folder": "ks_nurburgring",
+   "layout": "layout_gp_b",
+   "name": "Nurburgring - GP (GT)",
+   "country": "Germany",
+   "length": "5137",
+   "pitboxes": "24",
+   "tags": [
+    "original",
+    "circuit",
+    "Germany"
+   ],
+   "author": null,
+   "description": "Nuerburgring",
+   "kunos": true
+  },
+  {
+   "folder": "ks_nurburgring",
+   "layout": "layout_sprint_a",
+   "name": "Nurburgring - Sprint",
+   "country": "Germany",
+   "length": "3629",
+   "pitboxes": "24",
+   "tags": [
+    "original",
+    "circuit",
+    "Germany"
+   ],
+   "author": null,
+   "description": "Nuerburgring",
+   "kunos": true
+  },
+  {
+   "folder": "ks_nurburgring",
+   "layout": "layout_sprint_b",
+   "name": "Nurburgring - Sprint (GT)",
+   "country": "Germany",
+   "length": "3618",
+   "pitboxes": "24",
+   "tags": [
+    "original",
+    "circuit",
+    "Germany"
+   ],
+   "author": null,
+   "description": "Nuerburgring",
+   "kunos": true
+  },
+  {
+   "folder": "ks_red_bull_ring",
+   "layout": "layout_gp",
+   "name": "Red Bull Ring GP",
+   "country": "Austria",
+   "length": "4326",
+   "pitboxes": "24",
+   "tags": [
+    "circuit",
+    "original",
+    "drift",
+    "Austria"
+   ],
+   "author": null,
+   "description": "Red Bull Ring Grand Prix Cricuit",
+   "kunos": true
+  },
+  {
+   "folder": "ks_red_bull_ring",
+   "layout": "layout_national",
+   "name": "Red Bull Ring National",
+   "country": "Austria",
+   "length": "2336",
+   "pitboxes": "24",
+   "tags": [
+    "circuit",
+    "original",
+    "drift",
+    "Austria"
+   ],
+   "author": null,
+   "description": "Red Bull Ring Südschleife National Circuit",
+   "kunos": true
+  },
+  {
+   "folder": "ks_silverstone",
+   "layout": "gp",
+   "name": "Silverstone GP",
+   "country": "Great Britain",
+   "length": "5901",
+   "pitboxes": "24",
+   "tags": [
+    "circuit",
+    "original",
+    "Great Britain"
+   ],
+   "author": null,
+   "description": "Circuit of Silverstone",
+   "kunos": true
+  },
+  {
+   "folder": "ks_silverstone",
+   "layout": "international",
+   "name": "Silverstone - International",
+   "country": "Great Britain",
+   "length": "3619",
+   "pitboxes": "24",
+   "tags": [
+    "circuit",
+    "original",
+    "drift",
+    "Great Britain"
+   ],
+   "author": null,
+   "description": "Circuit of Silverstone",
+   "kunos": true
+  },
+  {
+   "folder": "ks_silverstone",
+   "layout": "national",
+   "name": "Silverstone - National",
+   "country": "Great Britain",
+   "length": "2638",
+   "pitboxes": "24",
+   "tags": [
+    "circuit",
+    "original",
+    "Great Britain"
+   ],
+   "author": null,
+   "description": "Circuit of Silverstone",
+   "kunos": true
+  },
+  {
+   "folder": "ks_silverstone1967",
+   "layout": null,
+   "name": "Silverstone 1967",
+   "country": "Great Britain",
+   "length": "4710",
+   "pitboxes": "20",
+   "tags": [
+    "circuit",
+    "original",
+    "historic",
+    "Great Britain"
+   ],
+   "author": null,
+   "description": "Historic Circuit of Silverstone",
+   "kunos": true
+  },
+  {
+   "folder": "ks_vallelunga",
+   "layout": "classic_circuit",
+   "name": "Vallelunga - Classic",
+   "country": "Italy",
+   "length": "3222",
+   "pitboxes": "24",
+   "tags": [
+    "circuit",
+    "original",
+    "drift",
+    "Italy"
+   ],
+   "author": null,
+   "description": "Autodromo Piero Taruffi",
+   "kunos": true
+  },
+  {
+   "folder": "ks_vallelunga",
+   "layout": "club_circuit",
+   "name": "Vallelunga - Club",
+   "country": "Italy",
+   "length": "1746",
+   "pitboxes": "24",
+   "tags": [
+    "circuit",
+    "original",
+    "drift",
+    "Italy"
+   ],
+   "author": null,
+   "description": "Autodromo Piero Taruffi",
+   "kunos": true
+  },
+  {
+   "folder": "ks_vallelunga",
+   "layout": "extended_circuit",
+   "name": "Vallelunga",
+   "country": "Italy",
+   "length": "4085",
+   "pitboxes": "24",
+   "tags": [
+    "circuit",
+    "original",
+    "drift",
+    "Italy"
+   ],
+   "author": null,
+   "description": "Autodromo Piero Taruffi",
+   "kunos": true
+  },
+  {
+   "folder": "ks_zandvoort",
+   "layout": null,
+   "name": "Zandvoort",
+   "country": "Netherlands",
+   "length": "4307",
+   "pitboxes": "18",
+   "tags": [
+    "circuit",
+    "original",
+    "Netherlands"
+   ],
+   "author": null,
+   "description": "Zandvoort Circuit Park",
+   "kunos": true
+  },
+  {
+   "folder": "magione",
+   "layout": null,
+   "name": "Magione",
+   "country": "Italy",
+   "length": "2507",
+   "pitboxes": "18",
+   "tags": [
+    "circuit",
+    "original",
+    "drift",
+    "Italy"
+   ],
+   "author": null,
+   "description": "Autodromo di Umbria",
+   "kunos": true
+  },
+  {
+   "folder": "monza",
+   "layout": null,
+   "name": "Monza",
+   "country": "Italy",
+   "length": "5793",
+   "pitboxes": "26",
+   "tags": [
+    "circuit",
+    "original",
+    "Italy"
+   ],
+   "author": null,
+   "description": "Autodromo di Monza",
+   "kunos": true
+  },
+  {
+   "folder": "mugello",
+   "layout": null,
+   "name": "Mugello",
+   "country": "Italy",
+   "length": "5245",
+   "pitboxes": "24",
+   "tags": [
+    "circuit",
+    "original",
+    "Italy"
+   ],
+   "author": null,
+   "description": "Autodromo del Mugello",
+   "kunos": true
+  },
+  {
+   "folder": "pudsey_2.0_snow",
+   "layout": null,
+   "name": "Pudsey_2.0_snow",
+   "country": "Great Britain",
+   "length": "3708m",
+   "pitboxes": "32",
+   "tags": [
+    "GP",
+    "Circuit",
+    "UK",
+    "Pudsey",
+    "#freeroam"
+   ],
+   "author": null,
+   "description": "Pudsey 2.0 version 0.2",
+   "kunos": false
+  },
+  {
+   "folder": "redhall_2",
+   "layout": null,
+   "name": "redhall 2",
+   "country": "United Kingdom",
+   "length": "2792",
+   "pitboxes": "4",
+   "tags": [
+    "A2B",
+    "street",
+    "United Kingdom"
+   ],
+   "author": "World Apex",
+   "description": "newcastle, United Kingdom.",
+   "kunos": false
+  },
+  {
+   "folder": "redhall_2_fixed",
+   "layout": null,
+   "name": "redhall_2_fixed",
+   "country": "United Kingdom",
+   "length": "2827",
+   "pitboxes": "4",
+   "tags": [
+    "A2B",
+    "street",
+    "United Kingdom"
+   ],
+   "author": "World Apex",
+   "description": "newcastle, United Kingdom.",
+   "kunos": false
+  },
+  {
+   "folder": "s2s_a19_north_tyneside_a98e20e1",
+   "layout": null,
+   "name": "A19, North Tyneside",
+   "country": "United Kingdom",
+   "length": "29656",
+   "pitboxes": "8",
+   "tags": [
+    "drift",
+    "touge",
+    "A2B",
+    "street",
+    "street2sim"
+   ],
+   "author": "Street2Sim",
+   "description": "A19, North Tyneside \\u2014 generated from real-world road data by Street2Sim. Length 29.7 km, elevation change 71 m.",
+   "kunos": false
+  },
+  {
+   "folder": "s2s_bourne_to_old_0f282c23",
+   "layout": null,
+   "name": "Bourne to Old Somerby",
+   "country": "United Kingdom",
+   "length": "36303",
+   "pitboxes": "16",
+   "tags": [
+    "drift",
+    "touge",
+    "A2B",
+    "street",
+    "street2sim"
+   ],
+   "author": "Street2Sim",
+   "description": "Bourne to Old Somerby \\u2014 generated from real-world road data by Street2Sim. Length 36.3 km, elevation change 114 m.",
+   "kunos": false
+  },
+  {
+   "folder": "s2s_flookburgh_to_f21a00ca",
+   "layout": null,
+   "name": "Flookburgh to Barrow",
+   "country": "United Kingdom",
+   "length": "48644",
+   "pitboxes": "4",
+   "tags": [
+    "drift",
+    "touge",
+    "A2B",
+    "street",
+    "street2sim"
+   ],
+   "author": "Street2Sim",
+   "description": "Flookburgh to Barrow \\u2014 generated from real-world road data by Street2Sim. Length 48.6 km, elevation change 80 m.",
+   "kunos": false
+  },
+  {
+   "folder": "s2s_howdon_road_north_3d406fd3",
+   "layout": null,
+   "name": "Howdon Road, North Tyneside",
+   "country": "United Kingdom",
+   "length": "29842",
+   "pitboxes": "4",
+   "tags": [
+    "drift",
+    "touge",
+    "A2B",
+    "street",
+    "street2sim"
+   ],
+   "author": "Street2Sim",
+   "description": "Howdon Road, North Tyneside \\u2014 generated from real-world road data by Street2Sim. Length 29.8 km, elevation change 57 m.",
+   "kunos": false
+  },
+  {
+   "folder": "spa",
+   "layout": null,
+   "name": "Spa",
+   "country": "Belgium",
+   "length": "7004",
+   "pitboxes": "24",
+   "tags": [
+    "circuit",
+    "original",
+    "Belgium"
+   ],
+   "author": null,
+   "description": "Spa-Francorchamps",
+   "kunos": true
+  },
+  {
+   "folder": "trento-bondone",
+   "layout": null,
+   "name": "Trento-Bondone",
+   "country": "Italy",
+   "length": "17619",
+   "pitboxes": "4",
+   "tags": [
+    "A2B",
+    "Hillclimb",
+    "touge",
+    "original",
+    "Italy"
+   ],
+   "author": null,
+   "description": "Hillclimb course",
+   "kunos": true
+  },
+  {
+   "folder": "wales_uk",
+   "layout": null,
+   "name": "wales_uk",
+   "country": "Wales",
+   "length": "4025",
+   "pitboxes": "16",
+   "tags": [
+    "circuit",
+    "original",
+    "wales_uk"
+   ],
+   "author": null,
+   "description": "Wales",
+   "kunos": false
+  },
+  {
+   "folder": "west yorkshire loop",
+   "layout": null,
+   "name": "west yorkshire loop",
+   "country": "Great Britain",
+   "length": "5000",
+   "pitboxes": "26",
+   "tags": [
+    "#freeroam",
+    "circuit"
+   ],
+   "author": "Assaultz",
+   "description": "A loop of backroads in west yorkshire",
+   "kunos": false
+  }
+ ]
+}

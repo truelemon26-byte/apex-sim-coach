@@ -20,6 +20,8 @@ asarUnpack:
   - "**/node_modules/koffi/**"
   - "**/node_modules/@koromix/**"
   - "**/node_modules/onnxruntime-node/**"
+  # Track-pack installer: 7za must be a real file on disk to run (7-Zip, LGPL; wrapper MIT).
+  - "**/node_modules/7zip-bin/**"
 win:
   target:
     - target: nsis
@@ -41,6 +43,10 @@ win:
     - "!node_modules/onnxruntime-node/bin/napi-v3/linux/**"
     - "!node_modules/onnxruntime-node/bin/napi-v3/darwin/**"
     - "!node_modules/onnxruntime-node/bin/napi-v3/win32/arm64/**"
+    - "!node_modules/7zip-bin/linux/**"
+    - "!node_modules/7zip-bin/mac/**"
+    - "!node_modules/7zip-bin/win/ia32/**"
+    - "!node_modules/7zip-bin/win/arm64/**"
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
@@ -59,5 +65,7 @@ linux:
     - "!node_modules/@koromix/koffi-win32-x64/**"
     - "!node_modules/onnxruntime-node/bin/napi-v3/win32/**"
     - "!node_modules/onnxruntime-node/bin/napi-v3/darwin/**"
+    - "!node_modules/7zip-bin/win/**"
+    - "!node_modules/7zip-bin/mac/**"
   icon: resources/icon.png
   artifactName: ApexSimCoach-${version}.${ext}

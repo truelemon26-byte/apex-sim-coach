@@ -10,12 +10,14 @@ import {
   type CareerCar, type FacilityId, type GarageTier, type LicenceDef, type LicenceId, type SeriesId, type Stage, type StaffId, type TransportId, type WearSlot
 } from './catalog'
 import type { CarLink, ModListEntry } from './mapping'
-import { travelBand, type PoolTrack } from './tracks'
+import { mixCalendar, travelBand, type PoolTrack } from './tracks'
 import type { ContentNotice, ContentSnapshot } from './content'
-import { CIRCUIT_ONLY_LABEL, restrictionFor, trackSuitable } from './suitability'
+import { CIRCUIT_ONLY_LABEL, SERIES_GROUP, CLASS_GROUP_LABEL, CLASS_GROUP_RULE, restrictionFor, suitableForSeries, trackSuitable } from './suitability'
+import { inRegion, inferRegion, regionById, regionStatus, type RegionId } from './regions'
 
 import { ensureRoster, type RivalChallenge, type RivalProfile } from './rivals'
-export const CAREER_VERSION = 2
+/** v3 (v1.5): seasons carry a region; the driver can set track lengths (lengthOverrides). */
+export const CAREER_VERSION = 3
 
 export type LedgerKind = 'start' | 'garage' | 'car' | 'upgrade' | 'livery' | 'racewear' | 'helmet' | 'refund' | 'licence' | 'entry' | 'travel' | 'tyres' | 'fuel' | 'maintenance' | 'repair'
   | 'wages' | 'staff' | 'transport' | 'facility' | 'prize' | 'bonus' | 'sponsor' | 'salary' | 'challenge' | 'loan' | 'repayment' | 'bailout' | 'sale' | 'migration' | 'wager'
@@ -44,7 +46,7 @@ export interface Round {
   /** v1.4.4 Hardcore: qualifying restarted → time forfeit, start from the back */
   qualiForfeit?: { at: string; reason: string }
 }
-export interface Season { id: string; number: number; series: SeriesId; carUid: string; tier: 1 | 2 | 3 | 4; startDate: string; rounds: Round[]; rivals: Rival[]; done: boolean; points: number; finalPosition?: number }
+export interface Season { id: string; number: number; series: SeriesId; carUid: string; tier: 1 | 2 | 3 | 4; startDate: string; rounds: Round[]; rivals: Rival[]; done: boolean; points: number; finalPosition?: number; /** v1.5 regional tier. */ region?: RegionId }
 export interface NewsItem { id: string; at: string; kind: 'result' | 'purchase' | 'contract' | 'sponsor' | 'licence' | 'season' | 'pb' | 'info'; text: string; sessionId?: string }
 export interface Trophy { id: string; at: string; title: string; detail: string; tier: 'gold' | 'silver' | 'bronze' | 'championship' | 'special'; seasonId?: string; /** v1.4.4: earned in a hardcore career */ hardcore?: boolean }
 export interface ActiveSession { seasonId: string; roundId: string; kind: SessionKind; stageIndex?: number; laps: CareerLap[]; startedAt: string; target: number; fixture?: boolean }
@@ -85,6 +87,8 @@ export interface CareerState {
   trophies: Trophy[]
   training: { claimed: Record<string, { xp: number; attr: Attr; at: string }> }
   trackTypes: Record<string, string>
+  /** v1.5: track lengths (m) set by the driver where the author's ui_track.json value is wrong or missing. */
+  lengthOverrides: Record<string, number>
   links: Record<string, CarLink>
   modList: ModListEntry[]
   seriesNames: Partial<Record<SeriesId, string>>
@@ -130,7 +134,7 @@ export function emptyCareer(): CareerState {
   return {
     version: CAREER_VERSION, started: false, startedAt: null, credits: 0, ledger: [], garage: null, cars: [], activeCar: null, liveries: [], helmets: { owned: [...HELMET_DEFAULT_OWNED], equipped: HELMET_DEFAULT_OWNED[0] }, avatar: { ...DEFAULT_AVATAR },
     wardrobe: RACEWEAR.filter((w) => w.price === 0 && !w.unlock).map((w) => w.id), licences: [], staff: [], transport: 'trailer', tyreStock: 0, loan: null, bailouts: [], seasons: [],
-    currentSeason: null, sponsors: [], team: null, news: [], trophies: [], training: { claimed: {} }, trackTypes: {}, links: {}, modList: [], seriesNames: {}, active: null, unlocked: [], cosmetics: { title: null, badge: null, theme: null, decor: [] }, rivalRoster: [], challenges: [], reputation: 0, driverPhoto: null,
+    currentSeason: null, sponsors: [], team: null, news: [], trophies: [], training: { claimed: {} }, trackTypes: {}, lengthOverrides: {}, links: {}, modList: [], seriesNames: {}, active: null, unlocked: [], cosmetics: { title: null, badge: null, theme: null, decor: [] }, rivalRoster: [], challenges: [], reputation: 0, driverPhoto: null,
     stats: { races: 0, cleanRaces: 0, podiums: 0, wins: 0, rallyStages: 0, seasons: 0 }, seq: 0
   }
 }
@@ -162,6 +166,9 @@ export function migrateCareer(raw: unknown): CareerState {
     const owned = [...new Set([...HELMET_DEFAULT_OWNED as string[], ...(Array.isArray(merged.helmets?.owned) ? merged.helmets.owned : []).filter((x) => known.has(x))])]
     const eq = merged.helmets?.equipped
     merged.helmets = { owned, equipped: typeof eq === 'string' && owned.includes(eq) ? eq : HELMET_DEFAULT_OWNED[0] }
+    // v1.5 (save v3): every season gets a region (legacy ones from where their rounds were); length overrides start empty
+    merged.lengthOverrides = merged.lengthOverrides && typeof merged.lengthOverrides === 'object' ? Object.fromEntries(Object.entries(merged.lengthOverrides).filter(([, m]) => typeof m === 'number' && m > 0)) : {}
+    merged.seasons = (Array.isArray(merged.seasons) ? merged.seasons : []).map((se) => (se.region && regionById(se.region) ? se : { ...se, region: inferRegion(Array.isArray(se.rounds) ? se.rounds : []) }))
     return retirePhotoHelmets(merged)
   }
   if (v === 1) {
@@ -446,7 +453,12 @@ export function maxEventTier(st: CareerState, carUid: string, series: SeriesId):
   return Math.min(STAGE_EVENT_TIER[c.stage], licenceTier(st, SERIES.find((s) => s.id === series)!.licencePath))
 }
 
-export function newSeason(st: CareerState, o: { series: SeriesId; car: CareerCar; carUid: string; tier: 1 | 2 | 3 | 4; tracks: PoolTrack[]; fallback: boolean; level: LearningLevel; startDate: string; seed?: string }): CareerState {
+/** Regions with at least one completed season (legacy seasons without a region count by where they raced). */
+export function regionsDone(st: CareerState): Set<RegionId> {
+  return new Set(st.seasons.filter((s) => s.done).map((s) => s.region ?? inferRegion(s.rounds)))
+}
+
+export function newSeason(st: CareerState, o: { series: SeriesId; car: CareerCar; carUid: string; tier: 1 | 2 | 3 | 4; tracks: PoolTrack[]; fallback: boolean; level: LearningLevel; startDate: string; seed?: string; region?: RegionId }): CareerState {
   if (st.seasons.some((s) => !s.done)) fail('Finish the current season first.')
   if (o.car.series !== o.series) fail(`The ${o.car.name} isn't eligible for this series.`)
   if (!st.cars.some((c) => c.uid === o.carUid)) fail('You don’t own that car.')
@@ -457,15 +469,29 @@ export function newSeason(st: CareerState, o: { series: SeriesId; car: CareerCar
   if (!o.tracks.length) fail('No tracks of the right type are available for this series in your sims.')
   // v1.4.4: the calendar is built from the pool installed right now, filtered by class suitability (circuit-only classes)
   const restriction = restrictionFor(o.series, o.car)
-  const suitable = o.tracks.filter((t) => trackSuitable(t, restriction).ok)
-  if (!suitable.length) fail(`${CIRCUIT_ONLY_LABEL}: none of your installed tracks for this series is a recognised race circuit.`)
+  const circuitOk = o.tracks.filter((t) => trackSuitable(t, restriction).ok)
+  if (!circuitOk.length) fail(`${CIRCUIT_ONLY_LABEL}: none of your installed tracks for this series is a recognised race circuit.`)
+  // v1.5: class / length / AI-line rules, then the region
+  const group = SERIES_GROUP[o.series]
+  const classOk = circuitOk.filter((t) => suitableForSeries(t, o.series).ok)
+  if (!classOk.length) fail(`${CLASS_GROUP_LABEL[group]} rules: ${CLASS_GROUP_RULE[group]} None of your installed tracks for this series fits.`)
+  if (o.region) {
+    const status = regionStatus(regionsDone(st), o.tracks).find((x) => x.region.id === o.region)
+    if (!status) fail('Unknown region.')
+    if (!status!.unlocked) fail(`${status!.region.name} is locked. ${status!.reason}`)
+  }
+  const suitable = classOk.filter((t) => inRegion(t, o.region))
+  if (!suitable.length) fail(`No installed track for this series is in the ${regionById(o.region)?.short ?? ''} region yet. Pick another region or install track packs.`)
   o = { ...o, tracks: suitable }
   const series = SERIES.find((s) => s.id === o.series)!
   const n = series.roundsPerSeason[o.level]
   const number = currentSeasonNo(st) + 1
   const seed = o.seed ?? `${o.series}-${number}-${o.startDate}`
   const r = rng(seed)
-  const tracks = [...o.tracks].sort((a, b) => a.key.localeCompare(b.key)).map((t) => ({ t, k: r() })).sort((a, b) => a.k - b.k).map((x) => x.t)
+  // v1.5: stock and modded tracks (roads and circuits) are dealt round-robin so neither crowds the other out. The calendar
+  // has its own random stream; one draw per track is still taken here so rival grids for a given seed are unchanged.
+  for (let i = 0; i < o.tracks.length; i++) r()
+  const tracks = mixCalendar(o.tracks, n, rng(`${seed}|calendar`), { byArea: o.region === 'international' })
   const gapDays = Math.round(7 / EVENTS_PER_WEEK[o.level])
   const start = new Date(o.startDate)
   const rounds: Round[] = Array.from({ length: n }, (_, i) => ({
@@ -475,7 +501,7 @@ export function newSeason(st: CareerState, o: { series: SeriesId; car: CareerCar
   const names = [...RIVAL_NAMES].map((x) => ({ x, k: r() })).sort((a, b) => a.k - b.k).map((x) => x.x).slice(0, 11)
   const shift = o.level === 'casual' ? 0.01 : o.level === 'pro' ? -0.008 : 0
   const rivals: Rival[] = names.map((name, i) => ({ id: `rv${i}`, name, pace: +(0.975 + (i / 10) * 0.075 + (r() - 0.5) * 0.006 + shift).toFixed(4), cons: +(0.002 + r() * 0.006).toFixed(4), colour: RIVAL_COLOURS[i], points: 0 }))
-  const season: Season = { id: `season${number}`, number, series: o.series, carUid: o.carUid, tier: o.tier, startDate: o.startDate, rounds, rivals, done: false, points: 0 }
+  const season: Season = { id: `season${number}`, number, series: o.series, carUid: o.carUid, tier: o.tier, startDate: o.startDate, rounds, rivals, done: false, points: 0, region: o.region ?? inferRegion(rounds) }
   // v1.4.2: every season rival gets (or keeps) a persistent profile with an AI rating for AC grids
   st = ensureRoster(st, o.series, names, o.startDate)
   return news({ ...st, seasons: [...st.seasons, season], currentSeason: season.id }, 'season', `Season ${number} of the ${st.seriesNames[o.series] ?? series.name} is on: ${n} rounds, ${EVENT_TIERS[o.tier - 1].name} tier.`)

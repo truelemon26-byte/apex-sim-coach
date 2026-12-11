@@ -1,0 +1,22 @@
+{
+  "name": "Loch Cluanie",
+  "description": "Glen Sheil Race at Loch Cluanie",
+  "tags": [
+    "circuit",
+    "Scotland",
+    "road"
+  ],
+  "geotags": [
+    "57° 09′ 36″ N",
+    "5° 06′ 10″ W"
+  ],
+  "country": "Scotland",
+  "city": "Invershiel",
+  "length": "752000m",
+  "width": "3m",
+  "pitboxes": "40",
+  "run": "anti-clockwise",
+  "author": "Grant Hendry",
+  "version": "0.32",
+  "url": "www.twitch.tv/artofgrunt"
+}

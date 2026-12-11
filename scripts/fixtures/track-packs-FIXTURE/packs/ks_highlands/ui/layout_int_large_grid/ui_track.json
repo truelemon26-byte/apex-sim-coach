@@ -1,0 +1,21 @@
+{
+  "name": "Highlands Large Grid",
+  "description": "Highlands original layout",
+  "tags": [
+    "circuit"
+  ],
+  "geotags": [
+    "56° 39′ 10″ N",
+    "3° 60′ 48″ W"
+  ],
+  "country": "Scotland",
+  "city": "Fantasy",
+  "length": "8152",
+  "width": "10",
+  "pitboxes": "43",
+  "run": "clockwise",
+  "author": "Kunos+",
+  "version": null,
+  "url": null,
+  "year": 2021
+}

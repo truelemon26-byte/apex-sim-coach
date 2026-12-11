@@ -1,0 +1,3 @@
+Buildings: footprints and modelled heights from Microsoft Global ML Building Footprints (github.com/microsoft/GlobalMLBuildingFootprints), made available under the Community Data License Agreement - Permissive, Version 2.0 (https://cdla.dev/permissive-2-0/).
+Contains modified Copernicus Sentinel data 2022-2026.
+Terrain: Global Ensemble Digital Terrain Model 30m (GEDTM30) v1.2, Ho, Y. and Hengl, T., OpenGeoHub, https://doi.org/10.5281/zenodo.18887460, licensed under CC BY 4.0; resampled and smoothed for this track.

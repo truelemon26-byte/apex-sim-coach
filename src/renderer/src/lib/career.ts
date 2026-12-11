@@ -343,7 +343,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
     const env = await acEnv().catch(() => null)
     const app = useApp.getState()
     if (env && env.weathers.length && app.library.entries.length) {
-      const tracks = buildPool(app.library.entries, st.trackTypes).filter((t) => t.sim === 'ac' && installedState(t, app.library.entries) === 'installed')
+      const tracks = buildPool(app.library.entries, st.trackTypes, st.lengthOverrides ?? {}).filter((t) => t.sim === 'ac' && installedState(t, app.library.entries) === 'installed')
       const installed = installedAcCars()
       const cur = st.seasons.find((s) => !s.done)
       next = generateChallenges(next, {
@@ -402,7 +402,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
     const st = get().st
     const scannedSims = new Set(lib.filter((e) => e.source === 'scanned' || e.source === 'mod').map((e) => e.sim as string))
     if (!scannedSims.has('ac')) return null // AC wasn't found/scanned: don't treat everything as uninstalled
-    const pool = careerEngine.buildPool(lib, st.trackTypes)
+    const pool = careerEngine.buildPool(lib, st.trackTypes, st.lengthOverrides ?? {})
     const acTracks = pool.filter((t) => t.sim === 'ac' && installedState(t, lib) === 'installed')
     const installedTrackKeys = new Set(acTracks.map((t) => t.key))
     const cars = carLib.filter((c) => c.sim === 'ac' && c.source === 'scanned').map((c) => ({ id: c.id, name: c.name }))

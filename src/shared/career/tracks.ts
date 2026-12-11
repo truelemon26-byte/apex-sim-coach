@@ -5,7 +5,8 @@ import type { SimId } from '../types'
 import type { TrackEntry } from '../tracklib/library'
 import { trackKey } from '../tracklib/library'
 import { EU, TRAVEL, type Series, type TrackType } from './catalog'
-import { restrictedForSeries, streetCircuitOf, suitableForSeries } from './suitability'
+import { restrictedForSeries, streetCircuitOf, suitableForSeries, trackKind } from './suitability'
+import { areaOf, countryCode, inRegion, type RegionId } from './regions'
 
 export interface PoolTrack {
   key: string
@@ -27,6 +28,15 @@ export interface PoolTrack {
   /** v1.4.4: ui_track.json tags / description, used by the circuit-only rules (suitability.ts) */
   tags?: string[]
   description?: string
+  /** v1.5: false when the scan found no AI line (fast_lane.ai) — rally stages / time trials only. Stock = true. */
+  ai?: boolean
+  /** v1.5: the length as the author wrote it, and why it was not believed (the driver can set the real length). */
+  lengthRaw?: string
+  lengthSuspect?: string
+  /** v1.5: true when the driver set this length by hand. */
+  lengthOverridden?: boolean
+  /** v1.5: author credited in ui_track.json (mods). */
+  author?: string
 }
 
 const ac = (folder: string, layout: string | undefined, name: string, type: TrackType, country: string | undefined, lengthM?: number, note?: string): PoolTrack =>
@@ -43,8 +53,8 @@ export const STOCK_TRACKS: PoolTrack[] = [
   ac('ks_silverstone', 'national', 'Silverstone National', 'club', 'GB', 2639),
   ac('ks_red_bull_ring', 'layout_national', 'Red Bull Ring National', 'club', 'AT', 2336),
   ac('ks_monza66', 'junior', 'Monza Junior (1966)', 'club', 'IT', 2405),
-  ac('ks_black_cat_county', 'layout_short', 'Black Cat County Short', 'club', undefined, undefined, 'Fictional Kunos circuit; travel cost is nominal.'),
-  ac('ks_highlands', 'layout_short', 'Highlands Short', 'club', undefined, undefined, 'Fictional Kunos circuit; travel cost is nominal.'),
+  ac('ks_black_cat_county', 'layout_short', 'Black Cat County Short', 'club', 'US', 6542, 'Fictional Kunos circuit set in the U.S.A.'),
+  ac('ks_highlands', 'layout_short', 'Highlands Short', 'club', 'GB', 1714, 'Fictional Kunos circuit set in Scotland.'),
   ac('ks_nurburgring', 'layout_sprint_a', 'Nürburgring Sprint', 'club', 'DE', 3629),
   ac('ks_brands_hatch', 'gp', 'Brands Hatch GP', 'gp', 'GB', 3908),
   ac('ks_silverstone', 'gp', 'Silverstone GP', 'gp', 'GB', 5891),
@@ -56,6 +66,26 @@ export const STOCK_TRACKS: PoolTrack[] = [
   ac('ks_laguna_seca', undefined, 'Laguna Seca', 'gp', 'US', 3602),
   ac('ks_zandvoort', undefined, 'Zandvoort', 'gp', 'NL', 4307),
   ac('ks_vallelunga', 'extended_circuit', 'Vallelunga', 'gp', 'IT', 4085),
+  // v1.5: the rest of the stock Kunos / DLC layouts (lengths from their ui_track.json on Liam's install)
+  ac('ks_silverstone', 'international', 'Silverstone International', 'gp', 'GB', 3619),
+  ac('ks_silverstone1967', undefined, 'Silverstone 1967', 'gp', 'GB', 4710),
+  ac('ks_nurburgring', 'layout_sprint_b', 'Nürburgring Sprint (B)', 'club', 'DE', 3618),
+  ac('ks_nurburgring', 'layout_gp_a', 'Nürburgring GP', 'gp', 'DE', 5148),
+  ac('ks_nurburgring', 'layout_gp_b', 'Nürburgring GP (B)', 'gp', 'DE', 5137),
+  ac('ks_nordschleife', 'nordschleife', 'Nordschleife', 'gp', 'DE', 20832),
+  ac('ks_nordschleife', 'endurance', 'Nordschleife Endurance', 'gp', 'DE', 25378),
+  ac('ks_nordschleife', 'endurance_cup', 'Nordschleife Endurance Cup', 'gp', 'DE', 24433),
+  ac('ks_nordschleife', 'touristenfahrten', 'Nordschleife Touristenfahrten', 'street', 'DE', 19100, 'Public-road tourist layout (point to point).'),
+  ac('ks_barcelona', 'layout_gp', 'Barcelona-Catalunya GP', 'gp', 'ES', 4655, 'DLC (Ready to Race pack).'),
+  ac('ks_barcelona', 'layout_moto', 'Barcelona-Catalunya Moto', 'gp', 'ES', 4727, 'DLC (Ready to Race pack).'),
+  ac('ks_monza66', 'road', 'Monza 1966 Road', 'gp', 'IT', 5793),
+  ac('ks_monza66', 'full', 'Monza 1966 Full (with banking)', 'gp', 'IT', 10000),
+  ac('ks_vallelunga', 'classic_circuit', 'Vallelunga Classic', 'club', 'IT', 3222),
+  ac('ks_highlands', 'layout_int', 'Highlands Intermediate', 'gp', 'GB', 8152, 'Fictional Kunos circuit set in Scotland.'),
+  ac('ks_highlands', 'layout_long', 'Highlands Long', 'gp', 'GB', 12191, 'Fictional Kunos circuit set in Scotland.'),
+  ac('ks_highlands', 'layout_drift', 'Highlands Drift', 'street', 'GB', 5167, 'Fictional Kunos drift layout set in Scotland.'),
+  ac('ks_black_cat_county', 'layout_int', 'Black Cat County Intermediate', 'gp', 'US', 6478, 'Fictional Kunos circuit set in the U.S.A.'),
+  ac('ks_black_cat_county', 'layout_long', 'Black Cat County Long', 'gp', 'US', 11244, 'Fictional Kunos circuit set in the U.S.A.'),
   ac('trento-bondone', undefined, 'Trento–Bondone hillclimb', 'hillclimb', 'IT', undefined, 'Point-to-point tarmac climb; the only stock AC stage-style road.'),
   // Automobilista 2
   ams2('adelaide_modern', 'Adelaide Street Circuit', 'street', 'AU'),
@@ -92,22 +122,58 @@ export function guessTrackType(e: Pick<TrackEntry, 'name' | 'folder' | 'layout' 
   if (/\b(hill ?climb|bergrennen|berg|pikes|bondone|climb)\b/.test(t)) return 'hillclimb'
   if (/\b(rally|ss ?\d+|special stage|gravel|stage \d+|forest|wrc|tarmac stage|p2p|point to point)\b/.test(t)) return 'rally'
   // v1.4.4: touge / mountain passes are hillclimb-style roads; public-road, highway, freeroam and drift maps are street/road courses
-  if (/\b(touge|mountain pass|pass road)\b/.test(t)) return 'hillclimb'
+  // v1.5: famous closed-public-road courses are roads, whatever their tags say
+  if (/\b(isle of man|snaefell|mountain course|tt course|ulster grand prix|dundrod|north west 200)\b/.test(t)) return 'street'
   if (/\b(street|city|town|urban|downtown|stadt|harbour|harbor|docks|seafront|promenade|village|streets|road|roads|highway|motorway|freeroam|free roam|drift|shutoko|wangan|traffic)\b/.test(t) && !/\broad (atlanta|america)\b/.test(t) && !/\broad course\b/.test(t)) return 'street'
+  // v1.5: touge / mountain passes without a street or road tag stay hillclimb-style roads (Street2Sim and Drift Maps
+  // roads are tagged both "touge" and "street": they are street roads, so Clubman can race them too)
+  if (/\b(touge|mountain pass|pass road)\b/.test(t)) return 'hillclimb'
   if (e.lengthM && e.lengthM > 0 && e.lengthM < 3200) return 'club'
   if (e.lengthM && e.lengthM >= 3200) return 'gp'
   return 'club'
 }
 
-/** Full pool: stock tracks plus scanned non-stock tracks (tagged), with user overrides applied. */
-export function buildPool(entries: TrackEntry[], overrides: Record<string, string> = {}): PoolTrack[] {
+/** AC folders that are not race venues at all (drag strips, the drift test pad). */
+export const NON_RACE_FOLDERS = new Set(['ks_drag', 'drift'])
+const KUNOS_FOLDER = (folder?: string) => !!folder && (/^ks_/.test(folder) || STOCK_TRACKS.some((s) => s.sim === 'ac' && s.folder === folder))
+
+/** Full pool: stock tracks plus every other scanned track (stock layouts the list doesn't name, add-on layouts and mods),
+ *  tagged, with the driver's type and length overrides applied. v1.5: vanilla layouts are no longer dropped. */
+/** Track name plus layout, unless the layout only repeats words already in the name ("Layout Drift Large Grid" on "Highlands Drift Large Grid"). */
+export function poolName(name: string | undefined, layout: string | undefined): string {
+  const n = (name ?? '').trim(); const l = (layout ?? '').trim()
+  if (!l) return n
+  if (!n) return l
+  const words = (x: string) => x.toLowerCase().replace(/[_-]+/g, ' ').split(/[^a-z0-9]+/).filter((w) => w && w !== 'layout')
+  const have = new Set(words(n))
+  const lw = words(l)
+  return lw.length && lw.every((w) => have.has(w)) ? n : `${n} — ${l}`
+}
+
+export function buildPool(entries: TrackEntry[], overrides: Record<string, string> = {}, lengthOverrides: Record<string, number> = {}): PoolTrack[] {
   const stockKeys = new Set(STOCK_TRACKS.map((t) => t.key))
-  const mods: PoolTrack[] = entries
+  const extra: PoolTrack[] = entries
     .filter((e) => (e.source === 'scanned' || e.source === 'mod') && (e.sim === 'ac' || e.sim === 'ams2' || e.sim === 'acc' || e.sim === 'rf2' || e.sim === 'lmu') && !stockKeys.has(e.key))
-    .filter((e) => e.isMod || (e.sim === 'ac' && !/^ks_/.test(e.folder ?? '') && !STOCK_TRACKS.some((s) => s.folder === e.folder)))
-    .map((e) => ({ key: e.key, sim: e.sim, name: [e.name, e.layoutName].filter(Boolean).join(' — '), type: guessTrackType(e), country: e.country, lengthM: e.lengthM, origin: 'mod' as const, folder: e.folder ?? e.key, layout: e.layout, tags: e.tags, description: e.description, note: e.author ? `Mod by ${e.author}` : 'Mod track' }))
-  const pits = new Map(entries.filter((e) => e.pitboxes).map((e) => [e.key, e.pitboxes!]))
-  return [...STOCK_TRACKS, ...mods].map((t) => (pits.has(t.key) ? { ...t, pitboxes: pits.get(t.key) } : t)).map((t) => (overrides[t.key] ? { ...t, type: overrides[t.key] as TrackType, overridden: true } : t))
+    .filter((e) => (e.sim === 'ac' ? !NON_RACE_FOLDERS.has(e.folder ?? '') && !(e.tags ?? []).some((t) => /^drag$/i.test(t)) : e.isMod))
+    .map((e) => {
+      const stock = e.sim === 'ac' && !e.isMod && KUNOS_FOLDER(e.folder)
+      return {
+        key: e.key, sim: e.sim, name: poolName(e.name, e.layoutName),
+        type: guessTrackType(e), country: e.country, lengthM: e.lengthM, origin: stock ? 'stock' as const : 'mod' as const, folder: e.folder ?? e.key, layout: e.layout,
+        tags: stock ? undefined : e.tags, description: stock ? undefined : e.description, author: stock ? undefined : e.author,
+        lengthRaw: e.lengthRaw, lengthSuspect: e.lengthSuspect, ai: e.sim === 'ac' ? !!e.aiLine : undefined,
+        note: stock ? 'Stock Kunos layout' : e.author ? `Mod by ${e.author}` : 'Mod track'
+      }
+    })
+  const byKey = new Map(entries.map((e) => [e.key, e]))
+  return [...STOCK_TRACKS, ...extra]
+    .map((t) => {
+      const e = byKey.get(t.key)
+      // stock entries: take pit boxes and the AI-line check from the scan when the sim was scanned
+      return t.origin === 'stock' && e ? { ...t, pitboxes: e.pitboxes ?? t.pitboxes, ai: e.sim === 'ac' ? !!e.aiLine || t.ai : t.ai } : e?.pitboxes ? { ...t, pitboxes: e.pitboxes } : t
+    })
+    .map((t) => (overrides[t.key] ? { ...t, type: overrides[t.key] as TrackType, overridden: true } : t))
+    .map((t) => (lengthOverrides[t.key] > 0 ? { ...t, lengthM: Math.round(lengthOverrides[t.key]), lengthSuspect: undefined, lengthOverridden: true } : t))
 }
 
 /** Installed = present in the scanned library (AC/AMS2 scans). Unknown when the sim wasn't scanned. */
@@ -120,9 +186,10 @@ export function installedState(t: PoolTrack, entries: TrackEntry[]): 'installed'
 export interface SeriesPool { tracks: PoolTrack[]; usingFallback: boolean; preferredMissing: TrackType[] }
 
 /** Tracks a series can race, restricted to the sims its car can be driven in. Falls back (labelled) when the preferred type has none. */
-export function poolForSeries(series: Series, pool: PoolTrack[], sims: SimId[]): SeriesPool {
+export function poolForSeries(series: Series, pool: PoolTrack[], sims: SimId[], region?: RegionId): SeriesPool {
   // v1.4.4: circuit-only classes (GT, F1–F3, juniors, karts, Le Mans) never get roads, streets, stages or drift maps
-  const inSims = pool.filter((t) => sims.includes(t.sim) || (t.sim === 'lmu' && sims.includes('rf2'))).filter((t) => suitableForSeries(t, series.id).ok)
+  // v1.5: plus the class / length / AI-line rules (suitability.ts) and the season's region (regions.ts)
+  const inSims = pool.filter((t) => sims.includes(t.sim) || (t.sim === 'lmu' && sims.includes('rf2'))).filter((t) => inRegion(t, region)).filter((t) => suitableForSeries(t, series.id).ok)
   // v1.4.5: a recognised street circuit (Monaco, Baku…) is typed "street" by the scan but is a GP venue for circuit-only classes
   const preferred = inSims.filter((t) => series.trackTypes.includes(t.type) || (restrictedForSeries(series.id) && series.trackTypes.includes('gp') && !!streetCircuitOf(t)))
   if (preferred.length >= 2) return { tracks: preferred, usingFallback: false, preferredMissing: [] }
@@ -130,11 +197,46 @@ export function poolForSeries(series: Series, pool: PoolTrack[], sims: SimId[]):
   return { tracks: [...preferred, ...fb], usingFallback: fb.length > 0, preferredMissing: series.trackTypes.filter((ty) => !preferred.some((t) => t.type === ty)) }
 }
 
+/** Travel band from the UK base. v1.5: the country is normalised first ("United Kingdom", "England", "Scotland",
+ *  "Wales", "UK", "Isle of Man" → domestic), so scanned British mods no longer pay long-haul travel. */
 export function travelBand(country?: string): { band: keyof typeof TRAVEL; nominal: boolean } {
-  if (!country) return { band: 'domestic', nominal: true }
-  if (country === 'GB') return { band: 'domestic', nominal: false }
-  if (EU.has(country)) return { band: 'europe', nominal: false }
+  const code = countryCode(country)
+  if (!code) return { band: 'domestic', nominal: true }
+  if (code === 'GB' || code === 'IM' || code === 'JE' || code === 'GG') return { band: 'domestic', nominal: false }
+  if (EU.has(code) || areaOf({ country: code }) === 'european') return { band: 'europe', nominal: false }
   return { band: 'far', nominal: false }
+}
+
+/**
+ * v1.5 calendar mix (Liam: "ensure vanilla and modded tracks are used"). Tracks are bucketed by origin (stock / mod)
+ * and kind (road / circuit / kart) — and by area for the International tier — and rounds are dealt round-robin across
+ * the buckets in a seeded random order, so neither stock nor mod tracks crowd the other out. Every track is used once
+ * before any repeats.
+ */
+export function mixCalendar<T extends PoolTrack>(tracks: T[], rounds: number, r: () => number, opts: { byArea?: boolean } = {}): T[] {
+  if (!tracks.length || rounds <= 0) return []
+  const shuffle = <X,>(a: X[]): X[] => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [b[i], b[j]] = [b[j], b[i]] } return b }
+  const keyOf = (t: T) => `${t.origin}|${trackKind(t)}${opts.byArea ? `|${areaOf(t) ?? 'other'}` : ''}`
+  const sorted = [...tracks].sort((a, b) => a.key.localeCompare(b.key))
+  const groups = new Map<string, T[]>()
+  for (const t of sorted) { const k = keyOf(t); groups.set(k, [...(groups.get(k) ?? []), t]) }
+  const order = shuffle([...groups.keys()].sort())
+  const out: T[] = []
+  while (out.length < rounds) {
+    const queues = order.map((k) => shuffle(groups.get(k)!))
+    let took = true
+    while (took && out.length < rounds) {
+      took = false
+      for (const q of queues) {
+        if (out.length >= rounds) break
+        // avoid two layouts of the same venue back to back when there is a choice
+        const i = q.findIndex((t) => t.folder !== out[out.length - 1]?.folder)
+        const pick = i >= 0 ? q.splice(i, 1)[0] : q.shift()
+        if (pick) { out.push(pick); took = true }
+      }
+    }
+  }
+  return out
 }
 
 export function trackMatches(t: Pick<PoolTrack, 'key' | 'sim' | 'folder' | 'layout'>, sim: SimId, liveTrack: string, liveKey?: string): boolean {

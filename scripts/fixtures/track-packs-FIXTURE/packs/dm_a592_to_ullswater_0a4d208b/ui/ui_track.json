@@ -1,0 +1,34 @@
+{
+  "name": "A592 to Ullswater",
+  "description": "A narrow, mostly two-lane rural road, typically about 6 m across, with medium-grey asphalt that ranges from smooth to worn or patched. Dashed white center markings are common; edge lines are generally absent, though they appear on some sections. The road alternates between open, fenced pasture and close hedges or leafy woodland, making the roadside feel changeable and occasionally enclosed.",
+  "tags": [
+    "drift",
+    "touge",
+    "A2B",
+    "street",
+    "drift maps"
+  ],
+  "geotags": [
+    "54.632328",
+    "-2.810969"
+  ],
+  "country": "United Kingdom",
+  "city": "",
+  "length": "6018",
+  "width": "6",
+  "pitboxes": "4",
+  "run": "A-B",
+  "author": "Drift Maps",
+  "version": "0.1.0",
+  "url": "",
+  "timezone": "UTC+00:00",
+  "__dm_golden_hour": {
+    "hour": 19.367,
+    "clock": "19:22",
+    "sun_elevation_deg": 8.1,
+    "sun_azimuth_deg": 295.0,
+    "sun_angle": 80,
+    "sun_angle_clamped": true,
+    "day_of_year": 200
+  }
+}
