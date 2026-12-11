@@ -8,8 +8,10 @@ import { useApp, type Route } from './store'
 import { useCareer, flushCareerSaves } from './career'
 import { useSlots } from './slots'
 import { careerUi } from './trayUi'
+import { useCup } from './cup'
+import { markTrayReopen, stopVoiceover } from './voiceover'
 
-const NEEDS_LAUNCH_MARKER = new Set(['weekend', 'stage', 'rival', 'challenge', 'tryout', 'bench'])
+const NEEDS_LAUNCH_MARKER = new Set(['weekend', 'stage', 'rival', 'challenge', 'tryout', 'bench', 'cup', 'freeroam'])
 
 export function takeSnapshot(): RendererSnapshot {
   const app = useApp.getState(), career = useCareer.getState()
@@ -18,7 +20,8 @@ export function takeSnapshot(): RendererSnapshot {
     route: app.route, trackKey: app.trackKey, selectedSessionId: app.selectedSessionId,
     careerTab: onCareer ? careerUi.tab : null, careerSel: onCareer ? careerUi.sel : null,
     careerEntered: useSlots.getState().entered,
-    acLaunch: career.acLaunch, gridPlans: career.gridPlans as Record<string, unknown>
+    acLaunch: career.acLaunch, gridPlans: career.gridPlans as Record<string, unknown>,
+    cupLaunch: useCup.getState().launch ?? null
   }
 }
 
@@ -26,13 +29,16 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 async function waitForMarker(tagId: string, kind: string) {
   if (!NEEDS_LAUNCH_MARKER.has(kind)) return
   const t0 = Date.now()
-  while (Date.now() - t0 < 2500 && useCareer.getState().acLaunch?.tagId !== tagId) await sleep(40)
+  const marked = () => (kind === 'cup' ? useCup.getState().launch?.tagId : useCareer.getState().acLaunch?.tagId) === tagId
+  while (Date.now() - t0 < 2500 && !marked()) await sleep(40)
 }
 
 export async function applyRestore(r: NonNullable<Awaited<ReturnType<typeof api.tray.restore>>>) {
+  markTrayReopen() // the screen we land on was already announced before the race: don't say it again (results still play)
   const s = r.snapshot as RendererSnapshot | null
   if (s) {
     useCareer.setState({ acLaunch: (s.acLaunch ?? null) as never, gridPlans: (s.gridPlans ?? {}) as never })
+    if (s.cupLaunch) useCup.setState({ launch: s.cupLaunch as never })
     useSlots.setState({ entered: !!s.careerEntered }) // don't show "Continue / Load / New career" again mid-session
     useApp.setState({ trackKey: s.trackKey ?? null, ...(s.selectedSessionId ? { selectedSessionId: s.selectedSessionId } : {}) })
   }
@@ -48,6 +54,7 @@ export function installTray(): () => void {
     await flushCareerSaves() // a save started a moment ago must reach disk before this renderer is destroyed
     api.tray.reply(req.id, takeSnapshot())
   })
+  const offStop = api.tray.onAudioStop?.(() => { stopVoiceover() }) ?? (() => {})
   let done = false
   const tryRestore = async () => {
     if (done || !useApp.getState().ready || !useCareer.getState().loaded) return
@@ -57,5 +64,5 @@ export function installTray(): () => void {
   }
   const u1 = useApp.subscribe(() => { void tryRestore() }), u2 = useCareer.subscribe(() => { void tryRestore() })
   void tryRestore()
-  return () => { off(); u1(); u2() }
+  return () => { off(); offStop(); u1(); u2() }
 }

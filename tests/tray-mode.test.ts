@@ -292,7 +292,8 @@ describe('what tray mode touches', () => {
     const { readFileSync } = await import('fs'); const { join } = await import('path')
     const src = readFileSync(join(__dirname, '..', 'src', 'main', 'index.ts'), 'utf8')
     const hooks = src.split('\n').filter((l) => l.includes('raceTray.registerHook'))
-    expect(hooks).toHaveLength(3)
+    expect(hooks).toHaveLength(4) // status broadcast, content watchers, Kokoro, voiceover narration (release-demo)
+    expect(hooks.some((h) => h.includes("'voiceover narration'"))).toBe(true)
     for (const h of hooks) { expect(h).not.toMatch(/manager\.(stop|restart|start)|flushDriving|adapter|shm/i) }
     // the telemetry manager and the driving-time flush are never stopped by the tray
     expect(src).toMatch(/setInterval\(\(\) => \{ flushDriving\(\)/)

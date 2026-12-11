@@ -54,7 +54,7 @@ interface CareerUI {
   gridPlans: Record<string, GridPlan>
   launchRound: (roundId: string, kind: SessionKind, stageIndex?: number) => Promise<void>
   launchChallenge: (id: string) => Promise<void>
-  onAcResult: (r: { tag: { kind: string; id: string; label: string; fixture?: boolean }; method: 'cm' | 'direct'; result: unknown; file: string | null; crash?: string | null; bench?: BenchResult | null }) => Promise<void>
+  onAcResult: (r: { tag: { kind: string; id: string; label: string; fixture?: boolean }; method: 'cm' | 'direct'; result: unknown; file: string | null; crash?: string | null; bench?: BenchResult | null; freeRoamMetres?: number }) => Promise<void>
   /** v1.4.4 Hardcore: shared memory says the session restarted */
   onRestart: (r: { reasons: string[]; sim: string; track?: string; car?: string }) => Promise<void>
   appeal: () => void
@@ -371,7 +371,8 @@ export const useCareer = create<CareerUI>((set, get) => ({
     if (msg.bench) set({ bench: msg.bench })
     if (L.freeroam) {
       set({ freeRoamLive: 0 })
-      const metres = odo.metres; odo = newOdo()
+      // the main process counts the same AC frames (and keeps counting while the window is in the tray); use whichever saw more
+      const metres = Math.max(odo.metres, Number(msg.freeRoamMetres) || 0); odo = newOdo()
       if (useApp.getState().settings?.freeRoamMiles === false) { set({ toast: { text: 'Free Roam drive finished. Miles aren’t being counted (Settings → Career → Free Roam).', tone: 'info' } }); return }
       const done = recordFreeRoam(get().st, { metres, mapKey: L.freeroam.mapKey, carUid: L.freeroam.carUid })
       if (done.state === get().st) { set({ toast: { text: 'Free Roam drive finished with under 100 m driven, so nothing was recorded.', tone: 'info' } }); return }

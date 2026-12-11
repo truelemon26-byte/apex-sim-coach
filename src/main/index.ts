@@ -38,6 +38,7 @@ import { isAudioFile, isPlainObject, isSafeExternalUrl, isSafeId } from '../shar
 import { recoverRaceIni } from './ac/launcher'
 import { applyTwoReal, detectTwoReal, recoverTwoReal, restoreTwoReal } from './ac/twoReal'
 import { NO_TWO_REAL } from '../shared/career/twoReal'
+import { newOdo, stepOdo, type OdoState } from '../shared/career/freeRoam'
 import { detectHrlApp } from './ac/freeRoam'
 import { resolve as resolvePath } from 'path'
 import { scanTrophyFolders, installTrophyModels, verifyInstalled, trophyStatus, trophyFolderCandidates } from './trophies/installer'
@@ -92,7 +93,11 @@ async function finishBench(h: BenchHandle, docs: string, fixture: boolean): Prom
 }
 
 /** v1.5.2: while the race tray holds the app (no full window) renderer-bound events are queued/dropped there; capture itself never goes through here. */
+// release-demo: Free Roam miles are integrated here too (main process), so a drive counts even while the window is in the tray
+// and its renderer (which normally counts from the same frames) is gone. The result carries freeRoamMetres.
+let freeRoamOdo: { tagId: string; odo: OdoState } | null = null
 function send(channel: string, payload: unknown) {
+  if (freeRoamOdo && channel === 'telemetry:frame' && isPlainObject(payload) && payload.sim === 'ac') freeRoamOdo.odo = stepOdo(freeRoamOdo.odo, payload as { time: number; speed: number })
   if (raceTray?.route(channel, payload)) return
   if (win && !win.isDestroyed()) win.webContents.send(channel, payload)
 }
@@ -101,7 +106,7 @@ let raceTray: RaceTray | null = null
 const snapWaiters = new Map<string, (s: unknown) => void>()
 
 /** Full window, or (peek) the light mid-race window. A full window is remembered in `win`; the peek window never receives app events. */
-async function createWindow(o: { bounds?: Rect | null; maximised?: boolean; peek?: boolean; onClosed?: () => void } = {}): Promise<BrowserWindow> {
+async function createWindow(o: { bounds?: Rect | null; maximised?: boolean; peek?: boolean; reopen?: boolean; onClosed?: () => void } = {}): Promise<BrowserWindow> {
   const peek = !!o.peek
   const fit = peek ? null : fitBounds(o.bounds, screen.getAllDisplays().map((d) => d.workArea))
   const w = new BrowserWindow({
@@ -126,8 +131,10 @@ async function createWindow(o: { bounds?: Rect | null; maximised?: boolean; peek
   w.webContents.on('will-navigate', (e, url) => { const dev = process.env.ELECTRON_RENDERER_URL; if (dev && url.startsWith(dev)) return; e.preventDefault(); if (isSafeExternalUrl(url)) shell.openExternal(url).catch(() => {}) })
   w.webContents.on('render-process-gone', (_e, d) => { console.error('[apex] renderer gone:', d.reason); if (d.reason !== 'clean-exit' && !w.isDestroyed()) w.reload() })
   const dev = process.env.ELECTRON_RENDERER_URL
-  if (dev) await w.loadURL(peek ? `${dev}?mode=peek` : dev)
-  else await w.loadFile(join(__dirname, '../renderer/index.html'), peek ? { query: { mode: 'peek' } } : undefined)
+  // release-demo: the window recreated after a tray race carries ?reopen=tray so narration doesn't re-announce the screen
+  const query: Record<string, string> | null = peek ? { mode: 'peek' } : o.reopen ? { reopen: 'tray' } : null
+  if (dev) await w.loadURL(query ? `${dev}?${new URLSearchParams(query)}` : dev)
+  else await w.loadFile(join(__dirname, '../renderer/index.html'), query ? { query } : undefined)
   return w
 }
 
@@ -288,7 +295,9 @@ app.whenReady().then(async () => {
     const r = await (harness ? harness.wait(h, env) : waitForResult(h, env, { isCancelled: () => watching !== h })).catch(() => null)
     if (cleanup) await cleanup().catch(() => null)
     const benchResult = bench ? await finishBench(bench, env.docs, !!spec.tag.fixture).catch(() => null) : null
-    if (watching === h) { watching = null; const crash = await crashHint(env.docs, h.startedAt); send('ac:result', { tag: spec.tag, method: h.method, result: r?.parsed ?? null, file: r?.file ?? null, crash: r ? null : crash, bench: benchResult }) }
+    const freeRoamMetres = freeRoamOdo?.tagId === spec.tag.id ? Math.round(freeRoamOdo.odo.metres) : undefined
+    if (freeRoamOdo?.tagId === spec.tag.id) freeRoamOdo = null
+    if (watching === h) { watching = null; const crash = await crashHint(env.docs, h.startedAt); send('ac:result', { tag: spec.tag, method: h.method, result: r?.parsed ?? null, file: r?.file ?? null, crash: r ? null : crash, bench: benchResult, ...(freeRoamMetres != null ? { freeRoamMetres } : {}) }) }
   }
   ipcMain.handle('ac:launch', async (_e, spec: LaunchSpec, preferDirect?: boolean) => {
     if (!isPlainObject(spec) || !isPlainObject(spec.car) || !isPlainObject(spec.track) || !isPlainObject(spec.tag) || typeof spec.car.model !== 'string' || typeof spec.track.folder !== 'string') return { ok: false, error: 'Invalid launch request.' }
@@ -308,6 +317,7 @@ app.whenReady().then(async () => {
     }
     try {
       const h = harness ? await harness.launch(spec, env) : await launchAc(spec, env, { dataDir: app.getPath('userData'), openExternal: (u) => shell.openExternal(u), preferDirect })
+      freeRoamOdo = spec.tag.kind === 'freeroam' ? { tagId: spec.tag.id, odo: newOdo() } : null
       watching = h
       // v1.5.1: the sponsor try-out (and "Re-run benchmark") also benchmarks the PC while AC runs
       const bench = spec.tag.kind === 'tryout' || spec.tag.kind === 'bench' ? await startBench({ id: spec.tag.id, dir: join(dataDir(), 'bench', 'raw'), presentMonPath: settings.presentMonPath, dataDir: dataDir() }).catch(() => null) : null
@@ -384,7 +394,7 @@ app.whenReady().then(async () => {
   raceTray = new RaceTray({
     settings: () => settings,
     getWindow: () => (win && !win.isDestroyed() ? (win as WinLike) : null),
-    createWindow: (o) => createWindow(o),
+    createWindow: (o) => createWindow({ ...o, reopen: !o.peek }),
     bringToFront: (w) => bringToFront(w as BrowserWindow),
     requestSnapshot: (w, race) => new Promise((resolve) => {
       const id = randomUUID()
@@ -512,6 +522,9 @@ app.whenReady().then(async () => {
   raceTray.registerHook({ name: 'telemetry:status broadcast', pause: () => { if (statusTimer) clearInterval(statusTimer); statusTimer = null }, resume: () => { if (!statusTimer) statusTimer = setInterval(() => send('telemetry:status', manager?.statuses()), 1000) } })
   raceTray.registerHook({ name: 'AC content folder watchers', pause: () => watcher.close(), resume: () => { watcher.watch(watchRoots()) } })
   raceTray.registerHook({ name: 'Kokoro TTS worker', pause: () => stopKokoro(), resume: () => warmKokoro() })
+  // release-demo: recorded narration/effects stop at once before the window goes (the renderer also ducks on acLaunch);
+  // nothing to resume here: the reopened window (?reopen=tray) starts quiet and doesn't re-announce its screen
+  raceTray.registerHook({ name: 'voiceover narration', pause: () => { if (win && !win.isDestroyed()) win.webContents.send('voiceover:stop') }, resume: () => {} })
 })
 
 let flushing: Promise<void> | null = null

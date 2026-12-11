@@ -160,6 +160,9 @@ describe('fair grid: identical car, stock spec, fixed setup, ballast 0, restrict
     expect(ini.RACE.FIXED_SETUP).toBe('1'); expect(ini.RACE.MODEL).toBe('abarth500'); expect(ini.SESSION_0.TYPE).toBe('3'); expect(ini.SESSION_0.LAPS).toBe(String(CUP_RACE_LAPS))
     for (let n = 0; n <= 7; n++) { expect(ini[`CAR_${n}`].BALLAST).toBe('0'); expect(ini[`CAR_${n}`].RESTRICTOR).toBe('0'); expect(ini[`CAR_${n}`].SETUP).toBe('') }
     expect(ini.APEX_CAREER.TAG_KIND).toBe('cup')
+    // release-demo: built with the fair-grids one-make helpers (buildOneMakeGrid + oneMakeLaunch)
+    expect(spec.oneMake).toBe(true); expect(spec.player).toEqual({ ballastKg: 0, restrictorPct: 0 })
+    expect(spec.grid.every((g) => (g.ballastKg ?? 0) === 0 && (g.restrictorPct ?? 0) === 0)).toBe(true)
   })
   it('cupFairness fails loudly when a car differs, has ballast, a restrictor, a setup or a tuned variant', () => {
     let st = accept(career('hothatch', 3)); const cup = activeCup(st)!; st = withRoster(st, cup)
@@ -167,6 +170,8 @@ describe('fair grid: identical car, stock spec, fixed setup, ballast 0, restrict
     expect(cupFairness({ ...spec, grid: [{ ...spec.grid[0], model: 'ks_alfa_mito_qv' }, ...spec.grid.slice(1)] }, 'abarth500').problems).toContain('Not every car is the same model.')
     expect(cupFairness({ ...spec, car: { model: 'abarth500_s1' }, grid: spec.grid.map((g) => ({ ...g, model: 'abarth500_s1' })) }, 'abarth500').problems).toContain('The cup car is not the stock-spec model.')
     expect(cupFairness({ ...spec, fixedSetup: false }, 'abarth500').problems).toContain('FIXED_SETUP is not on.')
+    // the shared checkOneMake guarantee runs on the spec too (race.ini would force 0, but the spec itself must be clean)
+    expect(cupFairness({ ...spec, grid: [{ ...spec.grid[0], ballastKg: 10 }, ...spec.grid.slice(1)] }, 'abarth500').problems.join(' ')).toMatch(/carries ballast\/restrictor/)
   })
   it('skins: varied (distinct skins of the one car where installed) or identical for the whole grid', () => {
     let st = accept(career('hothatch', 3)); let cup = activeCup(st)!; st = withRoster(st, cup)

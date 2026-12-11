@@ -40,6 +40,17 @@ export function celebrationSfx(c: Celebration) {
 
 /** Clubman Cup invite (cup branch: call when the invite card first shows). */
 export function announceCupInvite() { playSfx('sfx.invite'); narrateEvent('cup.invite') }
+const CUP_INVITE_KEY = 'apex.cupInviteAnnounced'
+let cupInviteMem: string | null = null
+/** True the first time a given invitation (series:season) is seen; remembered in localStorage so a reopened window stays quiet. */
+export function claimCupInviteAnnouncement(key: string): boolean {
+  let last: string | null = cupInviteMem
+  try { last = localStorage.getItem(CUP_INVITE_KEY) ?? last } catch { /* no storage */ }
+  if (last === key) return false
+  cupInviteMem = key
+  try { localStorage.setItem(CUP_INVITE_KEY, key) } catch { /* no storage */ }
+  return true
+}
 /** Free-roam mileage milestone (free-roam branch: call when a milestone trophy is earned). */
 export function announceFreeRoamMilestone() { playSfx('sfx.trophy'); narrateEvent('freeroam.milestone') }
 
@@ -75,6 +86,9 @@ export function installCareerNarration(): () => void {
     const fresh = n.st.trophies.filter((t) => !p.st.trophies.some((x) => x.id === t.id))
     if (fresh.some((t) => t.tier === 'championship' && t.seasonId)) { playSfx('sfx.championship'); narrateEvent('season.champion') }
     else if (fresh.some((t) => t.seasonId && t.title.startsWith('Championship P'))) narrateEvent('season.podium')
+    // Free Roam mileage milestone (release-demo): a drive just recorded added a milestone (a loaded save never counts)
+    const nf = n.st.freeRoam?.stats, pf = p.st.freeRoam?.stats
+    if (nf && (nf.awarded.length > (pf?.awarded.length ?? 0)) && nf.sessions === (pf?.sessions ?? 0) + 1) announceFreeRoamMilestone()
     // unlock reveals
     if (n.unlockQueue.length > p.unlockQueue.length && !n.unlockQueue.at(-1)?.preview) narrateEvent(n.unlockQueue.slice(p.unlockQueue.length).some((u) => u.def.kind === 'trophy') ? 'trophy.award' : 'event.unlock')
     // events that only surface as a toast (saves, loan, bailout, entry, benchmark, rival challenge, sale)

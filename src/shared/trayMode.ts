@@ -18,7 +18,9 @@ export interface RendererSnapshot {
   careerSel: string | null
   careerEntered: boolean
   /** The career's "waiting for AC" marker; without it the result could not be matched to the launch after reopening. */
-  acLaunch: { tagId: string; label: string; method?: 'cm' | 'direct'; roundId?: string; kind?: string; challengeId?: string; tryout?: boolean; bench?: boolean; at: string } | null
+  acLaunch: { tagId: string; label: string; method?: 'cm' | 'direct'; roundId?: string; kind?: string; challengeId?: string; tryout?: boolean; bench?: boolean; freeroam?: { mapKey: string; carUid: string }; at: string } | null
+  /** release-demo: the Clubman Cup's own "waiting for AC" marker (lib/cup.ts keeps it outside the career store). */
+  cupLaunch?: { tagId: string; roundId: string; at: string } | null
   gridPlans: Record<string, unknown>
 }
 
@@ -70,13 +72,16 @@ export class EventQueue {
 const ROUTES = new Set(['dashboard', 'profile', 'live', 'sessions', 'analysis', 'coach', 'programme', 'tracks', 'track', 'tips', 'garage', 'goals', 'settings', 'legends', 'mechanics', 'challenges', 'career'])
 export interface Landing { route: string; careerTab: string | null; careerSel: string | null }
 export function landingFor(snap: RendererSnapshot | null, kind: string, outcome: RaceOutcome): Landing {
-  const from: Landing = snap && ROUTES.has(snap.route) ? { route: snap.route, careerTab: snap.careerTab, careerSel: snap.careerSel } : { route: kind === 'tryout' || kind === 'bench' || kind === 'weekend' || kind === 'stage' || kind === 'rival' ? 'career' : 'dashboard', careerTab: null, careerSel: null }
+  const from: Landing = snap && ROUTES.has(snap.route) ? { route: snap.route, careerTab: snap.careerTab, careerSel: snap.careerSel } : { route: kind === 'tryout' || kind === 'bench' || kind === 'weekend' || kind === 'stage' || kind === 'rival' || kind === 'cup' || kind === 'freeroam' ? 'career' : 'dashboard', careerTab: null, careerSel: null }
   const L = snap?.acLaunch
   if (outcome === 'finished' && L) {
     if (L.tryout || L.bench) return { route: 'career', careerTab: 'tryout', careerSel: null }
     if (L.challengeId) return { route: 'career', careerTab: 'rivals', careerSel: null }
     if (L.roundId) return { route: 'career', careerTab: 'weekend', careerSel: L.roundId }
+    if (L.freeroam) return { route: 'career', careerTab: 'freeroam', careerSel: null }
   }
+  // Clubman Cup rounds land on the Cup tab (finished or not: an unfinished round stays entered there)
+  if (snap?.cupLaunch && kind === 'cup') return { route: 'career', careerTab: 'cup', careerSel: snap.cupLaunch.roundId }
   if (outcome === 'closed-early' && L?.roundId) return { route: 'career', careerTab: 'weekend', careerSel: L.roundId }
   if (from.route === 'career' && !from.careerTab) return { ...from, careerTab: 'hub' }
   return from

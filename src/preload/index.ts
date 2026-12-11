@@ -107,7 +107,9 @@ const api = {
     peekInfo: () => ipcRenderer.invoke('tray:peekInfo') as Promise<{ label: string; kind: string; startedAt: number; phase: string } | null>,
     closePeek: () => ipcRenderer.invoke('tray:closePeek') as Promise<boolean>,
     onSnapshotRequest: (cb: (r: { id: string; tagId: string; kind: string }) => void) => { const h = (_e: unknown, r: { id: string; tagId: string; kind: string }) => cb(r); ipcRenderer.on('tray:snapshot-request', h); return () => { ipcRenderer.removeListener('tray:snapshot-request', h) } },
-    reply: (id: string, snapshot: unknown) => ipcRenderer.send('tray:snapshot', id, snapshot)
+    reply: (id: string, snapshot: unknown) => ipcRenderer.send('tray:snapshot', id, snapshot),
+    /** release-demo: the race tray's voiceover pause hook (stop narration, effects and music before the window goes) */
+    onAudioStop: on('voiceover:stop')
   },
   challenges: { get: () => ipcRenderer.invoke('challenges:get'), set: (c: unknown) => ipcRenderer.invoke('challenges:set', c) },
   wheel: { acPreview: (v: unknown) => ipcRenderer.invoke('wheel:acPreview', v), acApply: (v: unknown) => ipcRenderer.invoke('wheel:acApply', v) },

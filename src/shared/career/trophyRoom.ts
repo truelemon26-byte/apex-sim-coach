@@ -33,7 +33,7 @@ export const trophyModelFor = (id: string): TrophyModelDef | undefined => ACHIEV
 
 // ───────────────────────────── extra award models
 
-export type AwardKind = 'region' | 'circuit' | 'month'
+export type AwardKind = 'region' | 'circuit' | 'month' | 'cup'
 export type AwardModelKey = 'region-british' | 'region-european' | 'region-international' | 'circuit' | 'month'
 export interface AwardModelDef { key: AwardModelKey; file: string; still: string; meshy: string; name: string; look: string; credit: string }
 const MESHY_AWARD = (model: string, extra = '') => `3D model made by Liam Gate in Meshy (${model}).${extra} Personal use only.`
@@ -52,11 +52,14 @@ export interface Award {
   /** circuit awards: wins at this venue; regional: titles in this region so far (including this one) */
   count?: number
   region?: RegionId; trackKey?: string; month?: string; seasonId?: string
+  /** Clubman Cup awards: the award id (clubman-cup/<series>/<kind>) */
+  awardId?: string
 }
 
 export const AWARD_RULES: Record<AwardKind, { title: string; rule: string }> = {
   region: { title: 'Regional championships', rule: 'Win a season (P1 in the final standings) in the British, European or International series, or a Far East, African or Oceania series once its tracks are installed. One trophy per title, from real, settled rounds only.' },
   circuit: { title: 'Circuit winners', rule: 'Win a career round at a circuit or stage road (real results only, never FIXTURE). One cup per venue; more wins there are counted on the plinth.' },
+  cup: { title: 'Clubman Cup awards', rule: 'Earned in the invite-only Clubman Cup (one-make, beside a Clubman season): champion, runner-up or third in the cup standings, a cup round win, or a perfect cup season. Real Assetto Corsa results only; repeat awards are counted on the plinth.' },
   month: { title: 'Car of the Month', rule: 'At the end of each calendar month, the car you drove that beat its own personal best on a track by the biggest margin that month wins. It needs a previous best on that car and track, so a first visit can’t win; simulated sessions never count.' }
 }
 
@@ -90,6 +93,26 @@ export function circuitAwards(st: CareerState): Award[] {
     map.set(key, { id: `aw-circuit-${key}`, kind: 'circuit', name: `${r.track.name} — winner`, detail: `${seriesName(st, s.series)} · ${r.result!.basis === 'ac-result' ? 'Assetto Corsa result' : 'vs pace targets'}`, event: `Season ${s.number}, round ${r.index}`, at, model: AWARD_MODELS.circuit, trackKey: key, count: 1 })
   }
   return [...map.values()]
+}
+
+// ───────────────────────────── Clubman Cup awards (release-demo integration)
+
+/** Clubman Cup series and award kinds as stored on Trophy.award by cup.ts (clubman-cup/<series>/<kind>). */
+const CUP_AWARD_RE = /^clubman-cup\/(hothatch|vwclub|touring)\/(champion|runner-up|third|round-win|perfect-season)$/
+const CUP_SERIES_LABEL: Record<string, string> = { hothatch: 'Hot Hatch Cup', vwclub: 'VW Club Cup', touring: 'Touring Cup' }
+const CUP_KIND_LABEL: Record<string, string> = { champion: 'champion', 'runner-up': 'runner-up', third: 'third place', 'round-win': 'round winner', 'perfect-season': 'perfect season' }
+const CUP_KIND_ORDER = ['perfect-season', 'champion', 'runner-up', 'third', 'round-win']
+/** One award per Clubman Cup award id earned (from the career's trophies); repeats add to its count. Shown with the existing Meshy victory cup. */
+export function cupAwards(st: CareerState): Award[] {
+  const map = new Map<string, Award>()
+  for (const t of [...(st.trophies ?? [])].sort(byAt)) {
+    const m = t.award ? CUP_AWARD_RE.exec(t.award) : null
+    if (!m) continue
+    const have = map.get(t.award!)
+    if (have) { have.count = (have.count ?? 1) + 1; have.at = t.at; have.event = t.title; continue }
+    map.set(t.award!, { id: `aw-cup-${m[1]}-${m[2]}`, kind: 'cup', name: `${CUP_SERIES_LABEL[m[1]]} — ${CUP_KIND_LABEL[m[2]]}`, detail: t.detail, event: t.title, at: t.at, model: AWARD_MODELS.circuit, count: 1, seasonId: t.seasonId, awardId: t.award })
+  }
+  return [...map.values()].sort((a, b) => CUP_KIND_ORDER.indexOf(a.awardId!.split('/')[2]) - CUP_KIND_ORDER.indexOf(b.awardId!.split('/')[2]) || byAt(a, b))
 }
 
 // ───────────────────────────── Car of the Month (recorded laps)
@@ -160,9 +183,9 @@ export function monthLeader(sessions: SessionLike[], now = new Date()): Award | 
   return w ? toAward(cur, w, true) : null
 }
 
-export interface AwardSummary { region: Award[]; circuit: Award[]; month: Award[]; monthSoFar: Award | null }
+export interface AwardSummary { region: Award[]; circuit: Award[]; month: Award[]; monthSoFar: Award | null; cup: Award[] }
 export function awardSummary(st: CareerState, sessions: SessionLike[], now = new Date()): AwardSummary {
-  return { region: regionalAwards(st), circuit: circuitAwards(st), month: monthlyAwards(sessions, now), monthSoFar: monthLeader(sessions, now) }
+  return { region: regionalAwards(st), circuit: circuitAwards(st), month: monthlyAwards(sessions, now), monthSoFar: monthLeader(sessions, now), cup: cupAwards(st) }
 }
 
 // ───────────────────────────── achievements in the room

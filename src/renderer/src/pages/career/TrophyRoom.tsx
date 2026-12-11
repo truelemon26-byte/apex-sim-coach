@@ -67,8 +67,10 @@ export function TrophyRoom() {
       : [{ id: 'aw-circuit-none', name: AWARD_MODELS.circuit.name, file: AWARD_MODELS.circuit.file, still: AWARD_MODELS.circuit.still, earned: false, row: 1, colour: '#ffd23f', kind: 'award', awards: [], model: AWARD_MODELS.circuit, rule: AWARD_RULES.circuit.rule, sub: 'Circuit winner' }]
     const mon: Entry[] = awards.month.length ? [...awards.month].reverse().slice(0, SHOW_MAX).map((a) => ({ id: a.id, name: a.name, file: a.model.file, still: a.model.still, earned: true, row: 2, colour: '#22d3ee', kind: 'award', awards: [a], model: a.model, rule: AWARD_RULES.month.rule, sub: 'Car of the Month' }))
       : [{ id: 'aw-month-none', name: AWARD_MODELS.month.name, file: AWARD_MODELS.month.file, still: AWARD_MODELS.month.still, earned: false, row: 2, colour: '#22d3ee', kind: 'award', awards: [], model: AWARD_MODELS.month, rule: AWARD_RULES.month.rule, sub: 'Car of the Month' }]
+    // Clubman Cup awards (clubman-cup/<series>/<kind> award ids) on their own shelf, shown only once one is earned
+    const cupE: Entry[] = awards.cup.map((a) => ({ id: a.id, name: `${a.name}${(a.count ?? 1) > 1 ? ` ×${a.count}` : ''}`, file: a.model.file, still: a.model.still, earned: true, row: 3, colour: '#ff6b9a', kind: 'award', awards: [a], model: a.model, rule: AWARD_RULES.cup.rule, sub: 'Clubman Cup' }))
     const col: Entry[] = COLLECTIBLES.map((c) => ({ id: c.id, name: c.name, file: c.file, still: c.still, earned: true, row: 0, colour: '#a78bfa', kind: 'collectible', credit: c.credit, sub: 'Collectible figure' }))
-    return { achievements: ach, awards: [...reg, ...circ, ...mon], collectibles: col }
+    return { achievements: ach, awards: [...reg, ...circ, ...mon, ...cupE], collectibles: col }
   }, [trophies, awards])
 
   const list = entries[section]
@@ -90,7 +92,7 @@ export function TrophyRoom() {
           </div>
           <div className="row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center' }} data-testid="trophy-room-stats">
             <button className="btn sm" onClick={() => setInstallOpen(true)} data-testid="trophy-install-open" title="Build the full-detail models from your original Meshy downloads"><Box size={13} /> Install trophy models{models.status ? ` · ${installedCount}/${TROPHY_SOURCES.length}` : ''}</button>
-            {[{ k: 'Achievement trophies', v: `${earnedCount} / ${trophies.length}` }, { k: 'Regional titles', v: String(awards.region.length) }, { k: 'Circuit cups', v: String(awards.circuit.length) }, { k: 'Cars of the Month', v: String(awards.month.length) }].map((m, i) => (
+            {[{ k: 'Achievement trophies', v: `${earnedCount} / ${trophies.length}` }, { k: 'Regional titles', v: String(awards.region.length) }, { k: 'Circuit cups', v: String(awards.circuit.length) }, { k: 'Cars of the Month', v: String(awards.month.length) }, ...(awards.cup.length ? [{ k: 'Clubman Cup awards', v: String(awards.cup.length) }] : [])].map((m, i) => (
               <motion.div key={m.k} initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 + i * 0.06 }} style={{ padding: '6px 12px', borderRadius: 10, background: 'rgba(255,255,255,0.04)', border: '1px solid var(--line)', minWidth: 120 }}>
                 <div className="stat-label">{m.k}</div><div className="mono" style={{ fontWeight: 900, fontSize: 20 }}>{m.v}</div>
               </motion.div>
@@ -130,7 +132,7 @@ export function TrophyRoom() {
 
       {/* shelf list: the same trophies as accessible buttons (and the whole display when there's no WebGL) */}
       {(section === 'achievements' ? (['championship', 'special', 'gold', 'silver', 'bronze'] as TrophyTier[]).map((t) => ({ key: t, title: TROPHY_TIER_LABEL[t], colour: TROPHY_COLOUR[t], rows: list.filter((e) => e.trophy?.def.tier === t) }))
-        : section === 'awards' ? [{ key: 'region', title: AWARD_RULES.region.title, colour: '#ffb020', rows: list.filter((e) => e.row === 0) }, { key: 'circuit', title: AWARD_RULES.circuit.title, colour: '#ffd23f', rows: list.filter((e) => e.row === 1) }, { key: 'month', title: AWARD_RULES.month.title, colour: '#22d3ee', rows: list.filter((e) => e.row === 2) }]
+        : section === 'awards' ? [{ key: 'region', title: AWARD_RULES.region.title, colour: '#ffb020', rows: list.filter((e) => e.row === 0) }, { key: 'circuit', title: AWARD_RULES.circuit.title, colour: '#ffd23f', rows: list.filter((e) => e.row === 1) }, { key: 'month', title: AWARD_RULES.month.title, colour: '#22d3ee', rows: list.filter((e) => e.row === 2) }, ...(awards.cup.length ? [{ key: 'cup', title: AWARD_RULES.cup.title, colour: '#ff6b9a', rows: list.filter((e) => e.row === 3) }] : [])]
         : [{ key: 'co', title: 'Collectibles', colour: '#a78bfa', rows: list }]).map((g) => (
         <div key={g.key} style={{ marginTop: 14 }} data-testid={`room-shelf-${g.key}`}>
           <div className="row" style={{ gap: 8, marginBottom: 6 }}><span style={{ width: 10, height: 10, borderRadius: '50%', background: g.colour, boxShadow: `0 0 10px ${g.colour}` }} /><b>{g.title}</b>
@@ -206,7 +208,7 @@ function Inspector({ e, reduce, webgl, onClose, goTrophies }: { e: Entry; reduce
               <div className="kv" style={{ fontSize: 13 }}><span>Trophy</span><span>{e.model?.name} <span className="dim">— {e.model?.look}</span></span></div>
               {e.awards && e.awards.length > 0 ? (
                 <ul style={{ margin: '10px 0 0', paddingLeft: 18, fontSize: 12.5, lineHeight: 1.6 }} data-testid="inspector-awards">
-                  {e.awards.map((a) => <li key={a.id}><b>{a.name}</b>{a.count && a.kind === 'circuit' && a.count > 1 ? ` ×${a.count}` : ''} · {a.detail} · {a.event} · <span className="dim">{date(a.at)}</span></li>)}
+                  {e.awards.map((a) => <li key={a.id}><b>{a.name}</b>{a.count && (a.kind === 'circuit' || a.kind === 'cup') && a.count > 1 ? ` ×${a.count}` : ''} · {a.detail} · {a.event} · <span className="dim">{date(a.at)}</span></li>)}
                 </ul>
               ) : <div className="dim" style={{ fontSize: 12.5, marginTop: 8 }} data-testid="inspector-hint">How to win it: {e.rule}</div>}
               {e.awards && e.awards.length > 0 && <div className="dim" style={{ fontSize: 11.5, marginTop: 8 }}>{e.rule}</div>}

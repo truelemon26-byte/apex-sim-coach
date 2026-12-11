@@ -41,6 +41,16 @@ export function setLaunchProbe(f: () => unknown) { launchActive = f }
 export function noteFrame() { lastFrameAt = Date.now() }
 export const simRunning = () => simBusy({ acLaunch: launchActive(), lastFrameAt, now: Date.now() })
 
+// ── tray reopen (release-demo): the window that comes back after a race must not re-announce the screen it lands on.
+// The main process opens that window with ?reopen=tray; screen lines stay quiet until the tray snapshot has been applied
+// (markTrayReopen) plus a short grace, capped at 20 s. Event lines (the race result, trophies) still play.
+const REOPEN_CAP_MS = 20000, REOPEN_GRACE_MS = 3000
+let quietScreensUntil = typeof location !== 'undefined' && /[?&]reopen=tray(&|$)/.test(location.search ?? '') ? Date.now() + REOPEN_CAP_MS : 0
+export function markTrayReopen(now = Date.now()) { quietScreensUntil = Math.max(Math.min(quietScreensUntil, now + REOPEN_GRACE_MS), now + REOPEN_GRACE_MS) }
+export const screensQuiet = (now = Date.now()) => now < quietScreensUntil
+/** Test hook. */
+export function resetTrayReopen() { quietScreensUntil = 0 }
+
 // ── narration queue
 type Kind = 'screen' | 'event'
 interface Item { key: string; clips: string[]; kind: Kind }
@@ -113,6 +123,8 @@ export function finishCurrent() { if (current) { current.idx = current.item.clip
 export function announce(clips: string[], o: { kind?: Kind; key?: string } = {}): boolean {
   const s = settings()
   if (!s.enabled || s.volume <= 0 || simRunning()) return false
+  // swallowed (true) so the generated voice doesn't say the screen either
+  if ((o.kind ?? 'event') === 'screen' && screensQuiet()) return true
   const have = clips.filter(hasClip)
   if (!have.length) return false
   const item: Item = { key: o.key ?? have.join('+'), clips: have, kind: o.kind ?? 'event' }

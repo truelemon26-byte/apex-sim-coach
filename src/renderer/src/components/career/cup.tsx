@@ -1,6 +1,8 @@
 // v1.5.2 Clubman Cup UI bits: the broadcast-style invitation card (hub), the fair-grid guarantee panel, the hub strip.
 // Options for the cup live in Settings → Career; nothing here edits settings.
 import { motion } from 'framer-motion'
+import { useEffect } from 'react'
+import { announceCupInvite, claimCupInviteAnnouncement } from '../../lib/careerNarration'
 import { Check, ChevronRight, Flag, Mail, ShieldCheck, X } from 'lucide-react'
 import {
   CUP_CHAMPION_BONUS, CUP_ENTRY, CUP_MIN_ROUNDS, CUP_PRIZE, CUP_RACE_LAPS, CUP_ROUNDS, SERIES, activeCup, cupInvite, cupLoanFee, fmtCr, interleavePlan, nextCupRound, type CupFairness, type CupSeriesId
@@ -37,6 +39,9 @@ export function CupInviteCard() {
   const level = useApp((s) => s.profile.level)
   const accept = useCup((s) => s.accept), decline = useCup((s) => s.decline)
   const inv = cupInvite(st, cupOptionsNow())
+  // release-demo: the recorded invite line + sfx.invite, once per invitation (not again on remounts, tab changes or tray reopen)
+  const inviteKey = inv.state === 'pending' && inv.series && inv.season ? `${inv.series}:${inv.season.id}` : null
+  useEffect(() => { if (inviteKey && claimCupInviteAnnouncement(inviteKey)) announceCupInvite() }, [inviteKey])
   if (inv.state !== 'pending' || !inv.series || !inv.season) return null
   const series: CupSeriesId = inv.series
   const colour = seriesColour(series)
