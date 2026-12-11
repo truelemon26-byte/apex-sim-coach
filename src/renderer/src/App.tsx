@@ -41,8 +41,7 @@ import { CareerTutorial } from './components/career/CareerTutorial'
 import { Subtitles } from './components/Subtitles'
 import { installCareerNarration } from './lib/careerNarration'
 import { api } from './lib/api'
-import { installSoundtrack } from './lib/soundtrack'
-import { NowPlaying } from './components/NowPlaying'
+import { installSoundtrack, useSoundtrack } from './lib/soundtrack'
 
 const NAV: { section: string; items: { id: Route; label: string; icon: typeof Gauge }[] }[] = [
   { section: 'Drive', items: [
@@ -78,7 +77,13 @@ export default function App() {
   useEffect(() => { if (ready) { const a = installCareer(), b = installCup(); return () => { a(); b() } } }, [ready])
   useEffect(() => { if (ready) return installCareerNarration() }, [ready]) // v1.5.2 recorded narration + effects
   useEffect(() => { if (ready) return installTray() }, [ready]) // v1.5.2 tray during races
-  useEffect(() => { if (ready && !api.screenshotMode) return installSoundtrack() }, [ready]) // 1.5.0-demo soundtrack (Dj Ap3Xxx)
+  useEffect(() => {
+    if (!ready) return
+    // Screenshot runs show the widget from a FIXTURE track without starting audio. Tray mode still
+    // silences the real player via the audio-stop hook before the window is destroyed.
+    if (api.screenshotMode) { (window as unknown as { __apexSoundtrack?: typeof useSoundtrack }).__apexSoundtrack = useSoundtrack; return }
+    return installSoundtrack()
+  }, [ready])
   useEffect(() => { if (ready && route !== 'track' && !onboarding) narrateRoute(route) }, [route, ready])
   // greeting + weekly attendance nudge, once per launch (after onboarding)
   const [greeted, setGreeted] = useState(false)
@@ -179,7 +184,6 @@ export default function App() {
       {ready && !onboarding && <CareerTutorial />}
       {ready && !onboarding && <BreakReminder />}
       <Subtitles />
-      {ready && !onboarding && <NowPlaying />}
       <AnimatePresence>{ready && onboarding && <Onboarding key="onboarding" />}</AnimatePresence>
       <AnimatePresence>
         {showCallout && (

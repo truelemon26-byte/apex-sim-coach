@@ -62,7 +62,7 @@ export function Tryout() {
             <div className="eyebrow" style={{ color: 'var(--amber)' }}>Step 1 · Sponsor try-out</div>
             <h2 style={{ fontSize: 34, margin: '6px 0 8px', letterSpacing: '-0.02em' }}>Five laps. Show them what you’ve got.</h2>
             <div className="dim" style={{ fontSize: 13.5, lineHeight: 1.6, maxWidth: 640 }}>
-              Before you can buy a garage or a car, the sponsors want to see you drive. Five laps of <b>{TRYOUT.track.name}</b> in a loaned <b>{TRYOUT.carName}</b>, on your own in an Assetto Corsa hotlap session.
+              Before you can buy a garage or a car, the sponsors want to see you drive. Five laps of <b>{TRYOUT.track.name}</b> in a loaned <b>{TRYOUT.carName}</b>, on your own. Assetto Corsa runs it as a five-lap race and finishes the session when those laps are done.
               Your laps set the AI difficulty for the whole career and decide your first sponsor offer. Clean and consistent counts, not just one hero lap.
             </div>
             <div className="row" style={{ gap: 8, marginTop: 16, flexWrap: 'wrap' }}>

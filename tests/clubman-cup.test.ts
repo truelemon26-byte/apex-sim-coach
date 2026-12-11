@@ -157,7 +157,8 @@ describe('fair grid: identical car, stock spec, fixed setup, ballast 0, restrict
     expect(spec.grid.every((g) => g.model === 'abarth500')).toBe(true)
     expect(fairness.ok).toBe(true); expect(fairness.problems).toEqual([])
     const ini = parseIni(buildRaceIni(spec))
-    expect(ini.RACE.FIXED_SETUP).toBe('1'); expect(ini.RACE.MODEL).toBe('abarth500'); expect(ini.SESSION_0.TYPE).toBe('3'); expect(ini.SESSION_0.LAPS).toBe(String(CUP_RACE_LAPS))
+    expect(ini.RACE.FIXED_SETUP).toBe('1'); expect(ini.RACE.MODEL).toBe('abarth500'); expect(ini.RACE.RACE_LAPS).toBe(String(CUP_RACE_LAPS))
+    expect(ini.SESSION_0).toMatchObject({ TYPE: '3', LAPS: String(CUP_RACE_LAPS), DURATION_MINUTES: '0' })
     for (let n = 0; n <= 7; n++) { expect(ini[`CAR_${n}`].BALLAST).toBe('0'); expect(ini[`CAR_${n}`].RESTRICTOR).toBe('0'); expect(ini[`CAR_${n}`].SETUP).toBe('') }
     expect(ini.APEX_CAREER.TAG_KIND).toBe('cup')
     // release-demo: built with the fair-grids one-make helpers (buildOneMakeGrid + oneMakeLaunch)

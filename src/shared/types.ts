@@ -252,6 +252,10 @@ export interface Settings {
   careerTutorial?: 'completed' | 'skipped'
   /** v1.5.1 career autosave (after race settlement, purchase/sale, and on quit). Missing = on. */
   careerAutosave?: boolean
+  /** Practice length in minutes for career launches in Assetto Corsa. Missing = 25. Races stay lap-based. */
+  careerPracticeMin?: number
+  /** Qualifying length in minutes for career launches. Missing = 25. Races stay lap-based. */
+  careerQualifyingMin?: number
   /** v1.5.1 benchmark: path to PresentMon (frame times). Missing = look on PATH and in common folders. */
   presentMonPath?: string
   /** v1.5.1 benchmark: headset refresh rate (Hz) when SteamVR's settings don't say. */

@@ -77,21 +77,21 @@ describe('Trophy Room (FIXTURE career)', () => {
   })
   it('inspecting an earned trophy shows name, the real trophy, earned date and event', async () => {
     await act(async () => { (host.querySelector('[data-testid="room-item-tr-first-win"]') as HTMLButtonElement).click(); await wait(30) })
-    const d = host.querySelector('[data-testid="trophy-inspector"]')!
+    const d = document.querySelector('[data-testid="trophy-inspector"]')!
     expect(d.getAttribute('role')).toBe('dialog')
     expect(d.querySelector('[data-testid="inspector-replica"]')!.textContent).toMatch(/^1977 Austrian Grand Prix winner/)
     expect(d.querySelector('[data-testid="inspector-earned"]')!.textContent).toBe('10 Jan 2027')
     expect(d.querySelector('[data-testid="inspector-event"]')!.textContent).toMatch(/^Season 1, round 1 at .+ \(P1\)$/)
     expect(d.querySelector('[data-testid="inspector-credit"]')!.textContent).toMatch(/Personal use only/)
     await act(async () => { (d.querySelector('[data-testid="inspector-close"]') as HTMLButtonElement).click(); await wait(30) })
-    expect(host.querySelector('[data-testid="trophy-inspector"]')).toBeNull()
+    expect(document.querySelector('[data-testid="trophy-inspector"]')).toBeNull()
   })
   it('inspecting an unearned trophy shows how to earn it; Escape closes', async () => {
     await act(async () => { (host.querySelector('[data-testid="room-item-tr-title"]') as HTMLButtonElement).click(); await wait(30) })
-    expect(host.querySelector('[data-testid="inspector-earned"]')!.textContent).toBe('Not yet')
-    expect(host.querySelector('[data-testid="inspector-hint"]')!.textContent!.length).toBeGreaterThan(10)
+    expect(document.querySelector('[data-testid="inspector-earned"]')!.textContent).toBe('Not yet')
+    expect(document.querySelector('[data-testid="inspector-hint"]')!.textContent!.length).toBeGreaterThan(10)
     await act(async () => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); await wait(30) })
-    expect(host.querySelector('[data-testid="trophy-inspector"]')).toBeNull()
+    expect(document.querySelector('[data-testid="trophy-inspector"]')).toBeNull()
   })
   it('awards shelf: the circuit win earned a cup, February’s Car of the Month from recorded laps, regional titles still to win', async () => {
     await act(async () => { (host.querySelector('[data-testid="room-tab-awards"]') as HTMLButtonElement).click(); await wait(50) })
@@ -103,15 +103,15 @@ describe('Trophy Room (FIXTURE career)', () => {
     const reg = host.querySelector('[data-testid="room-shelf-region"]')!
     expect(reg.querySelectorAll('[data-earned="0"]').length).toBe(3)
     await act(async () => { (host.querySelector('[data-testid="room-item-aw-region-british"]') as HTMLButtonElement).click(); await wait(30) })
-    expect(host.querySelector('[data-testid="inspector-hint"]')!.textContent).toMatch(/Win a season/)
-    await act(async () => { (host.querySelector('[data-testid="inspector-close"]') as HTMLButtonElement).click(); await wait(30) })
+    expect(document.querySelector('[data-testid="inspector-hint"]')!.textContent).toMatch(/Win a season/)
+    await act(async () => { (document.querySelector('[data-testid="inspector-close"]') as HTMLButtonElement).click(); await wait(30) })
   })
   it('collectibles shelf: three figures with personal-use credits', async () => {
     await act(async () => { (host.querySelector('[data-testid="room-tab-collectibles"]') as HTMLButtonElement).click(); await wait(50) })
     expect(host.querySelectorAll('[data-testid^="room-item-co-"]').length).toBe(3)
     await act(async () => { (host.querySelector('[data-testid="room-item-co-senna"]') as HTMLButtonElement).click(); await wait(30) })
-    expect(host.querySelector('[data-testid="inspector-credit"]')!.textContent).toMatch(/Personal use only/)
-    await act(async () => { (host.querySelector('[data-testid="inspector-close"]') as HTMLButtonElement).click(); await wait(30) })
+    expect(document.querySelector('[data-testid="inspector-credit"]')!.textContent).toMatch(/Personal use only/)
+    await act(async () => { (document.querySelector('[data-testid="inspector-close"]') as HTMLButtonElement).click(); await wait(30) })
   })
   it('attire shop (Driver & kit): all 11 helmets and every pair of gloves are on screen; locked ones say why', async () => {
     const E = await import('../src/shared/career')

@@ -9,6 +9,7 @@ import {
   specForChallenge, specForRound, suggestedAiLevel, updateRivalry, classPool, careerAiLevel, autosaveReason, adaptAiAfterRound,
   planFreeRoam, recordFreeRoam, stepOdo, newOdo, fmtMiles, emptyFreeRoam, freeRoamOf, type FreeRoamOptions, type OdoState,
   startTryout, cancelTryout, addTryoutLap, completeTryout, tryoutLapAccepted, tryoutLapsDone, specForTryout, TRYOUT,
+  sessionMinutes, DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN,
   type UnlockDef, type CareerCar, type CareerLap, type CareerState, type SessionKind, type GridPlan, type ParsedResult, type Season
 } from '@shared/career'
 import { acEnv, installedAcCars, poolWithSkins, twoRealEnabled, twoRealStatus } from './acCareer'
@@ -172,7 +173,10 @@ export const useCareer = create<CareerUI>((set, get) => ({
     get().save({ ...st, active })
     const car = carFor(st, f.season.carUid)
     const label = kind === 'stage' ? `Stage ${(stageIndex ?? 0) + 1}` : kind[0].toUpperCase() + kind.slice(1)
-    speak(kind === 'stage' && st.staff.includes('codriver') ? `Stage ${(stageIndex ?? 0) + 1}. ${f.round.track.name}. Three, two, one, go.` : `${label} is live at ${f.round.track.name}. ${active.target} lap${active.target > 1 ? 's' : ''} in the ${car?.name ?? 'car'}.`, { priority: 'coach' })
+    const settings = useApp.getState().settings
+    const timed = kind === 'practice' ? sessionMinutes(settings?.careerPracticeMin, DEFAULT_PRACTICE_MIN) : kind === 'qualifying' ? sessionMinutes(settings?.careerQualifyingMin, DEFAULT_QUALIFYING_MIN) : null
+    const length = timed != null ? `${timed} minutes` : `${active.target} lap${active.target > 1 ? 's' : ''}`
+    speak(kind === 'stage' && st.staff.includes('codriver') ? `Stage ${(stageIndex ?? 0) + 1}. ${f.round.track.name}. Three, two, one, go.` : `${label} is live at ${f.round.track.name}. ${length} in the ${car?.name ?? 'car'}.`, { priority: 'coach' })
   },
   endSession: async (o = {}) => {
     const st = get().st
@@ -310,7 +314,8 @@ export const useCareer = create<CareerUI>((set, get) => ({
     const { pool, installed } = await poolWithSkins(st, f.season.series, [model], car.grade)
     let built
     const twoReal = { enabled: twoRealEnabled(), status: await twoRealStatus({ folder: f.round.track.folder, layout: f.round.track.layout }) }
-    try { built = specForRound(st, f.season, f.round, kind, { driverName: driverName(), installed, weathers: env.weathers, pool, model, skin: own.activeSkin, stageIndex, balance: balanceOptionsFrom(useApp.getState().settings?.careerBalance), twoReal }) }
+    const careerSettings = useApp.getState().settings
+    try { built = specForRound(st, f.season, f.round, kind, { driverName: driverName(), installed, weathers: env.weathers, pool, model, skin: own.activeSkin, stageIndex, balance: balanceOptionsFrom(careerSettings?.careerBalance), twoReal, practiceMin: sessionMinutes(careerSettings?.careerPracticeMin, DEFAULT_PRACTICE_MIN), qualifyingMin: sessionMinutes(careerSettings?.careerQualifyingMin, DEFAULT_QUALIFYING_MIN) }) }
     catch (e) { set({ toast: { text: (e as Error).message, tone: 'err' } }); return }
     if (!st.active || st.active.roundId !== roundId || st.active.kind !== kind || st.active.stageIndex !== stageIndex) get().startSession(roundId, kind, stageIndex)
     set((s) => ({ gridPlans: { ...s.gridPlans, [roundId]: built.grid } }))
@@ -537,7 +542,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
     const r = await api.ac.launch(spec)
     if (!r.ok) { if (!o.bench) await get().save(cancelTryout(get().st)); set({ toast: { text: `Couldn't launch AC: ${r.error}`, tone: 'err' } }); return }
     set({ acLaunch: { tagId: id, label: spec.tag.label, method: r.method, tryout: !o.bench, bench: !!o.bench, at: new Date().toISOString() }, toast: { text: `Launching the ${o.bench ? 'benchmark run' : 'try-out'} in Assetto Corsa${r.method === 'cm' ? ' through Content Manager' : ''}: ${TRYOUT.carName} at ${TRYOUT.track.name}${o.bench ? '' : `, ${TRYOUT.laps} laps`}.`, tone: 'ok' } })
-    speak(o.bench ? 'Benchmark run. Drive a few laps, then quit to the menu.' : `Try-out time. Five laps of ${TRYOUT.track.name} in the Giulietta. Clean and consistent beats one hero lap.`, { priority: 'coach' })
+    speak(o.bench ? `Benchmark run. ${TRYOUT.laps} laps at ${TRYOUT.track.name}. Assetto Corsa ends the session when they’re done.` : `Try-out time. ${TRYOUT.laps} laps of ${TRYOUT.track.name} in the Giulietta. The race ends when those laps are done. Clean and consistent beats one hero lap.`, { priority: 'coach' })
   },
   cancelTryout: () => { const st = get().st; if (st.tryout?.live) { get().save(cancelTryout(st)); set({ acLaunch: null }) } },
   finishTryout: async () => {

@@ -3,7 +3,7 @@ import { Skull } from 'lucide-react'
 import { HARDCORE_BANNER, hardcoreRules, roundBadges, CIRCUIT_ONLY_LABEL, restrictionFor } from '@shared/career'
 import { Car, Flag, Gamepad2, Headphones, Play, Rocket, Square, Timer, Users, Volume2 } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { BAND_LABEL, ENGINEER, EVENT_TIERS, NO_TWO_REAL, SERIES, TWO_REAL, twoRealPlanFor, acModelFor, briefing, buildGrid, classify, debrief, ensureRoster, findRound, fmtCr, suggestedAiLevel, careerAiLevel, fitToPitboxes, balanceOptionsFrom, stageNoteFor, type GridPlan, type SessionKind } from '@shared/career'
+import { BAND_LABEL, ENGINEER, EVENT_TIERS, NO_TWO_REAL, SERIES, TWO_REAL, twoRealPlanFor, acModelFor, briefing, buildGrid, classify, debrief, ensureRoster, findRound, fmtCr, suggestedAiLevel, careerAiLevel, fitToPitboxes, balanceOptionsFrom, stageNoteFor, sessionMinutes, DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, type GridPlan, type SessionKind } from '@shared/career'
 import { Card, CardHead } from '../../components/ui'
 import { DriverPhoto } from '../../components/career/photos'
 import { HowLaunching } from '../../components/career/launch'
@@ -81,7 +81,9 @@ export function Weekend() {
   const rally = f.season.series === 'rally'
   const ev = EVENT_TIERS[f.season.tier - 1]
   const stage = round.stage ?? own.stage
-  const b = briefing({ season: f.season, round, car: def, stage, level: profile.level, ref: round.reference ?? null, skin: own.activeSkin, link: st.links[def.id], setup: setup?.items.map((i) => ({ title: i.title, direction: i.direction })), hasEngineer: st.staff.includes('engineer'), hasCodriver: st.staff.includes('codriver') })
+  const practiceMin = sessionMinutes(settings?.careerPracticeMin, DEFAULT_PRACTICE_MIN)
+  const qualifyingMin = sessionMinutes(settings?.careerQualifyingMin, DEFAULT_QUALIFYING_MIN)
+  const b = briefing({ season: f.season, round, car: def, stage, level: profile.level, ref: round.reference ?? null, skin: own.activeSkin, link: st.links[def.id], setup: setup?.items.map((i) => ({ title: i.title, direction: i.direction })), hasEngineer: st.staff.includes('engineer'), hasCodriver: st.staff.includes('codriver'), practiceMin, qualifyingMin })
   const active = st.active?.roundId === round.id ? st.active : null
   const sessions: { kind: SessionKind; label: string; done: boolean; index?: number }[] = rally
     ? Array.from({ length: ev.stages }, (_, i) => ({ kind: 'stage' as const, label: `SS${i + 1}`, done: !!round.stages?.[i], index: i }))
@@ -106,7 +108,7 @@ export function Weekend() {
           <div>
             <div className="eyebrow">{sName} · Round {round.index} · {ev.name}</div>
             <h2 style={{ margin: '4px 0', fontSize: 28 }}>{round.track.name}</h2>
-            <div className="dim" style={{ fontSize: 12.5 }}>{def.name} · {stage === 'street' ? 'Street' : stage} spec · {rally ? `${ev.stages} stages` : `${ev.practiceLaps} practice / ${ev.qualiLaps} quali / ${ev.raceLaps} race laps`} · launches in Assetto Corsa · classified from AC's result file</div>
+            <div className="dim" style={{ fontSize: 12.5 }}>{def.name} · {stage === 'street' ? 'Street' : stage} spec · {rally ? `${ev.stages} stages` : `${practiceMin} min practice / ${qualifyingMin} min qualifying / ${ev.raceLaps} race laps`} · launches in Assetto Corsa · classified from AC's result file</div>
           </div>
           <div className="row" style={{ gap: 8 }}>{fixture && <FixtureBadge />}{roundBadges(round).map((b) => <span key={b} className={`chip ${b === 'DNF' ? 'red' : 'amber'}`} data-testid="round-badge">{b}</span>)}<span className={`chip ${round.status === 'done' ? 'green' : round.status === 'entered' ? 'red' : ''}`}>{round.status}</span><button className="btn sm" onClick={() => setIntro({ title: round.track.name, sub: `Round ${round.index} · race weekend` })}><Play size={12} /> Intro</button></div>
         </div>

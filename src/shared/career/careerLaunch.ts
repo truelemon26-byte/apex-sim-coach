@@ -12,6 +12,7 @@ import { buildGrid, type GridEntry, type GridPlan, type InstalledAcCar } from '.
 import { aiLevelFor, careerAggressionOffset, careerAiLevel, rosterFor, type RivalChallenge, profileByName } from './rivals'
 import { stageNoteFor } from './stageNote'
 import { careerLapsFrom, rankByBest, type AcSessionKind, type LaunchSpec, type ParsedResult } from './acLaunch'
+import { DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, sessionMinutes } from './sessionClock'
 import { launchFromPlan, planTwoReal, type TwoRealPlan, type TwoRealStatus } from './twoReal'
 
 export const DEFAULT_TIME_MIN = 14 * 60
@@ -44,6 +45,10 @@ export interface LaunchContext {
   fixture?: boolean
   /** Settings → Career grid-balance options (balanceOptionsFrom) */
   balance?: BalanceOptions
+  /** Settings → Career: practice length in minutes (default 25). Races ignore this. */
+  practiceMin?: number
+  /** Settings → Career: qualifying length in minutes (default 25). Races ignore this. */
+  qualifyingMin?: number
 }
 
 export function weekendSessionKind(kind: SessionKind): AcSessionKind { return kind === 'stage' ? 'stage' : kind }
@@ -83,7 +88,8 @@ export function specForRound(st: CareerState, season: Season, round: Round, kind
   const tag = { kind: (solo ? 'stage' : 'weekend') as 'stage' | 'weekend', id: `${round.id}:${kind}${solo ? `:${o.stageIndex ?? 0}` : ''}`, label: `${round.track.name} — ${solo ? `Stage ${(o.stageIndex ?? 0) + 1}` : kind}`, fixture: o.fixture }
   const spec: LaunchSpec = {
     tag, session: weekendSessionKind(kind), car: { model: o.model, skin: o.skin }, track: { folder: round.track.folder, layout: round.track.layout ?? null }, driverName: o.driverName,
-    grid: grid.entries, aiLevel: suggested, laps: kind === 'race' ? ev.raceLaps : undefined, durationMin: kind === 'practice' ? 20 : kind === 'qualifying' ? 15 : solo ? 10 : undefined,
+    grid: grid.entries, aiLevel: suggested, laps: kind === 'race' ? ev.raceLaps : undefined,
+    durationMin: kind === 'practice' ? sessionMinutes(o.practiceMin, DEFAULT_PRACTICE_MIN) : kind === 'qualifying' ? sessionMinutes(o.qualifyingMin, DEFAULT_QUALIFYING_MIN) : solo ? 10 : undefined,
     weather, timeMin: season.series === 'rally' ? 10 * 60 + (hash(eventId) % 6) * 60 : DEFAULT_TIME_MIN, ambientC: 20, roadC: 26,
     penalties: true, jumpStartPenalty: 1, fixedSetup: false, startingPosition,
     player: { ballastKg: grid.balance?.player.applied.ballastKg ?? 0, restrictorPct: grid.balance?.player.applied.restrictorPct ?? 0 }

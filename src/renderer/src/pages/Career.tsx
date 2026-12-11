@@ -1,5 +1,6 @@
 // Career Mode (Assetto Corsa): garage → cars → upgrades → seasons launched in AC and settled from AC's results.
 import { openCareerSettings } from '../lib/careerSettingsNav'
+import { NowPlaying } from '../components/NowPlaying'
 import { Settings as SettingsIcon } from 'lucide-react'
 import { AnimatePresence, MotionConfig, motion, type Variants } from 'framer-motion'
 import { useEffect, useState } from 'react'
@@ -90,7 +91,7 @@ export default function Career() {
       <Page>
         <PageHeader eyebrow="Career mode · Apex Credits (fictional)" title="Racing" accent="career"
           subtitle="Assetto Corsa career: buy a garage and a car, launch every session in AC with one click, and work up from hot hatches, karts, VW club racing and rally to GT and prototypes."
-          right={<div className="row" style={{ gap: 14, alignItems: 'center' }}><CareerModeBadge /><TutorialButton /><RescanButton /><button className="btn sm ghost" data-testid="career-settings-cog" onClick={() => openCareerSettings()} title="Career settings (Settings → Career)" aria-label="Career settings" data-narrate="Career settings"><SettingsIcon size={15} /></button>{st.started ? <Credits value={st.credits} /> : null}</div>} />
+          right={<div className="row" data-testid="career-topbar" style={{ gap: 14, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}><NowPlaying /><CareerModeBadge /><TutorialButton /><RescanButton /><button className="btn sm ghost" data-testid="career-settings-cog" onClick={() => openCareerSettings()} title="Career settings (Settings → Career)" aria-label="Career settings" data-narrate="Career settings"><SettingsIcon size={15} /></button>{st.started ? <Credits value={st.credits} /> : null}</div>} />
         <CrashPrompt />
         <ContentNotice />
         {!showEntry && gated && st.started && (

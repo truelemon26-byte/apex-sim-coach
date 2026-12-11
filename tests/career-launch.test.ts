@@ -37,7 +37,12 @@ describe('career → AC launch specs', () => {
     const st = season()
     const s = st.seasons[0], r = s.rounds[0]
     const p = specForRound(st, s, r, 'practice', { driverName: 'L', installed, weathers: ['3_clear'], pool: ['abarth500'], model: 'abarth500', skin: null }).spec
-    expect(p.session).toBe('practice'); expect(p.durationMin).toBe(20)
+    expect(p.session).toBe('practice'); expect(p.durationMin).toBe(25)
+    const q = specForRound(st, s, r, 'qualifying', { driverName: 'L', installed, weathers: ['3_clear'], pool: ['abarth500'], model: 'abarth500', skin: null }).spec
+    expect(q.durationMin).toBe(25)
+    expect(parseIni(buildRaceIni(p)).SESSION_0).toMatchObject({ TYPE: '1', DURATION_MINUTES: '25' })
+    expect(parseIni(buildRaceIni(q)).SESSION_0).toMatchObject({ TYPE: '2', DURATION_MINUTES: '25' })
+    expect(parseIni(buildRaceIni(p)).SESSION_0.LAPS).toBeUndefined()
     const st2 = specForRound(st, s, r, 'stage', { driverName: 'L', installed, weathers: ['3_clear'], pool: ['abarth500'], model: 'abarth500', skin: null, stageIndex: 1 }).spec
     expect(st2.session).toBe('stage'); expect(parseIni(buildRaceIni(st2)).RACE.CARS).toBe('1'); expect(st2.tag.id).toMatch(/:stage:1$/)
   })

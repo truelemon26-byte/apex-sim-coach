@@ -1,20 +1,21 @@
-// v1.5 Career → Trophy Room: Liam's Meshy replicas of real trophies in a lit 3D cabinet (broadcast style). Earned ones are
-// lit and turn slowly; unearned ones stand as dark silhouettes with how to earn them. Click one to inspect it on a
-// turntable with its name, the real trophy it replicates, when it was earned and at which event. Awards for regional
-// titles, circuit wins and Car of the Month, and Liam's figure collectibles, have their own shelves. Real data only.
+// v1.5 Career → Trophy Room. Trophies sit in the centre of the page (earned lit, unearned as silhouettes).
+// Click one for an interactive 3D view, the same kind of orbit the helmet shop uses: drag, zoom, and
+// three-quarter / side / rear. Full-detail models come from the install in the app data folder and are
+// never decimated. Awards and collectibles have their own shelves. Real data only.
 import { AnimatePresence, motion } from 'framer-motion'
 import { Award as AwardIcon, Box, Lock, Medal, Trophy as TrophyIcon, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
-  AWARD_MODELS, AWARD_RULES, COLLECTIBLES, REGIONS, TROPHY_COLOUR, TROPHY_PERSONAL_USE, TROPHY_TIER_LABEL, awardSummary, careerFacts, regionModel, roomTrophies,
-  type Award, type AwardModelDef, type RegionId, type RoomTrophy, type TrophyTier
+  AWARD_MODELS, AWARD_RULES, COLLECTIBLES, REGIONS, TROPHY_COLOUR, TROPHY_PERSONAL_USE, TROPHY_TIER_LABEL, TROPHY_VIEW_LABEL, TROPHY_VIEWS, awardSummary, careerFacts, regionModel, roomTrophies,
+  type Award, type AwardModelDef, type RegionId, type RoomTrophy, type TrophyTier, type TrophyView
 } from '@shared/career'
-import { Card, CardHead } from '../../components/ui'
-import { TrophyCabinet3D, TrophyTurntable, webglOk, type CabinetDetail, type CabinetItem } from '../../components/career/TrophyCabinet3D'
+import { webglOk } from '../../components/career/TrophyCabinet3D'
+import { TrophyViewer } from '../../components/career/TrophyViewer'
 import { TrophyInstaller, trophiesApi } from '../../components/career/TrophyInstaller'
 import { useTrophyModels } from '../../lib/trophyModels'
-import { TROPHY_SOURCES, estimateGpuBytes, trophyFullUrl } from '@shared/career/trophyInstall'
-import { TrophyStill, trophyGlbUrl, useReduce } from '../../components/career/trophies'
+import { TROPHY_SOURCES, trophyFullUrl } from '@shared/career/trophyInstall'
+import { TrophyStill, useReduce } from '../../components/career/trophies'
 import { useCareer } from '../../lib/career'
 import { useProfileData } from '../../lib/profileData'
 import { useCtx } from './ctx'
@@ -35,10 +36,8 @@ export function TrophyRoom() {
   const [section, setSection] = useState<Section>('achievements')
   const [open, setOpen] = useState<string | null>(null)
   const [webgl] = useState(() => webglOk())
-  const [failed, setFailed] = useState(false)
   const models = useTrophyModels()
   const [installOpen, setInstallOpen] = useState(false)
-  const [detail, setDetail] = useState<CabinetDetail | null>(null)
   const [offer, setOffer] = useState<{ folder: string; n: number } | null>(null)
   const installedCount = models.status ? Object.keys(models.status.installed).length : 0
   // First open: look for the original downloads and offer the install (once; "Not now" is remembered)
@@ -74,10 +73,8 @@ export function TrophyRoom() {
   }, [trophies, awards])
 
   const list = entries[section]
-  const items: CabinetItem[] = list.map((e) => { const m = models.info(e.file); return { id: e.id, file: e.file, still: e.still, earned: e.earned, label: e.name, row: e.row, scale: e.scale, full: m && e.file ? { url: trophyFullUrl(e.file), gpuBytes: estimateGpuBytes(m) } : undefined } })
   const sel = open ? list.find((e) => e.id === open) ?? null : null
   const earnedCount = trophies.filter((t) => t.earned).length
-  const show3d = webgl && !failed
 
   return (
     <div data-testid="trophy-room" data-reduced={reduce ? '1' : '0'}>
@@ -118,19 +115,10 @@ export function TrophyRoom() {
         ))}
       </div>
 
-      <Card hover={false} style={{ padding: 0, overflow: 'hidden', background: 'radial-gradient(ellipse at 50% 20%, #1a2233 0%, #0b0e15 65%, #06070a 100%)' }}>
-        {show3d ? (
-          <TrophyCabinet3D key={section} items={items} reduce={reduce} onPick={setOpen} onFail={() => setFailed(true)} onDetail={setDetail} paused={!!sel} height={section === 'achievements' ? 470 : 400}
-            label={`Interactive 3D trophy cabinet: ${items.filter((i) => i.earned).length} of ${items.length} earned. Drag to look around, click a trophy to inspect it.`} />
-        ) : (
-          <div className="dim" data-testid="trophy-room-2d-note" style={{ padding: '10px 14px', fontSize: 11.5 }}>3D cabinet unavailable on this PC, so the trophies are shown as studio renders below. Everything else works the same.</div>
-        )}
-        <div style={{ padding: '6px 14px 10px', fontSize: 11 }} className="dim">{section === 'collectibles' ? 'Liam’s figures from Meshy, on display (not awards).' : 'Lit = earned. Dark silhouettes show what’s still to win.'} {show3d ? 'Drag to look around · click a trophy to inspect.' : ''}
-          {show3d && detail && detail.earnedModels > 0 && <span data-testid="trophy-detail-note" data-full={detail.full} data-lower={detail.lower}> · {detail.loading ? `Loading full detail… ${detail.full} of ${detail.earnedModels}` : detail.full === detail.earnedModels ? 'Full detail on every earned trophy.' : `Full detail on ${detail.full} of ${detail.earnedModels} earned trophies; the others show the lower-detail copy${installedCount < TROPHY_SOURCES.length ? ' (install the rest in Settings → Career)' : ' to keep memory in check — open one to see it at full detail'}.`}</span>}
-        </div>
-      </Card>
+      {!webgl && <div className="dim" data-testid="trophy-room-2d-note" style={{ padding: '8px 2px 4px', fontSize: 11.5 }}>3D view unavailable on this PC, so each trophy is shown as its studio render. Pick one to read how it was earned. Everything else works the same.</div>}
 
-      {/* shelf list: the same trophies as accessible buttons (and the whole display when there's no WebGL) */}
+      {/* shelves sit in the centre of the page: a short row is centred, not pinned to the bottom under a cabinet */}
+      <div data-testid="trophy-room-stage" style={{ maxWidth: 1080, margin: '0 auto' }}>
       {(section === 'achievements' ? (['championship', 'special', 'gold', 'silver', 'bronze'] as TrophyTier[]).map((t) => ({ key: t, title: TROPHY_TIER_LABEL[t], colour: TROPHY_COLOUR[t], rows: list.filter((e) => e.trophy?.def.tier === t) }))
         : section === 'awards' ? [{ key: 'region', title: AWARD_RULES.region.title, colour: '#ffb020', rows: list.filter((e) => e.row === 0) }, { key: 'circuit', title: AWARD_RULES.circuit.title, colour: '#ffd23f', rows: list.filter((e) => e.row === 1) }, { key: 'month', title: AWARD_RULES.month.title, colour: '#22d3ee', rows: list.filter((e) => e.row === 2) }, ...(awards.cup.length ? [{ key: 'cup', title: AWARD_RULES.cup.title, colour: '#ff6b9a', rows: list.filter((e) => e.row === 3) }] : [])]
         : [{ key: 'co', title: 'Collectibles', colour: '#a78bfa', rows: list }]).map((g) => (
@@ -139,12 +127,12 @@ export function TrophyRoom() {
             {section === 'awards' && g.key === 'circuit' && awards.circuit.length > SHOW_MAX && <span className="dim" style={{ fontSize: 11 }}>{awards.circuit.length} venues won · newest {SHOW_MAX} on the shelf</span>}
             {section === 'awards' && g.key === 'month' && awards.monthSoFar && <span className="dim" style={{ fontSize: 11 }} data-testid="month-so-far">This month so far: {awards.monthSoFar.detail} ({awards.monthSoFar.event})</span>}
           </div>
-          <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 10 }}>
             {g.rows.map((e, i) => (
               <motion.button key={e.id} data-testid={`room-item-${e.id}`} data-earned={e.earned ? '1' : '0'} onClick={() => setOpen(e.id)}
                 initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: reduce ? 0 : 0.03 * i }} whileHover={reduce ? undefined : { y: -4 }}
                 aria-label={`${e.name}: ${e.earned ? 'earned' : 'not yet earned'}. Inspect.`}
-                style={{ padding: 10, borderRadius: 12, textAlign: 'center', cursor: 'pointer', color: 'inherit', background: e.earned ? `radial-gradient(circle at 50% 25%, ${e.colour}22, rgba(255,255,255,0.02) 70%)` : 'rgba(255,255,255,0.015)', border: `1px solid ${e.earned ? e.colour + '88' : 'var(--line)'}` }}>
+                style={{ width: 168, padding: 10, borderRadius: 12, textAlign: 'center', cursor: 'pointer', color: 'inherit', background: e.earned ? `radial-gradient(circle at 50% 25%, ${e.colour}22, rgba(255,255,255,0.02) 70%)` : 'rgba(255,255,255,0.015)', border: `1px solid ${e.earned ? e.colour + '88' : 'var(--line)'}` }}>
                 <div style={{ display: 'grid', placeItems: 'center' }}><TrophyStill still={e.still} alt={e.name} size={92} locked={!e.earned} /></div>
                 <div style={{ fontWeight: 800, fontSize: 12.5, marginTop: 4 }}>{e.name}</div>
                 <div className="dim" style={{ fontSize: 10.5, minHeight: 26 }}>{e.kind === 'trophy' ? (e.earned ? `Earned ${date(e.trophy!.at)}` : e.trophy!.def.hint) : e.kind === 'award' ? (e.earned ? `${e.awards![e.awards!.length - 1]!.detail}` : 'Not yet won') : 'On display'}</div>
@@ -154,10 +142,11 @@ export function TrophyRoom() {
           </div>
         </div>
       ))}
-      <div className="dim" style={{ fontSize: 11, marginTop: 14, lineHeight: 1.5 }}>{TROPHY_PERSONAL_USE} Full list with the real trophies and their reference photos: <button className="btn sm ghost" onClick={() => go('about')}>About & credits</button></div>
+      </div>
+      <div className="dim" style={{ fontSize: 11, marginTop: 14, lineHeight: 1.5 }}>{section === 'collectibles' ? 'Liam’s figures from Meshy, on display (not awards).' : 'Lit = earned. Dark silhouettes show what’s still to win.'} Click a trophy for the interactive 3D view. {TROPHY_PERSONAL_USE} Full list with the real trophies and their reference photos: <button className="btn sm ghost" onClick={() => go('about')}>About & credits</button></div>
 
       <TrophyInstaller open={installOpen} onClose={() => setInstallOpen(false)} />
-      <AnimatePresence>{sel && <Inspector key={sel.id} e={sel} reduce={reduce} webgl={show3d} onClose={() => setOpen(null)} goTrophies={() => go('trophies')} />}</AnimatePresence>
+      <AnimatePresence>{sel && <Inspector key={sel.id} e={sel} reduce={reduce} onClose={() => setOpen(null)} goTrophies={() => go('trophies')} />}</AnimatePresence>
     </div>
   )
 }
@@ -173,24 +162,28 @@ function ProgressBar({ have, need, reduce }: { have: number; need: number; reduc
   )
 }
 
-function Inspector({ e, reduce, webgl, onClose, goTrophies }: { e: Entry; reduce: boolean; webgl: boolean; onClose: () => void; goTrophies: () => void }) {
+function Inspector({ e, reduce, onClose, goTrophies }: { e: Entry; reduce: boolean; onClose: () => void; goTrophies: () => void }) {
   const closeBtn = useRef<HTMLButtonElement>(null)
-  const [fail, setFail] = useState(false)
+  const [view, setView] = useState<TrophyView | null>('hero')
   useEffect(() => { closeBtn.current?.focus(); const k = (ev: KeyboardEvent) => { if (ev.key === 'Escape') onClose() }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k) }, [])
   const t = e.trophy; const m = t?.model
-  const has3d = webgl && !fail && !!trophyGlbUrl(e.file)
   const { info } = useTrophyModels(); const inst = info(e.file)
-  return (
+  return createPortal(
     <motion.div role="dialog" aria-modal="true" aria-label={`${e.name} — trophy details`} data-testid="trophy-inspector" onClick={onClose}
       initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={reduce ? undefined : { opacity: 0 }}
       style={{ position: 'fixed', inset: 0, zIndex: 60, background: 'rgba(3,4,8,0.78)', display: 'grid', placeItems: 'center', padding: 20 }}>
       <motion.div onClick={(ev) => ev.stopPropagation()} initial={reduce ? false : { y: 30, scale: 0.97 }} animate={{ y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 160, damping: 20 }}
-        className="card" style={{ width: 'min(920px, 100%)', display: 'grid', gridTemplateColumns: 'minmax(260px, 1fr) 1.1fr', gap: 0, padding: 0, overflow: 'hidden', border: `1px solid ${e.colour}66` }}>
-        <div style={{ position: 'relative', minHeight: 380, background: 'radial-gradient(ellipse at 50% 35%, #26324a 0%, #0c1018 70%)' }}>
-          {has3d ? <TrophyTurntable file={e.file!} full={inst && e.file ? { url: trophyFullUrl(e.file), triangles: inst.triangles, maxMap: Math.max(0, ...inst.textures.map((x) => Math.max(x.width, x.height))) } : null} earned={e.earned} reduce={reduce} label={`3D model of ${e.name}. Drag to turn it.`} onFail={() => setFail(true)} />
-            : <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}><TrophyStill still={e.still} alt={e.name} size={230} locked={!e.earned} /></div>}
-          {!e.earned && <div className="chip amber" style={{ position: 'absolute', left: 12, top: 12 }}><Lock size={11} /> Not yet earned</div>}
-          {has3d && <div className="dim" style={{ position: 'absolute', left: 12, bottom: 10, fontSize: 11 }}>{reduce ? 'Drag to turn it' : 'Turning · drag to look closer'}</div>}
+        className="card" style={{ width: 'min(960px, 100%)', display: 'grid', gridTemplateColumns: 'minmax(280px, 1.15fr) 1fr', gap: 0, padding: 0, overflow: 'hidden', border: `1px solid ${e.colour}66` }}>
+        <div style={{ position: 'relative', minHeight: 420, display: 'flex', flexDirection: 'column', background: 'radial-gradient(ellipse at 50% 45%, #26324a 0%, #0c1018 70%)' }}>
+          <div style={{ position: 'relative', flex: 1, minHeight: 360 }}>
+            <TrophyViewer file={e.file} full={inst && e.file ? { url: trophyFullUrl(e.file) } : null} earned={e.earned} still={e.still} name={e.name} reduce={reduce} view={view} onViewChange={setView} />
+            {!e.earned && <div className="chip amber" style={{ position: 'absolute', left: 12, top: 12, zIndex: 2 }}><Lock size={11} /> Not yet earned</div>}
+          </div>
+          <div className="row" role="tablist" aria-label="Trophy view" style={{ gap: 6, padding: 10, justifyContent: 'center' }}>
+            {TROPHY_VIEWS.map((v) => (
+              <button key={v} role="tab" aria-selected={view === v} className="btn sm" data-testid={`trophy-view-${v}`} onClick={() => setView(v)} style={{ borderColor: view === v ? e.colour : undefined, background: view === v ? `${e.colour}22` : undefined }}>{TROPHY_VIEW_LABEL[v]}</button>
+            ))}
+          </div>
         </div>
         <div style={{ padding: 20, maxHeight: '80vh', overflow: 'auto' }}>
           <div className="row spread"><span className="eyebrow" style={{ color: e.colour }}>{e.sub}</span><button ref={closeBtn} className="btn sm ghost" onClick={onClose} aria-label="Close" data-testid="inspector-close"><X size={14} /></button></div>
@@ -222,6 +215,5 @@ function Inspector({ e, reduce, webgl, onClose, goTrophies }: { e: Entry; reduce
           {t && <button className="btn sm" style={{ marginTop: 12 }} onClick={goTrophies}><AwardIcon size={13} /> All unlocks</button>}
         </div>
       </motion.div>
-    </motion.div>
-  )
+    </motion.div>, document.body)
 }

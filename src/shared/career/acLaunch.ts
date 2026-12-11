@@ -23,6 +23,7 @@ import type { CareerLap } from './engine'
 import type { GridEntry } from './grid'
 import { ballastCap, BALANCE_CAPS } from './balance'
 import type { TwoRealLaunch } from './twoReal'
+import { DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, raceLapsOf } from './sessionClock'
 
 export type AcSessionKind = 'practice' | 'qualifying' | 'race' | 'hotlap' | 'timeattack' | 'stage' | 'freeroam'
 export const AC_SESSION_TYPE: Record<AcSessionKind, number> = { practice: 1, qualifying: 2, race: 3, hotlap: 4, timeattack: 5, stage: 1, freeroam: 1 }
@@ -86,7 +87,7 @@ export function buildRaceIni(s: LaunchSpec): string {
   sec.push(['HEADER', { VERSION: 2 }])
   sec.push(['RACE', {
     TRACK: s.track.folder, CONFIG_TRACK: s.track.layout ?? '', MODEL: s.car.model, MODEL_CONFIG: '', SKIN: s.car.skin ?? '',
-    CARS: grid.length + 1, AI_LEVEL: Math.round(s.aiLevel), DRIFT_MODE: 0, RACE_LAPS: s.session === 'race' ? s.laps ?? 5 : 0,
+    CARS: grid.length + 1, AI_LEVEL: Math.round(s.aiLevel), DRIFT_MODE: 0, RACE_LAPS: raceLapsOf(s.session, s.laps) ?? 0,
     FIXED_SETUP: b(s.fixedSetup), PENALTIES: b(s.penalties), JUMP_START_PENALTY: s.jumpStartPenalty,
     // v1.5.2: CSP "new mode" selector (2REAL's traffic mode); only when 2REAL is driving this session
     ...(s.twoReal?.active ? { __CM_CUSTOM_MODE: s.twoReal.mode } : {})
@@ -98,12 +99,16 @@ export function buildRaceIni(s: LaunchSpec): string {
   }]))
   const name = { practice: 'Practice', qualifying: 'Qualifying', race: 'Race', hotlap: 'Hotlap', timeattack: 'Time Attack', stage: 'Stage', freeroam: 'Free Roam' }[s.session]
   const session: Record<string, string | number> = { NAME: name, TYPE: AC_SESSION_TYPE[s.session] }
-  if (s.session === 'race') { session.LAPS = s.laps ?? 5; session.DURATION_MINUTES = 0; session.SPAWN_SET = 'START'; session.STARTING_POSITION = Math.max(1, Math.min(grid.length + 1, s.startingPosition ?? grid.length + 1)) }
+  // Race (TYPE=3) is the only session AC finishes on a lap count, and only when LAPS > 0.
+  // DURATION_MINUTES must stay 0: LAPS=0 makes the race timed and it will not end on laps,
+  // even if a duration was also passed on the spec. Practice and qualifying are timed and do not get a LAPS key.
+  const raceLaps = raceLapsOf(s.session, s.laps)
+  if (raceLaps != null) { session.LAPS = raceLaps; session.DURATION_MINUTES = 0; session.SPAWN_SET = 'START'; session.STARTING_POSITION = Math.max(1, Math.min(grid.length + 1, s.startingPosition ?? grid.length + 1)) }
   // v1.5.3 Free Roam: a practice session from the pits with no AI and no real end (600 minutes), so the drive is as long as you like
   else if (s.session === 'freeroam') { session.DURATION_MINUTES = s.durationMin ?? 600; session.SPAWN_SET = 'PIT' }
   else if (s.session === 'hotlap') { session.DURATION_MINUTES = s.durationMin ?? 15; session.SPAWN_SET = 'HOTLAP_START' }
   else if (s.session === 'timeattack' || s.session === 'stage') { session.DURATION_MINUTES = s.durationMin ?? 15; session.SPAWN_SET = 'START' }
-  else { session.DURATION_MINUTES = s.durationMin ?? (s.session === 'practice' ? 15 : 10); session.SPAWN_SET = 'PIT' }
+  else { session.DURATION_MINUTES = s.durationMin ?? (s.session === 'practice' ? DEFAULT_PRACTICE_MIN : DEFAULT_QUALIFYING_MIN); session.SPAWN_SET = 'PIT' }
   sec.push(['SESSION_0', session])
   sec.push(['TEMPERATURE', { AMBIENT: Math.round(s.ambientC), ROAD: Math.round(s.roadC) }])
   sec.push(['LIGHTING', { SUN_ANGLE: sunAngleFor(s.timeMin).toFixed(2), TIME_MULT: (s.timeMult ?? 1).toFixed(1), CLOUD_SPEED: '0.200' }])

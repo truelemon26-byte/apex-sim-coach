@@ -1,8 +1,8 @@
 // Career imagery (v1.4.2: real images only). Cars and tracks come only from the user's own AC /
-// Content Manager content: content/cars/<car>/skins/<skin>/preview.jpg and
-// content/tracks/<track>/ui[/<layout>]/preview.png (+ outline.png as an overlay), served by the main
-// process through api.career.carMedia/trackMedia. ui/badge.png is never used. With nothing installed we
-// show a neutral text tile — no illustrations, no drawn cars or tracks.
+// Content Manager content: a skin preview (preview.jpg / livery.png), the car's ui/preview when no
+// skin has one, and content/tracks/<track>/ui[/<layout>]/preview.png (+ outline.png as an overlay),
+// served by the main process through api.career.carMedia/trackMedia. ui/badge.png is never used. With
+// nothing installed we show a neutral text tile — no illustrations, no drawn cars or tracks.
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion'
 import { useEffect, useState, type ReactNode } from 'react'
 import { idForStage, type CareerCar, type CarLink, type PoolTrack, type Stage } from '@shared/career'

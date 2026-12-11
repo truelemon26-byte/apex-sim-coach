@@ -7,14 +7,14 @@ import { TROPHY_SOURCES } from '@shared/career/trophyInstall'
 import { careerModeLabel, isHardcore, setHardcore } from '@shared/career/hardcore'
 import { useCareer } from '../lib/career'
 import { Flag, Gauge, Save as SaveIcon } from 'lucide-react'
-import { TRYOUT, cupOptions } from '@shared/career'
+import { TRYOUT, cupOptions, DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, SESSION_MINUTES, sessionMinutes } from '@shared/career'
 import { Car } from 'lucide-react'
 import { NO_TWO_REAL, TWO_REAL, TWO_REAL_CREDITS, TRAFFIC_TRACK_TYPES, classifyLayout, freeRoamOf, fmtMiles, mapTitleFor } from '@shared/career'
 import { twoRealStatus } from '../lib/acCareer'
 import { TrayModeCard } from '../components/TrayModeCard'
 import { balanceOptionsFrom, BALANCE_CAPS, TOLERANCE_CHOICES } from '@shared/career/balance'
 import { Scale } from 'lucide-react'
-import { Bot, Box, Cable, Database, Download, FolderOpen, GraduationCap, Mic, PackagePlus, Play, Radio, Sparkles, Trash2, User, Volume2 } from 'lucide-react'
+import { Bot, Box, Cable, Database, Download, FolderOpen, GraduationCap, Mic, PackagePlus, Play, Radio, Sparkles, Timer, Trash2, User, Volume2 } from 'lucide-react'
 import { TrackPackInstaller } from '../components/tracks/TrackPackInstaller'
 import { LevelCard } from '../components/profile'
 import { LEVELS } from '@shared/profile/levels'
@@ -264,7 +264,7 @@ function CareerSettingsSection({ settings, set, save }: { settings: Settings; se
       </div>
       <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', alignItems: 'start' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-          {at('general', <><CareerSavesCard settings={settings} set={set} /><HardcoreCard /></>)}
+          {at('general', <><CareerSavesCard settings={settings} set={set} /><CareerSessionsCard settings={settings} set={set} /><HardcoreCard /></>)}
           {at('grid', <GridBenchmarkCard settings={settings} set={set} />)}
           {at('balance', <CareerBalanceCard settings={settings} set={set} />)}
           {at('cup', <ClubmanCupCard settings={settings} set={set} />)}
@@ -293,7 +293,7 @@ function GridBenchmarkCard({ settings, set }: { settings: Settings; set: (p: Par
   return (
     <Card hover={false} data-testid="settings-career-grid">
       <CardHead icon={<Gauge size={16} />} title="Career · Grid & benchmark" right={<span className="chip">{cur ? `${cur.drivers} drivers · Clubman ${cur.clubman}` : `Default ${DEFAULT_GRID.drivers} cars`}</span>} />
-      <Row label="Re-run benchmark" hint="Launches a solo benchmark run at Magione in VR. Drive a few laps, then quit to the menu; the results and the graphics recommendation (CAS always off, applied only when you click, with a backup and revert) appear in Career → Try-out & benchmark.">
+      <Row label="Re-run benchmark" hint={`Launches a solo ${TRYOUT.laps}-lap race at ${TRYOUT.track.name} in the ${TRYOUT.carName}. Assetto Corsa ends the session when those laps are done. The graphics recommendation (CAS always off, applied only when you click, with a backup and revert) appears in Career → Try-out & benchmark.`}>
         <button className="btn sm" onClick={() => launchTryout({ bench: true })} disabled={!st.started}><Gauge size={14} /> Benchmark</button>
       </Row>
       <Row label="Benchmark: PresentMon" hint="Frame times come from Intel PresentMon (free, open source). Leave blank to look on PATH and in Program Files\\Intel\\PresentMon. Without it, FPS and frame times show as not measured.">
@@ -468,6 +468,40 @@ export function CareerBalanceCard({ settings, set }: { settings: Settings; set: 
         <Toggle on={o.equalisePlayer} onChange={(x) => put({ equalisePlayer: x })} label="Include my car when equalising" />
       </Row>
     </Card>
+  )
+}
+
+/** Practice and qualifying lengths. Races stay lap-based. Lives only in Settings → Career. */
+function CareerSessionsCard({ settings, set }: { settings: Settings; set: (p: Partial<Settings>) => void }) {
+  const practice = sessionMinutes(settings.careerPracticeMin, DEFAULT_PRACTICE_MIN)
+  const qualifying = sessionMinutes(settings.careerQualifyingMin, DEFAULT_QUALIFYING_MIN)
+  return (
+    <Card hover={false} data-testid="settings-career-sessions">
+      <CardHead icon={<Timer size={16} />} title="Career · Practice & qualifying" right={<span className="chip">{practice} min · {qualifying} min</span>} />
+      <Row label="Practice length" hint="Practice is a timed session in Assetto Corsa. 25 minutes is the default. It applies to every career practice launch. Races stay a set number of laps and are not changed here.">
+        <MinutesInput value={practice} testId="career-practice-min" label="Practice length in minutes" onCommit={(n) => set({ careerPracticeMin: n })} />
+      </Row>
+      <Row label="Qualifying length" hint="Qualifying is a timed session. 25 minutes is the default. Your best valid lap in that time is the one that counts. The race after it is still lap-based.">
+        <MinutesInput value={qualifying} testId="career-qualifying-min" label="Qualifying length in minutes" onCommit={(n) => set({ careerQualifyingMin: n })} />
+      </Row>
+      <div className="dim" style={{ fontSize: 12, marginTop: 8 }}>Between {SESSION_MINUTES.min} and {SESSION_MINUTES.max} minutes. The try-out, race weekends, the Clubman Cup and rival races still end when their laps are done.</div>
+    </Card>
+  )
+}
+
+function MinutesInput({ value, onCommit, testId, label }: { value: number; onCommit: (n: number) => void; testId: string; label: string }) {
+  const [t, setT] = useState(String(value))
+  useEffect(() => setT(String(value)), [value])
+  const n = Math.round(Number(t))
+  const ok = Number.isFinite(n) && n >= SESSION_MINUTES.min && n <= SESSION_MINUTES.max
+  const commit = () => { if (ok && n !== value) onCommit(n); else if (!ok) setT(String(value)) }
+  return (
+    <label className="row" style={{ gap: 6 }}>
+      <input className="input mono" data-testid={testId} aria-label={label} type="number" min={SESSION_MINUTES.min} max={SESSION_MINUTES.max} step={1} value={t}
+        style={{ width: 84, borderColor: ok ? undefined : 'var(--accent)' }}
+        onChange={(e) => setT(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') commit() }} />
+      <span className="dim" style={{ fontSize: 12 }}>min</span>
+    </label>
   )
 }
 

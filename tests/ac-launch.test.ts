@@ -33,7 +33,8 @@ describe('race.ini generation (keys per actools Game.Properties.cs)', () => {
     expect(p.RACE.RACE_LAPS).toBe('0')
     expect(p.CAR_2).toBeDefined()
     const q = parseIni(buildRaceIni(spec({ session: 'qualifying' })))
-    expect(q.SESSION_0).toMatchObject({ TYPE: '2', SPAWN_SET: 'PIT', DURATION_MINUTES: '10' })
+    expect(q.SESSION_0).toMatchObject({ TYPE: '2', SPAWN_SET: 'PIT', DURATION_MINUTES: '25' })
+    expect(q.SESSION_0.LAPS).toBeUndefined()
   })
   it('hotlap / time attack / rally stage are solo (no AI cars)', () => {
     const h = parseIni(buildRaceIni(spec({ session: 'hotlap', track: { folder: 'ks_brands_hatch', layout: 'indy' } })))

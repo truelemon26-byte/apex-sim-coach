@@ -111,6 +111,11 @@ export function FreeRoam() {
       <div className="grid" style={{ gridTemplateColumns: '1.1fr 1fr', gap: 16, marginTop: 16 }}>
         <Card hover={false} style={{ padding: 18 }}>
           <CardHead icon={<Car size={16} />} title="Your car" right={<span className="dim" style={{ fontSize: 11 }}>{st.cars.length} in your garage</span>} />
+          {def && own && (
+            <div data-testid="fr-car-hero" style={{ marginBottom: 12 }}>
+              <CarPhoto car={def} link={st.links[def.id]} stage={own.stage} skin={own.activeSkin} width="100%" height={210} label={false} />
+            </div>
+          )}
           <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10 }}>
             {st.cars.map((c) => {
               const d = catalog.find((x) => x.id === c.carId)
