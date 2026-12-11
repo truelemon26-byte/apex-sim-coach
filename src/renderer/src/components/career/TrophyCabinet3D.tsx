@@ -272,8 +272,8 @@ export function TrophyTurntable({ file, full, earned, reduce, label, onFail }: {
   }, [file, earned, full?.url])
   const chip = detail === 'full' && full ? `Full detail · ${fmtCount(full.triangles)} triangles · ${full.maxMap}² maps`
     : detail === 'loading' ? 'Loading full detail…'
-    : detail === 'failed' ? 'Lower-detail copy · the full-detail file could not be read (Settings → Career → Trophy models → Verify)'
-    : 'Lower-detail copy · install the full-detail models in Settings → Career'
+    : detail === 'failed' ? 'Lower-detail copy · the full-detail file could not be read (Settings → Career · Trophies → Verify)'
+    : 'Lower-detail copy · install the full-detail models in Settings → Career · Trophies'
   return (
     <>
       <div ref={host} role="img" aria-label={label} data-testid="trophy-turntable" style={{ width: '100%', height: '100%', cursor: 'grab' }} />

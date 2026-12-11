@@ -1,9 +1,10 @@
 // v1.5.1 sponsor try-out: the gate a new career meets before the garage and dealership, the live lap
 // counter, and the results screen (assessment → AI level with reasons, sponsor offer, PC benchmark with
 // the recommended AC graphics preset, its diff against video.ini, Apply / Revert / Re-run).
+import { openCareerSettings } from '../../lib/careerSettingsNav'
 import { motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
-import { Activity, Check, Cpu, Users, Flag, Gauge, Lock, Monitor, Play, RefreshCw, RotateCcw, ShieldCheck, Trophy, Wrench, X } from 'lucide-react'
+import { Activity, Check, Cpu, Users, Flag, Gauge, Lock, Monitor, Play, RefreshCw, RotateCcw, Settings as SettingsIcon, ShieldCheck, Trophy, Wrench, X } from 'lucide-react'
 import { DEFAULT_GRID, MAX_DRIVERS, MIN_DRIVERS, MIN_TEAM_DRIVERS, recommendGridSize, setGridSize, teamDrivers, SPONSORS, TRYOUT, TRYOUT_SPONSOR_TIERS, careerCarById, fmtCr, fmtLap, tryoutLapsDone, tryoutPending } from '@shared/career'
 import { CAS_KEY, type BenchResult, type Recommendation } from '@shared/bench'
 import { Card, stagger } from '../../components/ui'
@@ -115,7 +116,8 @@ function Metric({ label, value, unit, source, icon }: { label: string; value: st
 }
 
 /** v1.5.1 grid size from the benchmark: teams of 2 in team leagues, independents in Clubman; accept or override. */
-export function GridPanel({ b, rec }: { b: BenchResult; rec: Recommendation | null }) {
+/** Grid size from the benchmark. `compact` (career screens) only offers Accept; editing lives in Settings → Career · Grid & benchmark. */
+export function GridPanel({ b, rec, compact = false }: { b: BenchResult; rec: Recommendation | null; compact?: boolean }) {
   const { st, act } = useCareer()
   const inp = { frames: b.frames, gpu: b.gpu, cpu: b.cpu, budgetMs: b.budgetMs, refreshHz: b.refreshHz, vr: !!b.hardware?.vr }
   // based on the recommended graphics when there is one (it holds back room for the minimum grid), else as measured
@@ -144,13 +146,14 @@ export function GridPanel({ b, rec }: { b: BenchResult; rec: Recommendation | nu
         <b style={{ color: 'var(--amber)' }}>Low-end minimum at risk:</b> even the lightest preset can’t leave room for the low-end minimum grid (5 cars including you in Clubman, 6 cars — 3 teams of 2 — in team leagues). Apex still recommends at least that minimum, but expect reprojection with a full grid.
       </div>}
       <div className="dim" data-testid="grid-minimum-note" style={{ fontSize: 12, margin: '0 0 8px' }}>Low-end minimum: 5 cars including you in Clubman (independents); team leagues have a minimum of 6 cars (3 teams of 2). The graphics recommendation holds back room for that.</div>
-      <div className="row" style={{ gap: 14, flexWrap: 'wrap', alignItems: 'center', fontSize: 13 }}>
+      {!compact && <div className="row" style={{ gap: 14, flexWrap: 'wrap', alignItems: 'center', fontSize: 13 }}>
         <label className="row" style={{ gap: 6, alignItems: 'center' }}>Teams (2 drivers each) {num(teams, setTeams, MIN_TEAM_DRIVERS / 2, MAX_DRIVERS / 2, 'grid-teams')} <span className="dim">= {teamDrivers(teams * 2)} drivers</span></label>
         <label className="row" style={{ gap: 6, alignItems: 'center' }}>Clubman independents {num(clubman, setClubman, MIN_DRIVERS, MAX_DRIVERS, 'grid-clubman')}</label>
-      </div>
+      </div>}
       <div className="row" style={{ gap: 8, marginTop: 12, flexWrap: 'wrap', alignItems: 'center' }}>
         <button className="btn primary" data-testid="grid-accept" disabled={!!same} onClick={accept}><Check size={14} /> {edited ? 'Use my grid' : 'Accept grid'}</button>
         {edited && <button className="btn" onClick={() => { setTeams(g.teams); setClubman(g.clubman) }}><RotateCcw size={14} /> Back to recommended</button>}
+        {compact && <button className="btn sm ghost" data-testid="grid-settings-link" onClick={() => openCareerSettings('grid')} title="Change the grid size in Settings → Career" aria-label="Change the grid size in Settings → Career"><SettingsIcon size={14} /> Change in Settings</button>}
         {cur && <button className="btn" data-testid="grid-default" onClick={() => act((s) => ({ ...s, gridSize: null }))}><RotateCcw size={14} /> Default ({DEFAULT_GRID.drivers} cars)</button>}
         <span className="dim" style={{ fontSize: 11.5 }} data-testid="grid-current">
           In use: {cur ? `${cur.teams} teams · ${cur.drivers} drivers; Clubman ${cur.clubman} independents (${cur.source === 'benchmark' ? 'from the benchmark' : 'set by you'})` : `default ${DEFAULT_GRID.drivers} cars`}. Applies to seasons you start from now on; each race is limited to the track’s pit boxes.
@@ -225,7 +228,7 @@ export function BenchPanel() {
             {msg && <div style={{ marginTop: 8, fontSize: 12.5 }} className={msg.tone === 'ok' ? 'up' : 'down'}>{msg.text}</div>}
           </div>
         )}
-        <GridPanel b={b} rec={rec} />
+        <GridPanel b={b} rec={rec} compact />
       </>)}
     </Card>
   )

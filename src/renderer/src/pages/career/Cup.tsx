@@ -14,12 +14,13 @@ import { cupOptionsNow, useCup } from '../../lib/cup'
 import { installedAcCars } from '../../lib/acCareer'
 import { useApp } from '../../lib/store'
 import { useCtx } from './ctx'
+import { openCareerSettings } from '../../lib/careerSettingsNav'
 
 const colourOf = (s: string) => SERIES.find((x) => x.id === s)?.colour ?? '#ff2d55'
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
 
 function SettingsLink() {
-  return <div className="dim" style={{ fontSize: 11.5, marginTop: 10 }}>Cup options (invitations, skins) are in <button className="btn sm" style={{ padding: '1px 8px', fontSize: 11 }} data-testid="cup-settings-link" onClick={() => useApp.setState({ route: 'settings' })}>Settings → Career</button></div>
+  return <div className="dim" style={{ fontSize: 11.5, marginTop: 10 }}>Cup options (invitations, skins) are in <button className="btn sm" style={{ padding: '1px 8px', fontSize: 11 }} data-testid="cup-settings-link" onClick={() => openCareerSettings('cup')}>Settings → Career · Clubman Cup</button></div>
 }
 
 export function CupPage() {

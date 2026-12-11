@@ -17,7 +17,7 @@ export function TrayModeCard({ settings, set }: { settings: Settings; set: (p: P
   const on = trayEnabled(settings)
   return (
     <Card hover={false} data-testid="settings-tray-mode">
-      <CardHead icon={<MonitorDown size={16} />} title="Career · Performance" right={<span className={`chip ${on ? 'green' : ''}`}>{on ? 'Tray during races' : 'Window stays open'}</span>} />
+      <CardHead icon={<MonitorDown size={16} />} title="Career · Performance (tray)" right={<span className={`chip ${on ? 'green' : ''}`}>{on ? 'Tray during races' : 'Window stays open'}</span>} />
       <Row label="Minimise to tray during races" hint="When a race or session launches in Assetto Corsa, Apex Coach closes its window to the system tray, which frees the memory its interface uses, then waits quietly. Lap recording and telemetry keep running the whole time.">
         <Toggle on={on} onChange={(x) => set({ trayDuringRaces: x })} label="Minimise to tray during races" />
       </Row>

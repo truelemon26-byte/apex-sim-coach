@@ -25,6 +25,11 @@ import { api } from '../lib/api'
 import { say, speak, stopSpeaking } from '../lib/voice'
 import { VoicePicker } from '../components/VoicePicker'
 import { VoiceoverCard } from '../components/VoiceoverSettings'
+import { CAREER_SETTINGS_SECTIONS, careerAnchorId, scrollToCareerSection, takePendingCareerSection, type CareerSettingsSection } from '../lib/careerSettingsNav'
+import { useCalm } from '../lib/motion'
+import { GridPanel } from './career/Tryout'
+import { DEFAULT_GRID, MAX_DRIVERS, MIN_DRIVERS, MIN_TEAM_DRIVERS, setGridSize } from '@shared/career'
+import type { Recommendation } from '@shared/bench'
 import { voicesInGroup } from '@shared/voice/registry'
 import type { LearningLevel, Settings } from '@shared/types'
 
@@ -180,15 +185,6 @@ export default function SettingsPage() {
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-          <HardcoreCard />
-          <CareerSavesCard settings={settings} set={set} />
-          <TrophyModelsCard />
-          <CareerBalanceCard settings={settings} set={set} />
-          <ClubmanCupCard settings={settings} set={set} />
-          <TwoRealCard settings={settings} set={set} />
-          <FreeRoamCard settings={settings} set={set} />
-          <VoiceoverCard settings={settings} save={saveSettings} />
-          <TrayModeCard settings={settings} set={set} />
           <Card hover={false}>
             <CardHead icon={<Bot size={16} />} title="AI coach chat (optional)" right={settings.llm.enabled && settings.llm.apiKey ? <span className="chip green">On</span> : <span className="chip">Off · offline engine</span>} />
             <div className="dim" style={{ fontSize: 12.5, lineHeight: 1.55, marginBottom: 6 }}>The coaching engine works fully offline. Optionally connect any OpenAI-compatible API with your own key for free-form chat — it only receives the engine's findings for the session you ask about. The key stays on this PC: it's encrypted with your Windows account (DPAPI) in the local settings file and only sent to the URL above.</div>
@@ -239,7 +235,90 @@ export default function SettingsPage() {
           <div className="row dim" style={{ gap: 8, fontSize: 11.5 }}><Volume2 size={13} />Voices: Kokoro-82M (Apache-2.0, hexgrad) via kokoro-js; Piper voices Cori (public domain), Northern English Male (CC BY-SA 4.0), Alba (CC BY 4.0), Jenny (Dioco) (attribution required, commercial use OK) and Alan (Mycroft AI, all rights reserved — non-commercial). Phonemes by espeak-ng (GPL-3.0).</div>
         </div>
       </motion.div>
+      <CareerSettingsSection settings={settings} set={set} save={saveSettings} />
     </Page>
+  )
+}
+
+/**
+ * 1.5.0-demo Settings → Career: every career option in one place (career screens only link here with a cog).
+ * Cards are grouped General & saves · Grid & benchmark · Grid balance · Clubman Cup · 2REAL traffic · Free roam ·
+ * Trophies · Audio · Performance.
+ */
+function CareerSettingsSection({ settings, set, save }: { settings: Settings; set: (p: Partial<Settings>) => void; save: (s: Settings) => void }) {
+  const calm = useCalm()
+  useEffect(() => { const p = takePendingCareerSection(); if (p) { const t = setTimeout(() => scrollToCareerSection(p, calm), 120); return () => clearTimeout(t) } }, [])
+  const at = (id: CareerSettingsSection, el: React.ReactNode) => <div id={careerAnchorId(id)} data-career-section={id} style={{ display: 'flex', flexDirection: 'column', gap: 18, scrollMarginTop: 24 }}>{el}</div>
+  return (
+    <section id="settings-career" data-testid="settings-career" style={{ marginTop: 34, scrollMarginTop: 24 }}>
+      <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 14, padding: '14px 18px', marginBottom: 16, background: 'linear-gradient(100deg, #0b0e15 0%, #131a27 60%, #1b1220 100%)', border: '1px solid var(--line)' }}>
+        <div aria-hidden style={{ position: 'absolute', left: -20, top: 0, bottom: 0, width: 110, background: 'linear-gradient(100deg, var(--accent), transparent)', transform: 'skewX(-18deg)', opacity: 0.5 }} />
+        <div style={{ position: 'relative' }}>
+          <div className="eyebrow">Settings</div>
+          <div style={{ fontWeight: 900, fontStyle: 'italic', fontSize: 26, textTransform: 'uppercase', letterSpacing: '-0.02em' }}>Career</div>
+          <div className="dim" style={{ fontSize: 12.5, marginTop: 2 }}>Every career option lives here, never on the career screens.</div>
+          <nav className="row" aria-label="Career settings sections" style={{ gap: 6, flexWrap: 'wrap', marginTop: 10 }} data-testid="career-settings-nav">
+            {CAREER_SETTINGS_SECTIONS.map((x) => <button key={x.id} className="btn sm" onClick={() => scrollToCareerSection(x.id, calm)} data-section={x.id}>{x.label}</button>)}
+          </nav>
+        </div>
+      </div>
+      <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', alignItems: 'start' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          {at('general', <><CareerSavesCard settings={settings} set={set} /><HardcoreCard /></>)}
+          {at('grid', <GridBenchmarkCard settings={settings} set={set} />)}
+          {at('balance', <CareerBalanceCard settings={settings} set={set} />)}
+          {at('cup', <ClubmanCupCard settings={settings} set={set} />)}
+          {at('trophies', <TrophyModelsCard />)}
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          {at('traffic', <TwoRealCard settings={settings} set={set} />)}
+          {at('freeroam', <FreeRoamCard settings={settings} set={set} />)}
+          {at('audio', <VoiceoverCard settings={settings} save={save} />)}
+          {at('performance', <TrayModeCard settings={settings} set={set} />)}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/** Career · Grid & benchmark: re-run the benchmark, where frame times come from, and the grid size (teams of 2, Clubman independents). */
+function GridBenchmarkCard({ settings, set }: { settings: Settings; set: (p: Partial<Settings>) => void }) {
+  const { st, act, bench, loadBench, launchTryout } = useCareer()
+  const [rec, setRec] = useState<Recommendation | null>(null)
+  useEffect(() => { if (!bench) loadBench() }, [])
+  useEffect(() => { let live = true; if (bench) api.bench?.recommend?.(bench).then((r) => { if (live) setRec((r as Recommendation) ?? null) }).catch(() => {}); return () => { live = false } }, [bench?.id])
+  const cur = st.gridSize ?? null
+  const [teams, setTeams] = useState(cur?.teams ?? Math.round(DEFAULT_GRID.drivers / 2))
+  const [clubman, setClubman] = useState(cur?.clubman ?? DEFAULT_GRID.drivers)
+  return (
+    <Card hover={false} data-testid="settings-career-grid">
+      <CardHead icon={<Gauge size={16} />} title="Career · Grid & benchmark" right={<span className="chip">{cur ? `${cur.drivers} drivers · Clubman ${cur.clubman}` : `Default ${DEFAULT_GRID.drivers} cars`}</span>} />
+      <Row label="Re-run benchmark" hint="Launches a solo benchmark run at Magione in VR. Drive a few laps, then quit to the menu; the results and the graphics recommendation (CAS always off, applied only when you click, with a backup and revert) appear in Career → Try-out & benchmark.">
+        <button className="btn sm" onClick={() => launchTryout({ bench: true })} disabled={!st.started}><Gauge size={14} /> Benchmark</button>
+      </Row>
+      <Row label="Benchmark: PresentMon" hint="Frame times come from Intel PresentMon (free, open source). Leave blank to look on PATH and in Program Files\\Intel\\PresentMon. Without it, FPS and frame times show as not measured.">
+        <input className="input" style={{ width: 240 }} placeholder="C:\\Tools\\PresentMon.exe" value={settings.presentMonPath ?? ''} onChange={(e) => set({ presentMonPath: e.target.value || undefined })} aria-label="PresentMon path" />
+      </Row>
+      <Row label="Benchmark: headset refresh" hint="Used for the VR frame-time budget only when SteamVR's settings don't say.">
+        <select className="input" style={{ width: 150 }} value={settings.vrRefreshHz ?? 0} onChange={(e) => set({ vrRefreshHz: +e.target.value || undefined })} aria-label="Headset refresh rate">
+          {[[0, 'From SteamVR'], [72, '72 Hz'], [80, '80 Hz'], [90, '90 Hz'], [120, '120 Hz'], [144, '144 Hz']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select>
+      </Row>
+      <div style={{ paddingTop: 6 }}>
+        {bench ? <GridPanel b={bench} rec={rec} />
+          : (
+            <div data-testid="grid-manual" style={{ marginTop: 10 }}>
+              <div style={{ fontWeight: 600, fontSize: 13.5 }}>Grid size</div>
+              <div className="dim" style={{ fontSize: 12, margin: '3px 0 8px', lineHeight: 1.45 }}>No benchmark yet, so there’s no recommendation. Team leagues run teams of 2 (minimum 3 teams); Clubman drivers are all independents (minimum 5 cars including you).</div>
+              <div className="row" style={{ gap: 14, flexWrap: 'wrap', alignItems: 'center', fontSize: 13 }}>
+                <label className="row" style={{ gap: 6 }}>Teams (2 drivers each) <input type="number" className="input" style={{ width: 72 }} min={MIN_TEAM_DRIVERS / 2} max={MAX_DRIVERS / 2} value={teams} onChange={(e) => setTeams(Math.max(MIN_TEAM_DRIVERS / 2, Math.min(MAX_DRIVERS / 2, Math.round(+e.target.value || 0))))} aria-label="Teams" /></label>
+                <label className="row" style={{ gap: 6 }}>Clubman independents <input type="number" className="input" style={{ width: 72 }} min={MIN_DRIVERS} max={MAX_DRIVERS} value={clubman} onChange={(e) => setClubman(Math.max(MIN_DRIVERS, Math.min(MAX_DRIVERS, Math.round(+e.target.value || 0))))} aria-label="Clubman independents" /></label>
+                <button className="btn sm primary" disabled={!st.started} onClick={() => act((s) => setGridSize(s, { teams, clubman, source: 'manual' }))}>Use this grid</button>
+              </div>
+            </div>
+          )}
+      </div>
+    </Card>
   )
 }
 
@@ -262,7 +341,7 @@ function TrophyModelsCard() {
   const triangles = status ? Object.values(status.installed).reduce((a, m) => a + m.triangles, 0) : 0
   return (
     <Card hover={false} data-testid="settings-trophy-models">
-      <CardHead icon={<Box size={16} />} title="Career · Trophy models" right={<span className={`chip ${n >= TROPHY_SOURCES.length ? 'green' : n ? 'amber' : ''}`}>{status ? `${n} of ${TROPHY_SOURCES.length} at full detail` : 'Checking…'}</span>} />
+      <CardHead icon={<Box size={16} />} title="Career · Trophies" right={<span className={`chip ${n >= TROPHY_SOURCES.length ? 'green' : n ? 'amber' : ''}`}>{status ? `${n} of ${TROPHY_SOURCES.length} at full detail` : 'Checking…'}</span>} />
       <Row label="Install trophy models" hint="Builds the full-detail 3D trophies (every triangle, original 4096² maps) from your original Meshy downloads in Desktop\Asseto\trophy, with progress, Cancel and a SHA-256 check. Until a model is installed the Trophy Room shows the lower-detail copy bundled with the app. Your downloads are only read, never changed.">
         <button className="btn primary" onClick={() => setOpen(true)} data-testid="settings-trophy-install"><Box size={14} /> Install trophy models</button>
       </Row>
@@ -281,7 +360,7 @@ function FreeRoamCard({ settings, set }: { settings: Settings; set: (p: Partial<
   const addable = library.entries.filter((e) => e.sim === 'ac' && e.isMod && e.folder && !classifyLayout(e, fr.marks).freeRoam)
   return (
     <Card hover={false} data-testid="settings-free-roam">
-      <CardHead icon={<Flag size={16} />} title="Career · Free Roam" right={<span className="chip">{fmtMiles(fr.stats.metres)} driven</span>} />
+      <CardHead icon={<Flag size={16} />} title="Career · Free roam" right={<span className="chip">{fmtMiles(fr.stats.metres)} driven</span>} />
       <Row label="2REAL traffic in Free Roam" hint="Civilian traffic on open maps that have a traffic route (data\\traffic.json). Needs 2REAL (see above). Police and carnage mode stay off."><Toggle on={settings.freeRoamTraffic !== false} onChange={(x) => set({ freeRoamTraffic: x })} label="2REAL traffic in Free Roam" /></Row>
       <Row label="Count Free Roam miles" hint="Adds up the miles AC reports while you drive, for milestone trophies. No credits are ever paid for miles."><Toggle on={settings.freeRoamMiles !== false} onChange={(x) => set({ freeRoamMiles: x })} label="Count Free Roam miles" /></Row>
       <div style={{ paddingTop: 10 }}>
@@ -397,21 +476,10 @@ function CareerSavesCard({ settings, set }: { settings: Settings; set: (p: Parti
   const { st, launchTryout } = useCareer()
   return (
     <Card hover={false} data-testid="settings-career-saves">
-      <CardHead icon={<SaveIcon size={16} />} title="Career saves & difficulty" />
+      <CardHead icon={<SaveIcon size={16} />} title="Career · General & saves" />
       <Row label="Career autosave" hint="Autosaves after every race result, purchase or sale, and when you quit. The last 3 autosaves are kept beside your 5 save slots (Career → Saves)."><Toggle on={settings.careerAutosave !== false} onChange={(x) => set({ careerAutosave: x })} label="Career autosave" /></Row>
       <Row label="Re-assess AI difficulty" hint={`Drive the sponsor try-out again (5 laps of ${TRYOUT.track.name} in the ${TRYOUT.carName}) to reset the AI level from your current pace. Sponsors and money are unchanged.${st.aiProfile ? ` Current AI level: ${st.aiProfile.level}.` : ''}`}>
         <button className="btn sm" data-testid="settings-reassess" disabled={!st.started || !!st.tryout?.live} onClick={() => launchTryout({ reassess: true })}><Flag size={14} /> Re-assess</button>
-      </Row>
-      <Row label="Benchmark: PresentMon" hint="Frame times come from Intel PresentMon (free, open source). Leave blank to look on PATH and in Program Files\Intel\PresentMon. Without it, FPS and frame times show as not measured.">
-        <input className="input" style={{ width: 260 }} placeholder="C:\Tools\PresentMon.exe" value={settings.presentMonPath ?? ''} onChange={(e) => set({ presentMonPath: e.target.value || undefined })} aria-label="PresentMon path" />
-      </Row>
-      <Row label="Benchmark: headset refresh" hint="Used for the VR frame-time budget only when SteamVR's settings don't say.">
-        <select className="input" style={{ width: 150 }} value={settings.vrRefreshHz ?? 0} onChange={(e) => set({ vrRefreshHz: +e.target.value || undefined })} aria-label="Headset refresh rate">
-          {[[0, 'From SteamVR'], [72, '72 Hz'], [80, '80 Hz'], [90, '90 Hz'], [120, '120 Hz'], [144, '144 Hz']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-        </select>
-      </Row>
-      <Row label="Re-run benchmark" hint="Launches a solo benchmark run at Magione. Drive a few laps, then quit to the menu; the results and graphics recommendation appear in Career → Try-out & benchmark.">
-        <button className="btn sm" onClick={() => launchTryout({ bench: true })} disabled={!st.started}><Gauge size={14} /> Benchmark</button>
       </Row>
     </Card>
   )
