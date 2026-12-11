@@ -3,9 +3,14 @@
 // Reduced motion: no turntables, no camera drift, no fades. If WebGL or a model fails, the parent keeps the 2D shelf.
 import { useEffect, useRef, useState } from 'react'
 import { trophyGlbUrl, trophyStillUrl } from './trophies'
+import { disposeObject, loadTrophyModel, silhouetteMaterial } from './trophyLoad'
+import { CABINET_GPU_BUDGET, fmtCount, planFullDetail } from '@shared/career/trophyInstall'
 
 type THREE = typeof import('three')
-export interface CabinetItem { id: string; file: string | null; still: string; earned: boolean; label: string; row: number; scale?: number; accent?: string }
+/** `full`: the installed full-detail model (<userData>\\trophies) for this trophy, when there is one. */
+export interface CabinetItem { id: string; file: string | null; still: string; earned: boolean; label: string; row: number; scale?: number; accent?: string; full?: { url: string; gpuBytes: number } }
+/** Cabinet loading summary for the note under the cabinet: earned trophies with a model, how many are at full detail, how many keep the lower-detail copy. */
+export interface CabinetDetail { earnedModels: number; full: number; lower: number; loading: boolean }
 
 export function webglOk(): boolean {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')) } catch { return false }
@@ -41,20 +46,20 @@ export function fitTrophy(T: THREE, obj: import('three').Object3D, h: number, w:
   obj.position.x -= c.x; obj.position.z -= c.z; obj.position.y -= b2.min.y
 }
 
-const SILHOUETTE = (T: THREE) => new T.MeshStandardMaterial({ color: 0x07090d, roughness: 0.55, metalness: 0.2, emissive: 0x0b1220, emissiveIntensity: 0.6 })
+const SILHOUETTE = silhouetteMaterial
 
-export function TrophyCabinet3D({ items, reduce, onPick, onReady, onFail, height = 460, label }: { items: CabinetItem[]; reduce: boolean; onPick: (id: string) => void; onReady?: () => void; onFail?: (e: unknown) => void; height?: number; label: string }) {
+export function TrophyCabinet3D({ items, reduce, onPick, onReady, onFail, onDetail, paused = false, height = 460, label }: { items: CabinetItem[]; reduce: boolean; onPick: (id: string) => void; onReady?: () => void; onFail?: (e: unknown) => void; onDetail?: (d: CabinetDetail) => void; /** the inspector is open on top: stop drawing the cabinet behind it */ paused?: boolean; height?: number; label: string }) {
   const host = useRef<HTMLDivElement>(null)
-  const latest = useRef({ reduce, onPick }); latest.current = { reduce, onPick }
+  const latest = useRef({ reduce, onPick, onDetail, paused }); latest.current = { reduce, onPick, onDetail, paused }
   const [hover, setHover] = useState<string | null>(null)
-  const key = items.map((i) => `${i.id}:${i.earned ? 1 : 0}`).join('|')
+  const key = items.map((i) => `${i.id}:${i.earned ? 1 : 0}${i.full ? 'F' : ''}`).join('|')
   useEffect(() => {
     if (!host.current) return
     let dead = false; let dispose = () => {}
     ;(async () => {
       try {
         const L = await loadThree(); if (dead) return
-        dispose = await buildCabinet(L, host.current!, items, () => latest.current, setHover)
+        dispose = await buildCabinet(L, host.current!, items, () => latest.current, setHover, (d) => latest.current.onDetail?.(d))
         if (dead) dispose(); else onReady?.()
       } catch (e) { if (!dead) onFail?.(e) }
     })()
@@ -69,16 +74,17 @@ export function TrophyCabinet3D({ items, reduce, onPick, onReady, onFail, height
   )
 }
 
-async function buildCabinet(L: Loaded, el: HTMLDivElement, items: CabinetItem[], get: () => { reduce: boolean; onPick: (id: string) => void }, setHover: (id: string | null) => void) {
+async function buildCabinet(L: Loaded, el: HTMLDivElement, items: CabinetItem[], get: () => { reduce: boolean; onPick: (id: string) => void; paused: boolean }, setHover: (id: string | null) => void, onDetail: (d: CabinetDetail) => void) {
   const { T } = L
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.outputColorSpace = T.SRGBColorSpace
-  renderer.toneMapping = T.AgXToneMapping; renderer.toneMappingExposure = 1.05; renderer.setClearColor(0x000000, 0)
+  renderer.toneMapping = T.NeutralToneMapping; renderer.toneMappingExposure = 1.0; renderer.setClearColor(0x000000, 0) // Khronos PBR Neutral keeps the painted colours of the original maps
   const canvas = renderer.domElement; canvas.style.cssText = 'width:100%;height:100%;display:block'; el.appendChild(canvas)
   const scene = new T.Scene()
   const pmrem = new T.PMREMGenerator(renderer); const envRT = pmrem.fromScene(roomEnvironment(T), 0.03); scene.environment = envRT.texture; pmrem.dispose()
   scene.add(new T.AmbientLight(0x9fb2d0, 0.25))
   const key = new T.DirectionalLight(0xffffff, 1.4); key.position.set(-3, 6, 6); scene.add(key)
+  const rim = new T.DirectionalLight(0x9fdcff, 0.9); rim.position.set(4, 3, -5); scene.add(rim)
 
   // layout: one glass shelf per row, slots spread evenly
   const rows = [...new Set(items.map((i) => i.row))].sort((a, b) => a - b)
@@ -99,6 +105,7 @@ async function buildCabinet(L: Loaded, el: HTMLDivElement, items: CabinetItem[],
   const spinners: import('three').Object3D[] = []
   const loader = new L.GLTFLoader(); loader.setMeshoptDecoder(L.MeshoptDecoder)
   const slotsReady: Promise<void>[] = []
+  const slots = new Map<string, { holder: import('three').Group; hgt: number; wid: number; placeholder?: import('three').Object3D }>()
   rows.forEach((r, ri) => {
     const inRow = items.filter((i) => i.row === r)
     const y = H - (ri + 1) * ROWH + 0.1
@@ -112,12 +119,13 @@ async function buildCabinet(L: Loaded, el: HTMLDivElement, items: CabinetItem[],
       const hgt = 0.7 * (it.scale ?? 1), wid = 0.62
       const holder = new T.Group(); slot.add(holder); holder.userData.id = it.id
       pickables.push({ obj: holder, id: it.id, base: 1 }); if (it.earned) spinners.push(holder)
+      const slotInfo: { holder: import('three').Group; hgt: number; wid: number; placeholder?: import('three').Object3D } = { holder, hgt, wid }; slots.set(it.id, slotInfo)
       const url = trophyGlbUrl(it.file)
       if (url) {
         slotsReady.push(loader.loadAsync(url).then((g) => {
           const m = g.scene
           m.traverse((o) => { const mesh = o as import('three').Mesh; if (!mesh.isMesh) return; if (!it.earned) { const old = mesh.material as import('three').Material; mesh.material = SILHOUETTE(T); old.dispose() } else { const mat = mesh.material as import('three').MeshStandardMaterial; if ('envMapIntensity' in mat) mat.envMapIntensity = 1.6 } })
-          fitTrophy(T, m, hgt, wid); holder.add(m)
+          fitTrophy(T, m, hgt, wid); holder.add(m); slotInfo.placeholder = m
         }).catch(() => {}))
       } else {
         // no Meshy model yet: the replica image on a little easel
@@ -160,7 +168,7 @@ async function buildCabinet(L: Loaded, el: HTMLDivElement, items: CabinetItem[],
   const loop = (now: number) => {
     if (disposed) return
     raf = requestAnimationFrame(loop)
-    if (document.hidden) return
+    if (document.hidden || get().paused) return
     const t = (now - t0) / 1000; const reduce = get().reduce
     if (!reduce) for (const s of spinners) s.rotation.y = t * 0.35 + s.position.x
     for (const p of pickables) { const target = p.id === hovered ? 1.07 : 1; const s = reduce ? target : p.obj.scale.x + (target - p.obj.scale.x) * 0.2; p.obj.scale.setScalar(s) }
@@ -169,6 +177,38 @@ async function buildCabinet(L: Loaded, el: HTMLDivElement, items: CabinetItem[],
   }
   raf = requestAnimationFrame(loop)
   await Promise.all(slotsReady)
+
+  // Full-detail upgrade, one model at a time (earned first). The bundled lower-detail copy stands in until each one is ready, so the
+  // cabinet is never empty and the window never waits on a 70 MB file. Unearned trophies are flat dark silhouettes, so the lower-detail
+  // copy is visually identical there; the inspector always opens the full-detail model.
+  const earnedModels = items.filter((i) => i.earned && i.file && trophyGlbUrl(i.file))
+  const wanted = earnedModels.filter((i) => i.full)
+  const plan = planFullDetail(wanted.map((i) => ({ file: i.id, gpuBytes: i.full!.gpuBytes })), CABINET_GPU_BUDGET)
+  const upgrades = wanted.filter((i) => plan.full.includes(i.id))
+  let doneFull = 0
+  const report = (loading: boolean) => onDetail({ earnedModels: earnedModels.length, full: doneFull, lower: earnedModels.length - doneFull, loading })
+  report(upgrades.length > 0)
+  const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()))
+  void (async () => {
+    for (const it of upgrades) {
+      if (disposed) return
+      try {
+        const m = await loadTrophyModel(L, renderer, it.full!.url, { full: true, envMapIntensity: 1.6, isDead: () => disposed })
+        if (disposed) { disposeObject(m); return }
+        const sl = slots.get(it.id)!
+        fitTrophy(T, m, sl.hgt, sl.wid)
+        const bb = new T.Box3().setFromObject(m); const sz = bb.getSize(new T.Vector3()); const c = bb.getCenter(new T.Vector3())
+        // picking uses this invisible box (ray-testing a million triangles per mouse move would stall the UI)
+        const proxy = new T.Mesh(new T.BoxGeometry(sz.x, sz.y, sz.z), new T.MeshBasicMaterial({ visible: false })); proxy.position.copy(c)
+        sl.holder.add(m, proxy)
+        if (sl.placeholder) { sl.holder.remove(sl.placeholder); disposeObject(sl.placeholder); sl.placeholder = undefined }
+        doneFull++
+      } catch { /* keeps the lower-detail copy */ }
+      report(doneFull < upgrades.length)
+      await nextFrame()
+    }
+    if (!disposed) onDetail({ earnedModels: earnedModels.length, full: doneFull, lower: earnedModels.length - doneFull, loading: false })
+  })()
 
   return () => {
     disposed = true; cancelAnimationFrame(raf); ro.disconnect(); controls.dispose()
@@ -179,40 +219,65 @@ async function buildCabinet(L: Loaded, el: HTMLDivElement, items: CabinetItem[],
   }
 }
 
-/** Inspector: one trophy on a turntable (drag to turn it, scroll to zoom). Reduced motion = no turntable. */
-export function TrophyTurntable({ file, earned, reduce, label, onFail }: { file: string; earned: boolean; reduce: boolean; label: string; onFail?: () => void }) {
+export interface TurntableFull { url: string; triangles: number; maxMap: number }
+type Detail = 'loading' | 'full' | 'lower' | 'failed'
+
+/** Inspector: one trophy on a turntable (drag to turn it, scroll to zoom). Reduced motion = no turntable. Opens the installed
+ *  full-detail model (the bundled lower-detail copy shows first, then is swapped); without it, says so. */
+export function TrophyTurntable({ file, full, earned, reduce, label, onFail }: { file: string; full?: TurntableFull | null; earned: boolean; reduce: boolean; label: string; onFail?: () => void }) {
   const host = useRef<HTMLDivElement>(null)
   const red = useRef(reduce); red.current = reduce
+  const [detail, setDetail] = useState<Detail>(full ? 'loading' : 'lower')
   useEffect(() => {
     if (!host.current) return
     let dead = false; let dispose = () => {}
+    setDetail(full ? 'loading' : 'lower')
     ;(async () => {
       try {
         const L = await loadThree(); if (dead) return
         const { T } = L; const el = host.current!
-        const renderer = new T.WebGLRenderer({ antialias: true, alpha: true }); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
-        renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.AgXToneMapping; renderer.setClearColor(0, 0)
+        const renderer = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' }); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+        renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.NeutralToneMapping; renderer.toneMappingExposure = 1.0; renderer.setClearColor(0, 0)
         const canvas = renderer.domElement; canvas.style.cssText = 'width:100%;height:100%;display:block'; el.appendChild(canvas)
         const scene = new T.Scene(); const pm = new T.PMREMGenerator(renderer); const env = pm.fromScene(roomEnvironment(T), 0.03); scene.environment = env.texture; pm.dispose()
-        const dl = new T.DirectionalLight(0xffffff, 1.2); dl.position.set(-2, 4, 3); scene.add(dl)
+        const dl = new T.DirectionalLight(0xffffff, 1.3); dl.position.set(-2, 4, 3); scene.add(dl)
+        const rim = new T.DirectionalLight(0x9fdcff, 0.8); rim.position.set(3, 2, -4); scene.add(rim)
+        scene.add(new T.HemisphereLight(0xdfe8ff, 0x1a1410, 0.35))
         const cam = new T.PerspectiveCamera(28, 1, 0.05, 50)
         const ctl = new L.OrbitControls(cam, canvas); ctl.enablePan = false; ctl.enableDamping = true; ctl.autoRotate = !red.current; ctl.autoRotateSpeed = 2.2
-        ctl.minPolarAngle = Math.PI * 0.2; ctl.maxPolarAngle = Math.PI * 0.6; ctl.target.set(0, 0.5, 0); ctl.minDistance = 1.6; ctl.maxDistance = 4.5
+        ctl.minPolarAngle = Math.PI * 0.2; ctl.maxPolarAngle = Math.PI * 0.6; ctl.target.set(0, 0.5, 0); ctl.minDistance = 1.0; ctl.maxDistance = 4.5
         cam.position.set(0, 0.85, 2.9); ctl.update()
-        const loader = new L.GLTFLoader(); loader.setMeshoptDecoder(L.MeshoptDecoder)
-        const g = await loader.loadAsync(trophyGlbUrl(file)!)
-        if (dead) { renderer.dispose(); canvas.remove(); return }
-        if (!earned) g.scene.traverse((o) => { const m = o as import('three').Mesh; if (m.isMesh) m.material = SILHOUETTE(T) })
-        fitTrophy(T, g.scene, 1, 0.9); scene.add(g.scene)
+        const holder = new T.Group(); scene.add(holder)
+        let low: import('three').Object3D | null = await loadTrophyModel(L, renderer, trophyGlbUrl(file)!, { full: false, silhouette: !earned, envMapIntensity: 1.3 })
+        if (dead) { disposeObject(low); renderer.dispose(); canvas.remove(); return }
+        fitTrophy(T, low, 1, 0.9); holder.add(low)
         const fit = () => { const w = Math.max(1, el.clientWidth), h = Math.max(1, el.clientHeight); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix() }
         const ro = new ResizeObserver(fit); ro.observe(el); fit()
         let raf = 0
         const loop = () => { raf = requestAnimationFrame(loop); ctl.autoRotate = !red.current; ctl.update(); renderer.render(scene, cam) }
         loop()
-        dispose = () => { cancelAnimationFrame(raf); ro.disconnect(); ctl.dispose(); scene.traverse((o) => { const m = o as import('three').Mesh; if (m.isMesh) { m.geometry.dispose(); const mat = m.material as import('three').MeshStandardMaterial; for (const v of Object.values(mat)) if (v && (v as import('three').Texture).isTexture) (v as import('three').Texture).dispose(); mat.dispose() } }); env.dispose(); renderer.dispose(); renderer.forceContextLoss(); canvas.remove() }
+        dispose = () => { cancelAnimationFrame(raf); ro.disconnect(); ctl.dispose(); disposeObject(scene); env.dispose(); renderer.dispose(); renderer.forceContextLoss(); canvas.remove() }
+        if (full) {
+          try {
+            const m = await loadTrophyModel(L, renderer, full.url, { full: true, silhouette: !earned, envMapIntensity: 1.3, isDead: () => dead })
+            if (dead) { disposeObject(m); return }
+            fitTrophy(T, m, 1, 0.9); holder.add(m)
+            if (low) { holder.remove(low); disposeObject(low); low = null }
+            setDetail('full')
+          } catch { if (!dead) setDetail('failed') }
+        }
       } catch { if (!dead) onFail?.() }
     })()
     return () => { dead = true; dispose() }
-  }, [file, earned])
-  return <div ref={host} role="img" aria-label={label} data-testid="trophy-turntable" style={{ width: '100%', height: '100%', cursor: 'grab' }} />
+  }, [file, earned, full?.url])
+  const chip = detail === 'full' && full ? `Full detail · ${fmtCount(full.triangles)} triangles · ${full.maxMap}² maps`
+    : detail === 'loading' ? 'Loading full detail…'
+    : detail === 'failed' ? 'Lower-detail copy · the full-detail file could not be read (Settings → Career → Trophy models → Verify)'
+    : 'Lower-detail copy · install the full-detail models in Settings → Career'
+  return (
+    <>
+      <div ref={host} role="img" aria-label={label} data-testid="trophy-turntable" style={{ width: '100%', height: '100%', cursor: 'grab' }} />
+      <div className={`chip ${detail === 'full' ? 'green' : detail === 'loading' ? '' : 'amber'}`} data-testid="trophy-detail-chip" data-detail={detail} style={{ position: 'absolute', right: 10, top: 10, fontSize: 10.5, maxWidth: '70%' }}>{chip}</div>
+    </>
+  )
 }

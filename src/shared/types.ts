@@ -235,6 +235,10 @@ export interface Settings {
   trackFolders: { sim: SimId; path: string }[]
   /** v1.5: last folder the track-pack installer read (.zip/.7z/.rar packs). */
   trackPackFolder?: string
+  /** v1.5: last folder the full-detail trophy models were installed from (the Meshy downloads). */
+  trophyModelFolder?: string
+  /** v1.5: the Trophy Room's first-open offer to install the full-detail models was dismissed ("Not now"). */
+  trophyOfferDismissed?: boolean
   liveCallouts: boolean
   autoDetect: boolean
   ports: { f1: number; forza: number; gt7: number; outgauge: number; dirt: number }

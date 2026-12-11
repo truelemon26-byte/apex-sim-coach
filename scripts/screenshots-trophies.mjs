@@ -35,7 +35,7 @@ await app.evaluate(({ BrowserWindow }, [w, h]) => { const b = BrowserWindow.getA
 await page.evaluate(() => { window.__apexMute = true })
 await page.waitForTimeout(3500)
 const wait = (ms) => page.waitForTimeout(ms)
-const banner = () => page.evaluate(() => { if (document.getElementById('fx-banner')) return; const d = document.createElement('div'); d.id = 'fx-banner'; d.textContent = 'FIXTURE career data (screenshot seed) · trophies are the real bundled Meshy models'; Object.assign(d.style, { position: 'fixed', right: '12px', bottom: '10px', zIndex: 9999, padding: '4px 10px', borderRadius: '8px', background: 'rgba(255,176,32,0.92)', color: '#111', font: '700 11px system-ui', pointerEvents: 'none' }); document.body.appendChild(d) })
+const banner = () => page.evaluate(() => { if (document.getElementById('fx-banner')) return; const d = document.createElement('div'); d.id = 'fx-banner'; d.textContent = 'FIXTURE career data (screenshot seed) · trophies: real Meshy models, full detail where installed'; Object.assign(d.style, { position: 'fixed', right: '12px', bottom: '10px', zIndex: 9999, padding: '4px 10px', borderRadius: '8px', background: 'rgba(255,176,32,0.92)', color: '#111', font: '700 11px system-ui', pointerEvents: 'none' }); document.body.appendChild(d) })
 const shot = async (name) => { await banner(); await page.mouse.move(5, H - 5); await wait(600); await page.screenshot({ path: join(outDir, name), timeout: 150000 }); console.log('saved', name) }
 const nav = async (id) => { await page.locator(`[data-narrate-key="menu.${id}"]`).first().evaluate((el) => el.click()); await wait(2200) }
 const clear = () => page.evaluate(() => window.__apexCareer.setState({ unlockQueue: [], celebration: null, toast: null }))
@@ -44,7 +44,18 @@ const clickEl = (sel) => page.locator(sel).first().evaluate((el) => el.click())
 const scrollTo = async (sel, off = 90) => { await page.locator(sel).first().evaluate((el, off) => { const pg = document.querySelector('.page'); pg.scrollTop += el.getBoundingClientRect().top - off }, off); await wait(1000) }
 const tabBtn = (label) => page.locator('button', { hasText: new RegExp(`^${label}$`) }).first().evaluate((el) => el.click())
 const skipTour = async () => { if (await page.locator('[data-testid="tutorial-skip"]').count()) { await clickEl('[data-testid="tutorial-skip"]'); await wait(800) } }
-const await3d = async (sel) => { for (let i = 0; i < 90; i++) { if (await page.locator(`${sel} canvas`).count()) { await wait(5000); return true } await wait(500) } console.log('no canvas for', sel); return false }
+const await3d = async (sel) => {
+  for (let i = 0; i < 90; i++) {
+    if (await page.locator(`${sel} canvas`).count()) {
+      // v1.5 full-detail models: wait until the inspector chip says the full model is in (or has fallen back), or the cabinet has finished upgrading
+      if (sel.includes('inspector')) { for (let k = 0; k < 400; k++) { const d = await page.locator('[data-testid="trophy-detail-chip"]').first().getAttribute('data-detail', { timeout: 1000 }).catch(() => null); if (d && d !== 'loading') { console.log('  inspector detail:', d, await page.locator('[data-testid="trophy-detail-chip"]').first().innerText({ timeout: 1000 }).catch(() => '')); break } await wait(500) } }
+      else { for (let k = 0; k < 840; k++) { const t = await page.locator('[data-testid="trophy-detail-note"]').first().innerText({ timeout: 1000 }).catch(() => ''); if (t && (!/Loading/.test(t) || k === 839)) { console.log('  cabinet:', t.trim()); break } await wait(500) } }
+      await wait(2500); return true
+    }
+    await wait(500)
+  }
+  console.log('no canvas for', sel); return false
+}
 
 await nav('career')
 await page.locator('button', { hasText: 'Start my career' }).first().evaluate((el) => el.click()); await wait(2500); await clear(); await wait(600)
@@ -83,7 +94,7 @@ await page.evaluate(() => {
 await wait(1500); await clear()
 await ctab('trophyroom'); await await3d('[data-testid="trophy-cabinet-3d"]')
 await shot('03-trophy-room-3d-cabinet-earned-lit-unearned-silhouettes-FIXTURE.png')
-{ const b = await page.locator('[data-testid="trophy-cabinet-3d"] canvas').first().boundingBox(); if (b) { await page.mouse.move(b.x + b.width * 0.5, b.y + b.height * 0.22); await wait(1500); await page.screenshot({ path: join(outDir, '04-trophy-room-hover-chip-FIXTURE.png') }); console.log('saved 04') } }
+{ const b = await page.locator('[data-testid="trophy-cabinet-3d"] canvas').first().boundingBox(); if (b) { await page.mouse.move(b.x + b.width * 0.5, b.y + b.height * 0.22); await wait(1500); await page.screenshot({ path: join(outDir, '04-trophy-room-hover-chip-FIXTURE.png'), timeout: 150000 }); console.log('saved 04') } }
 await clickEl('[data-testid="room-item-tr-title"]'); await await3d('[data-testid="trophy-inspector"]'); await shot('05-inspector-champion-f1-drivers-trophy-turntable-FIXTURE.png')
 await clickEl('[data-testid="inspector-close"]'); await wait(600)
 await clickEl('[data-testid="room-item-tr-first-win"]'); await await3d('[data-testid="trophy-inspector"]'); await shot('06-inspector-first-win-austrian-gp-1977-FIXTURE.png')

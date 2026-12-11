@@ -27,6 +27,9 @@ import { fixtureDataAllowed } from '../shared/profile/provenance'
 import { isAudioFile, isPlainObject, isSafeExternalUrl, isSafeId } from '../shared/safety'
 import { recoverRaceIni } from './ac/launcher'
 import { resolve as resolvePath } from 'path'
+import { scanTrophyFolders, installTrophyModels, verifyInstalled, trophyStatus, trophyFolderCandidates } from './trophies/installer'
+import { workerConvert } from './trophies/workerConvert'
+import type { TrophyScan } from '../shared/career/trophyInstall'
 
 // v1.4.3: apexaudio:// only serves clips the app produced this run (voice:speak) — before, any local file path was readable.
 const allowedAudio = new Set<string>()
@@ -52,7 +55,10 @@ function installYouTubeReferer() {
   })
 }
 
-protocol.registerSchemesAsPrivileged([{ scheme: 'apexaudio', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apeximg', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true } }])
+protocol.registerSchemesAsPrivileged([{ scheme: 'apexaudio', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apeximg', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true } }, { scheme: 'apextrophy', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }])
+
+/** Where the full-detail trophy models live: <userData>\\trophies (APEX_TROPHY_DIR overrides it for screenshots and tests). */
+const trophyDir = () => process.env.APEX_TROPHY_DIR || join(app.getPath('userData'), 'trophies')
 
 let win: BrowserWindow | null = null
 let manager: TelemetryManager | null = null
@@ -97,6 +103,16 @@ app.whenReady().then(async () => {
     const file = decodeURIComponent(new URL(req.url).searchParams.get('f') ?? '')
     if (!isAllowedImage(file)) return new Response('not found', { status: 404 })
     return net.fetch(pathToFileURL(file).toString())
+  })
+  // v1.5 full-detail trophy models: only <userData>\trophies\<name>.glb, nothing else
+  protocol.handle('apextrophy', async (req) => {
+    const name = decodeURIComponent(new URL(req.url).pathname.replace(/^\//, ''))
+    if (!/^[a-z0-9][a-z0-9_-]{0,80}\.glb$/i.test(name)) return new Response('not found', { status: 404 })
+    const file = join(trophyDir(), name)
+    if (!fexists(file)) return new Response('not found', { status: 404 })
+    const r = await net.fetch(pathToFileURL(file).toString())
+    const h = new Headers(r.headers); h.set('Access-Control-Allow-Origin', '*'); h.set('Content-Type', 'model/gltf-binary')
+    return new Response(r.body, { status: r.status, headers: h })
   })
   installYouTubeReferer()
   setTrackResolver((s) => tracks.resolve(s))
@@ -277,6 +293,43 @@ app.whenReady().then(async () => {
     const env = await detectEnv((await cars.load()).cars, app.getPath('documents')).catch(() => null)
     return env?.acRoot && fexists(join(env.acRoot, 'content', 'tracks')) ? join(env.acRoot, 'content', 'tracks') : null
   }
+  // ── v1.5 "Install trophy models": the original full-detail Meshy downloads → <userData>\trophies\<model>.glb
+  const trophyFolders = () => trophyFolderCandidates(app.getPath('desktop'), settings.trophyModelFolder).filter((f) => fexists(f))
+  let trophyAbort: AbortController | null = null
+  let trophyScanned = new Map<string, TrophyScan['items'][number]>()
+  ipcMain.handle('trophies:status', () => trophyStatus(trophyDir()))
+  ipcMain.handle('trophies:detect', () => ({ folders: trophyFolders(), saved: settings.trophyModelFolder ?? null, offerDismissed: !!settings.trophyOfferDismissed }))
+  ipcMain.handle('trophies:dismissOffer', async () => { settings = { ...settings, trophyOfferDismissed: true }; await store.saveSettings(settings); return true })
+  ipcMain.handle('trophies:pickFolder', async () => {
+    const r = await dialog.showOpenDialog(win!, { title: 'Choose the folder with your original trophy downloads (Meshy .zip files)', defaultPath: trophyFolders()[0] ?? app.getPath('desktop'), properties: ['openDirectory'] })
+    if (r.canceled || !r.filePaths[0]) return null
+    settings = { ...settings, trophyModelFolder: r.filePaths[0] }
+    await store.saveSettings(settings)
+    return r.filePaths[0]
+  })
+  ipcMain.handle('trophies:scan', async (_e, folders: unknown) => {
+    const list = Array.isArray(folders) && folders.every((f) => typeof f === 'string') && folders.length ? (folders as string[]).filter((f) => fexists(f)) : trophyFolders()
+    const res = await scanTrophyFolders(list, trophyDir())
+    trophyScanned = new Map(res.items.map((i) => [i.source, i]))
+    if (list[0] && list[0] !== settings.trophyModelFolder && res.items.length) { settings = { ...settings, trophyModelFolder: list[0] }; await store.saveSettings(settings) }
+    return res
+  })
+  ipcMain.handle('trophies:install', async (_e, sources: unknown, force: unknown) => {
+    // only downloads the last scan listed
+    if (!Array.isArray(sources) || !sources.every((x) => typeof x === 'string' && trophyScanned.has(x))) return { ok: false, installed: [], skipped: [], errors: [{ file: '', message: 'Invalid install request — scan the folder again.' }], cancelled: false }
+    const items = (sources as string[]).map((x) => trophyScanned.get(x)!).filter((i) => force === true || i.state !== 'installed')
+    trophyAbort?.abort(); trophyAbort = new AbortController()
+    try {
+      const res = await installTrophyModels(items, { destDir: trophyDir(), convert: workerConvert, signal: trophyAbort.signal, onProgress: (p) => send('trophies:progress', p) })
+      send('trophies:progress', { phase: res.cancelled ? 'cancelled' : 'done', index: items.length, total: items.length, message: res.cancelled ? 'Cancelled — nothing half-installed was left behind.' : res.errors.length ? `Installed ${res.installed.length}, ${res.errors.length} failed.` : `Installed ${res.installed.length} full-detail model${res.installed.length === 1 ? '' : 's'}.` })
+      return res
+    } finally { trophyAbort = null }
+  })
+  ipcMain.handle('trophies:cancel', () => { trophyAbort?.abort(); return true })
+  ipcMain.handle('trophies:verify', async () => {
+    trophyAbort?.abort(); trophyAbort = new AbortController()
+    try { return await verifyInstalled(trophyDir(), { signal: trophyAbort.signal, onProgress: (p) => send('trophies:progress', p) }) } finally { trophyAbort = null }
+  })
   ipcMain.handle('packs:defaultFolder', () => defaultPacksFolder(app.getPath('desktop'), settings.trackPackFolder))
   ipcMain.handle('packs:pickFolder', async () => {
     const r = await dialog.showOpenDialog(win!, { title: 'Choose the folder with your track packs (.zip, .7z, .rar)', defaultPath: defaultPacksFolder(app.getPath('desktop'), settings.trackPackFolder) ?? app.getPath('desktop'), properties: ['openDirectory'] })

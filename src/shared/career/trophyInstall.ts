@@ -1,0 +1,69 @@
+// v1.5 full-detail trophy models: which original Meshy download belongs to which app model, and the shapes the installer,
+// the manifest and the Trophy Room share. Pure data and rules (no file access), so it is unit-tested.
+import { ACHIEVEMENT_TROPHY_MODELS } from './trophyModels'
+import { AWARD_MODELS, COLLECTIBLES } from './trophyRoom'
+
+export type TrophySourceKind = 'achievement' | 'award' | 'collectible'
+export interface TrophySourceDef { id: string; name: string; /** app model, without .glb (also the installed file name) */ file: string; /** Meshy download name, e.g. Meshy_AI_RibbedSilverTrophy_20261211 */ meshy: string; kind: TrophySourceKind }
+
+const noExt = (f: string) => f.replace(/\.glb$/i, '')
+export const TROPHY_SOURCES: TrophySourceDef[] = [
+  ...ACHIEVEMENT_TROPHY_MODELS.filter((m) => m.file && m.meshy).map((m) => ({ id: m.id, name: m.replicaOf, file: noExt(m.file!), meshy: m.meshy!, kind: 'achievement' as const })),
+  ...Object.values(AWARD_MODELS).map((m) => ({ id: m.key, name: m.name, file: noExt(m.file), meshy: m.meshy, kind: 'award' as const })),
+  ...COLLECTIBLES.map((c) => ({ id: c.id, name: c.name, file: noExt(c.file), meshy: c.meshy, kind: 'collectible' as const }))
+]
+export const trophySourceByFile = (file: string) => TROPHY_SOURCES.find((s) => s.file === noExt(file))
+
+/** "Name (1).zip" / "Name (2)" are browser re-downloads of the same file. */
+export const isDuplicateCopy = (fileName: string) => /\s\(\d+\)(\.[a-z0-9]+)?$/i.test(fileName.trim())
+
+/** Which model a file or folder name belongs to ("Meshy_AI_<Name>_<date>_….zip", an extracted "…_fbx" folder, or a .glb). Duplicates and everything else → null. */
+export function matchTrophySource(fileName: string): TrophySourceDef | null {
+  if (isDuplicateCopy(fileName)) return null
+  const stem = fileName.replace(/\.(zip|glb)$/i, '')
+  let best: TrophySourceDef | null = null
+  for (const s of TROPHY_SOURCES) if ((stem === s.meshy || stem.startsWith(`${s.meshy}_`)) && (!best || s.meshy.length > best.meshy.length)) best = s
+  return best
+}
+
+export type TrophySourceFormat = 'zip' | 'folder' | 'glb'
+export interface TrophyScanItem { file: string; id: string; name: string; kind: TrophySourceKind; /** full path of the zip / folder / glb */ source: string; format: TrophySourceFormat; bytes: number; mtimeMs: number; state: 'new' | 'installed' | 'outdated' }
+export interface TrophyScan { folders: string[]; found: boolean; items: TrophyScanItem[]; duplicatesSkipped: string[]; /** app models with no matching download in these folders */ missing: string[]; totalBytes: number; installedCount: number }
+
+export interface InstalledTexture { role: 'baseColor' | 'normal' | 'metallicRoughness' | 'emissive'; width: number; height: number; bytes: number; sha256: string; origin: 'original' | 'packed from roughness + metallic' }
+export interface InstalledTrophy {
+  file: string; id: string; name: string; meshy: string
+  source: { name: string; format: TrophySourceFormat; bytes: number; mtimeMs: number; sha256: string | null }
+  glb: { bytes: number; sha256: string }
+  triangles: number; vertices: number; textures: InstalledTexture[]; installedAt: string; converter: number
+}
+export interface TrophyManifest { version: 1; models: Record<string, InstalledTrophy> }
+export const emptyManifest = (): TrophyManifest => ({ version: 1, models: {} })
+
+export type TrophyPhase = 'scan' | 'prepare' | 'extract' | 'convert' | 'verify' | 'model-done' | 'done' | 'cancelled'
+export interface TrophyProgress { phase: TrophyPhase; index: number; total: number; file?: string; name?: string; message: string; /** 0–1 within this model */ fraction?: number; model?: InstalledTrophy }
+export interface TrophyInstallResult { ok: boolean; installed: string[]; skipped: string[]; errors: { file: string; message: string }[]; cancelled: boolean }
+export interface TrophyVerifyResult { ok: boolean; checked: number; problems: { file: string; problem: 'missing' | 'changed' | 'damaged'; message: string }[] }
+
+/** The status the renderer needs to decide which model to load: installed files by app-model name. */
+export interface TrophyStatus { dir: string; installed: Record<string, { bytes: number; triangles: number; vertices: number; textures: InstalledTexture[]; sha256: string }>; total: number }
+
+export const fmtBytes = (n: number) => (n >= 1e9 ? `${(n / 1e9).toFixed(2)} GB` : n >= 1e6 ? `${(n / 1e6).toFixed(0)} MB` : `${Math.round(n / 1e3)} kB`)
+export const fmtCount = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(2)} M` : n >= 1e3 ? `${Math.round(n / 1e3)} k` : String(n))
+
+// ───────────────────────────── memory plan for the cabinet
+
+/** Rough GPU bytes for one full-detail model once uploaded (32-byte vertices, 32-bit indices, RGBA maps with mip-maps). */
+export function estimateGpuBytes(m: { vertices: number; triangles: number; textures: { width: number; height: number }[] }): number {
+  return m.vertices * 32 + m.triangles * 12 + m.textures.reduce((a, t) => a + t.width * t.height * 4 * (4 / 3), 0)
+}
+/** The cabinet keeps full detail for this much model memory; the inspector always loads the one model you open in full. */
+export const CABINET_GPU_BUDGET = 2.4e9
+/** In order of priority, which installed models the cabinet can hold at full detail within the budget. The rest keep the bundled lower-detail copy there. */
+export function planFullDetail(order: { file: string; gpuBytes: number }[], budget = CABINET_GPU_BUDGET): { full: string[]; lower: string[] } {
+  const full: string[] = []; const lower: string[] = []; let used = 0
+  for (const o of order) { if (used + o.gpuBytes <= budget) { full.push(o.file); used += o.gpuBytes } else lower.push(o.file) }
+  return { full, lower }
+}
+/** URL the renderer uses for an installed model (served by the main process from <userData>\trophies, nothing else). */
+export const trophyFullUrl = (file: string) => `apextrophy://m/${file.replace(/\.glb$/i, '')}.glb`

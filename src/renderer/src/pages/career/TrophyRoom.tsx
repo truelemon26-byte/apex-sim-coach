@@ -10,7 +10,10 @@ import {
   type Award, type AwardModelDef, type RegionId, type RoomTrophy, type TrophyTier
 } from '@shared/career'
 import { Card, CardHead } from '../../components/ui'
-import { TrophyCabinet3D, TrophyTurntable, webglOk, type CabinetItem } from '../../components/career/TrophyCabinet3D'
+import { TrophyCabinet3D, TrophyTurntable, webglOk, type CabinetDetail, type CabinetItem } from '../../components/career/TrophyCabinet3D'
+import { TrophyInstaller, trophiesApi } from '../../components/career/TrophyInstaller'
+import { useTrophyModels } from '../../lib/trophyModels'
+import { TROPHY_SOURCES, estimateGpuBytes, trophyFullUrl } from '@shared/career/trophyInstall'
 import { TrophyStill, trophyGlbUrl, useReduce } from '../../components/career/trophies'
 import { useCareer } from '../../lib/career'
 import { useProfileData } from '../../lib/profileData'
@@ -33,6 +36,25 @@ export function TrophyRoom() {
   const [open, setOpen] = useState<string | null>(null)
   const [webgl] = useState(() => webglOk())
   const [failed, setFailed] = useState(false)
+  const models = useTrophyModels()
+  const [installOpen, setInstallOpen] = useState(false)
+  const [detail, setDetail] = useState<CabinetDetail | null>(null)
+  const [offer, setOffer] = useState<{ folder: string; n: number } | null>(null)
+  const installedCount = models.status ? Object.keys(models.status.installed).length : 0
+  // First open: look for the original downloads and offer the install (once; "Not now" is remembered)
+  useEffect(() => {
+    const t = trophiesApi() as unknown as { detect: () => Promise<{ folders: string[]; offerDismissed: boolean }>; scan: (f?: string[]) => Promise<{ items: { state: string }[]; folders: string[] }> } | undefined
+    if (!t || !models.loaded) return
+    let off = false
+    ;(async () => {
+      try {
+        const d = await t.detect(); if (off || d.offerDismissed || !d.folders.length) return
+        const sc = await t.scan(d.folders); const n = sc.items.filter((i) => i.state !== 'installed').length
+        if (!off && n > 0) setOffer({ folder: sc.folders[0] ?? d.folders[0]!, n })
+      } catch { /* no offer */ }
+    })()
+    return () => { off = true }
+  }, [models.loaded])
   const facts = useMemo(() => careerFacts(st), [st])
   const trophies = useMemo(() => roomTrophies(st, facts), [st, facts])
   const awards = useMemo(() => awardSummary(st, sessions ?? []), [st, sessions])
@@ -50,7 +72,7 @@ export function TrophyRoom() {
   }, [trophies, awards])
 
   const list = entries[section]
-  const items: CabinetItem[] = list.map((e) => ({ id: e.id, file: e.file, still: e.still, earned: e.earned, label: e.name, row: e.row, scale: e.scale }))
+  const items: CabinetItem[] = list.map((e) => { const m = models.info(e.file); return { id: e.id, file: e.file, still: e.still, earned: e.earned, label: e.name, row: e.row, scale: e.scale, full: m && e.file ? { url: trophyFullUrl(e.file), gpuBytes: estimateGpuBytes(m) } : undefined } })
   const sel = open ? list.find((e) => e.id === open) ?? null : null
   const earnedCount = trophies.filter((t) => t.earned).length
   const show3d = webgl && !failed
@@ -66,7 +88,8 @@ export function TrophyRoom() {
             <div className="eyebrow" style={{ letterSpacing: '0.3em' }}>Career</div>
             <div style={{ fontWeight: 900, fontStyle: 'italic', fontSize: 30, letterSpacing: '-0.02em', textTransform: 'uppercase' }}>Trophy Room</div>
           </div>
-          <div className="row" style={{ gap: 8, flexWrap: 'wrap' }} data-testid="trophy-room-stats">
+          <div className="row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center' }} data-testid="trophy-room-stats">
+            <button className="btn sm" onClick={() => setInstallOpen(true)} data-testid="trophy-install-open" title="Build the full-detail models from your original Meshy downloads"><Box size={13} /> Install trophy models{models.status ? ` · ${installedCount}/${TROPHY_SOURCES.length}` : ''}</button>
             {[{ k: 'Achievement trophies', v: `${earnedCount} / ${trophies.length}` }, { k: 'Regional titles', v: String(awards.region.length) }, { k: 'Circuit cups', v: String(awards.circuit.length) }, { k: 'Cars of the Month', v: String(awards.month.length) }].map((m, i) => (
               <motion.div key={m.k} initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 + i * 0.06 }} style={{ padding: '6px 12px', borderRadius: 10, background: 'rgba(255,255,255,0.04)', border: '1px solid var(--line)', minWidth: 120 }}>
                 <div className="stat-label">{m.k}</div><div className="mono" style={{ fontWeight: 900, fontSize: 20 }}>{m.v}</div>
@@ -75,6 +98,16 @@ export function TrophyRoom() {
           </div>
         </div>
       </motion.div>
+
+      {offer && (
+        <div className="row spread" role="region" aria-label="Install the full-detail trophy models" data-testid="trophy-offer" style={{ gap: 12, flexWrap: 'wrap', padding: '10px 14px', marginBottom: 10, borderRadius: 12, border: '1px solid rgba(34,211,238,0.45)', background: 'rgba(34,211,238,0.07)' }}>
+          <div style={{ fontSize: 12.5, lineHeight: 1.45 }}><b>Your original trophy downloads are on this PC.</b> {offer.n} full-detail model{offer.n === 1 ? '' : 's'} can be installed from <span className="mono">{offer.folder}</span> (the cabinet is showing the lower-detail copies until then).</div>
+          <div className="row" style={{ gap: 8 }}>
+            <button className="btn sm primary" data-testid="trophy-offer-install" onClick={() => { setOffer(null); setInstallOpen(true) }}><Box size={13} /> Install…</button>
+            <button className="btn sm" data-testid="trophy-offer-dismiss" onClick={() => { setOffer(null); void (trophiesApi() as unknown as { dismissOffer?: () => Promise<boolean> } | undefined)?.dismissOffer?.() }}>Not now</button>
+          </div>
+        </div>
+      )}
 
       <div className="row" role="tablist" aria-label="Trophy Room shelves" style={{ gap: 6, marginBottom: 10 }}>
         {([['achievements', 'Achievements', <TrophyIcon key="a" size={13} />], ['awards', 'Championships & awards', <Medal key="b" size={13} />], ['collectibles', 'Collectibles', <Box key="c" size={13} />]] as const).map(([id, label, icon]) => (
@@ -85,12 +118,14 @@ export function TrophyRoom() {
 
       <Card hover={false} style={{ padding: 0, overflow: 'hidden', background: 'radial-gradient(ellipse at 50% 20%, #1a2233 0%, #0b0e15 65%, #06070a 100%)' }}>
         {show3d ? (
-          <TrophyCabinet3D key={section} items={items} reduce={reduce} onPick={setOpen} onFail={() => setFailed(true)} height={section === 'achievements' ? 470 : 400}
+          <TrophyCabinet3D key={section} items={items} reduce={reduce} onPick={setOpen} onFail={() => setFailed(true)} onDetail={setDetail} paused={!!sel} height={section === 'achievements' ? 470 : 400}
             label={`Interactive 3D trophy cabinet: ${items.filter((i) => i.earned).length} of ${items.length} earned. Drag to look around, click a trophy to inspect it.`} />
         ) : (
           <div className="dim" data-testid="trophy-room-2d-note" style={{ padding: '10px 14px', fontSize: 11.5 }}>3D cabinet unavailable on this PC, so the trophies are shown as studio renders below. Everything else works the same.</div>
         )}
-        <div style={{ padding: '6px 14px 10px', fontSize: 11 }} className="dim">{section === 'collectibles' ? 'Liam’s figures from Meshy, on display (not awards).' : 'Lit = earned. Dark silhouettes show what’s still to win.'} {show3d ? 'Drag to look around · click a trophy to inspect.' : ''}</div>
+        <div style={{ padding: '6px 14px 10px', fontSize: 11 }} className="dim">{section === 'collectibles' ? 'Liam’s figures from Meshy, on display (not awards).' : 'Lit = earned. Dark silhouettes show what’s still to win.'} {show3d ? 'Drag to look around · click a trophy to inspect.' : ''}
+          {show3d && detail && detail.earnedModels > 0 && <span data-testid="trophy-detail-note" data-full={detail.full} data-lower={detail.lower}> · {detail.loading ? `Loading full detail… ${detail.full} of ${detail.earnedModels}` : detail.full === detail.earnedModels ? 'Full detail on every earned trophy.' : `Full detail on ${detail.full} of ${detail.earnedModels} earned trophies; the others show the lower-detail copy${installedCount < TROPHY_SOURCES.length ? ' (install the rest in Settings → Career)' : ' to keep memory in check — open one to see it at full detail'}.`}</span>}
+        </div>
       </Card>
 
       {/* shelf list: the same trophies as accessible buttons (and the whole display when there's no WebGL) */}
@@ -119,6 +154,7 @@ export function TrophyRoom() {
       ))}
       <div className="dim" style={{ fontSize: 11, marginTop: 14, lineHeight: 1.5 }}>{TROPHY_PERSONAL_USE} Full list with the real trophies and their reference photos: <button className="btn sm ghost" onClick={() => go('about')}>About & credits</button></div>
 
+      <TrophyInstaller open={installOpen} onClose={() => setInstallOpen(false)} />
       <AnimatePresence>{sel && <Inspector key={sel.id} e={sel} reduce={reduce} webgl={show3d} onClose={() => setOpen(null)} goTrophies={() => go('trophies')} />}</AnimatePresence>
     </div>
   )
@@ -141,6 +177,7 @@ function Inspector({ e, reduce, webgl, onClose, goTrophies }: { e: Entry; reduce
   useEffect(() => { closeBtn.current?.focus(); const k = (ev: KeyboardEvent) => { if (ev.key === 'Escape') onClose() }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k) }, [])
   const t = e.trophy; const m = t?.model
   const has3d = webgl && !fail && !!trophyGlbUrl(e.file)
+  const { info } = useTrophyModels(); const inst = info(e.file)
   return (
     <motion.div role="dialog" aria-modal="true" aria-label={`${e.name} — trophy details`} data-testid="trophy-inspector" onClick={onClose}
       initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={reduce ? undefined : { opacity: 0 }}
@@ -148,7 +185,7 @@ function Inspector({ e, reduce, webgl, onClose, goTrophies }: { e: Entry; reduce
       <motion.div onClick={(ev) => ev.stopPropagation()} initial={reduce ? false : { y: 30, scale: 0.97 }} animate={{ y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 160, damping: 20 }}
         className="card" style={{ width: 'min(920px, 100%)', display: 'grid', gridTemplateColumns: 'minmax(260px, 1fr) 1.1fr', gap: 0, padding: 0, overflow: 'hidden', border: `1px solid ${e.colour}66` }}>
         <div style={{ position: 'relative', minHeight: 380, background: 'radial-gradient(ellipse at 50% 35%, #26324a 0%, #0c1018 70%)' }}>
-          {has3d ? <TrophyTurntable file={e.file!} earned={e.earned} reduce={reduce} label={`3D model of ${e.name}. Drag to turn it.`} onFail={() => setFail(true)} />
+          {has3d ? <TrophyTurntable file={e.file!} full={inst && e.file ? { url: trophyFullUrl(e.file), triangles: inst.triangles, maxMap: Math.max(0, ...inst.textures.map((x) => Math.max(x.width, x.height))) } : null} earned={e.earned} reduce={reduce} label={`3D model of ${e.name}. Drag to turn it.`} onFail={() => setFail(true)} />
             : <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}><TrophyStill still={e.still} alt={e.name} size={230} locked={!e.earned} /></div>}
           {!e.earned && <div className="chip amber" style={{ position: 'absolute', left: 12, top: 12 }}><Lock size={11} /> Not yet earned</div>}
           {has3d && <div className="dim" style={{ position: 'absolute', left: 12, bottom: 10, fontSize: 11 }}>{reduce ? 'Drag to turn it' : 'Turning · drag to look closer'}</div>}

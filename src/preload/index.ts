@@ -56,6 +56,17 @@ const api = {
     onChanged: on('tracks:changed')
   },
   /** v1.5 track-pack installer (.zip / .7z / .rar → AC content/tracks). */
+  trophies: {
+    status: () => ipcRenderer.invoke('trophies:status'),
+    detect: () => ipcRenderer.invoke('trophies:detect'),
+    dismissOffer: () => ipcRenderer.invoke('trophies:dismissOffer'),
+    pickFolder: () => ipcRenderer.invoke('trophies:pickFolder'),
+    scan: (folders?: string[]) => ipcRenderer.invoke('trophies:scan', folders),
+    install: (sources: string[], force?: boolean) => ipcRenderer.invoke('trophies:install', sources, force === true),
+    cancel: () => ipcRenderer.invoke('trophies:cancel'),
+    verify: () => ipcRenderer.invoke('trophies:verify'),
+    onProgress: on('trophies:progress')
+  },
   packs: {
     defaultFolder: () => ipcRenderer.invoke('packs:defaultFolder'),
     pickFolder: () => ipcRenderer.invoke('packs:pickFolder'),

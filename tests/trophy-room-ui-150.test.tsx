@@ -72,6 +72,9 @@ describe('Trophy Room (FIXTURE career)', () => {
     expect(host.querySelector('[data-testid="room-item-tr-first-win"] [data-testid="trophy-still"]')!.getAttribute('data-locked')).toBe('0')
     expect(host.querySelector('[data-testid="trophy-room-stats"]')!.textContent).toMatch(/2 \/ 23/)
   })
+  it('has an Install trophy models button in the header', () => {
+    expect(host.querySelector('[data-testid="trophy-install-open"]')!.textContent).toContain('Install trophy models')
+  })
   it('inspecting an earned trophy shows name, the real trophy, earned date and event', async () => {
     await act(async () => { (host.querySelector('[data-testid="room-item-tr-first-win"]') as HTMLButtonElement).click(); await wait(30) })
     const d = host.querySelector('[data-testid="trophy-inspector"]')!

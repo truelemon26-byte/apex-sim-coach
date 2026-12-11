@@ -19,3 +19,14 @@ Mapping: `mapping.json` (achievement id → [Meshy name, app file]). Awards and 
 `tr-first-race` has no Meshy model yet: it shows `replica_tr-first-race.webp` (the replica reference image). Drop a model in, add it to `mapping.json`, run steps 2–6.
 
 All models are personal use: replicas of real trophies (designs belong to their owners), the Piston Cup (Disney/Pixar) and the Funko-style figures.
+
+## Full-detail models (v1.5, "Install trophy models")
+
+The bundled GLBs above are **lower-detail copies** (decimated so they fit the repo). The app builds the **full-detail** model for each trophy from Liam's original Meshy downloads:
+
+- Trophy Room → **Install trophy models**, or Settings → Career → Trophy models. The Trophy Room also offers it on first open when it finds `Desktop\Asseto\trophy` (and the `Meshy` folder beside it for the figures).
+- For each original zip: extract (CRC-checked), convert FBX + PNG maps to one GLB in a utility process (`src/main/trophies/fbxToGlb.ts`), verify by SHA-256 (file, triangle count, every original map byte-for-byte inside the GLB), write `<userData>\trophies\<app-file>.glb` and `manifest.json`. Duplicate `(1).zip` downloads are skipped; the originals are only read.
+- **Lossless:** every triangle is kept (only bit-identical vertices are merged), positions/normals are copied as-is, base-colour/normal/emission PNGs are embedded untouched (4096²), roughness + metallic are packed into one 2048² map with the same values. No decimation, no texture shrinking, no lossy compression.
+- Runtime (`TrophyCabinet3D.tsx`, `trophyLoad.ts`): the cabinet shows the bundled copy at once and swaps each **earned** trophy for its full-detail model one at a time (GPU memory budget in `trophyInstall.ts`; the rest keep the lower-detail copy and say so); the inspector always loads the full model for the trophy you open, with a "Full detail · N triangles" / "Lower-detail copy" chip. Models are served to the renderer by the `apextrophy://` protocol, which only reads `<userData>\trophies\*.glb`.
+- Command line (same code, used to install on the laptop): `npx vite build -c tools/trophies/vite.cli.config.mjs` with `ENTRY=src/main/trophies/cli.ts OUT=out/trophy-cli NAME=install-trophies.cjs`, then `node --max-old-space-size=8192 install-trophies.cjs --src <trophy folder> --src <Meshy folder> --dest "%APPDATA%\Apex Sim Coach\trophies"` (`--verify` re-hashes what is installed).
+- Screenshots: `APEX_TROPHY_DIR=<folder of installed GLBs> node scripts/screenshots-trophies.mjs` (the env var overrides `<userData>\trophies`).
