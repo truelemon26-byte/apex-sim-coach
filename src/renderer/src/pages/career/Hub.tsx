@@ -9,6 +9,7 @@ import { TrophyStill } from '../../components/career/trophies'
 import { trophyModelFor } from '@shared/career'
 import { GarageCollection } from '../../components/career/garage'
 import { Inbox, RivalRoster } from '../../components/career/rivals'
+import { CupHubStrip, CupInviteCard } from '../../components/career/cup'
 import { useApp } from '../../lib/store'
 import { UNLOCKS, careerFacts, isUnlocked, unlockById, unlockDone } from '@shared/career'
 import { useCareer } from '../../lib/career'
@@ -68,6 +69,9 @@ export function Hub() {
           {lockedDrivers.map((r) => <span key={r.def.id} className="row" style={{ gap: 6 }} data-testid={`hub-locked-driver-${r.def.id}`}><span className="chip amber">Locked driver: {r.def.name} · {r.status.hint.split(':')[0]}</span><LegendLink cardId={r.status.cardId} label="Go to challenge" /></span>)}
         </div>
       </Card>
+
+      <CupInviteCard />
+      <CupHubStrip />
 
       <div className="grid" style={{ gridTemplateColumns: '1fr 1.25fr', gap: 16, marginTop: 16 }}>
         <Card style={{ padding: 18 }}>

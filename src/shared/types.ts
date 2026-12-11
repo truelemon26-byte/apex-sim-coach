@@ -258,6 +258,8 @@ export interface Settings {
   vrRefreshHz?: number
   /** v1.5.2 fair grids (Settings → Career): AI cars are picked within a tight performance-index band and evened with ballast/restrictor. Missing = on, ±4%, both levers, player car untouched. */
   careerBalance?: { enabled?: boolean; tolerancePct?: number; ballast?: boolean; restrictor?: boolean; equalisePlayer?: boolean }
+  /** v1.5.2 Clubman Cup options (Settings → Career): invitations on/off (default on) and skin policy (default varied). */
+  clubmanCup?: { invites?: boolean; skins?: 'varied' | 'identical' }
 }
 
 export const DEFAULT_SETTINGS: Settings = {

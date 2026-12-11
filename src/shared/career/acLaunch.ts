@@ -28,7 +28,7 @@ export const AC_SESSION_TYPE: Record<AcSessionKind, number> = { practice: 1, qua
 
 export interface LaunchSpec {
   /** what the career is launching, echoed back when the result is read */
-  tag: { kind: 'weekend' | 'stage' | 'hotlap' | 'challenge' | 'programme' | 'rival' | 'tryout' | 'bench'; id: string; label: string; fixture?: boolean }
+  tag: { kind: 'weekend' | 'stage' | 'hotlap' | 'challenge' | 'programme' | 'rival' | 'tryout' | 'bench' | 'cup'; id: string; label: string; fixture?: boolean }
   session: AcSessionKind
   car: { model: string; skin?: string | null }
   track: { folder: string; layout?: string | null }

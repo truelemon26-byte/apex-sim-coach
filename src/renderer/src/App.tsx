@@ -33,6 +33,7 @@ import { installChallenges } from './lib/challenges'
 import { ChallengeHud, ChallengeToast, RewardCelebration } from './components/challenges'
 import Career from './pages/Career'
 import { installCareer } from './lib/career'
+import { installCup } from './lib/cup'
 import { CareerToast, CelebrationLayer } from './components/career/parts'
 import { UnlockRevealLayer } from './components/career/fx'
 import { CareerTutorial } from './components/career/CareerTutorial'
@@ -68,7 +69,7 @@ export default function App() {
   const [speaking, setSpeaking] = useState(false)
   useEffect(() => { init(); const off = installNarration(); const off2 = onSpeaking(setSpeaking); const off3 = installA11y(); return () => { off(); off2(); off3() } }, [])
   useEffect(() => { if (ready) return installChallenges() }, [ready])
-  useEffect(() => { if (ready) return installCareer() }, [ready])
+  useEffect(() => { if (ready) { const a = installCareer(), b = installCup(); return () => { a(); b() } } }, [ready])
   useEffect(() => { if (ready && route !== 'track' && !onboarding) narrateRoute(route) }, [route, ready])
   // greeting + weekly attendance nudge, once per launch (after onboarding)
   const [greeted, setGreeted] = useState(false)
