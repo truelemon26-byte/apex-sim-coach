@@ -37,19 +37,51 @@ export function zonesFromAc(raw: ArrayLike<number> | null | undefined): Zones {
   return z
 }
 
-/** Peak damage per zone over a session's frames (AC holds the value; a restart or pit repair drops it, so the peak counts). */
+/** A drop of this much (%) in a zone between frames means AC reset it (return to pits / pit repair / restart), not noise. */
+export const DAMAGE_RESET_DROP = 2
+
+/**
+ * Damage per zone over a session's frames. AC holds carDamage while the car is on track but zeroes it the moment the
+ * player returns to the pits (Esc → Return to pits), takes a pit repair, restarts or leaves the session, so reading it at
+ * the end gives [0,0,0,0,0]. v1.5.4 kept the running peak; v1.5.5 also banks each stint's peak when AC resets a zone, so
+ * a crash, a return to the pits and a second crash in the same session are both counted (capped at 100% per zone).
+ */
 export class DamageTracker {
+  /** damage banked from earlier stints of this session (AC reset the zone since) */
+  banked: Zones = emptyZones()
+  /** the current stint's peak */
   peak: Zones = emptyZones()
+  private last: Zones = emptyZones()
   frames = 0
+  resets = 0
   push(raw: ArrayLike<number> | null | undefined) {
     if (!raw || raw.length < 5) return
     this.frames++
     const z = zonesFromAc(raw)
-    for (const k of DAMAGE_ZONES) this.peak[k] = Math.max(this.peak[k], z[k])
+    let reset = false
+    for (const k of DAMAGE_ZONES) {
+      if (this.peak[k] >= DAMAGE_NOISE && z[k] < this.last[k] - DAMAGE_RESET_DROP) { this.banked[k] = r1(clamp(this.banked[k] + this.peak[k], 0, 100)); this.peak[k] = 0; reset = true }
+      this.peak[k] = Math.max(this.peak[k], z[k])
+      this.last[k] = z[k]
+    }
+    if (reset) this.resets++
   }
-  reset() { this.peak = emptyZones(); this.frames = 0 }
+  reset() { this.banked = emptyZones(); this.peak = emptyZones(); this.last = emptyZones(); this.frames = 0; this.resets = 0 }
   /** null when no frame carried damage data (no AC telemetry this session) */
-  result(): Zones | null { return this.frames ? { ...this.peak } : null }
+  result(): Zones | null {
+    if (!this.frames) return null
+    const z = emptyZones()
+    for (const k of DAMAGE_ZONES) z[k] = r1(clamp(this.banked[k] + this.peak[k], 0, 100))
+    return z
+  }
+}
+
+/** v1.5.5: two sources for the same session (main-process tracker, renderer tracker): the larger value per zone. */
+export function mergeZones(a: Zones | null | undefined, b: Zones | null | undefined): Zones | null {
+  if (!a && !b) return null
+  const z = emptyZones()
+  for (const k of DAMAGE_ZONES) z[k] = Math.max(a?.[k] ?? 0, b?.[k] ?? 0)
+  return z
 }
 
 export const totalDamage = (z: Zones) => DAMAGE_ZONES.reduce((a, k) => a + z[k], 0)

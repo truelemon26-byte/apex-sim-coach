@@ -8,7 +8,7 @@ import {
 import { api } from './api'
 import { useApp } from './store'
 import { useCareer } from './career'
-import { acEnv, installedAcCars, poolWithSkins } from './acCareer'
+import { acEnv, installedAcCars, pinSkinFor, poolWithSkins } from './acCareer'
 import { speak } from './voice'
 
 export const cupOptionsNow = (): CupOptions => useApp.getState().settings?.clubmanCup ?? {}
@@ -68,8 +68,11 @@ export const useCup = create<CupUI>((set, get) => ({
     if (withRoster !== st) { await C.save(withRoster); st = withRoster }
     const { installed } = await poolWithSkins(st, f.cup.series, [f.cup.car.model])
     const own = f.cup.car.ownedUid ? st.cars.find((c) => c.uid === f.cup.car.ownedUid) : undefined
+    // v1.5.5: an owned cup car keeps its pinned AC skin on every round
+    const pin = pinSkinFor(st, own?.uid, installed.find((c) => c.id === f.cup.car.model.toLowerCase())?.skins ?? [])
+    if (pin.changed) { await C.save(pin.st); st = pin.st }
     let built
-    try { built = specForCupRound(st, f.cup, f.round, { driverName: driverName(), installed, weathers: env.weathers, pool: [f.cup.car.model], model: f.cup.car.model, skin: own?.activeSkin ?? null }) }
+    try { built = specForCupRound(st, f.cup, f.round, { driverName: driverName(), installed, weathers: env.weathers, pool: [f.cup.car.model], model: f.cup.car.model, skin: pin.skin ?? own?.activeSkin ?? null }) }
     catch (e) { C.setToast(err(e), 'err'); return }
     if (!built.fairness.ok) { C.setToast(`Launch stopped: the one-make check failed (${built.fairness.problems.join(' ')}).`, 'err'); return }
     const r = await api.ac.launch(built.spec)

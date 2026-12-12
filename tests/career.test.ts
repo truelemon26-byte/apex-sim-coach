@@ -54,12 +54,12 @@ describe('purchase gating', () => {
 })
 
 describe('upgrades', () => {
-  it('each stage raises the event tier, AI level and rival pace', () => {
+  it('each stage raises the event tier; v1.5.5: AI level and rival pace no longer move with the stage', () => {
     expect(STAGE_EVENT_TIER).toEqual({ street: 1, stage1: 2, stage2: 3, race: 4 })
-    expect(STAGE_AI.street).toBeLessThan(STAGE_AI.stage1)
-    expect(STAGE_AI.stage2).toBeLessThan(STAGE_AI.race)
-    expect(STAGE_RIVAL_PACE.race).toBeLessThan(STAGE_RIVAL_PACE.street)
-    expect(AI_LEVEL_FOR('race', 'pro')).toBeLessThanOrEqual(100)
+    expect(STAGE_AI.street).toBe(STAGE_AI.stage1)
+    expect(STAGE_AI.stage2).toBe(STAGE_AI.race)
+    expect(STAGE_RIVAL_PACE.race).toBe(STAGE_RIVAL_PACE.street)
+    expect(AI_LEVEL_FOR('race', 'pro')).toBe(AI_LEVEL_FOR('street', 'pro'))
     expect(AI_LEVEL_FOR('street', 'casual')).toBe(77)
   })
   it('upgrade costs credits and the event tier is capped by the licence', () => {

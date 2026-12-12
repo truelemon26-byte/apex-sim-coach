@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { AlertTriangle, ExternalLink, Link2, Lock, Pencil, RefreshCw, ShoppingCart, Upload } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import {
+  sellBlocker, sellCar, sellValue, STAGE_LABEL,
   SERIES, GRADE_LABEL, CIRCUIT_ONLY_LABEL, RESTRICTED_LABEL, restrictedClassOf, buildPool, buyCar, flaggedFor, fmtCr, licenceById, mappingRows, recTracksFor, validateModList,
   type CareerCar, type MapStatus, type SeriesId
 } from '@shared/career'
@@ -158,6 +159,26 @@ export function Dealer() {
             </motion.div>
           ))}
         </div>
+      </Card>
+
+      {/* v1.5.5 sell your cars back to the dealer for 50% of the price */}
+      <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="dealer-sell">
+        <CardHead title="Sell a car" right={<span className="dim" style={{ fontSize: 11 }}>The dealer pays 50% of the purchase price (and 50% of upgrades)</span>} />
+        {!st.cars.length && <div className="dim" style={{ fontSize: 12.5 }}>You don't own a car yet.</div>}
+        {st.cars.map((o) => {
+          const d = all.find((c) => c.id === o.carId)
+          if (!d) return null
+          const q = sellValue(o, d)
+          const why = sellBlocker(st, o.uid)
+          const last = st.cars.length === 1
+          return (
+            <div key={o.uid} className="row spread" style={{ fontSize: 13, padding: '8px 0', borderTop: '1px solid var(--line)' }}>
+              <div><b>{d.name}</b> <span className="chip" style={{ fontSize: 10 }}>{STAGE_LABEL[o.stage]}</span>
+                <div className="dim" style={{ fontSize: 11.5 }}>Paid {fmtCr(q.purchasePrice)}{q.upgradesSpent ? ` + ${fmtCr(q.upgradesSpent)} upgrades` : ''} · dealer offer <b className="mono">{fmtCr(q.total)}</b>{why ? ` · ${why}` : ''}</div></div>
+              <button className="btn sm" data-testid={`dealer-sell-${o.uid}`} disabled={!!why} title={why ?? ''} onClick={() => ask({ title: `Sell ${d.name}`, price: -q.total, balance: st.credits, cta: 'Sell', detail: <>The dealer pays <b>{fmtCr(q.total)}</b>: 50% of the {fmtCr(q.purchasePrice)} purchase price ({fmtCr(q.carValue)}){q.upgradeValue ? <> + 50% of {fmtCr(q.upgradesSpent)} upgrades ({fmtCr(q.upgradeValue)})</> : null}. The car leaves your garage{o.uid === st.activeCar && !last ? ' and your next car becomes the active one' : ''}.{last ? ' It is your only car: you will need to buy another before your next event.' : ''}</>, onConfirm: () => act((s) => sellCar(s, o.uid, d), { ok: `Sold the ${d.name} for ${fmtCr(q.total)}.` }) })}>Sell · {fmtCr(q.total)}</button>
+            </div>
+          )
+        })}
       </Card>
 
       <Card hover={false} style={{ padding: 18, marginTop: 16 }}>

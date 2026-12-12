@@ -1,7 +1,7 @@
 {
   "name": "apex-sim-coach",
   "productName": "Apex Sim Coach",
-  "version": "1.5.4",
+  "version": "1.5.5",
   "description": "Zero-to-pro sim racing coach: multi-sim telemetry, lap analysis, AI coaching and a 12-month programme.",
   "main": "out/main/index.js",
   "author": "Liam Gate",
@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "screenshots": "electron-vite build && xvfb-run -a -s \"-screen 0 1600x1000x24\" node scripts/screenshots.mjs",
-    "dist:win": "electron-vite build && electron-builder --win nsis --x64",
+    "dist:win": "node scripts/ensure-win-natives.mjs && electron-vite build && electron-builder --win nsis --x64 && node scripts/verify-win-build.mjs",
     "dist:linux": "electron-vite build && electron-builder --linux AppImage --x64",
     "postinstall": "node node_modules/electron/install.js && electron-builder install-app-deps"
   },

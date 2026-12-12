@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.5.5 (12 Dec 2026)
+The full notes are in [RELEASE-NOTES-1.5.5.md](RELEASE-NOTES-1.5.5.md).
+
+- Windows build bundles koffi's Windows native module again, so AC telemetry (and with it damage, live laps, auto end) works.
+- Damage is kept across AC's resets (return to pits, pit repair) stint by stint; a clear notice if no telemetry arrived.
+- AI less cautious: aggression mapped into a 25–55 band instead of 5–22. The Peugeot 106's `ai.ini` braking was tuned on the user's install, with a backup.
+- Purchased cars keep one AC skin on every launch.
+- Sell cars in the Dealership for 50% of the price (plus 50% of upgrades).
+- Stage upgrades add power through a field-wide RESTRICTOR ladder (12/8/4/0%); AI cars run the same spec, AI strength never rises.
+
 ## 1.5.4 (12 Dec 2026)
 The full notes are in [RELEASE-NOTES-1.5.4.md](RELEASE-NOTES-1.5.4.md).
 

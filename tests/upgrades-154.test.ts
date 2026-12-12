@@ -22,7 +22,7 @@ describe('AI braking: aggression capped so AI brake progressively (no rear wheel
     expect(safeAiAggression(100, { trackType: 'street' })).toBeLessThan(safeAiAggression(100))
     const light = { car: { id: 'abarth500', drivetrain: 'FWD', weightKg: 1000 } as never }
     expect(aiAggressionCap(light).cap).toBeLessThan(AI_AGGRESSION_CAP)
-    expect(safeAiAggression(10)).toBe(10)
+    expect(safeAiAggression(10)).toBe(28) // v1.5.5: mapped into the 25..55 band (floor 25)
   })
 })
 

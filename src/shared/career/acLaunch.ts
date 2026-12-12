@@ -25,6 +25,7 @@ import { ballastCap, BALANCE_CAPS } from './balance'
 import type { TwoRealLaunch } from './twoReal'
 import { DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, raceLapsOf } from './sessionClock'
 import { safeAiAggression } from './aiBraking'
+import { combineRestrictor, STAGE_RESTRICTOR } from './stageSpec'
 import type { TrackType } from './catalog'
 
 export type AcSessionKind = 'practice' | 'qualifying' | 'race' | 'hotlap' | 'timeattack' | 'stage' | 'freeroam'
@@ -68,15 +69,21 @@ export interface LaunchSpec {
   trackType?: TrackType | null
   /** v1.5.4: part of player.restrictorPct that comes from unrepaired car damage (damage.ts) */
   damagePenaltyPct?: number
+  /** v1.5.5 upgrade stage spec (stageSpec.ts): RESTRICTOR % every car in the field runs at the player's upgrade stage, combined with each car's own trim */
+  stageRestrictorPct?: number
 }
 
-/** Ballast (kg, steps of 5, ≤ 100 kg and ≤ 8% of `massKg` when known) and restrictor (%, ≤ 12) as written to race.ini; a one-make cup is always 0/0. */
-export function safeBalance(ballastKg: number | undefined, restrictorPct: number | undefined, oneMake?: boolean, massKg?: number | null): { BALLAST: number; RESTRICTOR: number } {
+/**
+ * Ballast (kg, steps of 5, ≤ 100 kg and ≤ 8% of `massKg` when known) and restrictor (%, ≤ 12) as written to race.ini; a one-make cup is always 0/0.
+ * v1.5.5: `stagePct` is the upgrade-stage restrictor every car in the field shares (stageSpec.ts), combined multiplicatively with the car's own trim.
+ */
+export function safeBalance(ballastKg: number | undefined, restrictorPct: number | undefined, oneMake?: boolean, massKg?: number | null, stagePct = 0): { BALLAST: number; RESTRICTOR: number } {
   if (oneMake) return { BALLAST: 0, RESTRICTOR: 0 }
   const cap = massKg ? ballastCap(massKg) : BALANCE_CAPS.ballastKg
   const b = Math.max(0, Math.min(cap, Math.round((Number(ballastKg) || 0) / BALANCE_CAPS.ballastStep) * BALANCE_CAPS.ballastStep))
   const x = Math.max(0, Math.min(BALANCE_CAPS.restrictorPct, Math.round(Number(restrictorPct) || 0)))
-  return { BALLAST: b, RESTRICTOR: x }
+  const sp = Math.max(0, Math.min(STAGE_RESTRICTOR.street, Math.round(Number(stagePct) || 0)))
+  return { BALLAST: b, RESTRICTOR: sp ? combineRestrictor(x, sp) : x }
 }
 
 /** The one-make cup guarantee on a launch spec: nobody carries ballast or restrictor, and the setup is the car's own. */
@@ -100,10 +107,10 @@ export function buildRaceIni(s: LaunchSpec): string {
     // v1.5.2: CSP "new mode" selector (2REAL's traffic mode); only when 2REAL is driving this session
     ...(s.twoReal?.active ? { __CM_CUSTOM_MODE: s.twoReal.mode } : {})
   }])
-  sec.push(['CAR_0', { SETUP: '', SKIN: s.car.skin ?? '', MODEL: '-', MODEL_CONFIG: '', ...safeBalance(s.player?.ballastKg, s.player?.restrictorPct, s.oneMake), DRIVER_NAME: s.driverName, NATIONALITY: s.nationality ?? '' }])
+  sec.push(['CAR_0', { SETUP: '', SKIN: s.car.skin ?? '', MODEL: '-', MODEL_CONFIG: '', ...safeBalance(s.player?.ballastKg, s.player?.restrictorPct, s.oneMake, null, s.stageRestrictorPct), DRIVER_NAME: s.driverName, NATIONALITY: s.nationality ?? '' }])
   grid.forEach((g, i) => sec.push([`CAR_${i + 1}`, {
     MODEL: g.model, SKIN: g.skin ?? '', SETUP: '', MODEL_CONFIG: '', AI_LEVEL: Math.round(g.aiLevel), AI_AGGRESSION: safeAiAggression(g.aiAggression, { trackType: s.trackType, model: g.model }),
-    DRIVER_NAME: g.driverName, NATIONALITY: '', ...safeBalance(g.ballastKg, g.restrictorPct, s.oneMake)
+    DRIVER_NAME: g.driverName, NATIONALITY: '', ...safeBalance(g.ballastKg, g.restrictorPct, s.oneMake, null, s.stageRestrictorPct)
   }]))
   const name = { practice: 'Practice', qualifying: 'Qualifying', race: 'Race', hotlap: 'Hotlap', timeattack: 'Time Attack', stage: 'Stage', freeroam: 'Free Roam' }[s.session]
   const session: Record<string, string | number> = { NAME: s.sessionName || name, TYPE: AC_SESSION_TYPE[s.session] }

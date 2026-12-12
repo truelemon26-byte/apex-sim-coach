@@ -23,7 +23,8 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 
 /** AI level suggested per event tier (1..4) before upgrades. AC's own UI range for AI strength is 70–100. */
 export const TIER_AI_BASE = [84, 87, 90, 93] as const
-export const STAGE_AI_BONUS: Record<Stage, number> = { street: 0, stage1: 1, stage2: 2, race: 3 }
+/** v1.5.5: no AI uplift from upgrades (request: "dont increase Ai"); a table of zeros kept for older callers. */
+export const STAGE_AI_BONUS: Record<Stage, number> = { street: 0, stage1: 0, stage2: 0, race: 0 }
 export const AI_MIN = 70, AI_MAX = 100
 /** Share of front-runners and backmarkers in a grid. Midfield takes the rest. */
 export const FRONT_SHARE = 0.18, BACK_SHARE = 0.2

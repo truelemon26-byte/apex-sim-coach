@@ -16,6 +16,8 @@ import { DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, sessionMinutes } from './
 import { launchFromPlan, planTwoReal, type TwoRealPlan, type TwoRealStatus } from './twoReal'
 import { safeAiAggression } from './aiBraking'
 import { damageOf, damageRestrictor } from './damage'
+import { allCareerCars } from './mapping'
+import { stageRestrictorFor } from './stageSpec'
 import { EVENT_SESSION_NAME, eventFormatFor, raceLapsForRound, raceSessionLabel, stageLabel } from './eventFormat'
 
 export const DEFAULT_TIME_MIN = 14 * 60
@@ -56,6 +58,32 @@ export interface LaunchContext {
 
 export function weekendSessionKind(kind: SessionKind): AcSessionKind { return kind === 'stage' ? 'stage' : kind }
 
+/** v1.5.5: is `model` a real Kunos stage folder for this stage (its own tuned power)? */
+export function isStageVariant(careerCars: { sims: SimMapping[] }[], model: string, stage: Stage): boolean {
+  if (stage === 'street') return false
+  const m = model.toLowerCase()
+  return careerCars.some((c) => c.sims.some((s) => s.sim === 'ac' && Object.entries(s.variants ?? {}).some(([k, v]) => v && v.toLowerCase() === m && k !== 'street')))
+}
+/** v1.5.5: AI car folder → the same family's folder for this stage (a Kunos stage variant), else unchanged. */
+export function stageModelMapper(careerCars: { sims: SimMapping[] }[], stage: Stage): (model: string) => string {
+  const map = new Map<string, string>()
+  for (const c of careerCars) for (const s of c.sims) {
+    if (s.sim !== 'ac' || !s.variants || !Object.keys(s.variants).length) continue
+    const target = idForStage(s, stage)
+    for (const id of [...s.ids, ...Object.values(s.variants)]) if (id) map.set(id.toLowerCase(), target)
+  }
+  return (model) => map.get(model.toLowerCase()) ?? model
+}
+/**
+ * v1.5.5 upgrade stage spec for a launch: the RESTRICTOR every car runs (stageSpec.ts) and, when the player drives a real stage
+ * folder, the mapper that puts the AI in the same family's stage folder. AI strength is not part of it.
+ */
+export function stageSpecFor(st: Pick<CareerState, 'modList'>, stage: Stage, model: string, o: { oneMake?: boolean } = {}): { stage: Stage; variantUsed: boolean; stageRestrictorPct: number; stageModel?: (model: string) => string } {
+  const cars = allCareerCars(st.modList)
+  const variantUsed = isStageVariant(cars, model, stage)
+  return { stage, variantUsed, stageRestrictorPct: stageRestrictorFor(stage, { variantUsed, oneMake: o.oneMake }), ...(variantUsed ? { stageModel: stageModelMapper(cars, stage) } : {}) }
+}
+
 /** v1.5.2: what 2REAL traffic would do for this session (shown on the briefing and written into the launch). Pure. */
 export function twoRealPlanFor(st: CareerState, season: Season, round: Round, kind: SessionKind, o: { enabled: boolean; status: TwoRealStatus; stage?: Stage }): TwoRealPlan {
   const stage = o.stage ?? round.stage ?? 'street'
@@ -85,7 +113,9 @@ export function specForRound(st: CareerState, season: Season, round: Round, kind
   // v1.5.3: rally cars run timed stages (solo, no AI); Clubman cars on street / rally roads run a full-length sprint vs the AI
   const format = eventFormatFor(season.series, round.track)
   const solo = kind === 'stage'
-  const grid = solo ? { entries: [], distinctModels: 0, duplicated: false, poolSize: o.pool.length } : buildGrid({ series: season.series, playerModel: o.model, playerSkin: o.skin, pool: o.pool, installed: o.installed, rivals, size: Math.min(maxAi, rivals.length), suggested, eventId, aggressionOffset: careerAggressionOffset(st), trackType: round.track.type, balance: o.balance, teamIds: season.teams ? paired.map((x) => x.teamId) : undefined, playerTeam: season.playerTeam, stageNote: stageNoteFor(st, season, stage, o.model) })
+  // v1.5.5: the whole field runs the player's upgrade-stage spec (stageSpec.ts); AI strength does not move with the stage
+  const ss = stageSpecFor(st, stage, o.model)
+  const grid = solo ? { entries: [], distinctModels: 0, duplicated: false, poolSize: o.pool.length } : buildGrid({ series: season.series, playerModel: o.model, playerSkin: o.skin, pool: o.pool, installed: o.installed, rivals, size: Math.min(maxAi, rivals.length), suggested, eventId, aggressionOffset: careerAggressionOffset(st), trackType: round.track.type, balance: o.balance, teamIds: season.teams ? paired.map((x) => x.teamId) : undefined, playerTeam: season.playerTeam, stageNote: stageNoteFor(st, season, stage, o.model), stageModel: ss.stageModel })
   const weather = pickWeather(o.weathers, eventId, season.series === 'rally')
   if (!weather) throw new Error('No weather presets found in your AC content/weather folder.')
   // v1.5.4: unrepaired damage carried from earlier sessions costs power (drag, misalignment, cooling) until it is repaired
@@ -101,7 +131,8 @@ export function specForRound(st: CareerState, season: Season, round: Round, kind
     weather, timeMin: season.series === 'rally' ? 10 * 60 + (hash(eventId) % 6) * 60 : DEFAULT_TIME_MIN, ambientC: 20, roadC: 26,
     penalties: true, jumpStartPenalty: 1, fixedSetup: false, startingPosition, trackType: round.track.type,
     player: { ballastKg: grid.balance?.player.applied.ballastKg ?? 0, restrictorPct: Math.min(12, (grid.balance?.player.applied.restrictorPct ?? 0) + damagePenalty) },
-    ...(damagePenalty ? { damagePenaltyPct: damagePenalty } : {})
+    ...(damagePenalty ? { damagePenaltyPct: damagePenalty } : {}),
+    stageRestrictorPct: ss.stageRestrictorPct
   }
   const twoReal = o.twoReal ? twoRealPlanFor(st, season, round, kind, { ...o.twoReal, stage }) : undefined
   const lt = twoReal ? launchFromPlan(twoReal) : undefined
@@ -121,6 +152,8 @@ export function specForHotlap(o: { id: string; label: string; kind: 'hotlap' | '
 /** Rival challenge → AC session. Sprint/best-of-3/small grid = race; hotlap duel / stage time-off = a practice session with the rival on track (AC records both drivers' laps). */
 export function specForChallenge(st: CareerState, ch: RivalChallenge, o: LaunchContext & { skin: string | null; heat?: number }): LaunchSpec {
   const p = (st.rivalRoster ?? []).find((x) => x.id === ch.rivalId)
+  // v1.5.5: the rival(s) race the same upgrade-stage spec as the player's car
+  const ss = stageSpecFor(st, st.cars.find((c) => c.uid === ch.carUid)?.stage ?? 'street', ch.carModel)
   const rival: GridEntry = { model: ch.rivalCar.model, skin: ch.rivalCar.skin, driverName: ch.rivalName, aiLevel: ch.aiLevel, aiAggression: safeAiAggression(ch.aggression, { trackType: ch.track.type, series: ch.series, car: o.installed.find((c) => c.id === ch.rivalCar.model) ?? null, model: ch.rivalCar.model }), aiAggressionRaw: ch.aggression, rivalId: ch.rivalId, band: p?.band ?? 'mid', duplicate: false }
   let grid: GridEntry[] = [rival]
   if (ch.format === 'minigrid') {
@@ -133,7 +166,7 @@ export function specForChallenge(st: CareerState, ch: RivalChallenge, o: LaunchC
     tag: { kind: 'rival', id: `${ch.id}${ch.format === 'bo3' ? `:h${o.heat ?? 1}` : ''}`, label: `Challenge vs ${ch.rivalName}`, fixture: o.fixture },
     session: race ? 'race' : 'practice', car: { model: ch.carModel, skin: o.skin }, track: { folder: ch.track.folder!, layout: ch.track.layout ?? null }, driverName: o.driverName,
     grid, aiLevel: ch.aiLevel, laps: ch.format === 'bo3' ? 2 : race ? ch.laps : undefined, durationMin: race ? undefined : 10,
-    weather: ch.conditions.weather, timeMin: ch.conditions.timeMin, ambientC: 20, roadC: 26, penalties: true, jumpStartPenalty: 1, fixedSetup: false, startingPosition: race ? 2 : undefined, trackType: ch.track.type
+    weather: ch.conditions.weather, timeMin: ch.conditions.timeMin, ambientC: 20, roadC: 26, penalties: true, jumpStartPenalty: 1, fixedSetup: false, startingPosition: race ? 2 : undefined, trackType: ch.track.type, stageRestrictorPct: ss.stageRestrictorPct
   }
 }
 

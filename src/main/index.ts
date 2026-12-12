@@ -26,6 +26,7 @@ import { allowUserImage, carBio, carMedia, isAllowedImage, trackMedia } from './
 import { closeAcGracefully, detectEnv, launchAc, processRunning, readRaceOut, waitForResult, type AcEnv, type LaunchHandle } from './ac/launcher'
 import { SessionEndMonitor, endKindFor } from '../shared/career/sessionEnd'
 import { DamageTracker, type Zones } from '../shared/career/damage'
+import { SharedMemory } from './telemetry/shm'
 import { RaceTray, type ActiveRace, type Persisted, type WinLike } from './raceTray'
 import { makeTrayUi } from './trayUi'
 import { fitBounds, type Rect } from '../shared/trayMode'
@@ -101,11 +102,13 @@ async function finishBench(h: BenchHandle, docs: string, fixture: boolean): Prom
 let freeRoamOdo: { tagId: string; odo: OdoState } | null = null
 // v1.5.4: during a career launch the main process records the car's damage (peak carDamage per zone) and ends the session
 // once the player is back in the pits after the last lap (sessionEnd.ts) — tray or not, window or not.
-let sessionWatch: { tagId: string; track: string; monitor: SessionEndMonitor | null; damage: DamageTracker; autoEnded: string | null; closing: boolean } | null = null
+// v1.5.5: `frames` counts every AC frame seen for the session, so the career can say when no telemetry arrived at all
+let sessionWatch: { tagId: string; track: string; monitor: SessionEndMonitor | null; damage: DamageTracker; autoEnded: string | null; closing: boolean; frames: number } | null = null
 function watchFrame(f: Record<string, unknown>) {
   const w = sessionWatch
   if (!w || f.sim !== 'ac') return
   if (typeof f.track === 'string' && f.track && !f.track.toLowerCase().startsWith(w.track.toLowerCase())) return
+  w.frames++
   if (Array.isArray(f.carDamage)) w.damage.push(f.carDamage as number[])
   const why = w.monitor?.push(f as never)
   if (why && !w.closing) {
@@ -321,7 +324,9 @@ app.whenReady().then(async () => {
     if (sw) sessionWatch = null
     const damage: Zones | null = sw?.damage.result() ?? null
     const autoEnded = sw?.autoEnded ?? null
-    if (watching === h) { watching = null; const crash = await crashHint(env.docs, h.startedAt); send('ac:result', { tag: spec.tag, method: h.method, result: r?.parsed ?? null, file: r?.file ?? null, crash: r || autoEnded ? null : crash, bench: benchResult, ...(freeRoamMetres != null ? { freeRoamMetres } : {}), ...(damage ? { damage } : {}), ...(autoEnded ? { autoEnded } : {}) }) }
+    // v1.5.5: tell the career whether AC telemetry reached Apex (shared memory loads only when koffi's Windows module is bundled)
+    const telemetry = sw ? { frames: sw.frames, damageFrames: sw.damage.frames, resets: sw.damage.resets, sharedMemory: SharedMemory.supported() } : undefined
+    if (watching === h) { watching = null; const crash = await crashHint(env.docs, h.startedAt); send('ac:result', { tag: spec.tag, method: h.method, result: r?.parsed ?? null, file: r?.file ?? null, crash: r || autoEnded ? null : crash, bench: benchResult, ...(freeRoamMetres != null ? { freeRoamMetres } : {}), ...(damage ? { damage } : {}), ...(autoEnded ? { autoEnded } : {}), ...(telemetry ? { telemetry } : {}) }) }
   }
   ipcMain.handle('ac:launch', async (_e, spec: LaunchSpec, preferDirect?: boolean) => {
     if (!isPlainObject(spec) || !isPlainObject(spec.car) || !isPlainObject(spec.track) || !isPlainObject(spec.tag) || typeof spec.car.model !== 'string' || typeof spec.track.folder !== 'string') return { ok: false, error: 'Invalid launch request.' }
@@ -343,7 +348,7 @@ app.whenReady().then(async () => {
       const h = harness ? await harness.launch(spec, env) : await launchAc(spec, env, { dataDir: app.getPath('userData'), openExternal: (u) => shell.openExternal(u), preferDirect })
       freeRoamOdo = spec.tag.kind === 'freeroam' ? { tagId: spec.tag.id, odo: newOdo() } : null
       const endKind = endKindFor(spec)
-      sessionWatch = ['weekend', 'stage', 'cup', 'rival'].includes(spec.tag.kind) ? { tagId: spec.tag.id, track: spec.track.folder, monitor: endKind ? new SessionEndMonitor({ kind: endKind, laps: spec.laps, track: spec.track.folder, car: spec.car.model }) : null, damage: new DamageTracker(), autoEnded: null, closing: false } : null
+      sessionWatch = ['weekend', 'stage', 'cup', 'rival'].includes(spec.tag.kind) ? { tagId: spec.tag.id, track: spec.track.folder, monitor: endKind ? new SessionEndMonitor({ kind: endKind, laps: spec.laps, track: spec.track.folder, car: spec.car.model }) : null, damage: new DamageTracker(), autoEnded: null, closing: false, frames: 0 } : null
       watching = h
       // v1.5.1: the sponsor try-out (and "Re-run benchmark") also benchmarks the PC while AC runs
       const bench = spec.tag.kind === 'tryout' || spec.tag.kind === 'bench' ? await startBench({ id: spec.tag.id, dir: join(dataDir(), 'bench', 'raw'), presentMonPath: settings.presentMonPath, dataDir: dataDir() }).catch(() => null) : null

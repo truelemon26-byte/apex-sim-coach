@@ -85,6 +85,8 @@ export interface BuildGridOptions {
   stageNote?: string
   /** v1.5.4 AI braking: the round's track type (street / rally / hillclimb roads get a lower aggression ceiling) */
   trackType?: TrackType | null
+  /** v1.5.5 same spec as the player: maps an AI car folder to its folder for the player's upgrade stage (a Kunos stage variant), when installed */
+  stageModel?: (model: string) => string
 }
 
 /**
@@ -116,10 +118,12 @@ export function buildGrid(o: BuildGridOptions): GridPlan {
     }
     return pool[i % pool.length]
   }
+  const installedIds = new Set(o.installed.map((c) => c.id.toLowerCase()))
+  const atStage = (m: string) => { const v = o.stageModel?.(m)?.toLowerCase(); return v && installedIds.has(v) ? v : m }
   const entries: GridEntry[] = []
   for (let i = 0; i < n; i++) {
     const p = o.rivals[i]
-    const model = modelFor(i)
+    const model = o.oneMake ? modelFor(i) : atStage(modelFor(i))
     const taken = used.get(model) ?? new Set<string>()
     const skins = skinsOf(model)
     const free = skins.filter((s) => !taken.has(s))

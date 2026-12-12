@@ -68,7 +68,7 @@ describe('variable AI', () => {
   })
   it('levels centre on the suggested AI for tier+stage, front > mid > back, within AC range', () => {
     const sug = suggestedAiLevel(2, 'stage1')
-    expect(sug).toBe(88)
+    expect(sug).toBe(87) // v1.5.5: no stage bonus (tier 2 base 87)
     const r = roster('hothatch')
     const lv = (b: string) => r.filter((p) => p.band === b).map((p) => aiLevelFor(p, sug, 'e1'))
     const avg = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length

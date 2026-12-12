@@ -20,8 +20,8 @@ describe('race.ini generation (keys per actools Game.Properties.cs)', () => {
     const ini = parseIni(buildRaceIni(spec()))
     expect(ini.RACE).toMatchObject({ TRACK: 'magione', CONFIG_TRACK: '', MODEL: 'abarth500', SKIN: 'red_white', CARS: '3', AI_LEVEL: '87', RACE_LAPS: '6', PENALTIES: '1', JUMP_START_PENALTY: '1', FIXED_SETUP: '0' })
     expect(ini.CAR_0).toMatchObject({ MODEL: '-', SKIN: 'red_white', DRIVER_NAME: 'Liam Gate' })
-    expect(ini.CAR_1).toMatchObject({ MODEL: 'ks_alfa_mito_qv', SKIN: 'rosso', AI_LEVEL: '91', AI_AGGRESSION: '22', DRIVER_NAME: 'Rival A' }) // v1.5.4: 40 capped to 22 for a light car (AI braking fix)
-    expect(ini.CAR_2).toMatchObject({ MODEL: 'abarth500', AI_LEVEL: '84', AI_AGGRESSION: '12' })
+    expect(ini.CAR_1).toMatchObject({ MODEL: 'ks_alfa_mito_qv', SKIN: 'rosso', AI_LEVEL: '91', AI_AGGRESSION: '34', DRIVER_NAME: 'Rival A' }) // v1.5.5: 40 mapped into the light-car band 25..48
+    expect(ini.CAR_2).toMatchObject({ MODEL: 'abarth500', AI_LEVEL: '84', AI_AGGRESSION: '28' }) // v1.5.5 band floor 25
     expect(ini.SESSION_0).toMatchObject({ NAME: 'Race', TYPE: '3', LAPS: '6', SPAWN_SET: 'START', STARTING_POSITION: '3' })
     expect(ini.WEATHER.NAME).toBe('3_clear')
     expect(ini.LIGHTING.SUN_ANGLE).toBe('16.00')

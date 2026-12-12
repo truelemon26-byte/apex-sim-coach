@@ -12,7 +12,7 @@ import {
   sessionMinutes, DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, eventFormatFor, raceLapsForRound, raceSessionLabel, stageLabel,
   type UnlockDef, type CareerCar, type CareerLap, type CareerState, type SessionKind, type GridPlan, type ParsedResult, type Season, type Round
 } from '@shared/career'
-import { acEnv, installedAcCars, poolWithSkins, twoRealEnabled, twoRealStatus } from './acCareer'
+import { acEnv, installedAcCars, pinSkinFor, poolWithSkins, skinsFor, twoRealEnabled, twoRealStatus } from './acCareer'
 import { ALL_CHALLENGES, type ChallengeState } from '@shared/challenges'
 import { cardForSession } from '@shared/legends'
 import type { Lap, Progress, Session, SimId } from '@shared/types'
@@ -38,7 +38,7 @@ interface CareerUI {
   cars: () => CareerCar[]
   enter: (roundId: string) => Promise<boolean>
   startSession: (roundId: string, kind: SessionKind, stageIndex?: number, fixture?: boolean) => void
-  endSession: (o?: { acPosition?: number | null; ac?: ParsedResult; damage?: careerEngine.Zones | null; completed?: string | null }) => Promise<void>
+  endSession: (o?: { acPosition?: number | null; ac?: ParsedResult; damage?: careerEngine.Zones | null; completed?: string | null; telemetry?: AcTelemetryInfo }) => Promise<void>
   onLap: (e: LapEvent) => Promise<void>
   ingest: (l: CareerLap, meta: { track: string; trackKey?: string; demo?: boolean; kind?: string }) => Promise<void>
   claim: (progress: Progress, ch: ChallengeState) => void
@@ -55,7 +55,7 @@ interface CareerUI {
   gridPlans: Record<string, GridPlan>
   launchRound: (roundId: string, kind: SessionKind, stageIndex?: number) => Promise<void>
   launchChallenge: (id: string) => Promise<void>
-  onAcResult: (r: { tag: { kind: string; id: string; label: string; fixture?: boolean }; method: 'cm' | 'direct'; result: unknown; file: string | null; crash?: string | null; bench?: BenchResult | null; freeRoamMetres?: number; damage?: careerEngine.Zones | null; autoEnded?: string | null }) => Promise<void>
+  onAcResult: (r: { tag: { kind: string; id: string; label: string; fixture?: boolean }; method: 'cm' | 'direct'; result: unknown; file: string | null; crash?: string | null; bench?: BenchResult | null; freeRoamMetres?: number; damage?: careerEngine.Zones | null; autoEnded?: string | null; telemetry?: AcTelemetryInfo }) => Promise<void>
   /** v1.4.4 Hardcore: shared memory says the session restarted */
   onRestart: (r: { reasons: string[]; sim: string; track?: string; car?: string }) => Promise<void>
   appeal: () => void
@@ -81,6 +81,8 @@ const driverName = () => useApp.getState().profile.name || 'Driver'
 let odo: OdoState = newOdo()
 /** v1.5.4 damage seen on AC frames during the live career session (used when the session wasn't launched from Apex) */
 const liveDamage = new careerEngine.DamageTracker()
+/** v1.5.5 what the main process saw of AC's shared memory during a launched session */
+export interface AcTelemetryInfo { frames: number; damageFrames: number; resets: number; sharedMemory: boolean }
 /** Classification table from AC's own result (names matched to the season's rivals for colours). */
 function acTable(season: Season, r: ParsedResult, race: boolean) {
   const rows = race && r.order.length ? r.order.map((o) => ({ name: o.name, position: o.position, index: r.drivers.find((d) => d.name === o.name)?.index ?? -1 })) : rankByBest(r).map((x) => ({ name: x.name, position: x.position, index: x.index }))
@@ -198,8 +200,16 @@ export const useCareer = create<CareerUI>((set, get) => ({
     // v1.5.4: damage, standings and session pay for every completed session (damage.ts, standings.ts, payout.ts)
     const key = careerEngine.standingsKey(a.kind, a.stageIndex)
     const sessionLabel = `R${f.round.index} ${f.round.track.name} ${a.kind === 'stage' ? stageLabel(a.stageIndex ?? 0) : a.kind === 'race' ? raceSessionLabel(eventFormatFor(f.season.series, f.round.track)) : a.kind === 'practice' ? 'Practice' : 'Qualifying'}`
-    const dmg = o.damage ?? liveDamage.result()
+    // v1.5.5: main-process tracker (tray or not) and the renderer's own tracker, larger value per zone
+    const liveFrames = liveDamage.frames
+    const dmg = careerEngine.mergeZones(o.damage ?? null, liveDamage.result())
     liveDamage.reset()
+    // v1.5.5: a launched session where no AC telemetry arrived can't record damage; say so instead of silently showing "no damage"
+    if (o.telemetry && !a.fixture && o.telemetry.damageFrames === 0 && liveFrames === 0) {
+      const why = !o.telemetry.sharedMemory ? 'Assetto Corsa shared memory could not be opened on this PC' : 'no Assetto Corsa telemetry frames reached Apex during the session'
+      next = careerEngine.news(next, 'info', `Damage for ${sessionLabel} could not be recorded: ${why}. Laps and results still count from AC's result file.`)
+      set({ toast: { text: `Car damage not recorded for this session: ${why}.`, tone: 'err' } })
+    }
     if (dmg && careerEngine.hasDamage(dmg)) {
       next = careerEngine.recordCarDamage(next, f.season.carUid, a.fixture ? null : dmg, sessionLabel)
       next = mapRound(next, a.roundId, (r) => ({ ...r, sessionDamage: [...(r.sessionDamage ?? []).filter((x) => x.key !== key), { key, zones: dmg }] }))
@@ -349,10 +359,13 @@ export const useCareer = create<CareerUI>((set, get) => ({
     const withRoster = ensureRoster(st, f.season.series, f.season.rivals.map((r) => r.name))
     if (withRoster !== st) { await get().save(withRoster); st = withRoster }
     const { pool, installed } = await poolWithSkins(st, f.season.series, [model], car.grade)
+    // v1.5.5: the car's colour is pinned to one AC skin folder and reused on every launch
+    const pin = pinSkinFor(st, own.uid, installed.find((c) => c.id === model.toLowerCase())?.skins ?? [])
+    if (pin.changed) { await get().save(pin.st); st = pin.st }
     let built
     const twoReal = { enabled: twoRealEnabled(), status: await twoRealStatus({ folder: f.round.track.folder, layout: f.round.track.layout }) }
     const careerSettings = useApp.getState().settings
-    try { built = specForRound(st, f.season, f.round, kind, { driverName: driverName(), installed, weathers: env.weathers, pool, model, skin: own.activeSkin, stageIndex, balance: balanceOptionsFrom(careerSettings?.careerBalance), twoReal, practiceMin: sessionMinutes(careerSettings?.careerPracticeMin, DEFAULT_PRACTICE_MIN), qualifyingMin: sessionMinutes(careerSettings?.careerQualifyingMin, DEFAULT_QUALIFYING_MIN) }) }
+    try { built = specForRound(st, f.season, f.round, kind, { driverName: driverName(), installed, weathers: env.weathers, pool, model, skin: pin.skin, stageIndex, balance: balanceOptionsFrom(careerSettings?.careerBalance), twoReal, practiceMin: sessionMinutes(careerSettings?.careerPracticeMin, DEFAULT_PRACTICE_MIN), qualifyingMin: sessionMinutes(careerSettings?.careerQualifyingMin, DEFAULT_QUALIFYING_MIN) }) }
     catch (e) { set({ toast: { text: (e as Error).message, tone: 'err' } }); return }
     if (!st.active || st.active.roundId !== roundId || st.active.kind !== kind || st.active.stageIndex !== stageIndex) get().startSession(roundId, kind, stageIndex)
     set((s) => ({ gridPlans: { ...s.gridPlans, [roundId]: built.grid } }))
@@ -372,6 +385,8 @@ export const useCareer = create<CareerUI>((set, get) => ({
     const id = `freeroam-${Date.now().toString(36)}`
     const plan = planFreeRoam(st, entries, { ...o, driverName: driverName(), weathers: env.weathers, id, twoReal })
     if (!plan.ok || !plan.spec) return fail(plan.blocker?.text ?? 'Couldn’t plan this drive.')
+    // v1.5.5: same pinned skin as every other launch
+    if (plan.model) { const pin = pinSkinFor(st, o.carUid, await skinsFor(plan.model)); if (pin.changed) st = pin.st; plan.spec.car = { ...plan.spec.car, skin: pin.skin } }
     // remember the choices so the screen opens as it was left
     const fr = freeRoamOf(st)
     st = { ...st, freeRoam: { ...fr, last: { carUid: o.carUid, mapKey: o.mapKey, timeMin: o.timeMin, weather: o.weather, traffic: o.traffic, timeMult: o.timeMult } } }
@@ -390,7 +405,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
     get().save({ ...st, freeRoam: { ...fr, marks } })
   },
   launchChallenge: async (id) => {
-    const st = get().st
+    let st = get().st
     const ch = st.challenges.find((c) => c.id === id)
     if (!ch) return
     if (ch.status !== 'accepted') { set({ toast: { text: 'Accept the challenge first.', tone: 'err' } }); return }
@@ -399,7 +414,9 @@ export const useCareer = create<CareerUI>((set, get) => ({
     const env = await acEnv(true)
     if (env.method === 'unavailable') { set({ toast: { text: env.notes.join(' '), tone: 'err' } }); return }
     const { pool, installed } = await poolWithSkins(st, ch.series, [ch.carModel, ch.rivalCar.model], carFor(st, ch.carUid)?.grade)
-    const spec = specForChallenge(st, ch, { driverName: driverName(), installed, weathers: env.weathers, pool, balance: balanceOptionsFrom(useApp.getState().settings?.careerBalance), skin: own.activeSkin, heat: (ch.heats?.length ?? 0) + 1 })
+    const pin = pinSkinFor(st, own.uid, installed.find((c) => c.id === ch.carModel.toLowerCase())?.skins ?? [])
+    if (pin.changed) { await get().save(pin.st); st = pin.st }
+    const spec = specForChallenge(st, ch, { driverName: driverName(), installed, weathers: env.weathers, pool, balance: balanceOptionsFrom(useApp.getState().settings?.careerBalance), skin: pin.skin, heat: (ch.heats?.length ?? 0) + 1 })
     const r = await api.ac.launch(spec)
     if (!r.ok) { set({ toast: { text: `Couldn't launch AC: ${r.error}`, tone: 'err' } }); return }
     set({ acLaunch: { tagId: spec.tag.id, label: spec.tag.label, method: r.method, challengeId: id, at: new Date().toISOString() }, toast: { text: `Launching ${spec.tag.label} in Assetto Corsa${r.method === 'cm' ? ' through Content Manager' : ''}.`, tone: 'ok' } })
@@ -471,12 +488,12 @@ export const useCareer = create<CareerUI>((set, get) => ({
     }
     if (!res || !res.ok) {
       set({ toast: { text: `No matching race_out.json${res?.reason ? ` (${res.reason})` : ''} — settling from telemetry laps instead.`, tone: 'info' } })
-      if (a.laps.length) await get().endSession({ damage: msg.damage ?? null, completed })
+      if (a.laps.length) await get().endSession({ damage: msg.damage ?? null, completed, telemetry: msg.telemetry })
       return
     }
     const laps = lapsFromAc(res, `ac-${msg.tag.id}-${Date.now()}`, a.fixture)
     await get().save({ ...st, active: { ...a, laps } })
-    await get().endSession({ acPosition: roundPositionFromAc(a.kind, res), ac: res, damage: msg.damage ?? null, completed })
+    await get().endSession({ acPosition: roundPositionFromAc(a.kind, res), ac: res, damage: msg.damage ?? null, completed, telemetry: msg.telemetry })
     await get().refreshChallenges()
   },
   refreshChallenges: async () => {

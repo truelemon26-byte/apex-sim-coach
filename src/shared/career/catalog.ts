@@ -77,7 +77,7 @@ export const seriesById = (id: string) => SERIES.find((s) => s.id === id)
 
 export type Stage = 'street' | 'stage1' | 'stage2' | 'race'
 export const STAGES: Stage[] = ['street', 'stage1', 'stage2', 'race']
-export const STAGE_LABEL: Record<Stage, string> = { street: 'Street', stage1: 'Stage 1', stage2: 'Stage 2', race: 'Race' }
+export const STAGE_LABEL: Record<Stage, string> = { street: 'Street', stage1: 'Stage 1', stage2: 'Stage 2', race: 'Stage 3 (Race)' }
 
 export interface SimMapping {
   sim: SimId
@@ -231,10 +231,10 @@ export const FACILITIES: FacilityDef[] = [
 export const STAGE_COST: Record<Stage, number> = { street: 0, stage1: 0.35, stage2: 0.55, race: 0.9 }
 /** Highest event tier a car at this stage may enter. */
 export const STAGE_EVENT_TIER: Record<Stage, 1 | 2 | 3 | 4> = { street: 1, stage1: 2, stage2: 3, race: 4 }
-/** Recommended in-sim AI strength for the stage (AC race.ini AI_LEVEL / AMS2 opponent skill). */
-export const STAGE_AI: Record<Stage, number> = { street: 80, stage1: 85, stage2: 90, race: 95 }
-/** Career-only effect: rival pace targets are multiplied by this (smaller = faster rivals). */
-export const STAGE_RIVAL_PACE: Record<Stage, number> = { street: 1.0, stage1: 0.985, stage2: 0.97, race: 0.955 }
+/** In-sim AI strength (AC race.ini AI_LEVEL). v1.5.5: the same at every stage. Upgrades add power to the car (stageSpec.ts) and the AI field runs the same spec; an upgrade never raises AI skill. */
+export const STAGE_AI: Record<Stage, number> = { street: 80, stage1: 80, stage2: 80, race: 80 }
+/** Career-only pace-target factor per stage. v1.5.5: 1.0 everywhere: rivals run the same spec as the player, so an upgrade no longer makes the pace targets faster on its own. */
+export const STAGE_RIVAL_PACE: Record<Stage, number> = { street: 1.0, stage1: 1.0, stage2: 1.0, race: 1.0 }
 export const STAGE_SETUP_FOCUS: Record<Stage, { systems: string[]; circuit: string; rally: string }> = {
   street: { systems: ['tyre-pressures'], circuit: 'Stock setup. Only tyre pressures, to get into the window.', rally: 'Stock setup. Tyre pressures for the surface: lower on gravel, higher on tarmac.' },
   stage1: { systems: ['tyre-pressures', 'brake-bias', 'camber', 'ride-height'], circuit: 'Pressures, brake bias and camber for the track.', rally: 'Surface kit: gravel = raise ride height and soften springs/dampers; tarmac = lower and stiffen. Set brake bias for the surface.' },
@@ -432,7 +432,8 @@ export const EU = new Set(['IE', 'FR', 'BE', 'NL', 'DE', 'IT', 'ES', 'PT', 'AT',
 export const STARTING_CREDITS = 19000
 export const ROOKIE_LOAN = { amount: 5000, repayRate: 0.15, maxPerSeason: 1 }
 export const SPONSOR_BAILOUT = { amount: 2500, threshold: 400 }
-export const RESALE = { car: 0.7, upgrades: 0.5 }
+/** v1.5.5: cars sell for 50% of the purchase price and 50% of upgrades (engine.ts sellValue) */
+export const RESALE = { car: 0.5, upgrades: 0.5 }
 /** Travel multiplier by series: karts fit in a van with no trailer. */
 export const SERIES_TRAVEL: Record<SeriesId, number> = { hothatch: 1, kart: 0.5, vwclub: 1, rally: 1.1, touring: 1.2, gt4: 1.5, gt3: 2, endurance: 2.5, formula: 1.8 }
 

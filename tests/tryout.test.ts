@@ -134,9 +134,9 @@ describe('later races use and adapt the AI level', () => {
     st = newSeason(st, { series: 'hothatch', car: careerCarById('hh-abarth500')!, carUid: st.cars[0].uid, tier: 1, tracks: STOCK_TRACKS.filter((t) => t.sim === 'ac' && t.type === 'club'), fallback: false, level: 'semipro', startDate: '2027-01-05T10:00:00Z' })
     return st
   }
-  it('specForRound uses the try-out level (+tier −1, + stage bonus) instead of the tier suggestion', () => {
+  it('specForRound uses the try-out level (+tier −1; v1.5.5 no stage bonus) instead of the tier suggestion', () => {
     const st = seasonWith(80)
-    expect(careerAiLevel(st, 1)).toBe(80); expect(careerAiLevel(st, 3, 'stage2')).toBe(84)
+    expect(careerAiLevel(st, 1)).toBe(80); expect(careerAiLevel(st, 3, 'stage2')).toBe(82)
     expect(careerAiLevel({ aiProfile: undefined }, 2)).toBe(suggestedAiLevel(2))
     const s = st.seasons[0]
     const { spec, grid } = specForRound(st, s, s.rounds[0], 'race', { driverName: 'L', installed: [], weathers: ['3_clear'], pool: ['abarth500'], model: 'abarth500', skin: null })

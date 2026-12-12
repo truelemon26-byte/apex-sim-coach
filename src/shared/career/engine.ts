@@ -7,7 +7,7 @@ import { roundsFor } from './seasonLength'
 import type { SimId } from '../types'
 import {
   CLEAN_LAP_BONUS, CONSISTENCY_BONUS, CONSUMABLES, EVENT_TIERS, FACILITIES, GARAGES, LICENCES, LIVERIES, MAINTENANCE_RATE, POINTS, RACEWEAR, REPAIR_PER_INCIDENT,
-  HELMET_DEFAULT_OWNED, HELMET_LIVERIES, RESALE, RETIRED_PHOTO_HELMETS, RETIRED_PHOTO_HELMET_IDS, RIVAL_NAMES, RIVAL_NAMES_EXTRA, ROOKIE_LOAN, SERIES, SERIES_TRAVEL, SKIN_UNLOCK_PRICE, SPONSORS, SPONSOR_BAILOUT, STAFF, STAGES, STAGE_COST, STAGE_EVENT_TIER, STAGE_RIVAL_PACE,
+  HELMET_DEFAULT_OWNED, HELMET_LIVERIES, RESALE, RETIRED_PHOTO_HELMETS, RETIRED_PHOTO_HELMET_IDS, RIVAL_NAMES, RIVAL_NAMES_EXTRA, ROOKIE_LOAN, SERIES, SERIES_TRAVEL, SKIN_UNLOCK_PRICE, SPONSORS, SPONSOR_BAILOUT, STAFF, STAGES, STAGE_COST, STAGE_EVENT_TIER, STAGE_LABEL, STAGE_RIVAL_PACE,
   STARTING_CREDITS, TEAMS, TRANSPORT, TRAVEL, WEAR_LICENCE_NAME, fmtCr, garageById, licenceById,
   type CareerCar, type FacilityId, type GarageTier, type LicenceDef, type LicenceId, type SeriesId, type Stage, type StaffId, type TransportId, type WearSlot, type WearItem
 } from './catalog'
@@ -359,15 +359,33 @@ export function buyCar(st: CareerState, car: CareerCar, at?: string): CareerStat
   return news(s, 'purchase', `Bought a ${car.name}.`, undefined, at)
 }
 
-export function sellCar(st: CareerState, uid: string, car: CareerCar): CareerState {
-  const c = st.cars.find((x) => x.uid === uid) ?? fail('Car not found.')
+// v1.5.5 Dealership selling (request: "Allow me to sell cars in the dealership for - 50% price."): a car sells for 50% of
+// its purchase price, plus 50% of what was spent upgrading it. Same rule in the Dealership and the Garage.
+export const SELL_RATE = RESALE.car
+export interface SaleQuote { purchasePrice: number; upgradesSpent: number; carValue: number; upgradeValue: number; total: number; rate: number }
+export function sellValue(own: Pick<OwnedCar, 'spent'>, car: Pick<CareerCar, 'price'>): SaleQuote {
+  const upgradesSpent = Math.max(0, (Number(own.spent) || car.price) - car.price)
+  const carValue = Math.round(car.price * RESALE.car), upgradeValue = Math.round(upgradesSpent * RESALE.upgrades)
+  return { purchasePrice: car.price, upgradesSpent, carValue, upgradeValue, total: carValue + upgradeValue, rate: RESALE.car }
+}
+/** Why this car can't be sold right now (null = it can). */
+export function sellBlocker(st: Pick<CareerState, 'cars' | 'seasons' | 'currentSeason' | 'active' | 'pendingCrash'>, uid: string): string | null {
+  if (!st.cars.some((x) => x.uid === uid)) return 'Car not found.'
   const season = st.seasons.find((x) => x.id === st.currentSeason && !x.done)
-  if (season?.carUid === uid) fail('That car is entered in the current season.')
-  const upgrades = c.spent - car.price
-  const value = Math.round(car.price * RESALE.car + Math.max(0, upgrades) * RESALE.upgrades)
-  let s = tx(st, value, 'sale', `Sold ${car.name}`, car.id)
-  s = { ...s, cars: s.cars.filter((x) => x.uid !== uid), activeCar: s.activeCar === uid ? (s.cars.find((x) => x.uid !== uid)?.uid ?? null) : s.activeCar }
-  return news(s, 'purchase', `Sold the ${car.name} for ${fmtCr(value)}.`)
+  if (season?.carUid === uid) return 'That car is entered in the current season. Finish the season before selling it.'
+  if (st.active) { const s = st.seasons.find((x) => x.id === st.active!.seasonId); if (s?.carUid === uid) return 'That car is out on track in a live session.' }
+  if (st.pendingCrash) return 'Settle the crash prompt first.'
+  return null
+}
+export function sellCar(st: CareerState, uid: string, car: CareerCar, at?: string): CareerState {
+  const c = st.cars.find((x) => x.uid === uid) ?? fail('Car not found.')
+  const why = sellBlocker(st, uid)
+  if (why) fail(why)
+  const q = sellValue(c, car)
+  let s = tx(st, q.total, 'sale', `Sold ${car.name} (50% of ${fmtCr(q.purchasePrice)}${q.upgradeValue ? ` + 50% of ${fmtCr(q.upgradesSpent)} upgrades` : ''})`, car.id, at)
+  const rest = s.cars.filter((x) => x.uid !== uid)
+  s = { ...s, cars: rest, activeCar: s.activeCar === uid ? (rest[0]?.uid ?? null) : s.activeCar }
+  return news(s, 'purchase', `Sold the ${car.name} for ${fmtCr(q.total)}.${rest.length ? '' : ' Your garage is empty: buy a car in the Dealership before your next event.'}`, undefined, at)
 }
 
 export const nextStage = (s: Stage): Stage | null => STAGES[STAGES.indexOf(s) + 1] ?? null
@@ -378,7 +396,7 @@ export function upgradeCar(st: CareerState, uid: string, car: CareerCar): Career
   const to = nextStage(c.stage) ?? fail('Already at full race spec.')
   const cost = upgradeCost(car, to)
   const s = tx(st, -cost, 'upgrade', `${car.name}: ${to === 'race' ? 'Race' : to.replace('stage', 'Stage ')} upgrade`, car.id)
-  return news({ ...s, cars: s.cars.map((x) => (x.uid === uid ? { ...x, stage: to, spent: x.spent + cost } : x)) }, 'purchase', `${car.name} upgraded to ${to === 'race' ? 'race spec' : to.replace('stage', 'Stage ')}. The competition steps up too.`)
+  return news({ ...s, cars: s.cars.map((x) => (x.uid === uid ? { ...x, stage: to, spent: x.spent + cost } : x)) }, 'purchase', `${car.name} upgraded to ${STAGE_LABEL[to]}: more power for your car, and the AI field runs the same spec. AI strength is unchanged.`)
 }
 
 export function liveryPrice(st: CareerState, id: string) {
@@ -401,6 +419,13 @@ export function unlockSkin(st: CareerState, uid: string, skin: string): CareerSt
   if (c.skins.includes(skin)) fail('Skin already unlocked.')
   const s = tx(st, -SKIN_UNLOCK_PRICE, 'livery', `Unlocked in-game skin "${skin}"`)
   return { ...s, cars: s.cars.map((x) => (x.uid === uid ? { ...x, skins: [...x.skins, skin], activeSkin: skin } : x)) }
+}
+/** v1.5.5: pin the car's AC skin (its factory paint, free) so every launch writes the same SKIN= (playerSkin.ts). */
+export function pinSkin(st: CareerState, uid: string, skin: string | null): CareerState {
+  if (!skin) return st
+  const c = st.cars.find((x) => x.uid === uid)
+  if (!c || (c.activeSkin === skin && c.skins.includes(skin))) return st
+  return { ...st, cars: st.cars.map((x) => (x.uid === uid ? { ...x, skins: x.skins.includes(skin) ? x.skins : [...x.skins, skin], activeSkin: skin } : x)) }
 }
 export function setSkin(st: CareerState, uid: string, skin: string | null): CareerState {
   const c = st.cars.find((x) => x.uid === uid) ?? fail('Car not found.')

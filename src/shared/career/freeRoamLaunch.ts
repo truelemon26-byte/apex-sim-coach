@@ -1,7 +1,7 @@
 // v1.5.3 Free Roam launch: one owned car, one open map, no opponents, no clock. Pure (the main process does the file work).
 import type { CareerState } from './engine'
 import type { LaunchSpec } from './acLaunch'
-import { acModelFor, pickWeather, DEFAULT_TIME_MIN } from './careerLaunch'
+import { acModelFor, pickWeather, stageSpecFor, DEFAULT_TIME_MIN } from './careerLaunch'
 import { careerCarById } from './catalog'
 import { allCareerCars } from './mapping'
 import { freeRoamMaps, TRAFFIC_LEVELS, type FreeRoamMap, type FreeRoamMark, type FreeRoamOptions } from './freeRoam'
@@ -73,7 +73,7 @@ export function planFreeRoam(st: CareerState, entries: TrackEntry[], o: FreeRoam
     tag: { kind: 'freeroam', id: o.id, label: `Free Roam — ${map.name}`, fixture: o.fixture }, session: 'freeroam',
     car: { model, skin: own.activeSkin }, track: { folder: map.folder, layout: map.layout ?? null }, driverName: o.driverName,
     grid: [], aiLevel: 90, weather, timeMin: clamp(Math.round(o.timeMin ?? DEFAULT_TIME_MIN), 0, 1439), timeMult: o.timeMult,
-    ambientC: night ? 14 : 22, roadC: night ? 16 : 30, penalties: false, jumpStartPenalty: 0, fixedSetup: false, ...(launchFromPlan(plan) ? { twoReal: launchFromPlan(plan) } : {})
+    ambientC: night ? 14 : 22, roadC: night ? 16 : 30, penalties: false, jumpStartPenalty: 0, fixedSetup: false, stageRestrictorPct: stageSpecFor(st, own.stage, model).stageRestrictorPct, ...(launchFromPlan(plan) ? { twoReal: launchFromPlan(plan) } : {})
   }
   return { ok: true, spec, twoReal: plan, map, carName: car.name, model }
 }

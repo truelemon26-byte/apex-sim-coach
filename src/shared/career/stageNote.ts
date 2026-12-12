@@ -4,6 +4,7 @@
 // inventing a power gain would break "never invent specs". The briefing says so.
 import { allCareerCars } from './mapping'
 import { STAGE_LABEL, type Stage } from './catalog'
+import { STAGE_RESTRICTOR } from './stageSpec'
 import type { CareerState, Season } from './engine'
 
 export function stageNoteFor(st: Pick<CareerState, 'cars' | 'modList' | 'links'>, season: Pick<Season, 'carUid'>, stage: Stage, model: string): string | undefined {
@@ -13,5 +14,6 @@ export function stageNoteFor(st: Pick<CareerState, 'cars' | 'modList' | 'links'>
   const m = car?.sims.find((s) => s.sim === 'ac')
   const variants = Object.values(m?.variants ?? {}).map((v) => v?.toLowerCase())
   if (variants.includes(model.toLowerCase())) return undefined
-  return `${STAGE_LABEL[stage]} spec has no separate Assetto Corsa car here, so ${model} is rated as it stands: the upgrade isn’t added to its index.`
+  // v1.5.5: the stage's power comes from the field-wide RESTRICTOR ladder (stageSpec.ts), the same for every car
+  return `${STAGE_LABEL[stage]} spec has no separate Assetto Corsa car here: ${model} runs RESTRICTOR ${STAGE_RESTRICTOR[stage]}% and so does every AI car (the upgrade adds power; AI strength is unchanged). Ratings compare the cars at that same restrictor.`
 }
