@@ -24,8 +24,8 @@ const ROOT = join(__dirname, '..')
 const setSt = (p: Record<string, unknown>, extra: Record<string, unknown> = {}) => useApp.setState({ settings: { ...DEFAULT_SETTINGS, soundtrack: p, ...extra } })
 
 describe('soundtrack rules', () => {
-  it('Dj Ap3Xxx tracks plus the fifteen supplied songs; defaults on, 35%, shuffle, duck 25%', () => {
-    expect(S.SOUNDTRACK.map((t) => t.title)).toEqual(['Circle in the Smoke', 'Midnight Velocity', 'Midnight Tarmac Chase', 'Born For The Street', 'Fast Lane Crown', 'Fast Lane Heart', 'Full Throttle Heart', 'Green Light Run', 'Aim Higher', 'Big Whip Big Steps', 'Big Whip Big Win', 'Born For This', 'Born To Rise', 'Built For The Top', 'Built To Win', 'Champion Heart', 'Redline Whiskey', 'Steel Machine'])
+  it('Dj Ap3Xxx tracks plus the eighteen supplied songs; defaults on, 35%, shuffle, duck 25%', () => {
+    expect(S.SOUNDTRACK.map((t) => t.title)).toEqual(['Circle in the Smoke', 'Midnight Velocity', 'Midnight Tarmac Chase', 'Born For The Street', 'Fast Lane Crown', 'Fast Lane Heart', 'Full Throttle Heart', 'Green Light Run', 'Aim Higher', 'Big Whip Big Steps', 'Big Whip Big Win', 'Born For This', 'Born To Rise', 'Built For The Top', 'Built To Win', 'Champion Heart', 'Redline Whiskey', 'Steel Machine', 'Redline on the Asphalt', 'Claim We Crown', 'Velocity of Dawn'])
     expect(S.SOUNDTRACK.filter((t) => t.art === 'webm').map((t) => t.album)).toEqual(['Concrete Rituals', 'Tarmac Theory', 'London Night Velocity'])
     const covers = S.SOUNDTRACK.filter((t) => t.art === 'cover')
     expect(covers.map((t) => [t.id, t.artist, t.album, t.cover])).toEqual([
@@ -43,8 +43,13 @@ describe('soundtrack rules', () => {
       ['built-to-win', 'Streets Ahead', 'Winner Takes All', 'built-to-win__winner-takes-all'],
       ['champion-heart', 'Golden Era', 'Apex Champion', 'champion-heart__apex-champion'],
       ['redline-whiskey', "Grand Prix '88", 'Checkered Flag', 'redline-whiskey__checkered-flag-gp88'],
-      ['steel-machine', 'Dirt & Glory', 'Overdrive', 'steel-machine__dirt-glory-overdrive']
+      ['steel-machine', 'Dirt & Glory', 'Overdrive', 'steel-machine__dirt-glory-overdrive'],
+      ['redline-on-the-asphalt', 'Not credited', 'Velocity State', 'redline-on-the-asphalt__velocity-state'],
+      ['claim-we-crown', 'Not credited', 'Single', 'claim-we-crown__single'],
+      ['velocity-of-dawn', 'Not credited', 'Ascendant Pulse', 'velocity-of-dawn__ascendant-pulse']
     ])
+    // 1.5.9: every listed track has its MP3 and (for supplied tracks) its cover bundled under resources/soundtrack
+    for (const t of S.SOUNDTRACK) { expect(existsSync('resources/soundtrack/' + t.id + '.mp3')).toBe(true); if (t.cover) expect(existsSync('resources/soundtrack/art/' + t.cover + '.webp')).toBe(true) }
     expect(covers.every((t) => t.cover && t.artist && t.album)).toBe(true)
     expect(S.SOUNDTRACK_ARTIST).toBe('Dj Ap3Xxx'); expect(S.SOUNDTRACK_CREDIT).toMatch(/^Music: Dj Ap3Xxx/)
     expect(S.soundtrackSettings(null)).toEqual({ enabled: true, volume: 0.35, shuffle: true, duck: 0.25 })

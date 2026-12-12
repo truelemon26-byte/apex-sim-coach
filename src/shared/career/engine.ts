@@ -2,6 +2,8 @@
 // ledger always replays to the balance (verifyLedger). Race results are scored against pace targets
 // built from Liam's own recorded laps (or a record-based estimate), never against an invented AI race.
 import { gridFor, TEAM_NAMES, type GridSetting, type Team } from './gridSize'
+import { carEligibleFor, isMakerClub, makerClubById, seriesPrizeCar } from './makerClubs'
+import { allCareerCars } from './mapping'
 import type { LearningLevel } from '../types'
 import { roundsFor } from './seasonLength'
 import type { SimId } from '../types'
@@ -609,8 +611,12 @@ export function regionsDone(st: CareerState): Set<RegionId> {
 
 export function newSeason(st: CareerState, o: { series: SeriesId; car: CareerCar; carUid: string; tier: 1 | 2 | 3 | 4; tracks: PoolTrack[]; fallback: boolean; level: LearningLevel; startDate: string; seed?: string; region?: RegionId }): CareerState {
   if (st.seasons.some((s) => !s.done)) fail('Finish the current season first.')
-  if (o.car.series !== o.series) fail(`The ${o.car.name} isn't eligible for this series.`)
-  if (!st.cars.some((c) => c.uid === o.carUid)) fail('You don’t own that car.')
+  if (!carEligibleFor(o.series, o.car)) { const club = makerClubById(o.series); fail(club ? `${club.name} is for ${club.brand} owners: enter in a ${club.brand} you own (${club.cars.length} eligible model${club.cars.length > 1 ? 's' : ''}).` : `The ${o.car.name} isn't eligible for this series.`) }
+  const ownedEntry = st.cars.find((c) => c.uid === o.carUid)
+  if (!ownedEntry) fail('You don’t own that car.')
+  if (ownedEntry && ownedEntry.carId !== o.car.id) fail('That isn’t the car in your garage.')
+  // v1.5.9 manufacturer clubs: the entered car's own class still needs its licence (a GT3 in the Porsche Club needs what GT3 needs)
+  if (isMakerClub(o.series)) { const home = SERIES.find((x) => x.id === o.car.series); if (home?.minLicence && !st.licences.includes(home.minLicence)) fail(`Racing the ${o.car.name} needs the ${licenceById(home.minLicence).name} first.`) }
   const ser = SERIES.find((x) => x.id === o.series)
   if (ser?.minLicence && !st.licences.includes(ser.minLicence)) fail(`${ser.name} needs the ${licenceById(ser.minLicence).name} first.`)
   const max = maxEventTier(st, o.carUid, o.series)
@@ -849,9 +855,30 @@ export function endSeason(st: CareerState, seasonId: string, at = new Date().toI
   if (champBonus) s = tx(s, champBonus, 'prize', `Season ${season.number} championship: P${pos}`, seasonId, at)
   if (allDone) for (const sp of s.sponsors) { const d = SPONSORS.find((x) => x.id === sp.id)!; for (const ob of d.objectives.filter((o) => o.kind === 'all-rounds')) s = tx(s, ob.pay, 'sponsor', `${d.name}: ${ob.label}`, seasonId, at) }
   if (pos <= 3 && settled) { const [id, seq] = nextId(s, 'tr'); s = { ...s, seq, trophies: [...s.trophies, { id, at, hardcore: s.hardcore === true && !s.hardcoreBroken, title: pos === 1 ? `Champion — Season ${season.number}` : `Championship P${pos} — Season ${season.number}`, detail: `${SERIES.find((x) => x.id === season.series)!.name}, ${ev.name} tier (vs pace targets)`, tier: pos === 1 ? 'championship' : pos === 2 ? 'silver' : 'bronze', seasonId }] } }
+  // v1.5.9: manufacturer clubs (and the VW Club) award the champion the brand's flagship car
+  if (pos === 1 && settled) s = awardPrizeCar(s, season, at)
   // v1.5.7: the top AI drivers move up the ranks with the player
   s = promoteDrivers(s, { ...season, done: true, finalPosition: pos }, table, at)
   return news(s, 'season', `Season ${season.number} over: P${pos} in the championship with ${season.points} points.`, undefined, at)
+}
+
+/** v1.5.9: deliver a series' prize car to the garage; if it's already owned or there's no free bay, pay its resale value instead. */
+export function awardPrizeCar(st: CareerState, season: Pick<Season, 'id' | 'number' | 'series'>, at = new Date().toISOString(), catalog?: CareerCar[]): CareerState {
+  const prizeId = seriesPrizeCar(season.series)
+  if (!prizeId) return st
+  const car = (catalog ?? allCareerCars(st.modList)).find((c) => c.id === prizeId)
+  if (!car) return st
+  const label = SERIES.find((x) => x.id === season.series)?.name ?? season.series
+  const owned = st.cars.some((c) => c.carId === car.id)
+  const full = !st.garage || st.cars.length >= st.garage.slots
+  if (owned || full) {
+    const cash = Math.round(car.price * RESALE.car)
+    const s = tx(st, cash, 'prize', `${label} champion: ${car.name} prize paid as cash (${owned ? 'already in your garage' : 'no free bay'})`, season.id, at)
+    return news(s, 'season', `${label} champion! The prize ${car.name} is ${owned ? 'already in your garage' : 'yours, but your garage has no free bay'}, so you get its value: ${fmtCr(cash)}.`, undefined, at)
+  }
+  const [uid, seq] = nextId(st, 'car')
+  const s: CareerState = { ...st, seq, cars: [...st.cars, { uid, carId: car.id, stage: 'street', livery: null, skins: [], activeSkin: null, boughtAt: at, spent: car.price, events: 0 }] }
+  return news(s, 'season', `${label} champion! Your prize ${car.name} is in the garage.`, undefined, at)
 }
 
 // ───────────────────────────── training & attributes

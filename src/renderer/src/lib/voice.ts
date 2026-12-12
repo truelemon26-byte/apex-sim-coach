@@ -1,14 +1,12 @@
 // Renderer voice service. One voice speaks both the menus and the coach.
-// Resolution order for every line:
-//   1. active voice pack clip (by line key, then base key, then exact text) — main
-//   2. Kokoro British voice (offline neural TTS, cached WAV)                 — main
-//   3. Piper British voice (lighter offline fallback)                        — main
-//   4. OS / Web Speech fallback, preferring an en-GB voice
+// v1.5.9: ElevenLabs is the ONLY narration voice (request: "make it so elevenlabs voice is the only narration").
+// Every line goes to the ElevenLabs disk cache / API in the main process. There is no Kokoro, Piper, voice pack, Windows or
+// browser (speechSynthesis) fallback: if ElevenLabs has no key, is offline with nothing cached or errors, the line is skipped silently
+// and Settings shows why (elevenStatus()).
 // Long text is split into sentences; the next sentence is synthesised while the current one plays.
 import { api } from './api'
 import { useApp } from './store'
-import { elevenSettings, type ElevenKind } from '@shared/voice/eleven'
-import { narratorOf } from './narrator'
+import type { ElevenKind } from '@shared/voice/eleven'
 import { humanise, pick, sentenceChunks, Vars } from '@shared/voice/phrases'
 import { hasClip, justAnnounced, narrateEvent, narrateScreen, onVoiceover, voBusy } from './voiceover'
 import { delivery, impulseResponse, moodFor, ROOMS, shapeText, wetDry, type Delivery, type Mood, type ReverbLevel } from '@shared/voice/expression'
@@ -19,7 +17,10 @@ const RANK: Record<Priority, number> = { nav: 0, coach: 1, callout: 2 }
 interface Item { text: string; key?: string; priority: Priority; group?: number; d?: Delivery; eleven?: ElevenKind }
 let groupSeq = 0
 let lastEngine = ''
+let lastError = ''
 export const currentEngine = () => lastEngine
+/** v1.5.9: why the last line was silent ('' = it played; 'no-clip' = no key / offline with nothing cached). */
+export const lastNarrationError = () => lastError
 
 let current: { item: Item; audio?: HTMLAudioElement } | null = null
 const queue: Item[] = []
@@ -37,17 +38,7 @@ const emit = (s: boolean) => speakingListeners.forEach((l) => l(s))
 
 function stopCurrent() {
   if (current?.audio) { current.audio.pause(); current.audio.src = '' }
-  if ('speechSynthesis' in window) window.speechSynthesis.cancel()
   current = null
-}
-
-function pickWebVoice(male: boolean): SpeechSynthesisVoice | undefined {
-  const voices = window.speechSynthesis?.getVoices() ?? []
-  const gb = voices.filter((v) => /en[-_]GB/i.test(v.lang))
-  const pool = gb.length ? gb : voices.filter((v) => /^en/i.test(v.lang))
-  const maleRe = /(male|george|ryan|thomas|daniel|arthur|oliver)/i
-  const femaleRe = /(female|hazel|libby|sonia|susan|kate|serena|amy|emma)/i
-  return pool.find((v) => (male ? maleRe : femaleRe).test(v.name)) ?? pool[0]
 }
 
 async function play(item: Item) {
@@ -69,9 +60,9 @@ async function play(item: Item) {
     routeThroughRoom(audio, s.reverb ?? 'subtle', d)
     current.audio = audio
     audio.onended = done
-    audio.onerror = () => { current && (current.audio = undefined); webSpeak(item, done) }
-    audio.play().catch(() => webSpeak(item, done))
-  } else webSpeak(item, done)
+    audio.onerror = () => { current && (current.audio = undefined); done() }
+    audio.play().catch(() => done())
+  } else done() // ElevenLabs only: no clip = silence, never a robotic fallback voice
 }
 
 const pending = new Map<string, Promise<string | null>>()
@@ -81,34 +72,15 @@ function synth(item: Item): Promise<string | null> {
   const k = `${s.narrator?.engine ?? ''}|${s.narrator?.rawId ?? ''}|${s.engine}|${s.kokoroVoice}|${s.piperVoice}|${s.rate}|${s.pack}|${item.key ?? ''}|${st ? `${st.speed.toFixed(2)}/${st.noiseScale.toFixed(2)}/${st.noiseW.toFixed(2)}` : ''}|${item.text}`
   let p = pending.get(k)
   if (!p) {
-    const el = elevenSettings(useApp.getState().settings)
-    // v1.5.7: ElevenLabs (disk cache first, API only for allowed lines) -> pack / Kokoro / Piper
-    const local = () => (api.voice.speak({ style: st, text: item.text, key: item.key, voice: s.piperVoice, rate: s.rate, pack: s.pack, engine: s.engine, kokoroVoice: s.kokoroVoice, narrator: s.engine === 'system' ? undefined : narratorOf(s) }) as Promise<{ url: string; engine: string } | null>)
-      .then((r) => { if (r) lastEngine = r.engine; return r?.url ?? null })
-      .catch(() => null)
-    p = el.enabled && item.priority !== 'callout' && !item.key && !!(api as { eleven?: unknown }).eleven
-      ? (api.eleven.speak({ text: item.text, kind: item.eleven ?? 'line' }) as Promise<{ url: string | null } | null>).then((r) => { if (r?.url) { lastEngine = 'elevenlabs'; return r.url } return local() }).catch(() => local())
-      : local()
+    // v1.5.9: ElevenLabs only (disk cache first, then the API when a key is set). Anything else = silence.
+    const eleven = (api as { eleven?: { speak: (r: { text: string; kind: string }) => Promise<{ url: string | null; error?: string } | null> } }).eleven
+    p = eleven
+      ? eleven.speak({ text: item.text, kind: item.eleven ?? 'line' }).then((r) => { if (r?.url) { lastEngine = 'elevenlabs'; lastError = ''; return r.url } lastError = r?.error ?? 'no-clip'; return null }).catch((e) => { lastError = String(e?.message ?? e); return null })
+      : Promise.resolve(null)
     pending.set(k, p)
     if (pending.size > 40) pending.delete(pending.keys().next().value as string)
   }
   return p
-}
-
-function webSpeak(item: Item, done: () => void) {
-  if (!('speechSynthesis' in window)) return done()
-  const s = useApp.getState().settings.voice
-  const u = new SpeechSynthesisUtterance(item.text)
-  u.lang = 'en-GB'
-  const v = pickWebVoice(s.piperVoice === 'en_GB-northern_english_male-medium')
-  if (v) u.voice = v
-  u.volume = s.volume
-  u.rate = Math.min(2, s.rate * 1.05 * (item.d?.speed ?? 1))
-  // Web Speech has pitch (0..2); the neural engines get the same mood through speed/variation instead
-  if (item.d) u.pitch = Math.max(0.5, Math.min(1.5, 1 + (item.d.pitch - 1) * 4))
-  u.onend = done
-  u.onerror = done
-  window.speechSynthesis.speak(u)
 }
 
 function next() {
@@ -247,7 +219,6 @@ export function installNarration() {
   document.addEventListener('mouseover', handler)
   document.addEventListener('focusin', handler)
   document.addEventListener('mouseout', leave)
-  window.speechSynthesis?.getVoices()
   return () => { document.removeEventListener('mouseover', handler); document.removeEventListener('focusin', handler); document.removeEventListener('mouseout', leave) }
 }
 

@@ -91,11 +91,10 @@ export default function SettingsPage() {
           </Card>
 
           <Card hover={false}>
-            <CardHead icon={<Mic size={16} />} title="Voice · Profile Settings" right={activeEngine === 'kokoro' ? <span className="chip green">Kokoro ready</span> : activeEngine === 'piper' ? <span className="chip green">Piper ready</span> : <span className="chip amber">Using system voice</span>} />
-            <div style={{ padding: '4px 0 16px', borderBottom: '1px solid var(--line)', marginBottom: 4 }}>
-              <div style={{ fontWeight: 600, fontSize: 13.5, marginBottom: 4 }}>Narrator / System Voice</div>
-              <div className="dim" style={{ fontSize: 12, marginBottom: 10, lineHeight: 1.45 }}>The voice for menu narration and the coach. Saved to your profile and kept in sync with the engine and voice choices below. Piper voices download automatically the first time you pick or preview them.</div>
-              <VoicePicker />
+            <CardHead icon={<Mic size={16} />} title="Voice · Profile Settings" right={<span className="chip green">ElevenLabs only</span>} />
+            <div style={{ padding: '4px 0 16px', borderBottom: '1px solid var(--line)', marginBottom: 4 }} data-testid="narration-eleven-only">
+              <div style={{ fontWeight: 600, fontSize: 13.5, marginBottom: 4 }}>Narrator · ElevenLabs only</div>
+              <div className="dim" style={{ fontSize: 12, lineHeight: 1.45 }}>All narration (menus, briefings, the race engineer, debriefs and driver names) uses the ElevenLabs voice and nothing else. No Windows, browser, Kokoro or Piper voice is ever used. Without an ElevenLabs key, or offline with nothing cached, narration stays silent. Set the key and voice in the ElevenLabs card.</div>
             </div>
             <Row label="Menu narration" hint="Speaks screens, menus and buttons as you navigate."><Toggle on={v.menuNarration} onChange={(x) => setVoice({ menuNarration: x })} label="Menu narration" /></Row>
             <Row label="Coach voice" hint="Speaks debriefs, lesson read-outs and live corner callouts."><Toggle on={v.coachVoice} onChange={(x) => setVoice({ coachVoice: x })} label="Coach voice" /></Row>
@@ -111,64 +110,7 @@ export default function SettingsPage() {
                 {(Object.keys(REVERB_LABEL) as ReverbLevel[]).map((k) => <option key={k} value={k}>{REVERB_LABEL[k]}</option>)}
               </select>
             </Row>
-            <Row label="Engine" hint="Kokoro is the most natural. Piper is lighter. Both run offline on your PC; the system voice is the fallback.">
-              <Tabs id="eng" value={v.engine} onChange={(x) => setVoice({ engine: x, narrator: x === 'system' ? v.narrator : x === 'piper' ? { engine: 'piper', rawId: v.piperVoice } : { engine: 'kokoro', rawId: v.kokoroVoice } })} options={[{ value: 'kokoro', label: 'Kokoro' }, { value: 'piper', label: 'Piper' }, { value: 'system', label: 'System' }]} />
-            </Row>
-            {v.engine !== 'piper' && (
-              <>
-                <Row label="Kokoro voice" hint={vs?.kokoroVoices ? `${vs.kokoroVoices[v.kokoroVoice]?.label} · quality grade ${vs.kokoroVoices[v.kokoroVoice]?.grade} (Kokoro’s own rating)` : undefined}>
-                  <select className="input" style={{ width: 220 }} value={v.kokoroVoice} onChange={(e) => { const id = e.target.value as Settings['voice']['kokoroVoice']; setVoice({ kokoroVoice: id, narrator: { engine: 'kokoro', rawId: id } }); saveProfile({ ...profile, narrator: { engine: 'kokoro', rawId: id } }) }}>
-                    {Object.entries(vs?.kokoroVoices ?? { bf_emma: { label: 'Emma — British female' } }).map(([id, x]) => <option key={id} value={id}>{x.label}</option>)}
-                  </select>
-                </Row>
-                <div style={{ padding: '14px 0', borderBottom: '1px solid var(--line)' }}>
-                  <div className="spread">
-                    <div>
-                      <div style={{ fontWeight: 600, fontSize: 13.5 }}>Kokoro neural voice {vs?.kokoro.installed && <span className="chip green" style={{ marginLeft: 6 }}>Installed</span>}</div>
-                      <div className="dim" style={{ fontSize: 12, marginTop: 3, lineHeight: 1.45, maxWidth: 420 }}>Kokoro-82M (Apache-2.0). One-time ~{vs?.kokoro.sizeMb ?? 92} MB download from Hugging Face, then fully offline. Lines are cached so menus speak instantly.</div>
-                    </div>
-                    <div className="row">
-                      <button className="btn sm" onClick={test} data-narrate="Test voice"><Play size={14} /> Test</button>
-                      <button className={`btn sm ${vs?.kokoro.installed ? '' : 'primary'}`} onClick={installK} disabled={!!prog} data-narrate="Download Kokoro voice"><Download size={14} /> {vs?.kokoro.installed ? 'Reload' : 'Download'}</button>
-                    </div>
-                  </div>
-                </div>
-              </>
-            )}
-            {v.engine === 'piper' && (
-              <>
-                <Row label="Piper voice" hint={vs ? `${vs.voices[v.piperVoice]?.label} · ${vs.voices[v.piperVoice]?.licence}` : undefined}>
-                  <Tabs id="pv" value={v.piperVoice} onChange={(x) => { setVoice({ piperVoice: x as Settings['voice']['piperVoice'], narrator: { engine: 'piper', rawId: x } }); saveProfile({ ...profile, narrator: { engine: 'piper', rawId: x } }) }} options={voicesInGroup('British English — Piper').map((x) => ({ value: x.rawId, label: x.name }))} />
-                </Row>
-                <div style={{ padding: '14px 0', borderBottom: '1px solid var(--line)' }}>
-                  <div className="spread">
-                    <div>
-                      <div style={{ fontWeight: 600, fontSize: 13.5 }}>Piper (lighter fallback)</div>
-                      <div className="dim" style={{ fontSize: 12, marginTop: 3, lineHeight: 1.45, maxWidth: 420 }}>Engine (~25 MB) + voice (~{vs?.voices[v.piperVoice]?.sizeMb ?? 100} MB), runs on your PC.</div>
-                    </div>
-                    <div className="row">
-                      <button className="btn sm" onClick={test} data-narrate="Test voice"><Play size={14} /> Test</button>
-                      <button className={`btn sm ${piperInstalled ? '' : 'primary'}`} onClick={install} disabled={!!prog} data-narrate="Download voice"><Download size={14} /> {piperInstalled ? 'Reinstall' : 'Download'}</button>
-                    </div>
-                  </div>
-                </div>
-              </>
-            )}
-            {prog && (
-              <div style={{ margin: '12px 0' }}>
-                <div className="spread" style={{ fontSize: 12 }}><span className="muted">{prog.label}</span><span className="mono">{Math.round(prog.pct * 100)}%</span></div>
-                <div style={{ height: 6, borderRadius: 6, background: 'rgba(255,255,255,0.06)', marginTop: 6, overflow: 'hidden' }}><motion.div animate={{ width: `${prog.pct * 100}%` }} style={{ height: '100%', background: 'var(--grad)' }} /></div>
-              </div>
-            )}
             {err && <div className="chip red" style={{ marginTop: 10, whiteSpace: 'normal' }}>{err}</div>}
-            <Row label="Voice pack" hint="Drop recorded clips into the voice-packs folder (see README for the manifest format). Missing lines fall back to Kokoro, then Piper, then the system voice.">
-              <select className="input" style={{ width: 190 }} value={v.pack} onChange={(e) => setVoice({ pack: e.target.value })}>
-                <option value="default">Built-in voice</option>
-                {vs?.packs.map((p) => <option key={p.id} value={p.id}>{p.name} · {p.clipCount} clips</option>)}
-              </select>
-              <button className="btn sm" onClick={() => api.voice.openPacks()} title="Open voice-packs folder" data-narrate="Open voice packs folder"><FolderOpen size={14} /></button>
-            </Row>
-            <Row label="Voice cache" hint="Synthesised lines are cached so menus speak instantly."><button className="btn sm" onClick={() => api.voice.clearCache()} data-narrate="Clear voice cache"><Trash2 size={14} /> Clear</button></Row>
           </Card>
 
           <Card hover={false}>

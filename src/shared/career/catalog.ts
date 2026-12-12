@@ -9,12 +9,15 @@
 import type { SimId } from '../types'
 import type { CarClass } from '../cars'
 import { S_CLASS_CARS } from './sclass'
+import { MAKER_CLUBS, withClubs, type MakerClubId } from './makerClubs'
 
 export const CURRENCY = 'Apex Credits'
 export const CUR = 'AC¢'
 export const fmtCr = (n: number) => `${n < 0 ? '−' : ''}${Math.abs(Math.round(n)).toLocaleString('en-GB')} ${CUR}`
 
-export type SeriesId = 'hothatch' | 'kart' | 'vwclub' | 'rally' | 'touring' | 'gt4' | 'gt3' | 'endurance' | 'formula'
+export type BaseSeriesId = 'hothatch' | 'kart' | 'vwclub' | 'rally' | 'touring' | 'gt4' | 'gt3' | 'endurance' | 'formula'
+/** v1.5.9: the base series plus one manufacturer club per marque (makerClubs.ts). */
+export type SeriesId = BaseSeriesId | MakerClubId
 /** The three starter series plus rally — everything else is a later-career ladder step gated by licence. */
 export const STARTER_SERIES: SeriesId[] = ['hothatch', 'kart', 'vwclub', 'rally']
 export type TrackType = 'street' | 'club' | 'kart' | 'gp' | 'rally' | 'hillclimb' | 'rallycross'
@@ -71,6 +74,13 @@ export const SERIES: Series[] = [
     blurb: 'F4 → F3 → F2/F1-style single-seaters on long circuits (3.8 km+). Unforgiving and fast.',
     trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' }
 ]
+// v1.5.9 manufacturer clubs: a full series each, on its parent series' circuit types and season format (makerClubs.ts)
+for (const c of MAKER_CLUBS) {
+  const p = SERIES.find((s) => s.id === c.parent)!
+  SERIES.push({ id: c.id, name: c.name, editableName: true, short: c.short, colour: c.colour, discipline: 'circuit', recSeries: p.recSeries,
+    blurb: `One-make club racing for ${c.brand} owners, modelled on the VW Club: enter in a ${c.brand} from your garage and race other ${c.brand}s on ${p.short} circuits. The champion wins the ${c.brand} flagship.`,
+    trackTypes: p.trackTypes.filter((t) => t !== 'rally' && t !== 'hillclimb'), fallbackTypes: [...p.fallbackTypes], roundsPerSeason: { ...p.roundsPerSeason }, licencePath: 'circuit' })
+}
 export const seriesById = (id: string) => SERIES.find((s) => s.id === id)
 
 // ───────────────────────────── career cars and in-sim mappings
@@ -434,10 +444,10 @@ export const POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1, 0, 0]
 export const CLEAN_LAP_BONUS = 25
 export const CONSISTENCY_BONUS = 200
 /** Per-event consumables by series: tyres (one set) and fuel. */
-export const CONSUMABLES: Record<SeriesId, { tyreSet: number; fuel: number }> = {
+export const CONSUMABLES: Record<SeriesId, { tyreSet: number; fuel: number }> = withClubs({
   hothatch: { tyreSet: 220, fuel: 60 }, kart: { tyreSet: 140, fuel: 20 }, vwclub: { tyreSet: 180, fuel: 50 }, rally: { tyreSet: 260, fuel: 70 },
   touring: { tyreSet: 420, fuel: 120 }, gt4: { tyreSet: 700, fuel: 180 }, gt3: { tyreSet: 1400, fuel: 300 }, endurance: { tyreSet: 2200, fuel: 520 }, formula: { tyreSet: 900, fuel: 160 }
-}
+})
 /** Wear per event as a fraction of car price (plus repairs per incident). */
 export const MAINTENANCE_RATE = 0.012
 export const REPAIR_PER_INCIDENT = 0.004
@@ -453,10 +463,10 @@ export const SPONSOR_BAILOUT = { amount: 2500, threshold: 400 }
 /** v1.5.5: cars sell for 50% of the purchase price and 50% of upgrades (engine.ts sellValue) */
 export const RESALE = { car: 0.5, upgrades: 0.5 }
 /** Travel multiplier by series: karts fit in a van with no trailer. */
-export const SERIES_TRAVEL: Record<SeriesId, number> = { hothatch: 1, kart: 0.5, vwclub: 1, rally: 1.1, touring: 1.2, gt4: 1.5, gt3: 2, endurance: 2.5, formula: 1.8 }
+export const SERIES_TRAVEL: Record<SeriesId, number> = withClubs({ hothatch: 1, kart: 0.5, vwclub: 1, rally: 1.1, touring: 1.2, gt4: 1.5, gt3: 2, endurance: 2.5, formula: 1.8 })
 
 /** Setup systems unlocked at a stage (cumulative: a Stage 2 car also gets Street and Stage 1 advice). */
 export const unlockedSystems = (stage: Stage) => STAGES.slice(0, STAGES.indexOf(stage) + 1).flatMap((s) => STAGE_SETUP_FOCUS[s].systems)
 
 export const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
-export const BODY: Record<SeriesId, CareerCar['body']> = { hothatch: 'hatch', kart: 'kart', vwclub: 'hatch', rally: 'rally', touring: 'coupe', gt4: 'coupe', gt3: 'coupe', endurance: 'proto', formula: 'formula' }
+export const BODY: Record<SeriesId, CareerCar['body']> = withClubs<CareerCar['body']>({ hothatch: 'hatch', kart: 'kart', vwclub: 'hatch', rally: 'rally', touring: 'coupe', gt4: 'coupe', gt3: 'coupe', endurance: 'proto', formula: 'formula' })

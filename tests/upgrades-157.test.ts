@@ -224,12 +224,12 @@ describe('#6 ElevenLabs voice: names, phrases, permanent cache', () => {
     expect(corePhrases('').every((p) => !p.includes('{name}'))).toBe(true)
   })
   it('policy: names / phrases may call the API; data lines only when opted in; cache-only never calls', () => {
-    const on = { ...DEFAULT_ELEVEN, enabled: true }
+    const on = { ...DEFAULT_ELEVEN, enabled: true, dynamicLines: false } // v1.5.9 default is dynamicLines on
     expect(elevenUsable('phrase', on, true).mayCallApi).toBe(true)
     expect(elevenUsable('line', on, true).mayCallApi).toBe(false)
     expect(elevenUsable('line', { ...on, dynamicLines: true }, true).mayCallApi).toBe(true)
     expect(elevenUsable('name', { ...on, cacheOnly: true }, true)).toEqual({ use: true, mayCallApi: false })
-    expect(elevenUsable('name', DEFAULT_ELEVEN, true).use).toBe(false)
+    expect(elevenUsable('name', DEFAULT_ELEVEN, true).use).toBe(true) // v1.5.9: ElevenLabs is the only narration voice (always on)
   })
   it('disk cache: the first request fetches once; repeats (and a new instance = next launch) make ZERO network calls', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'eleven-'))

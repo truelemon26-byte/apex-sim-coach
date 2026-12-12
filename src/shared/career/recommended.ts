@@ -3,6 +3,7 @@
 // acFolderGuess is null for almost every entry, so folder names are never invented — an entry with no
 // confident match stays "not found / unknown".
 import recRaw from './data/career-mods.json'
+import { withClubs } from './makerClubs'
 import flaggedRaw from './data/career-mods-flagged.json'
 import { classifyCar, drivetrainOf, type CarEntry } from '../cars'
 import type { TrackEntry } from '../tracklib/library'
@@ -32,11 +33,11 @@ function tierFor(seriesId: SeriesId, tier: string, name: string): 1 | 2 | 3 {
   return 1
 }
 /** Career prices (AC¢) for recommended-list cars, by series and tier. */
-export const REC_PRICE: Record<SeriesId, Record<1 | 2 | 3, number>> = {
+export const REC_PRICE: Record<SeriesId, Record<1 | 2 | 3, number>> = withClubs({
   kart: { 1: 6400, 2: 14500, 3: 30000 }, hothatch: { 1: 6800, 2: 15000, 3: 26000 }, vwclub: { 1: 6600, 2: 13000, 3: 19500 },
   rally: { 1: 7200, 2: 22000, 3: 42000 }, touring: { 1: 28000, 2: 34000, 3: 42000 }, gt4: { 1: 52000, 2: 60000, 3: 68000 },
   gt3: { 1: 125000, 2: 140000, 3: 155000 }, endurance: { 1: 190000, 2: 220000, 3: 250000 }, formula: { 1: 30000, 2: 65000, 3: 160000 }
-}
+})
 
 export function loadRecommended(raw: unknown = recRaw): { recs: Rec[]; excluded: number; errors: string[] } {
   const errors: string[] = []

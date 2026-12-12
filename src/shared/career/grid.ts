@@ -5,6 +5,7 @@
 // formula). Skins are varied. If too few same-class cars are installed, the available ones are
 // duplicated in different skins and a hint asks for more — other classes are never mixed in.
 import type { CarClass, CarEntry } from '../cars'
+import { carEligibleFor, isMakerClub } from './makerClubs'
 import type { AcCarSpecs } from '../cars/acData'
 import { balanceField, selectGridModels, BALANCE_DEFAULTS, BALANCE_CAPS, type Applied, type BalanceOptions, type FieldBalance, type Selection } from './balance'
 import { INDEX_FORMULA, rateAll, type CarRating } from './perf'
@@ -28,13 +29,13 @@ export function classPool(series: SeriesId, careerCars: CareerCar[], links: Reco
   const have = new Set(installed.map((c) => c.id.toLowerCase()))
   const ids = new Set<string>()
   for (const c of careerCars) {
-    if (c.series !== series) continue
+    if (!carEligibleFor(series, c)) continue
     if ((c.grade ?? null) !== (grade ?? null)) continue
     for (const m of c.sims) if (m.sim === 'ac') for (const id of [...m.ids, ...Object.values(m.variants ?? {})]) if (id && have.has(id.toLowerCase())) ids.add(id.toLowerCase())
     const l = links[c.id]
     if (l?.sim === 'ac' && have.has(l.carId.toLowerCase())) ids.add(l.carId.toLowerCase())
   }
-  const loose = LOOSE_CLASS[series] ?? []
+  const loose = isMakerClub(series) ? [] : LOOSE_CLASS[series] ?? []
   for (const c of installed) if (c.cls && loose.includes(c.cls)) ids.add(c.id.toLowerCase())
   return [...ids].sort()
 }

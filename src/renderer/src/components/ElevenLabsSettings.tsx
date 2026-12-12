@@ -38,7 +38,8 @@ export function ElevenLabsCard({ settings, save }: { settings: Settings; save: (
   const s = status?.stats
   return (
     <Card hover={false} data-testid="settings-elevenlabs">
-      <CardHead icon={<Mic size={16} />} title="ElevenLabs race engineer" right={<Toggle on={el.enabled} onChange={(v) => set({ enabled: v })} />} />
+      <CardHead icon={<Mic size={16} />} title="ElevenLabs narration voice" right={<span className="chip green" data-testid="eleven-only-chip">Only narration voice</span>} />
+      {status && !status.hasKey && <div className="chip amber" data-testid="eleven-no-key" style={{ whiteSpace: 'normal', marginBottom: 8 }}>No ElevenLabs key saved: narration is silent (only clips already on disk play). There is no fallback voice.</div>}
       <div className="dim" style={{ fontSize: 12, lineHeight: 1.5 }}>Your engineer speaks in the ElevenLabs voice and calls you by your Driver Profile name. Every line is recorded once and kept on disk: repeats, across launches, play from the cache with zero API calls. Without a key (or offline) the bundled clips and Kokoro / Piper voices are used.</div>
       <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
         <div className="row" style={{ gap: 8 }}><KeyRound size={14} />{status?.hasKey ? <><span className="chip" style={{ color: 'var(--green)' }}>Key saved{status.encryption ? ' (encrypted by Windows)' : ''}</span><button className="btn sm" onClick={async () => { await E()!.clearKey(); refresh() }}>Remove key</button></> : <>

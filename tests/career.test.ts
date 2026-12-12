@@ -293,7 +293,7 @@ describe('recommended list', () => {
     expect(r.errors).toEqual([])
     expect(r.recs.length).toBe(179)
     expect(RECS.some((x) => isFlagged(x))).toBe(false)
-    for (const s of SERIES) {
+    for (const s of SERIES.filter((x) => !x.id.startsWith('club-'))) { // v1.5.9 manufacturer clubs use their parent series' recommended list
       expect(RECS.filter((x) => x.seriesId === s.id && x.kind === 'car').length).toBeGreaterThan(0)
       expect(RECS.filter((x) => x.seriesId === s.id && x.kind === 'track').length).toBeGreaterThan(0)
     }

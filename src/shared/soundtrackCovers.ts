@@ -32,5 +32,9 @@ export const SOUNDTRACK_COVERS: SoundtrackCover[] = [
   { trackId: 'built-to-win', title: 'Built To Win', durationS: 210.1, file: 'built-to-win__winner-takes-all', artist: 'Streets Ahead', album: 'Winner Takes All' },
   { trackId: 'champion-heart', title: 'Champion Heart', durationS: 195, file: 'champion-heart__apex-champion', artist: 'Golden Era', album: 'Apex Champion' },
   { trackId: 'redline-whiskey', title: 'Redline Whiskey', durationS: 190, file: 'redline-whiskey__checkered-flag-gp88', artist: "Grand Prix '88", album: 'Checkered Flag' },
-  { trackId: 'steel-machine', title: 'Steel Machine', durationS: 180, file: 'steel-machine__dirt-glory-overdrive', artist: 'Dirt & Glory', album: 'Overdrive' }
+  { trackId: 'steel-machine', title: 'Steel Machine', durationS: 180, file: 'steel-machine__dirt-glory-overdrive', artist: 'Dirt & Glory', album: 'Overdrive' },
+  // 1.5.9: three new tracks Liam added (MP4 Files folder). Album from each file's own tags; the covers name no artist.
+  { trackId: 'redline-on-the-asphalt', title: 'Redline on the Asphalt', durationS: 176.7, file: 'redline-on-the-asphalt__velocity-state', artist: 'Not credited', album: 'Velocity State' },
+  { trackId: 'claim-we-crown', title: 'Claim We Crown', durationS: 164.1, file: 'claim-we-crown__single', artist: 'Not credited', album: 'Single' },
+  { trackId: 'velocity-of-dawn', title: 'Velocity of Dawn', durationS: 159.9, file: 'velocity-of-dawn__ascendant-pulse', artist: 'Not credited', album: 'Ascendant Pulse' }
 ]
