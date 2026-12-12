@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { Skull } from 'lucide-react'
-import { HARDCORE_BANNER, hardcoreRules, roundBadges, CIRCUIT_ONLY_LABEL, restrictionFor } from '@shared/career'
+import { HARDCORE_BANNER, hardcoreRules, roundBadges, CIRCUIT_ONLY_LABEL, restrictionFor, CSP_DAMAGE_NOTE } from '@shared/career'
 import { Car, Flag, Gamepad2, Headphones, Play, Rocket, Square, Timer, Users, Volume2 } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { BAND_LABEL, ENGINEER, EVENT_TIERS, NO_TWO_REAL, SERIES, TWO_REAL, twoRealPlanFor, acModelFor, briefing, buildGrid, classify, debrief, ensureRoster, findRound, fmtCr, suggestedAiLevel, careerAiLevel, fitToPitboxes, balanceOptionsFrom, stageNoteFor, stageSpecFor, sessionMinutes, DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, EVENT_FORMAT_LABEL, SPRINT_LAPS, eventFormatFor, raceLapsForRound, raceSessionLabel, stageLabel, type GridPlan, type SessionKind } from '@shared/career'
@@ -127,6 +127,7 @@ export function Weekend() {
           <div style={{ marginTop: 10, padding: 12, borderRadius: 12, background: 'rgba(53,242,154,0.06)', border: '1px solid rgba(53,242,154,0.25)' }}>
             <div className="row" style={{ gap: 6, fontWeight: 700, fontSize: 12.5 }}><Gamepad2 size={14} color="var(--green)" /> Set up in the sim</div>
             {b.inSim.map((l, i) => <div key={i} style={{ fontSize: 12.5, marginTop: 4 }}>• {l}</div>)}
+            <div style={{ fontSize: 12.5, marginTop: 4 }} data-testid="briefing-csp-damage">• {CSP_DAMAGE_NOTE}</div>
           </div>
           <div className="dim" style={{ fontSize: 11, marginTop: 8 }}>Reference: {round.reference ? `${fmtLap(round.reference.lap)} (${round.reference.note})` : 'none yet — practice/qualifying sets it'}</div>
           <PracticeBreakdownPanel round={round} carName={def.name} />

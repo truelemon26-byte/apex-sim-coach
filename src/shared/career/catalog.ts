@@ -412,6 +412,17 @@ export const EVENT_TIERS: EventTierDef[] = [
   { tier: 3, name: 'Expert', entry: 900, prize: [6200, 4600, 3700, 3100, 2600, 2200, 1900, 1600, 1350, 1150, 950, 800], raceLaps: 12, qualiLaps: 3, practiceLaps: 6, stages: 5 },
   { tier: 4, name: 'Masters', entry: 1800, prize: [11000, 8200, 6600, 5500, 4700, 4000, 3400, 2900, 2450, 2050, 1700, 1400], raceLaps: 15, qualiLaps: 3, practiceLaps: 8, stages: 6 }
 ]
+/** One-make cup prize money for P1..P12 (moved here from cup.ts in v1.5.6 so the repair cap can see it; cup.ts re-exports it). */
+export const CUP_PRIZE = [1100, 850, 700, 580, 500, 430, 370, 320, 270, 230, 190, 160]
+/**
+ * v1.5.6 (request: "make winning always be more than repairs cap repairs to less than the lowest race win amount"):
+ * the smallest prize any race win pays across every career tier and the one-make cups (rally ×1.3 and staff bonuses only add).
+ */
+export const LOWEST_RACE_WIN = Math.min(...EVENT_TIERS.map((t) => t.prize[0]), CUP_PRIZE[0])
+/** Share of the lowest race win a full repair (100% damage, all five zones, before any discount or sponsor cover) may cost at most. */
+export const REPAIR_CAP_SHARE = 0.8
+/** v1.5.6: the most any repair bill can be (gross, before parts-store / mechanic discounts and sponsor cover): always below a race win. */
+export const REPAIR_COST_CAP = Math.floor(LOWEST_RACE_WIN * REPAIR_CAP_SHARE)
 export const POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1, 0, 0]
 export const CLEAN_LAP_BONUS = 25
 export const CONSISTENCY_BONUS = 200

@@ -6,7 +6,7 @@ import { Activity, AlertTriangle, CheckCircle2, ShieldCheck, Wrench } from 'luci
 import { useState } from 'react'
 import type React from 'react'
 import { CarPhoto } from './media'
-import { DAMAGE_ZONES, SEVERITY_COLOUR, SEVERITY_LABEL, ZONE_LABEL, damageOf, damageReport, fmtCr, repairCar, repairQuote, severityOf, type CareerCar, type DamageZone, type OwnedCar } from '@shared/career'
+import { CSP_DAMAGE_NOTE, LOWEST_RACE_WIN, REPAIR_COST_CAP, DAMAGE_ZONES, SEVERITY_COLOUR, SEVERITY_LABEL, ZONE_LABEL, damageOf, damageReport, fmtCr, repairCar, repairQuote, severityOf, type CareerCar, type DamageZone, type OwnedCar } from '@shared/career'
 import { CardHead } from '../ui'
 import { useCareer } from '../../lib/career'
 import { useCtx } from '../../pages/career/ctx'
@@ -131,6 +131,8 @@ export function CarDiagnostics({ own, def }: { own: OwnedCar; def: CareerCar }) 
               </motion.button>
             </div>
           ) : <div className="row" style={{ gap: 6, fontSize: 13, marginTop: 8, color: 'var(--green)' }} data-testid="diag-healthy"><CheckCircle2 size={15} /> Nothing to repair.</div>}
+          <div className="dim" style={{ fontSize: 11, marginTop: 8, lineHeight: 1.45 }} data-testid="diag-repair-cap"><ShieldCheck size={11} /> Repair cap: a full repair never costs more than {fmtCr(REPAIR_COST_CAP)} before discounts, always less than the lowest race win ({fmtCr(LOWEST_RACE_WIN)}).</div>
+          <div className="dim" style={{ fontSize: 11, marginTop: 6, lineHeight: 1.45 }} data-testid="diag-csp-note"><AlertTriangle size={11} /> {CSP_DAMAGE_NOTE}</div>
         </div>
       </div>
       {rep.faults.length > 0 && (

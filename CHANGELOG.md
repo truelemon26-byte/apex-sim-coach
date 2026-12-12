@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.6 (12 Dec 2026)
+The full notes are in [RELEASE-NOTES-1.5.6.md](RELEASE-NOTES-1.5.6.md).
+
+- Pit repairs are disabled in AC (tyre changes and refuelling still work), through the bundled CSP Lua app ApexDamagePersist. Apex installs it into `apps\lua` automatically.
+- Unrepaired Garage damage (body, suspension, engine) is loaded onto your car at the start of every career session, until you repair it in Apex. A Garage repair clears it straight away.
+- Repair cap: a full repair (100% damage, all five zones, before discounts and sponsor cover) never costs more than 880 cr, always less than the lowest race win (1,100 cr). Zones scale proportionally, and after-race incident charges are capped too.
+
 ## 1.5.5 (12 Dec 2026)
 The full notes are in [RELEASE-NOTES-1.5.5.md](RELEASE-NOTES-1.5.5.md).
 

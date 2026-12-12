@@ -9,7 +9,8 @@ import {
   CLEAN_LAP_BONUS, CONSISTENCY_BONUS, CONSUMABLES, EVENT_TIERS, FACILITIES, GARAGES, LICENCES, LIVERIES, MAINTENANCE_RATE, POINTS, RACEWEAR, REPAIR_PER_INCIDENT,
   HELMET_DEFAULT_OWNED, HELMET_LIVERIES, RESALE, RETIRED_PHOTO_HELMETS, RETIRED_PHOTO_HELMET_IDS, RIVAL_NAMES, RIVAL_NAMES_EXTRA, ROOKIE_LOAN, SERIES, SERIES_TRAVEL, SKIN_UNLOCK_PRICE, SPONSORS, SPONSOR_BAILOUT, STAFF, STAGES, STAGE_COST, STAGE_EVENT_TIER, STAGE_LABEL, STAGE_RIVAL_PACE,
   STARTING_CREDITS, TEAMS, TRANSPORT, TRAVEL, WEAR_LICENCE_NAME, fmtCr, garageById, licenceById,
-  type CareerCar, type FacilityId, type GarageTier, type LicenceDef, type LicenceId, type SeriesId, type Stage, type StaffId, type TransportId, type WearSlot, type WearItem
+  type CareerCar, type FacilityId, type GarageTier, type LicenceDef, type LicenceId, type SeriesId, type Stage, type StaffId, type TransportId, type WearSlot, type WearItem,
+  REPAIR_COST_CAP
 } from './catalog'
 import type { CarLink, ModListEntry } from './mapping'
 import { mixCalendar, travelBand, type PoolTrack } from './tracks'
@@ -740,7 +741,8 @@ export function settleRound(st: CareerState, roundId: string, o: Outcome, car: C
   for (const b of bonuses) s = tx(s, b.amount, 'bonus', `R${round.index}: ${b.label}`, roundId, at)
   if (o.incidents > 0) {
     const red = (s.garage?.facilities.includes('partsstore') ? 0.8 : 1) * (s.staff.includes('mechanic') ? 0.85 : 1)
-    const cost = Math.round(car.price * REPAIR_PER_INCIDENT * o.incidents * red)
+    // v1.5.6: never more than the repair cap (below the lowest race win)
+    const cost = Math.min(REPAIR_COST_CAP, Math.round(car.price * REPAIR_PER_INCIDENT * o.incidents * red))
     s = tx(s, -Math.min(cost, s.credits), 'repair', `R${round.index}: repairs after ${o.incidents} incident${o.incidents > 1 ? 's' : ''}`, roundId, at)
   }
   if (s.loan && s.loan.balance > 0) {

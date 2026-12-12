@@ -41,6 +41,7 @@ import { isAudioFile, isPlainObject, isSafeExternalUrl, isSafeId } from '../shar
 import { isCmInstallUri } from '../shared/career/cmInstall'
 import { recoverRaceIni } from './ac/launcher'
 import { applyTwoReal, detectTwoReal, recoverTwoReal, restoreTwoReal } from './ac/twoReal'
+import { disableCspDamageState, prepareCspDamage, syncCspDamageAfterSave } from './ac/cspDamageApp'
 import { NO_TWO_REAL } from '../shared/career/twoReal'
 import { newOdo, stepOdo, type OdoState } from '../shared/career/freeRoam'
 import { detectHrlApp } from './ac/freeRoam'
@@ -302,7 +303,13 @@ app.whenReady().then(async () => {
   ipcMain.handle('career:slots:rename', async (_e, key: string, name: string) => slotsCall(() => slotStore.rename(String(key), String(name ?? ''))))
   ipcMain.handle('career:slots:delete', async (_e, key: string) => slotsCall(() => slotStore.remove(String(key))))
   ipcMain.handle('career:slots:restore', async (_e, file: string, key: string) => slotsCall(() => slotStore.restore(String(file), String(key))))
-  ipcMain.handle('career:set', async (_e, c) => { if (!isPlainObject(c)) return false; await store.saveCareer(c as never); return true })
+  ipcMain.handle('career:set', async (_e, c) => {
+    if (!isPlainObject(c)) return false
+    await store.saveCareer(c as never)
+    // v1.5.6: a Garage repair clears the CSP damage state file straight away so the next AC session starts clean
+    if (!harness && Array.isArray((c as { cars?: unknown }).cars)) await syncCspDamageAfterSave(join(app.getPath('documents'), 'Assetto Corsa'), c as never).catch(() => 'none')
+    return true
+  })
   ipcMain.handle('career:skins', async (_e, carId: string) => (typeof carId === 'string' ? listAcSkins(carId, (await cars.load()).cars) : []))
   ipcMain.handle('career:carMedia', async (_e, carId: string, skin?: string | null) => (typeof carId === 'string' ? carMedia(carId, (await cars.load()).cars, typeof skin === 'string' ? skin : null) : { skins: [] }))
   ipcMain.handle('career:carBio', async (_e, carId: string) => (typeof carId === 'string' ? carBio(carId, (await cars.load()).cars) : { tags: [], specs: {}, torqueCurve: [], powerCurve: [] }))
@@ -317,6 +324,8 @@ app.whenReady().then(async () => {
     // a failed wait must still end the race for the tray (reopens on a sensible screen) — never leave it hidden forever
     const r = await (harness ? harness.wait(h, env) : waitForResult(h, env, { isCancelled: () => watching !== h })).catch(() => null)
     if (cleanup) await cleanup().catch(() => null)
+    // v1.5.6: the session is over: the CSP damage app goes idle until Apex starts the next career session
+    if (!harness) await disableCspDamageState(env.docs).catch(() => false)
     const benchResult = bench ? await finishBench(bench, env.docs, !!spec.tag.fixture).catch(() => null) : null
     const freeRoamMetres = freeRoamOdo?.tagId === spec.tag.id ? Math.round(freeRoamOdo.odo.metres) : undefined
     if (freeRoamOdo?.tagId === spec.tag.id) freeRoamOdo = null
@@ -344,6 +353,10 @@ app.whenReady().then(async () => {
         try { const w = await applyTwoReal(env.docs, twoBackup, want.settings); spec = { ...spec, twoReal: { active: true, mode: 'traffic', settings: w.settings } }; twoRealApplied = true } catch { /* launch without 2REAL */ }
       }
     }
+    // v1.5.6 CSP damage persistence: install / update apps\lua\ApexDamagePersist and write this session's Garage damage before AC starts.
+    // When the app will put the real damage on the car, the simulated damage restrictor (v1.5.4) is dropped so it isn't counted twice.
+    const csp = harness ? null : await prepareCspDamage(env.acRoot, env.docs, spec).catch(() => null)
+    if (csp?.state?.enabled && spec.damagePenaltyPct && spec.player) spec = { ...spec, player: { ...spec.player, restrictorPct: Math.max(0, spec.player.restrictorPct - spec.damagePenaltyPct) }, damagePenaltyPct: undefined }
     try {
       const h = harness ? await harness.launch(spec, env) : await launchAc(spec, env, { dataDir: app.getPath('userData'), openExternal: (u) => shell.openExternal(u), preferDirect })
       freeRoamOdo = spec.tag.kind === 'freeroam' ? { tagId: spec.tag.id, odo: newOdo() } : null
@@ -357,7 +370,7 @@ app.whenReady().then(async () => {
       watchRace(h, env, bench, restore).catch(() => { restore?.() })
       // v1.5.2: hand the race over to the tray (window destroyed after the renderer reports where it was). Runs after this handler returns.
       setTimeout(() => { raceTray?.begin({ method: h.method, iniPath: h.iniPath, startedAt: h.startedAt, spec, docs: env.docs } as ActiveRace).catch((e) => console.error('[apex] tray hand-off failed:', e)) }, 0)
-      return { ok: true, method: h.method, iniPath: h.iniPath, twoReal: twoRealApplied }
+      return { ok: true, method: h.method, iniPath: h.iniPath, twoReal: twoRealApplied, cspDamage: csp ? { installed: csp.installed, enabled: !!csp.state?.enabled, error: csp.error ?? null } : null }
     } catch (err) { if (twoRealApplied) await restoreTwoReal(env.docs, twoBackup).catch(() => false); return { ok: false, error: (err as Error).message } }
   })
   // v1.5.2 2REAL: install status (+ whether a track layout has a traffic route)

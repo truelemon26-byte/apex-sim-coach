@@ -15,7 +15,7 @@ import { careerLapsFrom, rankByBest, type AcSessionKind, type LaunchSpec, type P
 import { DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, sessionMinutes } from './sessionClock'
 import { launchFromPlan, planTwoReal, type TwoRealPlan, type TwoRealStatus } from './twoReal'
 import { safeAiAggression } from './aiBraking'
-import { damageOf, damageRestrictor } from './damage'
+import { damageOf, damageRestrictor, emptyZones } from './damage'
 import { allCareerCars } from './mapping'
 import { stageRestrictorFor } from './stageSpec'
 import { EVENT_SESSION_NAME, eventFormatFor, raceLapsForRound, raceSessionLabel, stageLabel } from './eventFormat'
@@ -132,7 +132,9 @@ export function specForRound(st: CareerState, season: Season, round: Round, kind
     penalties: true, jumpStartPenalty: 1, fixedSetup: false, startingPosition, trackType: round.track.type,
     player: { ballastKg: grid.balance?.player.applied.ballastKg ?? 0, restrictorPct: Math.min(12, (grid.balance?.player.applied.restrictorPct ?? 0) + damagePenalty) },
     ...(damagePenalty ? { damagePenaltyPct: damagePenalty } : {}),
-    stageRestrictorPct: ss.stageRestrictorPct
+    stageRestrictorPct: ss.stageRestrictorPct,
+    // v1.5.6: the Garage damage the ApexDamagePersist CSP app loads onto the car (a FIXTURE session starts clean)
+    ...(season.carUid ? { carDamage: { carUid: season.carUid, zones: o.fixture ? emptyZones() : damageOf(st.cars.find((c) => c.uid === season.carUid)) } } : {})
   }
   const twoReal = o.twoReal ? twoRealPlanFor(st, season, round, kind, { ...o.twoReal, stage }) : undefined
   const lt = twoReal ? launchFromPlan(twoReal) : undefined
@@ -166,7 +168,8 @@ export function specForChallenge(st: CareerState, ch: RivalChallenge, o: LaunchC
     tag: { kind: 'rival', id: `${ch.id}${ch.format === 'bo3' ? `:h${o.heat ?? 1}` : ''}`, label: `Challenge vs ${ch.rivalName}`, fixture: o.fixture },
     session: race ? 'race' : 'practice', car: { model: ch.carModel, skin: o.skin }, track: { folder: ch.track.folder!, layout: ch.track.layout ?? null }, driverName: o.driverName,
     grid, aiLevel: ch.aiLevel, laps: ch.format === 'bo3' ? 2 : race ? ch.laps : undefined, durationMin: race ? undefined : 10,
-    weather: ch.conditions.weather, timeMin: ch.conditions.timeMin, ambientC: 20, roadC: 26, penalties: true, jumpStartPenalty: 1, fixedSetup: false, startingPosition: race ? 2 : undefined, trackType: ch.track.type, stageRestrictorPct: ss.stageRestrictorPct
+    weather: ch.conditions.weather, timeMin: ch.conditions.timeMin, ambientC: 20, roadC: 26, penalties: true, jumpStartPenalty: 1, fixedSetup: false, startingPosition: race ? 2 : undefined, trackType: ch.track.type, stageRestrictorPct: ss.stageRestrictorPct,
+    ...(ch.carUid ? { carDamage: { carUid: ch.carUid, zones: o.fixture ? emptyZones() : damageOf(st.cars.find((c) => c.uid === ch.carUid)) } } : {})
   }
 }
 

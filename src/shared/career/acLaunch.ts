@@ -71,6 +71,8 @@ export interface LaunchSpec {
   damagePenaltyPct?: number
   /** v1.5.5 upgrade stage spec (stageSpec.ts): RESTRICTOR % every car in the field runs at the player's upgrade stage, combined with each car's own trim */
   stageRestrictorPct?: number
+  /** v1.5.6 CSP damage persistence (cspDamage.ts): the player's owned car and the unrepaired Garage damage loaded onto it in AC */
+  carDamage?: { carUid: string; zones: import('./damage').Zones }
 }
 
 /**

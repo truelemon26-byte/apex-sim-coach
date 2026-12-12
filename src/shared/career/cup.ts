@@ -51,7 +51,9 @@ export const cupLapsFor = (track: { type: PoolTrack['type'] }) => (isRoadEventTr
 /** Cup entry fee (Clubman entry is 150). */
 export const CUP_ENTRY = 90
 /** Prize by finishing position: ~70% of the Clubman race purse (1,600 / 1,200 / …). */
-export const CUP_PRIZE = [1100, 850, 700, 580, 500, 430, 370, 320, 270, 230, 190, 160]
+export { CUP_PRIZE } from './catalog'
+import { CUP_PRIZE, REPAIR_COST_CAP } from './catalog'
+import { damageOf, emptyZones } from './damage'
 export const CUP_CLEAN_LAP_BONUS = 15
 /** Cup championship bonus by final position (Clubman pays 3,200 / 1,920 / 1,280). */
 export const CUP_CHAMPION_BONUS = [2400, 1500, 1000]
@@ -359,7 +361,8 @@ export function settleCupRound(st: CareerState, roundId: string, o: CupOutcome, 
   // a loaned car's damage is covered by the hire fee; an owned car is repaired at the usual rate
   if (o.incidents > 0 && !cup.loan) {
     const red = (s.garage?.facilities.includes('partsstore') ? 0.8 : 1) * (s.staff.includes('mechanic') ? 0.85 : 1)
-    const cost = Math.round(car.price * REPAIR_PER_INCIDENT * o.incidents * red)
+    // v1.5.6: never more than the repair cap (below the lowest race win)
+    const cost = Math.min(REPAIR_COST_CAP, Math.round(car.price * REPAIR_PER_INCIDENT * o.incidents * red))
     s = tx(s, -Math.min(cost, s.credits), 'repair', `Cup R${round.index}: repairs after ${o.incidents} incident${o.incidents > 1 ? 's' : ''}`, roundId, at)
   }
   if (s.loan && s.loan.balance > 0 && prize > 0) {
@@ -486,7 +489,9 @@ export function specForCupRound(st: CareerState, cup: CupSeason, round: CupRound
   const spec: LaunchSpec = oneMakeLaunch({
     tag: { kind: 'cup', id: `${round.id}:race`, label: `${cup.name} — ${round.track.name}${isRoadEventTrack(round.track) ? ' (Sprint)' : ''}`, fixture: o.fixture }, sessionName: isRoadEventTrack(round.track) ? EVENT_SESSION_NAME.sprint : undefined, session: 'race', car: { model, skin }, track: { folder: round.track.folder, layout: round.track.layout ?? null }, driverName: o.driverName,
     grid: entries, aiLevel: suggested, laps: cupLapsFor(round.track), weather, timeMin: DEFAULT_TIME_MIN, ambientC: 20, roadC: 26,
-    penalties: true, jumpStartPenalty: 1, fixedSetup: true, startingPosition: draw, trackType: round.track.type
+    penalties: true, jumpStartPenalty: 1, fixedSetup: true, startingPosition: draw, trackType: round.track.type,
+    // v1.5.6: an owned car carries its Garage damage into AC (a loaned cup car's damage is covered by the hire fee)
+    ...(cup.car.ownedUid && !cup.loan ? { carDamage: { carUid: cup.car.ownedUid, zones: o.fixture ? emptyZones() : damageOf(st.cars.find((c) => c.uid === cup.car.ownedUid)) } } : {})
   } as LaunchSpec)
   return { spec, grid: { ...grid, entries }, fairness: cupFairness(spec, model, cup.skins) }
 }

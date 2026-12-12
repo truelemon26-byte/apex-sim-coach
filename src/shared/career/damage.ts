@@ -10,7 +10,7 @@
 // stays until it is repaired in the Garage for Apex Credits. Unrepaired damage costs performance on the next launch: the
 // player's car gets a power restrictor sized from the damage (aero drag, misalignment, cooling), written to race.ini.
 import type { CareerCar } from './catalog'
-import { fmtCr, SPONSORS, licenceById } from './catalog'
+import { fmtCr, SPONSORS, licenceById, LOWEST_RACE_WIN, REPAIR_COST_CAP } from './catalog'
 import { CareerError, news, tx, type CareerState, type OwnedCar } from './engine'
 
 export type DamageZone = 'front' | 'rear' | 'left' | 'right' | 'centre'
@@ -202,6 +202,27 @@ export const ZONE_REPAIR_RATE: Zones = { front: 0.06, rear: 0.05, left: 0.04, ri
 /** Minimum labour charge for any damaged zone. */
 export const REPAIR_MIN_ZONE = 60
 
+/** Re-exported for the Garage and tests: the smallest race-win prize in the career and the cap on any repair bill (catalog.ts). */
+export { LOWEST_RACE_WIN, REPAIR_COST_CAP }
+/**
+ * v1.5.6: gross repair cost per zone (credits, before discounts and sponsor cover) for the damage the car carries. Uncapped each
+ * damaged zone costs max(REPAIR_MIN_ZONE, price × rate × damage); when the whole car would cost more than REPAIR_COST_CAP, every
+ * zone is scaled down by the same factor (rounded down) so the total stays at or under the cap, i.e. always below a race win.
+ */
+export function zoneRepairCosts(z: Zones, price: number): Zones {
+  const raw = emptyZones()
+  for (const k of DAMAGE_ZONES) raw[k] = z[k] >= DAMAGE_NOISE ? Math.max(REPAIR_MIN_ZONE, Math.round(price * ZONE_REPAIR_RATE[k] * (Math.min(100, z[k]) / 100))) : 0
+  const sum = DAMAGE_ZONES.reduce((a, k) => a + raw[k], 0)
+  if (sum <= REPAIR_COST_CAP) return raw
+  const f = REPAIR_COST_CAP / sum
+  const out = emptyZones()
+  for (const k of DAMAGE_ZONES) out[k] = raw[k] ? Math.max(1, Math.floor(raw[k] * f)) : 0
+  // the 1-credit floor on tiny zones can't push the total over the cap: take any excess off the dearest zone
+  const over = DAMAGE_ZONES.reduce((a, k) => a + out[k], 0) - REPAIR_COST_CAP
+  if (over > 0) { const top = DAMAGE_ZONES.reduce((a, k) => (out[k] > out[a] ? k : a), DAMAGE_ZONES[0]); out[top] -= over }
+  return out
+}
+
 // ───────────────────────── v1.5.4 sponsor repair cover: sponsors pay 50% of every repair bill at checkout, the player
 // pays the rest; the share rises towards 100% as sponsor opportunities get better (more / premium sponsors, team, licence).
 
@@ -227,8 +248,11 @@ export function repairQuote(st: Pick<CareerState, 'garage' | 'staff'> & Partial<
   const z = damageOf(car)
   const parts = st.garage?.facilities.includes('partsstore'), mech = st.staff.includes('mechanic')
   const red = (parts ? 0.8 : 1) * (mech ? 0.85 : 1)
-  const items = zones.filter((k) => z[k] >= DAMAGE_NOISE).map((k) => ({ zone: k, label: ZONE_LABEL[k], pct: z[k], cost: Math.max(REPAIR_MIN_ZONE, Math.round(def.price * ZONE_REPAIR_RATE[k] * (z[k] / 100) * red)) }))
-  const full = zones.filter((k) => z[k] >= DAMAGE_NOISE).reduce((a, k) => a + Math.max(REPAIR_MIN_ZONE, Math.round(def.price * ZONE_REPAIR_RATE[k] * (z[k] / 100))), 0)
+  // v1.5.6 repair cap: the gross bill for the whole car never reaches REPAIR_COST_CAP (below the lowest race win); every zone is
+  // scaled by the same factor so a zone-by-zone repair can never add up to more than the full repair
+  const gross = zoneRepairCosts(z, def.price)
+  const items = zones.filter((k) => z[k] >= DAMAGE_NOISE).map((k) => ({ zone: k, label: ZONE_LABEL[k], pct: z[k], cost: Math.max(1, Math.floor(gross[k] * red)) }))
+  const full = zones.filter((k) => z[k] >= DAMAGE_NOISE).reduce((a, k) => a + gross[k], 0)
   const total = items.reduce((a, i) => a + i.cost, 0)
   const cover = sponsorRepairCover({ sponsors: st.sponsors ?? [], team: st.team ?? null, licences: st.licences ?? [] })
   const sponsorCovered = Math.round((total * cover.pct) / 100)
