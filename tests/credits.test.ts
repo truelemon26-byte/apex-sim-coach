@@ -9,7 +9,7 @@ const images = readdirSync(DIR).filter((f) => /\.(jpe?g|png|webp)$/i.test(f))
 
 describe('career photo credits', () => {
   it('credits.json covers every bundled photo, and every credit points at a bundled file', () => {
-    expect(images.length).toBeGreaterThan(20)
+    expect(images.length).toBeGreaterThan(12) // v1.5.8: the kit photos left with the flat racewear
     expect(images.sort()).toEqual(credits.map((c) => c.file).sort())
     expect(new Set(credits.map((c) => c.id)).size).toBe(credits.length)
   })

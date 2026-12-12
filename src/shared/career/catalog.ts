@@ -277,34 +277,31 @@ export interface WearItem {
   /** Credit / trademark line shown on the card and in Credits. */
   credit?: string
   /** v1.5: comes with a 3D driver model's kit; can only be bought once that driver is unlocked (e.g. the Renault racer). */
-  driver?: 'white-suit' | 'renault-blue'
+  driver?: 'renault-blue'
+  /** v1.5.8 shop description. */
+  blurb?: string
 }
 const MESHY_CREDIT = (model: string, marks: string) => `3D model made by Liam Gate in Meshy (${model}, image-to-3D). Carries ${marks}; personal use only, not affiliated with or endorsed by the mark owners.`
 export const RACEWEAR: WearItem[] = [
-  { id: 's-basic', slot: 'suit', name: 'Club overalls — blue', price: 0, primary: '#24324f', secondary: '#4b5d82', design: 'plain' },
-  { id: 's-red', slot: 'suit', name: 'Race suit — red', price: 1500, primary: '#ff2d55', secondary: '#12151e', design: 'split' },
-  { id: 's-cyan', slot: 'suit', name: 'Race suit — white', price: 1500, primary: '#e8f7fb', secondary: '#22d3ee', design: 'stripe' },
-  { id: 's-gold', slot: 'suit', name: 'Pro suit — yellow', price: 4200, primary: '#c9a227', secondary: '#12151e', design: 'split' },
-  { id: 'g-basic', slot: 'gloves', name: 'Leather driving gloves — black', price: 0, primary: '#2a2f3c', secondary: '#5d6475', design: 'plain' },
-  { id: 'g-red', slot: 'gloves', name: 'Race gloves — black/red', price: 450, primary: '#ff2d55', secondary: '#111111', design: 'plain' },
-  { id: 'g-white', slot: 'gloves', name: 'Race gloves — white', price: 450, primary: '#f2f2f2', secondary: '#22d3ee', design: 'stripe' },
-  { id: 'b-basic', slot: 'boots', name: 'Race boots — white', price: 0, primary: '#1d212b', secondary: '#3c4252', design: 'plain' },
-  { id: 'b-red', slot: 'boots', name: 'Race boots — red', price: 600, primary: '#ff2d55', secondary: '#ffffff', design: 'plain' },
-  { id: 'b-gold', slot: 'boots', name: 'Race boots — white/green', price: 900, primary: '#c9a227', secondary: '#111111', design: 'stripe' },
-  // unlock-only racewear (v1.4.7: the photo helmets are retired; helmets are the six 3D liveries below)
-  { id: 's-podium', slot: 'suit', name: 'Podium suit — silver', price: 0, primary: '#c0c6d4', secondary: '#12151e', design: 'stripe', unlock: true },
-  { id: 'g-clean', slot: 'gloves', name: 'Clean-hands gloves — white/black', price: 0, primary: '#35f29a', secondary: '#12151e', design: 'stripe', unlock: true },
-  { id: 'b-veteran', slot: 'boots', name: 'Veteran driving shoes — classic', price: 0, primary: '#5b1e4f', secondary: '#c9a227', design: 'stripe', unlock: true },
-  // Race-attire baseline (Liam's Meshy 3D pieces, fitted and skinned to the shared Mixamo skeleton). Equipping one swaps the
-  // actual mesh on your 3D driver. Prices sit across the existing suit/glove range, stepped by licence; change them here.
-  { id: 's-sodi', slot: 'suit', name: 'SODI kart overalls — black/orange', price: 1800, primary: '#0c0909', secondary: '#f9680b', design: 'stripe', model: 'suit_sodi-kart.glb', still: 'suit_sodi-kart.webp', credit: MESHY_CREDIT('SODI Racing Overalls', 'SODI, Rotax and sponsor marks') },
-  { id: 's-white-team', slot: 'suit', name: 'Team overalls — white', price: 2800, primary: '#fafbfb', secondary: '#ed1e1c', design: 'stripe', licence: 2, model: 'suit_white-team.glb', still: 'suit_white-team.webp', credit: MESHY_CREDIT('White Racing Overalls', 'Red Bull and sponsor marks') },
-  { id: 's-petronas', slot: 'suit', name: 'Works overalls — black/teal', price: 4800, primary: '#101111', secondary: '#7feeec', design: 'split', licence: 3, model: 'suit_petronas-works.glb', still: 'suit_petronas-works.webp', credit: MESHY_CREDIT('Petronas Racing Overalls', 'Petronas and sponsor marks') },
-  { id: 's-navy-team', slot: 'suit', name: 'Team overalls — navy/red', price: 6200, primary: '#050e30', secondary: '#e52018', design: 'split', licence: 4, model: 'suit_navy-team.glb', still: 'suit_navy-team.webp', credit: MESHY_CREDIT('Racing Overalls', 'Red Bull and sponsor marks') },
-  { id: 'g-ferrari', slot: 'gloves', name: 'Gauntlet race gloves — red', price: 1100, primary: '#e00b0a', secondary: '#080606', design: 'plain', licence: 2, model: 'gloves_ferrari-red.glb', still: 'gloves_ferrari-red.webp', credit: MESHY_CREDIT('Ferrari Left/Right Glove', 'Ferrari marks') },
-  // v1.5: the two driver models' own gloves, previously only in the Mix & match try-on, now in the shop like every other pair
-  { id: 'g-white-suit', slot: 'gloves', name: 'Team race gloves — black/red', price: 350, primary: '#16171b', secondary: '#d0202a', design: 'plain', model: 'gloves_white-suit.glb', still: 'gloves_white-suit.webp', credit: '3D gloves from the Racing Driver In White Suit model made by Liam Gate in Meshy (personal use only).' },
-  { id: 'g-renault', slot: 'gloves', name: 'Works race gloves — silver/blue', price: 900, primary: '#c9ced6', secondary: '#2a5db0', design: 'plain', model: 'gloves_renault-blue.glb', still: 'gloves_renault-blue.webp', driver: 'renault-blue', credit: '3D gloves from the Blue Renault Racer model made by Liam Gate in Meshy (personal use only).' }
+  // v1.5.8: every item is a real 3D piece fitted in Blender to the finger-rigged driver, so helmets, overalls, gloves and boots
+  // mix and match freely. The white kit is the free starter kit. Prices step up by licence; change them here.
+  { id: 's-white-suit', slot: 'suit', name: 'Starter overalls — white/black/red', price: 0, primary: '#f2f2f2', secondary: '#d0202a', design: 'stripe', model: 'suit_white-suit.glb', still: 'suit_white-suit.webp', blurb: 'Your first race overalls: white with black and red panels. Issued free with your career.', credit: '3D overalls from the Racing Driver In White Suit model made by Liam Gate in Meshy (personal use only).' },
+  { id: 'g-white-suit', slot: 'gloves', name: 'Starter race gloves — black/red', price: 0, primary: '#16171b', secondary: '#d0202a', design: 'plain', model: 'gloves_white-suit.glb', still: 'gloves_white-suit.webp', blurb: 'Black gauntlet gloves with red trim, part of the free starter kit.', credit: '3D gloves from the Racing Driver In White Suit model made by Liam Gate in Meshy (personal use only).' },
+  { id: 'b-white-suit', slot: 'boots', name: 'Starter race boots — black', price: 0, primary: '#15161a', secondary: '#c8202a', design: 'plain', model: 'boots_white-suit.glb', still: 'boots_white-suit.webp', blurb: 'Lightweight black race boots, part of the free starter kit.', credit: '3D boots from the Racing Driver In White Suit model made by Liam Gate in Meshy (personal use only).' },
+  { id: 's-sodi', slot: 'suit', name: 'SODI kart overalls — black/orange', price: 1800, primary: '#0c0909', secondary: '#f9680b', design: 'stripe', model: 'suit_sodi-kart.glb', still: 'suit_sodi-kart.webp', blurb: 'Karting overalls in black with orange flashes.', credit: MESHY_CREDIT('SODI Racing Overalls', 'SODI, Rotax and sponsor marks') },
+  { id: 's-white-team', slot: 'suit', name: 'Team overalls — white', price: 2800, primary: '#fafbfb', secondary: '#ed1e1c', design: 'stripe', licence: 2, model: 'suit_white-team.glb', still: 'suit_white-team.webp', blurb: 'White team overalls with red sponsor panels.', credit: MESHY_CREDIT('White Racing Overalls', 'Red Bull and sponsor marks') },
+  { id: 's-sparco-black', slot: 'suit', name: 'Sparco overalls — black/orange', price: 3900, primary: '#121212', secondary: '#f26a1b', design: 'split', licence: 2, model: 'suit_sparco-black.glb', still: 'suit_sparco-black.webp', blurb: 'Black Sparco race overalls with orange and white side panels.', credit: MESHY_CREDIT('Sparco Racing Suit', 'Sparco marks') },
+  { id: 's-petronas', slot: 'suit', name: 'Works overalls — black/teal', price: 4800, primary: '#101111', secondary: '#7feeec', design: 'split', licence: 3, model: 'suit_petronas-works.glb', still: 'suit_petronas-works.webp', blurb: 'Factory-team black overalls with teal accents.', credit: MESHY_CREDIT('Petronas Racing Overalls', 'Petronas and sponsor marks') },
+  { id: 's-purple-sparco', slot: 'suit', name: 'Sparco Prime overalls — purple', price: 5400, primary: '#2a1d4f', secondary: '#7a4fd6', design: 'stripe', licence: 3, model: 'suit_purple-sparco.glb', still: 'suit_purple-sparco.webp', blurb: 'Deep purple and black Sparco overalls with white piping. Matches the purple Sparco boots.', credit: MESHY_CREDIT('Purple Sparco Racing Suit', 'Sparco marks') },
+  { id: 's-martini-gt', slot: 'suit', name: 'GT heritage overalls — white/Martini stripes', price: 6000, primary: '#f4f4f4', secondary: '#c8102e', design: 'stripe', licence: 3, model: 'suit_martini-gt.glb', still: 'suit_martini-gt.webp', blurb: 'White endurance overalls with classic red and blue heritage stripes.', credit: MESHY_CREDIT('Racing Suit Model', 'Martini, Porsche and sponsor marks') },
+  { id: 's-navy-team', slot: 'suit', name: 'Team overalls — navy/red', price: 6200, primary: '#050e30', secondary: '#e52018', design: 'split', licence: 4, model: 'suit_navy-team.glb', still: 'suit_navy-team.webp', blurb: 'Navy team overalls with red sponsor panels.', credit: MESHY_CREDIT('Racing Overalls', 'Red Bull and sponsor marks') },
+  { id: 's-yokohama-teal', slot: 'suit', name: 'Yokohama works overalls — teal/black', price: 7200, primary: '#14181b', secondary: '#1fc2c2', design: 'split', licence: 4, model: 'suit_yokohama-teal.glb', still: 'suit_yokohama-teal.webp', blurb: 'Black works overalls with teal flashes and a full sponsor layout.', credit: MESHY_CREDIT('Refined Racing Suit', 'Yokohama and sponsor marks') },
+  { id: 's-renault-blue', slot: 'suit', name: 'Works overalls — Renault blue/yellow', price: 3200, primary: '#2a7fd0', secondary: '#f2c200', design: 'split', model: 'suit_renault-blue.glb', still: 'suit_renault-blue.webp', driver: 'renault-blue', blurb: 'Mid-2000s light-blue and yellow works overalls.', credit: '3D overalls from the Blue Renault Racer model made by Liam Gate in Meshy. Carries real sponsor marks; personal use only.' },
+  { id: 'g-trueforce', slot: 'gloves', name: 'TRUEFORCE strapped gloves — black/white', price: 1300, primary: '#141414', secondary: '#f0f0f0', design: 'plain', licence: 2, model: 'gloves_trueforce.glb', still: 'gloves_trueforce.webp', blurb: 'Strapped sim-racing gloves with a wrist strap, black with white detailing.', credit: MESHY_CREDIT('Glove With Strap', 'Logitech G marks') },
+  { id: 'g-ferrari', slot: 'gloves', name: 'Gauntlet race gloves — red', price: 1100, primary: '#e00b0a', secondary: '#080606', design: 'plain', licence: 2, model: 'gloves_ferrari-red.glb', still: 'gloves_ferrari-red.webp', blurb: 'Red gauntlet race gloves.', credit: MESHY_CREDIT('Ferrari Left/Right Glove', 'Ferrari marks') },
+  { id: 'g-renault', slot: 'gloves', name: 'Works race gloves — silver/blue', price: 900, primary: '#c9ced6', secondary: '#2a5db0', design: 'plain', model: 'gloves_renault-blue.glb', still: 'gloves_renault-blue.webp', driver: 'renault-blue', blurb: 'Silver and blue works gloves.', credit: '3D gloves from the Blue Renault Racer model made by Liam Gate in Meshy (personal use only).' },
+  { id: 'b-purple-sparco', slot: 'boots', name: 'Sparco race boots — purple', price: 1400, primary: '#3a1f6e', secondary: '#f2f2f2', design: 'plain', licence: 2, model: 'boots_purple-sparco.glb', still: 'boots_purple-sparco.webp', blurb: 'Purple and white Sparco race boots with a thin, grippy sole.', credit: MESHY_CREDIT('Purple Sparco Racing Boots', 'Sparco marks') },
+  { id: 'b-renault-blue', slot: 'boots', name: 'Works race boots — blue', price: 900, primary: '#2a5db0', secondary: '#c9ced6', design: 'plain', model: 'boots_renault-blue.glb', still: 'boots_renault-blue.webp', driver: 'renault-blue', blurb: 'Blue works race boots.', credit: '3D boots from the Blue Renault Racer model made by Liam Gate in Meshy (personal use only).' }
 ]
 /** Licence grade name for racewear gates. */
 export const WEAR_LICENCE_NAME: Record<2 | 3 | 4, string> = { 2: 'Apex Club Licence', 3: 'Apex National Licence', 4: 'Apex International Licence' }
@@ -314,6 +311,16 @@ export const RETIRED_PHOTO_HELMETS: { id: string; name: string; price: number }[
   { id: 'h-stripe', name: 'Full-face helmet — red/silver', price: 1200 }, { id: 'h-halo', name: 'Full-face helmet — black', price: 1800 },
   { id: 'h-chequer', name: 'Full-face helmet — shark graphic', price: 3200 }, { id: 'h-flame', name: 'Full-face helmet — red/yellow', price: 2600 }
 ]
+/** v1.5.8: racewear that only recoloured the old driver (no 3D model of its own) is gone from the shop. Paid ones are refunded
+ *  on save migration; the free and earned ones are simply replaced by the 3D starter kit. */
+export const RETIRED_FLAT_ATTIRE: { id: string; name: string; price: number }[] = [
+  { id: 's-red', name: 'Race suit — red', price: 1500 }, { id: 's-cyan', name: 'Race suit — white', price: 1500 }, { id: 's-gold', name: 'Pro suit — yellow', price: 4200 },
+  { id: 'g-red', name: 'Race gloves — black/red', price: 450 }, { id: 'g-white', name: 'Race gloves — white', price: 450 },
+  { id: 'b-red', name: 'Race boots — red', price: 600 }, { id: 'b-gold', name: 'Race boots — white/green', price: 900 }
+]
+export const RETIRED_FLAT_ATTIRE_IDS = ['s-basic', 's-red', 's-cyan', 's-gold', 'g-basic', 'g-red', 'g-white', 'b-basic', 'b-red', 'b-gold', 's-podium', 'g-clean', 'b-veteran']
+/** The free 3D starter kit every career owns and starts in. */
+export const STARTER_KIT = { suit: 's-white-suit', gloves: 'g-white-suit', boots: 'b-white-suit' } as const
 export const RETIRED_PHOTO_HELMET_IDS = ['h-basic', 'h-stripe', 'h-halo', 'h-chequer', 'h-flame', 'h-first-win', 'h-champion', 'h-rally']
 export const SKIN_TONES = ['#f1d3bd', '#e0b394', '#c68a62', '#9a6440', '#6b4129', '#3f2617']
 

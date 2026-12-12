@@ -49,7 +49,7 @@ export function slotMeta(st: CareerState, o: { key: string; name: string; driver
   }
 }
 
-const PURCHASE: LedgerKind[] = ['garage', 'car', 'upgrade', 'livery', 'racewear', 'helmet', 'licence', 'staff', 'transport', 'facility', 'tyres']
+const PURCHASE: LedgerKind[] = ['garage', 'car', 'upgrade', 'livery', 'racewear', 'helmet', 'licence', 'staff', 'transport', 'facility', 'tyres', 'emote']
 /** Autosave trigger: a race/rally was settled (or DNF'd), something was bought, or something sold. Else null. */
 export function autosaveReason(prev: CareerState, next: CareerState): string | null {
   if (prev === next || !next.started) return null

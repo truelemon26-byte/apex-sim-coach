@@ -4,7 +4,7 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { describe, expect, it, vi } from 'vitest'
 import { DriverViewer, ATTIRE_FILES, driverAsset } from '../src/renderer/src/components/career/DriverViewer'
-import { DRIVER_MODELS } from '../src/shared/career'
+import { DRIVER_MODELS, RACEWEAR } from '../src/shared/career'
 ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 describe('DriverViewer fallback', () => {
@@ -24,7 +24,8 @@ describe('DriverViewer fallback', () => {
     await act(async () => { root.unmount() })
   })
   it('bundles every model asset, the six driver-split attire pieces and the five race-attire baseline pieces', () => {
-    for (const d of DRIVER_MODELS) for (const f of [d.file, d.still, d.recolourMask]) expect(driverAsset(f), f).toBeTruthy()
-    expect(Object.keys(ATTIRE_FILES).sort()).toEqual(['boots_renault-blue.glb', 'boots_white-suit.glb', 'gloves_renault-blue.glb', 'gloves_white-suit.glb', 'suit_renault-blue.glb', 'suit_white-suit.glb'].concat(['gloves_ferrari-red.glb', 'suit_navy-team.glb', 'suit_petronas-works.glb', 'suit_sodi-kart.glb', 'suit_white-team.glb']).sort())
+    for (const d of DRIVER_MODELS) for (const f of [d.file, d.still]) expect(driverAsset(f), f).toBeTruthy()
+    // v1.5.8: every racewear item's own fitted 3D piece is bundled, and nothing else
+    expect(Object.keys(ATTIRE_FILES).sort()).toEqual(RACEWEAR.map((w) => w.model!).sort())
   })
 })

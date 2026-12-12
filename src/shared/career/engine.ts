@@ -10,8 +10,9 @@ import {
   HELMET_DEFAULT_OWNED, HELMET_LIVERIES, RESALE, RETIRED_PHOTO_HELMETS, RETIRED_PHOTO_HELMET_IDS, RIVAL_NAMES, RIVAL_NAMES_EXTRA, ROOKIE_LOAN, SERIES, SERIES_TRAVEL, SKIN_UNLOCK_PRICE, SPONSORS, SPONSOR_BAILOUT, STAFF, STAGES, STAGE_COST, STAGE_EVENT_TIER, STAGE_LABEL, STAGE_RIVAL_PACE,
   STARTING_CREDITS, TEAMS, TRANSPORT, TRAVEL, WEAR_LICENCE_NAME, fmtCr, garageById, licenceById,
   type CareerCar, type FacilityId, type GarageTier, type LicenceDef, type LicenceId, type SeriesId, type Stage, type StaffId, type TransportId, type WearSlot, type WearItem,
-  REPAIR_COST_CAP
+  REPAIR_COST_CAP, RETIRED_FLAT_ATTIRE, RETIRED_FLAT_ATTIRE_IDS, STARTER_KIT
 } from './catalog'
+import { EMOTES, emoteById } from './driver3d'
 import type { CarLink, ModListEntry } from './mapping'
 import { mixCalendar, travelBand, type PoolTrack } from './tracks'
 import type { ContentNotice, ContentSnapshot } from './content'
@@ -26,7 +27,7 @@ import type { CupState } from './cup'
 /** v3 (v1.5): seasons carry a region; the driver can set track lengths (lengthOverrides). */
 export const CAREER_VERSION = 3
 
-export type LedgerKind = 'start' | 'garage' | 'car' | 'upgrade' | 'livery' | 'racewear' | 'helmet' | 'refund' | 'licence' | 'entry' | 'travel' | 'tyres' | 'fuel' | 'maintenance' | 'repair' | 'media'
+export type LedgerKind = 'start' | 'garage' | 'car' | 'upgrade' | 'livery' | 'racewear' | 'helmet' | 'refund' | 'licence' | 'entry' | 'travel' | 'tyres' | 'fuel' | 'maintenance' | 'repair' | 'media' | 'emote'
   | 'wages' | 'staff' | 'transport' | 'facility' | 'prize' | 'bonus' | 'sponsor' | 'salary' | 'challenge' | 'loan' | 'repayment' | 'bailout' | 'sale' | 'migration' | 'wager' | 'session'
 export interface LedgerEntry { id: string; at: string; amount: number; kind: LedgerKind; label: string; balanceAfter: number; ref?: string }
 
@@ -86,6 +87,10 @@ export interface CareerState {
   driverVictorySeen?: number
   avatar: Avatar
   wardrobe: string[]
+  /** v1.5.8 Emotes bought in the shop (DRIVER_CLIPS clip names of kind 'emote'). Idles and the 5-clip base pack are free. */
+  emotes?: string[]
+  /** v1.5.8 Helmet On/Off in the 3D viewer (true = helmet off, bare head). */
+  helmetOff?: boolean
   licences: LicenceId[]
   staff: StaffId[]
   transport: TransportId
@@ -204,12 +209,12 @@ export const STAGE_TARGET_BONUS = 120
 export class CareerError extends Error {}
 const fail = (msg: string): never => { throw new CareerError(msg) }
 
-export const DEFAULT_AVATAR: Avatar = { skin: '#e0b394', suit: 's-basic', gloves: 'g-basic', boots: 'b-basic', number: 27 }
+export const DEFAULT_AVATAR: Avatar = { skin: '#e0b394', suit: STARTER_KIT.suit, gloves: STARTER_KIT.gloves, boots: STARTER_KIT.boots, number: 27 }
 
 export function emptyCareer(): CareerState {
   return {
     version: CAREER_VERSION, started: false, startedAt: null, credits: 0, ledger: [], garage: null, cars: [], activeCar: null, liveries: [], helmets: { owned: [...HELMET_DEFAULT_OWNED], equipped: HELMET_DEFAULT_OWNED[0] }, avatar: { ...DEFAULT_AVATAR },
-    wardrobe: RACEWEAR.filter((w) => w.price === 0 && !w.unlock).map((w) => w.id), licences: [], staff: [], transport: 'trailer', tyreStock: 0, loan: null, bailouts: [], seasons: [],
+    wardrobe: RACEWEAR.filter((w) => w.price === 0 && !w.unlock).map((w) => w.id), emotes: [], licences: [], staff: [], transport: 'trailer', tyreStock: 0, loan: null, bailouts: [], seasons: [],
     currentSeason: null, sponsors: [], team: null, news: [], trophies: [], training: { claimed: {} }, trackTypes: {}, lengthOverrides: {}, links: {}, modList: [], seriesNames: {}, active: null, unlocked: [], cosmetics: { title: null, badge: null, theme: null, decor: [] }, rivalRoster: [], challenges: [], reputation: 0, driverPhoto: null,
     stats: { races: 0, cleanRaces: 0, podiums: 0, wins: 0, rallyStages: 0, seasons: 0 }, seq: 0
   }
@@ -245,7 +250,9 @@ export function migrateCareer(raw: unknown): CareerState {
     // v1.5 (save v3): every season gets a region (legacy ones from where their rounds were); length overrides start empty
     merged.lengthOverrides = merged.lengthOverrides && typeof merged.lengthOverrides === 'object' ? Object.fromEntries(Object.entries(merged.lengthOverrides).filter(([, m]) => typeof m === 'number' && m > 0)) : {}
     merged.seasons = (Array.isArray(merged.seasons) ? merged.seasons : []).map((se) => (se.region && regionById(se.region) ? se : { ...se, region: inferRegion(Array.isArray(se.rounds) ? se.rounds : []) }))
-    return retirePhotoHelmets(merged)
+    // v1.5.8: owned emotes are known clip names only
+    merged.emotes = [...new Set((Array.isArray(merged.emotes) ? merged.emotes : []).filter((x) => typeof x === 'string' && !!emoteById(x)))]
+    return retireFlatAttire(retirePhotoHelmets(merged))
   }
   if (v === 1) {
     let st: CareerState = { ...base }
@@ -278,6 +285,26 @@ export function retirePhotoHelmets(st: CareerState): CareerState {
   const avatar = { ...s.avatar } as Record<string, unknown>
   delete avatar.helmet
   return { ...s, wardrobe, avatar: avatar as unknown as CareerState['avatar'] }
+}
+
+/**
+ * v1.5.8: racewear without a 3D model is gone from the shop. Each paid one in the kit bag is refunded in full (ledger entry
+ * "Racewear retired, refund", ref attire-refund:<id>), every retired id leaves the kit bag, the free 3D starter kit is added,
+ * and any slot that was wearing a retired (or unknown) item goes back to the starter piece. Idempotent.
+ */
+export function retireFlatAttire(st: CareerState): CareerState {
+  let s = st
+  const bought = RETIRED_FLAT_ATTIRE.filter((w) => s.wardrobe.includes(w.id) && !s.ledger.some((e) => e.ref === 'attire-refund:' + w.id))
+  for (const w of bought) s = tx(s, w.price, 'refund', 'Racewear retired, refund: ' + w.name, 'attire-refund:' + w.id)
+  if (bought.length) s = news(s, 'info', 'Racewear without a 3D model was retired from the shop. Refunded ' + fmtCr(bought.reduce((a, w) => a + w.price, 0)) + ' for ' + bought.map((w) => w.name).join(', ') + '.')
+  const known = new Set(RACEWEAR.map((w) => w.id))
+  const wardrobe = [...new Set([...s.wardrobe.filter((id) => !RETIRED_FLAT_ATTIRE_IDS.includes(id) && (known.has(id) || id.startsWith('h-'))), ...Object.values(STARTER_KIT)])]
+  const avatar = { ...s.avatar }
+  for (const slot of ['suit', 'gloves', 'boots'] as WearSlot[]) {
+    const w = RACEWEAR.find((x) => x.id === avatar[slot])
+    if (!w || w.slot !== slot || !wardrobe.includes(w.id)) avatar[slot] = STARTER_KIT[slot]
+  }
+  return { ...s, wardrobe, avatar }
 }
 
 // ───────────────────────────── ledger
@@ -447,12 +474,22 @@ export function buyWear(st: CareerState, id: string, opts: { driverUnlocked?: (d
   const w = RACEWEAR.find((x) => x.id === id) ?? fail('Unknown item.')
   if (st.wardrobe.includes(id)) fail('Already in your kit bag.')
   // v1.5: a driver model's own kit is sold once that driver is unlocked (Legends challenge for the Renault racer)
-  if (w.driver && !opts.driverUnlocked?.(w.driver)) fail(`${w.name} comes with the ${w.driver === 'renault-blue' ? 'Blue Renault racer' : 'driver'} model — unlock that driver first (Driver & kit shows how).`)
+  if (w.driver && !opts.driverUnlocked?.(w.driver)) fail(`${w.name} is part of the Blue Renault kit: complete the Oulton Park Island Legends challenge first (Driver & kit links to it).`)
   if (w.unlock) fail('This item is earned in the career, not sold. Check the trophy cabinet for how to unlock it.')
   if (!wearLicenceOk(st, w)) fail(`${w.name} needs the ${WEAR_LICENCE_NAME[w.licence!]} first. Licences tab shows what's left to pass.`)
   const s = tx(st, -w.price, 'racewear', w.name)
   return equip({ ...s, wardrobe: [...s.wardrobe, id] }, w.slot, id)
 }
+/** v1.5.8 Emotes: bought once with Apex Credits through the ledger, playable straight away in the 3D viewer. */
+export function buyEmote(st: CareerState, clip: string): CareerState {
+  const e = emoteById(clip) ?? fail('Unknown emote.')
+  const owned = st.emotes ?? []
+  if (owned.includes(clip)) fail('You already own the ' + e.name + ' emote.')
+  const s = tx(st, -e.price, 'emote', 'Emote: ' + e.name, 'emote:' + clip)
+  return { ...s, emotes: [...owned, clip] }
+}
+export const emoteOwned = (st: CareerState, clip: string) => (st.emotes ?? []).includes(clip)
+export const EMOTE_COUNT = EMOTES.length
 /** Highest licence grade held (0 = none). */
 export const licenceGradeHeld = (st: CareerState) => Math.max(0, ...st.licences.map((id) => licenceById(id)?.grade ?? 0))
 /** Race-attire items can need a licence grade before they're sold. */

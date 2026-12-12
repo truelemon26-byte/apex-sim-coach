@@ -67,11 +67,13 @@ describe('save migration refunds purchased photo helmets', () => {
     expect(st.wardrobe.some((id) => id.startsWith('h-'))).toBe(false)
     expect(st.helmets).toEqual({ owned: ['hl-rookie', 'hl-club'], equipped: 'hl-club' })
   })
-  it('a save with no photo helmets bought is untouched; suits, gloves and boots are kept', () => {
+  it('v1.5.8: paid racewear without a 3D model is refunded and replaced by the 3D starter kit; no photo-helmet refund', () => {
     const old = oldSave(['s-red', 'g-red', 'b-red'])
     const st = migrateCareer(old)
-    expect(st.credits).toBe(old.credits)
-    expect(st.wardrobe).toEqual(expect.arrayContaining(['s-red', 'g-red', 'b-red']))
+    expect(st.credits).toBe(old.credits + 1500 + 450 + 600)
+    expect(st.ledger.filter((e) => e.ref?.startsWith('helmet-refund:'))).toHaveLength(0)
+    expect(st.wardrobe).not.toEqual(expect.arrayContaining(['s-red']))
+    expect(st.wardrobe).toEqual(expect.arrayContaining(['s-white-suit', 'g-white-suit', 'b-white-suit']))
     expect(tx(st, 1, 'bonus', 'x').credits).toBe(st.credits + 1)
   })
 })

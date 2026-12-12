@@ -123,7 +123,7 @@ describe('Trophy Room (FIXTURE career)', () => {
     await act(async () => { glovesBtn.click(); await wait(50) })
     const grid = host.querySelector('[data-testid="racewear-gloves"]')!
     for (const g of E.RACEWEAR.filter((x) => x.slot === 'gloves')) expect(grid.textContent, g.id).toContain(g.name)
-    expect(host.querySelector('[data-testid="wear-locked-g-renault"]')!.textContent).toMatch(/Blue Renault racer driver model first/)
+    expect(host.querySelector('[data-testid="wear-locked-g-renault"]')!.textContent).toMatch(/Legends challenge.*Blue Renault kit/)
     expect(host.querySelector('[data-testid="wear-driver-link-g-renault"]')).not.toBeNull()
   })
 })

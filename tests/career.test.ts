@@ -49,7 +49,7 @@ describe('purchase gating', () => {
   })
   it('cannot overspend and racewear is credits-only', () => {
     const st = buyCar(started(), car('hh-abarth500'))
-    expect(() => buyWear(st, 's-gold')).toThrow(/Not enough credits/)
+    expect(() => buyWear({ ...st, credits: 100 }, 's-sodi')).toThrow(/Not enough credits/)
   })
 })
 

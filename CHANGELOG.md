@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.8 (12 Dec 2026)
+The full notes are in [RELEASE-NOTES-1.5.8.md](RELEASE-NOTES-1.5.8.md).
+
+- New finger-rigged 3D driver (all 10 fingers) at original texture quality, with all 31 animations kept at 60 fps.
+- Mix and match 3D helmets, overalls, gloves and boots, each fitted to the new driver. New: four overalls, purple Sparco boots, TRUEFORCE strapped gloves.
+- Racewear without a 3D model removed from the shop (paid items refunded once). The white kit is the free starter kit.
+- Helmet On / Off in the 3D viewer.
+- 3 free idle animations that cycle smoothly; 5 free base animations; 23 Emotes sold in the new Emotes tab for Apex Credits.
+
 ## 1.5.7 (12 Dec 2026)
 The full notes are in [RELEASE-NOTES-1.5.7.md](RELEASE-NOTES-1.5.7.md).
 

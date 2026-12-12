@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useReducedMotion } from 'framer-motion'
 import {
-  ATTIRE_RECOLOUR, DRIVER_CAMERA, HELMET_MOUNT_NODE, attireMaskFile, WEBGL_FALLBACK_NOTE, boneKey, clipFor, driverModelById, driverMotion, kitColours, modelFor, slotMeshName, slotVisibility, viewerMode,
+  ATTIRE_RECOLOUR, DRIVER_CAMERA, DRIVER_CLIPS, EMOTE_CROSSFADE, HELMET_FIT, HELMET_MOUNT_NODE, IDLE_CLIPS, IDLE_CROSSFADE, helmetShown, idleHold, nextIdle, attireMaskFile, WEBGL_FALLBACK_NOTE, boneKey, clipFor, driverModelById, driverMotion, kitColours, modelFor, slotMeshName, slotVisibility, viewerMode,
   type AttireSlot, type DriverModelDef, type DriverMoment, type WearSlot
 } from '@shared/career'
 import { glbUrl as helmetGlbUrl, studioEnvironment, webglAvailable } from './HelmetViewer'
@@ -31,7 +31,7 @@ export interface DriverLook {
   attire: Partial<Record<WearSlot, string>>
 }
 type THREE = typeof import('three')
-interface Rig { setLook: (l: DriverLook) => Promise<void>; play: (m: DriverMoment) => void; setLocked: (l: boolean) => void; dispose: () => void }
+interface Rig { setLook: (l: DriverLook) => Promise<void>; play: (m: DriverMoment) => void; playClip: (clip: string) => void; setLocked: (l: boolean) => void; dispose: () => void }
 
 export function DriverStill({ def, height, locked = false }: { def: DriverModelDef; height?: number | string; locked?: boolean }) {
   const src = driverAsset(def.still)
@@ -40,7 +40,11 @@ export function DriverStill({ def, height, locked = false }: { def: DriverModelD
     style={{ height: height ?? '100%', width: '100%', objectFit: 'contain', display: 'block', filter: locked ? 'grayscale(0.6) brightness(0.6)' : undefined }} />
 }
 
-export function DriverViewer({ look, moment, momentKey = 0, locked = false, aspect = '3 / 4', onClipChange }: { look: DriverLook; moment: DriverMoment; momentKey?: number; locked?: boolean; aspect?: string; onClipChange?: (clip: string | null) => void }) {
+export function DriverViewer({ look: lookIn, moment, momentKey = 0, locked = false, aspect = '3 / 4', onClipChange, clip = null, clipKey = 0, helmetOn: helmetOnProp, onHelmetToggle }: { look: DriverLook; moment: DriverMoment; momentKey?: number; locked?: boolean; aspect?: string; onClipChange?: (clip: string | null) => void; /** v1.5.8: an unlocked base-pack clip or bought emote to play now (bump clipKey to replay) */ clip?: string | null; clipKey?: number; /** v1.5.8 Helmet On/Off (controlled); omitted = the viewer keeps its own toggle state */ helmetOn?: boolean; onHelmetToggle?: (on: boolean) => void }) {
+  const [helmetOnOwn, setHelmetOnOwn] = useState(true)
+  const helmetOn = helmetOnProp ?? helmetOnOwn
+  const toggleHelmet = () => { const v = !helmetOn; setHelmetOnOwn(v); onHelmetToggle?.(v) }
+  const look: DriverLook = { ...lookIn, helmet: helmetShown(lookIn.helmet, helmetOn) ? lookIn.helmet : null }
   const appReduce = useApp((s) => s.settings?.reducedMotion ?? false)
   const reduce = !!useReducedMotion() || appReduce
   const host = useRef<HTMLDivElement>(null)
@@ -83,9 +87,11 @@ export function DriverViewer({ look, moment, momentKey = 0, locked = false, aspe
   const firstMoment = useRef(true)
   useEffect(() => { if (firstMoment.current) { firstMoment.current = false; return } rig.current?.play(moment) }, [moment, momentKey, reduce])
   useEffect(() => { rig.current?.setLocked(locked) }, [locked])
+  const firstClip = useRef(true)
+  useEffect(() => { if (firstClip.current) { firstClip.current = false; return } if (clip) rig.current?.playClip(clip) }, [clip, clipKey])
 
   return (
-    <div data-testid="driver-viewer" data-mode={mode} data-model={look.modelId} data-reduced={reduce ? '1' : '0'} data-helmet={look.helmet ?? 'own'}
+    <div data-testid="driver-viewer" data-mode={mode} data-model={look.modelId} data-reduced={reduce ? '1' : '0'} data-helmet={look.helmet ?? 'off'} data-helmet-on={helmetOn ? '1' : '0'}
       data-attire={Object.entries(look.attire).filter(([, v]) => v).map(([k, v]) => `${k}:${v}`).join(',')}
       style={{ position: 'relative', width: '100%', aspectRatio: aspect, overflow: 'hidden', borderRadius: 14, background: 'radial-gradient(ellipse at 50% 70%, #5c2a14 0%, #2c130b 50%, #0f0605 100%)' }}>
       {mode !== '3d' && def && <div style={{ position: 'absolute', inset: 0 }}><DriverStill def={def} locked={locked} /></div>}
@@ -93,6 +99,8 @@ export function DriverViewer({ look, moment, momentKey = 0, locked = false, aspe
         style={{ position: 'absolute', inset: 0, opacity: mode === '3d' ? 1 : 0, transition: reduce ? 'none' : 'opacity 300ms ease', cursor: mode === '3d' ? 'grab' : 'default', touchAction: 'none', outline: 'none' }} />
       {mode === 'loading' && <div className="chip" data-testid="driver-3d-loading" style={{ position: 'absolute', right: 10, top: 10 }}>Loading 3D driver…</div>}
       {mode === '3d' && !touched && <div data-testid="driver-drag-hint" className="chip" style={{ position: 'absolute', left: '50%', bottom: 10, transform: 'translateX(-50%)', background: 'rgba(8,6,6,0.7)', pointerEvents: 'none', whiteSpace: 'nowrap', fontSize: 11 }}>Drag to rotate · scroll to zoom</div>}
+      {lookIn.helmet && <button type="button" className="btn sm" data-testid="driver-helmet-toggle" aria-pressed={helmetOn} onClick={toggleHelmet}
+        style={{ position: 'absolute', left: 10, top: 10, background: 'rgba(8,6,6,0.72)', fontSize: 11 }}>Helmet: {helmetOn ? 'On' : 'Off'}</button>}
       {!webgl && <div data-testid="driver-webgl-note" className="dim" style={{ position: 'absolute', left: 10, bottom: 8, right: 10, fontSize: 11 }}>{WEBGL_FALLBACK_NOTE}</div>}
     </div>
   )
@@ -171,7 +179,7 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
   }
 
   const loadBase = async (def: DriverModelDef) => {
-    const url = driverAsset(def.file); const maskUrl = driverAsset(def.recolourMask)
+    const url = driverAsset(def.file); const maskUrl = def.recolourMask ? driverAsset(def.recolourMask) : undefined
     if (!url) throw new Error(`no GLB for ${def.id}`)
     const [gltf, mask] = await Promise.all([loader.loadAsync(url), maskUrl ? texLoader.loadAsync(maskUrl) : Promise.resolve(new T.Texture())])
     mask.flipY = false; mask.colorSpace = T.NoColorSpace; mask.needsUpdate = true
@@ -187,8 +195,17 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
       const node = root.getObjectByName(slotMeshName(s)); if (!node) continue
       node.traverse((o) => { const m = o as import('three').Mesh; if (m.isMesh) { const r = recolourMaterial(m.material as import('three').MeshStandardMaterial, mask, def.refs[s]); m.material = r.mat; mats[s] = r } })
     }
+    // locomotion clips stay on the spot: keep the hips' height but pin their horizontal travel to the first frame
+    for (const c of gltf.animations) {
+      if (!DRIVER_CLIPS.find((d) => d.clip === c.name)?.inPlace) continue
+      for (const t of c.tracks) {
+        if (!/Hips\.position$/.test(t.name)) continue
+        const v = t.values; const x0 = v[0], z0 = v[2]
+        for (let i = 0; i < v.length; i += 3) { v[i] = x0; v[i + 2] = z0 }
+      }
+    }
     const mixer = new T.AnimationMixer(root)
-    mixer.addEventListener('finished', () => { const m = get(); if (!m.reduce) startIdle(0.45) })
+    mixer.addEventListener('finished', () => { const m = get(); if (!m.reduce) startIdle(EMOTE_CROSSFADE + 0.1) })
     return { def, root, mixer, clips: gltf.animations, bones, mask, mats }
   }
 
@@ -220,7 +237,13 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
     extras.helmetId = id
     const entry = id ? modelFor(id) : null; const url = entry && helmetGlbUrl(entry.file)
     const mount = base.root.getObjectByName(HELMET_MOUNT_NODE)
-    if (url && mount) { const g = await loader.loadAsync(url); if (disposed || extras.helmetId !== id) { disposeTree(g.scene); return } extras.helmet = g.scene; mount.add(g.scene) }
+    if (url && mount) {
+      const g = await loader.loadAsync(url); if (disposed || extras.helmetId !== id) { disposeTree(g.scene); return }
+      // v1.5.8: per-helmet fit on the new driver's head (Blender-measured scale/offset; see HELMET_FIT)
+      const fit = HELMET_FIT[entry!.file.replace(/^helmet_/, '').replace(/\.glb$/, '')]
+      if (fit) { g.scene.scale.setScalar(fit.scale); g.scene.position.set(...fit.position); g.scene.rotation.set(0, fit.rotationY, 0) }
+      extras.helmet = g.scene; mount.add(g.scene)
+    }
     applyVisibility()
   }
   /** Bind an attire GLB's skinned meshes to the driver's skeleton by bone name (mixamorig names; prefixes ignored). */
@@ -260,9 +283,14 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
   }
 
   let current: import('three').AnimationAction | null = null
+  let idleClip: string | null = null; let idleT = 0
   const action = (name: string | null) => { if (!base || !name) return null; const c = base.clips.find((x) => x.name === name); return c ? base.mixer.clipAction(c) : null }
+  /** Idle loop: the free idles take turns (cross-faded) while nothing else is playing. */
   const startIdle = (fade: number) => {
-    const a = action(clipFor(base!.def, 'idle')); if (!a) return
+    const avail = IDLE_CLIPS.filter((n) => base!.clips.some((c) => c.name === n))
+    const name = avail.length ? nextIdle(idleClip, avail) : clipFor(base!.def, 'idle')
+    const a = action(name); if (!a) return
+    idleClip = name; idleT = 0
     a.reset(); a.setLoop(T.LoopRepeat, Infinity); a.enabled = true
     const cur = current && current !== a ? current : null
     if (cur && fade) { a.play(); cur.crossFadeTo(a, fade, false) } else { base!.mixer.stopAllAction(); a.play() }
@@ -280,11 +308,19 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
     if (plan.oneShot) {
       const a = action(clipFor(base.def, plan.oneShot))
       if (a) {
-        base.mixer.stopAllAction(); a.reset(); a.setLoop(T.LoopOnce, 1); a.clampWhenFinished = true; a.play(); current = a
+        base.mixer.stopAllAction(); a.reset(); a.setLoop(T.LoopOnce, 1); a.clampWhenFinished = true; a.play(); current = a; idleT = -1
         animating = true; get().onClipChange?.(a.getClip().name); return
       }
     }
     startIdle(0)
+  }
+  /** Play a base-pack clip or an owned emote once, cross-fading in, then back to the idle cycle (mixer 'finished'). */
+  const playClip = (name: string) => {
+    if (!base || get().reduce) return
+    const a = action(name); if (!a) return
+    a.reset(); a.setLoop(T.LoopOnce, 1); a.clampWhenFinished = true; a.enabled = true; a.play()
+    if (current && current !== a) current.crossFadeTo(a, EMOTE_CROSSFADE, false)
+    current = a; idleClip = idleClip ?? null; idleT = -1; animating = true; get().onClipChange?.(name)
   }
   let modelToken = 0
   const rigObj: Rig & { modelId?: string } = {
@@ -306,6 +342,7 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
       applyVisibility()
     },
     play,
+    playClip,
     setLocked: (l) => { renderer.toneMappingExposure = l ? 0.55 : 1.05; dirty = true },
     dispose: () => {
       disposed = true; cancelAnimationFrame(raf); ro.disconnect(); io?.disconnect(); canvas.removeEventListener('dblclick', reset)
@@ -319,7 +356,11 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
     raf = requestAnimationFrame(loop)
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now
     if (document.hidden || !visible) return
-    if (animating && base) { base.mixer.update(dt); dirty = true }
+    if (animating && base) {
+      base.mixer.update(dt); dirty = true
+      // idle auto-cycle: after one full loop (min 6 s) of an idle, cross-fade to the next idle
+      if (idleT >= 0 && idleClip && current && current.getClip().name === idleClip) { idleT += dt; if (idleT > idleHold(idleClip) && IDLE_CLIPS.length > 1) startIdle(IDLE_CROSSFADE) }
+    }
     if (controls.update(dt) || dirty) { renderer.render(scene, camera); dirty = false }
   }
   raf = requestAnimationFrame(loop)

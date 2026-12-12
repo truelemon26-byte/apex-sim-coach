@@ -175,13 +175,14 @@ describe('attire shop: every helmet and every pair of gloves is listed', () => {
     expect(rows.map((r) => r.id)).toEqual(E.RACEWEAR.filter((w) => w.slot === 'gloves').map((w) => w.id))
     expect(rows.map((r) => r.id)).toEqual(expect.arrayContaining(['g-ferrari', 'g-white-suit', 'g-renault']))
     for (const r of rows.filter((x) => x.state === 'locked')) expect(r.reason).toBeTruthy()
-    expect(rows.find((r) => r.id === 'g-renault')!.reason).toMatch(/Blue Renault racer driver model first/)
+    expect(rows.find((r) => r.id === 'g-renault')!.reason).toMatch(/Legends challenge.*Blue Renault kit/)
     expect(E.attireShopRows(st, 'gloves', () => true).find((r) => r.id === 'g-renault')!.state).toBe('buy')
   })
   it('buyWear: the Renault gloves need the Renault driver; the white-suit gloves are on sale', () => {
     const rich = { ...st, credits: 1e6 }
-    expect(() => E.buyWear(rich, 'g-renault')).toThrow(/unlock that driver first/)
+    expect(() => E.buyWear(rich, 'g-renault')).toThrow(/Legends challenge/)
     expect(E.buyWear(rich, 'g-renault', { driverUnlocked: (d) => d === 'renault-blue' }).wardrobe).toContain('g-renault')
-    expect(E.buyWear(rich, 'g-white-suit').avatar.gloves).toBe('g-white-suit')
+    expect(E.buyWear({ ...rich, licences: [...rich.licences, 'club'] }, 'g-trueforce').avatar.gloves).toBe('g-trueforce')
+    expect(rich.wardrobe).toContain('g-white-suit') // v1.5.8: the white-suit gloves are the free starter pair
   })
 })
