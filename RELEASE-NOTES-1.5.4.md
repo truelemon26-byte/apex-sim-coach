@@ -21,7 +21,7 @@ This build follows 1.5.3. Careers, saves and settings carry over. The About scre
 
 ## Installer
 - File: `ApexSimCoach-Setup-1.5.4.exe`
-- SHA-256: (filled after build)
-- Size: (filled after build)
+- SHA-256: `27068a8d49f41e2c09b4199e30ebc644cf9263a556f1d7042b93e1956dbad9d2`
+- Size: 291528831 bytes
 
 Built the same way as 1.5.3 (`npm run dist:win`: electron-vite, then electron-builder NSIS x64, here on Linux with system Wine). It is unsigned.
