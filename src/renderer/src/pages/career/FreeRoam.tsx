@@ -126,7 +126,7 @@ export function FreeRoam() {
               return (
                 <button key={c.uid} className="btn" data-testid="fr-car" data-selected={sel} onClick={() => setCarUid(c.uid)} aria-pressed={sel}
                   style={{ padding: 6, textAlign: 'left', borderColor: sel ? 'var(--accent)' : undefined, background: sel ? 'rgba(255,45,85,0.10)' : undefined }}>
-                  <CarPhoto car={d} link={st.links[d.id]} width="100%" height={84} label={false} />
+                  <CarPhoto car={d} link={st.links[d.id]} width="100%" />
                   <div style={{ fontWeight: 800, fontSize: 12.5, marginTop: 6 }}>{d.name}</div>
                   <div className="dim" style={{ fontSize: 10.5 }}>{STAGE_LABEL[c.stage]} · {metres ? fmtMiles(metres) : 'not driven yet'}</div>
                 </button>

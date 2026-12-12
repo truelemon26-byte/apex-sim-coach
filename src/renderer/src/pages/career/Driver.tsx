@@ -12,6 +12,7 @@ import { useProfileData } from '../../lib/profileData'
 import { useCtx } from './ctx'
 import { HelmetImage } from '../../components/career/helmet'
 import { DriverPicker, DriverStage, lookFor, useDriverModels } from '../../components/career/drivers'
+import { CarPhoto } from '../../components/career/media'
 import { ATTIRE_FILES } from '../../components/career/DriverViewer'
 import { activeDriverModel, driverModelById, parseAttireFile, type DriverMoment } from '@shared/career'
 
@@ -40,7 +41,7 @@ export function useAttributes() {
 }
 
 export function Driver() {
-  const { st, act, save } = useCareer()
+  const { st, act, save, cars } = useCareer()
   const { ask, go } = useCtx()
   const [slot, setSlot] = useState<WearSlot | 'helmet'>('helmet')
   const [tryOn, setTryOn] = useState<string | null>(null)
@@ -85,6 +86,7 @@ export function Driver() {
           {st.driverPhoto && <button className="btn sm ghost" onClick={() => save({ ...st, driverPhoto: null })}>Remove photo</button>}
         </div>
         <button className="btn sm" style={{ marginTop: 8 }} onClick={() => go('helmets')} data-testid="open-helmet-shop">Helmet liveries</button>
+        {(() => { const own = st.cars.find((c) => c.uid === st.activeCar) ?? st.cars[0]; const def = own ? cars().find((c) => c.id === own.carId) : undefined; return def ? <div style={{ marginTop: 14 }} data-testid="driver-car"><div className="eyebrow" style={{ marginBottom: 8 }}>Your car</div><CarPhoto car={def} link={st.links[def.id]} width={260} /></div> : null })()}
         <div className="dim" style={{ fontSize: 11, marginTop: 6 }}>Optional. A photo from your computer, kept only in the app's data folder. Without one, just your name and initials are shown. Kit photos: Wikimedia Commons (see Credits).</div>
         <label className="field" style={{ marginTop: 12, textAlign: 'left' }}>Race number
           <input className="input" type="number" min={1} max={99} value={st.avatar.number} onChange={(e) => save({ ...st, avatar: { ...st.avatar, number: Math.max(1, Math.min(99, Number(e.target.value) || 1)) } })} />

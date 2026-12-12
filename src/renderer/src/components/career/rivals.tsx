@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Check, Mail, Rocket, Swords, X } from 'lucide-react'
 import { BAND_LABEL, FORMAT_LABEL, acceptChallenge, declineChallenge, fmtCr, playerLevel, suggestedAiLevel, CHALLENGE_BAND, type RivalChallenge } from '@shared/career'
 import { useCareer } from '../../lib/career'
-import { TrackPhoto } from './media'
+import { CarPhoto, TrackPhoto } from './media'
 
 const stakeText = (c: RivalChallenge) => (c.stake.kind === 'credits' ? `${fmtCr(c.stake.amount)} stake` : c.stake.kind === 'reputation' ? `Reputation ±${c.stake.amount}` : 'Winner takes the “Giant Killer” title')
 const daysLeft = (c: RivalChallenge) => Math.max(0, Math.ceil((new Date(c.expiresAt).getTime() - Date.now()) / 86400000))
@@ -17,7 +17,10 @@ export function ChallengeCard({ c }: { c: RivalChallenge }) {
   return (
     <motion.div layout initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} data-testid="challenge-card"
       style={{ display: 'grid', gridTemplateColumns: '170px 1fr', gap: 12, padding: 10, borderRadius: 14, background: 'rgba(255,255,255,0.025)', border: `1px solid ${c.status === 'accepted' ? 'var(--amber)' : 'var(--line)'}` }}>
-      <TrackPhoto track={c.track} height={110} label={false} rounded={10} />
+      <div>
+        <TrackPhoto track={c.track} height={110} label={false} rounded={10} />
+        {car && (() => { const def = cars().find((d) => d.id === car.carId); return def ? <div style={{ marginTop: 8 }}><CarPhoto car={def} link={st.links[def.id]} width={170} /></div> : null })()}
+      </div>
       <div>
         <div className="row spread"><b style={{ fontSize: 14 }}><Swords size={13} /> {c.rivalName}</b><span className="chip" style={{ fontSize: 10 }}>{FORMAT_LABEL[c.format]}</span></div>
         <div style={{ fontSize: 13, fontStyle: 'italic', margin: '4px 0' }}>“{c.message}”</div>

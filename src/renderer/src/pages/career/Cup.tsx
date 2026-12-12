@@ -8,6 +8,7 @@ import {
 } from '@shared/career'
 import { Card, CardHead, stagger } from '../../components/ui'
 import { FairGrid, CupInviteCard } from '../../components/career/cup'
+import { CarPhoto } from '../../components/career/media'
 import { FixtureBadge } from '../../components/career/parts'
 import { useCareer } from '../../lib/career'
 import { cupOptionsNow, useCup } from '../../lib/cup'
@@ -71,12 +72,16 @@ function NoCup({ inv }: { inv: ReturnType<typeof cupInvite> }) {
       </div>
       <b style={{ fontSize: 13, display: 'block', marginTop: 16 }}>The three cups and the car each would use</b>
       <div style={{ display: 'grid', gap: 6, marginTop: 8 }} data-testid="cup-availability">
-        {avail.map((a) => (
+        {avail.map((a) => {
+          const result = a.result
+          const def = result.ok ? cars().find((c) => c.id === result.choice.carId) : undefined
+          return (
           <div key={a.series} className="row" style={{ gap: 10, fontSize: 13, padding: '8px 10px', borderRadius: 10, border: '1px solid var(--line)', borderLeft: `5px solid ${colourOf(a.series)}` }} data-testid={`cup-avail-${a.series}`}>
             <b style={{ width: 90 }}>{a.label} Cup</b>
-            {a.result.ok ? <span>{a.result.choice.name} <span className="dim">· {a.result.loan ? 'loaned by the Cup' : 'your own car'}</span></span> : <span className="dim"><Lock size={11} /> {a.result.reason}</span>}
+            {result.ok ? <span className="row" style={{ gap: 8, alignItems: 'center' }}>{def && <CarPhoto car={def} link={st.links[def.id]} width={160} />}<span>{result.choice.name} <span className="dim">· {result.loan ? 'loaned by the Cup' : 'your own car'}</span></span></span> : <span className="dim"><Lock size={11} /> {result.reason}</span>}
           </div>
-        ))}
+          )
+        })}
       </div>
     </Card>
   )
@@ -104,6 +109,7 @@ function Running({ cup }: { cup: CupSeason }) {
           </div>
           <div style={{ fontSize: 34, fontWeight: 900, letterSpacing: '-0.035em', marginTop: 8 }}>{cup.name}</div>
           <div className="dim" style={{ fontSize: 13, marginTop: 4 }}>P{mine} · {cup.points} points · identical {cup.car.name} for all {cup.rivals.length + 1} entries</div>
+          {car && <div style={{ marginTop: 12, display: 'flex' }}><CarPhoto car={car} link={st.links[car.id]} width={296} /></div>}
         </div>
       </Card>
 

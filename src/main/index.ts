@@ -35,6 +35,7 @@ import { promises as fsp, existsSync as fexists } from 'fs'
 import { listAcSkins } from './cars/skins'
 import { fixtureDataAllowed } from '../shared/profile/provenance'
 import { isAudioFile, isPlainObject, isSafeExternalUrl, isSafeId } from '../shared/safety'
+import { isCmInstallUri } from '../shared/career/cmInstall'
 import { recoverRaceIni } from './ac/launcher'
 import { applyTwoReal, detectTwoReal, recoverTwoReal, restoreTwoReal } from './ac/twoReal'
 import { NO_TWO_REAL } from '../shared/career/twoReal'
@@ -387,6 +388,10 @@ app.whenReady().then(async () => {
   ipcMain.handle('voice:openPacks', () => shell.openPath(packsDir()))
   ipcMain.handle('app:info', () => ({ version: app.getVersion(), platform: process.platform, dataDir: dataDir() }))
   ipcMain.handle('app:openData', () => shell.openPath(dataDir()))
+  ipcMain.handle('app:openExternal', (_e, url: unknown) => {
+    if (isSafeExternalUrl(url) || (typeof url === 'string' && isCmInstallUri(url))) { shell.openExternal(url as string).catch(() => {}); return true }
+    return false
+  })
   // v1.5.2 tray during races
   const trayUi = makeTrayUi({ icon: join(__dirname, '../../resources/icon.png'), onShow: () => { raceTray?.onShow().catch(() => {}) }, onQuit: () => { raceTray?.onQuit().catch(() => app.quit()) } })
   const harness = process.env.APEX_TRAY_HARNESS === '1' ? await import('./trayHarness') : null

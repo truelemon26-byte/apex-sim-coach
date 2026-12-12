@@ -5,7 +5,8 @@ The full notes are in [RELEASE-NOTES-1.5.1.md](RELEASE-NOTES-1.5.1.md).
 
 - Races end when the required laps are done. The try-out and the benchmark are a 5-lap race, not a timed hotlap. Career races, the Clubman Cup and rival sprints stay lap-based.
 - Practice and qualifying are timed sessions: 25 minutes by default, set in Settings → Career. Races stay a set number of laps.
-- Free Roam shows the same Content Manager car picture as the Dealership (skin preview, livery, or ui/preview, then the text tile).
+- Free Roam shows the same Content Manager car picture as the Dealership (skin preview, livery, or ui/preview, then the text tile). The same panel, including the light sweep, is used for car pictures across career mode. The sweep is off when reduced motion is on.
+- Install in Content Manager opens a real source page when the catalogue has one. No catalogue car has a direct download URL, so Content Manager is not asked to fetch a made-up file. Kunos and DLC cars say to enable or buy them in Steam.
 - The soundtrack widget sits in the career top bar.
 - Trophy Room: trophies are centred, and each trophy has an interactive 3D view. Full-detail models are not decimated.
 - Redhall, Beehive Blast and Flookburgh are removed from Apex. North Tyneside is off race calendars. British seasons use the six Paris layouts in their place.

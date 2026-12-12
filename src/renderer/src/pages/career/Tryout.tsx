@@ -80,7 +80,7 @@ export function Tryout() {
       <motion.div variants={stagger} initial="hidden" animate="show" className="grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 14, marginTop: 14 }}>
         <Card style={{ padding: 16 }}>
           <div className="eyebrow">The car</div>
-          <div style={{ margin: '8px 0' }}><CarPhoto car={car} width="100%" height={120} /></div>
+          <div style={{ margin: '8px 0', display: 'flex', justifyContent: 'center' }}><CarPhoto car={car} width={260} /></div>
           <div style={{ fontWeight: 900 }}>{TRYOUT.carName}</div>
           <div className="dim" style={{ fontSize: 12.5, lineHeight: 1.5 }}>The top of the Giulietta range (1750 TBi, 235 PS, front-drive) and the quickest hot hatch in the AC base game. Stock content: <span className="mono">{TRYOUT.model}</span>.</div>
         </Card>

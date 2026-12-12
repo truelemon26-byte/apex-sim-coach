@@ -98,6 +98,14 @@ await ctab('freeroam'); await wait(1500)
 const hero = await page.locator('[data-testid="fr-car-hero"] img').count()
 console.log('car hero images', hero, await page.locator('[data-testid="fr-car-hero"]').innerText().catch(() => ''))
 await shot('01-free-roam-car-image-FIXTURE.png')
+await ctab('garage'); await wait(800)
+await shot('07-garage-car-preview-FIXTURE.png')
+await ctab('dealer'); await wait(800)
+await shot('08-dealership-car-preview-FIXTURE.png')
+await ctab('driver'); await wait(800)
+await page.locator('[data-testid="driver-car"]').scrollIntoViewIfNeeded().catch(() => {})
+await wait(400)
+await shot('09-driver-car-preview-FIXTURE.png')
 
 await page.evaluate(() => {
   const S = window.__apexSoundtrack

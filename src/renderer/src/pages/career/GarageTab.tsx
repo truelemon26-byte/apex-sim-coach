@@ -75,7 +75,7 @@ export function GarageTab() {
             const d = catalog.find((x) => x.id === c.carId)
             return (
               <motion.button key={c.uid} onClick={() => setSelected(c.uid)} whileHover={{ x: 3 }} className="row spread" style={{ width: '100%', padding: '8px 10px', borderRadius: 10, border: `1px solid ${selected === c.uid ? 'var(--accent)' : 'var(--line)'}`, background: 'rgba(255,255,255,0.02)', marginBottom: 6, color: 'inherit', cursor: 'pointer' }}>
-                <span className="row" style={{ gap: 10 }}>{d && <CarPhoto car={d} link={st.links[d.id]} stage={c.stage} skin={c.activeSkin} width={96} height={54} label={false} />}<span style={{ textAlign: 'left' }}><b>{d?.name ?? c.carId}</b><br /><span className="dim" style={{ fontSize: 11 }}>{STAGE_LABEL[c.stage]} · {c.events} events</span></span></span>
+                <span className="row" style={{ gap: 10 }}>{d && <CarPhoto car={d} link={st.links[d.id]} width={200} />}<span style={{ textAlign: 'left' }}><b>{d?.name ?? c.carId}</b><br /><span className="dim" style={{ fontSize: 11 }}>{STAGE_LABEL[c.stage]} · {c.events} events</span></span></span>
                 <span className="chip">{STAGE_LABEL[c.stage]}</span>
               </motion.button>
             )
@@ -94,7 +94,7 @@ function CarDetail({ own, def }: { own: OwnedCar; def: CareerCar }) {
     <Card hover={false} style={{ padding: 20, marginTop: 16 }}>
       <div className="row spread">
         <div className="row" style={{ gap: 16 }}>
-          <CarPhoto car={def} link={useCareer.getState().st.links[def.id]} stage={own.stage} skin={own.activeSkin} width={360} />
+          <CarPhoto car={def} link={useCareer.getState().st.links[def.id]} width={296} />
           <div><div className="eyebrow">{STAGE_LABEL[own.stage]} spec</div><h2 style={{ margin: '4px 0', fontSize: 24 }}>{def.name}</h2><div className="dim" style={{ fontSize: 12 }}>Spent {fmtCr(own.spent)} · {own.events} events</div></div>
         </div>
         <Tabs id="cardetail" value={tab} onChange={setTab} options={[{ value: 'upgrades', label: 'R&D / upgrades' }, { value: 'livery', label: 'Skins & colourways' }]} />
@@ -179,7 +179,7 @@ function Livery({ own, def }: { own: OwnedCar; def: CareerCar }) {
       <div>
         <CardHead icon={<Paintbrush size={16} />} title="Colourways (text only)" right={<span className="dim" style={{ fontSize: 11 }}>An Apex career label — not written to the sim</span>} />
         <div style={{ borderRadius: 14, overflow: 'hidden', marginBottom: 10 }}>
-          <CarPhoto car={def} link={st.links[def.id]} stage={own.stage} skin={own.activeSkin} width="100%" height={190} />
+          <CarPhoto car={def} link={st.links[def.id]} width={296} />
         </div>
         <div className="dim" style={{ fontSize: 11.5, marginBottom: 8 }}>The car you see and drive is always a real Assetto Corsa skin (right). A colourway is a named career scheme shown as text on your car card{(painting ?? preview) ? <> — <b style={{ color: 'var(--text)' }}>{LIVERIES.find((l) => l.id === (painting ?? preview))?.name}</b></> : null}.</div>
         <div className="grid" style={{ gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
