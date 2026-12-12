@@ -60,6 +60,8 @@ export interface LaunchSpec {
   player?: { ballastKg: number; restrictorPct: number }
   /** one-make cup: BALLAST 0 / RESTRICTOR 0 for every car, whatever the entries say */
   oneMake?: boolean
+  /** v1.5.3: [SESSION_0] NAME shown by Content Manager / AC ("Sprint", "Timed Stage"); default from the session kind */
+  sessionName?: string
 }
 
 /** Ballast (kg, steps of 5, ≤ 100 kg and ≤ 8% of `massKg` when known) and restrictor (%, ≤ 12) as written to race.ini; a one-make cup is always 0/0. */
@@ -98,7 +100,7 @@ export function buildRaceIni(s: LaunchSpec): string {
     DRIVER_NAME: g.driverName, NATIONALITY: '', ...safeBalance(g.ballastKg, g.restrictorPct, s.oneMake)
   }]))
   const name = { practice: 'Practice', qualifying: 'Qualifying', race: 'Race', hotlap: 'Hotlap', timeattack: 'Time Attack', stage: 'Stage', freeroam: 'Free Roam' }[s.session]
-  const session: Record<string, string | number> = { NAME: name, TYPE: AC_SESSION_TYPE[s.session] }
+  const session: Record<string, string | number> = { NAME: s.sessionName || name, TYPE: AC_SESSION_TYPE[s.session] }
   // Race (TYPE=3) is the only session AC finishes on a lap count, and only when LAPS > 0.
   // DURATION_MINUTES must stay 0: LAPS=0 makes the race timed and it will not end on laps,
   // even if a duration was also passed on the spec. Practice and qualifying are timed and do not get a LAPS key.

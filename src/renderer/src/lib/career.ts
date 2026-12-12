@@ -9,8 +9,8 @@ import {
   specForChallenge, specForRound, suggestedAiLevel, updateRivalry, classPool, careerAiLevel, autosaveReason, adaptAiAfterRound,
   planFreeRoam, recordFreeRoam, stepOdo, newOdo, fmtMiles, emptyFreeRoam, freeRoamOf, type FreeRoamOptions, type OdoState,
   startTryout, cancelTryout, addTryoutLap, completeTryout, tryoutLapAccepted, tryoutLapsDone, specForTryout, TRYOUT,
-  sessionMinutes, DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN,
-  type UnlockDef, type CareerCar, type CareerLap, type CareerState, type SessionKind, type GridPlan, type ParsedResult, type Season
+  sessionMinutes, DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, eventFormatFor, raceLapsForRound, raceSessionLabel, stageLabel,
+  type UnlockDef, type CareerCar, type CareerLap, type CareerState, type SessionKind, type GridPlan, type ParsedResult, type Season, type Round
 } from '@shared/career'
 import { acEnv, installedAcCars, poolWithSkins, twoRealEnabled, twoRealStatus } from './acCareer'
 import { ALL_CHALLENGES, type ChallengeState } from '@shared/challenges'
@@ -89,7 +89,8 @@ function acTable(season: Season, r: ParsedResult, race: boolean) {
     return { id: x.index === 0 ? 'me' : rv?.id ?? `ac${x.index}`, name: x.name, colour: x.index === 0 ? '#ffffff' : rv?.colour ?? '#9aa3b5', time: d?.bestSec ?? 0, me: x.index === 0, position: x.position, gap: d?.bestSec && lead ? +(d.bestSec - lead).toFixed(3) : 0 }
   })
 }
-const targetLaps = (tier: number, kind: SessionKind) => { const ev = EVENT_TIERS[tier - 1]; return kind === 'practice' ? ev.practiceLaps : kind === 'qualifying' ? ev.qualiLaps : kind === 'race' ? ev.raceLaps : 1 }
+// v1.5.3: a Clubman sprint on a street / rally road is 1 lap of the full layout (eventFormat.ts)
+const targetLaps = (season: Season, round: Round, kind: SessionKind) => { const ev = EVENT_TIERS[season.tier - 1]; return kind === 'practice' ? ev.practiceLaps : kind === 'qualifying' ? ev.qualiLaps : kind === 'race' ? raceLapsForRound(season, round, ev.raceLaps) : 1 }
 
 export const useCareer = create<CareerUI>((set, get) => ({
   st: emptyCareer(),
@@ -169,10 +170,10 @@ export const useCareer = create<CareerUI>((set, get) => ({
     const st = get().st
     const f = findRound(st, roundId)
     if (!f) return
-    const active = { seasonId: f.season.id, roundId, kind, stageIndex, laps: [], startedAt: new Date().toISOString(), target: targetLaps(f.season.tier, kind), fixture }
+    const active = { seasonId: f.season.id, roundId, kind, stageIndex, laps: [], startedAt: new Date().toISOString(), target: targetLaps(f.season, f.round, kind), fixture }
     get().save({ ...st, active })
     const car = carFor(st, f.season.carUid)
-    const label = kind === 'stage' ? `Stage ${(stageIndex ?? 0) + 1}` : kind[0].toUpperCase() + kind.slice(1)
+    const label = kind === 'stage' ? stageLabel(stageIndex ?? 0) : kind === 'race' ? raceSessionLabel(eventFormatFor(f.season.series, f.round.track)) : kind[0].toUpperCase() + kind.slice(1)
     const settings = useApp.getState().settings
     const timed = kind === 'practice' ? sessionMinutes(settings?.careerPracticeMin, DEFAULT_PRACTICE_MIN) : kind === 'qualifying' ? sessionMinutes(settings?.careerQualifyingMin, DEFAULT_QUALIFYING_MIN) : null
     const length = timed != null ? `${timed} minutes` : `${active.target} lap${active.target > 1 ? 's' : ''}`

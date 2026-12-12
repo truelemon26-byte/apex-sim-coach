@@ -17,6 +17,7 @@ import type { ContentNotice, ContentSnapshot } from './content'
 import { CIRCUIT_ONLY_LABEL, SERIES_GROUP, CLASS_GROUP_LABEL, CLASS_GROUP_RULE, restrictionFor, suitableForSeries, trackSuitable } from './suitability'
 import { inRegion, inferRegion, regionById, regionStatus, type RegionId } from './regions'
 import { isParisRaceRoute } from '../tracklib/retired'
+import { fullLengthOnly } from './eventFormat'
 
 import { ensureRoster, type RivalChallenge, type RivalProfile } from './rivals'
 import type { CupState } from './cup'
@@ -543,7 +544,9 @@ export function newSeason(st: CareerState, o: { series: SeriesId; car: CareerCar
   if (!circuitOk.length) fail(`${CIRCUIT_ONLY_LABEL}: none of your installed tracks for this series is a recognised race circuit.`)
   // v1.5: class / length / AI-line rules, then the region
   const group = SERIES_GROUP[o.series]
-  const classOk = circuitOk.filter((t) => suitableForSeries(t, o.series).ok)
+  // v1.5.3: Clubman road rounds are sprints, run on the full layout only (no cut-down "Short" / "Section" layouts)
+  const classOk0 = circuitOk.filter((t) => suitableForSeries(t, o.series).ok)
+  const classOk = group === 'clubman' ? fullLengthOnly(classOk0) : classOk0
   if (!classOk.length) fail(`${CLASS_GROUP_LABEL[group]} rules: ${CLASS_GROUP_RULE[group]} None of your installed tracks for this series fits.`)
   if (o.region) {
     const status = regionStatus(regionsDone(st), o.tracks).find((x) => x.region.id === o.region)

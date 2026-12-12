@@ -146,12 +146,14 @@ describe('car ↔ sim mapping', () => {
 })
 
 describe('track pools', () => {
-  it('series race on their track types (v1.5 class rules: Clubman mixes roads and circuits, karts get short circuits, rally gets roads)', () => {
+  it('series race on their track types (v1.5 class rules: Clubman mixes roads and circuits, karts get short circuits, rally gets roads; v1.5.3 Clubman sprints on rally / hillclimb roads)', () => {
     const pool = buildPool([])
     const hh = poolForSeries(seriesById('hothatch')!, pool, ['ac'])
     expect(hh.usingFallback).toBe(false)
     expect(hh.tracks.some((t) => t.type === 'club') && hh.tracks.some((t) => t.type === 'gp')).toBe(true)
-    expect(hh.tracks.some((t) => t.type === 'hillclimb')).toBe(false)
+    // v1.5.3: rally / hillclimb roads are Clubman sprint venues; rallycross and karts never are
+    expect(hh.tracks.some((t) => t.type === 'hillclimb')).toBe(true)
+    expect(hh.tracks.some((t) => t.type === 'rallycross' || t.type === 'kart')).toBe(false)
     expect(poolForSeries(seriesById('hothatch')!, pool, ['ams2']).tracks.some((t) => t.type === 'street')).toBe(true)
     expect(poolForSeries(seriesById('kart')!, pool, ['ams2']).tracks.every((t) => t.type === 'kart')).toBe(true)
     const acKart = poolForSeries(seriesById('kart')!, pool, ['ac']).tracks

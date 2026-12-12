@@ -2,7 +2,7 @@
 // Content Manager / race.ini like every career session) and settle it from AC's own result file.
 import { create } from 'zustand'
 import {
-  CUP_RACE_LAPS, acceptCup, activeCup, allCareerCars, buildPool, careerCarById, chooseCupCar, cupInvite, cupLoanFee, declineCup, enterCupRound, ensureRoster, findCupRound, fmtCr, installedState,
+  cupLapsFor, acceptCup, activeCup, allCareerCars, buildPool, careerCarById, chooseCupCar, cupInvite, cupLoanFee, declineCup, enterCupRound, ensureRoster, findCupRound, fmtCr, installedState,
   roundPositionFromAc, settleCupRound, specForCupRound, syncCup, CupError, type CareerCar, type CupCarResult, type CupOptions, type ParsedResult
 } from '@shared/career'
 import { api } from './api'
@@ -88,7 +88,7 @@ export const useCup = create<CupUI>((set, get) => ({
     if (!res || !res.ok) { C.setToast(`No matching Assetto Corsa result${res?.reason ? ` (${res.reason})` : ''}. The round stays entered: launch it again, no second fee.`, 'err'); return }
     const car = catalog().find((c) => c.id === found.cup.car.carId) ?? careerCarById(found.cup.car.carId)!
     const pos = roundPositionFromAc('race', res)
-    const finished = pos != null && res.playerLaps.length >= CUP_RACE_LAPS
+    const finished = pos != null && res.playerLaps.length >= cupLapsFor(found.round.track)
     const order = res.order.filter((o) => o.position > 0).map((o) => ({ id: found.cup.rivals.find((rv) => rv.name === o.name)?.id ?? '', position: o.position })).filter((x) => x.id)
     const clean = res.playerLaps.filter((l) => l.valid).length
     const ok = C.act((s) => settleCupRound(s, L.roundId, { position: pos ?? found.cup.rivals.length + 1, finished, cleanLaps: clean, incidents: res.playerLaps.filter((l) => !l.valid).length, order, fixture: !!msg.tag.fixture }, car))

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.3 (12 Dec 2026)
+The full notes are in [RELEASE-NOTES-1.5.3.md](RELEASE-NOTES-1.5.3.md).
+
+- Rally cars run every round as timed stages on rally and street roads: solo against the clock, no AI (`Timed Stage` in race.ini).
+- Clubman cars (Hot Hatch, VW Club, Touring) on street, rally and hillclimb roads run a sprint against the AI from a standing start: one lap of the full layout (`Sprint`, `TYPE=3`, `LAPS=1`). Circuit rounds keep the tier-length race.
+- Sprints only use full-length layouts; cut-down “Short” / “Section” layouts are left off the calendar. Clubman calendars can include rally and hillclimb roads with an AI line.
+- Clubman Cup road rounds are one-lap full-layout sprints too. Labels, briefing and scoring follow the format.
+
 ## 1.5.2 (12 Dec 2026)
 The full notes are in [RELEASE-NOTES-1.5.2.md](RELEASE-NOTES-1.5.2.md).
 

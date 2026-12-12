@@ -3,7 +3,7 @@ import { Skull } from 'lucide-react'
 import { HARDCORE_BANNER, hardcoreRules, roundBadges, CIRCUIT_ONLY_LABEL, restrictionFor } from '@shared/career'
 import { Car, Flag, Gamepad2, Headphones, Play, Rocket, Square, Timer, Users, Volume2 } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { BAND_LABEL, ENGINEER, EVENT_TIERS, NO_TWO_REAL, SERIES, TWO_REAL, twoRealPlanFor, acModelFor, briefing, buildGrid, classify, debrief, ensureRoster, findRound, fmtCr, suggestedAiLevel, careerAiLevel, fitToPitboxes, balanceOptionsFrom, stageNoteFor, sessionMinutes, DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, type GridPlan, type SessionKind } from '@shared/career'
+import { BAND_LABEL, ENGINEER, EVENT_TIERS, NO_TWO_REAL, SERIES, TWO_REAL, twoRealPlanFor, acModelFor, briefing, buildGrid, classify, debrief, ensureRoster, findRound, fmtCr, suggestedAiLevel, careerAiLevel, fitToPitboxes, balanceOptionsFrom, stageNoteFor, sessionMinutes, DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, EVENT_FORMAT_LABEL, SPRINT_LAPS, eventFormatFor, raceLapsForRound, raceSessionLabel, stageLabel, type GridPlan, type SessionKind } from '@shared/career'
 import { Card, CardHead } from '../../components/ui'
 import { DriverPhoto } from '../../components/career/photos'
 import { HowLaunching } from '../../components/career/launch'
@@ -81,13 +81,16 @@ export function Weekend() {
   const rally = f.season.series === 'rally'
   const ev = EVENT_TIERS[f.season.tier - 1]
   const stage = round.stage ?? own.stage
+  // v1.5.3: rally cars run timed stages; Clubman cars on street / rally roads run a full-length sprint vs the AI
+  const format = eventFormatFor(f.season.series, round.track)
+  const raceLaps = raceLapsForRound(f.season, round, ev.raceLaps)
   const practiceMin = sessionMinutes(settings?.careerPracticeMin, DEFAULT_PRACTICE_MIN)
   const qualifyingMin = sessionMinutes(settings?.careerQualifyingMin, DEFAULT_QUALIFYING_MIN)
   const b = briefing({ season: f.season, round, car: def, stage, level: profile.level, ref: round.reference ?? null, skin: own.activeSkin, link: st.links[def.id], setup: setup?.items.map((i) => ({ title: i.title, direction: i.direction })), hasEngineer: st.staff.includes('engineer'), hasCodriver: st.staff.includes('codriver'), practiceMin, qualifyingMin })
   const active = st.active?.roundId === round.id ? st.active : null
   const sessions: { kind: SessionKind; label: string; done: boolean; index?: number }[] = rally
     ? Array.from({ length: ev.stages }, (_, i) => ({ kind: 'stage' as const, label: `SS${i + 1}`, done: !!round.stages?.[i], index: i }))
-    : [{ kind: 'practice', label: 'Practice', done: !!round.practice }, { kind: 'qualifying', label: 'Qualifying', done: !!round.qualifying }, { kind: 'race', label: 'Race', done: !!round.race }]
+    : [{ kind: 'practice', label: 'Practice', done: !!round.practice }, { kind: 'qualifying', label: 'Qualifying', done: !!round.qualifying }, { kind: 'race', label: raceSessionLabel(format), done: !!round.race }]
   const table = lastTable?.roundId === round.id ? lastTable.rows : round.qualifying && round.reference && !round.result ? classify(f.season, round, round.reference.lap, round.qualifying, 'qualifying').table : null
   const db = round.result ? debrief({ season: f.season, round, car: def, state: st, ref: round.reference?.lap ?? null }) : null
   const sName = st.seriesNames[f.season.series] ?? SERIES.find((s) => s.id === f.season.series)!.name
@@ -108,7 +111,7 @@ export function Weekend() {
           <div>
             <div className="eyebrow">{sName} · Round {round.index} · {ev.name}</div>
             <h2 style={{ margin: '4px 0', fontSize: 28 }}>{round.track.name}</h2>
-            <div className="dim" style={{ fontSize: 12.5 }}>{def.name} · {stage === 'street' ? 'Street' : stage} spec · {rally ? `${ev.stages} stages` : `${practiceMin} min practice / ${qualifyingMin} min qualifying / ${ev.raceLaps} race laps`} · launches in Assetto Corsa · classified from AC's result file</div>
+            <div className="dim" style={{ fontSize: 12.5 }}>{def.name} · {stage === 'street' ? 'Street' : stage} spec · <span className="chip" data-testid="event-format" style={{ fontSize: 10 }}>{EVENT_FORMAT_LABEL[format]}</span> · {rally ? `${ev.stages} timed stages · solo against the clock, no AI` : format === 'sprint' ? `${practiceMin} min practice / ${qualifyingMin} min qualifying / sprint: ${SPRINT_LAPS} lap of the full layout vs AI, standing start` : `${practiceMin} min practice / ${qualifyingMin} min qualifying / ${raceLaps} race laps`} · launches in Assetto Corsa · classified from AC's result file</div>
           </div>
           <div className="row" style={{ gap: 8 }}>{fixture && <FixtureBadge />}{roundBadges(round).map((b) => <span key={b} className={`chip ${b === 'DNF' ? 'red' : 'amber'}`} data-testid="round-badge">{b}</span>)}<span className={`chip ${round.status === 'done' ? 'green' : round.status === 'entered' ? 'red' : ''}`}>{round.status}</span><button className="btn sm" onClick={() => setIntro({ title: round.track.name, sub: `Round ${round.index} · race weekend` })}><Play size={12} /> Intro</button></div>
         </div>
@@ -146,7 +149,7 @@ export function Weekend() {
                   <b style={{ fontSize: 14 }}>{s.label}{s.done ? ' ✓' : ''}</b>
                   <div className="row" style={{ gap: 6 }}>
                     <button className="btn sm primary" disabled={disabled} data-testid={`launch-${s.kind}${s.index ?? ''}`} data-narrate={`Launch ${s.label} in Assetto Corsa`}
-                      onClick={() => (s.kind === 'race' || s.kind === 'stage' ? setIntro({ title: s.kind === 'race' ? 'Race' : `Stage ${(s.index ?? 0) + 1}`, sub: round.track.name, then: () => launchRound(round.id, s.kind, s.index) }) : launchRound(round.id, s.kind, s.index))}>
+                      onClick={() => (s.kind === 'race' || s.kind === 'stage' ? setIntro({ title: s.kind === 'race' ? raceSessionLabel(format) : stageLabel(s.index ?? 0), sub: round.track.name, then: () => launchRound(round.id, s.kind, s.index) }) : launchRound(round.id, s.kind, s.index))}>
                       <Rocket size={12} /> {launching ? 'Waiting for AC…' : 'Launch in Assetto Corsa'}
                     </button>
                     <button className="btn sm" disabled={disabled} title="Start the session without launching — drive it yourself; laps come from telemetry" onClick={() => (live ? endSession() : startSession(round.id, s.kind, s.index))}>

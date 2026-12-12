@@ -20,6 +20,7 @@ import { news, rng, tx, eventCosts, type CareerState, type CostLine, type Rival,
 import { suitableForSeries } from './suitability'
 import { inRegion, type RegionId } from './regions'
 import { mixCalendar, type PoolTrack } from './tracks'
+import { EVENT_SESSION_NAME, SPRINT_LAPS, fullLengthOnly, isRoadEventTrack } from './eventFormat'
 import { buildOneMakeGrid, type GridPlan, type InstalledAcCar } from './grid'
 import { checkOneMake } from './balance'
 import { acModelFor, pickWeather, DEFAULT_TIME_MIN, type LaunchContext } from './careerLaunch'
@@ -45,6 +46,8 @@ export const CUP_MIN_ROUNDS = 3
 export const CUP_ROUNDS: Record<LearningLevel, number> = { casual: 4, semipro: 5, pro: 6 }
 /** Cup races are a short sprint: 6 laps, no practice or qualifying (grid drawn). */
 export const CUP_RACE_LAPS = 6
+/** v1.5.3: a cup round on a street / rally / hillclimb road is a sprint, one lap of the full layout; circuits stay CUP_RACE_LAPS. */
+export const cupLapsFor = (track: { type: PoolTrack['type'] }) => (isRoadEventTrack(track) ? SPRINT_LAPS : CUP_RACE_LAPS)
 /** Cup entry fee (Clubman entry is 150). */
 export const CUP_ENTRY = 90
 /** Prize by finishing position: ~70% of the Clubman race purse (1,600 / 1,200 / …). */
@@ -228,7 +231,8 @@ export function acceptCup(st: CareerState, o: AcceptOptions): CareerState {
   const n = afterMain.length
   if (n < CUP_MIN_ROUNDS) fail(`Only ${n} cup round${n === 1 ? '' : 's'} would fit this season.`)
   // Clubman track rules: street roads and circuits, stock and mod, same region as the normal season, tracks with an AI line
-  const ok = o.tracks.filter((t) => t.sim === 'ac' && !!t.folder && suitableForSeries(t, series).ok && inRegion(t, parent.region))
+  // v1.5.3: road sprints only on full-length layouts (eventFormat.ts fullLengthOnly)
+  const ok = fullLengthOnly(o.tracks.filter((t) => t.sim === 'ac' && !!t.folder && suitableForSeries(t, series).ok && inRegion(t, parent.region)))
   if (!ok.length) fail('No installed track fits the Clubman rules in this season’s region. Install a track pack from Settings → Assetto Corsa track packs.')
   const used = new Set(parent.rounds.map((r) => r.track.key))
   const fresh = ok.filter((t) => !used.has(t.key))
@@ -480,8 +484,8 @@ export function specForCupRound(st: CareerState, cup: CupSeason, round: CupRound
   if (!weather) throw new Error('No weather presets found in your AC content/weather folder.')
   const draw = Math.floor(rng(`${eventId}|grid`)() * (entries.length + 1)) + 1
   const spec: LaunchSpec = oneMakeLaunch({
-    tag: { kind: 'cup', id: `${round.id}:race`, label: `${cup.name} — ${round.track.name}`, fixture: o.fixture }, session: 'race', car: { model, skin }, track: { folder: round.track.folder, layout: round.track.layout ?? null }, driverName: o.driverName,
-    grid: entries, aiLevel: suggested, laps: CUP_RACE_LAPS, weather, timeMin: DEFAULT_TIME_MIN, ambientC: 20, roadC: 26,
+    tag: { kind: 'cup', id: `${round.id}:race`, label: `${cup.name} — ${round.track.name}${isRoadEventTrack(round.track) ? ' (Sprint)' : ''}`, fixture: o.fixture }, sessionName: isRoadEventTrack(round.track) ? EVENT_SESSION_NAME.sprint : undefined, session: 'race', car: { model, skin }, track: { folder: round.track.folder, layout: round.track.layout ?? null }, driverName: o.driverName,
+    grid: entries, aiLevel: suggested, laps: cupLapsFor(round.track), weather, timeMin: DEFAULT_TIME_MIN, ambientC: 20, roadC: 26,
     penalties: true, jumpStartPenalty: 1, fixedSetup: true, startingPosition: draw
   } as LaunchSpec)
   return { spec, grid: { ...grid, entries }, fairness: cupFairness(spec, model, cup.skins) }
@@ -494,7 +498,7 @@ export function cupBriefing(st: CareerState, cup: CupSeason, round: CupRound | u
   const carLine = cup.loan ? `${cup.car.name}: loaned by the Cup (free to use, ${fmtCr(cupLoanFee({ price: carPrice }))} hire per round, damage covered)` : `${cup.car.name}: your own car`
   const grid = gridFor(st, cup.series, 1)
   return {
-    title: cup.name, car: carLine, loan: cup.loan, laps: CUP_RACE_LAPS, rounds: cup.rounds.length, entry: CUP_ENTRY, winPrize: CUP_PRIZE[0], championBonus: CUP_CHAMPION_BONUS[0],
+    title: cup.name, car: carLine, loan: cup.loan, laps: r ? cupLapsFor(r.track) : CUP_RACE_LAPS, rounds: cup.rounds.length, entry: CUP_ENTRY, winPrize: CUP_PRIZE[0], championBonus: CUP_CHAMPION_BONUS[0],
     field: Math.min(cup.rivals.length + 1, grid.drivers), fairness,
     upgradeNote: cup.car.ownedUid ? 'Your own car’s upgrade stage and setup do not apply: the Cup runs everyone on the stock-spec model with the default setup.' : 'Loaned cup cars are stock spec with the default setup.'
   }

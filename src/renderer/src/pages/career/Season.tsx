@@ -3,7 +3,7 @@ import { CalendarDays, ExternalLink, Flag, Lock, MapPin, Package, PackagePlus, R
 import { TrackPackInstaller } from '../../components/tracks/TrackPackInstaller'
 import { useMemo, useState } from 'react'
 import {
-  EVENT_TIERS, EVENTS_PER_WEEK, SERIES, STAFF, TRACK_TYPE_LABEL, TRANSPORT, buildPool, buyTransport, buyTyres, costTotal, drivable, endSeason, eventCosts, fireStaff, fmtCr, hireStaff,
+  EVENT_TIERS, EVENTS_PER_WEEK, SERIES, STAFF, TRACK_TYPE_LABEL, TRANSPORT, EVENT_FORMAT_LABEL, eventFormatFor, buildPool, buyTransport, buyTyres, costTotal, drivable, endSeason, eventCosts, fireStaff, fmtCr, hireStaff,
   CIRCUIT_ONLY_LABEL, RESTRICTED_LABEL, roundBadges, restrictionFor, trackSuitable, installedState, REGIONS, regionStatus, regionsDone, regionById, inRegion, suitableForSeries, seriesTypeFits,
   SERIES_GROUP, CLASS_GROUP_LABEL, CLASS_GROUP_RULE, fmtLen, type RegionId, type PoolTrack, licenceById, maxEventTier, newSeason, seasonPool, travelBand, tyreCapacity, tyreSetPrice, type SeriesId, type TrackType
 } from '@shared/career'
@@ -181,7 +181,7 @@ function Calendar() {
               <div className="row spread" style={{ gap: 12 }}>
                 <div style={{ width: 150, flex: 'none' }}><TrackPhoto track={r.track} height={78} label={false} rounded={10}>{r.result && <span className="chip green" style={{ position: 'absolute', right: 6, bottom: 6, fontSize: 10 }}>{r.result.dnf ? "DNF" : `P${r.result.position}`}</span>}</TrackPhoto></div>
                 <div style={{ flex: 1 }}>
-                  <b>R{r.index} · {r.track.name}</b> <span className="chip" style={{ fontSize: 10 }}>{TRACK_TYPE_LABEL[r.track.type]}</span>{r.fallback && <span className="chip amber" style={{ fontSize: 10, marginLeft: 4 }}>Fallback</span>}{roundBadges(r).map((b) => <span key={b} className={`chip ${b === 'DNF' ? 'red' : 'amber'}`} style={{ fontSize: 10, marginLeft: 4 }}>{b}</span>)}
+                  <b>R{r.index} · {r.track.name}</b> <span className="chip" style={{ fontSize: 10 }}>{TRACK_TYPE_LABEL[r.track.type]}</span>{eventFormatFor(season.series, r.track) !== 'race' && <span className="chip violet" style={{ fontSize: 10, marginLeft: 4 }} data-testid="round-format">{EVENT_FORMAT_LABEL[eventFormatFor(season.series, r.track)]}</span>}{r.fallback && <span className="chip amber" style={{ fontSize: 10, marginLeft: 4 }}>Fallback</span>}{roundBadges(r).map((b) => <span key={b} className={`chip ${b === 'DNF' ? 'red' : 'amber'}`} style={{ fontSize: 10, marginLeft: 4 }}>{b}</span>)}
                   {r.swappedFrom && <div style={{ fontSize: 11.5, color: '#ffd166' }} data-testid="round-swapped">Moved from {r.swappedFrom.name}: {r.swappedFrom.reason}</div>}
                   {r.status === 'entered' && (
                     // logistics: the transporter on its way to the circuit
