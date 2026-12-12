@@ -16,6 +16,7 @@ import { mixCalendar, travelBand, type PoolTrack } from './tracks'
 import type { ContentNotice, ContentSnapshot } from './content'
 import { CIRCUIT_ONLY_LABEL, SERIES_GROUP, CLASS_GROUP_LABEL, CLASS_GROUP_RULE, restrictionFor, suitableForSeries, trackSuitable } from './suitability'
 import { inRegion, inferRegion, regionById, regionStatus, type RegionId } from './regions'
+import { isParisRaceRoute } from '../tracklib/retired'
 
 import { ensureRoster, type RivalChallenge, type RivalProfile } from './rivals'
 import type { CupState } from './cup'
@@ -549,7 +550,7 @@ export function newSeason(st: CareerState, o: { series: SeriesId; car: CareerCar
     if (!status) fail('Unknown region.')
     if (!status!.unlocked) fail(`${status!.region.name} is locked. ${status!.reason}`)
   }
-  const suitable = classOk.filter((t) => inRegion(t, o.region))
+  const suitable = classOk.filter((t) => inRegion(t, o.region) || (o.region === 'british' && isParisRaceRoute(t)))
   if (!suitable.length) fail(`No installed track for this series is in the ${regionById(o.region)?.short ?? ''} region yet. Pick another region or install track packs.`)
   o = { ...o, tracks: suitable }
   const series = SERIES.find((s) => s.id === o.series)!

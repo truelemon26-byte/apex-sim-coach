@@ -13,6 +13,7 @@
 import { SERIES, RIVAL_NAMES, fmtCr, type SeriesId, type Stage, type TrackType } from './catalog'
 import { CareerError, rng, tx, type CareerState } from './engine'
 import type { PoolTrack } from './tracks'
+import { isNorthTynesideTrack, isParisRaceRoute, isRetiredTrack } from '../tracklib/retired'
 import { seriesTypeFits, suitableForSeries } from './suitability'
 
 const fail = (m: string): never => { throw new CareerError(m) }
@@ -305,7 +306,9 @@ export function repickUnsuitableChallenges(st: CareerState, tracks: PoolTrack[])
     const okTypes = [...ser.trackTypes, ...ser.fallbackTypes]
     const cands = tracks.filter((t) => t.sim === 'ac' && seriesTypeFits(t, ser) && suitableForSeries(t, c.series).ok).sort((a, b) => a.key.localeCompare(b.key))
     const r = rng(`repick-${c.id}`)
-    const to = cands.length ? cands[Math.floor(r() * cands.length)] : null
+    const paris = (isRetiredTrack(c.track) || isNorthTynesideTrack(c.track)) ? cands.filter((t) => isParisRaceRoute(t)) : []
+    const pickFrom = paris.length ? paris : cands
+    const to = pickFrom.length ? pickFrom[Math.floor(r() * pickFrom.length)] : null
     changed.push({ id: c.id, from: c.track.name, to: to?.name ?? null, reason: v.reason })
     if (!to) return { ...c, status: 'void' as const, message: `${c.message} (Voided: ${v.reason} No suitable installed circuit.)` }
     return { ...c, track: to, message: c.message.split(c.track.name).join(to.name) }

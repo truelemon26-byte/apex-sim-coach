@@ -8,6 +8,7 @@ import { EU, TRAVEL, type Series, type TrackType } from './catalog'
 import { restrictedForSeries, streetCircuitOf, suitableForSeries, trackKind } from './suitability'
 import { areaOf, countryCode, inRegion, type RegionId } from './regions'
 import { classifyLayout, type FreeRoamMark } from './freeRoam'
+import { isNorthTynesideTrack, isParisRaceRoute, isRetiredTrack } from '../tracklib/retired'
 
 export interface PoolTrack {
   key: string
@@ -156,8 +157,9 @@ export function buildPool(entries: TrackEntry[], overrides: Record<string, strin
   const extra: PoolTrack[] = entries
     .filter((e) => (e.source === 'scanned' || e.source === 'mod') && (e.sim === 'ac' || e.sim === 'ams2' || e.sim === 'acc' || e.sim === 'rf2' || e.sim === 'lmu') && !stockKeys.has(e.key))
     .filter((e) => (e.sim === 'ac' ? !NON_RACE_FOLDERS.has(e.folder ?? '') && !(e.tags ?? []).some((t) => /^drag$/i.test(t)) : e.isMod))
-    // v1.5.3: open maps (no AI line, no start grid, no timing) are Free Roam options, never series rounds
-    .filter((e) => !classifyLayout(e, freeRoamMarks).freeRoam)
+    .filter((e) => !isRetiredTrack(e) && !isNorthTynesideTrack(e))
+    // v1.5.3: open maps are Free Roam, never series rounds — except the six Paris layouts, which replace the roads taken off the calendar
+    .filter((e) => !classifyLayout(e, freeRoamMarks).freeRoam || isParisRaceRoute(e))
     .map((e) => {
       const stock = e.sim === 'ac' && !e.isMod && KUNOS_FOLDER(e.folder)
       return {
@@ -195,9 +197,14 @@ export function poolForSeries(series: Series, pool: PoolTrack[], sims: SimId[], 
   const inSims = pool.filter((t) => sims.includes(t.sim) || (t.sim === 'lmu' && sims.includes('rf2'))).filter((t) => inRegion(t, region)).filter((t) => suitableForSeries(t, series.id).ok)
   // v1.4.5: a recognised street circuit (Monaco, Baku…) is typed "street" by the scan but is a GP venue for circuit-only classes
   const preferred = inSims.filter((t) => series.trackTypes.includes(t.type) || (restrictedForSeries(series.id) && series.trackTypes.includes('gp') && !!streetCircuitOf(t)))
-  if (preferred.length >= 2) return { tracks: preferred, usingFallback: false, preferredMissing: [] }
-  const fb = inSims.filter((t) => series.fallbackTypes.includes(t.type))
-  return { tracks: [...preferred, ...fb], usingFallback: fb.length > 0, preferredMissing: series.trackTypes.filter((ty) => !preferred.some((t) => t.type === ty)) }
+  const base = preferred.length >= 2 ? preferred : [...preferred, ...inSims.filter((t) => series.fallbackTypes.includes(t.type))]
+  // Paris is in France. British calendars used to race the removed UK roads; those rounds are filled with the Paris layouts.
+  const paris = region === 'british'
+    ? pool.filter((t) => (sims.includes(t.sim) || (t.sim === 'lmu' && sims.includes('rf2'))) && isParisRaceRoute(t) && suitableForSeries(t, series.id).ok && (series.trackTypes.includes(t.type) || series.fallbackTypes.includes(t.type)) && !base.some((b) => b.key === t.key))
+    : []
+  const tracks = [...base, ...paris]
+  if (preferred.length >= 2) return { tracks, usingFallback: false, preferredMissing: [] }
+  return { tracks, usingFallback: base.length > preferred.length, preferredMissing: series.trackTypes.filter((ty) => !preferred.some((t) => t.type === ty)) }
 }
 
 /** Travel band from the UK base. v1.5: the country is normalised first ("United Kingdom", "England", "Scotland",
@@ -226,7 +233,11 @@ export function mixCalendar<T extends PoolTrack>(tracks: T[], rounds: number, r:
   const order = shuffle([...groups.keys()].sort())
   const out: T[] = []
   while (out.length < rounds) {
-    const queues = order.map((k) => shuffle(groups.get(k)!))
+    const queues = order.map((k) => {
+      const q = shuffle(groups.get(k)!)
+      // Paris layouts fill rounds left by the roads taken off the calendar, ahead of the other tracks in the same bucket.
+      return [...q.filter((t) => isParisRaceRoute(t)), ...q.filter((t) => !isParisRaceRoute(t))]
+    })
     let took = true
     while (took && out.length < rounds) {
       took = false

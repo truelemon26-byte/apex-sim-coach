@@ -69,7 +69,7 @@ describe('pool: vanilla layouts and mods together', () => {
 describe('class rules (same for stock and mods)', () => {
   it('rally: street and rally roads only', () => {
     expect(suitableForSeries(byKey('ac:highforce/high_force'), 'rally').ok).toBe(true)
-    expect(suitableForSeries(byKey('ac:dm_beehive_blast_f0122a81'), 'rally').ok).toBe(true) // no AI line is fine for stages
+    expect(pool.some((t) => t.folder === 'dm_beehive_blast_f0122a81')).toBe(false) // Beehive Blast is retired from Apex
     expect(suitableForSeries(byKey('ac:trento-bondone'), 'rally').ok).toBe(true)
     expect(suitableForSeries(byKey('ac:silverstone/gp'), 'rally').ok).toBe(false)
     expect(suitableForSeries(byKey('ac:The Springs'), 'rally').ok).toBe(false)
@@ -79,11 +79,8 @@ describe('class rules (same for stock and mods)', () => {
       expect(suitableForSeries(byKey('ac:brands_hatch/indy'), s).ok).toBe(true) // short
       expect(suitableForSeries(byKey('ac:nurburgring/layout_sprint_a'), s).ok).toBe(true) // mid (3,629 m)
       expect(suitableForSeries(byKey('ac:silverstone/gp'), s).ok).toBe(true) // long
-      const how = suitableForSeries(byKey('ac:s2s_howdon_road_north_3d406fd3'), s)
-      expect(how.ok, how.reason + JSON.stringify(byKey('ac:s2s_howdon_road_north_3d406fd3'))).toBe(true) // street road
-      const dm = suitableForSeries(byKey('ac:dm_beehive_blast_f0122a81'), s)
-      expect(dm.ok).toBe(false)
-      expect(dm.reason).toMatch(/no AI line/)
+      expect(pool.some((t) => t.folder === 's2s_howdon_road_north_3d406fd3'), s).toBe(false) // North Tyneside stays off race calendars
+      expect(pool.some((t) => t.folder === 'dm_beehive_blast_f0122a81'), s).toBe(false)
     }
   })
   it(`karts: kart tracks and short circuits up to ${SHORT_CIRCUIT_MAX_M} m`, () => {

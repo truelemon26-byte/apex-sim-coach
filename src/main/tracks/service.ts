@@ -6,6 +6,7 @@ import { resolveTrack } from '../../shared/tracklib/library'
 import { demoEntries, exportMarkerMemo, importMarkerMemo, scanTracks } from './scanner'
 import { store } from '../storage'
 import { purgeBadEntries } from '../../shared/tracklib/validate'
+import { isRetiredTrack } from '../../shared/tracklib/retired'
 
 const FILE = 'tracklib.json'
 const MARKERS_FILE = 'routemarkers.json'
@@ -50,6 +51,7 @@ export class TrackLibraryService {
   async resolve(s: Session): Promise<string | undefined> {
     await this.load()
     if (!s.track || s.track === 'Unknown track') return undefined
+    if (isRetiredTrack({ folder: s.track, name: s.track, key: s.trackId })) return undefined
     const { entry, created } = resolveTrack(this.lib.entries, { sim: s.sim, track: s.track, trackId: s.trackId, length: s.trackLength || undefined })
     if (created) { this.lib.entries.push(entry); await this.save() }
     else if (!entry.lengthM && s.trackLength) { entry.lengthM = Math.round(s.trackLength); entry.lengthSource = 'measured'; await this.save() }

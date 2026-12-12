@@ -2,6 +2,7 @@
 // names that are never tracks, plus per-sim checks that a folder/file really is track content.
 import type { SimId } from '../types'
 import type { TrackEntry } from './library'
+import { isRetiredTrack } from './retired'
 
 /** Common engine / install / system folder names (lower-case). Never a track in any sim. */
 export const ENGINE_FOLDERS = new Set([
@@ -39,6 +40,7 @@ export function purgeBadEntries(entries: TrackEntry[]): { entries: TrackEntry[];
   const removed: TrackEntry[] = []
   const kept: TrackEntry[] = []
   for (const e of entries) {
+    if (isRetiredTrack(e)) { removed.push(e); continue } // Redhall, Beehive Blast, Flookburgh — dropped from the app, files on disk untouched
     if (e.source === 'list' || e.sim === 'demo') { kept.push(e); continue } // built-in lists are curated
     const names = [e.folder, e.name, e.key.split(':')[1]?.replace(/_/g, ' ')].filter(Boolean) as string[]
     const engine = names.some((n) => isEngineFolder(n))

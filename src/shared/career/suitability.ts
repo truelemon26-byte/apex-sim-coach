@@ -7,6 +7,7 @@
 // Hot hatches and club cars keep using street circuits such as Howdon Road as before.
 import type { PoolTrack } from './tracks'
 import type { SeriesId } from './catalog'
+import { isNorthTynesideTrack, isParisRaceRoute, isRetiredTrack } from '../tracklib/retired'
 
 export type RestrictedClass = 'gt' | 'formula' | 'junior-formula' | 'kart' | 'lemans'
 export const RESTRICTED_LABEL: Record<RestrictedClass, string> = {
@@ -173,7 +174,9 @@ export function trackKind(t: TrackLike): 'road' | 'circuit' | 'kart' {
 
 /** Does the track fit the class group's rules? Applied to stock and modded tracks alike. */
 export function classRule(t: TrackLike, group: ClassGroup): { ok: boolean; reason: string } {
-  if (group !== 'rally' && t.ai === false) return { ok: false, reason: `${t.name} ${NO_AI_REASON}.` }
+  if (isRetiredTrack(t)) return { ok: false, reason: `${t.name} is not used in Apex.` }
+  if (isNorthTynesideTrack(t)) return { ok: false, reason: `${t.name} is a North Tyneside route, which is too bugged for racing.` }
+  if (group !== 'rally' && t.ai === false && !isParisRaceRoute(t)) return { ok: false, reason: `${t.name} ${NO_AI_REASON}.` }
   const kind = trackKind(t)
   if (group === 'rally') {
     return kind === 'road' ? { ok: true, reason: '' } : { ok: false, reason: `Rally: ${CLASS_GROUP_RULE.rally} ${t.name} is a ${kind === 'kart' ? 'kart track' : 'circuit'}.` }
