@@ -18,6 +18,8 @@ import { UNLOCKS } from '@shared/career'
 import { useApp } from '../../lib/store'
 import { api } from '../../lib/api'
 import { stageSetup, useCtx } from './ctx'
+import { CarDiagnostics } from '../../components/career/diagnostics'
+import { damageOf, hasDamage, performanceImpact } from '@shared/career'
 
 export function GarageTab() {
   const { st, act, cars } = useCareer()
@@ -77,7 +79,7 @@ export function GarageTab() {
             return (
               <motion.button key={c.uid} onClick={() => setSelected(c.uid)} whileHover={{ x: 3 }} className="row spread" style={{ width: '100%', padding: '8px 10px', borderRadius: 10, border: `1px solid ${selected === c.uid ? 'var(--accent)' : 'var(--line)'}`, background: 'rgba(255,255,255,0.02)', marginBottom: 6, color: 'inherit', cursor: 'pointer' }}>
                 <span className="row" style={{ gap: 10 }}>{d && <CarPhoto car={d} link={st.links[d.id]} width={200} />}<span style={{ textAlign: 'left' }}><b>{d?.name ?? c.carId}</b><br /><span className="dim" style={{ fontSize: 11 }}>{STAGE_LABEL[c.stage]} · {c.events} events</span></span></span>
-                <span className="chip">{STAGE_LABEL[c.stage]}</span>
+                <span className="row" style={{ gap: 6 }}>{hasDamage(damageOf(c)) && <span className="chip red" data-testid="car-damaged-chip">Damaged {Math.round(performanceImpact(damageOf(c)).conditionPct)}%</span>}<span className="chip">{STAGE_LABEL[c.stage]}</span></span>
               </motion.button>
             )
           })}
@@ -90,7 +92,8 @@ export function GarageTab() {
 }
 
 function CarDetail({ own, def }: { own: OwnedCar; def: CareerCar }) {
-  const [tab, setTab] = useState<'upgrades' | 'livery'>('upgrades')
+  const damaged = hasDamage(damageOf(own))
+  const [tab, setTab] = useState<'upgrades' | 'livery' | 'diagnostics'>(damaged ? 'diagnostics' : 'upgrades')
   return (
     <Card hover={false} style={{ padding: 20, marginTop: 16 }}>
       <div className="row spread">
@@ -98,11 +101,11 @@ function CarDetail({ own, def }: { own: OwnedCar; def: CareerCar }) {
           <div><CarPhoto car={def} link={useCareer.getState().st.links[def.id]} width={296} /><CarBioPanel car={def} link={useCareer.getState().st.links[def.id]} /></div>
           <div><div className="eyebrow">{STAGE_LABEL[own.stage]} spec</div><h2 style={{ margin: '4px 0', fontSize: 24 }}>{def.name}</h2><div className="dim" style={{ fontSize: 12 }}>Spent {fmtCr(own.spent)} · {own.events} events</div></div>
         </div>
-        <Tabs id="cardetail" value={tab} onChange={setTab} options={[{ value: 'upgrades', label: 'R&D / upgrades' }, { value: 'livery', label: 'Skins & colourways' }]} />
+        <Tabs id="cardetail" value={tab} onChange={setTab} options={[{ value: 'diagnostics', label: damaged ? `Damage & repair (${Math.round(performanceImpact(damageOf(own)).conditionPct)}%)` : 'Damage & repair' }, { value: 'upgrades', label: 'R&D / upgrades' }, { value: 'livery', label: 'Skins & colourways' }]} />
       </div>
       <AnimatePresence mode="wait">
         <motion.div key={tab} variants={swap} initial="hidden" animate="show" exit="exit" style={{ marginTop: 16 }}>
-          {tab === 'upgrades' ? <Upgrades own={own} def={def} /> : <Livery own={own} def={def} />}
+          {tab === 'diagnostics' ? <CarDiagnostics own={own} def={def} /> : tab === 'upgrades' ? <Upgrades own={own} def={def} /> : <Livery own={own} def={def} />}
         </motion.div>
       </AnimatePresence>
     </Card>

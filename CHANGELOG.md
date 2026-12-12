@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.5.4 (12 Dec 2026)
+The full notes are in [RELEASE-NOTES-1.5.4.md](RELEASE-NOTES-1.5.4.md).
+
+- AI braking fixed: `AI_AGGRESSION` is capped by car and road type, so the AI no longer stands cars on their nose (rear wheels lifting).
+- Practice breakdown in the Briefing: what went well, what cost you time and how to improve, from your recorded laps.
+- Standings on the Sessions card: every driver's times from the last session; on timed sessions, every recorded time.
+- Sessions end on their own when you're back in the pits after the last lap. This never counts as a Hardcore DNF.
+- Persistent car damage with an animated Garage breakdown (real-world faults and performance impact) and repairs. Sponsors pay 50–100% of the repair bill at checkout.
+- At least 250 Apex Credits for every completed session, rising with performance.
+
 ## 1.5.3 (12 Dec 2026)
 The full notes are in [RELEASE-NOTES-1.5.3.md](RELEASE-NOTES-1.5.3.md).
 

@@ -14,6 +14,8 @@ import { stageNoteFor } from './stageNote'
 import { careerLapsFrom, rankByBest, type AcSessionKind, type LaunchSpec, type ParsedResult } from './acLaunch'
 import { DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, sessionMinutes } from './sessionClock'
 import { launchFromPlan, planTwoReal, type TwoRealPlan, type TwoRealStatus } from './twoReal'
+import { safeAiAggression } from './aiBraking'
+import { damageOf, damageRestrictor } from './damage'
 import { EVENT_SESSION_NAME, eventFormatFor, raceLapsForRound, raceSessionLabel, stageLabel } from './eventFormat'
 
 export const DEFAULT_TIME_MIN = 14 * 60
@@ -83,9 +85,11 @@ export function specForRound(st: CareerState, season: Season, round: Round, kind
   // v1.5.3: rally cars run timed stages (solo, no AI); Clubman cars on street / rally roads run a full-length sprint vs the AI
   const format = eventFormatFor(season.series, round.track)
   const solo = kind === 'stage'
-  const grid = solo ? { entries: [], distinctModels: 0, duplicated: false, poolSize: o.pool.length } : buildGrid({ series: season.series, playerModel: o.model, playerSkin: o.skin, pool: o.pool, installed: o.installed, rivals, size: Math.min(maxAi, rivals.length), suggested, eventId, aggressionOffset: careerAggressionOffset(st), balance: o.balance, teamIds: season.teams ? paired.map((x) => x.teamId) : undefined, playerTeam: season.playerTeam, stageNote: stageNoteFor(st, season, stage, o.model) })
+  const grid = solo ? { entries: [], distinctModels: 0, duplicated: false, poolSize: o.pool.length } : buildGrid({ series: season.series, playerModel: o.model, playerSkin: o.skin, pool: o.pool, installed: o.installed, rivals, size: Math.min(maxAi, rivals.length), suggested, eventId, aggressionOffset: careerAggressionOffset(st), trackType: round.track.type, balance: o.balance, teamIds: season.teams ? paired.map((x) => x.teamId) : undefined, playerTeam: season.playerTeam, stageNote: stageNoteFor(st, season, stage, o.model) })
   const weather = pickWeather(o.weathers, eventId, season.series === 'rally')
   if (!weather) throw new Error('No weather presets found in your AC content/weather folder.')
+  // v1.5.4: unrepaired damage carried from earlier sessions costs power (drag, misalignment, cooling) until it is repaired
+  const damagePenalty = o.fixture ? 0 : damageRestrictor(damageOf(st.cars.find((c) => c.uid === season.carUid)))
   // v1.4.4 Hardcore: a restarted qualifying forfeits the time → start from the back
   const startingPosition = kind === 'race' ? (round.qualiForfeit ? grid.entries.length + 1 : round.qualifying?.position ?? grid.entries.length + 1) : undefined
   const tag = { kind: (solo ? 'stage' : 'weekend') as 'stage' | 'weekend', id: `${round.id}:${kind}${solo ? `:${o.stageIndex ?? 0}` : ''}`, label: `${round.track.name} — ${solo ? stageLabel(o.stageIndex ?? 0) : kind === 'race' ? raceSessionLabel(format) : kind}`, fixture: o.fixture }
@@ -95,8 +99,9 @@ export function specForRound(st: CareerState, season: Season, round: Round, kind
     sessionName: solo ? EVENT_SESSION_NAME.stage : kind === 'race' ? EVENT_SESSION_NAME[format] : undefined,
     durationMin: kind === 'practice' ? sessionMinutes(o.practiceMin, DEFAULT_PRACTICE_MIN) : kind === 'qualifying' ? sessionMinutes(o.qualifyingMin, DEFAULT_QUALIFYING_MIN) : solo ? 10 : undefined,
     weather, timeMin: season.series === 'rally' ? 10 * 60 + (hash(eventId) % 6) * 60 : DEFAULT_TIME_MIN, ambientC: 20, roadC: 26,
-    penalties: true, jumpStartPenalty: 1, fixedSetup: false, startingPosition,
-    player: { ballastKg: grid.balance?.player.applied.ballastKg ?? 0, restrictorPct: grid.balance?.player.applied.restrictorPct ?? 0 }
+    penalties: true, jumpStartPenalty: 1, fixedSetup: false, startingPosition, trackType: round.track.type,
+    player: { ballastKg: grid.balance?.player.applied.ballastKg ?? 0, restrictorPct: Math.min(12, (grid.balance?.player.applied.restrictorPct ?? 0) + damagePenalty) },
+    ...(damagePenalty ? { damagePenaltyPct: damagePenalty } : {})
   }
   const twoReal = o.twoReal ? twoRealPlanFor(st, season, round, kind, { ...o.twoReal, stage }) : undefined
   const lt = twoReal ? launchFromPlan(twoReal) : undefined
@@ -116,11 +121,11 @@ export function specForHotlap(o: { id: string; label: string; kind: 'hotlap' | '
 /** Rival challenge → AC session. Sprint/best-of-3/small grid = race; hotlap duel / stage time-off = a practice session with the rival on track (AC records both drivers' laps). */
 export function specForChallenge(st: CareerState, ch: RivalChallenge, o: LaunchContext & { skin: string | null; heat?: number }): LaunchSpec {
   const p = (st.rivalRoster ?? []).find((x) => x.id === ch.rivalId)
-  const rival: GridEntry = { model: ch.rivalCar.model, skin: ch.rivalCar.skin, driverName: ch.rivalName, aiLevel: ch.aiLevel, aiAggression: ch.aggression, rivalId: ch.rivalId, band: p?.band ?? 'mid', duplicate: false }
+  const rival: GridEntry = { model: ch.rivalCar.model, skin: ch.rivalCar.skin, driverName: ch.rivalName, aiLevel: ch.aiLevel, aiAggression: safeAiAggression(ch.aggression, { trackType: ch.track.type, series: ch.series, car: o.installed.find((c) => c.id === ch.rivalCar.model) ?? null, model: ch.rivalCar.model }), aiAggressionRaw: ch.aggression, rivalId: ch.rivalId, band: p?.band ?? 'mid', duplicate: false }
   let grid: GridEntry[] = [rival]
   if (ch.format === 'minigrid') {
     const others = rosterFor(st, ch.series).filter((x) => x.id !== ch.rivalId).slice(0, 4)
-    const g = buildGrid({ series: ch.series as SeriesId, playerModel: ch.carModel, pool: o.pool, installed: o.installed, rivals: others, size: others.length, suggested: ch.aiLevel, eventId: ch.id, balance: o.balance })
+    const g = buildGrid({ series: ch.series as SeriesId, playerModel: ch.carModel, pool: o.pool, installed: o.installed, rivals: others, size: others.length, suggested: ch.aiLevel, eventId: ch.id, balance: o.balance, trackType: ch.track.type })
     grid = [rival, ...g.entries]
   }
   const race = ch.format === 'sprint' || ch.format === 'bo3' || ch.format === 'minigrid'
@@ -128,7 +133,7 @@ export function specForChallenge(st: CareerState, ch: RivalChallenge, o: LaunchC
     tag: { kind: 'rival', id: `${ch.id}${ch.format === 'bo3' ? `:h${o.heat ?? 1}` : ''}`, label: `Challenge vs ${ch.rivalName}`, fixture: o.fixture },
     session: race ? 'race' : 'practice', car: { model: ch.carModel, skin: o.skin }, track: { folder: ch.track.folder!, layout: ch.track.layout ?? null }, driverName: o.driverName,
     grid, aiLevel: ch.aiLevel, laps: ch.format === 'bo3' ? 2 : race ? ch.laps : undefined, durationMin: race ? undefined : 10,
-    weather: ch.conditions.weather, timeMin: ch.conditions.timeMin, ambientC: 20, roadC: 26, penalties: true, jumpStartPenalty: 1, fixedSetup: false, startingPosition: race ? 2 : undefined
+    weather: ch.conditions.weather, timeMin: ch.conditions.timeMin, ambientC: 20, roadC: 26, penalties: true, jumpStartPenalty: 1, fixedSetup: false, startingPosition: race ? 2 : undefined, trackType: ch.track.type
   }
 }
 

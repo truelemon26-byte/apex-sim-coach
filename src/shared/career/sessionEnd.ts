@@ -1,0 +1,70 @@
+// v1.5.4 end the session when the player is back in the pits after the last lap (request: "When practice, qualifying or a
+// race end make sure when I return to the pit after the last lap the session ends").
+//
+// Before 1.5.4 Apex only read the result when acs.exe exited, so after the chequered flag the player sat in the pits
+// with nothing happening until he quit AC by hand (and in Hardcore a hand quit at the wrong moment looked like a quit).
+// The main process now watches AC's shared memory during a career launch (adapters → TelemetryFrame):
+//   • the session is FINISHED when: race — completedLaps ≥ numberOfLaps (or the chequered flag is out);
+//     practice / qualifying (timed) — the session clock (sessionTimeLeft) has run out after being seen counting down,
+//     or the chequered flag is out;
+//   • then, once the player is BACK IN THE PITS (isInPit / isInPitLane, Esc → "Return to pits" included) and stopped
+//     (< 2 km/h) for a couple of seconds, the session is over: Apex closes AC gracefully (a normal window close, so AC
+//     writes race_out.json exactly as on a manual exit), reads the result and settles it.
+// The result is flagged autoEnded, so a completed session is never mistaken for a Hardcore quit, crash or restart.
+import type { TelemetryFrame } from '../types'
+
+export type EndKind = 'practice' | 'qualifying' | 'race'
+export const AC_FLAG_CHECKERED = 5
+export const PIT_STOP_SPEED = 0.6 // m/s
+export const PIT_HOLD_S = 2.5
+
+export interface SessionEndSpec { kind: EndKind; laps?: number; track?: string; car?: string }
+export type EndFrame = Pick<TelemetryFrame, 'sim' | 'time' | 'lap' | 'speed' | 'inPit' | 'track' | 'car' | 'paused' | 'sessionTimeLeft'> & Partial<Pick<TelemetryFrame, 'inPitLane' | 'numberOfLaps' | 'flag' | 'simStatus'>>
+export interface SessionEndState { finished: boolean; finishedReason: string | null; inPitSince: number | null; ended: boolean; endReason: string | null }
+
+/** Which career launches end themselves on pit return: weekend practice / qualifying / race, Clubman Cup races, rival sprints. */
+export function endKindFor(spec: { session: string; tag: { kind: string } }): EndKind | null {
+  if (!['weekend', 'cup', 'rival'].includes(spec.tag.kind)) return null
+  return spec.session === 'practice' || spec.session === 'qualifying' || spec.session === 'race' ? spec.session : null
+}
+
+export class SessionEndMonitor {
+  private s: SessionEndState = { finished: false, finishedReason: null, inPitSince: null, ended: false, endReason: null }
+  private sawClock = false
+  private startLaps: number | null = null
+  constructor(private spec: SessionEndSpec) {}
+  get state(): SessionEndState { return { ...this.s } }
+  private matches(f: EndFrame) {
+    if (f.sim !== 'ac') return false
+    if (this.spec.track && f.track && !f.track.toLowerCase().startsWith(this.spec.track.toLowerCase())) return false
+    if (this.spec.car && f.car && f.car.toLowerCase() !== this.spec.car.toLowerCase()) return false
+    return true
+  }
+  /** Feed every AC frame. Returns the reason once, on the frame the session should end; null otherwise. */
+  push(f: EndFrame): string | null {
+    if (this.s.ended || !this.matches(f)) return null
+    if (f.paused || f.simStatus === 3) return null
+    const completed = Math.max(0, (f.lap ?? 1) - 1)
+    if (this.startLaps == null) this.startLaps = completed
+    if (!this.s.finished) {
+      const target = this.spec.kind === 'race' ? (f.numberOfLaps && f.numberOfLaps > 0 ? f.numberOfLaps : this.spec.laps ?? 0) : 0
+      if (f.flag === AC_FLAG_CHECKERED && completed > 0) { this.s.finished = true; this.s.finishedReason = 'chequered flag' }
+      else if (this.spec.kind === 'race' && target > 0 && completed >= target) { this.s.finished = true; this.s.finishedReason = `race distance done (${completed}/${target} laps)` }
+      else if (this.spec.kind !== 'race') {
+        const left = f.sessionTimeLeft
+        if (left != null && Number.isFinite(left)) {
+          if (left > 1) this.sawClock = true
+          else if (this.sawClock && left <= 0) { this.s.finished = true; this.s.finishedReason = 'session time up' }
+        }
+      }
+    }
+    const inPits = !!f.inPit || !!f.inPitLane
+    if (!inPits || f.speed > PIT_STOP_SPEED) { this.s.inPitSince = null; return null }
+    if (this.s.inPitSince == null) this.s.inPitSince = f.time
+    if (!this.s.finished) return null
+    if (f.time - this.s.inPitSince < PIT_HOLD_S) return null
+    this.s.ended = true
+    this.s.endReason = `${this.s.finishedReason}, back in the pits`
+    return this.s.endReason
+  }
+}

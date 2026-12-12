@@ -117,6 +117,16 @@ export async function readRaceOut(h: Pick<LaunchHandle, 'startedAt' | 'spec'>, d
   } catch { return null }
 }
 
+/**
+ * v1.5.4: end a finished session (the player is back in the pits after the last lap). taskkill without /F posts
+ * WM_CLOSE to AC's window — the same as closing the game normally — so AC writes race_out.json before it exits.
+ */
+export async function closeAcGracefully(): Promise<boolean> {
+  if (process.platform !== 'win32') return false
+  for (const exe of ['acs.exe', 'acs_pro.exe']) if (await processRunning(exe)) { await run('taskkill', ['/IM', exe]); return true }
+  return false
+}
+
 export const BACKUP_NAME = 'race.ini.apex-backup'
 /** Copies the backup over race.ini (temp + rename) and removes it. Returns true when something was restored. */
 export async function restoreRaceIni(docs: string): Promise<boolean> {

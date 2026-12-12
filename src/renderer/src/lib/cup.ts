@@ -3,7 +3,7 @@
 import { create } from 'zustand'
 import {
   cupLapsFor, acceptCup, activeCup, allCareerCars, buildPool, careerCarById, chooseCupCar, cupInvite, cupLoanFee, declineCup, enterCupRound, ensureRoster, findCupRound, fmtCr, installedState,
-  roundPositionFromAc, settleCupRound, specForCupRound, syncCup, CupError, type CareerCar, type CupCarResult, type CupOptions, type ParsedResult
+  roundPositionFromAc, settleCupRound, specForCupRound, syncCup, CupError, sessionPayout, paySession, recordCarDamage, hasDamage, type CareerCar, type CupCarResult, type CupOptions, type ParsedResult, type Zones
 } from '@shared/career'
 import { api } from './api'
 import { useApp } from './store'
@@ -26,7 +26,7 @@ interface CupUI {
   accept: () => Promise<void>
   decline: () => void
   enterAndLaunch: (roundId: string) => Promise<void>
-  onAcResult: (r: { tag: { kind: string; id: string; label: string; fixture?: boolean }; method: 'cm' | 'direct'; result: unknown; file: string | null }) => Promise<void>
+  onAcResult: (r: { tag: { kind: string; id: string; label: string; fixture?: boolean }; method: 'cm' | 'direct'; result: unknown; file: string | null; damage?: Zones | null; autoEnded?: string | null }) => Promise<void>
   /** close the cup when its normal season has ended */
   sync: () => void
 }
@@ -93,6 +93,16 @@ export const useCup = create<CupUI>((set, get) => ({
     const clean = res.playerLaps.filter((l) => l.valid).length
     const ok = C.act((s) => settleCupRound(s, L.roundId, { position: pos ?? found.cup.rivals.length + 1, finished, cleanLaps: clean, incidents: res.playerLaps.filter((l) => !l.valid).length, order, fixture: !!msg.tag.fixture }, car))
     if (!ok) return
+    // v1.5.4: session pay (min 250, on top of the cup prize and bonuses) and damage on an owned cup car (a loaned car's damage is covered by the hire fee)
+    {
+      const s0 = useCareer.getState().st
+      const label = `Cup R${found.round.index} ${found.round.track.name}`
+      let s1 = s0
+      const damaged = !!msg.damage && hasDamage(msg.damage)
+      if (finished) s1 = paySession(s1, { key: `cup:${L.roundId}`, kind: 'cup', label, payout: sessionPayout({ kind: 'cup', laps: res.playerLaps.map((l) => ({ time: l.timeSec, valid: l.valid, timing: 'official' as const })), position: pos, damaged, finished }), fixture: !!msg.tag.fixture })
+      if (damaged && !msg.tag.fixture && found.cup.car.ownedUid && !found.cup.loan) s1 = recordCarDamage(s1, found.cup.car.ownedUid, msg.damage, label)
+      if (s1 !== s0) await C.save(s1)
+    }
     const r = findCupRound(useCareer.getState().st, L.roundId)?.round.result
     if (r) {
       useCareer.setState({ celebration: { kind: r.position <= 3 && finished ? 'podium' : 'result', position: r.position, title: finished ? (r.position <= 3 ? `P${r.position} — Cup podium!` : `P${r.position}`) : 'Did not finish', sub: `${found.round.track.name} · Clubman Cup · Assetto Corsa result${msg.tag.fixture ? ` · would pay ${fmtCr(r.prize)}` : ''}`, amount: msg.tag.fixture ? undefined : r.prize, fixture: !!msg.tag.fixture } })

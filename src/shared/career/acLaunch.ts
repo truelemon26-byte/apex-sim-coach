@@ -24,6 +24,8 @@ import type { GridEntry } from './grid'
 import { ballastCap, BALANCE_CAPS } from './balance'
 import type { TwoRealLaunch } from './twoReal'
 import { DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, raceLapsOf } from './sessionClock'
+import { safeAiAggression } from './aiBraking'
+import type { TrackType } from './catalog'
 
 export type AcSessionKind = 'practice' | 'qualifying' | 'race' | 'hotlap' | 'timeattack' | 'stage' | 'freeroam'
 export const AC_SESSION_TYPE: Record<AcSessionKind, number> = { practice: 1, qualifying: 2, race: 3, hotlap: 4, timeattack: 5, stage: 1, freeroam: 1 }
@@ -62,6 +64,10 @@ export interface LaunchSpec {
   oneMake?: boolean
   /** v1.5.3: [SESSION_0] NAME shown by Content Manager / AC ("Sprint", "Timed Stage"); default from the session kind */
   sessionName?: string
+  /** v1.5.4 AI braking: the track type, so race.ini never gets an AI_AGGRESSION above the road / light-car ceiling (aiBraking.ts) */
+  trackType?: TrackType | null
+  /** v1.5.4: part of player.restrictorPct that comes from unrepaired car damage (damage.ts) */
+  damagePenaltyPct?: number
 }
 
 /** Ballast (kg, steps of 5, ≤ 100 kg and ≤ 8% of `massKg` when known) and restrictor (%, ≤ 12) as written to race.ini; a one-make cup is always 0/0. */
@@ -96,7 +102,7 @@ export function buildRaceIni(s: LaunchSpec): string {
   }])
   sec.push(['CAR_0', { SETUP: '', SKIN: s.car.skin ?? '', MODEL: '-', MODEL_CONFIG: '', ...safeBalance(s.player?.ballastKg, s.player?.restrictorPct, s.oneMake), DRIVER_NAME: s.driverName, NATIONALITY: s.nationality ?? '' }])
   grid.forEach((g, i) => sec.push([`CAR_${i + 1}`, {
-    MODEL: g.model, SKIN: g.skin ?? '', SETUP: '', MODEL_CONFIG: '', AI_LEVEL: Math.round(g.aiLevel), AI_AGGRESSION: Math.round(g.aiAggression),
+    MODEL: g.model, SKIN: g.skin ?? '', SETUP: '', MODEL_CONFIG: '', AI_LEVEL: Math.round(g.aiLevel), AI_AGGRESSION: safeAiAggression(g.aiAggression, { trackType: s.trackType, model: g.model }),
     DRIVER_NAME: g.driverName, NATIONALITY: '', ...safeBalance(g.ballastKg, g.restrictorPct, s.oneMake)
   }]))
   const name = { practice: 'Practice', qualifying: 'Qualifying', race: 'Race', hotlap: 'Hotlap', timeattack: 'Time Attack', stage: 'Stage', freeroam: 'Free Roam' }[s.session]
@@ -159,14 +165,16 @@ export interface ParsedResult {
   session: { type: number; name: string }
   /** v1.4.4: race length in laps from race_out.json (0 = timed / not a race) */
   lapsCount?: number
-  playerLaps: { n: number; timeSec: number; cuts: number; valid: boolean }[]
+  playerLaps: { n: number; timeSec: number; cuts: number; valid: boolean; /** v1.5.4 AC sector splits (s) */ sectors?: number[] }[]
   bestSec: number | null
   /** finishing position of the player (car 0) in a race session with AI, else null */
   position: number | null
   field: number
   order: { name: string; car: string; position: number }[]
   /** every car in the file with its best valid lap (AC records AI laps too) and race position */
-  drivers: { index: number; name: string; car: string; bestSec: number | null; position: number | null }[]
+  drivers: { index: number; name: string; car: string; bestSec: number | null; position: number | null; /** v1.5.4 laps AC recorded for the car and their total time (s) */ lapsDone?: number; totalSec?: number | null }[]
+  /** v1.5.4 every timed lap AC recorded in the session, player and AI (standings "all times") */
+  allLaps?: { car: number; name: string; lap: number; timeSec: number; cuts: number; valid: boolean; sectors?: number[] }[]
 }
 
 /** Parse race_out.json and check it belongs to the launched event (same car and track). */
@@ -184,7 +192,8 @@ export function parseRaceOut(raw: unknown, expect: { car: string; track: string 
   if (!(t === want || t.startsWith(want + '-') || t.startsWith(want + '/'))) return { ...base, reason: `Result is for track “${track}”, not ${expect.track}.` }
   if (playerCar.toLowerCase() !== expect.car.toLowerCase()) return { ...base, reason: `Result is for car “${playerCar}”, not ${expect.car}.` }
   const laps = (s.laps ?? []).filter((l) => l.car === 0).sort((a, b) => a.lap - b.lap)
-  const playerLaps = laps.map((l) => ({ n: l.lap + 1, timeSec: l.time / 1000, cuts: l.cuts ?? 0, valid: (l.cuts ?? 0) === 0 && l.time > 0 }))
+  const secs = (l: RaceOutLap) => (Array.isArray(l.sectors) && l.sectors.length && l.sectors.every((x) => Number.isFinite(x) && x > 0) ? l.sectors.map((x) => x / 1000) : undefined)
+  const playerLaps = laps.map((l) => ({ n: l.lap + 1, timeSec: l.time / 1000, cuts: l.cuts ?? 0, valid: (l.cuts ?? 0) === 0 && l.time > 0, ...(secs(l) ? { sectors: secs(l) } : {}) }))
   const valid = playerLaps.filter((l) => l.valid)
   const bestSec = valid.length ? Math.min(...valid.map((l) => l.timeSec)) : null
   let position: number | null = null
@@ -197,14 +206,17 @@ export function parseRaceOut(raw: unknown, expect: { car: string; track: string 
   const drivers = players.map((p, index) => {
     const v = (s.laps ?? []).filter((l) => l.car === index && (l.cuts ?? 0) === 0 && l.time > 0).map((l) => l.time / 1000)
     const ri = Array.isArray(s.raceResult) && s.type === 3 ? s.raceResult.indexOf(index) : -1
-    return { index, name: String(p?.name ?? `Car ${index}`), car: String(p?.car ?? ''), bestSec: v.length ? Math.min(...v) : null, position: ri >= 0 ? ri + 1 : null }
+    const mine = (s.laps ?? []).filter((l) => l.car === index && l.time > 0)
+    const tot = Array.isArray(s.lapstotal) && Number(s.lapstotal[index]) > 0 ? Number(s.lapstotal[index]) / 1000 : mine.length ? mine.reduce((a, l) => a + l.time, 0) / 1000 : null
+    return { index, name: String(p?.name ?? `Car ${index}`), car: String(p?.car ?? ''), bestSec: v.length ? Math.min(...v) : null, position: ri >= 0 ? ri + 1 : null, lapsDone: mine.length, totalSec: tot }
   })
-  return { ...base, ok: true, playerLaps, bestSec, position, order, drivers }
+  const allLaps = (s.laps ?? []).filter((l) => l.time > 0 && l.car >= 0).map((l) => ({ car: l.car, name: String(players[l.car]?.name ?? `Car ${l.car}`), lap: l.lap + 1, timeSec: l.time / 1000, cuts: l.cuts ?? 0, valid: (l.cuts ?? 0) === 0, ...(secs(l) ? { sectors: secs(l) } : {}) }))
+  return { ...base, ok: true, playerLaps, bestSec, position, order, drivers, allLaps }
 }
 
 /** Convert parsed AC laps into career laps (AC's own timing = official; a lap with cuts is invalid). */
 export function careerLapsFrom(p: ParsedResult, sessionId: string, fixture = false): CareerLap[] {
-  return p.playerLaps.map((l) => ({ n: l.n, time: l.timeSec, valid: l.valid, timing: 'official' as const, sessionId, car: p.playerCar, sim: 'ac' as const, ...(fixture ? { fixture: true } : {}) }))
+  return p.playerLaps.map((l) => ({ n: l.n, time: l.timeSec, valid: l.valid, timing: 'official' as const, sessionId, car: p.playerCar, sim: 'ac' as const, ...(l.sectors ? { sectors: l.sectors } : {}), ...(l.cuts ? { cuts: l.cuts } : {}), ...(fixture ? { fixture: true } : {}) }))
 }
 
 /** Rank by best valid lap (qualifying / hotlap / stage time-off). Cars without a valid lap go last. */

@@ -472,7 +472,7 @@ export function specForCupRound(st: CareerState, cup: CupSeason, round: CupRound
   // Clubman independents sizing, clamped to the layout's pit boxes
   const cars = fitToPitboxes(cup.rivals.length + 1, round.track.pitboxes, false)
   // fair-grids one-make helper: identical car for every entry, ballast 0 / restrictor 0, no PI band selection
-  const grid = buildOneMakeGrid({ series: cup.series, playerModel: model, playerSkin: o.skin, installed: o.installed, rivals, size: Math.min(cars - 1, rivals.length), suggested, eventId, aggressionOffset: careerAggressionOffset(st) })
+  const grid = buildOneMakeGrid({ series: cup.series, playerModel: model, playerSkin: o.skin, installed: o.installed, rivals, size: Math.min(cars - 1, rivals.length), suggested, eventId, aggressionOffset: careerAggressionOffset(st), trackType: round.track.type })
   // one-make: every AI car is the cup model
   let entries = grid.entries.map((e) => ({ ...e, model, duplicate: false }))
   if (cup.skins === 'identical') {
@@ -486,7 +486,7 @@ export function specForCupRound(st: CareerState, cup: CupSeason, round: CupRound
   const spec: LaunchSpec = oneMakeLaunch({
     tag: { kind: 'cup', id: `${round.id}:race`, label: `${cup.name} — ${round.track.name}${isRoadEventTrack(round.track) ? ' (Sprint)' : ''}`, fixture: o.fixture }, sessionName: isRoadEventTrack(round.track) ? EVENT_SESSION_NAME.sprint : undefined, session: 'race', car: { model, skin }, track: { folder: round.track.folder, layout: round.track.layout ?? null }, driverName: o.driverName,
     grid: entries, aiLevel: suggested, laps: cupLapsFor(round.track), weather, timeMin: DEFAULT_TIME_MIN, ambientC: 20, roadC: 26,
-    penalties: true, jumpStartPenalty: 1, fixedSetup: true, startingPosition: draw
+    penalties: true, jumpStartPenalty: 1, fixedSetup: true, startingPosition: draw, trackType: round.track.type
   } as LaunchSpec)
   return { spec, grid: { ...grid, entries }, fairness: cupFairness(spec, model, cup.skins) }
 }

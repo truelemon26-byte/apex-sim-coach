@@ -38,7 +38,7 @@ interface CareerUI {
   cars: () => CareerCar[]
   enter: (roundId: string) => Promise<boolean>
   startSession: (roundId: string, kind: SessionKind, stageIndex?: number, fixture?: boolean) => void
-  endSession: (o?: { acPosition?: number | null; ac?: ParsedResult }) => Promise<void>
+  endSession: (o?: { acPosition?: number | null; ac?: ParsedResult; damage?: careerEngine.Zones | null; completed?: string | null }) => Promise<void>
   onLap: (e: LapEvent) => Promise<void>
   ingest: (l: CareerLap, meta: { track: string; trackKey?: string; demo?: boolean; kind?: string }) => Promise<void>
   claim: (progress: Progress, ch: ChallengeState) => void
@@ -55,7 +55,7 @@ interface CareerUI {
   gridPlans: Record<string, GridPlan>
   launchRound: (roundId: string, kind: SessionKind, stageIndex?: number) => Promise<void>
   launchChallenge: (id: string) => Promise<void>
-  onAcResult: (r: { tag: { kind: string; id: string; label: string; fixture?: boolean }; method: 'cm' | 'direct'; result: unknown; file: string | null; crash?: string | null; bench?: BenchResult | null; freeRoamMetres?: number }) => Promise<void>
+  onAcResult: (r: { tag: { kind: string; id: string; label: string; fixture?: boolean }; method: 'cm' | 'direct'; result: unknown; file: string | null; crash?: string | null; bench?: BenchResult | null; freeRoamMetres?: number; damage?: careerEngine.Zones | null; autoEnded?: string | null }) => Promise<void>
   /** v1.4.4 Hardcore: shared memory says the session restarted */
   onRestart: (r: { reasons: string[]; sim: string; track?: string; car?: string }) => Promise<void>
   appeal: () => void
@@ -79,6 +79,8 @@ const carFor = (st: CareerState, uid: string) => { const o = st.cars.find((c) =>
 const driverName = () => useApp.getState().profile.name || 'Driver'
 /** v1.5.3 Free Roam odometer for the drive in progress (AC's own speed on AC's own clock). */
 let odo: OdoState = newOdo()
+/** v1.5.4 damage seen on AC frames during the live career session (used when the session wasn't launched from Apex) */
+const liveDamage = new careerEngine.DamageTracker()
 /** Classification table from AC's own result (names matched to the season's rivals for colours). */
 function acTable(season: Season, r: ParsedResult, race: boolean) {
   const rows = race && r.order.length ? r.order.map((o) => ({ name: o.name, position: o.position, index: r.drivers.find((d) => d.name === o.name)?.index ?? -1 })) : rankByBest(r).map((x) => ({ name: x.name, position: x.position, index: x.index }))
@@ -172,6 +174,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
     if (!f) return
     const active = { seasonId: f.season.id, roundId, kind, stageIndex, laps: [], startedAt: new Date().toISOString(), target: targetLaps(f.season, f.round, kind), fixture }
     get().save({ ...st, active })
+    liveDamage.reset()
     const car = carFor(st, f.season.carUid)
     const label = kind === 'stage' ? stageLabel(stageIndex ?? 0) : kind === 'race' ? raceSessionLabel(eventFormatFor(f.season.series, f.round.track)) : kind[0].toUpperCase() + kind.slice(1)
     const settings = useApp.getState().settings
@@ -186,29 +189,57 @@ export const useCareer = create<CareerUI>((set, get) => ({
     const f = findRound(st, a.roundId)!
     const car = carFor(st, f.season.carUid)!
     // v1.4.4 Hardcore: ending a race before the distance (no AC result) is quitting = DNF
-    if (!o.ac && a.kind === 'race' && !a.fixture && careerEngine.hardcoreRules(st) && a.laps.filter((x) => x.timing !== 'unreliable').length < a.target) {
+    if (!o.ac && !o.completed && a.kind === 'race' && !a.fixture && careerEngine.hardcoreRules(st) && a.laps.filter((x) => x.timing !== 'unreliable').length < a.target) {
       get().act((s) => careerEngine.settleDnf(s, a.roundId, 'quit', { detail: `Ended the race after ${a.laps.length} of ${a.target} laps (Hardcore)` }), { say: 'Race ended early. Under Hardcore rules that is a DNF.' })
       return
     }
     const res = summarise(a.kind, a.laps)
     let next: CareerState = { ...st, active: null }
+    // v1.5.4: damage, standings and session pay for every completed session (damage.ts, standings.ts, payout.ts)
+    const key = careerEngine.standingsKey(a.kind, a.stageIndex)
+    const sessionLabel = `R${f.round.index} ${f.round.track.name} ${a.kind === 'stage' ? stageLabel(a.stageIndex ?? 0) : a.kind === 'race' ? raceSessionLabel(eventFormatFor(f.season.series, f.round.track)) : a.kind === 'practice' ? 'Practice' : 'Qualifying'}`
+    const dmg = o.damage ?? liveDamage.result()
+    liveDamage.reset()
+    if (dmg && careerEngine.hasDamage(dmg)) {
+      next = careerEngine.recordCarDamage(next, f.season.carUid, a.fixture ? null : dmg, sessionLabel)
+      next = mapRound(next, a.roundId, (r) => ({ ...r, sessionDamage: [...(r.sessionDamage ?? []).filter((x) => x.key !== key), { key, zones: dmg }] }))
+    }
+    const prevBest = [f.round.practice, f.round.qualifying, f.round.race, ...(f.round.stages ?? [])].filter((x) => x?.best).map((x) => x!.best!)
+    const refBefore = f.round.reference?.lap ?? null
+    const recordSession = (n: CareerState, position: number | null): CareerState => {
+      const rd = findRound(n, a.roundId)
+      if (!rd) return n
+      const ref = rd.round.reference?.lap ?? referenceFromSession(res, 'practice')?.lap ?? null
+      let s2 = n
+      const stnd = o.ac?.ok ? careerEngine.standingsFromAc(o.ac, { key, kind: a.kind, label: sessionLabel, rivals: rd.season.rivals }) : ref ? careerEngine.standingsFromPaceTargets(rd.season, rd.round, ref, res, { key, kind: a.kind, label: sessionLabel, stageIndex: a.stageIndex, raceLaps: a.target, playerName: driverName() }) : null
+      if (stnd) s2 = mapRound(s2, a.roundId, (r) => careerEngine.withStandings(r, stnd))
+      const pos = position ?? (a.kind === 'stage' ? stnd?.rows.find((x) => x.me)?.position ?? null : null)
+      const payout = careerEngine.sessionPayout({ kind: a.kind, laps: res.laps, ref: refBefore, position: pos, previousBest: prevBest.length ? Math.min(...prevBest) : null, damaged: !!dmg && careerEngine.hasDamage(dmg), finished: true })
+      return careerEngine.paySession(s2, { key: `${a.roundId}:${key}`, roundId: a.roundId, kind: a.kind, label: sessionLabel, payout, fixture: !!a.fixture })
+    }
     if (a.kind === 'practice') {
       next = mapRound(next, a.roundId, (r) => ({ ...r, practice: res, reference: r.reference ?? referenceFromSession(res, 'practice') ?? undefined }))
       if (!a.fixture && res.laps.length) next = claimTraining(next, [{ id: `practice-${a.roundId}`, xp: 30 + 5 * res.cleanRun, attr: 'fitness' }]).state
-      speak(`Practice done. ${res.best ? `Best lap ${res.best.toFixed(2)}.` : 'No clean timed laps.'}`, { priority: 'coach' })
+      if (res.laps.length) next = recordSession(next, null)
+      const rdp = findRound(next, a.roundId)!
+      const pb = careerEngine.practiceBreakdown(res, { ref: f.round.reference ?? null, standings: rdp.round.standings?.find((x) => x.key === key) ?? null, damage: dmg })
+      speak(`Practice done. ${pb.speech}`, { priority: 'coach' })
     } else if (a.kind === 'qualifying') {
       next = mapRound(next, a.roundId, (r) => ({ ...r, qualifying: res, reference: r.reference ?? referenceFromSession(res, 'qualifying') ?? undefined }))
       const rd = findRound(next, a.roundId)!
       if (rd.round.qualiForfeit) {
         next = mapRound(next, a.roundId, (r) => ({ ...r, qualifying: { ...res, position: undefined } }))
+        next = recordSession(next, null)
         speak('Qualifying time forfeited after the restart. You start from the back.', { priority: 'coach', mood: 'urgent' })
       } else if (o.acPosition && o.ac) {
         next = mapRound(next, a.roundId, (r) => ({ ...r, qualifying: { ...res, position: o.acPosition! } }))
+        next = recordSession(next, o.acPosition)
         set({ lastTable: { roundId: a.roundId, kind: 'qualifying (Assetto Corsa)', rows: acTable(rd.season, o.ac, false) } })
         speak(`Qualified P${o.acPosition} in Assetto Corsa.`, { priority: 'coach' })
       } else if (rd.round.reference && res.best) {
         const c = classify(rd.season, rd.round, rd.round.reference.lap, res, 'qualifying')
         next = mapRound(next, a.roundId, (r) => ({ ...r, qualifying: { ...res, position: c.position } }))
+        next = recordSession(next, c.position)
         set({ lastTable: { roundId: a.roundId, kind: 'qualifying', rows: c.table } })
         speak(`Qualified P${c.position} against the pace targets.`, { priority: 'coach' })
       }
@@ -220,11 +251,13 @@ export const useCareer = create<CareerUI>((set, get) => ({
         const stages = [...(rd0.round.stages ?? [])]
         stages[a.stageIndex ?? 0] = res
         next = mapRound(next, a.roundId, (r) => ({ ...r, stages }))
+        if (res.laps.length) next = recordSession(next, null)
         const total = EVENT_TIERS[rd0.season.tier - 1].stages
         if (stages.filter(Boolean).length < total) { await get().save(next); return }
         race = summarise('stage', stages.flatMap((s) => s.laps))
         kind = 'rally'
       } else next = mapRound(next, a.roundId, (r) => ({ ...r, race: res }))
+      let settledOk = false
       const rd = findRound(next, a.roundId)!
       const ref = rd.round.reference?.lap ?? referenceFromSession(race, 'qualifying')?.lap
       if (!ref) { set({ toast: { text: 'No valid laps — the round can’t be scored. Drive it again.', tone: 'err' } }); await get().save(next); return }
@@ -242,7 +275,10 @@ export const useCareer = create<CareerUI>((set, get) => ({
         next = adaptAiAfterRound(next, a.roundId)
         next = updateRivalry(next, rd.season.series, out.outcome.position, out.table.filter((x) => !x.me).map((x) => ({ name: x.name, position: x.position })), !!(a.fixture || out.outcome.fixture))
         next = mapRound(next, a.roundId, (r) => ({ ...r, rivalResults: out.table.filter((x) => !x.me).map((x) => ({ id: x.id, quali: 0, race: x.time, position: x.position, points: 0 })) }))
+        settledOk = true
       } catch (e) { set({ toast: { text: (e as Error).message, tone: 'err' } }) }
+      // the race / sprint is a session of its own (stages were paid one by one above)
+      if (settledOk && kind === 'race') next = recordSession(next, out.outcome.position)
       const pos = out.outcome.position
       set({ lastTable: { roundId: a.roundId, kind, rows: out.table }, celebration: { kind: pos <= 3 ? 'podium' : 'result', position: pos, title: pos <= 3 ? `P${pos} — podium!` : `P${pos}`, sub: `${rd.round.track.name} · ${acPos ? 'Assetto Corsa result' : 'vs pace targets'}${a.fixture ? ` · would pay ${fmtCr(findRound(next, a.roundId)!.round.result?.prize ?? 0)}` : ''}`, amount: a.fixture ? undefined : findRound(next, a.roundId)!.round.result?.prize, fixture: a.fixture } })
       speak(acPos ? (pos <= 3 ? `That's a podium. P${pos}.` : `P${pos}. Let's look at the debrief.`) : pos <= 3 ? `That's a podium. P${pos} against the pace targets.` : `P${pos} against the targets. Let's look at the debrief.`, { priority: 'coach' })
@@ -418,7 +454,11 @@ export const useCareer = create<CareerUI>((set, get) => ({
     if (!a || a.roundId !== L.roundId) return
     // v1.4.4 Hardcore: AC closed with no result → "crash, not a restart?" prompt; a result that stops short of
     // the race distance → quit = DNF; a result with fewer laps than Apex saw live → restarted
-    if (careerEngine.hardcoreRules(st) && a.kind !== 'practice' && !a.fixture) {
+    // v1.5.4: Apex itself closed AC because the session was finished and the player was back in the pits (sessionEnd.ts):
+    // that is a completed session, never a Hardcore quit / crash / restart
+    const completed = msg.autoEnded ?? null
+    if (completed) set({ toast: { text: `Session over (${completed}). Assetto Corsa closed and the result is being settled.`, tone: 'ok' } })
+    if (careerEngine.hardcoreRules(st) && a.kind !== 'practice' && !a.fixture && !completed) {
       const chk = careerEngine.resultChecks(res, { kind: a.kind, liveLaps: a.laps.length })
       if (!res || !res.ok) {
         if (!res) { await get().save({ ...st, pendingCrash: { roundId: a.roundId, kind: a.kind, at: new Date().toISOString(), crashHint: msg.crash ?? null } }); speak('Assetto Corsa closed before the session finished.', { priority: 'coach', mood: 'urgent' }); return }
@@ -431,12 +471,12 @@ export const useCareer = create<CareerUI>((set, get) => ({
     }
     if (!res || !res.ok) {
       set({ toast: { text: `No matching race_out.json${res?.reason ? ` (${res.reason})` : ''} — settling from telemetry laps instead.`, tone: 'info' } })
-      if (a.laps.length) await get().endSession()
+      if (a.laps.length) await get().endSession({ damage: msg.damage ?? null, completed })
       return
     }
     const laps = lapsFromAc(res, `ac-${msg.tag.id}-${Date.now()}`, a.fixture)
     await get().save({ ...st, active: { ...a, laps } })
-    await get().endSession({ acPosition: roundPositionFromAc(a.kind, res), ac: res })
+    await get().endSession({ acPosition: roundPositionFromAc(a.kind, res), ac: res, damage: msg.damage ?? null, completed })
     await get().refreshChallenges()
   },
   refreshChallenges: async () => {
@@ -598,6 +638,13 @@ export function installCareer() {
     const now = Date.now()
     if (now - liveAt > 1000) { liveAt = now; useCareer.setState({ freeRoamLive: Math.round(odo.metres) }) }
   })
+  // v1.5.4: damage on the live career session's AC frames (manual sessions; launched sessions also get it from the main process)
+  const offDamage = useApp.subscribe((s, prev) => {
+    if (s.frame === prev.frame || !s.frame || s.frame.sim !== 'ac' || !s.frame.carDamage) return
+    const a = useCareer.getState().st.active
+    if (!a) return
+    liveDamage.push(s.frame.carDamage)
+  })
   let last = ''
   const unsub = useApp.subscribe((s) => { const k = `${s.carLibrary.cars.length}`; if (k !== last && useCareer.getState().loaded) { last = k; useCareer.getState().relink() } })
   if (api.screenshotMode) {
@@ -607,6 +654,6 @@ export function installCareer() {
     // screenshot-only: play an unlock animation as a labelled FIXTURE preview without granting anything
     w.__apexUnlockPreview = (id: string) => { const def = unlockById(id); if (def) useCareer.setState((s) => ({ unlockQueue: [...s.unlockQueue, { def, preview: true }] })) }
   }
-  return () => { off?.(); offAc?.(); offContent?.(); offRestart?.(); offFrames(); unsub() }
+  return () => { off?.(); offAc?.(); offContent?.(); offRestart?.(); offFrames(); offDamage(); unsub() }
 }
 export { fmtCr }

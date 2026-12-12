@@ -1,0 +1,143 @@
+// v1.5.4: AI braking caps, persistent damage + sponsor-covered repairs, 250 Cr session pay floor, standings,
+// practice breakdown and pit-return auto end.
+import { describe, expect, it } from 'vitest'
+import {
+  AI_AGGRESSION_CAP, SESSION_PAYOUT_MIN, SPONSOR_COVER_BASE, SessionEndMonitor, DamageTracker, aiAggressionCap, allCareerCars, buyCar, buyGarage, careerCarById,
+  damageOf, damageRestrictor, emptyCareer, faultsFor, hasDamage, performanceImpact, practiceBreakdown, recordCarDamage, repairCar, repairQuote,
+  safeAiAggression, sessionPayout, signSponsor, sponsorRepairCover, startCareer, summarise, tx, zonesFromAc,
+  type CareerLap, type CareerState
+} from '../src/shared/career'
+
+const lap = (n: number, time: number, valid = true): CareerLap => ({ n, time, valid, timing: 'official', sessionId: 's', car: 'abarth500', sim: 'ac' })
+function career(): CareerState {
+  let st = buyGarage(startCareer(emptyCareer(), '2027-01-04T10:00:00Z', { hardcore: false }), 'lockup')
+  st = buyCar(tx(st, 200000, 'bonus', 'test funds'), allCareerCars()[0])
+  return st
+}
+const Z = (front = 0, rear = 0, left = 0, right = 0, centre = 0) => ({ front, rear, left, right, centre })
+
+describe('AI braking: aggression capped so AI brake progressively (no rear wheels lifting)', () => {
+  it('never exceeds the global cap and is lower on roads / light FWD cars', () => {
+    expect(safeAiAggression(100)).toBeLessThanOrEqual(AI_AGGRESSION_CAP)
+    expect(safeAiAggression(100, { trackType: 'street' })).toBeLessThan(safeAiAggression(100))
+    const light = { car: { id: 'abarth500', drivetrain: 'FWD', weightKg: 1000 } as never }
+    expect(aiAggressionCap(light).cap).toBeLessThan(AI_AGGRESSION_CAP)
+    expect(safeAiAggression(10)).toBe(10)
+  })
+})
+
+describe('persistent damage', () => {
+  it('records, accumulates across sessions and caps at 100% per zone', () => {
+    let st = career()
+    const uid = st.cars[0].uid
+    st = recordCarDamage(st, uid, Z(40), 'Practice')
+    st = recordCarDamage(st, uid, Z(70, 10), 'Race')
+    const z = damageOf(st.cars.find((c) => c.uid === uid)!)
+    expect(z.front).toBe(100)
+    expect(z.rear).toBe(10)
+    expect(hasDamage(z)).toBe(true)
+  })
+  it('maps zones to real faults and performance loss', () => {
+    const f = faultsFor(Z(60))
+    expect(f.length).toBeGreaterThan(0)
+    expect(f.every((x) => x.zone === 'front')).toBe(true)
+    const im = performanceImpact(Z(60))
+    expect(im.conditionPct).toBeLessThan(100)
+    expect(im.coolingPct).toBeGreaterThan(0)
+    expect(performanceImpact(Z(0, 0, 50)).pullSide).toBe('left')
+    expect(damageRestrictor(Z())).toBe(0)
+    expect(damageRestrictor(Z(80, 80))).toBeGreaterThan(0)
+  })
+  it('tracker keeps the peak from AC carDamage frames', () => {
+    const t = new DamageTracker()
+    t.push([0.5, 0, 0, 0, 0]); t.push([0, 0, 0, 0, 0])
+    expect(t.result()?.front).toBeGreaterThan(0)
+    expect(zonesFromAc(null).front).toBe(0)
+  })
+})
+
+describe('sponsor-covered repairs at checkout', () => {
+  it('baseline cover is 50%: the player pays the other half', () => {
+    let st = career()
+    const uid = st.cars[0].uid
+    st = recordCarDamage(st, uid, Z(50, 20), 'Race')
+    const own = st.cars.find((c) => c.uid === uid)!
+    const def = careerCarById(own.carId)!
+    const q = repairQuote(st, own, def)
+    expect(SPONSOR_COVER_BASE).toBe(50)
+    expect(q.sponsorPct).toBe(50)
+    expect(q.sponsorCovered + q.net).toBe(q.total)
+    expect(q.net).toBe(q.total - Math.round(q.total / 2))
+    const before = st.credits
+    const after = repairCar(st, uid, def)
+    expect(before - after.credits).toBe(q.net)
+    expect(hasDamage(damageOf(after.cars.find((c) => c.uid === uid)!))).toBe(false)
+    const cover = after.ledger.find((l) => l.kind === 'sponsor' && /repair cover/i.test(l.label))
+    expect(cover?.amount).toBe(q.sponsorCovered)
+    expect(after.ledger.find((l) => l.kind === 'repair')?.amount).toBe(-q.total)
+  })
+  it('scales up with better sponsor deals and reaches 100% (free at checkout)', () => {
+    const base = career()
+    const a = sponsorRepairCover(base).pct
+    const one = sponsorRepairCover({ ...base, sponsors: [{ id: 'brakeline', since: '', met: [] }] }).pct
+    const two = sponsorRepairCover({ ...base, sponsors: [{ id: 'brakeline', since: '', met: [] }, { id: 'gridlock', since: '', met: [] }] }).pct
+    const best = sponsorRepairCover({ ...base, sponsors: [{ id: 'brakeline', since: '', met: [] }, { id: 'gridlock', since: '', met: [] }], team: 'apexworks' as never, licences: ['novice', 'club', 'national'] as never })
+    expect(a).toBe(50)
+    expect(one).toBeGreaterThan(a)
+    expect(two).toBeGreaterThan(one)
+    expect(best.pct).toBe(100)
+    let st = { ...base, sponsors: best.pct ? [{ id: 'brakeline', since: '', met: [] }, { id: 'gridlock', since: '', met: [] }] : [], team: 'apexworks' as never, licences: ['novice', 'club', 'national'] as never } as CareerState
+    const uid = st.cars[0].uid
+    st = recordCarDamage(st, uid, Z(90), 'Race')
+    const own = st.cars.find((c) => c.uid === uid)!
+    const q = repairQuote(st, own, careerCarById(own.carId)!)
+    expect(q.net).toBe(0)
+    expect(repairCar(st, uid, careerCarById(own.carId)!).credits).toBe(st.credits)
+  })
+  it('signSponsor raises the cover', () => {
+    const st = career()
+    expect(sponsorRepairCover(signSponsor(st, 'kerbside')).pct).toBe(60)
+  })
+})
+
+describe('session pay floor', () => {
+  it('pays at least 250 Cr for any completed session and more for a good one', () => {
+    const poor = sessionPayout({ kind: 'practice', laps: [lap(1, 90, false)], finished: true })
+    expect(poor.total).toBeGreaterThanOrEqual(SESSION_PAYOUT_MIN)
+    expect(SESSION_PAYOUT_MIN).toBe(250)
+    const good = sessionPayout({ kind: 'race', laps: Array.from({ length: 8 }, (_, i) => lap(i + 1, 80 + i * 0.01)), ref: 80.5, position: 1, previousBest: 81, finished: true })
+    expect(good.total).toBeGreaterThan(poor.total)
+  })
+})
+
+describe('practice breakdown', () => {
+  it('lists good, bad and improvement points from the real laps', () => {
+    const res = summarise('practice', [lap(1, 82), lap(2, 81.2), lap(3, 84, false), lap(4, 81.0), lap(5, 81.4)])
+    const pb = practiceBreakdown(res, { ref: { lap: 80.5, source: 'baseline', note: 'x' } })
+    expect(pb.stats.best).toBe(81)
+    expect(pb.stats.invalid).toBe(1)
+    expect(pb.headline.length).toBeGreaterThan(0)
+    expect(pb.good.length + pb.bad.length).toBeGreaterThan(0)
+    expect(pb.improve.length).toBeGreaterThan(0)
+  })
+})
+
+describe('pit-return auto end', () => {
+  const fr = (time: number, lap: number, o: Record<string, unknown> = {}) => ({ sim: 'ac', time, lap, speed: 30, inPit: false, track: 'magione', car: 'abarth500', paused: false, sessionTimeLeft: null, ...o }) as never
+  it('race ends only after the last lap and once stopped in the pits', () => {
+    const m = new SessionEndMonitor({ kind: 'race', laps: 3 })
+    expect(m.push(fr(1, 1))).toBeNull()
+    expect(m.push(fr(2, 2, { inPit: true, speed: 0 }))).toBeNull()
+    expect(m.push(fr(10, 2, { inPit: true, speed: 0 }))).toBeNull() // pit stop mid-race does not end it
+    expect(m.push(fr(20, 4, { numberOfLaps: 3 }))).toBeNull()
+    expect(m.push(fr(30, 4, { numberOfLaps: 3, inPit: true, speed: 0 }))).toBeNull()
+    expect(m.push(fr(33, 4, { numberOfLaps: 3, inPit: true, speed: 0 }))).toMatch(/pits/)
+  })
+  it('practice ends when the clock has run out and the player is back in the pits', () => {
+    const m = new SessionEndMonitor({ kind: 'practice' })
+    m.push(fr(1, 1, { sessionTimeLeft: 600 }))
+    m.push(fr(2, 5, { sessionTimeLeft: 0 }))
+    m.push(fr(3, 5, { sessionTimeLeft: 0, inPitLane: true, speed: 0 }))
+    expect(m.push(fr(6, 5, { sessionTimeLeft: 0, inPitLane: true, speed: 0 }))).toMatch(/time up/)
+  })
+})

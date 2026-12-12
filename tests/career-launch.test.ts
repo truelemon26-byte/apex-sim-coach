@@ -77,7 +77,7 @@ describe('rival challenge launch + settle from race_out (FIXTURE)', () => {
     const spec = specForChallenge(st, base, { driverName: 'Liam Gate', installed, weathers: ['3_clear'], pool: ['abarth500'], skin: 'red_white' })
     const ini = parseIni(buildRaceIni(spec))
     expect(ini.SESSION_0.TYPE).toBe('3')
-    expect(ini.CAR_1).toMatchObject({ MODEL: 'abarth500', AI_LEVEL: '88', AI_AGGRESSION: '30', DRIVER_NAME: 'Rival B (FIXTURE)' })
+    expect(ini.CAR_1).toMatchObject({ MODEL: 'abarth500', AI_LEVEL: '88', AI_AGGRESSION: '22', DRIVER_NAME: 'Rival B (FIXTURE)' }) // v1.5.4: 30 capped to 22 (light car, AI braking fix)
     expect(ini.RACE.CARS).toBe('2')
   })
   it('hotlap duel = practice with the rival on track; best lap decides', () => {

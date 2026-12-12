@@ -5,8 +5,8 @@ import type { TelemetryFrame } from '../../../shared/types'
 export const ACC_MAPS = { physics: 'Local\\acpmf_physics', graphics: 'Local\\acpmf_graphics', static: 'Local\\acpmf_static' }
 export const ACC_SIZES = { physics: 800, graphics: 1588, static: 820 }
 
-export const PHYS = { packetId: 0, gas: 4, brake: 8, fuel: 12, gear: 16, rpms: 20, steerAngle: 24, speedKmh: 28, velocity: 32, accG: 44, wheelSlip: 56, tyreWear: 120, tyreCoreTemp: 152, tc: 204, heading: 208, abs: 252, brakeTemp: 348, clutch: 364, finalFF: 308, numberOfTyresOut: 244, airTemp: 288, roadTemp: 292 }
-export const GRAPH = { packetId: 0, status: 4, session: 8, completedLaps: 132, position: 136, iCurrentTime: 140, iLastTime: 144, iBestTime: 148, sessionTimeLeft: 152, distanceTraveled: 156, isInPit: 160, currentSectorIndex: 164, lastSectorTime: 168, normalizedCarPosition: 248, activeCars: 252, carCoordinatesACC: 256, carIDACC: 976, playerCarIDACC: 1216, isValidLapACC: 1408, carCoordinatesAC: 252, trackGripStatusACC: 1556, rainIntensityACC: 1560, sizeACC: 1588 }
+export const PHYS = { carDamage: 224, packetId: 0, gas: 4, brake: 8, fuel: 12, gear: 16, rpms: 20, steerAngle: 24, speedKmh: 28, velocity: 32, accG: 44, wheelSlip: 56, tyreWear: 120, tyreCoreTemp: 152, tc: 204, heading: 208, abs: 252, brakeTemp: 348, clutch: 364, finalFF: 308, numberOfTyresOut: 244, airTemp: 288, roadTemp: 292 }
+export const GRAPH = { numberOfLaps: 172, penaltyTimeAC: 264, flagAC: 268, isInPitLaneAC: 276, packetId: 0, status: 4, session: 8, completedLaps: 132, position: 136, iCurrentTime: 140, iLastTime: 144, iBestTime: 148, sessionTimeLeft: 152, distanceTraveled: 156, isInPit: 160, currentSectorIndex: 164, lastSectorTime: 168, normalizedCarPosition: 248, activeCars: 252, carCoordinatesACC: 256, carIDACC: 976, playerCarIDACC: 1216, isValidLapACC: 1408, carCoordinatesAC: 252, trackGripStatusACC: 1556, rainIntensityACC: 1560, sizeACC: 1588 }
 export const STAT = { smVersion: 0, acVersion: 30, carModel: 68, track: 134, sectorCount: 400, maxRpm: 412, maxFuel: 416, trackSPlineLength: 520, trackConfiguration: 524 }
 
 const wstr = (b: Buffer, o: number, chars: number) => b.toString('utf16le', o, o + chars * 2).replace(/\0.*$/s, '')
@@ -31,7 +31,7 @@ export function parseAccStatic(b: Buffer): AccStatic {
   }
 }
 
-export interface AccPhysics { packetId: number; gas: number; brake: number; fuel: number; gear: number; rpm: number; steerAngle: number; speedKmh: number; accG: number[]; wheelSlip: number[]; tyreWear: number[]; tyreCoreTemp: number[]; tc: number; heading: number; abs: number; clutch: number; finalFF?: number; tyresOut?: number; airTemp?: number; roadTemp?: number }
+export interface AccPhysics { packetId: number; gas: number; brake: number; fuel: number; gear: number; rpm: number; steerAngle: number; speedKmh: number; accG: number[]; wheelSlip: number[]; tyreWear: number[]; tyreCoreTemp: number[]; tc: number; heading: number; abs: number; clutch: number; finalFF?: number; tyresOut?: number; airTemp?: number; roadTemp?: number; carDamage?: number[] }
 export function parseAccPhysics(b: Buffer): AccPhysics {
   const f = (o: number) => b.readFloatLE(o)
   const f4 = (o: number) => [f(o), f(o + 4), f(o + 8), f(o + 12)]
@@ -49,11 +49,13 @@ export function parseAccPhysics(b: Buffer): AccPhysics {
     tc: f(PHYS.tc), heading: f(PHYS.heading), abs: f(PHYS.abs), clutch: f(PHYS.clutch),
     finalFF: f(PHYS.finalFF),
     tyresOut: b.length >= PHYS.numberOfTyresOut + 4 ? b.readInt32LE(PHYS.numberOfTyresOut) : undefined,
-    airTemp: f(PHYS.airTemp), roadTemp: f(PHYS.roadTemp)
+    airTemp: f(PHYS.airTemp), roadTemp: f(PHYS.roadTemp),
+    // v1.5.4 float carDamage[5] (front, rear, left, right, centre) — SPageFilePhysics after cgHeight, before numberOfTyresOut
+    carDamage: b.length >= PHYS.carDamage + 20 ? [0, 1, 2, 3, 4].map((i) => f(PHYS.carDamage + i * 4)) : undefined
   }
 }
 
-export interface AccGraphics { packetId: number; status: number; completedLaps: number; iCurrentTime: number; iLastTime: number; iBestTime: number; session?: number; sessionTimeLeft?: number; distanceTraveled?: number; isInPit: boolean; sector: number; lastSectorTime: number; normPos: number; x?: number; y?: number; z?: number; isValidLap?: boolean; gripStatus?: number; rainIntensity?: number }
+export interface AccGraphics { packetId: number; status: number; completedLaps: number; iCurrentTime: number; iLastTime: number; iBestTime: number; session?: number; sessionTimeLeft?: number; distanceTraveled?: number; isInPit: boolean; sector: number; lastSectorTime: number; normPos: number; x?: number; y?: number; z?: number; isValidLap?: boolean; gripStatus?: number; rainIntensity?: number; numberOfLaps?: number; flag?: number; isInPitLane?: boolean }
 export function parseAccGraphics(b: Buffer, isACC: boolean): AccGraphics {
   const g: AccGraphics = {
     packetId: b.readInt32LE(GRAPH.packetId),
@@ -68,7 +70,8 @@ export function parseAccGraphics(b: Buffer, isACC: boolean): AccGraphics {
     isInPit: b.readInt32LE(GRAPH.isInPit) !== 0,
     sector: b.readInt32LE(GRAPH.currentSectorIndex),
     lastSectorTime: b.readInt32LE(GRAPH.lastSectorTime),
-    normPos: b.readFloatLE(GRAPH.normalizedCarPosition)
+    normPos: b.readFloatLE(GRAPH.normalizedCarPosition),
+    numberOfLaps: b.length >= GRAPH.numberOfLaps + 4 ? b.readInt32LE(GRAPH.numberOfLaps) : undefined
   }
   if (isACC) {
     const active = b.readInt32LE(GRAPH.activeCars)
@@ -84,6 +87,8 @@ export function parseAccGraphics(b: Buffer, isACC: boolean): AccGraphics {
     if (b.length >= GRAPH.sizeACC) { g.gripStatus = b.readInt32LE(GRAPH.trackGripStatusACC); g.rainIntensity = b.readInt32LE(GRAPH.rainIntensityACC) }
   } else {
     g.x = b.readFloatLE(GRAPH.carCoordinatesAC); g.y = b.readFloatLE(GRAPH.carCoordinatesAC + 4); g.z = b.readFloatLE(GRAPH.carCoordinatesAC + 8)
+    // v1.5.4 AC 1.x: float penaltyTime, AC_FLAG_TYPE flag, int idealLineOn, int isInPitLane after carCoordinates
+    if (b.length >= GRAPH.isInPitLaneAC + 4) { g.flag = b.readInt32LE(GRAPH.flagAC); g.isInPitLane = b.readInt32LE(GRAPH.isInPitLaneAC) !== 0 }
   }
   return g
 }
@@ -142,6 +147,12 @@ export function accToFrame(p: AccPhysics, g: AccGraphics, s: AccStatic, time: nu
     simSession: g.session,
     sessionTimeLeft: g.sessionTimeLeft !== undefined && isFinite(g.sessionTimeLeft) ? g.sessionTimeLeft / 1000 : undefined,
     distanceTraveled: g.distanceTraveled !== undefined && isFinite(g.distanceTraveled) ? g.distanceTraveled : undefined,
-    trackConfig: s.trackConfig
+    trackConfig: s.trackConfig,
+    // v1.5.4 damage + session-end detection
+    carDamage: p.carDamage?.every((v) => Number.isFinite(v)) ? p.carDamage.map((v) => Math.max(0, v)) : undefined,
+    numberOfLaps: g.numberOfLaps != null && g.numberOfLaps >= 0 && g.numberOfLaps < 10000 ? g.numberOfLaps : undefined,
+    inPitLane: g.isInPitLane,
+    flag: g.flag,
+    simStatus: g.status
   }
 }

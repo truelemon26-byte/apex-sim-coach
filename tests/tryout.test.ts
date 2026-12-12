@@ -149,7 +149,8 @@ describe('later races use and adapt the AI level', () => {
     const rivals = st.rivalRoster.filter((p) => p.series === 'hothatch')
     const g0 = buildGrid({ series: 'hothatch', playerModel: 'abarth500', pool: ['abarth500'], installed: [], rivals, size: 5, suggested: 80, eventId: 'e' })
     const g1 = buildGrid({ series: 'hothatch', playerModel: 'abarth500', pool: ['abarth500'], installed: [], rivals, size: 5, suggested: 80, eventId: 'e', aggressionOffset: 20 })
-    g1.entries.forEach((e, i) => expect(e.aiAggression).toBe(Math.min(100, g0.entries[i].aiAggression + 20)))
+    // v1.5.4: the offset moves the rival's own (raw) aggression; the value written to race.ini is then braking-capped
+    g1.entries.forEach((e, i) => { expect(e.aiAggressionRaw).toBe(Math.min(100, (g0.entries[i].aiAggressionRaw ?? g0.entries[i].aiAggression) + 20)); expect(e.aiAggression).toBeLessThanOrEqual(e.aiAggressionRaw!) })
   })
   it('adapts from real AC results only: top quarter +1, bottom quarter −1, within ±6 of the try-out', () => {
     let st = seasonWith(85)

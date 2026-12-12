@@ -11,6 +11,8 @@ import { INDEX_FORMULA, rateAll, type CarRating } from './perf'
 import { SERIES, type CarGrade, type CareerCar, type SeriesId } from './catalog'
 import type { CarLink } from './mapping'
 import { aiLevelFor, BAND_LABEL, type RivalBand, type RivalProfile } from './rivals'
+import { safeAiAggression } from './aiBraking'
+import type { TrackType } from './catalog'
 
 /** An installed AC car. The optional fields feed the performance index (src/shared/career/perf.ts). */
 export interface InstalledAcCar { id: string; skins: string[]; cls?: CarClass; name?: string; year?: number; tags?: string[]; bhp?: number; weightKg?: number; drivetrain?: 'FWD' | 'RWD' | 'AWD'; specs?: AcCarSpecs }
@@ -44,7 +46,9 @@ export const installedFromLibrary = (cars: CarEntry[], skins: Record<string, str
 export interface GridEntry {
   model: string; skin: string | null; driverName: string; aiLevel: number; aiAggression: number; rivalId: string; band: RivalBand; duplicate: boolean
   /** v1.5.2 fair grids: team (team leagues, both team-mates share a car), the car's performance index and the AC BALLAST (kg) / RESTRICTOR (%) written to race.ini */
-  teamId?: string; index?: number | null; indexAfter?: number | null; indexQuality?: 'measured' | 'estimate' | 'unrated'; ballastKg?: number; restrictorPct?: number
+  teamId?: string; index?: number | null;
+  /** v1.5.4: the rival's own aggression before the AI-braking ceiling (aiBraking.ts); aiAggression is what race.ini gets */
+  aiAggressionRaw?: number; indexAfter?: number | null; indexQuality?: 'measured' | 'estimate' | 'unrated'; ballastKg?: number; restrictorPct?: number
 }
 export interface GridBalance {
   /** 'one-make' = identical cars, ballast 0, restrictor 0 for everybody */
@@ -79,6 +83,8 @@ export interface BuildGridOptions {
   oneMake?: boolean
   /** shown on the briefing, e.g. "Stage 1 has no separate AC car, rated as the base car" */
   stageNote?: string
+  /** v1.5.4 AI braking: the round's track type (street / rally / hillclimb roads get a lower aggression ceiling) */
+  trackType?: TrackType | null
 }
 
 /**
@@ -120,7 +126,10 @@ export function buildGrid(o: BuildGridOptions): GridPlan {
     const skin = free.length ? free[(i * 7) % free.length] : skins.length ? skins[i % skins.length] : null
     if (skin) taken.add(skin)
     used.set(model, taken)
-    entries.push({ model, skin, driverName: p.name, aiLevel: aiLevelFor(p, o.suggested, o.eventId), aiAggression: Math.round(Math.max(0, Math.min(100, p.aggression + (o.aggressionOffset ?? 0)))), rivalId: p.id, band: p.band, duplicate: !o.oneMake && entries.some((e) => e.model === model && (!o.teamIds?.[i] || e.teamId !== o.teamIds[i])), ...(o.teamIds?.[i] ? { teamId: o.teamIds[i] } : {}) })
+    const rawAgg = Math.round(Math.max(0, Math.min(100, p.aggression + (o.aggressionOffset ?? 0))))
+    // v1.5.4: AI_AGGRESSION ceiling per car and track type, so the AI brakes progressively (no nose-dive lifting the rear wheels)
+    const aiAggression = safeAiAggression(rawAgg, { trackType: o.trackType, series: o.series, car: o.installed.find((c) => c.id === model) ?? null, model })
+    entries.push({ model, skin, driverName: p.name, aiLevel: aiLevelFor(p, o.suggested, o.eventId), aiAggression, aiAggressionRaw: rawAgg, rivalId: p.id, band: p.band, duplicate: !o.oneMake && entries.some((e) => e.model === model && (!o.teamIds?.[i] || e.teamId !== o.teamIds[i])), ...(o.teamIds?.[i] ? { teamId: o.teamIds[i] } : {}) })
   }
   // evening out: ballast/restrictor on cars above the target; the player is the reference unless equalise-all is on
   const playerR = ratings.get(playerId)

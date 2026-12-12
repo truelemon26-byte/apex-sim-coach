@@ -13,6 +13,7 @@ import { StepGuide } from '../../components/career/guide'
 import { CarPhoto, TrackPhoto } from '../../components/career/media'
 import { GridBalancePanel } from '../../components/career/GridBalancePanel'
 import { RaceIntro } from '../../components/career/fx'
+import { PracticeBreakdownPanel, StandingsPanel } from '../../components/career/sessionPanels'
 import { useCareer } from '../../lib/career'
 import { useApp } from '../../lib/store'
 import { speak } from '../../lib/voice'
@@ -53,7 +54,7 @@ export function Weekend() {
       const sorted = [...f.season.rivals].sort((a, b) => (a.teamId === f.season.playerTeam ? -1 : 0) - (b.teamId === f.season.playerTeam ? -1 : 0) || (Number(a.teamId?.slice(2)) || 0) - (Number(b.teamId?.slice(2)) || 0))
       const paired = sorted.map((r) => ({ p: rs.rivalRoster.find((p) => p.series === f.season.series && p.name === r.name)!, teamId: r.teamId })).filter((x) => !!x.p)
       const rivals = paired.map((x) => x.p)
-      setGridPrev(buildGrid({ series: f.season.series, playerModel: model, playerSkin: own.activeSkin, pool, installed, rivals, size: Math.min(rivals.length, fitToPitboxes(f.season.rivals.length + 1, f.round.track.pitboxes, !!f.season.teams) - 1), suggested: careerAiLevel(st, f.season.tier, f.round.stage ?? own.stage), eventId: `${f.season.id}-${f.round.id}`, balance: balanceOptionsFrom(settings?.careerBalance), teamIds: f.season.teams ? paired.map((x) => x.teamId) : undefined, playerTeam: f.season.playerTeam, stageNote: stageNoteFor(st, f.season, f.round.stage ?? own.stage, model) }))
+      setGridPrev(buildGrid({ series: f.season.series, playerModel: model, playerSkin: own.activeSkin, pool, installed, rivals, size: Math.min(rivals.length, fitToPitboxes(f.season.rivals.length + 1, f.round.track.pitboxes, !!f.season.teams) - 1), suggested: careerAiLevel(st, f.season.tier, f.round.stage ?? own.stage), eventId: `${f.season.id}-${f.round.id}`, trackType: f.round.track.type, balance: balanceOptionsFrom(settings?.careerBalance), teamIds: f.season.teams ? paired.map((x) => x.teamId) : undefined, playerTeam: f.season.playerTeam, stageNote: stageNoteFor(st, f.season, f.round.stage ?? own.stage, model) }))
     }).catch(() => {})
     return () => { live = false }
   }, [round?.id, own?.uid, own?.activeSkin, settings?.careerBalance?.enabled, settings?.careerBalance?.tolerancePct, settings?.careerBalance?.ballast, settings?.careerBalance?.restrictor, settings?.careerBalance?.equalisePlayer])
@@ -128,6 +129,7 @@ export function Weekend() {
             {b.inSim.map((l, i) => <div key={i} style={{ fontSize: 12.5, marginTop: 4 }}>• {l}</div>)}
           </div>
           <div className="dim" style={{ fontSize: 11, marginTop: 8 }}>Reference: {round.reference ? `${fmtLap(round.reference.lap)} (${round.reference.note})` : 'none yet — practice/qualifying sets it'}</div>
+          <PracticeBreakdownPanel round={round} carName={def.name} />
         </Card>
 
         <Card hover={false} style={{ padding: 18 }}>
@@ -177,6 +179,7 @@ export function Weekend() {
               {round.race && <><span>Race</span><span className="mono">avg {fmtLap(round.race.avg)} · {round.race.invalid} invalid</span></>}
             </div>
           )}
+          <StandingsPanel round={round} />
         </Card>
       </div>
 

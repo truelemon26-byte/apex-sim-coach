@@ -100,6 +100,16 @@ export interface TelemetryFrame {
   sessionTimeLeft?: number
   /** v1.4.4: metres driven this session (resets on a restart) */
   distanceTraveled?: number
+  /** v1.5.4 AC/ACC physics carDamage[5]: front, rear, left, right, centre (raw sim units) */
+  carDamage?: number[]
+  /** v1.5.4 AC graphics numberOfLaps: race length in laps (0 = timed session) */
+  numberOfLaps?: number
+  /** v1.5.4 AC graphics isInPitLane */
+  inPitLane?: boolean
+  /** v1.5.4 AC graphics flag (5 = chequered) */
+  flag?: number
+  /** v1.5.4 AC graphics status (0 off, 1 replay, 2 live, 3 pause) */
+  simStatus?: number
 }
 
 /** Columnar (struct-of-arrays) lap trace, compact for storage and fast for charts. */
