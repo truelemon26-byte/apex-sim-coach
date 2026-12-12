@@ -8,7 +8,7 @@ import { ArrowUpCircle, Gauge, RotateCw, Wrench, Zap } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import engineUrl from '../../assets/engine3d/race_engine.glb?url'
 import {
-  ENGINE_PARTS, GEARBOX_LABEL, PART_MAX_LEVEL, PERF_STATS, PERF_STAT_LABEL, SHIFT_MS, carStats, convertToPaddle, enginePart, fmtCr, gearboxOf,
+  ENGINE_PARTS, GEARBOX_LABEL, PART_MAX_LEVEL, PERF_STATS, PERF_STAT_LABEL, SHIFT_MS, carStats, upgradePreview, convertToPaddle, enginePart, fmtCr, gearboxOf,
   damageOf, paddleConversionCost, paddleEligible, partCondition, partLevel, partLevelAllowed, partRepairQuote, partUpgradeCost, partsReliefPct, repairEnginePart, stagePower, upgradeEnginePart,
   type CareerCar, type EnginePartId, type GearboxKind, type OwnedCar
 } from '@shared/career'
@@ -98,13 +98,14 @@ export function EngineBay({ own, def }: { own: OwnedCar; def: CareerCar }) {
             )}
           </AnimatePresence>
         </div>
-        <StatsCard own={own} def={def} gearbox={gearbox} />
+        <StatsCard own={own} def={def} gearbox={gearbox} preview={active} />
       </div>
       <div className="grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10, marginTop: 14 }}>
         {rows.map((r) => (
           <motion.div key={r.p.id} onMouseEnter={() => setHover(r.p.id)} onMouseLeave={() => setHover(null)} whileHover={{ y: -2 }}
             style={{ padding: 12, borderRadius: 12, border: `1px solid ${active === r.p.id ? 'var(--accent)' : 'var(--line)'}`, background: 'rgba(255,255,255,0.02)', transition: 'border-color .2s' }}>
             <PartCard r={r} />
+            {r.lvl < PART_MAX_LEVEL && <button className="btn ghost sm" style={{ marginTop: 6 }} data-testid={`preview-${r.p.id}`} onFocus={() => setHover(r.p.id)} onBlur={() => setHover(null)} onClick={() => setSel((s) => (s === r.p.id ? null : r.p.id))}>{sel === r.p.id ? 'Hide preview' : 'Preview upgrade'}</button>}
           </motion.div>
         ))}
       </div>
@@ -112,17 +113,20 @@ export function EngineBay({ own, def }: { own: OwnedCar; def: CareerCar }) {
   )
 }
 
-export function StatsCard({ own, def, gearbox }: { own: OwnedCar; def: CareerCar; gearbox: GearboxKind }) {
+export function StatsCard({ own, def, gearbox, preview }: { own: OwnedCar; def: CareerCar; gearbox: GearboxKind; preview?: EnginePartId | 'paddle' | null }) {
   const restr = stagePower(null, own.stage).restrictorPct
   const s = carStats(own, def, { gearbox, stageRestrictorPct: restr })
+  // v1.5.9: green segment + "+N" for what the selected / hovered part's next level adds (real carStats math; nothing when maxed)
+  const pv = upgradePreview(own, def, preview, { gearbox, stageRestrictorPct: restr })
   return (
     <div data-testid="engine-stats" style={{ padding: 14, borderRadius: 14, border: '1px solid var(--line)', background: 'rgba(255,255,255,0.02)', display: 'grid', gap: 10, alignContent: 'start' }}>
       <div className="row" style={{ gap: 6 }}><Gauge size={15} /><b>Performance</b></div>
       {PERF_STATS.map((k) => (
         <div key={k}>
-          <div className="row spread" style={{ fontSize: 12 }}><span>{PERF_STAT_LABEL[k]}</span><b className="mono">{s.total[k]}</b></div>
+          <div className="row spread" style={{ fontSize: 12 }}><span>{PERF_STAT_LABEL[k]}</span><span className="row" style={{ gap: 6 }}>{pv && pv.delta[k] > 0 && <b className="mono" data-testid={`stat-preview-delta-${k}`} style={{ color: 'var(--green, #3ddc84)' }}>+{pv.delta[k]}</b>}<b className="mono">{s.total[k]}</b></span></div>
           <div style={{ position: 'relative', height: 7, borderRadius: 4, background: 'rgba(255,255,255,0.08)', overflow: 'hidden', marginTop: 3 }}>
             <motion.div initial={{ width: 0 }} animate={{ width: `${s.total[k]}%` }} transition={{ duration: 0.7 }} style={{ height: '100%', background: 'linear-gradient(90deg, var(--accent), #ffd27a)' }} />
+            {pv && pv.delta[k] > 0 && <motion.div data-testid={`stat-preview-bar-${k}`} initial={{ opacity: 0 }} animate={{ opacity: [0.65, 1, 0.65] }} transition={{ duration: 1.6, repeat: Infinity }} style={{ position: 'absolute', top: 0, bottom: 0, left: `${s.total[k]}%`, width: `${pv.delta[k]}%`, background: 'var(--green, #3ddc84)', boxShadow: '0 0 8px rgba(61,220,132,0.6)' }} />}
           </div>
           <div className="dim" style={{ fontSize: 10.5 }}>base {s.base[k]} · stage +{s.stage[k]} · parts +{s.parts[k]}{s.paddle[k] ? ` · paddles +${s.paddle[k]}` : ''}{s.damage[k] ? ` · damage ${s.damage[k]}` : ''}</div>
         </div>

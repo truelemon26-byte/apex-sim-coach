@@ -133,7 +133,8 @@ describe('career tabs render only real images (FIXTURE career)', () => {
     // race-attire baseline: the suits tab shows the 3D pieces (render still, 3D chip); licence-locked ones link to Licences
     const suitsBtn = [...host.querySelectorAll('button')].find((x) => x.textContent === 'Overalls')!
     await act(async () => { suitsBtn.click(); await wait(50) })
-    expect(host.querySelector('[data-testid="wear-3d-s-sodi"]')).not.toBeNull()
+    expect(host.querySelector('[data-testid="wear-3d-s-sodi"]')).toBeNull() // v1.5.9: Helmets-style cards, no 3D pill
+    expect(host.querySelector('[data-testid="wear-s-sodi"] [data-testid="kit-still"]')).not.toBeNull()
     expect(host.querySelector('[data-testid="kit-still"][data-wear="s-sodi"]')).not.toBeNull()
     expect(host.querySelector('[data-testid="wear-locked-s-navy-team"]')!.textContent).toMatch(/Hold the Apex International Licence/)
     expect(host.querySelector('[data-testid="wear-licence-link-s-navy-team"]')).not.toBeNull()

@@ -36,5 +36,11 @@ export const SOUNDTRACK_COVERS: SoundtrackCover[] = [
   // 1.5.9: three new tracks Liam added (MP4 Files folder). Album from each file's own tags; the covers name no artist.
   { trackId: 'redline-on-the-asphalt', title: 'Redline on the Asphalt', durationS: 176.7, file: 'redline-on-the-asphalt__velocity-state', artist: 'Not credited', album: 'Velocity State' },
   { trackId: 'claim-we-crown', title: 'Claim We Crown', durationS: 164.1, file: 'claim-we-crown__single', artist: 'Not credited', album: 'Single' },
-  { trackId: 'velocity-of-dawn', title: 'Velocity of Dawn', durationS: 159.9, file: 'velocity-of-dawn__ascendant-pulse', artist: 'Not credited', album: 'Ascendant Pulse' }
+  { trackId: 'velocity-of-dawn', title: 'Velocity of Dawn', durationS: 159.9, file: 'velocity-of-dawn__ascendant-pulse', artist: 'Not credited', album: 'Ascendant Pulse' },
+  // v1.5.9 "trophy" folder: the covers print a title and no artist; each cover was matched to the track by its theme
+  { trackId: 'blue-lights-run', title: 'Blue Lights Run', durationS: 150.1, file: 'blue-lights-run__highway-pursuit', artist: 'Not credited', album: 'Highway Pursuit' },
+  { trackId: 'fast-lane-payday', title: 'Fast Lane Payday', durationS: 200.1, file: 'fast-lane-payday__redline-syndicate', artist: 'Not credited', album: 'Redline Syndicate' },
+  { trackId: 'built-from-the-frame', title: 'Built From The Frame', durationS: 180.1, file: 'built-from-the-frame__illegal-stages', artist: 'Not credited', album: 'Illegal Stages' },
+  { trackId: 'luxury-cruise', title: 'Luxury Cruise', durationS: 180.1, file: 'luxury-cruise__neon-overdrive', artist: 'Not credited', album: 'Neon Overdrive' },
+  { trackId: 'drifting-cars', title: 'Drifting Cars', durationS: 150.1, file: 'drifting-cars__midnight-run', artist: 'Not credited', album: 'Midnight Run' }
 ]

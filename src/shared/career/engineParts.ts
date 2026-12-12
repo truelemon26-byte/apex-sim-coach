@@ -205,6 +205,32 @@ export function carStats(own: OwnedCar, def: Pick<CareerCar, 'tier' | 'specs' | 
   return { base, stage, parts, paddle, damage, total, shiftMs, reliefPct: partsReliefPct(own, o.stageRestrictorPct ?? 12) }
 }
 
+/**
+ * v1.5.9 Garage green preview (request: "show a preview in green in the stat bars of what each upgrade does"): what the NEXT level of a
+ * part (or the paddle-shift conversion) would add to each Performance stat, using the real carStats math (so the 0..100 clamp, stage,
+ * damage and paddle gains are all respected). Null when there is nothing to preview: no part, part already at the top level, or the
+ * paddle conversion already fitted / not possible on this gearbox.
+ */
+export function upgradePreview(own: OwnedCar, def: Pick<CareerCar, 'tier' | 'specs' | 'drivetrain'>, target: EnginePartId | 'paddle' | null | undefined, o: { gearbox?: GearboxKind; stageRestrictorPct?: number } = {}): { next: StatBreakdown; delta: Record<PerfStat, number>; level: number | null } | null {
+  if (!target) return null
+  let after: OwnedCar
+  let level: number | null = null
+  if (target === 'paddle') {
+    if (own.paddleShiftConverted || !paddleEligible(o.gearbox ?? 'unknown')) return null
+    after = { ...own, paddleShiftConverted: true }
+  } else {
+    const lvl = partLevel(own, target)
+    if (lvl >= PART_MAX_LEVEL) return null
+    level = lvl + 1
+    after = { ...own, parts: { ...(own.parts ?? {}), [target]: level } }
+  }
+  const now = carStats(own, def, o)
+  const next = carStats(after, def, o)
+  const delta = ZERO()
+  for (const k of PERF_STATS) delta[k] = Math.max(0, next.total[k] - now.total[k])
+  return { next, delta, level }
+}
+
 /** Briefing / launch notes for the parts and gearbox. Honest about what race.ini can and can't change. */
 export function enginePartsNotes(own: OwnedCar | null | undefined, stageRestrictorPct: number): string[] {
   if (!own) return []

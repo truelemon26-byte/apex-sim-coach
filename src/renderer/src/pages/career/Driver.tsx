@@ -145,12 +145,12 @@ export function Driver() {
                 const licenceGate = !w.unlock && !w.driver
                 return (
                   <div key={w.id} data-testid={`wear-locked-${w.id}`} style={{ padding: 12, borderRadius: 12, border: '1px dashed var(--line)', background: 'rgba(255,255,255,0.01)' }} data-narrate={`${w.name}, locked. ${row.reason}`}>
-                    <div style={{ filter: 'grayscale(1) brightness(0.5)' }}><KitPhoto wearId={w.id} size={124} /></div>
+                    <div style={{ filter: 'grayscale(0.35) brightness(0.86)' }}><KitPhoto wearId={w.id} width="100%" /></div>
                     <div style={{ fontWeight: 700, fontSize: 12.5, marginTop: 8 }}>{w.name}</div>
                     <div className="dim" style={{ fontSize: 11 }}><Lock size={10} /> {w.unlock ? `Locked · ${row.reason}` : row.reason}</div>
                     {licenceGate && <button className="btn sm ghost" style={{ marginTop: 6 }} onClick={() => go('licences')} data-testid={`wear-licence-link-${w.id}`}>Open Licences</button>}
                     {w.unlock && <button className="btn sm ghost" style={{ marginTop: 6 }} onClick={() => go('trophies')}>How to earn it</button>}
-                    {w.driver && <div style={{ marginTop: 6 }} data-testid={`wear-driver-link-${w.id}`}><LegendLink cardId={RENAULT_LEGEND_CARD} label="Open the Legends challenge" /></div>}
+                    {w.driver && <div className="row" style={{ gap: 6, marginTop: 6, flexWrap: 'wrap', minWidth: 0 }} data-testid={`wear-driver-link-${w.id}`}><LegendLink cardId={RENAULT_LEGEND_CARD} label="Legends challenge" /></div>}
                   </div>
                 )
               }
@@ -158,10 +158,10 @@ export function Driver() {
                 <motion.button key={w.id} data-testid={`wear-${w.id}`} whileHover={{ y: -3 }} onMouseEnter={() => setTryOn(w.id)} onMouseLeave={() => setTryOn(null)} data-narrate={`${w.name}, ${w.price ? fmtCr(w.price) : 'free'}`}
                   onClick={() => own ? act((s) => equip(s.wardrobe.includes(w.id) ? s : { ...s, wardrobe: [...s.wardrobe, w.id] }, slot, w.id), { ok: `${w.name} on.` }) : ask({ title: w.name, price: w.price, balance: st.credits, detail: (w.blurb ?? w.name) + ' A 3D piece fitted to your driver; mix and match it with any helmet, overalls, gloves and boots. ' + (w.credit ?? ''), onConfirm: () => act((s) => buyWear(s, w.id, { driverUnlocked }), { celebrate: { kind: 'purchase', title: w.name, sub: 'Looking sharp' } }) })}
                   style={{ padding: 12, borderRadius: 12, border: `1px solid ${on ? 'var(--accent)' : 'var(--line)'}`, background: 'rgba(255,255,255,0.02)', color: 'inherit', cursor: 'pointer', textAlign: 'left' }}>
-                  <KitPhoto wearId={w.id} size={124} />
+                  <KitPhoto wearId={w.id} width="100%" />
                   <div style={{ fontWeight: 700, fontSize: 12.5, marginTop: 8 }}>{w.name}</div>
-                  <div className="dim mono" style={{ fontSize: 11 }}>{on ? <><Check size={11} /> Wearing</> : own ? (w.unlock ? 'Earned' : 'Owned') : fmtCr(w.price)}</div>
-                  {w.model && <div className="row" style={{ gap: 4, marginTop: 4, flexWrap: 'wrap' }}><span className="chip cyan" style={{ fontSize: 9.5 }} data-testid={`wear-3d-${w.id}`}><Box size={9} /> 3D piece</span>{w.credit?.includes('personal use') && <span className="chip" style={{ fontSize: 9.5 }} title={w.credit}>Personal use only</span>}</div>}
+                  <div className="dim" style={{ fontSize: 11 }}>{on ? <><Check size={11} /> Wearing</> : own ? (w.unlock ? 'Earned' : 'Owned') : fmtCr(w.price)}</div>
+                  {w.credit?.includes('personal use') && <span className="chip" style={{ fontSize: 9.5, marginTop: 4, display: 'inline-block' }} title={w.credit}>Personal use only</span>}
                 </motion.button>
               )
             })}

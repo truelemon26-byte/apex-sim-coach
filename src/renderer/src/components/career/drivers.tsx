@@ -51,7 +51,7 @@ export const lookFor = (st: CareerState, model: DriverModelDef, kit: Partial<Rec
 export function LegendLink({ cardId, label = 'Open the Legends challenge' }: { cardId?: string; label?: string }) {
   const openLegend = useApp((s) => s.openLegend)
   if (!cardId) return null
-  return <button className="btn sm" data-testid={`legend-link-${cardId}`} onClick={() => openLegend(cardId)}><ExternalLink size={12} /> {label}</button>
+  return <button className="btn sm" style={{ maxWidth: '100%', whiteSpace: 'normal', textAlign: 'left', lineHeight: 1.25 }} title="Open the Legends challenge" data-testid={`legend-link-${cardId}`} onClick={() => openLegend(cardId)}><ExternalLink size={12} style={{ flex: 'none' }} /> {label}</button>
 }
 
 /** Driver model picker: unlocked models can be chosen; locked ones say exactly what unlocks them and link to it. */

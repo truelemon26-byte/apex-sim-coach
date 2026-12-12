@@ -24,8 +24,8 @@ const ROOT = join(__dirname, '..')
 const setSt = (p: Record<string, unknown>, extra: Record<string, unknown> = {}) => useApp.setState({ settings: { ...DEFAULT_SETTINGS, soundtrack: p, ...extra } })
 
 describe('soundtrack rules', () => {
-  it('Dj Ap3Xxx tracks plus the eighteen supplied songs; defaults on, 35%, shuffle, duck 25%', () => {
-    expect(S.SOUNDTRACK.map((t) => t.title)).toEqual(['Circle in the Smoke', 'Midnight Velocity', 'Midnight Tarmac Chase', 'Born For The Street', 'Fast Lane Crown', 'Fast Lane Heart', 'Full Throttle Heart', 'Green Light Run', 'Aim Higher', 'Big Whip Big Steps', 'Big Whip Big Win', 'Born For This', 'Born To Rise', 'Built For The Top', 'Built To Win', 'Champion Heart', 'Redline Whiskey', 'Steel Machine', 'Redline on the Asphalt', 'Claim We Crown', 'Velocity of Dawn'])
+  it('Dj Ap3Xxx tracks plus the twenty-three supplied songs; defaults on, 35%, shuffle, duck 25%', () => {
+    expect(S.SOUNDTRACK.map((t) => t.title)).toEqual(['Circle in the Smoke', 'Midnight Velocity', 'Midnight Tarmac Chase', 'Born For The Street', 'Fast Lane Crown', 'Fast Lane Heart', 'Full Throttle Heart', 'Green Light Run', 'Aim Higher', 'Big Whip Big Steps', 'Big Whip Big Win', 'Born For This', 'Born To Rise', 'Built For The Top', 'Built To Win', 'Champion Heart', 'Redline Whiskey', 'Steel Machine', 'Redline on the Asphalt', 'Claim We Crown', 'Velocity of Dawn', 'Blue Lights Run', 'Fast Lane Payday', 'Built From The Frame', 'Luxury Cruise', 'Drifting Cars'])
     expect(S.SOUNDTRACK.filter((t) => t.art === 'webm').map((t) => t.album)).toEqual(['Concrete Rituals', 'Tarmac Theory', 'London Night Velocity'])
     const covers = S.SOUNDTRACK.filter((t) => t.art === 'cover')
     expect(covers.map((t) => [t.id, t.artist, t.album, t.cover])).toEqual([
@@ -46,7 +46,12 @@ describe('soundtrack rules', () => {
       ['steel-machine', 'Dirt & Glory', 'Overdrive', 'steel-machine__dirt-glory-overdrive'],
       ['redline-on-the-asphalt', 'Not credited', 'Velocity State', 'redline-on-the-asphalt__velocity-state'],
       ['claim-we-crown', 'Not credited', 'Single', 'claim-we-crown__single'],
-      ['velocity-of-dawn', 'Not credited', 'Ascendant Pulse', 'velocity-of-dawn__ascendant-pulse']
+      ['velocity-of-dawn', 'Not credited', 'Ascendant Pulse', 'velocity-of-dawn__ascendant-pulse'],
+      ['blue-lights-run', 'Not credited', 'Highway Pursuit', 'blue-lights-run__highway-pursuit'],
+      ['fast-lane-payday', 'Not credited', 'Redline Syndicate', 'fast-lane-payday__redline-syndicate'],
+      ['built-from-the-frame', 'Not credited', 'Illegal Stages', 'built-from-the-frame__illegal-stages'],
+      ['luxury-cruise', 'Not credited', 'Neon Overdrive', 'luxury-cruise__neon-overdrive'],
+      ['drifting-cars', 'Not credited', 'Midnight Run', 'drifting-cars__midnight-run']
     ])
     // 1.5.9: every listed track has its MP3 and (for supplied tracks) its cover bundled under resources/soundtrack
     for (const t of S.SOUNDTRACK) { expect(existsSync('resources/soundtrack/' + t.id + '.mp3')).toBe(true); if (t.cover) expect(existsSync('resources/soundtrack/art/' + t.cover + '.webp')).toBe(true) }
