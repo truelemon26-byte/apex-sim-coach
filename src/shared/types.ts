@@ -282,6 +282,8 @@ export interface Settings {
   freeRoamMiles?: boolean
   /** v1.5.2 pre-recorded ElevenLabs narration + sound effects (missing = defaults in shared/voice/voiceover.ts). */
   voiceover?: Partial<import('./voice/voiceover').VoiceoverSettings>
+  /** v1.5.7 ElevenLabs race-engineer voice (key kept in the OS key store, clips cached on disk). Missing = defaults in shared/voice/eleven.ts. */
+  eleven?: Partial<import('./voice/eleven').ElevenSettings>
   /** 1.5.0-demo soundtrack (music by Dj Ap3Xxx) in menus and career screens (missing = defaults in shared/soundtrack.ts). */
   soundtrack?: Partial<import('./soundtrack').SoundtrackSettings>
   /** v1.5.2 Settings → Career / Performance: minimise Apex to the system tray (renderer destroyed) while an AC race runs. Missing = on. */

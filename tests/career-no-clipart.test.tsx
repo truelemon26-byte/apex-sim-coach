@@ -82,7 +82,7 @@ describe('career tabs render only real images (FIXTURE career)', () => {
   })
   afterAll(() => host?.remove())
 
-  const TABS = ['hub', 'dealer', 'garage', 'driver', 'helmets', 'licences', 'season', 'weekend', 'rivals', 'trophyroom', 'trophies', 'team', 'ledger', 'about']
+  const TABS = ['hub', 'dealer', 'garage', 'driver', 'helmets', 'licences', 'season', 'weekend', 'rivals', 'feed', 'press', 'trophyroom', 'trophies', 'team', 'ledger', 'about']
   for (const tab of TABS) {
     it(`${tab}: only lucide icons as SVG; images are AC previews or credited photos`, async () => {
       const w = window as unknown as { __apexCareerTab: (t: string) => void }

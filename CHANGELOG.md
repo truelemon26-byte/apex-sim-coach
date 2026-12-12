@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.5.7 (12 Dec 2026)
+The full notes are in [RELEASE-NOTES-1.5.7.md](RELEASE-NOTES-1.5.7.md).
+
+- Garage → Engine bay (3D): a high-detail race engine (1.6M triangles, original 4K albedo and normal maps, 2K metal/roughness, meshopt-compressed 17 MB GLB) with orbit, zoom, auto-rotate, studio lighting and reflections. Hover a part to light it up; click it for condition, upgrade level, stat boost and Repair / Upgrade.
+- Six engine parts (turbo, cylinder heads, exhaust, block, gearbox, ancillaries) upgrade Acceleration, Top speed or Handling. Levels are saved on the car. Power parts take up to 4% off your own car's RESTRICTOR (AI cars keep the stage spec and their skill). Part repairs use the capped repair bill and sponsor cover.
+- Paddle-shift conversion for cars that only have a stick shift (saved on the car). In AC you shift on your wheel paddles with Auto clutch on; car files are never edited.
+- AI driver personas: every rival has a driving style, an aggression type (read from the AI_AGGRESSION rating, still in the safe 1.5.5 band), a skill rating and tier, consistency and a bio, shown in Rivals, the Hub standings and the Weekend briefing ("Rivals to watch").
+- Promotion: the top 3 AI drivers of a season move up with you, with their history and head-to-head kept, announced in the news, and on your next grid as front-runners.
+- Rich inbox: debriefs, practice notes, standings, workshop quotes, scouting reports and offers with Accept / Negotiate / Decline, jump buttons, quick replies, filters (All / Unread / Team / Sponsors / Rivals / Offers / Workshop / Starred / Archived), star and archive, all animated.
+- Driver interviews (Press Room): press sessions built from your real results, with detailed multi-sentence answers and no hint of the "right" one. Answers are scored against the situation and pay a media / sponsor / fan-buzz bonus (up to 650 cr) through the ledger, once per interview; PR blunders can cost reputation or a small fine.
+- Paddock Feed: a social timeline for the whole career world, covering every series. Media outlets, drivers (your rivals and fictional drivers in other classes), race teams, fans, in-game bookmakers (fictional odds from the live standings) and badged sponsor ads. Includes interview coverage, reply threads, trending topics, like / repost / bookmark / follow (saved), and a detailed profile for every account with canvas-drawn avatars, banners and post graphics.
+- ElevenLabs race engineer: use your own API key (stored encrypted by Windows) for the engineer voice. It calls you by your Driver Profile name, with a 190+ name pronunciation database and your own override. Clips are kept in a permanent cache on disk, so a repeated line plays with zero API calls. Settings shows cache stats and has a pre-record button, a cache-only/offline mode and Clear cache. Richer practice, qualifying and race lines.
+
 ## 1.5.6 (12 Dec 2026)
 The full notes are in [RELEASE-NOTES-1.5.6.md](RELEASE-NOTES-1.5.6.md).
 

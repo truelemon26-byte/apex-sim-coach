@@ -25,6 +25,7 @@ import { api } from '../lib/api'
 import { say, speak, stopSpeaking } from '../lib/voice'
 import { VoicePicker } from '../components/VoicePicker'
 import { VoiceoverCard } from '../components/VoiceoverSettings'
+import { ElevenLabsCard } from '../components/ElevenLabsSettings'
 import { CAREER_SETTINGS_SECTIONS, careerAnchorId, scrollToCareerSection, takePendingCareerSection, type CareerSettingsSection } from '../lib/careerSettingsNav'
 import { useCalm } from '../lib/motion'
 import { GridPanel } from './career/Tryout'
@@ -273,7 +274,7 @@ function CareerSettingsSection({ settings, set, save }: { settings: Settings; se
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           {at('traffic', <TwoRealCard settings={settings} set={set} />)}
           {at('freeroam', <FreeRoamCard settings={settings} set={set} />)}
-          {at('audio', <VoiceoverCard settings={settings} save={save} />)}
+          {at('audio', <><VoiceoverCard settings={settings} save={save} /><div style={{ height: 14 }} /><ElevenLabsCard settings={settings} save={save} /></>)}
           {at('performance', <TrayModeCard settings={settings} set={set} />)}
         </div>
       </div>

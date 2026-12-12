@@ -7,6 +7,7 @@
 // Long text is split into sentences; the next sentence is synthesised while the current one plays.
 import { api } from './api'
 import { useApp } from './store'
+import { elevenSettings, type ElevenKind } from '@shared/voice/eleven'
 import { narratorOf } from './narrator'
 import { humanise, pick, sentenceChunks, Vars } from '@shared/voice/phrases'
 import { hasClip, justAnnounced, narrateEvent, narrateScreen, onVoiceover, voBusy } from './voiceover'
@@ -15,7 +16,7 @@ import { delivery, impulseResponse, moodFor, ROOMS, shapeText, wetDry, type Deli
 export type Priority = 'nav' | 'coach' | 'callout'
 const RANK: Record<Priority, number> = { nav: 0, coach: 1, callout: 2 }
 
-interface Item { text: string; key?: string; priority: Priority; group?: number; d?: Delivery }
+interface Item { text: string; key?: string; priority: Priority; group?: number; d?: Delivery; eleven?: ElevenKind }
 let groupSeq = 0
 let lastEngine = ''
 export const currentEngine = () => lastEngine
@@ -80,9 +81,14 @@ function synth(item: Item): Promise<string | null> {
   const k = `${s.narrator?.engine ?? ''}|${s.narrator?.rawId ?? ''}|${s.engine}|${s.kokoroVoice}|${s.piperVoice}|${s.rate}|${s.pack}|${item.key ?? ''}|${st ? `${st.speed.toFixed(2)}/${st.noiseScale.toFixed(2)}/${st.noiseW.toFixed(2)}` : ''}|${item.text}`
   let p = pending.get(k)
   if (!p) {
-    p = (api.voice.speak({ style: st, text: item.text, key: item.key, voice: s.piperVoice, rate: s.rate, pack: s.pack, engine: s.engine, kokoroVoice: s.kokoroVoice, narrator: s.engine === 'system' ? undefined : narratorOf(s) }) as Promise<{ url: string; engine: string } | null>)
+    const el = elevenSettings(useApp.getState().settings)
+    // v1.5.7: ElevenLabs (disk cache first, API only for allowed lines) -> pack / Kokoro / Piper
+    const local = () => (api.voice.speak({ style: st, text: item.text, key: item.key, voice: s.piperVoice, rate: s.rate, pack: s.pack, engine: s.engine, kokoroVoice: s.kokoroVoice, narrator: s.engine === 'system' ? undefined : narratorOf(s) }) as Promise<{ url: string; engine: string } | null>)
       .then((r) => { if (r) lastEngine = r.engine; return r?.url ?? null })
       .catch(() => null)
+    p = el.enabled && item.priority !== 'callout' && !item.key && !!(api as { eleven?: unknown }).eleven
+      ? (api.eleven.speak({ text: item.text, kind: item.eleven ?? 'line' }) as Promise<{ url: string | null } | null>).then((r) => { if (r?.url) { lastEngine = 'elevenlabs'; return r.url } return local() }).catch(() => local())
+      : local()
     pending.set(k, p)
     if (pending.size > 40) pending.delete(pending.keys().next().value as string)
   }
@@ -110,7 +116,7 @@ function next() {
   if (item) play(item)
 }
 
-export function speak(text: string, opts: { key?: string; priority?: Priority; raw?: boolean; mood?: Mood } = {}) {
+export function speak(text: string, opts: { key?: string; priority?: Priority; raw?: boolean; mood?: Mood; eleven?: ElevenKind } = {}) {
   const st = useApp.getState().settings.voice
   const priority = opts.priority ?? 'coach'
   if (priority === 'nav' ? !st.menuNarration : !st.coachVoice) return
@@ -130,12 +136,19 @@ export function speak(text: string, opts: { key?: string; priority?: Priority; r
   if (chunks.length > 1) {
     const group = ++groupSeq
     const [first, ...rest] = chunks
-    enqueue({ text: first, priority, group, d })
-    for (const c of rest) queue.push({ text: c, priority, group, d })
+    enqueue({ text: first, priority, group, d, eleven: opts.eleven })
+    for (const c of rest) queue.push({ text: c, priority, group, d, eleven: opts.eleven })
     if (queue[0]) synth(queue[0])
     return
   }
-  enqueue({ text: chunks[0], key: opts.key, priority, d })
+  enqueue({ text: chunks[0], key: opts.key, priority, d, eleven: opts.eleven })
+}
+
+/** v1.5.7: the exact sentences speak() would voice for a coach line (so pre-recorded ElevenLabs clips match the cache key). */
+export function spokenChunks(text: string, mood?: Mood): string[] {
+  const st = useApp.getState().settings.voice
+  const m = moodFor('coach', undefined, text, mood)
+  return sentenceChunks(shapeText(humanise(text), m, st.expressiveness))
 }
 
 // ---- v1.4.4 room sound: dry + ConvolverNode wet mix, impulse response generated (no audio files) ----

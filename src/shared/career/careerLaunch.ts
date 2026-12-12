@@ -18,6 +18,7 @@ import { safeAiAggression } from './aiBraking'
 import { damageOf, damageRestrictor, emptyZones } from './damage'
 import { allCareerCars } from './mapping'
 import { stageRestrictorFor } from './stageSpec'
+import { partsReliefPct } from './engineParts'
 import { EVENT_SESSION_NAME, eventFormatFor, raceLapsForRound, raceSessionLabel, stageLabel } from './eventFormat'
 
 export const DEFAULT_TIME_MIN = 14 * 60
@@ -133,6 +134,8 @@ export function specForRound(st: CareerState, season: Season, round: Round, kind
     player: { ballastKg: grid.balance?.player.applied.ballastKg ?? 0, restrictorPct: Math.min(12, (grid.balance?.player.applied.restrictorPct ?? 0) + damagePenalty) },
     ...(damagePenalty ? { damagePenaltyPct: damagePenalty } : {}),
     stageRestrictorPct: ss.stageRestrictorPct,
+    // v1.5.7 engine-bay power parts: a little RESTRICTOR off the player's car only (never the AI's, never above stock)
+    ...(() => { const own = st.cars.find((c) => c.uid === season.carUid); const relief = o.fixture ? 0 : partsReliefPct(own, ss.stageRestrictorPct); return { ...(relief ? { playerPartsReliefPct: relief } : {}), ...(own?.paddleShiftConverted ? { paddleShift: true } : {}) } })(),
     // v1.5.6: the Garage damage the ApexDamagePersist CSP app loads onto the car (a FIXTURE session starts clean)
     ...(season.carUid ? { carDamage: { carUid: season.carUid, zones: o.fixture ? emptyZones() : damageOf(st.cars.find((c) => c.uid === season.carUid)) } } : {})
   }

@@ -1,8 +1,10 @@
 // v1.4.2 rival challenge inbox + rival roster. Challenges arrive as cards with a taunt; accept (stake
 // held in escrow), decline (small reputation cost) or let them expire. Accepted ones launch in AC.
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { Check, Mail, Rocket, Swords, X } from 'lucide-react'
-import { BAND_LABEL, FORMAT_LABEL, acceptChallenge, declineChallenge, fmtCr, playerLevel, suggestedAiLevel, CHALLENGE_BAND, type RivalChallenge } from '@shared/career'
+import { Archive, Check, Mail, Reply, Rocket, Star, Swords, X } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { useCtx, type CareerTab } from '../../pages/career/ctx'
+import { BAND_LABEL, FORMAT_LABEL, acceptChallenge, declineChallenge, fmtCr, playerLevel, suggestedAiLevel, CHALLENGE_BAND, type RivalChallenge, buildInbox, filterInbox, inboxOf, unreadCount, markRead, markAllRead, toggleStar, toggleArchive, replyTo, negotiateSponsor, acceptSponsorOffer, acceptTeamOffer, declineOffer, acceptChallengeFromInbox, declineChallengeFromInbox, INBOX_FILTERS, personaOf, promotedDriver, STYLE_INFO, AGGRESSION_INFO, type Email, type EmailAction, type InboxFilter } from '@shared/career'
 import { useCareer } from '../../lib/career'
 import { CarPhoto, TrackPhoto } from './media'
 
@@ -43,22 +45,96 @@ export function ChallengeCard({ c }: { c: RivalChallenge }) {
 }
 
 /** Inbox: rival challenges plus team / sponsor messages from the paddock news. */
+// v1.5.7 rich inbox: real-data emails with sections, actions, filters, star / archive and animated transitions.
 export function Inbox({ limit = 6 }: { limit?: number }) {
-  const { st } = useCareer()
+  const { st, act } = useCareer()
+  const { go } = useCtx()
+  const mail = useMemo(() => buildInbox(st), [st])
+  const [f, setF] = useState<InboxFilter>('all')
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [neg, setNeg] = useState<string | null>(null)
+  const list = filterInbox(st, mail, f).slice(0, limit > 6 ? limit : 40)
+  const ib = inboxOf(st)
+  const unread = unreadCount(st, mail)
+  const open = mail.find((m) => m.id === openId) ?? null
   const live = st.challenges.filter((c) => c.status === 'open' || c.status === 'accepted')
-  const news = st.news.slice(0, Math.max(0, limit - live.length))
-  const from = (kind: string) => (kind === 'season' || kind === 'result' ? 'Team' : kind === 'sponsor' ? 'Sponsor' : 'Paddock')
+  const toneCol = (t?: string) => (t === 'good' ? 'var(--green)' : t === 'bad' ? 'var(--red, #ff5d5d)' : t === 'warn' ? '#f5c451' : undefined)
+  const doAction = (m: Email, a: EmailAction) => {
+    if (a.kind === 'jump') { act((s) => markRead(s, m.id)); go(a.tab as CareerTab, a.sel); return }
+    if (a.kind === 'accept-sponsor') act((s) => acceptSponsorOffer(s, a.id), { ok: 'Sponsor signed.', celebrate: { kind: 'sponsor', title: a.label }, say: 'Deal done. Welcome aboard.' })
+    else if (a.kind === 'negotiate-sponsor') act((s) => { const r = negotiateSponsor(s, a.id); setNeg(r.success ? `They agreed: +${fmtCr(r.bonus)} signing bonus on top.` : 'They held firm. The original terms still stand.'); return r.state })
+    else if (a.kind === 'accept-team') act((s) => acceptTeamOffer(s, a.id), { ok: 'Contract signed.', say: 'Signed. New colours, same hunger.' })
+    else if (a.kind === 'decline-offer') act((s) => declineOffer(s, m.id), { ok: 'Offer declined politely.' })
+    else if (a.kind === 'accept-challenge') act((s) => acceptChallengeFromInbox(s, a.id), { ok: 'Challenge accepted.' })
+    else if (a.kind === 'decline-challenge') act((s) => declineChallengeFromInbox(s, a.id))
+  }
   return (
-    <div data-testid="career-inbox" style={{ display: 'grid', gap: 8 }}>
+    <div data-testid="career-inbox" style={{ display: 'grid', gap: 10 }}>
       <AnimatePresence>{live.map((c) => <ChallengeCard key={c.id} c={c} />)}</AnimatePresence>
-      {news.map((n, i) => (
-        <motion.div key={n.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04 }} className="row" style={{ gap: 10, padding: '7px 4px', borderBottom: '1px solid var(--line)', fontSize: 13 }}>
-          <Mail size={13} style={{ flex: 'none', opacity: 0.6 }} /><span className="chip" style={{ fontSize: 9.5, flex: 'none' }}>{from(n.kind)}</span><span>{n.text}</span>
-          <span className="dim mono" style={{ fontSize: 10.5, marginLeft: 'auto', flex: 'none' }}>{new Date(n.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
-        </motion.div>
-      ))}
-      {!live.length && !news.length && <div className="dim" style={{ fontSize: 13 }}>Inbox empty. Rivals start sending challenges after your first real race.</div>}
+      <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+        {INBOX_FILTERS.map((x) => <button key={x.id} className={f === x.id ? 'btn primary sm' : 'btn sm'} onClick={() => setF(x.id)} data-testid={`inbox-filter-${x.id}`} style={{ borderRadius: 999 }}>{x.label}{x.id === 'unread' && unread ? <motion.span animate={{ scale: [1, 1.15, 1] }} transition={{ repeat: Infinity, duration: 1.8 }} className="chip" style={{ marginLeft: 6, padding: '0 6px', fontSize: 10, background: 'var(--accent)', color: '#111' }}>{unread}</motion.span> : null}</button>)}
+        {unread > 0 && <button className="btn ghost sm" onClick={() => act((s) => markAllRead(s, mail.map((m) => m.id)))}>Mark all read</button>}
+      </div>
+      <div style={{ display: 'grid', gap: 6 }}>
+        <AnimatePresence initial={false}>
+          {list.map((m, i) => {
+            const isUn = !ib.read.includes(m.id), star = ib.starred.includes(m.id)
+            return (
+              <motion.div key={m.id} layout initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 30, height: 0 }} transition={{ delay: Math.min(i, 10) * 0.035 }} data-testid={`mail-${m.id}`}
+                style={{ borderRadius: 12, border: `1px solid ${openId === m.id ? 'var(--accent)' : 'var(--line)'}`, background: isUn ? 'rgba(255,255,255,0.035)' : 'transparent', overflow: 'hidden' }}>
+                <div className="row" style={{ gap: 10, padding: '9px 12px', cursor: 'pointer' }} onClick={() => { setOpenId(openId === m.id ? null : m.id); setNeg(null); if (isUn) act((s) => markRead(s, m.id)) }}>
+                  {isUn ? <motion.span animate={{ opacity: [1, 0.35, 1] }} transition={{ repeat: Infinity, duration: 1.6 }} style={{ width: 8, height: 8, borderRadius: 4, background: 'var(--accent)', flex: 'none' }} /> : <Mail size={13} style={{ flex: 'none', opacity: 0.5 }} />}
+                  <span className="chip" style={{ fontSize: 9.5, flex: 'none' }}>{m.from.name}</span>
+                  <div style={{ minWidth: 0, flex: 1 }}><div style={{ fontWeight: isUn ? 800 : 600, fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.priority === 'high' ? '● ' : ''}{m.subject}</div><div className="dim" style={{ fontSize: 11.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.preview}</div></div>
+                  <button className="btn ghost sm" aria-label="Star" onClick={(e) => { e.stopPropagation(); act((s) => toggleStar(s, m.id)) }} style={{ color: star ? '#facc15' : undefined }}><Star size={13} fill={star ? '#facc15' : 'none'} /></button>
+                  <button className="btn ghost sm" aria-label="Archive" onClick={(e) => { e.stopPropagation(); act((s) => toggleArchive(s, m.id)) }}><Archive size={13} /></button>
+                  <span className="dim mono" style={{ fontSize: 10.5, flex: 'none' }}>{new Date(m.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
+                </div>
+                <AnimatePresence>{open?.id === m.id && (
+                  <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} style={{ padding: '0 14px 14px', display: 'grid', gap: 10 }}>
+                    <div className="dim" style={{ fontSize: 11 }}>From {m.from.name}, {m.from.role}</div>
+                    {m.sections.map((s, k) => (
+                      <motion.div key={k} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: k * 0.05 }}>
+                        {s.kind === 'text' ? <p style={{ margin: 0, fontSize: 13, lineHeight: 1.55 }}>{s.text}</p>
+                          : s.kind === 'stats' ? <div><div className="eyebrow">{s.title}</div><div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: 6, marginTop: 4 }}>{s.rows.map((r) => <div key={r.label} style={{ padding: 8, borderRadius: 8, border: '1px solid var(--line)' }}><div className="dim" style={{ fontSize: 10.5 }}>{r.label}</div><b className="mono" style={{ color: toneCol(r.tone) }}>{r.value}</b></div>)}</div></div>
+                          : s.kind === 'table' ? <div><div className="eyebrow">{s.title}</div><table style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse', marginTop: 4 }}><thead><tr>{s.head.map((h) => <th key={h} style={{ textAlign: 'left', opacity: 0.6, fontWeight: 600 }}>{h}</th>)}</tr></thead><tbody>{s.rows.map((r, ri) => <tr key={ri} style={{ background: ri === s.highlight ? 'rgba(255,120,40,0.12)' : undefined, fontWeight: ri === s.highlight ? 800 : 400 }}>{r.map((c, ci) => <td key={ci} style={{ padding: '3px 4px', borderTop: '1px solid var(--line)' }}>{c}</td>)}</tr>)}</tbody></table>{s.note && <div className="dim" style={{ fontSize: 11 }}>{s.note}</div>}</div>
+                          : s.kind === 'list' ? <div><div className="eyebrow" style={{ color: toneCol(s.tone) }}>{s.title}</div><ul style={{ margin: '4px 0 0', paddingLeft: 18, fontSize: 12.5, lineHeight: 1.5 }}>{s.items.map((x) => <li key={x}>{x}</li>)}</ul></div>
+                          : <div style={{ padding: 10, borderRadius: 10, border: '1px dashed var(--accent)' }}><div className="eyebrow">{s.title}</div>{s.rows.map((r) => <div key={r.label} className="row spread" style={{ fontSize: 12.5, padding: '2px 0' }}><span className="dim">{r.label}</span><b>{r.value}</b></div>)}</div>}
+                      </motion.div>
+                    ))}
+                    {neg && <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="chip" style={{ justifySelf: 'start' }}>{neg}</motion.div>}
+                    {ib.replies[m.id] && <div style={{ fontSize: 12.5, padding: 8, borderRadius: 8, background: 'rgba(255,255,255,0.04)' }}>You replied: "{ib.replies[m.id].text}"</div>}
+                    <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+                      {m.actions.map((a, k) => a.kind === 'reply' ? (ib.replies[m.id] ? null : a.options.map((o) => <button key={o} className="btn ghost sm" onClick={() => act((s) => replyTo(s, m.id, o))}><Reply size={12} /> {o}</button>))
+                        : <motion.button key={k} whileTap={{ scale: 0.95 }} className={a.kind.startsWith('accept') ? 'btn primary sm' : 'btn sm'} disabled={'disabled' in a && !!a.disabled} title={'disabled' in a ? a.disabled : ''} onClick={() => doAction(m, a)}>{a.label}</motion.button>)}
+                    </div>
+                  </motion.div>
+                )}</AnimatePresence>
+              </motion.div>
+            )
+          })}
+        </AnimatePresence>
+        {!list.length && <div className="dim" style={{ fontSize: 13 }}>{f === 'all' ? 'Inbox empty. Your engineer, sponsors and rivals write after your first real race.' : 'Nothing in this folder.'}</div>}
+      </div>
     </div>
+  )
+}
+
+/** v1.5.7 persona chips: style, aggression type, skill tier, consistency, promoted follower. */
+export function PersonaChips({ name, compact }: { name: string; compact?: boolean }) {
+  const { st } = useCareer()
+  const p = st.rivalRoster.find((x) => x.name === name)
+  if (!p) return null
+  const pr = personaOf(p)
+  const fol = promotedDriver(st, name)
+  return (
+    <span className="row" data-testid={`persona-${name}`} style={{ gap: 4, flexWrap: 'wrap', display: 'inline-flex' }} title={pr.bio}>
+      <span className="chip" style={{ fontSize: 9.5, padding: '0 6px' }}>{STYLE_INFO[pr.style].label}</span>
+      <span className="chip" style={{ fontSize: 9.5, padding: '0 6px' }}>{AGGRESSION_INFO[pr.aggressionType].label}</span>
+      <span className="chip mono" style={{ fontSize: 9.5, padding: '0 6px' }}>{pr.skillTier} {pr.skill}</span>
+      {!compact && <span className="chip mono" style={{ fontSize: 9.5, padding: '0 6px' }}>Cons {pr.consistency}</span>}
+      {fol?.active && <span className="chip" style={{ fontSize: 9.5, padding: '0 6px', color: 'var(--accent)' }}>Promoted with you</span>}
+    </span>
   )
 }
 
@@ -81,6 +157,8 @@ export function RivalRoster() {
           return (
             <motion.div key={p.id} initial={{ opacity: 0, y: reduce ? 0 : 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: reduce ? 0 : i * 0.03 }} style={{ padding: '7px 9px', borderRadius: 8, background: 'rgba(255,255,255,0.02)', border: `1px solid ${inBand ? 'rgba(255,176,32,0.45)' : 'var(--line)'}` }}>
               <div className="row spread" style={{ fontSize: 13 }}><b>{p.name}</b><span className="mono">{rating}</span></div>
+              <div style={{ margin: '3px 0' }}><PersonaChips name={p.name} /></div>
+              <div className="dim" style={{ fontSize: 11 }}>{personaOf(p).bio}</div>
               <div className="dim" style={{ fontSize: 11 }}>{BAND_LABEL[p.band]} · aggression {p.aggression} · rivalry {p.rivalry} · H2H {p.h2h.won}–{p.h2h.lost}{inBand ? ' · can challenge you' : ''}</div>
             </motion.div>
           )

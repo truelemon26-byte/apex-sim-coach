@@ -73,6 +73,10 @@ export interface LaunchSpec {
   stageRestrictorPct?: number
   /** v1.5.6 CSP damage persistence (cspDamage.ts): the player's owned car and the unrepaired Garage damage loaded onto it in AC */
   carDamage?: { carUid: string; zones: import('./damage').Zones }
+  /** v1.5.7 engine-bay power parts (engineParts.ts): RESTRICTOR % taken off the player's car only, below the field's stage spec */
+  playerPartsReliefPct?: number
+  /** v1.5.7 paddle-shift conversion fitted on the player's car (briefing note; AC shifts any car on paddles) */
+  paddleShift?: boolean
 }
 
 /**
@@ -109,7 +113,7 @@ export function buildRaceIni(s: LaunchSpec): string {
     // v1.5.2: CSP "new mode" selector (2REAL's traffic mode); only when 2REAL is driving this session
     ...(s.twoReal?.active ? { __CM_CUSTOM_MODE: s.twoReal.mode } : {})
   }])
-  sec.push(['CAR_0', { SETUP: '', SKIN: s.car.skin ?? '', MODEL: '-', MODEL_CONFIG: '', ...safeBalance(s.player?.ballastKg, s.player?.restrictorPct, s.oneMake, null, s.stageRestrictorPct), DRIVER_NAME: s.driverName, NATIONALITY: s.nationality ?? '' }])
+  sec.push(['CAR_0', { SETUP: '', SKIN: s.car.skin ?? '', MODEL: '-', MODEL_CONFIG: '', ...safeBalance(s.player?.ballastKg, s.player?.restrictorPct, s.oneMake, null, Math.max(0, (s.stageRestrictorPct ?? 0) - Math.max(0, s.playerPartsReliefPct ?? 0))), DRIVER_NAME: s.driverName, NATIONALITY: s.nationality ?? '' }])
   grid.forEach((g, i) => sec.push([`CAR_${i + 1}`, {
     MODEL: g.model, SKIN: g.skin ?? '', SETUP: '', MODEL_CONFIG: '', AI_LEVEL: Math.round(g.aiLevel), AI_AGGRESSION: safeAiAggression(g.aiAggression, { trackType: s.trackType, model: g.model }),
     DRIVER_NAME: g.driverName, NATIONALITY: '', ...safeBalance(g.ballastKg, g.restrictorPct, s.oneMake, null, s.stageRestrictorPct)

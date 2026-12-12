@@ -8,7 +8,8 @@ import { DriverPhoto, GaragePhoto, TrophyPhoto } from '../../components/career/p
 import { TrophyStill } from '../../components/career/trophies'
 import { trophyModelFor } from '@shared/career'
 import { GarageCollection } from '../../components/career/garage'
-import { Inbox, RivalRoster } from '../../components/career/rivals'
+import { Inbox, PersonaChips, RivalRoster } from '../../components/career/rivals'
+import { PressRoom } from '../../components/career/PressRoom'
 import { CupHubStrip, CupInviteCard } from '../../components/career/cup'
 import { useApp } from '../../lib/store'
 import { UNLOCKS, careerFacts, isUnlocked, unlockById, unlockDone } from '@shared/career'
@@ -78,7 +79,7 @@ export function Hub() {
           <CardHead icon={<Trophy size={16} />} title="Standings" right={<button className="btn sm" onClick={() => go('season')}>Full table</button>} />
           {season ? standings(season).slice(0, 8).map((r, i) => (
             <motion.div key={r.id} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04 }} className="row spread" style={{ padding: '6px 4px', fontSize: 14, fontWeight: r.id === 'me' ? 900 : 500, color: r.id === 'me' ? 'var(--accent)' : undefined, borderBottom: '1px solid var(--line)' }}>
-              <span><span className="mono" style={{ display: 'inline-block', width: 30, fontWeight: 900 }}>{i + 1}</span><span style={{ display: 'inline-block', width: 4, height: 14, borderRadius: 2, background: r.colour, margin: '0 8px -2px 0' }} />{r.id === 'me' ? driverName : r.name}{r.team && <span className="dim" style={{ fontSize: 11.5, fontWeight: 500, marginLeft: 6 }}>{r.team}</span>}</span><span className="mono">{r.points}</span>
+              <span><span className="mono" style={{ display: 'inline-block', width: 30, fontWeight: 900 }}>{i + 1}</span><span style={{ display: 'inline-block', width: 4, height: 14, borderRadius: 2, background: r.colour, margin: '0 8px -2px 0' }} />{r.id === 'me' ? driverName : r.name}{r.team && <span className="dim" style={{ fontSize: 11.5, fontWeight: 500, marginLeft: 6 }}>{r.team}</span>}{r.id !== 'me' && <span style={{ marginLeft: 6 }}><PersonaChips name={r.name} compact /></span>}</span><span className="mono">{r.points}</span>
             </motion.div>
           )) : <div className="dim" style={{ fontSize: 13 }}>Standings appear once a season starts.</div>}
         </Card>
@@ -86,6 +87,7 @@ export function Hub() {
           <CardHead icon={<Mail size={16} />} title="Inbox" right={<span className="dim" style={{ fontSize: 11 }}>Team, sponsors and rivals</span>} />
           <Inbox limit={6} />
         </Card>
+        <Card hover={false} style={{ padding: 18 }}><PressRoom /></Card>
       </div>
 
       {st.garage && (

@@ -19,6 +19,7 @@ import { useApp } from '../../lib/store'
 import { api } from '../../lib/api'
 import { stageSetup, useCtx } from './ctx'
 import { CarDiagnostics } from '../../components/career/diagnostics'
+import { EngineBay, PaddleConversion } from '../../components/career/EngineBay'
 import { damageOf, hasDamage, performanceImpact } from '@shared/career'
 
 export function GarageTab() {
@@ -93,7 +94,7 @@ export function GarageTab() {
 
 function CarDetail({ own, def }: { own: OwnedCar; def: CareerCar }) {
   const damaged = hasDamage(damageOf(own))
-  const [tab, setTab] = useState<'upgrades' | 'livery' | 'diagnostics'>(damaged ? 'diagnostics' : 'upgrades')
+  const [tab, setTab] = useState<'upgrades' | 'livery' | 'diagnostics' | 'engine'>(damaged ? 'diagnostics' : 'upgrades')
   return (
     <Card hover={false} style={{ padding: 20, marginTop: 16 }}>
       <div className="row spread">
@@ -101,11 +102,11 @@ function CarDetail({ own, def }: { own: OwnedCar; def: CareerCar }) {
           <div><CarPhoto car={def} link={useCareer.getState().st.links[def.id]} width={296} /><CarBioPanel car={def} link={useCareer.getState().st.links[def.id]} /></div>
           <div><div className="eyebrow">{STAGE_LABEL[own.stage]} spec</div><h2 style={{ margin: '4px 0', fontSize: 24 }}>{def.name}</h2><div className="dim" style={{ fontSize: 12 }}>Spent {fmtCr(own.spent)} · {own.events} events</div></div>
         </div>
-        <Tabs id="cardetail" value={tab} onChange={setTab} options={[{ value: 'diagnostics', label: damaged ? `Damage & repair (${Math.round(performanceImpact(damageOf(own)).conditionPct)}%)` : 'Damage & repair' }, { value: 'upgrades', label: 'R&D / upgrades' }, { value: 'livery', label: 'Skins & colourways' }]} />
+        <Tabs id="cardetail" value={tab} onChange={setTab} options={[{ value: 'diagnostics', label: damaged ? `Damage & repair (${Math.round(performanceImpact(damageOf(own)).conditionPct)}%)` : 'Damage & repair' }, { value: 'engine', label: 'Engine bay (3D)' }, { value: 'upgrades', label: 'R&D / upgrades' }, { value: 'livery', label: 'Skins & colourways' }]} />
       </div>
       <AnimatePresence mode="wait">
         <motion.div key={tab} variants={swap} initial="hidden" animate="show" exit="exit" style={{ marginTop: 16 }}>
-          {tab === 'diagnostics' ? <CarDiagnostics own={own} def={def} /> : tab === 'upgrades' ? <Upgrades own={own} def={def} /> : <Livery own={own} def={def} />}
+          {tab === 'diagnostics' ? <CarDiagnostics own={own} def={def} /> : tab === 'engine' ? <EngineBay own={own} def={def} /> : tab === 'upgrades' ? <Upgrades own={own} def={def} /> : <Livery own={own} def={def} />}
         </motion.div>
       </AnimatePresence>
     </Card>
@@ -153,6 +154,7 @@ function Upgrades({ own, def }: { own: OwnedCar; def: CareerCar }) {
           )
         })}
       </div>
+      <PaddleConversion own={own} def={def} />
       <div className="dim" style={{ fontSize: 11.5, marginTop: 10 }}>Upgrades add power through Assetto Corsa's own RESTRICTOR in race.ini: Street 12% → Stage 1 8% → Stage 2 4% → Stage 3 0% (full engine). The same restrictor goes on every AI car, so the whole grid moves up together; AI skill never changes with upgrades. Car physics files are never edited.</div>
       <div style={{ marginTop: 16 }}>
         <CardHead icon={<Gauge size={16} />} title={`Setup advice unlocked at ${STAGE_LABEL[own.stage]}`} right={<span className="dim" style={{ fontSize: 11 }}>{setup.locked} more item{setup.locked === 1 ? '' : 's'} unlock with upgrades</span>} />

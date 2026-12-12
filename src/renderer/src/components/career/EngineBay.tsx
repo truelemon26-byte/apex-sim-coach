@@ -1,0 +1,335 @@
+/// <reference types="vite/client" />
+// v1.5.7 Engine bay: the high-detail race engine (1.6M triangles, 4K albedo + normal maps, 2K metal/rough, meshopt-compressed GLB)
+// in an interactive three.js viewer. Hover a part to light it up; click a part or its pin for the workshop card with condition,
+// upgrade level, stat boost and Repair / Upgrade actions. Without WebGL the same parts list works on its own.
+// No <svg> or <img>: the canvas, HTML pins and cards only.
+import { AnimatePresence, motion } from 'framer-motion'
+import { ArrowUpCircle, Gauge, RotateCw, Wrench, Zap } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import engineUrl from '../../assets/engine3d/race_engine.glb?url'
+import {
+  ENGINE_PARTS, GEARBOX_LABEL, PART_MAX_LEVEL, PERF_STATS, PERF_STAT_LABEL, SHIFT_MS, carStats, convertToPaddle, enginePart, fmtCr, gearboxOf,
+  damageOf, paddleConversionCost, paddleEligible, partCondition, partLevel, partLevelAllowed, partRepairQuote, partUpgradeCost, partsReliefPct, repairEnginePart, stagePower, upgradeEnginePart,
+  type CareerCar, type EnginePartId, type GearboxKind, type OwnedCar
+} from '@shared/career'
+import { useCareer } from '../../lib/career'
+import { useApp } from '../../lib/store'
+import { useCtx } from '../../pages/career/ctx'
+
+export function webglOk(): boolean {
+  try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')) } catch { return false }
+}
+
+/** Gearbox of an owned car from the scanned AC car (tags / name) or the series. */
+export function useGearbox(def: CareerCar): GearboxKind {
+  const { carLibrary } = useApp()
+  const { st } = useCareer()
+  const link = st.links[def.id]
+  const inst = carLibrary.cars.find((c) => c.sim === 'ac' && !!link && c.id.toLowerCase() === link.carId.toLowerCase())
+  return gearboxOf(def, inst ? { tags: (inst as { tags?: string[] }).tags, name: inst.name } : null).kind
+}
+
+const condColor = (c: number) => (c >= 85 ? 'var(--green)' : c >= 60 ? '#f5c451' : 'var(--red, #ff5d5d)')
+
+function usePartActions(own: OwnedCar, def: CareerCar) {
+  const { st, act } = useCareer()
+  const { ask } = useCtx()
+  const z = damageOf(own)
+  const restr = stagePower(null, own.stage).restrictorPct
+  return useMemo(() => ENGINE_PARTS.map((p) => {
+    const lvl = partLevel(own, p.id)
+    const cond = Math.round(partCondition(z, p.id))
+    const quote = cond < 100 ? partRepairQuote(st, own, def, p.id) : null
+    const next = lvl + 1
+    const cost = lvl < PART_MAX_LEVEL ? partUpgradeCost(def, p.id, next) : 0
+    const block = lvl >= PART_MAX_LEVEL ? 'Top level fitted' : !partLevelAllowed(own.stage, next) ? `Level ${next} needs ${next === 2 ? 'Stage 1' : 'Stage 2'}` : cond < 60 ? 'Repair first (below 60%)' : st.credits < cost ? 'Not enough credits' : null
+    return {
+      p, lvl, cond, quote, cost, block, restr,
+      repair: () => quote && quote.items.length && ask({ title: `Repair ${p.short.toLowerCase()}: ${def.name}`, price: quote.net, balance: st.credits, detail: `${quote.items.map((i) => `${i.label} ${Math.round(i.pct)}%`).join(', ')}. Bill ${fmtCr(quote.total)}${quote.sponsorCovered ? `, sponsors cover ${quote.sponsorPct}% (${fmtCr(quote.sponsorCovered)})` : ''}. Repair bills are capped below the lowest race win.`, onConfirm: () => act((x) => repairEnginePart(x, own.uid, def, p.id), { ok: `${p.short} repaired.`, say: `${p.short} is fixed. Back to full strength.` }) }),
+      upgrade: () => !block && ask({ title: `${p.tiers[next]}: ${def.name}`, price: cost, balance: st.credits, detail: `${p.short} level ${next}: ${PERF_STAT_LABEL[p.stat]} +${p.gainPerLevel}.${p.reliefPerLevel ? ' Power part: also takes RESTRICTOR off your car only (up to 4% in total, never below 0%).' : ' Handling parts improve your rating and setup advice; Assetto Corsa physics files are never edited.'}`, onConfirm: () => act((x) => upgradeEnginePart(x, own.uid, def, p.id), { ok: `${p.tiers[next]} fitted.`, celebrate: { kind: 'purchase', title: p.tiers[next], sub: def.name }, say: `${p.tiers[next]} fitted. ${PERF_STAT_LABEL[p.stat]} is up.` }) })
+    }
+  }), [own, def, st, act, ask, z, restr])
+}
+
+type Row = ReturnType<typeof usePartActions>[number]
+
+function PartCard({ r, compact }: { r: Row; compact?: boolean }) {
+  const { p, lvl, cond, quote } = r
+  return (
+    <div data-testid={`engine-part-${p.id}`} style={{ display: 'grid', gap: 8 }}>
+      <div className="row spread"><b style={{ fontSize: 14 }}>{p.name}</b><span className="chip" style={{ fontSize: 10.5 }}>{PERF_STAT_LABEL[p.stat]}</span></div>
+      {!compact && <div className="dim" style={{ fontSize: 11.5, lineHeight: 1.45 }}>{p.blurb}</div>}
+      <div>
+        <div className="row spread" style={{ fontSize: 11.5 }}><span>Condition</span><b style={{ color: condColor(cond) }}>{cond}%</b></div>
+        <div style={{ height: 6, borderRadius: 4, background: 'rgba(255,255,255,0.08)', overflow: 'hidden', marginTop: 3 }}><motion.div initial={{ width: 0 }} animate={{ width: `${cond}%` }} transition={{ duration: 0.6 }} style={{ height: '100%', background: condColor(cond) }} /></div>
+      </div>
+      <div className="row" style={{ gap: 4 }}>{Array.from({ length: PART_MAX_LEVEL }, (_, i) => <span key={i} style={{ flex: 1, height: 5, borderRadius: 3, background: i < lvl ? 'var(--accent)' : 'rgba(255,255,255,0.1)' }} />)}</div>
+      <div style={{ fontSize: 11.5 }}>Level {lvl}/{PART_MAX_LEVEL}: {p.tiers[lvl]} · <b>{PERF_STAT_LABEL[p.stat]} +{lvl * p.gainPerLevel}</b></div>
+      <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+        <button className="btn sm" disabled={!quote?.items.length} onClick={r.repair} data-testid={`repair-${p.id}`}><Wrench size={12} /> {quote?.items.length ? `Repair · ${fmtCr(quote.net)}` : 'Undamaged'}</button>
+        <button className="btn primary sm" disabled={!!r.block} title={r.block ?? ''} onClick={r.upgrade} data-testid={`upgrade-${p.id}`}><ArrowUpCircle size={12} /> {lvl >= PART_MAX_LEVEL ? 'Maxed' : `Upgrade · ${fmtCr(r.cost)}`}</button>
+      </div>
+      {r.block && lvl < PART_MAX_LEVEL && <div className="dim" style={{ fontSize: 10.5 }}>{r.block}</div>}
+    </div>
+  )
+}
+
+export function EngineBay({ own, def }: { own: OwnedCar; def: CareerCar }) {
+  const rows = usePartActions(own, def)
+  const gearbox = useGearbox(def)
+  const [webgl] = useState(() => webglOk())
+  const [sel, setSel] = useState<EnginePartId | null>(null)
+  const [hover, setHover] = useState<EnginePartId | null>(null)
+  const active = sel ?? hover
+  const row = rows.find((r) => r.p.id === active) ?? null
+  return (
+    <div data-testid="engine-bay">
+      <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1.7fr) minmax(260px, 1fr)', gap: 14 }}>
+        <div style={{ position: 'relative' }}>
+          {webgl ? <EngineViewer3D active={active} onHover={setHover} onSelect={(id) => setSel((s) => (s === id ? null : id))} /> : <div data-testid="engine-webgl-fallback" className="dim" style={{ padding: 18, borderRadius: 14, border: '1px solid var(--line)', fontSize: 12.5 }}>3D needs WebGL, which is not available here. Every part, repair and upgrade is in the list.</div>}
+          <AnimatePresence>
+            {row && webgl && (
+              <motion.div key={row.p.id} initial={{ opacity: 0, y: 8, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6 }} transition={{ duration: 0.18 }}
+                onMouseEnter={() => setHover(row.p.id)}
+                style={{ position: 'absolute', right: 12, top: 12, width: 270, padding: 14, borderRadius: 14, background: 'rgba(12,10,12,0.92)', border: '1px solid var(--accent)', boxShadow: '0 12px 40px rgba(0,0,0,0.5)', backdropFilter: 'blur(6px)' }}>
+                <PartCard r={row} compact />
+                {sel && <button className="btn ghost sm" style={{ marginTop: 6 }} onClick={() => setSel(null)}>Close</button>}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+        <StatsCard own={own} def={def} gearbox={gearbox} />
+      </div>
+      <div className="grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10, marginTop: 14 }}>
+        {rows.map((r) => (
+          <motion.div key={r.p.id} onMouseEnter={() => setHover(r.p.id)} onMouseLeave={() => setHover(null)} whileHover={{ y: -2 }}
+            style={{ padding: 12, borderRadius: 12, border: `1px solid ${active === r.p.id ? 'var(--accent)' : 'var(--line)'}`, background: 'rgba(255,255,255,0.02)', transition: 'border-color .2s' }}>
+            <PartCard r={r} />
+          </motion.div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+export function StatsCard({ own, def, gearbox }: { own: OwnedCar; def: CareerCar; gearbox: GearboxKind }) {
+  const restr = stagePower(null, own.stage).restrictorPct
+  const s = carStats(own, def, { gearbox, stageRestrictorPct: restr })
+  return (
+    <div data-testid="engine-stats" style={{ padding: 14, borderRadius: 14, border: '1px solid var(--line)', background: 'rgba(255,255,255,0.02)', display: 'grid', gap: 10, alignContent: 'start' }}>
+      <div className="row" style={{ gap: 6 }}><Gauge size={15} /><b>Performance</b></div>
+      {PERF_STATS.map((k) => (
+        <div key={k}>
+          <div className="row spread" style={{ fontSize: 12 }}><span>{PERF_STAT_LABEL[k]}</span><b className="mono">{s.total[k]}</b></div>
+          <div style={{ position: 'relative', height: 7, borderRadius: 4, background: 'rgba(255,255,255,0.08)', overflow: 'hidden', marginTop: 3 }}>
+            <motion.div initial={{ width: 0 }} animate={{ width: `${s.total[k]}%` }} transition={{ duration: 0.7 }} style={{ height: '100%', background: 'linear-gradient(90deg, var(--accent), #ffd27a)' }} />
+          </div>
+          <div className="dim" style={{ fontSize: 10.5 }}>base {s.base[k]} · stage +{s.stage[k]} · parts +{s.parts[k]}{s.paddle[k] ? ` · paddles +${s.paddle[k]}` : ''}{s.damage[k] ? ` · damage ${s.damage[k]}` : ''}</div>
+        </div>
+      ))}
+      <div className="dim" style={{ fontSize: 11 }}>Gearbox: {own.paddleShiftConverted ? 'Paddle shift (converted)' : GEARBOX_LABEL[gearbox]}{s.shiftMs ? ` · ~${s.shiftMs} ms shifts` : ''}</div>
+      <div className="dim" style={{ fontSize: 11 }}>RESTRICTOR {Math.max(0, restr - partsReliefPct(own, restr))}% on your car{partsReliefPct(own, restr) ? ` (stage ${restr}% − ${partsReliefPct(own, restr)}% from power parts)` : ` (stage spec)`}. AI cars keep the stage spec and their skill.</div>
+    </div>
+  )
+}
+
+/** Paddle-shift conversion card (Garage → R&D / upgrades). */
+export function PaddleConversion({ own, def }: { own: OwnedCar; def: CareerCar }) {
+  const { st, act } = useCareer()
+  const { ask } = useCtx()
+  const kind = useGearbox(def)
+  const cost = paddleConversionCost(def)
+  if (!own.paddleShiftConverted && !paddleEligible(kind)) return null
+  return (
+    <div data-testid="paddle-conversion" style={{ marginTop: 14, padding: 14, borderRadius: 14, border: `1px solid ${own.paddleShiftConverted ? 'var(--green)' : 'var(--line)'}` }}>
+      <div className="row spread"><b className="row" style={{ gap: 6 }}><Zap size={14} /> Paddle-shift conversion</b>{own.paddleShiftConverted ? <span className="chip" style={{ color: 'var(--green)' }}>Fitted</span> : <span className="mono">{fmtCr(cost)}</span>}</div>
+      <div className="dim" style={{ fontSize: 11.5, marginTop: 6, lineHeight: 1.5 }}>This car only has a stick shift. The conversion fits an actuated clutch and steering-wheel paddles: shifts drop from ~{SHIFT_MS['h-pattern']} ms to ~{SHIFT_MS.paddle} ms (Acceleration +3). In Assetto Corsa you shift with Gear up / Gear down on your paddles and keep Auto clutch on; the car's own drivetrain.ini is never edited.</div>
+      {!own.paddleShiftConverted && <button className="btn primary sm" style={{ marginTop: 10 }} disabled={st.credits < cost} onClick={() => ask({ title: `Paddle-shift conversion: ${def.name}`, price: cost, balance: st.credits, detail: 'Actuated clutch and wheel paddles instead of the H-pattern stick.', onConfirm: () => act((x) => convertToPaddle(x, own.uid, def, kind), { ok: 'Paddle shift fitted.', celebrate: { kind: 'purchase', title: 'Paddle-shift conversion', sub: def.name }, say: 'Paddles are on. Flat-shift heaven.' }) })}><Zap size={12} /> Convert to paddle shift</button>}
+    </div>
+  )
+}
+
+// ───────────────────────── three.js viewer
+
+type T3 = typeof import('three')
+const MAX_BOXES = 6
+
+export function EngineViewer3D({ active, onHover, onSelect }: { active: EnginePartId | null; onHover: (id: EnginePartId | null) => void; onSelect: (id: EnginePartId) => void }) {
+  const host = useRef<HTMLDivElement>(null)
+  const pins = useRef<Record<string, HTMLButtonElement | null>>({})
+  const rig = useRef<{ setActive: (id: EnginePartId | null) => void; setAuto: (b: boolean) => void; dispose: () => void } | null>(null)
+  const [progress, setProgress] = useState(0)
+  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading')
+  const [auto, setAuto] = useState(true)
+  const reduce = useApp((s) => s.settings?.reducedMotion ?? false)
+  const cbs = useRef({ onHover, onSelect }); cbs.current = { onHover, onSelect }
+
+  useEffect(() => {
+    let dead = false
+    ;(async () => {
+      try {
+        const r = await createEngineRig(host.current!, pins.current, { hover: (id) => cbs.current.onHover(id), select: (id) => cbs.current.onSelect(id), progress: (p) => !dead && setProgress(p) })
+        if (dead) { r.dispose(); return }
+        rig.current = r
+        r.setAuto(!reduce)
+        setState('ready')
+      } catch (e) { console.warn('[engine-3d]', e instanceof Error ? e.message : e); if (!dead) setState('failed') }
+    })()
+    return () => { dead = true; rig.current?.dispose(); rig.current = null }
+  }, [])
+  useEffect(() => { rig.current?.setActive(active) }, [active, state])
+  useEffect(() => { rig.current?.setAuto(auto && !reduce) }, [auto, reduce, state])
+
+  return (
+    <div data-testid="engine-viewer" data-state={state} style={{ position: 'relative', width: '100%', aspectRatio: '16 / 10', borderRadius: 14, overflow: 'hidden', background: 'radial-gradient(ellipse at 50% 60%, #2b2f38 0%, #14161b 55%, #07080a 100%)' }}>
+      <div ref={host} aria-label="Interactive 3D race engine. Drag to orbit, scroll to zoom, hover a part to inspect it." style={{ position: 'absolute', inset: 0, cursor: 'grab', touchAction: 'none' }} />
+      {ENGINE_PARTS.map((p) => (
+        <button key={p.id} ref={(el) => { pins.current[p.id] = el }} data-testid={`engine-pin-${p.id}`} onMouseEnter={() => onHover(p.id)} onMouseLeave={() => onHover(null)} onClick={() => onSelect(p.id)}
+          style={{ position: 'absolute', left: 0, top: 0, opacity: 0, transform: 'translate(-50%, -50%)', padding: '3px 8px', borderRadius: 999, fontSize: 10.5, fontWeight: 700, border: `1px solid ${active === p.id ? 'var(--accent)' : 'rgba(255,255,255,0.35)'}`, background: active === p.id ? 'var(--accent)' : 'rgba(10,10,12,0.72)', color: active === p.id ? '#111' : '#fff', cursor: 'pointer', transition: 'background .15s, opacity .2s', whiteSpace: 'nowrap', pointerEvents: state === 'ready' ? 'auto' : 'none' }}>
+          {enginePart(p.id).short}
+        </button>
+      ))}
+      {state === 'loading' && <div className="chip" style={{ position: 'absolute', left: 12, top: 12 }}>Loading high-detail engine… {Math.round(progress * 100)}%</div>}
+      {state === 'failed' && <div className="dim" style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 12.5 }}>The 3D engine could not load. Use the parts list below.</div>}
+      {state === 'ready' && <div className="row" style={{ position: 'absolute', left: 12, bottom: 10, gap: 8 }}>
+        <button className="btn sm" onClick={() => setAuto((a) => !a)} data-testid="engine-autorotate"><RotateCw size={12} /> {auto ? 'Stop rotating' : 'Auto-rotate'}</button>
+        <span className="dim" style={{ fontSize: 11, alignSelf: 'center' }}>Drag to orbit · scroll to zoom · click a part</span>
+      </div>}
+    </div>
+  )
+}
+
+async function createEngineRig(el: HTMLDivElement, pinEls: Record<string, HTMLButtonElement | null>, cb: { hover: (id: EnginePartId | null) => void; select: (id: EnginePartId) => void; progress: (p: number) => void }) {
+  const [T, { OrbitControls }, { GLTFLoader }, { MeshoptDecoder }, { RoomEnvironment }] = await Promise.all([
+    import('three'), import('three/examples/jsm/controls/OrbitControls.js'), import('three/examples/jsm/loaders/GLTFLoader.js'), import('three/examples/jsm/libs/meshopt_decoder.module.js'), import('three/examples/jsm/environments/RoomEnvironment.js')
+  ]) as [T3, typeof import('three/examples/jsm/controls/OrbitControls.js'), typeof import('three/examples/jsm/loaders/GLTFLoader.js'), typeof import('three/examples/jsm/libs/meshopt_decoder.module.js'), typeof import('three/examples/jsm/environments/RoomEnvironment.js')]
+  const renderer = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' })
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+  renderer.outputColorSpace = T.SRGBColorSpace
+  renderer.toneMapping = T.ACESFilmicToneMapping
+  renderer.toneMappingExposure = 1.05
+  renderer.setClearColor(0x000000, 0)
+  const canvas = renderer.domElement
+  canvas.style.cssText = 'width:100%;height:100%;display:block'
+  el.appendChild(canvas)
+  const scene = new T.Scene()
+  const camera = new T.PerspectiveCamera(32, 16 / 10, 0.05, 40)
+  const pmrem = new T.PMREMGenerator(renderer)
+  const envRT = pmrem.fromScene(new RoomEnvironment(), 0.03)
+  scene.environment = envRT.texture
+  pmrem.dispose()
+  // studio three-point lighting on top of the room reflections
+  const key = new T.DirectionalLight(0xfff1e0, 2.2); key.position.set(3, 4, 3); scene.add(key)
+  const fill = new T.DirectionalLight(0xdfe8ff, 0.8); fill.position.set(-4, 2, 1.5); scene.add(fill)
+  const rim = new T.DirectionalLight(0xffffff, 1.4); rim.position.set(0, 3, -4); scene.add(rim)
+  scene.add(new T.HemisphereLight(0xffffff, 0x202020, 0.35))
+
+  const controls = new OrbitControls(camera, canvas)
+  controls.enableDamping = true; controls.dampingFactor = 0.07
+  controls.enablePan = false; controls.minDistance = 1.6; controls.maxDistance = 6.5
+  controls.rotateSpeed = 0.75; controls.zoomSpeed = 0.8; controls.autoRotateSpeed = 0.9
+  camera.position.set(2.7, 1.5, 3.1); controls.target.set(0, -0.05, 0); controls.update()
+
+  // model: centred and scaled so the longest side is 2 units, the space regions.json / anchors.json were mapped in
+  const loader = new GLTFLoader()
+  loader.setMeshoptDecoder(MeshoptDecoder)
+  const gltf = await loader.loadAsync(engineUrl, (e) => { if (e.total) cb.progress(e.loaded / e.total) })
+  const root = gltf.scene
+  const box = new T.Box3().setFromObject(root)
+  const size = box.getSize(new T.Vector3()), centre = box.getCenter(new T.Vector3())
+  const k = 2 / Math.max(size.x, size.y, size.z)
+  const holder = new T.Group()
+  root.position.sub(centre)
+  holder.scale.setScalar(k)
+  holder.add(root)
+  scene.add(holder)
+
+  // glow: emissive pulse on fragments inside the active part's boxes (world space = normalised model space)
+  const uniforms = { uBoxMin: { value: Array.from({ length: MAX_BOXES }, () => new T.Vector3()) }, uBoxMax: { value: Array.from({ length: MAX_BOXES }, () => new T.Vector3()) }, uBoxN: { value: 0 }, uGlow: { value: 0 }, uTime: { value: 0 }, uGlowColor: { value: new T.Color(0xff8a2a) } }
+  root.traverse((o) => {
+    const m = o as import('three').Mesh
+    if (!m.isMesh) return
+    const mats = Array.isArray(m.material) ? m.material : [m.material]
+    for (const mat of mats) {
+      const sm = mat as import('three').MeshStandardMaterial
+      if (sm.map) sm.map.anisotropy = renderer.capabilities.getMaxAnisotropy()
+      sm.onBeforeCompile = (sh) => {
+        Object.assign(sh.uniforms, uniforms)
+        sh.vertexShader = 'varying vec3 vWorldP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvWorldP = (modelMatrix * vec4(transformed, 1.0)).xyz;')
+        sh.fragmentShader = `varying vec3 vWorldP;\nuniform vec3 uBoxMin[${MAX_BOXES}];\nuniform vec3 uBoxMax[${MAX_BOXES}];\nuniform int uBoxN;\nuniform float uGlow;\nuniform float uTime;\nuniform vec3 uGlowColor;\n` + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  float hit = 0.0;
+  for (int i = 0; i < ${MAX_BOXES}; i++) { if (i < uBoxN && all(greaterThanEqual(vWorldP, uBoxMin[i])) && all(lessThanEqual(vWorldP, uBoxMax[i]))) hit = 1.0; }
+  totalEmissiveRadiance += hit * uGlow * uGlowColor * (0.45 + 0.25 * sin(uTime * 4.0));`)
+      }
+      sm.needsUpdate = true
+    }
+  })
+
+  // cheap invisible proxy boxes for hover picking (raycasting 1.6M triangles per mouse move would stall)
+  const proxyMat = new T.MeshBasicMaterial({ visible: false })
+  const proxies: import('three').Mesh[] = []
+  for (const p of ENGINE_PARTS) for (const b of p.boxes) {
+    const g = new T.BoxGeometry(b[3] - b[0], b[4] - b[1], b[5] - b[2])
+    const mesh = new T.Mesh(g, proxyMat)
+    mesh.position.set((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2)
+    mesh.userData.part = p.id
+    scene.add(mesh); proxies.push(mesh)
+  }
+  const ray = new T.Raycaster(), ndc = new T.Vector2()
+  let hovered: EnginePartId | null = null
+  const pick = (ev: PointerEvent) => {
+    const r = canvas.getBoundingClientRect()
+    ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1)
+    ray.setFromCamera(ndc, camera)
+    const hit = ray.intersectObjects(proxies, false)[0]
+    return (hit?.object.userData.part as EnginePartId | undefined) ?? null
+  }
+  let down = { x: 0, y: 0 }
+  const onMove = (ev: PointerEvent) => { if (ev.buttons) return; const id = pick(ev); if (id !== hovered) { hovered = id; cb.hover(id); canvas.style.cursor = id ? 'pointer' : 'grab' } }
+  const onDown = (ev: PointerEvent) => { down = { x: ev.clientX, y: ev.clientY } }
+  const onUp = (ev: PointerEvent) => { if (Math.hypot(ev.clientX - down.x, ev.clientY - down.y) < 5) { const id = pick(ev); if (id) cb.select(id) } }
+  const onLeave = () => { if (hovered) { hovered = null; cb.hover(null) } }
+  canvas.addEventListener('pointermove', onMove); canvas.addEventListener('pointerdown', onDown); canvas.addEventListener('pointerup', onUp); canvas.addEventListener('pointerleave', onLeave)
+  controls.addEventListener('start', () => { controls.autoRotate = false })
+
+  let activeId: EnginePartId | null = null
+  const setActive = (id: EnginePartId | null) => {
+    activeId = id
+    const bx = id ? enginePart(id).boxes.slice(0, MAX_BOXES) : []
+    bx.forEach((b, i) => { uniforms.uBoxMin.value[i].set(b[0], b[1], b[2]); uniforms.uBoxMax.value[i].set(b[3], b[4], b[5]) })
+    uniforms.uBoxN.value = bx.length
+  }
+  const resize = () => { const w = el.clientWidth || 1, h = el.clientHeight || 1; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix() }
+  const ro = new ResizeObserver(resize); ro.observe(el); resize()
+  const v = new T.Vector3(), n = new T.Vector3(), toCam = new T.Vector3()
+  let raf = 0, last = performance.now()
+  const loop = (t: number) => {
+    raf = requestAnimationFrame(loop)
+    const dt = Math.min(0.05, (t - last) / 1000); last = t
+    uniforms.uTime.value += dt
+    uniforms.uGlow.value += ((activeId ? 1 : 0) - uniforms.uGlow.value) * Math.min(1, dt * 10)
+    controls.update()
+    renderer.render(scene, camera)
+    const w = el.clientWidth, h = el.clientHeight
+    for (const p of ENGINE_PARTS) {
+      const pin = pinEls[p.id]; if (!pin) continue
+      v.set(...p.anchor); n.set(...p.normal)
+      toCam.copy(camera.position).sub(v).normalize()
+      const facing = n.dot(toCam)
+      v.project(camera)
+      pin.style.left = `${((v.x + 1) / 2) * w}px`; pin.style.top = `${((1 - v.y) / 2) * h}px`
+      pin.style.opacity = String(p.id === activeId ? 1 : facing > 0.05 ? 0.92 : 0.28)
+    }
+  }
+  raf = requestAnimationFrame(loop)
+  return {
+    setActive,
+    setAuto: (b: boolean) => { controls.autoRotate = b },
+    dispose: () => {
+      cancelAnimationFrame(raf); ro.disconnect(); controls.dispose()
+      canvas.removeEventListener('pointermove', onMove); canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointerup', onUp); canvas.removeEventListener('pointerleave', onLeave)
+      scene.traverse((o) => { const m = o as import('three').Mesh; if (m.isMesh) { m.geometry.dispose(); const mats = Array.isArray(m.material) ? m.material : [m.material]; for (const mt of mats) { for (const val of Object.values(mt)) if (val && (val as import('three').Texture).isTexture) (val as import('three').Texture).dispose(); mt.dispose() } } })
+      envRT.dispose(); renderer.dispose(); canvas.remove()
+    }
+  }
+}

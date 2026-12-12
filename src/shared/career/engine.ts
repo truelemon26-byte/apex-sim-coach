@@ -21,15 +21,16 @@ import { isParisRaceRoute } from '../tracklib/retired'
 import { fullLengthOnly } from './eventFormat'
 
 import { ensureRoster, type RivalChallenge, type RivalProfile } from './rivals'
+import { carryFollowers, followersFor, promoteDrivers } from './driverPersona'
 import type { CupState } from './cup'
 /** v3 (v1.5): seasons carry a region; the driver can set track lengths (lengthOverrides). */
 export const CAREER_VERSION = 3
 
-export type LedgerKind = 'start' | 'garage' | 'car' | 'upgrade' | 'livery' | 'racewear' | 'helmet' | 'refund' | 'licence' | 'entry' | 'travel' | 'tyres' | 'fuel' | 'maintenance' | 'repair'
+export type LedgerKind = 'start' | 'garage' | 'car' | 'upgrade' | 'livery' | 'racewear' | 'helmet' | 'refund' | 'licence' | 'entry' | 'travel' | 'tyres' | 'fuel' | 'maintenance' | 'repair' | 'media'
   | 'wages' | 'staff' | 'transport' | 'facility' | 'prize' | 'bonus' | 'sponsor' | 'salary' | 'challenge' | 'loan' | 'repayment' | 'bailout' | 'sale' | 'migration' | 'wager' | 'session'
 export interface LedgerEntry { id: string; at: string; amount: number; kind: LedgerKind; label: string; balanceAfter: number; ref?: string }
 
-export interface OwnedCar { uid: string; carId: string; stage: Stage; livery: string | null; skins: string[]; activeSkin: string | null; boughtAt: string; spent: number; events: number; /** v1.5.4 damage carried from earlier sessions until repaired (damage.ts) */ damage?: import('./damage').CarDamage }
+export interface OwnedCar { uid: string; carId: string; stage: Stage; livery: string | null; skins: string[]; activeSkin: string | null; boughtAt: string; spent: number; events: number; /** v1.5.4 damage carried from earlier sessions until repaired (damage.ts) */ damage?: import('./damage').CarDamage; /** v1.5.7 engine-bay part upgrade levels 0..3 (engineParts.ts) */ parts?: Partial<Record<import('./engineParts').EnginePartId, number>>; /** v1.5.7 paddle-shift conversion fitted (stick-shift-only cars) */ paddleShiftConverted?: boolean }
 export interface Avatar { skin: string; suit: string; gloves: string; boots: string; number: number }
 export interface CareerLap { n: number; time: number; valid: boolean; timing: 'official' | 'estimated' | 'unreliable'; sessionId: string; car: string; sim: SimId; fixture?: boolean; /** v1.5.4 sector splits (s) when AC's result file has them */ sectors?: number[]; /** v1.5.4 track-limit cuts AC counted on the lap */ cuts?: number }
 export type SessionKind = 'practice' | 'qualifying' | 'race' | 'stage'
@@ -140,6 +141,14 @@ export interface CareerState {
   cup?: CupState
   /** v1.5.3 Free Roam: map overrides, miles driven and milestones. Missing = nothing driven yet. */
   freeRoam?: import('./freeRoam').FreeRoamState
+  /** v1.5.7 AI drivers promoted up the ranks with the player (driverPersona.ts). Missing = none yet. */
+  promotedDrivers?: import('./driverPersona').PromotedDriver[]
+  /** v1.5.7 inbox state: read / starred / archived emails, replies and offer decisions (inbox.ts). Missing = all unread. */
+  inbox?: import('./inbox').InboxState
+  /** v1.5.7 driver interviews given (each pays once) */
+  interviews?: import('./interviews').InterviewState
+  /** v1.5.7 paddock feed likes / reposts / bookmarks / follows */
+  social?: import('./socialFeed').SocialState
 }
 
 // ───────────────────────────── v1.5.1 sponsor try-out (types + gate; the logic lives in tryout.ts)
@@ -612,6 +621,9 @@ export function newSeason(st: CareerState, o: { series: SeriesId; car: CareerCar
     const left = [...RIVAL_NAMES].filter((x) => !names.includes(x)), xr = rng(`${seed}|grid`)
     names = [...names, ...[...left, ...RIVAL_NAMES_EXTRA].map((x) => ({ x, k: xr() })).sort((a, b) => a.k - b.k).map((x) => x.x).slice(0, nRivals - 11)]
   }
+  // v1.5.7: AI drivers promoted with the player join this grid as its front-runners (driverPersona.ts)
+  const fol = followersFor(st, o.tier).map((d) => d.name)
+  if (fol.length) names = [...fol.slice(0, names.length), ...names.filter((x) => !fol.includes(x))].slice(0, names.length)
   const shift = o.level === 'casual' ? 0.01 : o.level === 'pro' ? -0.008 : 0
   const spreadN = Math.max(10, names.length - 1)
   let rivals: Rival[] = names.map((name, i) => ({ id: `rv${i}`, name, pace: +(0.975 + (i / spreadN) * 0.075 + (r() - 0.5) * 0.006 + shift).toFixed(4), cons: +(0.002 + r() * 0.006).toFixed(4), colour: RIVAL_COLOURS[i % RIVAL_COLOURS.length], points: 0 }))
@@ -628,6 +640,7 @@ export function newSeason(st: CareerState, o: { series: SeriesId; car: CareerCar
   const season: Season = { id: `season${number}`, number, series: o.series, carUid: o.carUid, tier: o.tier, startDate: o.startDate, rounds, rivals, done: false, points: 0, region: o.region ?? inferRegion(rounds), ...(teams ? { teams, playerTeam: 'tm0' } : {}) }
   // v1.4.2: every season rival gets (or keeps) a persistent profile with an AI rating for AC grids
   st = ensureRoster(st, o.series, names, o.startDate)
+  if (fol.length) st = carryFollowers(st, o.series, names)
   return news({ ...st, seasons: [...st.seasons, season], currentSeason: season.id }, 'season', `Season ${number} of the ${st.seriesNames[o.series] ?? series.name} is on: ${n} rounds, ${EVENT_TIERS[o.tier - 1].name} tier.`)
 }
 
@@ -799,6 +812,8 @@ export function endSeason(st: CareerState, seasonId: string, at = new Date().toI
   if (champBonus) s = tx(s, champBonus, 'prize', `Season ${season.number} championship: P${pos}`, seasonId, at)
   if (allDone) for (const sp of s.sponsors) { const d = SPONSORS.find((x) => x.id === sp.id)!; for (const ob of d.objectives.filter((o) => o.kind === 'all-rounds')) s = tx(s, ob.pay, 'sponsor', `${d.name}: ${ob.label}`, seasonId, at) }
   if (pos <= 3 && settled) { const [id, seq] = nextId(s, 'tr'); s = { ...s, seq, trophies: [...s.trophies, { id, at, hardcore: s.hardcore === true && !s.hardcoreBroken, title: pos === 1 ? `Champion — Season ${season.number}` : `Championship P${pos} — Season ${season.number}`, detail: `${SERIES.find((x) => x.id === season.series)!.name}, ${ev.name} tier (vs pace targets)`, tier: pos === 1 ? 'championship' : pos === 2 ? 'silver' : 'bronze', seasonId }] } }
+  // v1.5.7: the top AI drivers move up the ranks with the player
+  s = promoteDrivers(s, { ...season, done: true, finalPosition: pos }, table, at)
   return news(s, 'season', `Season ${season.number} over: P${pos} in the championship with ${season.points} points.`, undefined, at)
 }
 

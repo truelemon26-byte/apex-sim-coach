@@ -1,4 +1,6 @@
-import { app, BrowserWindow, dialog, ipcMain, net, protocol, screen, session as eSession, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, net, protocol, safeStorage, screen, session as eSession, shell } from 'electron'
+import { ElevenKeyStore, ElevenVoiceCache, elevenQuota } from './elevenlabs'
+import { elevenSettings, elevenUsable, type ElevenKind } from '../shared/voice/eleven'
 import { ContentWatcher } from './contentWatch'
 import { crashHint } from './ac/crash'
 import { join } from 'path'
@@ -428,6 +430,45 @@ app.whenReady().then(async () => {
   // SimHub
   ipcMain.handle('simhub:test', (_e, host: string, port: number) => (typeof host === 'string' && Number.isInteger(+port) && +port > 0 && +port < 65536 ? testSimHub(host, +port) : { ok: false, status: 'error', error: 'Invalid host or port.' }))
   ipcMain.handle('voice:clearCache', async () => { await clearVoiceCache(); return true })
+  // v1.5.7 ElevenLabs race-engineer voice: permanent on-disk clip cache (repeats = 0 API calls); the key never leaves the main process.
+  let eleven: { cache: ElevenVoiceCache; keys: ElevenKeyStore } | null = null
+  const el = () => {
+    if (!eleven) {
+      const base = join(app.getPath('userData'), 'voice')
+      const keys = new ElevenKeyStore(join(base, 'eleven-key.bin'), safeStorage)
+      eleven = { keys, cache: new ElevenVoiceCache({ dir: join(base, 'elevenlabs'), getKey: () => keys.get(), fetch: ((u: string, i: RequestInit) => net.fetch(u, i)) as unknown as ConstructorParameters<typeof ElevenVoiceCache>[0]['fetch'] }) }
+    }
+    return eleven
+  }
+  const KINDS: ElevenKind[] = ['name', 'phrase', 'line']
+  const okText = (t: unknown) => typeof t === 'string' && t.trim().length > 0 && t.length <= 800
+  ipcMain.handle('eleven:status', () => ({ hasKey: el().keys.has(), encryption: safeStorage.isEncryptionAvailable(), stats: el().cache.stats() }))
+  ipcMain.handle('eleven:setKey', async (_e, key: unknown) => {
+    if (typeof key !== 'string') return { ok: false, error: 'No key given.' }
+    const r = el().keys.set(key)
+    if (!r.ok) return r
+    const q = await elevenQuota(key.trim(), ((u: string, i: RequestInit) => net.fetch(u, i)) as unknown as Parameters<typeof elevenQuota>[1])
+    return q.ok ? { ok: true, tier: q.tier, used: q.used, limit: q.limit } : { ok: true, warning: q.error }
+  })
+  ipcMain.handle('eleven:clearKey', () => { el().keys.clear(); return true })
+  ipcMain.handle('eleven:speak', async (_e, req: { text?: unknown; kind?: unknown }) => {
+    if (!isPlainObject(req) || !okText(req.text) || !KINDS.includes(req.kind as ElevenKind)) return null
+    const s = elevenSettings(settings)
+    const u = elevenUsable(req.kind as ElevenKind, s, el().keys.has())
+    if (!u.use) return null
+    const r = await el().cache.speak({ text: req.text as string, voiceId: s.voiceId, modelId: s.modelId, settings: s.voice, kind: req.kind as ElevenKind }, { mayCallApi: u.mayCallApi })
+    return r.file ? { url: 'apexaudio://clip/?f=' + encodeURIComponent(allowAudio(r.file)), source: r.source } : r.source === 'error' ? { url: null, error: r.error } : null
+  })
+  ipcMain.handle('eleven:precache', async (_e, items: unknown) => {
+    if (!Array.isArray(items)) return bad('items')
+    const s = elevenSettings(settings)
+    const list = items.slice(0, 400).filter((x) => isPlainObject(x) && okText(x.text) && KINDS.includes(x.kind as ElevenKind)).map((x) => ({ text: (x as { text: string }).text, kind: (x as { kind: ElevenKind }).kind, voiceId: s.voiceId, modelId: s.modelId, settings: s.voice }))
+    const r = await el().cache.precache(list, { mayCallApi: el().keys.has() && !s.cacheOnly, onProgress: (done, total) => send('eleven:progress', { done, total }) })
+    el().cache.flush()
+    return { ...r, stats: el().cache.stats() }
+  })
+  ipcMain.handle('eleven:clearCache', () => { el().cache.clear(); return el().cache.stats() })
+
   ipcMain.handle('voice:openPacks', () => shell.openPath(packsDir()))
   ipcMain.handle('app:info', () => ({ version: app.getVersion(), platform: process.platform, dataDir: dataDir() }))
   ipcMain.handle('app:openData', () => shell.openPath(dataDir()))

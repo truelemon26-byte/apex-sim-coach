@@ -44,6 +44,16 @@ const api = {
     onProgress: on('voice:progress'),
     onDownload: on('voice:download')
   },
+  /** v1.5.7 ElevenLabs voice (key stays in the main process) */
+  eleven: {
+    status: () => ipcRenderer.invoke('eleven:status'),
+    setKey: (key: string) => ipcRenderer.invoke('eleven:setKey', key),
+    clearKey: () => ipcRenderer.invoke('eleven:clearKey'),
+    speak: (req: { text: string; kind: string }) => ipcRenderer.invoke('eleven:speak', req),
+    precache: (items: { text: string; kind: string }[]) => ipcRenderer.invoke('eleven:precache', items),
+    clearCache: () => ipcRenderer.invoke('eleven:clearCache'),
+    onProgress: on('eleven:progress')
+  },
   profile: { get: () => ipcRenderer.invoke('profile:get'), set: (p: unknown) => ipcRenderer.invoke('profile:set', p) },
   content: { onChanged: on('content:changed') },
   tracks: {

@@ -1,5 +1,7 @@
 // Career mode store: loads/saves career.json, wraps every engine action (errors become toasts), runs
 // race-weekend sessions from live laps, and pays challenge/programme-test bonuses.
+import { practiceSpeech, qualifyingSpeech, raceSpeech, sayName } from '@shared/voice/engineerSpeech'
+import { elevenSettings } from '@shared/voice/eleven'
 import { create } from 'zustand'
 import * as careerEngine from '@shared/career'
 import {
@@ -77,6 +79,8 @@ interface CareerUI {
 
 const carFor = (st: CareerState, uid: string) => { const o = st.cars.find((c) => c.uid === uid); return o ? allCareerCars(st.modList).find((c) => c.id === o.carId) ?? careerCarById(o.carId) : undefined }
 const driverName = () => useApp.getState().profile.name || 'Driver'
+/** v1.5.7: how the engineer addresses the player (Driver Profile name + pronunciation database / override). */
+const engName = () => sayName(useApp.getState().profile.name, elevenSettings(useApp.getState().settings).pronunciations)
 /** v1.5.3 Free Roam odometer for the drive in progress (AC's own speed on AC's own clock). */
 let odo: OdoState = newOdo()
 /** v1.5.4 damage seen on AC frames during the live career session (used when the session wasn't launched from Apex) */
@@ -233,7 +237,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
       if (res.laps.length) next = recordSession(next, null)
       const rdp = findRound(next, a.roundId)!
       const pb = careerEngine.practiceBreakdown(res, { ref: f.round.reference ?? null, standings: rdp.round.standings?.find((x) => x.key === key) ?? null, damage: dmg })
-      speak(`Practice done. ${pb.speech}`, { priority: 'coach' })
+      speak(practiceSpeech(engName(), pb.speech, res.laps.length), { priority: 'coach' })
     } else if (a.kind === 'qualifying') {
       next = mapRound(next, a.roundId, (r) => ({ ...r, qualifying: res, reference: r.reference ?? referenceFromSession(res, 'qualifying') ?? undefined }))
       const rd = findRound(next, a.roundId)!
@@ -245,13 +249,13 @@ export const useCareer = create<CareerUI>((set, get) => ({
         next = mapRound(next, a.roundId, (r) => ({ ...r, qualifying: { ...res, position: o.acPosition! } }))
         next = recordSession(next, o.acPosition)
         set({ lastTable: { roundId: a.roundId, kind: 'qualifying (Assetto Corsa)', rows: acTable(rd.season, o.ac, false) } })
-        speak(`Qualified P${o.acPosition} in Assetto Corsa.`, { priority: 'coach' })
+        speak(qualifyingSpeech(engName(), o.acPosition, rd.season.rivals.length + 1, 'ac'), { priority: 'coach' })
       } else if (rd.round.reference && res.best) {
         const c = classify(rd.season, rd.round, rd.round.reference.lap, res, 'qualifying')
         next = mapRound(next, a.roundId, (r) => ({ ...r, qualifying: { ...res, position: c.position } }))
         next = recordSession(next, c.position)
         set({ lastTable: { roundId: a.roundId, kind: 'qualifying', rows: c.table } })
-        speak(`Qualified P${c.position} against the pace targets.`, { priority: 'coach' })
+        speak(qualifyingSpeech(engName(), c.position, rd.season.rivals.length + 1, 'targets'), { priority: 'coach' })
       }
     } else {
       const rd0 = findRound(next, a.roundId)!
@@ -291,7 +295,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
       if (settledOk && kind === 'race') next = recordSession(next, out.outcome.position)
       const pos = out.outcome.position
       set({ lastTable: { roundId: a.roundId, kind, rows: out.table }, celebration: { kind: pos <= 3 ? 'podium' : 'result', position: pos, title: pos <= 3 ? `P${pos} — podium!` : `P${pos}`, sub: `${rd.round.track.name} · ${acPos ? 'Assetto Corsa result' : 'vs pace targets'}${a.fixture ? ` · would pay ${fmtCr(findRound(next, a.roundId)!.round.result?.prize ?? 0)}` : ''}`, amount: a.fixture ? undefined : findRound(next, a.roundId)!.round.result?.prize, fixture: a.fixture } })
-      speak(acPos ? (pos <= 3 ? `That's a podium. P${pos}.` : `P${pos}. Let's look at the debrief.`) : pos <= 3 ? `That's a podium. P${pos} against the pace targets.` : `P${pos} against the targets. Let's look at the debrief.`, { priority: 'coach' })
+      speak(raceSpeech(engName(), { pos, podium: pos <= 3, basis: acPos ? 'ac' : 'targets' }), { priority: 'coach' })
     }
     await get().save(next)
   },

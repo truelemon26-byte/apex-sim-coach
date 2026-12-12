@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
+import { BriefingExtras } from '../../components/career/BriefingExtras'
 import { Skull } from 'lucide-react'
 import { HARDCORE_BANNER, hardcoreRules, roundBadges, CIRCUIT_ONLY_LABEL, restrictionFor, CSP_DAMAGE_NOTE } from '@shared/career'
 import { Car, Flag, Gamepad2, Headphones, Play, Rocket, Square, Timer, Users, Volume2 } from 'lucide-react'
@@ -130,6 +131,7 @@ export function Weekend() {
             <div style={{ fontSize: 12.5, marginTop: 4 }} data-testid="briefing-csp-damage">• {CSP_DAMAGE_NOTE}</div>
           </div>
           <div className="dim" style={{ fontSize: 11, marginTop: 8 }}>Reference: {round.reference ? `${fmtLap(round.reference.lap)} (${round.reference.note})` : 'none yet — practice/qualifying sets it'}</div>
+          <BriefingExtras season={season} own={own} />
           <PracticeBreakdownPanel round={round} carName={def.name} />
         </Card>
 
