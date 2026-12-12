@@ -111,9 +111,10 @@ export function FreeRoam() {
       <div className="grid" style={{ gridTemplateColumns: '1.1fr 1fr', gap: 16, marginTop: 16 }}>
         <Card hover={false} style={{ padding: 18 }}>
           <CardHead icon={<Car size={16} />} title="Your car" right={<span className="dim" style={{ fontSize: 11 }}>{st.cars.length} in your garage</span>} />
-          {def && own && (
-            <div data-testid="fr-car-hero" style={{ marginBottom: 12 }}>
-              <CarPhoto car={def} link={st.links[def.id]} stage={own.stage} skin={own.activeSkin} width="100%" height={210} label={false} />
+          {def && (
+            <div data-testid="fr-car-hero" style={{ marginBottom: 12, display: 'flex', justifyContent: 'center' }}>
+              {/* Same Content Manager picture as the Dealership: CarPhoto with the car and its link, no upgrade stage and no skin. */}
+              <CarPhoto car={def} link={st.links[def.id]} width={296} />
             </div>
           )}
           <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10 }}>
@@ -125,7 +126,7 @@ export function FreeRoam() {
               return (
                 <button key={c.uid} className="btn" data-testid="fr-car" data-selected={sel} onClick={() => setCarUid(c.uid)} aria-pressed={sel}
                   style={{ padding: 6, textAlign: 'left', borderColor: sel ? 'var(--accent)' : undefined, background: sel ? 'rgba(255,45,85,0.10)' : undefined }}>
-                  <CarPhoto car={d} link={st.links[d.id]} stage={c.stage} skin={c.activeSkin} width="100%" height={84} label={false} />
+                  <CarPhoto car={d} link={st.links[d.id]} width="100%" height={84} label={false} />
                   <div style={{ fontWeight: 800, fontSize: 12.5, marginTop: 6 }}>{d.name}</div>
                   <div className="dim" style={{ fontSize: 10.5 }}>{STAGE_LABEL[c.stage]} · {metres ? fmtMiles(metres) : 'not driven yet'}</div>
                 </button>

@@ -20,6 +20,7 @@ const entry = (lay: string) => {
     description: l.ui_track.description, tags: l.ui_track.tags, pitboxes: parseInt(l.ui_track.pitboxes, 10), trafficRoute: true, hrlLods: false, routeMarkers: { start: false, timing: false, ab: false, hotlap: false, pits: l.pitNodesInKn5, complete: true }, aliases: [] }
 }
 const launch = vi.fn(async () => ({ ok: true, method: 'cm', twoReal: true }))
+const carMedia = vi.fn(async (_id?: string, _skin?: string | null) => ({ skins: [] as { id: string; preview: string }[], preview: 'C:/ac/content/cars/abarth500/skins/red/preview.jpg' }))
 const READY = { installed: true, version: '2.2.1', modeInstalled: true, csp: { present: true, build: 3465 }, trackTraffic: true }
 
 describe('Free Roam screen', () => {
@@ -29,7 +30,7 @@ describe('Free Roam screen', () => {
     ;(globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} }
     ;(globalThis as unknown as { IntersectionObserver: unknown }).IntersectionObserver ??= class { observe() {} unobserve() {} disconnect() {} takeRecords() { return [] } }
     ;(window as unknown as { apex: unknown }).apex = {
-      career: { get: async () => emptyCareer(), set: async () => true, skins: async () => [], carMedia: async () => ({ skins: [] }), trackMedia: async () => ({}), slots: { autosave: async () => null } },
+      career: { get: async () => emptyCareer(), set: async () => true, skins: async () => [], carMedia, trackMedia: async () => ({}), slots: { autosave: async () => null } },
       ac: { env: async () => ({ acRoot: 'C:\\ac', docs: 'C:\\docs', cmExe: 'cm.exe', steamRunning: true, weathers: ['3_clear', '5_light_clouds'], method: 'cm', notes: [] }), launch, twoRealStatus: async () => READY, hrlApp: async () => ({ installed: false, version: null, id: 'HRL_Lods_Protect_V2' }), onResult: () => () => {} },
       tracks: { onChanged: () => () => {} }, cars: { onChanged: () => () => {} }
     }
@@ -65,6 +66,9 @@ describe('Free Roam screen', () => {
     expect(host.querySelectorAll('[data-testid="fr-map"]').length).toBe(1) // one map (Nevada Roads)…
     expect(host.querySelectorAll('[data-testid="fr-layout"]').length).toBe(2) // …with two layouts to start from
     expect(host.querySelectorAll('[data-testid="fr-car"]').length).toBe(1)
+    expect(host.querySelector('[data-testid="fr-car-hero"] [data-testid="car-photo"] img')).toBeTruthy()
+    // Dealership picture: the linked AC car, not the upgrade-stage folder and not the active skin
+    expect(carMedia).toHaveBeenCalledWith('abarth500', undefined)
     const text = host.textContent ?? ''
     expect(text).toContain('Open map · no race route')
     expect(host.querySelector('[data-testid="fr-verdict"]')!.textContent).toMatch(/No AI line, no start grid, no timing line/)
@@ -83,4 +87,27 @@ describe('Free Roam screen', () => {
     expect(useCareer.getState().st.freeRoam?.last?.traffic).toBe('light')
     await act(async () => { root.unmount() })
   }, 30000)
+
+  it('a race-stage car with a chosen skin still uses the Dealership picture (street car, no skin)', async () => {
+    const { FreeRoam } = await import('../src/renderer/src/pages/career/FreeRoam')
+    const { Ctx } = await import('../src/renderer/src/pages/career/ctx')
+    const { useCareer } = await import('../src/renderer/src/lib/career')
+    const { useApp } = await import('../src/renderer/src/lib/store')
+    const { acIdFor } = await import('../src/renderer/src/components/career/media')
+    carMedia.mockClear()
+    let st = buyCar(buyGarage(startCareer(emptyCareer(), '2027-01-04T10:00:00Z'), 'lockup'), careerCarById('rally-595')!)
+    st = { ...st, cars: st.cars.map((c) => ({ ...c, stage: 'race' as const, activeSkin: 'black' })), links: {} }
+    const car = careerCarById('rally-595')!
+    expect(acIdFor(car, undefined, 'race')).toBe('ks_abarth_595ss_s2')
+    expect(acIdFor(car)).toBe('ks_abarth_595ss')
+    useApp.setState({ settings: { ...DEFAULT_SETTINGS }, library: { entries: [entry('north_nevada')] as never, reports: [], scannedAt: null } })
+    useCareer.setState({ st, loaded: true, acLaunch: null })
+    const host = document.createElement('div'); document.body.appendChild(host)
+    const root = createRoot(host)
+    await act(async () => { root.render(<Ctx.Provider value={{ ask: () => {}, go: () => {}, sel: null }}><FreeRoam /></Ctx.Provider>) })
+    await act(async () => { await new Promise((r) => setTimeout(r, 60)) })
+    expect(carMedia).toHaveBeenCalledWith('ks_abarth_595ss', undefined)
+    expect(carMedia.mock.calls.some((c) => c[0] === 'ks_abarth_595ss_s2' || c[1] === 'black')).toBe(false)
+    await act(async () => { root.unmount() })
+  })
 })
