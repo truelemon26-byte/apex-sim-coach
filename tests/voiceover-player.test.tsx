@@ -94,7 +94,7 @@ describe('Settings → Career · Audio card', () => {
     const root = createRoot(host)
     await act(async () => { root.render(<VoiceoverCard settings={DEFAULT_SETTINGS} save={(s) => { saved = s.voiceover as Record<string, unknown> }} />) })
     const text = host.textContent ?? ''
-    for (const t of ['Narration', 'Narration volume · 90%', 'Subtitles', 'Sound effects', 'Effects volume · 60%', 'Voice ID', 're-recorded at build time', 'ElevenLabs']) expect(text).toContain(t)
+    for (const t of ['Narration', 'Narrator volume · 100%', 'Subtitles', 'Sound effects', 'Effects volume · 60%', 'Music volume · 35%', 'Music while the narrator speaks · 25%', 'Voice ID', 're-recorded at build time', 'ElevenLabs']) expect(text).toContain(t)
     const input = host.querySelector('input[aria-label="Voice ID"]') as HTMLInputElement
     expect(input.value).toBe('WrjxnKxK0m1uiaH0uteU')
     const toggles = host.querySelectorAll('button.toggle')

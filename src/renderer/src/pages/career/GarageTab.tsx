@@ -12,6 +12,7 @@ import { GaragePhoto, garagePhotoFor, photoUrl } from '../../components/career/p
 import { Credits, Effect } from '../../components/career/parts'
 import { useCareer } from '../../lib/career'
 import { CarPhoto, imgUrl, useCarMedia } from '../../components/career/media'
+import { CarBioPanel } from '../../components/career/CarBio'
 import { InstallProgress } from '../../components/career/fx'
 import { UNLOCKS } from '@shared/career'
 import { useApp } from '../../lib/store'
@@ -94,7 +95,7 @@ function CarDetail({ own, def }: { own: OwnedCar; def: CareerCar }) {
     <Card hover={false} style={{ padding: 20, marginTop: 16 }}>
       <div className="row spread">
         <div className="row" style={{ gap: 16 }}>
-          <CarPhoto car={def} link={useCareer.getState().st.links[def.id]} width={296} />
+          <div><CarPhoto car={def} link={useCareer.getState().st.links[def.id]} width={296} /><CarBioPanel car={def} link={useCareer.getState().st.links[def.id]} /></div>
           <div><div className="eyebrow">{STAGE_LABEL[own.stage]} spec</div><h2 style={{ margin: '4px 0', fontSize: 24 }}>{def.name}</h2><div className="dim" style={{ fontSize: 12 }}>Spent {fmtCr(own.spent)} · {own.events} events</div></div>
         </div>
         <Tabs id="cardetail" value={tab} onChange={setTab} options={[{ value: 'upgrades', label: 'R&D / upgrades' }, { value: 'livery', label: 'Skins & colourways' }]} />

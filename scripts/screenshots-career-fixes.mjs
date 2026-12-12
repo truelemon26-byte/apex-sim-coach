@@ -98,6 +98,11 @@ await ctab('freeroam'); await wait(1500)
 const hero = await page.locator('[data-testid="fr-car-hero"] img').count()
 console.log('car hero images', hero, await page.locator('[data-testid="fr-car-hero"]').innerText().catch(() => ''))
 await shot('01-free-roam-car-image-FIXTURE.png')
+await page.locator('[data-testid="car-bio"]').scrollIntoViewIfNeeded().catch(() => {})
+await wait(1400)
+const bioText = await page.locator('[data-testid="car-bio"]').innerText().catch(() => 'missing')
+console.log('car bio', bioText.slice(0, 400))
+await shot('11-free-roam-car-bio-FIXTURE.png')
 await ctab('garage'); await wait(800)
 await shot('07-garage-car-preview-FIXTURE.png')
 await ctab('dealer'); await wait(800)
@@ -107,12 +112,26 @@ await page.locator('[data-testid="driver-car"]').scrollIntoViewIfNeeded().catch(
 await wait(400)
 await shot('09-driver-car-preview-FIXTURE.png')
 
+await page.evaluate(() => { const p = document.querySelector('.page'); if (p) p.scrollTop = 0 })
+await wait(300)
 await page.evaluate(() => {
   const S = window.__apexSoundtrack
-  S.setState({ track: { id: 'midnight-velocity', title: 'Midnight Velocity', album: 'Tarmac Theory', genre: 'Modern Trap', durationS: 163 }, playing: true, startedSeq: 1 })
+  S.setState({ track: { id: 'midnight-velocity', title: 'Midnight Velocity', album: 'Tarmac Theory', genre: 'Modern Trap', durationS: 163, art: 'webm' }, playing: true, startedSeq: 1 })
 })
 await wait(700)
 await shot('02-career-topbar-soundtrack-FIXTURE.png')
+await page.evaluate(() => {
+  const S = window.__apexSoundtrack
+  S.setState({ track: { id: 'born-for-the-street', title: 'Born For The Street', album: 'No Brakes', genre: 'Not stated', durationS: 180, artist: 'Street Kings', art: 'cover', cover: 'street-kings-no-brakes' }, playing: true, startedSeq: 2 })
+})
+await wait(1400)
+await shot('02b-soundtrack-widget-born-for-the-street-FIXTURE.png')
+await page.evaluate(() => {
+  const S = window.__apexSoundtrack
+  S.setState({ track: { id: 'aim-higher', title: 'Aim Higher', album: 'Podium Dreams', genre: 'Not stated', durationS: 195, artist: 'The Circuit', art: 'cover', cover: 'aim-higher__podium-dreams' }, playing: true, startedSeq: 3 })
+})
+await wait(800)
+await shot('02c-soundtrack-widget-aim-higher-FIXTURE.png')
 
 await page.evaluate(() => window.__apexSoundtrack.setState({ playing: false }))
 await ctab('trophyroom'); await wait(800)
@@ -137,6 +156,11 @@ await nav('settings')
 await page.locator('[data-testid="settings-career-sessions"]').first().evaluate((el) => { const pg = document.querySelector('.page'); if (pg) pg.scrollTop += el.getBoundingClientRect().top - 80 })
 await wait(600)
 await shot('06-settings-career-session-lengths-FIXTURE.png')
+await page.locator('[data-testid="career-settings-nav"] button[data-section="audio"]').evaluate((el) => el.click())
+await wait(700)
+await page.locator('[data-testid="settings-voiceover"]').scrollIntoViewIfNeeded()
+await wait(400)
+await shot('10-settings-career-audio-FIXTURE.png')
 
 await app.close()
 console.log('done', outDir)

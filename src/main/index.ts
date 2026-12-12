@@ -22,7 +22,7 @@ import { TrackLibraryService } from './tracks/service'
 import { CarLibraryService } from './cars/service'
 import { testSimHub } from './telemetry/simhub'
 import { applyAc, previewAc } from './wheel'
-import { allowUserImage, carMedia, isAllowedImage, trackMedia } from './cars/media'
+import { allowUserImage, carBio, carMedia, isAllowedImage, trackMedia } from './cars/media'
 import { detectEnv, launchAc, processRunning, readRaceOut, waitForResult, type AcEnv, type LaunchHandle } from './ac/launcher'
 import { RaceTray, type ActiveRace, type Persisted, type WinLike } from './raceTray'
 import { makeTrayUi } from './trayUi'
@@ -284,6 +284,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('career:set', async (_e, c) => { if (!isPlainObject(c)) return false; await store.saveCareer(c as never); return true })
   ipcMain.handle('career:skins', async (_e, carId: string) => (typeof carId === 'string' ? listAcSkins(carId, (await cars.load()).cars) : []))
   ipcMain.handle('career:carMedia', async (_e, carId: string, skin?: string | null) => (typeof carId === 'string' ? carMedia(carId, (await cars.load()).cars, typeof skin === 'string' ? skin : null) : { skins: [] }))
+  ipcMain.handle('career:carBio', async (_e, carId: string) => (typeof carId === 'string' ? carBio(carId, (await cars.load()).cars) : { tags: [], specs: {}, torqueCurve: [], powerCurve: [] }))
   ipcMain.handle('career:trackMedia', async (_e, folder: string, layout?: string) => (typeof folder === 'string' ? trackMedia(folder, typeof layout === 'string' ? layout : undefined, (await tracks.load()).entries) : {}))
   // v1.4.2 Launch in Assetto Corsa (Content Manager preferred, direct race.ini fallback)
   ipcMain.handle('ac:env', async () => harness?.env() ?? detectEnv((await cars.load()).cars, app.getPath('documents')))

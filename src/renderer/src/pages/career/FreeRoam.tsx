@@ -9,6 +9,7 @@ import {
 } from '@shared/career'
 import { Card, CardHead, Tabs } from '../../components/ui'
 import { CarPhoto, TrackPhoto } from '../../components/career/media'
+import { CarBioPanel } from '../../components/career/CarBio'
 import { acEnv, twoRealEnabled, twoRealStatus, type AcEnvInfo } from '../../lib/acCareer'
 import { api } from '../../lib/api'
 import { useCareer } from '../../lib/career'
@@ -111,28 +112,24 @@ export function FreeRoam() {
       <div className="grid" style={{ gridTemplateColumns: '1.1fr 1fr', gap: 16, marginTop: 16 }}>
         <Card hover={false} style={{ padding: 18 }}>
           <CardHead icon={<Car size={16} />} title="Your car" right={<span className="dim" style={{ fontSize: 11 }}>{st.cars.length} in your garage</span>} />
-          {def && (
-            <div data-testid="fr-car-hero" style={{ marginBottom: 12, display: 'flex', justifyContent: 'center' }}>
-              {/* Same Content Manager picture as the Dealership: CarPhoto with the car and its link, no upgrade stage and no skin. */}
-              <CarPhoto car={def} link={st.links[def.id]} width={296} />
+          {st.cars.length > 1 && (
+            <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
+              {st.cars.map((c) => {
+                const d = catalog.find((x) => x.id === c.carId)
+                if (!d) return null
+                const sel = c.uid === carUid
+                return <button key={c.uid} className="chip" data-testid="fr-car" data-selected={sel} onClick={() => setCarUid(c.uid)} aria-pressed={sel} style={{ cursor: 'pointer', borderColor: sel ? 'var(--text)' : undefined }}>{d.name}</button>
+              })}
             </div>
           )}
-          <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10 }}>
-            {st.cars.map((c) => {
-              const d = catalog.find((x) => x.id === c.carId)
-              if (!d) return null
-              const sel = c.uid === carUid
-              const metres = fr.stats.perCar[c.uid] ?? 0
-              return (
-                <button key={c.uid} className="btn" data-testid="fr-car" data-selected={sel} onClick={() => setCarUid(c.uid)} aria-pressed={sel}
-                  style={{ padding: 6, textAlign: 'left', borderColor: sel ? 'var(--accent)' : undefined, background: sel ? 'rgba(255,45,85,0.10)' : undefined }}>
-                  <CarPhoto car={d} link={st.links[d.id]} width="100%" />
-                  <div style={{ fontWeight: 800, fontSize: 12.5, marginTop: 6 }}>{d.name}</div>
-                  <div className="dim" style={{ fontSize: 10.5 }}>{STAGE_LABEL[c.stage]} · {metres ? fmtMiles(metres) : 'not driven yet'}</div>
-                </button>
-              )
-            })}
-          </div>
+          {def && (
+            <div data-testid="fr-car-hero" style={{ marginBottom: 12 }}>
+              <div style={{ display: 'flex', justifyContent: 'center' }}>
+                <CarPhoto car={def} link={st.links[def.id]} width={296} />
+              </div>
+              <CarBioPanel car={def} link={st.links[def.id]} />
+            </div>
+          )}
           {def && <div className="dim" style={{ fontSize: 11.5, marginTop: 10 }}>{plan.ok && plan.model ? <>Launches <span className="mono">{plan.model}</span> at your <b>{STAGE_LABEL[own!.stage]}</b> upgrade{own!.activeSkin ? <>, skin <span className="mono">{own!.activeSkin}</span></> : ''}. Change upgrades in the Garage.</> : 'Upgrades come from the Garage.'}</div>}
           <div className="row" style={{ gap: 10, marginTop: 12, alignItems: 'center' }} data-testid="fr-kit">
             <HardHat size={16} />

@@ -98,7 +98,7 @@ export default function SettingsPage() {
             </div>
             <Row label="Menu narration" hint="Speaks screens, menus and buttons as you navigate."><Toggle on={v.menuNarration} onChange={(x) => setVoice({ menuNarration: x })} label="Menu narration" /></Row>
             <Row label="Coach voice" hint="Speaks debriefs, lesson read-outs and live corner callouts."><Toggle on={v.coachVoice} onChange={(x) => setVoice({ coachVoice: x })} label="Coach voice" /></Row>
-            <Row label={`Volume · ${Math.round(v.volume * 100)}%`}><input type="range" min={0} max={1} step={0.05} value={v.volume} onChange={(e) => setVoice({ volume: +e.target.value })} style={{ width: 200 }} /></Row>
+            <Row label={`Narrator volume · ${Math.round(v.volume * 100)}%`} hint="The live coach and menu voice. Career audio has the same slider."><input type="range" min={0} max={1} step={0.05} value={v.volume} data-testid="voice-narrator-volume" onChange={(e) => setVoice({ volume: +e.target.value })} style={{ width: 200 }} aria-label="Narrator volume" /></Row>
             <Row label={`Speed · ${v.rate.toFixed(2)}×`} hint="1.2× sounds natural for coaching; go higher for snappier callouts."><input type="range" min={0.8} max={1.6} step={0.05} value={v.rate} onChange={(e) => setVoice({ rate: +e.target.value })} style={{ width: 200 }} /></Row>
             <Row label="Expressiveness" hint="Excited for a PB or a win, calm for coaching, urgent for warnings. Live spotter calls always stay short and dry. Off = the old flat read.">
               <select className="input" style={{ width: 220 }} value={v.expressiveness ?? DEFAULT_EXPRESSIVENESS} onChange={(e) => setVoice({ expressiveness: e.target.value as Expressiveness })} data-testid="voice-expressiveness">

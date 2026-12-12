@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.2 (12 Dec 2026)
+The full notes are in [RELEASE-NOTES-1.5.2.md](RELEASE-NOTES-1.5.2.md).
+
+- Fifteen more soundtrack tracks. Each uses the cover Liam supplied (artist and album under the title, a slow pan, still when reduced motion is on). The black mp4s are not in the installer.
+- Music ducks to a quarter of its level while the narrator speaks. Narrator volume defaults to full. Music volume, narrator volume and the ducked level are in Settings → Career · Audio.
+- Free Roam’s car card keeps the preview and adds the car’s own Content Manager bio and torque/power curves. Missing fields stay hidden.
+
 ## 1.5.1 (11 Dec 2026)
 The full notes are in [RELEASE-NOTES-1.5.1.md](RELEASE-NOTES-1.5.1.md).
 

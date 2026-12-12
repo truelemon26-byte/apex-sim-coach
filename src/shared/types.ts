@@ -283,7 +283,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   units: 'metric',
   llm: { enabled: false, baseUrl: 'https://api.openai.com/v1', apiKey: '', model: 'gpt-4o-mini' },
-  voice: { menuNarration: true, coachVoice: true, volume: 0.85, rate: 1.2, engine: 'kokoro', kokoroVoice: 'bf_emma', piperVoice: 'en_GB-cori-high', pack: 'default', nudges: true, expressiveness: 'natural', reverb: 'subtle' },
+  voice: { menuNarration: true, coachVoice: true, volume: 1, rate: 1.2, engine: 'kokoro', kokoroVoice: 'bf_emma', piperVoice: 'en_GB-cori-high', pack: 'default', nudges: true, expressiveness: 'natural', reverb: 'subtle' },
   simhub: { enabled: true, host: '127.0.0.1', port: 8888, rateHz: 30 },
   trackFolders: [],
   liveCallouts: true,

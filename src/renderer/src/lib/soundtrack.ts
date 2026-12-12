@@ -15,6 +15,8 @@ const find = (m: Record<string, string>, tail: string) => Object.entries(m).find
 export const trackUrl = (id: string) => find(AUDIO, `/soundtrack/${id}.mp3`)
 export const artUrl = (id: string) => find(ART, `/art/${id}.webm`)
 export const posterUrl = (id: string) => find(ART, `/art/${id}.webp`)
+/** Still cover named in soundtrackCovers.ts (resources/soundtrack/art/<file>.webp). */
+export const coverUrl = (file: string) => find(ART, `/art/${file}.webp`)
 export const availableTracks = (): SoundtrackTrack[] => SOUNDTRACK.filter((t) => !!trackUrl(t.id))
 
 export interface SoundtrackUi {

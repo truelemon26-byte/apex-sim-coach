@@ -7,6 +7,7 @@
 import { existsSync, promises as fs } from 'fs'
 import { join, resolve } from 'path'
 import type { CarEntry } from '../../shared/cars'
+import { parseUiCar, type CarBio } from '../../shared/cars/uiBio'
 import type { TrackEntry } from '../../shared/tracklib/library'
 
 const allowed = new Set<string>()
@@ -66,6 +67,16 @@ export async function carMedia(carId: string, cars: CarEntry[], skin?: string | 
   const fromRoot = fromSkin || fromUi ? undefined : await matchFile(root, PREVIEW_FILE)
   const preview = fromSkin ?? (fromUi ? allow(fromUi) : undefined) ?? (fromRoot ? allow(fromRoot) : undefined)
   return { preview, skins }
+}
+
+/** ui/ui_car.json for the Content Manager-style bio. Missing file → an empty bio. */
+export async function carBio(carId: string, cars: CarEntry[]): Promise<CarBio> {
+  const empty: CarBio = { tags: [], specs: {}, torqueCurve: [], powerCurve: [] }
+  const root = await carDir(carId, cars)
+  if (!root) return empty
+  const file = await matchFile(join(root, 'ui'), /^ui_car\.json$/i)
+  if (!file) return empty
+  try { return parseUiCar(JSON.parse(await fs.readFile(file, 'utf8'))) } catch { return empty }
 }
 
 export interface TrackMedia { preview?: string; outline?: string }

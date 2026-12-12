@@ -5,7 +5,7 @@ import { Card, CardHead, Toggle } from './ui'
 import type { Settings } from '@shared/types'
 import { DEFAULT_VOICE_ID, voiceoverSettings, type VoiceoverSettings } from '@shared/voice/voiceover'
 import { clipCount, narrateEvent, playSfx, recordedVoices, stopVoiceover } from '../lib/voiceover'
-import { SOUNDTRACK, SOUNDTRACK_ARTIST, SOUNDTRACK_CREDIT, soundtrackSettings, type SoundtrackSettings } from '@shared/soundtrack'
+import { SOUNDTRACK, SOUNDTRACK_CREDIT, soundtrackSettings, trackArtist, type SoundtrackSettings } from '@shared/soundtrack'
 import { skipTrack, stopSoundtrack, useSoundtrack } from '../lib/soundtrack'
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
@@ -31,8 +31,8 @@ export function VoiceoverCard({ settings, save }: { settings: Settings; save: (s
       <Row label="Narration" hint="Pre-recorded commentary for the career (and the app’s main screens). Recorded once with ElevenLabs and installed with the app, so playing it is offline and free.">
         <Toggle on={vo.enabled} onChange={(x) => { if (!x) stopVoiceover(); set({ enabled: x }) }} label="Narration" />
       </Row>
-      <Row label={`Narration volume · ${Math.round(vo.volume * 100)}%`}>
-        <input type="range" min={0} max={1} step={0.05} value={vo.volume} onChange={(e) => set({ volume: +e.target.value })} style={{ width: 180 }} aria-label="Narration volume" />
+      <Row label={`Narrator volume · ${Math.round(vo.volume * 100)}%`} hint="Recorded narration and the live coach voice. Default is full volume.">
+        <input type="range" min={0} max={1} step={0.05} value={vo.volume} data-testid="narrator-volume" onChange={(e) => { const volume = +e.target.value; save({ ...settings, voiceover: { ...vo, volume }, voice: { ...settings.voice, volume } }) }} style={{ width: 180 }} aria-label="Narrator volume" />
         <button className="btn sm" onClick={() => { stopVoiceover(); narrateEvent('frag.finished', 'pos.1', 'race.win') }} data-testid="vo-test"><Play size={13} /> Test</button>
       </Row>
       <Row label="Subtitles" hint="Shows each narrated line at the bottom of the screen.">
@@ -46,16 +46,19 @@ export function VoiceoverCard({ settings, save }: { settings: Settings; save: (s
         <button className="btn sm" onClick={() => playSfx('sfx.podium')} data-testid="sfx-test"><Play size={13} /> Test</button>
       </Row>
       <div style={{ paddingTop: 14, display: 'flex', alignItems: 'center', gap: 8, fontWeight: 800, fontSize: 12, letterSpacing: '0.14em', textTransform: 'uppercase' }}><Music size={14} /> Soundtrack</div>
-      <Row label="Soundtrack" hint={`Music by ${SOUNDTRACK_ARTIST} in menus and career screens (${SOUNDTRACK.length} tracks). It dips under narration and voice lines, fades out when a race launches and never plays while Assetto Corsa is running; it comes back after the race.`}>
+      <Row label="Soundtrack" hint={`${SOUNDTRACK.length} tracks in menus and career screens. The first three are by Dj Ap3Xxx. The other fifteen use the artist and album printed on their cover. Music dips under narration and voice lines, fades out when a race launches and never plays while Assetto Corsa is running; it comes back after the race.`}>
         <Toggle on={st.enabled} onChange={(x) => { if (!x) stopSoundtrack(); setSt({ enabled: x }) }} label="Soundtrack" />
       </Row>
       <Row label={`Music volume · ${Math.round(st.volume * 100)}%`}>
-        <input type="range" min={0} max={1} step={0.05} value={st.volume} onChange={(e) => setSt({ volume: +e.target.value })} style={{ width: 180 }} aria-label="Music volume" />
+        <input type="range" min={0} max={1} step={0.05} value={st.volume} data-testid="music-volume" onChange={(e) => setSt({ volume: +e.target.value })} style={{ width: 180 }} aria-label="Music volume" />
+      </Row>
+      <Row label={`Music while the narrator speaks · ${Math.round(st.duck * 100)}%`} hint="The soundtrack eases down to this share of the music volume while narration or the coach voice is speaking, then comes back. Default 25%, over about a quarter of a second.">
+        <input type="range" min={0} max={1} step={0.05} value={st.duck} data-testid="music-duck" onChange={(e) => setSt({ duck: +e.target.value })} style={{ width: 180 }} aria-label="Music level while the narrator speaks" />
       </Row>
       <Row label="Shuffle" hint="On: a new random order each time round (never the same track twice in a row). Off: the tracks play in order and repeat.">
         <Toggle on={st.shuffle} onChange={(x) => setSt({ shuffle: x })} label="Shuffle" />
       </Row>
-      <Row label="Skip track" hint={now ? `Now playing: ${now.title} — ${SOUNDTRACK_ARTIST} (${now.album})` : st.enabled ? 'Nothing playing right now.' : 'The soundtrack is off.'}>
+      <Row label="Skip track" hint={now ? `Now playing: ${now.title}${trackArtist(now) ? ` — ${trackArtist(now)}` : ''}${now.album ? ` (${now.album})` : ''}` : st.enabled ? 'Nothing playing right now.' : 'The soundtrack is off.'}>
         <button className="btn sm" disabled={!st.enabled} onClick={() => skipTrack()} data-testid="st-skip"><SkipForward size={13} /> Skip track</button>
       </Row>
       <Row label="Voice ID" hint={`ElevenLabs voice for the recorded clips (default ${DEFAULT_VOICE_ID}). A different voice has to be re-recorded at build time (tools/voiceover/generate.mjs --voice <id>); until then narration stays silent.`}>

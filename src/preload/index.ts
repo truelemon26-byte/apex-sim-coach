@@ -85,6 +85,7 @@ const api = {
   },
   career: { get: () => ipcRenderer.invoke('career:get'), set: (c: unknown) => ipcRenderer.invoke('career:set', c), skins: (carId: string) => ipcRenderer.invoke('career:skins', carId) as Promise<{ id: string; name: string; number?: string; preview?: string }[]>,
     carMedia: (carId: string, skin?: string | null) => ipcRenderer.invoke('career:carMedia', carId, skin) as Promise<{ preview?: string; skins: { id: string; preview: string }[] }>,
+    carBio: (carId: string) => ipcRenderer.invoke('career:carBio', carId) as Promise<import('../shared/cars/uiBio').CarBio>,
     trackMedia: (folder: string, layout?: string) => ipcRenderer.invoke('career:trackMedia', folder, layout) as Promise<{ preview?: string; outline?: string }>,
     pickDriverPhoto: () => ipcRenderer.invoke('career:pickDriverPhoto') as Promise<string | null>,
     allowDriverPhoto: (p: string) => ipcRenderer.invoke('career:allowDriverPhoto', p) as Promise<string | null>,

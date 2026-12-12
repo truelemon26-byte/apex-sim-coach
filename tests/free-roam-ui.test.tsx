@@ -65,7 +65,7 @@ describe('Free Roam screen', () => {
     await mount()
     expect(host.querySelectorAll('[data-testid="fr-map"]').length).toBe(1) // one map (Nevada Roads)…
     expect(host.querySelectorAll('[data-testid="fr-layout"]').length).toBe(2) // …with two layouts to start from
-    expect(host.querySelectorAll('[data-testid="fr-car"]').length).toBe(1)
+    expect(host.querySelectorAll('[data-testid="fr-car"]').length).toBe(0)
     expect(host.querySelector('[data-testid="fr-car-hero"] [data-testid="car-photo"] img')).toBeTruthy()
     // Dealership picture: the linked AC car, not the upgrade-stage folder and not the active skin
     expect(carMedia).toHaveBeenCalledWith('abarth500', undefined)

@@ -7,6 +7,7 @@ import {
 } from '@shared/career'
 import { Card, CardHead, swap } from '../../components/ui'
 import { CarPhoto, NoImageTile, TrackPhoto } from '../../components/career/media'
+import { CarBioPanel } from '../../components/career/CarBio'
 import { Credits } from '../../components/career/parts'
 import { useCareer } from '../../lib/career'
 import { useApp } from '../../lib/store'
@@ -92,6 +93,7 @@ export function Dealer() {
                   <div className="mono" style={{ fontWeight: 900, fontSize: 16 }}>{fmtCr(c.price)}</div>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'center', margin: '10px 0' }}><CarPhoto car={c} link={st.links[c.id]} width={296} /></div>
+                <CarBioPanel car={c} link={st.links[c.id]} />
                 <div style={{ display: 'grid', gap: 5 }}>
                   {c.specs && (
                     <div data-testid="car-specs" className="mono" style={{ fontSize: 11.5, display: 'flex', gap: 10, flexWrap: 'wrap' }} title={`From the car's own ui_car.json: ${c.specs.raw.bhp}, ${c.specs.raw.torque}, ${c.specs.raw.weight}, ${c.specs.raw.pwratio}`}>
