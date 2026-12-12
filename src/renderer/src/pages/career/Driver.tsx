@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion'
 import { Activity, Box, Check, Layers, Lock, Play, Shirt, Sparkles } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { RACEWEAR, TRAINING_PER_ATTR, HELMET_LIVERIES, attireFor, attireShopRows, buyHelmet, equipHelmet, wearRow, attrValue, buyWear, buyEmote, equip, fmtCr, EMOTES, BASE_PACK, IDLE_CLIPS, DRIVER_CLIPS, RENAULT_LEGEND_CARD, trainingBonus, trainingMultiplier, trainingXp, type Attr, type WearSlot } from '@shared/career'
+import { RACEWEAR, TRAINING_PER_ATTR, withCleanBaseSuit, HELMET_LIVERIES, attireFor, attireShopRows, buyHelmet, equipHelmet, wearRow, attrValue, buyWear, buyEmote, equip, fmtCr, EMOTES, BASE_PACK, IDLE_CLIPS, DRIVER_CLIPS, RENAULT_LEGEND_CARD, trainingBonus, trainingMultiplier, trainingXp, type Attr, type WearSlot } from '@shared/career'
 import { Card, CardHead, Bar } from '../../components/ui'
 import { DriverCard, KitPhoto } from '../../components/career/photos'
 import { api } from '../../lib/api'
@@ -64,7 +64,7 @@ export function Driver() {
   const attireLocked = (file: string) => { const w = RACEWEAR.find((x) => x.model === file); return !!w?.driver && !driverUnlocked(w.driver) }
   const kitNow = { suit: preview.suit, gloves: preview.gloves, boots: preview.boots }
   // the equipped (or hovered) racewear item's own 3D piece is worn; a try-on choice below overrides it ('' = the driver's own kit)
-  const look = lookFor(st, previewDef, kitNow, attireFor(kitNow, attire))
+  const look = lookFor(st, previewDef, kitNow, withCleanBaseSuit(attireFor(kitNow, attire)))
   const useDriver = (id: string) => { save({ ...st, driverModel: id, driverModelsSeen: [...new Set([...(st.driverModelsSeen ?? []), id])] }); setPreviewId(id) }
   const pick = async () => { const p = await api?.career?.pickDriverPhoto?.(); if (p) save({ ...st, driverPhoto: p }) }
   return (
@@ -136,7 +136,7 @@ export function Driver() {
               </div>
             </div>
           ) : (
-          <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10 }} data-testid={`racewear-${slot}`}>
+          <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10, alignItems: 'stretch' }} data-testid={`racewear-${slot}`}>
             {RACEWEAR.filter((w) => w.slot === slot).map((w) => {
               const row = wearRow(st, w, driverUnlocked)
               const own = row.state === 'owned' || row.state === 'equipped'
@@ -157,11 +157,11 @@ export function Driver() {
               return (
                 <motion.button key={w.id} data-testid={`wear-${w.id}`} whileHover={{ y: -3 }} onMouseEnter={() => setTryOn(w.id)} onMouseLeave={() => setTryOn(null)} data-narrate={`${w.name}, ${w.price ? fmtCr(w.price) : 'free'}`}
                   onClick={() => own ? act((s) => equip(s.wardrobe.includes(w.id) ? s : { ...s, wardrobe: [...s.wardrobe, w.id] }, slot, w.id), { ok: `${w.name} on.` }) : ask({ title: w.name, price: w.price, balance: st.credits, detail: (w.blurb ?? w.name) + ' A 3D piece fitted to your driver; mix and match it with any helmet, overalls, gloves and boots. ' + (w.credit ?? ''), onConfirm: () => act((s) => buyWear(s, w.id, { driverUnlocked }), { celebrate: { kind: 'purchase', title: w.name, sub: 'Looking sharp' } }) })}
-                  style={{ padding: 12, borderRadius: 12, border: `1px solid ${on ? 'var(--accent)' : 'var(--line)'}`, background: 'rgba(255,255,255,0.02)', color: 'inherit', cursor: 'pointer', textAlign: 'left' }}>
+                  style={{ padding: 12, borderRadius: 12, border: `1px solid ${on ? 'var(--accent)' : 'var(--line)'}`, background: 'rgba(255,255,255,0.02)', color: 'inherit', cursor: 'pointer', textAlign: 'left', display: 'flex', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'stretch', alignSelf: 'stretch' }}>
                   <KitPhoto wearId={w.id} width="100%" />
                   <div style={{ fontWeight: 700, fontSize: 12.5, marginTop: 8 }}>{w.name}</div>
                   <div className="dim" style={{ fontSize: 11 }}>{on ? <><Check size={11} /> Wearing</> : own ? (w.unlock ? 'Earned' : 'Owned') : fmtCr(w.price)}</div>
-                  {w.credit?.includes('personal use') && <span className="chip" style={{ fontSize: 9.5, marginTop: 4, display: 'inline-block' }} title={w.credit}>Personal use only</span>}
+                  {w.credit?.includes('personal use') && <span className="chip" style={{ fontSize: 9.5, marginTop: 4, display: 'inline-block', alignSelf: 'flex-start' }} title={w.credit}>Personal use only</span>}
                 </motion.button>
               )
             })}

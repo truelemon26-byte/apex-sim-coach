@@ -14,7 +14,7 @@
 // player's next season (as front-runners, with their persona, rivalry and head-to-head carried over).
 import { SERIES, type SeriesId } from './catalog'
 import { news, rng, type CareerState, type Season } from './engine'
-import type { RivalProfile } from './rivals'
+import { progressOf, racecraftAggression, progressSeasonEnd, type RivalProfile, type RivalProgress } from './rivals'
 
 export type DrivingStyle = 'late-braker' | 'smooth-apex' | 'trail-braker' | 'slipstream-hunter' | 'wet-specialist' | 'qualifier' | 'tyre-whisperer'
 export type AggressionType = 'clean' | 'defensive' | 'calculated' | 'opportunistic' | 'relentless'
@@ -49,15 +49,18 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 export const skillTierOf = (skill: number): SkillTier => (skill >= 86 ? 'Elite' : skill >= 74 ? 'Pro' : skill >= 62 ? 'National' : skill >= 50 ? 'Club' : 'Rookie')
 
 /** The persona of a rival. Style and consistency are seeded by the driver's name; aggression and skill come from their AI ratings. */
-export function personaOf(p: Pick<RivalProfile, 'name' | 'aggression' | 'delta' | 'dev' | 'band'>): DriverPersona {
+export function personaOf(p: Pick<RivalProfile, 'name' | 'aggression' | 'delta' | 'dev' | 'band'> & Partial<Pick<RivalProfile, 'prog'>>): DriverPersona {
   const r = rng(`persona|${p.name}`)
   const style = DRIVING_STYLES[Math.floor(r() * DRIVING_STYLES.length)]
   const consistency = Math.round(clamp(58 + r() * 34 + (p.band === 'front' ? 4 : p.band === 'back' ? -6 : 0) + (style === 'smooth-apex' || style === 'tyre-whisperer' ? 5 : style === 'late-braker' ? -4 : 0), 30, 99))
-  const skill = Math.round(clamp(66 + p.delta * 4 + p.dev * 3, 30, 99))
-  const aggressionType = aggressionTypeOf(p.aggression)
+  // v1.5.10: progression (rivals.ts progressOf) raises skill and consistency over time; aggression type includes racecraft growth
+  const g = progressOf(p)
+  const skill = Math.round(clamp(66 + p.delta * 4 + p.dev * 3 + g.pace * 3, 30, 99))
+  const consistency2 = Math.round(clamp(consistency + g.consistency, 30, 99))
+  const aggressionType = aggressionTypeOf(p.aggression + racecraftAggression(p))
   const s = STYLE_INFO[style]
   const bio = `${p.name.split(' ')[0]} ${s.tell}. ${AGGRESSION_INFO[aggressionType].label} in traffic: ${AGGRESSION_INFO[aggressionType].note}.`
-  return { style, aggressionType, skill, skillTier: skillTierOf(skill), consistency, strengths: s.strengths, weaknesses: s.weaknesses, bio }
+  return { style, aggressionType, skill, skillTier: skillTierOf(skill), consistency: consistency2, strengths: s.strengths, weaknesses: s.weaknesses, bio }
 }
 
 // ───────────────────────── promotion through the ranks
@@ -83,6 +86,8 @@ export interface PromotedDriver {
   promotedAt: string
   /** set when they drop out of the player's path */
   leftAt?: string
+  /** v1.5.10: their progression, carried into the next series with the player */
+  prog?: RivalProgress
 }
 
 /** Race head-to-head for every rival in a season, from the settled real rounds (positions from AC or vs pace targets). */
@@ -106,6 +111,7 @@ export function seasonHeadToHead(season: Season): Map<string, { ahead: number; b
 export function promoteDrivers(st: CareerState, season: Season, table: { id: string; name: string; points: number }[], at = new Date().toISOString()): CareerState {
   const settled = season.rounds.some((r) => r.status === 'done' && r.result && !r.result.fixture)
   if (!settled) return st
+  st = progressSeasonEnd(st, season.series, table)
   const ai = table.filter((x) => x.id !== 'me')
   const top = ai.slice(0, PROMOTE_COUNT)
   const h2h = seasonHeadToHead(season)
@@ -129,7 +135,7 @@ export function promoteDrivers(st: CareerState, season: Season, table: { id: str
       seasonsWithPlayer: (prev?.seasonsWithPlayer ?? 0) + 1,
       h2h: { ahead: (prev?.h2h.ahead ?? 0) + hh.ahead, behind: (prev?.h2h.behind ?? 0) + hh.behind },
       rivalry: Math.max(prev?.rivalry ?? 0, p?.rivalry ?? 0), aggression: p?.aggression ?? prev?.aggression ?? 35,
-      active: isTop || stays, promotedAt: isTop ? at : prev?.promotedAt ?? at,
+      active: isTop || stays, promotedAt: isTop ? at : prev?.promotedAt ?? at, ...(p?.prog || prev?.prog ? { prog: p?.prog ?? prev?.prog } : {}),
       ...(!isTop && prev?.active && !stays ? { leftAt: at } : {})
     }
     if (isTop) promotedNow.push(row.name)
@@ -163,7 +169,8 @@ export function carryFollowers(st: CareerState, series: SeriesId, names: string[
     if (p.series !== series) return p
     const d = fol.find((x) => x.name === p.name)
     if (!d) return p
-    return { ...p, aggression: d.aggression, band: 'front' as const, delta: Math.max(p.delta, 2.5), dev: Math.min(3, Math.max(p.dev, 0.5 * d.promotions)), rivalry: Math.max(p.rivalry, d.rivalry), h2h: { won: Math.max(p.h2h.won, d.h2h.ahead), lost: Math.max(p.h2h.lost, d.h2h.behind) }, meetings: Math.max(p.meetings, d.h2h.ahead + d.h2h.behind) }
+    const pg = d.prog && (!p.prog || d.prog.pace > p.prog.pace) ? { prog: { ...d.prog, seasonStart: d.prog.pace } } : {}
+    return { ...p, ...pg, aggression: d.aggression, band: 'front' as const, delta: Math.max(p.delta, 2.5), dev: Math.min(3, Math.max(p.dev, 0.5 * d.promotions)), rivalry: Math.max(p.rivalry, d.rivalry), h2h: { won: Math.max(p.h2h.won, d.h2h.ahead), lost: Math.max(p.h2h.lost, d.h2h.behind) }, meetings: Math.max(p.meetings, d.h2h.ahead + d.h2h.behind) }
   })
   return { ...st, rivalRoster: roster }
 }

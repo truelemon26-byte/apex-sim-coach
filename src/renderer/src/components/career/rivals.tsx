@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Archive, Check, Mail, Reply, Rocket, Star, Swords, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useCtx, type CareerTab } from '../../pages/career/ctx'
-import { BAND_LABEL, FORMAT_LABEL, acceptChallenge, declineChallenge, fmtCr, playerLevel, suggestedAiLevel, CHALLENGE_BAND, type RivalChallenge, buildInbox, filterInbox, inboxOf, unreadCount, markRead, markAllRead, toggleStar, toggleArchive, replyTo, negotiateSponsor, acceptSponsorOffer, acceptTeamOffer, declineOffer, acceptChallengeFromInbox, declineChallengeFromInbox, INBOX_FILTERS, personaOf, promotedDriver, STYLE_INFO, AGGRESSION_INFO, type Email, type EmailAction, type InboxFilter } from '@shared/career'
+import { BAND_LABEL, FORMAT_LABEL, acceptChallenge, declineChallenge, fmtCr, playerLevel, suggestedAiLevel, CHALLENGE_BAND, type RivalChallenge, buildInbox, filterInbox, inboxOf, unreadCount, markRead, markAllRead, toggleStar, toggleArchive, replyTo, negotiateSponsor, acceptSponsorOffer, acceptTeamOffer, declineOffer, acceptChallengeFromInbox, declineChallengeFromInbox, INBOX_FILTERS, personaOf, promotedDriver, rivalGrowth, progressOf, POTENTIAL_LABEL, STYLE_INFO, AGGRESSION_INFO, type Email, type EmailAction, type InboxFilter } from '@shared/career'
 import { useCareer } from '../../lib/career'
 import { CarPhoto, TrackPhoto } from './media'
 
@@ -134,6 +134,22 @@ export function PersonaChips({ name, compact }: { name: string; compact?: boolea
       <span className="chip mono" style={{ fontSize: 9.5, padding: '0 6px' }}>{pr.skillTier} {pr.skill}</span>
       {!compact && <span className="chip mono" style={{ fontSize: 9.5, padding: '0 6px' }}>Cons {pr.consistency}</span>}
       {fol?.active && <span className="chip" style={{ fontSize: 9.5, padding: '0 6px', color: 'var(--accent)' }}>Promoted with you</span>}
+      <GrowthBadge name={name} />
+    </span>
+  )
+}
+
+/** v1.5.10: a rival's development (they get better over time with you): +N AI pace gained, this season in brackets. */
+export function GrowthBadge({ name }: { name: string }) {
+  const { st } = useCareer()
+  const p = st.rivalRoster.find((x) => x.name === name)
+  if (!p) return null
+  const g = rivalGrowth(p)
+  if (g.total < 0.05 && g.racecraft < 1) return <span className="chip" data-testid={`growth-${name}`} style={{ fontSize: 9.5, padding: '0 6px' }} title="No development yet: rivals improve every real round they race">{POTENTIAL_LABEL[g.potential]}</span>
+  return (
+    <span className="chip mono" data-testid={`growth-${name}`} style={{ fontSize: 9.5, padding: '0 6px', color: '#3ddc84', borderColor: 'rgba(61,220,132,0.45)' }}
+      title={`${POTENTIAL_LABEL[g.potential]}: +${g.total} AI pace since you first met (+${g.season} this season), racecraft +${g.racecraft}, consistency +${g.consistency}. Rivals keep improving as your career goes on.`}>
+      ▲ +{g.total.toFixed(1)}{g.season > 0.05 ? ` (+${g.season.toFixed(1)} season)` : ''}
     </span>
   )
 }
@@ -152,7 +168,7 @@ export function RivalRoster() {
       <div className="dim" style={{ fontSize: 11.5, marginBottom: 8 }}>Your level: <b className="mono">{lvl.level}</b> ({lvl.basis}). Only rivals within ±{CHALLENGE_BAND} AI points can challenge you; everyone still races in the grids.</div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: 6 }}>
         {roster.map((p, i) => {
-          const rating = Math.round(suggested + p.delta + p.dev)
+          const rating = Math.round(suggested + p.delta + p.dev + progressOf(p).pace)
           const inBand = Math.abs(rating - lvl.level) <= CHALLENGE_BAND
           return (
             <motion.div key={p.id} initial={{ opacity: 0, y: reduce ? 0 : 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: reduce ? 0 : i * 0.03 }} style={{ padding: '7px 9px', borderRadius: 8, background: 'rgba(255,255,255,0.02)', border: `1px solid ${inBand ? 'rgba(255,176,32,0.45)' : 'var(--line)'}` }}>

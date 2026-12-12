@@ -168,6 +168,12 @@ export function attireFor(kit: Partial<Record<WearSlot, string>>, tryOn: Partial
   for (const s of ['suit', 'gloves', 'boots'] as WearSlot[]) { const f = tryOn[s] ?? (kit[s] ? modelOf(kit[s]!) : undefined); if (f) out[s] = f }
   return out
 }
+/** v1.5.10: the base model's own split torso (Slot_suit) shows collar/shoulder shards in close-ups and raised-arm emotes, so it is
+ *  never shown whole any more: with no overall worn (nothing equipped, or the "driver's own kit" try-on) the driver wears the clean
+ *  rebuilt starter overall (suit_white-suit.glb, built on the body's own welded, skinned surface). Slot_suit only supplies the neck. */
+export function withCleanBaseSuit(a: Partial<Record<WearSlot, string>>): Partial<Record<WearSlot, string>> {
+  return a.suit ? a : { ...a, suit: wearById('s-white-suit')?.model ?? 'suit_white-suit.glb' }
+}
 export function kitColours(kit: Partial<Record<WearSlot, string>>): Record<WearSlot, [string, string, string | null] | null> {
   return { suit: KIT_RECOLOUR[kit.suit ?? ''] ?? null, gloves: KIT_RECOLOUR[kit.gloves ?? ''] ?? null, boots: KIT_RECOLOUR[kit.boots ?? ''] ?? null }
 }
@@ -228,20 +234,27 @@ export const idleHold = (clip: string) => Math.max(6, driverClip(clip)?.seconds 
 export const IDLE_CROSSFADE = 0.6
 export const EMOTE_CROSSFADE = 0.35
 
-// ─── v1.5.8 helmet fit on the new driver (Blender fit: smallest shell that holds the whole head with clearance) ─────────
-/** Transform of each helmet GLB under the driver's HelmetMount node (glTF axes; scale, position in metres, half turn about Y). */
+// ─── v1.5.10 helmet fit: REAL motorsport-helmet size (r1510/fit_helmets3.py) ───────────────────────────────────────────
+// 1.5.8/1.5.9 picked the smallest shell that still held the full-size head + hair, which blew most helmets up to 0.33 m wide
+// (a bobblehead) and floated them high with a gap under the chin. Now every helmet is ~0.255-0.265 m wide (about 1.4x the
+// driver's 0.18 m head incl. hair and ears, like a real lid) and seated as low as it goes, rim down over the jaw/neck. While a
+// helmet is on, the head bone is shrunk to HELMET_HEAD_SHRINK (it's hidden inside the shell) so nothing pokes through.
+/** Head-bone scale while a helmet is worn (the fit below was solved against the head at exactly this scale). */
+export const HELMET_HEAD_SHRINK = 0.75
+/** Transform of each helmet GLB under the driver's HelmetMount node (glTF axes; scale, position in metres, half turn about Y),
+ *  expressed for an UNshrunk head: the viewer compensates for HELMET_HEAD_SHRINK. */
 export const HELMET_FIT: Record<string, { scale: number; position: [number, number, number]; rotationY: number }> = {
-  champion: { scale: 0.156205, position: [0.0, 0.005, 0.03], rotationY: Math.PI },
-  claw: { scale: 0.128935, position: [0.0, -0.00296, 0.03], rotationY: Math.PI },
-  club: { scale: 0.156205, position: [0.0, 0.005, 0.03], rotationY: Math.PI },
-  crimson: { scale: 0.128915, position: [0.0, 0.01295, 0.03], rotationY: Math.PI },
-  elite: { scale: 0.156205, position: [0.0, 0.005, 0.03], rotationY: Math.PI },
-  iridium: { scale: 0.129892, position: [0.0, 0.03619, 0.03], rotationY: Math.PI },
-  national: { scale: 0.156205, position: [0.0, 0.005, 0.03], rotationY: Math.PI },
-  pro: { scale: 0.156205, position: [0.0, 0.005, 0.03], rotationY: Math.PI },
-  redshadow: { scale: 0.137178, position: [0.0, 0.01442, 0.03], rotationY: Math.PI },
-  rookie: { scale: 0.156205, position: [0.0, 0.005, 0.03], rotationY: Math.PI },
-  spectrum: { scale: 0.128935, position: [0.0, 0.00213, 0.03], rotationY: Math.PI }
+  champion: { scale: 0.125778, position: [0.00084, -0.03187, 0.00519], rotationY: Math.PI }, // 0.265 m wide (1.47x head), 0.271 m tall
+  claw: { scale: 0.117423, position: [0.00084, -0.04489, -0.01481], rotationY: Math.PI }, // 0.255 m wide (1.41x head), 0.345 m tall
+  club: { scale: 0.125778, position: [0.00084, -0.03187, 0.00519], rotationY: Math.PI }, // 0.265 m wide (1.47x head), 0.271 m tall
+  crimson: { scale: 0.117405, position: [0.00084, -0.04462, -0.01481], rotationY: Math.PI }, // 0.255 m wide (1.41x head), 0.266 m tall
+  elite: { scale: 0.125778, position: [0.00084, -0.03187, 0.00519], rotationY: Math.PI }, // 0.265 m wide (1.47x head), 0.271 m tall
+  iridium: { scale: 0.117414, position: [0.00084, -0.04367, -0.00481], rotationY: Math.PI }, // 0.255 m wide (1.41x head), 0.308 m tall
+  national: { scale: 0.125778, position: [0.00084, -0.03187, 0.00519], rotationY: Math.PI }, // 0.265 m wide (1.47x head), 0.271 m tall
+  pro: { scale: 0.125778, position: [0.00084, -0.03187, 0.00519], rotationY: Math.PI }, // 0.265 m wide (1.47x head), 0.271 m tall
+  redshadow: { scale: 0.117418, position: [0.00084, -0.04091, -0.00481], rotationY: Math.PI }, // 0.255 m wide (1.41x head), 0.353 m tall
+  rookie: { scale: 0.125778, position: [0.00084, -0.03187, 0.00519], rotationY: Math.PI }, // 0.265 m wide (1.47x head), 0.271 m tall
+  spectrum: { scale: 0.117423, position: [0.00084, -0.05082, -0.00481], rotationY: Math.PI } // 0.255 m wide (1.41x head), 0.273 m tall
 }
 /** Helmet on/off in the viewer: off shows the driver's bare head. */
 export const helmetShown = (helmetId: string | null | undefined, helmetOn: boolean) => helmetOn && !!helmetId

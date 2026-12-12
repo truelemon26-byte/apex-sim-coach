@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useReducedMotion } from 'framer-motion'
 import {
-  ATTIRE_RECOLOUR, DRIVER_CAMERA, DRIVER_CLIPS, EMOTE_CROSSFADE, HELMET_FIT, HELMET_MOUNT_NODE, IDLE_CLIPS, IDLE_CROSSFADE, helmetShown, idleHold, nextIdle, attireMaskFile, WEBGL_FALLBACK_NOTE, boneKey, clipFor, driverModelById, driverMotion, kitColours, modelFor, slotMeshName, slotVisibility, viewerMode,
+  ATTIRE_RECOLOUR, DRIVER_CAMERA, DRIVER_CLIPS, EMOTE_CROSSFADE, HELMET_FIT, HELMET_HEAD_SHRINK, HELMET_MOUNT_NODE, IDLE_CLIPS, IDLE_CROSSFADE, helmetShown, idleHold, nextIdle, attireMaskFile, WEBGL_FALLBACK_NOTE, boneKey, clipFor, driverModelById, driverMotion, kitColours, modelFor, slotMeshName, slotVisibility, viewerMode,
   type AttireSlot, type DriverModelDef, type DriverMoment, type WearSlot
 } from '@shared/career'
 import { glbUrl as helmetGlbUrl, studioEnvironment, webglAvailable } from './HelmetViewer'
@@ -149,7 +149,7 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
   const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder)
   const texLoader = new T.TextureLoader()
   const maxAniso = renderer.capabilities.getMaxAnisotropy()
-  let base: { def: DriverModelDef; root: O3; mixer: import('three').AnimationMixer; clips: import('three').AnimationClip[]; bones: import('three').Bone[]; mask: import('three').Texture; mats: Partial<Record<WearSlot, { mat: import('three').MeshStandardMaterial; u: Record<string, { value: unknown }> }>> } | null = null
+  let base: { def: DriverModelDef; root: O3; mixer: import('three').AnimationMixer; clips: import('three').AnimationClip[]; bones: import('three').Bone[]; mask: import('three').Texture; mats: Partial<Record<WearSlot, { mat: import('three').MeshStandardMaterial; u: Record<string, { value: unknown }> }>>; neckU: { uNeckOnly: { value: number } } } | null = null
   type RC = { mat: import('three').MeshStandardMaterial; u: Record<string, { value: unknown }> }
   const extras: { helmet: O3 | null; attire: Partial<Record<WearSlot, { file: string; meshes: O3[]; rc: RC[]; mask?: import('three').Texture }>>; helmetId: string | null; kit: DriverLook['kit'] } = { helmet: null, attire: {}, helmetId: null, kit: {} }
   const disposeTree = (o: O3) => o.traverse((x) => {
@@ -204,9 +204,34 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
         for (let i = 0; i < v.length; i += 3) { v[i] = x0; v[i + 2] = z0 }
       }
     }
+    // v1.5.10: when a 3D overall is worn the base suit mesh is hidden EXCEPT its neck (the fireproof under-layer collar), so the
+    // driver never has a missing neck / jagged head border showing inside the overall's collar. Measured in bind (rest) space.
+    root.updateMatrixWorld(true)
+    const neckBone = bones.find((b) => boneKey(b.name) === 'neck'); const np = new T.Vector3()
+    if (neckBone) neckBone.getWorldPosition(np)
+    const suitMesh = root.getObjectByName(slotMeshName('suit')) as import('three').SkinnedMesh | undefined
+    // the GLB is meshopt-quantized (KHR_mesh_quantization): the raw position attribute is normalised, and the dequantisation lives
+    // in the inverse bind matrices. Rebuild the true rest-pose world transform of the attribute so the neck test is in metres.
+    const bindXf = new T.Matrix4()
+    if (suitMesh?.isSkinnedMesh && suitMesh.skeleton?.bones.length) {
+      const b0 = suitMesh.skeleton.bones[0]!, inv0 = suitMesh.skeleton.boneInverses[0]!
+      bindXf.copy(suitMesh.matrixWorld).multiply(suitMesh.bindMatrixInverse).multiply(b0.matrixWorld).multiply(inv0).multiply(suitMesh.bindMatrix)
+    } else if (suitMesh) bindXf.copy(suitMesh.matrixWorld)
+    const neckU = { uNeckOnly: { value: 0 }, uNeck: { value: new T.Vector4(np.x, np.y - 0.1, np.z, 0.085) }, uBindXf: { value: bindXf } }
+    if (suitMesh && mats.suit && neckBone) {
+      const m = mats.suit.mat; const prev = m.onBeforeCompile
+      m.onBeforeCompile = (sh, r) => {
+        prev.call(m, sh, r); Object.assign(sh.uniforms, neckU)
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBindPos; uniform mat4 uBindXf;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vBindPos = (uBindXf * vec4(position, 1.0)).xyz;')
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBindPos; uniform float uNeckOnly; uniform vec4 uNeck;')
+          .replace('void main() {', 'void main() {\n  if (uNeckOnly > 0.5 && (vBindPos.y < uNeck.y || length(vBindPos.xz - uNeck.xz) > uNeck.w)) discard;')
+      }
+      m.customProgramCacheKey = () => 'apex-recolour-neck'
+    }
     const mixer = new T.AnimationMixer(root)
     mixer.addEventListener('finished', () => { const m = get(); if (!m.reduce) startIdle(EMOTE_CROSSFADE + 0.1) })
-    return { def, root, mixer, clips: gltf.animations, bones, mask, mats }
+    return { def, root, mixer, clips: gltf.animations, bones, mask, mats, neckU }
   }
 
   const setVisible = (name: string, v: boolean) => { const n = base?.root.getObjectByName(name); if (n) n.visible = v }
@@ -214,7 +239,16 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
     const worn: Partial<Record<AttireSlot, boolean>> = { helmet: !!extras.helmet }
     for (const s of ['suit', 'gloves', 'boots'] as WearSlot[]) worn[s] = !!extras.attire[s]
     for (const [n, v] of Object.entries(slotVisibility(worn))) setVisible(n, v)
+    if (base) { base.neckU.uNeckOnly.value = worn.suit ? 1 : 0; if (worn.suit) setVisible(slotMeshName('suit'), true) }
+    applyHeadShrink()
     dirty = true
+  }
+  /** v1.5.10: shrink the head inside a worn helmet (re-applied after every mixer update, since clips key the Head bone's scale). */
+  let headBone: import('three').Object3D | null = null
+  const applyHeadShrink = () => {
+    if (!base) return
+    if (!headBone || !headBone.parent) headBone = base.root.getObjectByName(HELMET_MOUNT_NODE)?.parent ?? null
+    if (headBone) headBone.scale.setScalar(extras.helmet ? HELMET_HEAD_SHRINK : 1)
   }
   const applyKit = (kit: DriverLook['kit']) => {
     if (!base) return
@@ -241,21 +275,33 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
       const g = await loader.loadAsync(url); if (disposed || extras.helmetId !== id) { disposeTree(g.scene); return }
       // v1.5.8: per-helmet fit on the new driver's head (Blender-measured scale/offset; see HELMET_FIT)
       const fit = HELMET_FIT[entry!.file.replace(/^helmet_/, '').replace(/\.glb$/, '')]
-      if (fit) { g.scene.scale.setScalar(fit.scale); g.scene.position.set(...fit.position); g.scene.rotation.set(0, fit.rotationY, 0) }
+      if (fit) {
+        // v1.5.10: true-size helmet. The head bone is shrunk by HELMET_HEAD_SHRINK while a helmet is on (the head is hidden inside
+        // the shell), so compensate the mount's local transform: F' = M^-1 * S(1/k) * M * F keeps the helmet exactly where fitted.
+        g.scene.scale.setScalar(fit.scale); g.scene.position.set(...fit.position); g.scene.rotation.set(0, fit.rotationY, 0); g.scene.updateMatrix()
+        mount.updateMatrix()
+        const M = mount.matrix.clone(); const k = 1 / HELMET_HEAD_SHRINK
+        const F2 = M.clone().invert().multiply(new T.Matrix4().makeScale(k, k, k)).multiply(M).multiply(g.scene.matrix)
+        F2.decompose(g.scene.position, g.scene.quaternion, g.scene.scale)
+      }
       extras.helmet = g.scene; mount.add(g.scene)
     }
     applyVisibility()
   }
   /** Bind an attire GLB's skinned meshes to the driver's skeleton by bone name (mixamorig names; prefixes ignored). */
+  // v1.5.10: every request for a slot gets a token; a load that finishes after a newer request is thrown away, so a stale
+  // overall can never be left bound on top of the body (the 1.5.9 "suit still showing with nothing equipped" bug).
+  const attireReq: Partial<Record<WearSlot, number>> = {}
   const setAttire = async (slot: WearSlot, file: string | undefined) => {
     if (!base) return
+    const req = (attireReq[slot] = (attireReq[slot] ?? 0) + 1)   // bump FIRST: also cancels a load still in flight for this slot
     const cur = extras.attire[slot]
-    if (cur?.file === file) return
+    if (cur ? cur.file === file : !file) return
     if (cur) { for (const m of cur.meshes) { m.parent?.remove(m); disposeTree(m) } cur.mask?.dispose(); delete extras.attire[slot] }
     const url = file ? ATTIRE_FILES[file] : undefined
     if (url) {
       const g = await loader.loadAsync(url)
-      if (disposed) return
+      if (disposed || req !== attireReq[slot]) { disposeTree(g.scene); return }
       const byKey = new Map(base.bones.map((b) => [boneKey(b.name), b]))
       const meshes: O3[] = []
       const parent = base.root.getObjectByName('Driver') ?? base.root
@@ -302,7 +348,7 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
     if (!plan.autoplay) {
       // reduced motion: idle clip's first frame as a static pose; nothing moves
       base.mixer.stopAllAction(); const a = action(clipFor(base.def, 'idle'))
-      if (a) { a.reset(); a.play(); base.mixer.update(0); a.paused = true; current = a }
+      if (a) { a.reset(); a.play(); base.mixer.update(0); applyHeadShrink(); a.paused = true; current = a }
       animating = false; dirty = true; get().onClipChange?.(null); return
     }
     if (plan.oneShot) {
@@ -323,9 +369,9 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
     current = a; idleClip = idleClip ?? null; idleT = -1; animating = true; get().onClipChange?.(name)
   }
   let modelToken = 0
-  const rigObj: Rig & { modelId?: string } = {
-    modelId: undefined,
-    setLook: async (look) => {
+  // v1.5.10: looks apply strictly one after another (a fast run of try-ons can no longer interleave two loads of one slot)
+  let lookChain: Promise<void> = Promise.resolve()
+  const setLookNow = async (look: DriverLook) => {
       const def = driverModelById(look.modelId); if (!def) throw new Error(`unknown driver model ${look.modelId}`)
       if (!base || base.def.id !== def.id) {
         const mine = ++modelToken
@@ -340,7 +386,10 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
       await setHelmet(look.helmet)
       for (const s of ['suit', 'gloves', 'boots'] as WearSlot[]) await setAttire(s, look.attire[s])
       applyVisibility()
-    },
+  }
+  const rigObj: Rig & { modelId?: string } = {
+    modelId: undefined,
+    setLook: (look) => (lookChain = lookChain.catch(() => undefined).then(() => setLookNow(look))),
     play,
     playClip,
     setLocked: (l) => { renderer.toneMappingExposure = l ? 0.55 : 1.05; dirty = true },
@@ -357,12 +406,30 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now
     if (document.hidden || !visible) return
     if (animating && base) {
-      base.mixer.update(dt); dirty = true
+      base.mixer.update(dt); applyHeadShrink(); dirty = true
       // idle auto-cycle: after one full loop (min 6 s) of an idle, cross-fade to the next idle
       if (idleT >= 0 && idleClip && current && current.getClip().name === idleClip) { idleT += dt; if (idleT > idleHold(idleClip) && IDLE_CLIPS.length > 1) startIdle(IDLE_CROSSFADE) }
     }
     if (controls.update(dt) || dirty) { renderer.render(scene, camera); dirty = false }
   }
   raf = requestAnimationFrame(loop)
+  // screenshot-mode only (APEX_SCREENSHOT=1): close-up camera + freeze-frame hooks for the zoomed-in WebGL verification shots
+  const w = window as unknown as Record<string, unknown> & { apex?: { screenshotMode?: boolean } }
+  if (w.apex?.screenshotMode) {
+    w.__apexDriverCam = (o: { target: [number, number, number]; dist: number; az: number; el: number }) => {
+      controls.minDistance = 0.2; controls.minPolarAngle = 0.01; controls.maxPolarAngle = Math.PI - 0.01; controls.enableDamping = false
+      const a = (o.az * Math.PI) / 180, e = (o.el * Math.PI) / 180
+      controls.target.set(...o.target)
+      camera.position.set(o.target[0] + o.dist * Math.cos(e) * Math.sin(a), o.target[1] + o.dist * Math.sin(e), o.target[2] + o.dist * Math.cos(e) * Math.cos(a))
+      camera.lookAt(...o.target); controls.update(); dirty = true
+    }
+    w.__apexDriverFreeze = (clip: string, t: number) => {
+      const a = action(clip); if (!base || !a) return false
+      base.mixer.stopAllAction(); a.reset(); a.setLoop(T.LoopRepeat, Infinity); a.play(); base.mixer.setTime(t); applyHeadShrink(); a.paused = true
+      current = a; idleT = -1; animating = false; dirty = true; return true
+    }
+    w.__apexDriverSetVisible = (name: string, v: boolean) => { setVisible(name, v); dirty = true }
+    w.__apexDriverInfo = () => ({ attire: Object.fromEntries(Object.entries(extras.attire).map(([k, v]) => [k, v?.file])), helmet: extras.helmetId, meshes: base ? (() => { const n: string[] = []; base.root.traverse((o) => { if ((o as import('three').Mesh).isMesh) n.push(o.name + (o.visible ? '' : '(hidden)')) }); return n })() : [] })
+  }
   return rigObj
 }

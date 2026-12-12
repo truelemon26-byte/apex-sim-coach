@@ -11,7 +11,7 @@ import { balanceField, selectGridModels, BALANCE_DEFAULTS, BALANCE_CAPS, type Ap
 import { INDEX_FORMULA, rateAll, type CarRating } from './perf'
 import { SERIES, type CarGrade, type CareerCar, type SeriesId } from './catalog'
 import type { CarLink } from './mapping'
-import { aiLevelFor, BAND_LABEL, type RivalBand, type RivalProfile } from './rivals'
+import { aiLevelFor, racecraftAggression, BAND_LABEL, type RivalBand, type RivalProfile } from './rivals'
 import { safeAiAggression } from './aiBraking'
 import type { TrackType } from './catalog'
 
@@ -131,7 +131,7 @@ export function buildGrid(o: BuildGridOptions): GridPlan {
     const skin = free.length ? free[(i * 7) % free.length] : skins.length ? skins[i % skins.length] : null
     if (skin) taken.add(skin)
     used.set(model, taken)
-    const rawAgg = Math.round(Math.max(0, Math.min(100, p.aggression + (o.aggressionOffset ?? 0))))
+    const rawAgg = Math.round(Math.max(0, Math.min(100, p.aggression + racecraftAggression(p) + (o.aggressionOffset ?? 0))))
     // v1.5.4: AI_AGGRESSION ceiling per car and track type, so the AI brakes progressively (no nose-dive lifting the rear wheels)
     const aiAggression = safeAiAggression(rawAgg, { trackType: o.trackType, series: o.series, car: o.installed.find((c) => c.id === model) ?? null, model })
     entries.push({ model, skin, driverName: p.name, aiLevel: aiLevelFor(p, o.suggested, o.eventId), aiAggression, aiAggressionRaw: rawAgg, rivalId: p.id, band: p.band, duplicate: !o.oneMake && entries.some((e) => e.model === model && (!o.teamIds?.[i] || e.teamId !== o.teamIds[i])), ...(o.teamIds?.[i] ? { teamId: o.teamIds[i] } : {}) })
