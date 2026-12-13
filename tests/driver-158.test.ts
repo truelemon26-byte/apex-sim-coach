@@ -10,7 +10,7 @@ import {
 } from '../src/shared/career'
 
 const A = join(__dirname, '..', 'src', 'renderer', 'src', 'assets')
-type Gltf = { extensionsUsed?: string[]; nodes: { name?: string; mesh?: number; skin?: number }[]; meshes: { name?: string }[]; skins?: { joints: number[] }[]; animations?: { name: string; channels: unknown[]; samplers: unknown[] }[]; images?: { mimeType?: string }[] }
+type Gltf = { extensionsUsed?: string[]; nodes: { name?: string; mesh?: number; skin?: number }[]; meshes: { name?: string; primitives: { attributes: { POSITION: number } }[] }[]; accessors: { componentType: number; count: number; type: string }[]; skins?: { joints: number[] }[]; animations?: { name: string; channels: unknown[]; samplers: unknown[] }[]; images?: { mimeType?: string }[] }
 const glb = (p: string): Gltf => { const b = readFileSync(p); expect(b.toString('ascii', 0, 4)).toBe('glTF'); expect(b.readUInt32LE(4)).toBe(2); expect(b.readUInt32LE(8)).toBe(b.length); return JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12))) }
 const rich = (): CareerState => tx(startCareer(emptyCareer(), '2027-01-04T10:00:00Z'), 1_000_000, 'bonus', 'test funds')
 const licensed = (st: CareerState): CareerState => ({ ...st, licences: [...new Set([...st.licences, 'club', 'national', 'international'] as CareerState['licences'])] })
@@ -20,9 +20,17 @@ describe('driver GLB integrity', () => {
   const def = defaultDriverModel()
   const g = glb(join(A, 'drivers3d', def.file))
   const names = new Set(g.nodes.map((n) => n.name))
-  it('one driver model, meshopt + webp, with a still', () => {
+  it('one driver model, full-resolution float mesh and PNG textures, with a still', () => {
     expect(DRIVER_MODELS).toHaveLength(1)
-    expect(g.extensionsUsed).toEqual(expect.arrayContaining(['EXT_meshopt_compression', 'EXT_texture_webp']))
+    expect(g.extensionsUsed ?? []).not.toEqual(expect.arrayContaining(['EXT_meshopt_compression', 'EXT_texture_webp', 'KHR_draco_mesh_compression']))
+    let verts = 0
+    for (const mesh of g.meshes ?? []) for (const p of mesh.primitives) {
+      const pos = g.accessors[p.attributes.POSITION]
+      expect(pos.componentType).toBe(5126)
+      verts += pos.count
+    }
+    expect(verts).toBeGreaterThan(29_000)
+    for (const img of g.images ?? []) expect(img.mimeType).toBe('image/png')
     expect(readdirSync(join(A, 'drivers3d')).sort()).toEqual([def.file, def.still].sort())
   })
   it('all 10 fingers are rigged: five 3-bone chains (plus tip) on each hand, all skinned joints', () => {
