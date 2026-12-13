@@ -156,6 +156,8 @@ export interface CareerState {
   interviews?: import('./interviews').InterviewState
   /** v1.5.7 paddock feed likes / reposts / bookmarks / follows */
   social?: import('./socialFeed').SocialState
+  /** v1.5.11 in-game calendar: date, published emails / news, what has arrived, simulation reports (calendar.ts). Missing = migrated on load. */
+  calendar?: import('./calendar').CalendarState
 }
 
 // ───────────────────────────── v1.5.1 sponsor try-out (types + gate; the logic lives in tryout.ts)

@@ -134,7 +134,7 @@ export function cupInvite(st: CareerState, opts?: CupOptions): CupInvite {
   if (!st.started) return { ...base, state: 'none', reason: 'Start your career first.' }
   if (!o.invites) return { ...base, state: 'off', reason: 'Cup invitations are switched off in Settings → Career.' }
   const season = clubmanSeason(st)
-  if (!season) return { ...base, state: 'none', reason: 'The Clubman Cup runs alongside a Clubman season (Hot Hatch, VW Club or Touring at the Clubman tier). Start one from Calendar & logistics.' }
+  if (!season) return { ...base, state: 'none', reason: 'The Clubman Cup runs alongside a Clubman season (Hot Hatch, VW Club or Touring at the Clubman tier). Start one from Season planner & logistics.' }
   const series = season.series as CupSeriesId
   const remaining = season.rounds.filter((r) => r.status !== 'done').length
   const d = cupOf(st).decisions.find((x) => x.seasonId === season.id)

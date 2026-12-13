@@ -12,7 +12,8 @@ import {
   planFreeRoam, recordFreeRoam, stepOdo, newOdo, fmtMiles, emptyFreeRoam, freeRoamOf, type FreeRoamOptions, type OdoState,
   startTryout, cancelTryout, addTryoutLap, completeTryout, tryoutLapAccepted, tryoutLapsDone, specForTryout, TRYOUT,
   sessionMinutes, DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, eventFormatFor, raceLapsForRound, raceSessionLabel, stageLabel,
-  type UnlockDef, type CareerCar, type CareerLap, type CareerState, type SessionKind, type GridPlan, type ParsedResult, type Season, type Round
+  type UnlockDef, type CareerCar, type CareerLap, type CareerState, type SessionKind, type GridPlan, type ParsedResult, type Season, type Round,
+  syncCalendar, simulateCalendar, advanceCalendarTo, type SimMode, type SimReport
 } from '@shared/career'
 import { acEnv, installedAcCars, pinSkinFor, poolWithSkins, skinsFor, twoRealEnabled, twoRealStatus } from './acCareer'
 import { ALL_CHALLENGES, type ChallengeState } from '@shared/challenges'
@@ -75,6 +76,8 @@ interface CareerUI {
   loadBench: () => Promise<void>
   /** v1.5.1 save slots: replace the whole career state after a slot load / new career */
   replace: (st: CareerState) => Promise<void>
+  /** v1.5.11 career calendar: advance in-game time (+1 day / +1 week / next major event / next race / to a date). Null when time couldn't move (toast says why). */
+  simulateTime: (mode: SimMode, o?: { pauseOnMajor?: boolean }) => SimReport | null
 }
 
 const carFor = (st: CareerState, uid: string) => { const o = st.cars.find((c) => c.uid === uid); return o ? allCareerCars(st.modList).find((c) => c.id === o.carId) ?? careerCarById(o.carId) : undefined }
@@ -112,17 +115,31 @@ export const useCareer = create<CareerUI>((set, get) => ({
   gridPlans: {},
   bench: null,
   setToast: (text, tone = 'info') => set({ toast: { text, tone } }),
+  simulateTime: (mode, o) => {
+    const out: { report: SimReport | null } = { report: null }
+    if (!get().act((s) => { const r = simulateCalendar(s, mode, o); out.report = r.report; return r.state })) return null
+    const rep = out.report
+    if (rep) {
+      set({ toast: { text: rep.message, tone: rep.reason === 'race' || rep.reason === 'email' || rep.reason === 'news' ? 'ok' : 'info' } })
+      if (rep.reason === 'race' && rep.stoppedOn) speak(`Race day. ${rep.stoppedOn.title.replace(/·/g, ',')}.`, { priority: 'coach' })
+      else if (rep.reason === 'email' && rep.stoppedOn) speak(`New email: ${rep.stoppedOn.title.replace(/·/g, ',')}.`, { priority: 'coach' })
+    }
+    return rep
+  },
   dismiss: () => set({ celebration: null }),
   load: async () => {
     const raw = (await api.career.get()) as CareerState
+    // v1.5.11: old saves get a career calendar (in-game date + the running season's emails / news) on load
+    const synced = syncCalendar(raw)
     // unlocks already earned by an older save are recorded quietly (listed in the cabinet, not replayed)
-    const { state: st, fresh } = applyUnlocks(raw)
+    const { state: st, fresh } = applyUnlocks(synced)
     set({ st, loaded: true })
+    if (synced !== raw && !fresh.length && st.started) await api.career.set(st)
     if (fresh.length) { await api.career.set(st); set({ toast: { text: `${fresh.length} trophies and unlockables recorded from your career so far. See the trophy cabinet.`, tone: 'ok' } }) }
   },
   save: async (st0) => {
     const prev = get().st
-    const { state: st, fresh } = applyUnlocks(st0)
+    const { state: st, fresh } = applyUnlocks(syncCalendar(st0))
     set({ st })
     if (fresh.length) {
       const show = fresh.slice(0, 4)
@@ -138,7 +155,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
     }
   },
   replace: async (st0) => {
-    const { state: st } = applyUnlocks(st0)
+    const { state: st } = applyUnlocks(syncCalendar(st0))
     set({ st, loaded: true, acLaunch: null, lastTable: null, celebration: null, unlockQueue: [] })
     await api.career.set(st)
   },
@@ -162,7 +179,10 @@ export const useCareer = create<CareerUI>((set, get) => ({
     if (!f) return false
     const car = carFor(st, f.season.carUid)!
     const level = useApp.getState().profile.level
-    if (!get().act((s) => enterRound(s, roundId, car, level), { ok: 'Entered — costs paid. Check the briefing.' })) return false
+    // v1.5.11: entering a round early travels the career calendar to its race day (emails / news on the way arrive)
+    const travel: { report: SimReport | null } = { report: null }
+    if (!get().act((s) => { const a = advanceCalendarTo(s, f.round.date); travel.report = a.report; return enterRound(a.state, roundId, car, level) }, { ok: 'Entered — costs paid. Check the briefing.' })) return false
+    if (travel.report?.days) set({ toast: { text: `Entered — costs paid. Travelled to race day: ${travel.report.days} day${travel.report.days > 1 ? 's' : ''}${travel.report.arrived.length ? `, ${travel.report.arrived.length} new inbox / feed item${travel.report.arrived.length > 1 ? 's' : ''}` : ''}.`, tone: 'ok' } })
     // pace reference: own baseline on this track+car, else a record-based estimate, else set by practice
     const app = useApp.getState()
     const round = findRound(get().st, roundId)!.round

@@ -20,6 +20,8 @@ import { allCareerCars } from './mapping'
 import { stageRestrictorFor } from './stageSpec'
 import { partsReliefPct } from './engineParts'
 import { EVENT_SESSION_NAME, eventFormatFor, raceLapsForRound, raceSessionLabel, stageLabel } from './eventFormat'
+import { calendarDate, roundConditions } from './calendar'
+import { challengeTimeOfDay, conditionsFor } from './conditions'
 
 export const DEFAULT_TIME_MIN = 14 * 60
 const hash = (s: string) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0 }
@@ -92,7 +94,7 @@ export function twoRealPlanFor(st: CareerState, season: Season, round: Round, ki
   const cars = fitToPitboxes(season.rivals.length + 1, round.track.pitboxes, !!season.teams)
   return planTwoReal({
     enabled: o.enabled, status: o.status, kind, trackType: round.track.type, tier: season.tier, aiLevel: careerAiLevel(st, season.tier, stage),
-    aiCars: kind === 'stage' ? 0 : Math.max(0, cars - 1), maxAi: st.gridSize?.maxAi, hardcore: !!st.hardcore, timeMin: season.series === 'rally' ? 10 * 60 + (hash(eventId) % 6) * 60 : DEFAULT_TIME_MIN
+    aiCars: kind === 'stage' ? 0 : Math.max(0, cars - 1), maxAi: st.gridSize?.maxAi, hardcore: !!st.hardcore, timeMin: roundConditions(season, round, kind).startMin
   })
 }
 
@@ -117,7 +119,9 @@ export function specForRound(st: CareerState, season: Season, round: Round, kind
   // v1.5.5: the whole field runs the player's upgrade-stage spec (stageSpec.ts); AI strength does not move with the stage
   const ss = stageSpecFor(st, stage, o.model)
   const grid = solo ? { entries: [], distinctModels: 0, duplicated: false, poolSize: o.pool.length } : buildGrid({ series: season.series, playerModel: o.model, playerSkin: o.skin, pool: o.pool, installed: o.installed, rivals, size: Math.min(maxAi, rivals.length), suggested, eventId, aggressionOffset: careerAggressionOffset(st), trackType: round.track.type, balance: o.balance, teamIds: season.teams ? paired.map((x) => x.teamId) : undefined, playerTeam: season.playerTeam, stageNote: stageNoteFor(st, season, stage, o.model), stageModel: ss.stageModel })
-  const weather = pickWeather(o.weathers, eventId, season.series === 'rally')
+  // v1.5.11: the round's calendar date sets the season; Pure renders the season's weather (CSP weather type), lit for day / dusk / night.
+  const cond = roundConditions(season, round, kind, o.weathers)
+  const weather = cond.weather.preset ?? pickWeather(o.weathers, eventId, season.series === 'rally')
   if (!weather) throw new Error('No weather presets found in your AC content/weather folder.')
   // v1.5.4: unrepaired damage carried from earlier sessions costs power (drag, misalignment, cooling) until it is repaired
   const damagePenalty = o.fixture ? 0 : damageRestrictor(damageOf(st.cars.find((c) => c.uid === season.carUid)))
@@ -129,7 +133,7 @@ export function specForRound(st: CareerState, season: Season, round: Round, kind
     grid: grid.entries, aiLevel: suggested, laps: kind === 'race' ? raceLapsForRound(season, round, ev.raceLaps) : undefined,
     sessionName: solo ? EVENT_SESSION_NAME.stage : kind === 'race' ? EVENT_SESSION_NAME[format] : undefined,
     durationMin: kind === 'practice' ? sessionMinutes(o.practiceMin, DEFAULT_PRACTICE_MIN) : kind === 'qualifying' ? sessionMinutes(o.qualifyingMin, DEFAULT_QUALIFYING_MIN) : solo ? 10 : undefined,
-    weather, timeMin: season.series === 'rally' ? 10 * 60 + (hash(eventId) % 6) * 60 : DEFAULT_TIME_MIN, ambientC: 20, roadC: 26,
+    weather, timeMin: cond.startMin, ...(cond.timeMult !== 1 ? { timeMult: cond.timeMult } : {}), ambientC: cond.ambientC, roadC: cond.roadC, conditions: cond,
     penalties: true, jumpStartPenalty: 1, fixedSetup: false, startingPosition, trackType: round.track.type,
     player: { ballastKg: grid.balance?.player.applied.ballastKg ?? 0, restrictorPct: Math.min(12, (grid.balance?.player.applied.restrictorPct ?? 0) + damagePenalty) },
     ...(damagePenalty ? { damagePenaltyPct: damagePenalty } : {}),
@@ -167,11 +171,13 @@ export function specForChallenge(st: CareerState, ch: RivalChallenge, o: LaunchC
     grid = [rival, ...g.entries]
   }
   const race = ch.format === 'sprint' || ch.format === 'bo3' || ch.format === 'minigrid'
+  // v1.5.11: challenges are special events on the career calendar: today's season, Pure weather, and about one in four runs at night
+  const cond = conditionsFor({ date: calendarDate(st), country: ch.track.country, timeOfDay: challengeTimeOfDay(ch.id), eventName: challengeTimeOfDay(ch.id) === 'day' ? null : 'Night duel vs ' + ch.rivalName, floodlit: challengeTimeOfDay(ch.id) === 'night', session: race ? 'race' : 'other', seed: ch.id, weathers: o.weathers, dayStartMin: ch.conditions.timeMin })
   return {
     tag: { kind: 'rival', id: `${ch.id}${ch.format === 'bo3' ? `:h${o.heat ?? 1}` : ''}`, label: `Challenge vs ${ch.rivalName}`, fixture: o.fixture },
     session: race ? 'race' : 'practice', car: { model: ch.carModel, skin: o.skin }, track: { folder: ch.track.folder!, layout: ch.track.layout ?? null }, driverName: o.driverName,
     grid, aiLevel: ch.aiLevel, laps: ch.format === 'bo3' ? 2 : race ? ch.laps : undefined, durationMin: race ? undefined : 10,
-    weather: ch.conditions.weather, timeMin: ch.conditions.timeMin, ambientC: 20, roadC: 26, penalties: true, jumpStartPenalty: 1, fixedSetup: false, startingPosition: race ? 2 : undefined, trackType: ch.track.type, stageRestrictorPct: ss.stageRestrictorPct,
+    weather: cond.weather.preset ?? ch.conditions.weather, timeMin: cond.startMin, ...(cond.timeMult !== 1 ? { timeMult: cond.timeMult } : {}), ambientC: cond.ambientC, roadC: cond.roadC, conditions: cond, penalties: true, jumpStartPenalty: 1, fixedSetup: false, startingPosition: race ? 2 : undefined, trackType: ch.track.type, stageRestrictorPct: ss.stageRestrictorPct,
     ...(ch.carUid ? { carDamage: { carUid: ch.carUid, zones: o.fixture ? emptyZones() : damageOf(st.cars.find((c) => c.uid === ch.carUid)) } } : {})
   }
 }

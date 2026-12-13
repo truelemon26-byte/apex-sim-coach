@@ -13,6 +13,8 @@ import { useCareer } from '../../lib/career'
 import { useApp } from '../../lib/store'
 import { useCtx } from './ctx'
 import { roundsFor } from '@shared/career/seasonLength'
+import { roundConditions, seasonStartDay } from '@shared/career'
+import { SeasonChip, TimeBadge } from '../../components/career/conditions'
 
 const TYPES = Object.keys(TRACK_TYPE_LABEL) as TrackType[]
 
@@ -154,7 +156,7 @@ function SeasonSetup() {
       </div>
       <button className="btn primary" style={{ marginTop: 14 }} disabled={!def || !d?.ok || !!locked || !raceable.length}
         title={!def ? 'Choose a car from your garage first.' : locked ? 'This event tier needs a higher licence (Licence centre).' : !raceable.length ? 'No installed AC tracks match this series yet — scan your AC folder in Settings or see the Dealership for free mods.' : !d?.ok ? 'This car isn’t ready to race (see the notes above).' : undefined}
-        onClick={() => def && own && act((s) => newSeason(s, { series: series.id, car: def, carUid: own.uid, tier: Math.min(tier, max) as 1, tracks: raceable, fallback: sp.usingFallback, level: profile.level, startDate: new Date().toISOString().slice(0, 10), region }), { ok: `${regionById(region)!.short} season calendar published.`, say: `Calendar's out. ${n} rounds. Let's get the first one entered.` })}>
+        onClick={() => def && own && act((s) => newSeason(s, { series: series.id, car: def, carUid: own.uid, tier: Math.min(tier, max) as 1, tracks: raceable, fallback: sp.usingFallback, level: profile.level, startDate: seasonStartDay(s), region }), { ok: `${regionById(region)!.short} season calendar published.`, say: `Calendar's out. ${n} rounds. Let's get the first one entered.` })}>
         <Flag size={14} /> Start season
       </button>
     </Card>
@@ -215,6 +217,7 @@ function Calendar() {
                 <div style={{ width: 150, flex: 'none' }}><TrackPhoto track={r.track} height={78} label={false} rounded={10}>{r.result && <span className="chip green" style={{ position: 'absolute', right: 6, bottom: 6, fontSize: 10 }}>{r.result.dnf ? "DNF" : `P${r.result.position}`}</span>}</TrackPhoto></div>
                 <div style={{ flex: 1 }}>
                   <b>R{r.index} · {r.track.name}</b> <span className="chip" style={{ fontSize: 10 }}>{TRACK_TYPE_LABEL[r.track.type]}</span>{eventFormatFor(season.series, r.track) !== 'race' && <span className="chip violet" style={{ fontSize: 10, marginLeft: 4 }} data-testid="round-format">{EVENT_FORMAT_LABEL[eventFormatFor(season.series, r.track)]}</span>}{r.fallback && <span className="chip amber" style={{ fontSize: 10, marginLeft: 4 }}>Fallback</span>}{roundBadges(r).map((b) => <span key={b} className={`chip ${b === 'DNF' ? 'red' : 'amber'}`} style={{ fontSize: 10, marginLeft: 4 }}>{b}</span>)}
+                  {(() => { const c = roundConditions(season, r); return <div className="row" style={{ gap: 4, flexWrap: 'wrap', margin: '3px 0' }} data-testid="planner-conditions">{c.eventName && <span className="chip violet" style={{ fontSize: 9.5, padding: '1px 6px' }} data-testid="planner-event-name">{c.eventName}</span>}<TimeBadge tod={c.timeOfDay} startMin={c.startMin} compact testid="planner-time-badge" /><SeasonChip c={c} compact /></div> })()}
                   {r.swappedFrom && <div style={{ fontSize: 11.5, color: '#ffd166' }} data-testid="round-swapped">Moved from {r.swappedFrom.name}: {r.swappedFrom.reason}</div>}
                   {r.status === 'entered' && (
                     // logistics: the transporter on its way to the circuit

@@ -274,6 +274,8 @@ export interface Settings {
   careerBalance?: { enabled?: boolean; tolerancePct?: number; ballast?: boolean; restrictor?: boolean; equalisePlayer?: boolean }
   /** v1.5.2 Clubman Cup options (Settings → Career): invitations on/off (default on) and skin policy (default varied). */
   clubmanCup?: { invites?: boolean; skins?: 'varied' | 'identical' }
+  /** v1.5.11 Pure handles career weather: select Pure as the CSP WeatherFX style before career launches (seasonal, calendar-matched, never live). Missing = on. */
+  pureWeather?: boolean
   /** v1.5.2 2REAL Traffic integration in career races (street/rally rounds whose track has a traffic route). Missing = on. */
   twoRealEnabled?: boolean
   /** v1.5.3 2REAL traffic in Free Roam drives (needs twoRealEnabled too). Missing = on. */

@@ -30,7 +30,9 @@ function PostView({ p, acc, posts, accs, now, onProfile, depth = 0 }: { p: Post;
         <div className="row" style={{ gap: 6, flexWrap: 'wrap', fontSize: 13 }}>
           <button onClick={() => onProfile(a.id)} style={{ background: 'none', border: 0, padding: 0, color: 'inherit', fontWeight: 800, cursor: 'pointer' }}>{a.name}</button>
           <Badge a={a} /><button onClick={() => onProfile(a.id)} className="dim" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'inherit', opacity: 0.6 }}>@{a.handle}</button>
-          <span className="dim" style={{ fontSize: 12 }}>· {ago(p.at, now)}</span>
+          <span className="dim" style={{ fontSize: 12 }}>· {p.calendar ? new Date(p.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : ago(p.at, now)}</span>
+          {p.fresh && <span className="chip green" style={{ fontSize: 9.5, padding: '1px 6px' }} data-testid="post-fresh">New</span>}
+          {p.calendar && <span className="chip" style={{ fontSize: 9.5, padding: '1px 6px' }} title="Arrived when the career calendar reached this date">Calendar</span>}
           {p.promoted && <span className="chip" style={{ fontSize: 9.5, padding: '1px 6px' }}>Ad · Promoted</span>}
           {p.otherClass && p.series && <span className="chip" style={{ fontSize: 9.5, padding: '1px 6px' }}>{SERIES.find((s) => s.id === p.series)?.short}</span>}
         </div>

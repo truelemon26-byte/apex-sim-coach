@@ -77,6 +77,8 @@ export interface LaunchSpec {
   playerPartsReliefPct?: number
   /** v1.5.7 paddle-shift conversion fitted on the player's car (briefing note; AC shifts any car on paddles) */
   paddleShift?: boolean
+  /** v1.5.11 calendar conditions (conditions.ts): date + season, night / dusk lighting, Pure weather type, climate. Career launches only. */
+  conditions?: import('./conditions').RaceConditions
 }
 
 /**
@@ -98,6 +100,25 @@ export function oneMakeLaunch<T extends LaunchSpec>(spec: T): T {
 }
 
 export const sunAngleFor = (timeMin: number) => Math.max(-80, Math.min(80, (16 * (timeMin * 60 - 46800)) / 3600))
+/** v1.5.11 the real sun angle for any time of day (CSP's __CM_UNCLAMPED_SUN_ANGLE: 21:30 → 136°, past vanilla AC's ±80° = 08:00–18:00). */
+export const unclampedSunAngleFor = (timeMin: number) => (16 * (timeMin * 60 - 46800)) / 3600
+/**
+ * v1.5.11 the [LIGHTING] keys Content Manager writes for Custom Shaders Patch (read by CSP's launcher contract: CONDITIONS_24H,
+ * CONDITIONS_SPECIFIC_DATE, WEATHERFX_LAUNCHER_CONTROLLED): the 24-hour time, the calendar date, the WeatherFX (Pure) weather type,
+ * humidity / pressure, and the track's geotag + time zone. Controller "base" = these launcher conditions; never live weather.
+ */
+export function cspConditionKeys(timeMin: number, c: import('./conditions').RaceConditions): Record<string, string | number> {
+  return {
+    __CM_UNCLAMPED_SUN_ANGLE: unclampedSunAngleFor(timeMin).toFixed(2),
+    __CM_DATE: Math.round(Date.parse(c.date + 'T12:00:00Z') / 1000),
+    __CM_DATE_USE_TIME: 0,
+    __CM_WEATHER_TYPE: c.weather.cspType,
+    __CM_WEATHER_CONTROLLER: c.controller,
+    __CM_WEATHER_HUMIDITY: c.humidity,
+    __CM_WEATHER_PRESSURE: c.pressure,
+    ...(c.geo.known ? { __TRACK_GEOTAG_LAT: c.geo.lat.toFixed(4), __TRACK_GEOTAG_LONG: c.geo.lon.toFixed(4), __TRACK_TIMEZONE_BASE_OFFSET: c.geo.tzBaseSec, __TRACK_TIMEZONE_DTS: c.geo.dst ? 1 : 0, __TRACK_TIMEZONE_OFFSET: c.geo.tzOffsetSec } : {})
+  }
+}
 const b = (v: boolean) => (v ? 1 : 0)
 
 /** Spec for a session in the AC ini format. Single-session presets: one career session = one AC launch. */
@@ -132,8 +153,10 @@ export function buildRaceIni(s: LaunchSpec): string {
   else { session.DURATION_MINUTES = s.durationMin ?? (s.session === 'practice' ? DEFAULT_PRACTICE_MIN : DEFAULT_QUALIFYING_MIN); session.SPAWN_SET = 'PIT' }
   sec.push(['SESSION_0', session])
   sec.push(['TEMPERATURE', { AMBIENT: Math.round(s.ambientC), ROAD: Math.round(s.roadC) }])
-  sec.push(['LIGHTING', { SUN_ANGLE: sunAngleFor(s.timeMin).toFixed(2), TIME_MULT: (s.timeMult ?? 1).toFixed(1), CLOUD_SPEED: '0.200' }])
+  const c = s.conditions
+  sec.push(['LIGHTING', { SUN_ANGLE: sunAngleFor(s.timeMin).toFixed(2), TIME_MULT: (s.timeMult ?? 1).toFixed(1), CLOUD_SPEED: '0.200', ...(c ? cspConditionKeys(s.timeMin, c) : {}) }])
   sec.push(['WEATHER', { NAME: s.weather }])
+  if (c) sec.push(['WIND', { SPEED_KMH_MIN: c.windKmh[0], SPEED_KMH_MAX: c.windKmh[1], DIRECTION_DEG: c.windDeg }])
   // CM's "Optimum" dynamic-track preset values
   sec.push(['DYNAMIC_TRACK', { SESSION_START: 100, RANDOMNESS: 0, LAP_GAIN: 1, SESSION_TRANSFER: 100 }])
   sec.push(['GHOST_CAR', { RECORDING: 0, PLAYING: 0, SECONDS_ADVANTAGE: 0, LOAD: 0, FILE: '', ENABLED: 0 }])
@@ -142,6 +165,8 @@ export function buildRaceIni(s: LaunchSpec): string {
   sec.push(['LAP_INVALIDATOR', { ENABLED: 1 }])
   sec.push(['OPTIONS', { USE_MPH: 0 }])
   sec.push(['APEX_CAREER', { TAG_KIND: s.tag.kind, TAG_ID: s.tag.id, FIXTURE: b(!!s.tag.fixture) }])
+  // v1.5.11: what the career asked for (read back by tests / support): calendar date + season, time of day, Pure, live weather off
+  if (c) sec.push(['APEX_CONDITIONS', { DATE: c.date, USE_SPECIFIC_DATE: 1, SEASON: c.season, HEMISPHERE: c.hemisphere, TIME_OF_DAY: c.timeOfDay, START: `${String(Math.floor(s.timeMin / 60)).padStart(2, '0')}:${String(s.timeMin % 60).padStart(2, '0')}`, EVENT: c.eventName ?? '', WEATHER_FX: 'pure', PURE_WEATHER: c.weather.kind, LIVE_WEATHER: 0, HEADLIGHTS: b(c.headlights) }])
   return sec.map(([n, kv]) => `[${n}]\n${Object.entries(kv).map(([k, v]) => `${k}=${v}`).join('\n')}`).join('\n\n') + '\n'
 }
 

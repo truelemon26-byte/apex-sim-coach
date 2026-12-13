@@ -32,7 +32,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     targets: ['[data-tour="hub-hero"]', '[data-tour="career-tabs"]'],
     body: [
       'The Hub is your base. The banner shows your next round, or invites you to plan a season or find a car, and its buttons take you straight to the Race weekend, the Calendar or the Dealership.',
-      'The tabs above open every part of the career: the Dealership and Garage for cars, Driver & kit and Helmets for your look, the Licence centre, Calendar & logistics and Race weekend for racing, plus Rivals, Trophies & unlocks, Sponsors & teams and the Ledger. Your Apex Credits (AC¢, fictional) are at the top right.',
+      'The tabs above open every part of the career: the Dealership and Garage for cars, Driver & kit and Helmets for your look, the Licence centre, the Calendar (simulate time to the next race, email or news story), Season planner & logistics and Race weekend for racing, plus Rivals, Trophies & unlocks, Sponsors & teams and the Ledger. Your Apex Credits (AC¢, fictional) are at the top right.',
       'Use Next and Back to move through this tour, or Skip (or Esc) to leave it at any time.'
     ]
   },
@@ -59,7 +59,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     id: 'weekend', title: 'Race weekends and what they cost', route: 'career', tab: 'season',
     targets: ['[data-tour="season"]'],
     body: [
-      'Start a season in Calendar & logistics with a car from your garage. Then enter each round from the calendar or the Race weekend tab, and launch practice, qualifying and the race in Assetto Corsa.',
+      'Start a season in Season planner & logistics with a car from your garage. Then enter each round from the calendar or the Race weekend tab, and launch practice, qualifying and the race in Assetto Corsa.',
       `Entering a round costs the entry fee (Clubman ${fmtCr(EVENT_TIERS[0].entry)}, up to ${fmtCr(EVENT_TIERS[3].entry)} for Masters), travel, a set of tyres, fuel and maintenance, plus staff wages if you have staff. Some teams cover the entry fee.`,
       `If you can't cover the weekend, the game says so and points you to a rookie loan, a sponsor bailout or selling something. Your learning level also limits how many weekends you can enter per week: ${EVENTS_PER_WEEK.casual} on Casual, ${EVENTS_PER_WEEK.semipro} on Semi-Pro and ${EVENTS_PER_WEEK.pro} on Pro.`
     ]

@@ -14,13 +14,15 @@ import { AGGRESSION_INFO, STYLE_INFO, personaOf } from './driverPersona'
 import { ENGINE_PARTS, partLevel, partLevelAllowed, partUpgradeCost } from './engineParts'
 import { allCareerCars } from './mapping'
 import { ENGINEER } from './weekend'
+import { arrivedItems, EMAIL_CAT_LABEL, type EmailCat } from './calendar'
+import { fmtDay } from './conditions'
 
 export type InboxCategory = 'team' | 'sponsor' | 'rival' | 'offer' | 'league'
 export type InboxFilter = 'all' | 'unread' | 'team' | 'sponsors' | 'rivals' | 'offers' | 'workshop' | 'starred' | 'archived'
 export const INBOX_FILTERS: { id: InboxFilter; label: string }[] = [
   { id: 'all', label: 'All' }, { id: 'unread', label: 'Unread' }, { id: 'team', label: 'Team' }, { id: 'sponsors', label: 'Sponsors' }, { id: 'rivals', label: 'Rivals' }, { id: 'offers', label: 'Offers' }, { id: 'workshop', label: 'Workshop' }, { id: 'starred', label: 'Starred' }, { id: 'archived', label: 'Archived' }
 ]
-export type CareerJump = 'garage' | 'weekend' | 'dealer' | 'season' | 'rivals' | 'team' | 'ledger' | 'licences'
+export type CareerJump = 'garage' | 'weekend' | 'dealer' | 'season' | 'rivals' | 'team' | 'ledger' | 'licences' | 'calendar'
 export type Tone = 'good' | 'bad' | 'warn' | 'info'
 export type EmailSection =
   | { kind: 'text'; text: string }
@@ -244,6 +246,17 @@ export function buildInbox(st: CareerState): Email[] {
     const m = NEWS_FROM[n.kind] ?? NEWS_FROM.info
     const subject = n.text.length > 70 ? `${n.text.slice(0, 67).replace(/\s+\S*$/, '')}…` : n.text
     out.push({ id: `news:${n.id}`, at: n.at, from: m.from, category: m.cat, filters: m.filters, subject, preview: n.text, sections: [{ kind: 'text', text: n.text }], actions: m.jump ? [{ kind: 'jump', tab: m.jump, label: 'Open' }] : [], priority: 'normal' })
+  }
+  // v1.5.11: calendar emails arrive (unread) when simulated time reaches their date
+  for (const x of arrivedItems(st, 'email')) {
+    const cat = x.cat as EmailCat
+    const category: InboxCategory = cat === 'sponsor' ? 'sponsor' : cat === 'offer' ? 'offer' : cat === 'league' || cat === 'stewards' ? 'league' : 'team'
+    const filters: InboxFilter[] = cat === 'sponsor' ? ['sponsors', 'offers'] : cat === 'offer' ? ['team', 'offers'] : ['team']
+    const actions: EmailAction[] = []
+    if (x.jump && x.jump !== 'calendar') actions.push({ kind: 'jump', tab: x.jump, label: x.jump === 'weekend' ? 'Open the briefing' : x.jump === 'team' ? 'Sponsors & teams' : 'Open' })
+    actions.push({ kind: 'jump', tab: 'calendar', label: 'Calendar' })
+    out.push({ id: `cal:${x.id}`, at: `${x.arrivedOn}T09:00:00.000Z`, from: { name: x.from, role: x.role ?? EMAIL_CAT_LABEL[cat] }, category, filters, subject: x.title, preview: x.body.length > 140 ? `${x.body.slice(0, 137)}…` : x.body,
+      sections: [{ kind: 'text', text: x.body }, { kind: 'terms', title: 'Career calendar', rows: [{ label: 'Arrived', value: fmtDay(x.arrivedOn) }, { label: 'Type', value: EMAIL_CAT_LABEL[cat] + (x.major ? ' · major' : '') }] }], actions, priority: x.major ? 'high' : 'normal' })
   }
   const seen = new Set<string>()
   return out.filter((e) => (seen.has(e.id) ? false : (seen.add(e.id), true))).sort((a, b) => b.at.localeCompare(a.at))

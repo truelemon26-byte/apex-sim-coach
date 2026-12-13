@@ -31,7 +31,10 @@ describe('career → AC launch specs', () => {
     expect(ini.SESSION_0.STARTING_POSITION).toBe('4')
     expect(grid.entries.every((e) => ['abarth500', 'ks_alfa_mito_qv'].includes(e.model))).toBe(true)
     expect(new Set(grid.entries.map((e) => e.aiLevel)).size).toBeGreaterThan(2)
-    expect(ini.WEATHER.NAME).toBe('3_clear')
+    // v1.5.11: Pure picks the calendar season's weather (5 Jan = winter) from the installed presets, never live weather
+    expect(['3_clear', '7_heavy_clouds']).toContain(ini.WEATHER.NAME)
+    expect(ini.WEATHER.NAME).toBe(spec.conditions!.weather.preset)
+    expect(ini.APEX_CONDITIONS).toMatchObject({ SEASON: 'winter', LIVE_WEATHER: '0', USE_SPECIFIC_DATE: '1', WEATHER_FX: 'pure' })
   })
   it('practice/qualifying durations; rally stage is solo', () => {
     const st = season()

@@ -28,6 +28,9 @@ import { VoiceoverCard } from '../components/VoiceoverSettings'
 import { ElevenLabsCard } from '../components/ElevenLabsSettings'
 import { CAREER_SETTINGS_SECTIONS, careerAnchorId, scrollToCareerSection, takePendingCareerSection, type CareerSettingsSection } from '../lib/careerSettingsNav'
 import { useCalm } from '../lib/motion'
+import { CloudSun } from 'lucide-react'
+import { PURE, SEASON_LABEL, calendarDate, fmtDay, seasonFor } from '@shared/career'
+import { usePureStatus } from '../components/career/conditions'
 import { GridPanel } from './career/Tryout'
 import { DEFAULT_GRID, MAX_DRIVERS, MIN_DRIVERS, MIN_TEAM_DRIVERS, setGridSize } from '@shared/career'
 import type { Recommendation } from '@shared/bench'
@@ -214,6 +217,7 @@ function CareerSettingsSection({ settings, set, save }: { settings: Settings; se
           {at('trophies', <TrophyModelsCard />)}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          {at('weather', <PureWeatherCard settings={settings} set={set} />)}
           {at('traffic', <TwoRealCard settings={settings} set={set} />)}
           {at('freeroam', <FreeRoamCard settings={settings} set={set} />)}
           {at('audio', <><VoiceoverCard settings={settings} save={save} /><div style={{ height: 14 }} /><ElevenLabsCard settings={settings} save={save} /></>)}
@@ -337,6 +341,30 @@ function FreeRoamCard({ settings, set }: { settings: Settings; set: (p: Partial<
 }
 
 /** v1.5.2 2REAL Traffic: install status, the on/off switch for career races, credits and the licence note. */
+/** v1.5.11 Career · Weather & time: Pure handles the weather, seasons follow the career calendar, live weather is never used. */
+function PureWeatherCard({ settings, set }: { settings: Settings; set: (p: Partial<Settings>) => void }) {
+  const st = useCareer((s) => s.st)
+  const pure = usePureStatus()
+  const day = st.started ? calendarDate(st) : new Date().toISOString().slice(0, 10)
+  const on = settings.pureWeather !== false
+  return (
+    <Card hover={false} data-testid="settings-pure-weather">
+      <CardHead icon={<CloudSun size={16} />} title="Career · Weather & time (Pure)" right={<span className={`chip ${pure?.installed ? 'green' : ''}`} data-testid="pure-install">{pure == null ? 'Checking…' : pure.installed ? 'Pure installed' : 'Pure not found'}</span>} />
+      <Row label="Pure handles career weather" hint={`Before every career launch Apex selects ${PURE.name} as the Custom Shaders Patch WeatherFX style (weather_fx.ini IMPLEMENTATION=pure, backed up once), lets the AI switch headlights with the light and turns on CSP's seasonal track adjustments. Turning this off leaves your WeatherFX settings alone; the seasonal conditions are still sent.`}>
+        <Toggle on={on} onChange={(x) => set({ pureWeather: x })} label="Pure handles career weather" />
+      </Row>
+      <div className="kv" style={{ fontSize: 12.5, paddingTop: 10 }} data-testid="pure-weather-detail">
+        <span>Weather source</span><span><b>Seasonal, from the career calendar</b> · never live real-world weather</span>
+        <span>Calendar date</span><span data-testid="pure-calendar-date">{fmtDay(day, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })}</span>
+        <span>Season now</span><span data-testid="pure-season">{SEASON_LABEL[seasonFor(day, 'north')]} (northern hemisphere) · {SEASON_LABEL[seasonFor(day, 'south')]} (southern)</span>
+        <span>Sent with each race</span><span>Calendar date (__CM_DATE), season, CSP weather type for Pure, 24-hour time (night / dusk races), weather controller "base"</span>
+        <span>WeatherFX now</span><span className="mono" style={{ fontSize: 11.5 }}>{pure ? `style ${pure.implementation ?? 'not set'} · controller ${pure.controller ?? 'default'}${pure.live ? ' (live: replaced for career races)' : ''}` : '…'}</span>
+      </div>
+      <div className="dim" style={{ fontSize: 11.5, lineHeight: 1.55, paddingTop: 8 }} data-testid="pure-note">{pure?.note ?? ''} Night and dusk races need CSP's 24-hour conditions; the Calendar shows each round's season and Pure forecast.</div>
+    </Card>
+  )
+}
+
 function TwoRealCard({ settings, set }: { settings: Settings; set: (p: Partial<Settings>) => void }) {
   const [status, setStatus] = useState(NO_TWO_REAL)
   useEffect(() => { let live = true; twoRealStatus().then((x) => { if (live) setStatus(x) }).catch(() => {}); return () => { live = false } }, [])

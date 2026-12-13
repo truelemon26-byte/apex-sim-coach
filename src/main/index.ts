@@ -44,6 +44,7 @@ import { isCmInstallUri } from '../shared/career/cmInstall'
 import { recoverRaceIni } from './ac/launcher'
 import { applyTwoReal, detectTwoReal, recoverTwoReal, restoreTwoReal } from './ac/twoReal'
 import { disableCspDamageState, prepareCspDamage, syncCspDamageAfterSave } from './ac/cspDamageApp'
+import { preparePureWeather, pureStatus } from './ac/pureWeather'
 import { NO_TWO_REAL } from '../shared/career/twoReal'
 import { newOdo, stepOdo, type OdoState } from '../shared/career/freeRoam'
 import { detectHrlApp } from './ac/freeRoam'
@@ -358,6 +359,8 @@ app.whenReady().then(async () => {
     // v1.5.6 CSP damage persistence: install / update apps\lua\ApexDamagePersist and write this session's Garage damage before AC starts.
     // When the app will put the real damage on the car, the simulated damage restrictor (v1.5.4) is dropped so it isn't counted twice.
     const csp = harness ? null : await prepareCspDamage(env.acRoot, env.docs, spec).catch(() => null)
+    // v1.5.11: Pure handles career weather (WeatherFX style = Pure, no live controller); the calendar conditions ride in race.ini
+    const pure = harness || !spec.conditions || settings.pureWeather === false ? null : await preparePureWeather(env.acRoot, env.docs).catch(() => null)
     if (csp?.state?.enabled && spec.damagePenaltyPct && spec.player) spec = { ...spec, player: { ...spec.player, restrictorPct: Math.max(0, spec.player.restrictorPct - spec.damagePenaltyPct) }, damagePenaltyPct: undefined }
     try {
       const h = harness ? await harness.launch(spec, env) : await launchAc(spec, env, { dataDir: app.getPath('userData'), openExternal: (u) => shell.openExternal(u), preferDirect })
@@ -372,8 +375,13 @@ app.whenReady().then(async () => {
       watchRace(h, env, bench, restore).catch(() => { restore?.() })
       // v1.5.2: hand the race over to the tray (window destroyed after the renderer reports where it was). Runs after this handler returns.
       setTimeout(() => { raceTray?.begin({ method: h.method, iniPath: h.iniPath, startedAt: h.startedAt, spec, docs: env.docs } as ActiveRace).catch((e) => console.error('[apex] tray hand-off failed:', e)) }, 0)
-      return { ok: true, method: h.method, iniPath: h.iniPath, twoReal: twoRealApplied, cspDamage: csp ? { installed: csp.installed, enabled: !!csp.state?.enabled, error: csp.error ?? null } : null }
+      return { ok: true, method: h.method, iniPath: h.iniPath, twoReal: twoRealApplied, cspDamage: csp ? { installed: csp.installed, enabled: !!csp.state?.enabled, error: csp.error ?? null } : null, pure: pure ? { applied: pure.applied, changed: pure.changed } : null }
     } catch (err) { if (twoRealApplied) await restoreTwoReal(env.docs, twoBackup).catch(() => false); return { ok: false, error: (err as Error).message } }
+  })
+  // v1.5.11 Pure weather status (Settings → Career and the race briefing)
+  ipcMain.handle('ac:pureStatus', async () => {
+    const env = harness?.env() ?? await detectEnv((await cars.load()).cars, app.getPath('documents'))
+    return pureStatus(env.acRoot, env.docs).catch(() => null)
   })
   // v1.5.2 2REAL: install status (+ whether a track layout has a traffic route)
   ipcMain.handle('twoReal:status', async (_e, track?: { folder?: string; layout?: string | null }) => {

@@ -11,6 +11,7 @@ import { RIVAL_NAMES_EXTRA, SERIES, SPONSORS, TEAMS, type SeriesId } from './cat
 import { rng, type CareerState, type Season } from './engine'
 import { personaOf, STYLE_INFO, AGGRESSION_INFO, type DriverPersona } from './driverPersona'
 import { ENGINE_PARTS, partLevel } from './engineParts'
+import { arrivedItems, isFresh, NEWS_CAT_LABEL, type NewsCat } from './calendar'
 
 export type AccountKind = 'media' | 'driver' | 'team' | 'fan' | 'odds' | 'sponsor'
 export const ACCOUNT_BADGE: Record<AccountKind, string> = { media: 'Media', driver: 'Driver', team: 'Race Team', fan: 'Fan', odds: 'Odds', sponsor: 'Sponsor' }
@@ -26,7 +27,7 @@ export type CardKind = 'result' | 'breaking' | 'odds' | 'telemetry' | 'quote' | 
 export interface PostCard { kind: CardKind; title: string; lines: string[]; accent: string }
 export type FeedFilter = 'all' | 'media' | 'drivers' | 'teams' | 'fans' | 'odds' | 'other' | 'ads'
 export const FEED_FILTERS: { id: FeedFilter; label: string }[] = [{ id: 'all', label: 'All' }, { id: 'media', label: 'Breaking & Media' }, { id: 'drivers', label: 'Drivers' }, { id: 'teams', label: 'Teams' }, { id: 'fans', label: 'Fans' }, { id: 'odds', label: 'Odds' }, { id: 'other', label: 'Other Classes' }, { id: 'ads', label: 'Ads' }]
-export interface Post { id: string; at: string; account: string; text: string; series: SeriesId | null; tags: string[]; likes: number; reposts: number; card?: PostCard; promoted?: boolean; replyTo?: string; otherClass?: boolean; topic?: 'interview' | 'result' | 'odds' | 'ad' | 'promotion' | 'sponsor' | 'upgrade' | 'damage' | 'rumour' }
+export interface Post { id: string; at: string; account: string; text: string; series: SeriesId | null; tags: string[]; likes: number; reposts: number; card?: PostCard; promoted?: boolean; replyTo?: string; otherClass?: boolean; topic?: 'interview' | 'result' | 'odds' | 'ad' | 'promotion' | 'sponsor' | 'upgrade' | 'damage' | 'rumour'; /** v1.5.11 published by the career calendar (time simulation) */ calendar?: boolean; /** v1.5.11 arrived in the last 3 in-game days */ fresh?: boolean }
 export interface SocialState { liked: string[]; reposted: string[]; bookmarked: string[]; following: string[] }
 export const emptySocial = (): SocialState => ({ liked: [], reposted: [], bookmarked: [], following: [] })
 export const socialOf = (st: Pick<CareerState, 'social'>): SocialState => ({ ...emptySocial(), ...(st.social ?? {}) })
@@ -246,6 +247,15 @@ export function buildFeed(st: CareerState): Post[] {
   for (const [i, s] of SPONSORS.entries()) add({ id: `ad-${s.id}-${weeks}`, at: minutes(anchor, -45 * (i + 1)), account: `sp-${s.id}`, promoted: true, series: null, tags: ['#Ad'], topic: 'ad', base: 40,
     text: pickOf([`${s.name}: built for the last lap as much as the first. Trusted by club racers across the ladder. Partner drivers earn up to ${s.objectives.reduce((a, o) => a + o.pay, 0)} cr in objective bonuses.`, `When the lights go out you want one less thing to think about. ${s.name}, official partner of grassroots motorsport. Ask your team about our driver programme.`], rng(`ad|${s.id}|${weeks}`)),
     card: { kind: 'ad', title: s.name, lines: s.objectives.slice(0, 2).map((o) => `${o.label}: +${o.pay} cr`), accent: s.colour } })
+  // v1.5.11: calendar news (headlines, rival breakthroughs, transfer rumours, milestones) lands when simulated time reaches it
+  const accIds = new Set(accs.map((a) => a.id))
+  for (const x of arrivedItems(st, 'news')) {
+    const cat = x.cat as NewsCat
+    add({ id: `cal-${x.id}`, at: `${x.arrivedOn}T08:00:00.000Z`, account: x.account && accIds.has(x.account) ? x.account : 'paddockwire', series: (x.series as SeriesId | undefined) ?? null, tags: x.tags ?? [], base: x.major ? 600 : 220,
+      ...(cat === 'transfer' ? { topic: 'rumour' as const } : cat === 'rival' ? { topic: 'result' as const } : {}),
+      text: `${x.title}. ${x.body}`, calendar: true, fresh: isFresh(st, x.arrivedOn),
+      ...(x.major ? { card: { kind: 'breaking' as const, title: NEWS_CAT_LABEL[cat], lines: [x.title], accent: x.night && x.night !== 'day' ? '#6366f1' : '#e11d48' } } : {}) })
+  }
   return posts.sort((a, b) => b.at.localeCompare(a.at))
 }
 function findRivalFromHeadline(st: CareerState): string | null {

@@ -19,6 +19,9 @@ import { useCareer } from '../../lib/career'
 import { useApp } from '../../lib/store'
 import { speak } from '../../lib/voice'
 import { stageSetup, useCtx } from './ctx'
+import { roundConditions } from '@shared/career'
+import { ConditionsCard } from '../../components/career/conditions'
+import { acEnv } from '../../lib/acCareer'
 
 const fmtLap = (t: number | null | undefined) => (t == null ? '—' : `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, '0')}`)
 
@@ -68,12 +71,15 @@ export function Weekend() {
     twoRealStatus({ folder: round.track.folder, layout: round.track.layout }).then((x) => { if (live) setTwoStatus(x) }).catch(() => {})
     return () => { live = false }
   }, [round?.id, round?.track.folder, round?.track.layout])
+  // v1.5.11: installed weather presets, so the briefing names the exact preset the launch will send with the Pure weather type
+  const [weathers, setWeathers] = useState<string[]>([])
+  useEffect(() => { let live = true; acEnv(false).then((e) => { if (live) setWeathers(e.weathers) }).catch(() => {}); return () => { live = false } }, [])
   const setup = useMemo(() => (def && own && round ? stageSetup(def, round.stage ?? own.stage, round, library.entries, profile.level === 'casual') : null), [def?.id, own?.stage, round?.id])
   if (!f || !round || !def || !own) return (
     <StepGuide testid="weekend-empty" icon={<Flag size={16} />} title="No race weekend yet"
       intro="A race weekend opens when you start a season and enter a round. This is how a weekend runs:"
       steps={[
-        <>In <b>Calendar &amp; logistics</b>, pick a car from your garage and start a season. Its rounds use tracks that match the car’s class and are installed in Assetto Corsa.</>,
+        <>In <b>Season planner &amp; logistics</b>, pick a car from your garage and start a season. Its rounds use tracks that match the car’s class and are installed in Assetto Corsa.</>,
         <>Enter the next round and pay the entry fee and travel. The weekend then appears here with the track, the briefing and a preview of the class-matched grid.</>,
         <>Press <b>Launch in AC</b> for practice, qualifying and the race. Apex sets up the car, track, AI field, laps, weather and time, then starts the session through Content Manager, or AC directly if CM isn’t installed.</>,
         <>When you leave the session, Apex reads AC’s own <span className="mono">race_out.json</span> and settles the result: classification, prize money, points, rivals and trophies.</>
@@ -120,6 +126,8 @@ export function Weekend() {
         {round.status === 'upcoming' && <button className="btn primary" style={{ marginTop: 12 }} onClick={() => enter(round.id)}>Enter this round</button>}
         </div>
       </Card>
+
+      <ConditionsCard c={roundConditions(f.season, round, rally ? 'stage' : 'race', weathers)} practice={rally ? undefined : roundConditions(f.season, round, 'practice', weathers)} qualifying={rally ? undefined : roundConditions(f.season, round, 'qualifying', weathers)} sessionLabel={rally ? 'Stages' : raceSessionLabel(format)} pureOn={settings?.pureWeather !== false} />
 
       <div className="grid" style={{ gridTemplateColumns: '1.1fr 1fr', gap: 16, marginTop: 16 }}>
         <Card hover={false} style={{ padding: 18 }}>

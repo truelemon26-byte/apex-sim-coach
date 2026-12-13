@@ -17,7 +17,7 @@ import { useCareer } from '../../lib/career'
 import { useCtx } from './ctx'
 import { LegendLink, useDriverModels } from '../../components/career/drivers'
 import { DriverStill } from '../../components/career/DriverViewer'
-import { activeDriverModel } from '@shared/career'
+import { activeDriverModel, calendarDate, fmtDay, nightPlanFor, TIME_OF_DAY_LABEL } from '@shared/career'
 
 export function Hub() {
   const { st, act, cars } = useCareer()
@@ -49,7 +49,7 @@ export function Hub() {
                 {next && <div style={{ fontSize: 14, marginTop: 10 }}>{new Date(next.date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })} · {next.status === 'entered' ? 'Entered' : 'Not entered yet'}</div>}
                 <div className="row" style={{ gap: 8, marginTop: 16 }}>
                   {next ? <button className="btn primary" onClick={() => go('weekend', next.id)}><Flag size={14} /> Race weekend</button> : <button className="btn primary" onClick={() => go(st.cars.length ? 'season' : 'dealer')}>{st.cars.length ? 'Plan a season' : 'Dealership'}</button>}
-                  <button className="btn" onClick={() => go('season')}><CalendarDays size={14} /> Calendar</button>
+                  <button className="btn" data-testid="hub-calendar" onClick={() => go('calendar')}><CalendarDays size={14} /> Calendar</button>
                 </div>
               </div>
               <div style={{ position: 'absolute', right: 18, top: 18, textAlign: 'right', padding: 12, borderRadius: 14, background: 'rgba(5,6,10,0.6)', backdropFilter: 'blur(6px)' }}>
@@ -66,6 +66,7 @@ export function Hub() {
           {st.garage && <span className="chip amber">{garageById(st.garage.tier).name} · {st.cars.length}/{st.garage.slots} bays</span>}
           <span className="chip">{st.stats.races} races · {st.stats.podiums} podiums · {st.stats.wins} wins</span>
           <span className="chip violet">Reputation {st.reputation}</span>
+          <button className="chip cyan" data-testid="hub-calendar-date" onClick={() => go('calendar')} style={{ cursor: 'pointer' }}><CalendarDays size={12} /> {fmtDay(calendarDate(st), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}{next && season ? ` · R${next.index} ${TIME_OF_DAY_LABEL[nightPlanFor(season, next).timeOfDay]}` : ''}</button>
           <button className="chip" data-testid="hub-driver-chip" onClick={() => go('driver')} style={{ cursor: 'pointer' }}>3D driver: {driver3d.name}</button>
           {lockedDrivers.map((r) => <span key={r.def.id} className="row" style={{ gap: 6 }} data-testid={`hub-locked-driver-${r.def.id}`}><span className="chip amber">Locked driver: {r.def.name} · {r.status.hint.split(':')[0]}</span><LegendLink cardId={r.status.cardId} label="Go to challenge" /></span>)}
         </div>
