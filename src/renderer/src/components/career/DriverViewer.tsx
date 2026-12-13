@@ -306,14 +306,15 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
       const meshes: O3[] = []
       const parent = base.root.getObjectByName('Driver') ?? base.root
       g.scene.updateMatrixWorld(true)
-      g.scene.traverse((o) => {
-        const m = o as import('three').SkinnedMesh
-        if (!m.isSkinnedMesh) return
+      // Collect first. Reparenting inside traverse removes the mesh from its old parent and leaves a hole the walk then steps on.
+      const found: import('three').SkinnedMesh[] = []
+      g.scene.traverse((o) => { const m = o as import('three').SkinnedMesh; if (m.isSkinnedMesh) found.push(m) })
+      for (const m of found) {
         const bones = m.skeleton.bones.map((b) => byKey.get(boneKey(b.name)))
-        if (bones.some((b) => !b)) { console.warn(`[driver-3d] ${file}: bones missing on this driver, skipped`); return }
+        if (bones.some((b) => !b)) { console.warn(`[driver-3d] ${file}: bones missing on this driver, skipped`); continue }
         m.bind(new T.Skeleton(bones as import('three').Bone[], m.skeleton.boneInverses.map((x) => x.clone())), m.bindMatrix.clone())
         m.frustumCulled = false; meshes.push(m)
-      })
+      }
       for (const m of meshes) parent.add(m)
       const rc: RC[] = []; let mask: import('three').Texture | undefined
       const ref = ATTIRE_RECOLOUR[file!]; const maskUrl = attireMaskUrl(file!)
