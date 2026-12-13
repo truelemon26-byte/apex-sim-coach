@@ -3,12 +3,12 @@
 // acFolderGuess is null for almost every entry, so folder names are never invented — an entry with no
 // confident match stays "not found / unknown".
 import recRaw from './data/career-mods.json'
-import { withClubs } from './makerClubs'
+import { makerClubById, seriesPrizeCar, withClubs } from './makerClubs'
 import flaggedRaw from './data/career-mods-flagged.json'
 import { classifyCar, drivetrainOf, type CarEntry } from '../cars'
 import type { TrackEntry } from '../tracklib/library'
 import type { SimId } from '../types'
-import { BODY, CAREER_CARS, SERIES, norm, type CareerCar, type RecInfo, type Series, type SeriesId, type TrackType } from './catalog'
+import { BODY, CAREER_CARS, EVENT_TIERS, SERIES, norm, type CareerCar, type RecInfo, type Series, type SeriesId, type TrackType } from './catalog'
 import { STOCK_TRACKS, poolForSeries, type PoolTrack, type SeriesPool } from './tracks'
 import { suitableForSeries } from './suitability'
 import { inRegion, type RegionId } from './regions'
@@ -151,10 +151,54 @@ function recTrackType(series: Series, r: Rec): TrackType {
 }
 export interface RecTrack { rec: Rec; type: TrackType; matches: PoolTrack[]; how: 'stock' | 'name' | null; layoutNote?: string }
 const opts = (lay: string) => lay.split('/').map((x) => norm(x.replace(/layout/i, ''))).filter(Boolean)
+/**
+ * Series whose researched list actually lives on. Manufacturer clubs have no rows of their own in career-mods.json:
+ * they race the parent series' researched tracks (GT3 tracks for Ferrari Club, hot-hatch tracks for Peugeot Club, …).
+ */
+export function recSourceId(seriesId: SeriesId): SeriesId {
+  return (makerClubById(seriesId)?.parent ?? seriesId) as SeriesId
+}
+
+/** Cars the series page lists. A club lists its eligible models, which are catalogued under the parent series. */
+export function eligibleCarsFor(seriesId: SeriesId, catalog: CareerCar[] = recCars()): CareerCar[] {
+  const club = makerClubById(seriesId)
+  if (!club) return catalog.filter((c) => c.series === seriesId)
+  const byId = new Map(catalog.map((c) => [c.id, c]))
+  return club.cars.flatMap((id) => { const c = byId.get(id); return c ? [c] : [] })
+}
+
+export interface SeriesBoard {
+  seriesId: SeriesId
+  cars: CareerCar[]
+  tracks: RecTrack[]
+  /** Researched venues a season is drawn from, in list order. */
+  rounds: { name: string; installed: boolean; url?: string }[]
+  /** Flagship championship car (manufacturer clubs and the VW Club). */
+  prizeCar: CareerCar | null
+  /** Race-win purse every series pays, Clubman through Masters. */
+  purse: { clubmanWin: number; mastersWin: number }
+}
+
+/** Everything a series screen must be able to show from the researched list, before a season exists. */
+export function seriesBoard(seriesId: SeriesId, pool: PoolTrack[] = [], catalog?: CareerCar[]): SeriesBoard {
+  const cars = eligibleCarsFor(seriesId, catalog)
+  const tracks = recTracksFor(seriesId, pool)
+  const cat = catalog ?? recCars()
+  const prizeId = seriesPrizeCar(seriesId)
+  return {
+    seriesId,
+    cars,
+    tracks,
+    rounds: tracks.map((t) => ({ name: t.rec.cleanName, installed: t.matches.length > 0, url: t.rec.stock ? undefined : t.rec.url })),
+    prizeCar: prizeId ? cat.find((c) => c.id === prizeId) ?? null : null,
+    purse: { clubmanWin: EVENT_TIERS[0].prize[0], mastersWin: EVENT_TIERS[EVENT_TIERS.length - 1].prize[0] }
+  }
+}
+
 /** Recommended tracks for a series, matched loosely to stock/scanned content. Hot hatch leads with High Force (Hotel, then Langdon Beck). */
 export function recTracksFor(seriesId: SeriesId, pool: PoolTrack[], recs: Rec[] = RECS): RecTrack[] {
   const series = SERIES.find((s) => s.id === seriesId)!
-  const list = recs.filter((r) => r.kind === 'track' && r.seriesId === seriesId)
+  const list = recs.filter((r) => r.kind === 'track' && r.seriesId === recSourceId(seriesId))
   const rank = (r: Rec) => (/^high force - hotel$/i.test(r.name) ? 0 : /^high force - langdon beck$/i.test(r.name) ? 1 : /high force/i.test(r.name) ? 2 : 10)
   list.sort((a, b) => rank(a) - rank(b) || a.order - b.order)
   return list.map((r) => {

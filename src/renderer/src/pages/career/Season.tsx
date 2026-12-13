@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react'
 import {
   EVENT_TIERS, EVENTS_PER_WEEK, SERIES, STAFF, TRACK_TYPE_LABEL, TRANSPORT, EVENT_FORMAT_LABEL, eventFormatFor, buildPool, buyTransport, buyTyres, costTotal, drivable, endSeason, eventCosts, fireStaff, fmtCr, hireStaff,
   CIRCUIT_ONLY_LABEL, RESTRICTED_LABEL, roundBadges, restrictionFor, trackSuitable, installedState, REGIONS, regionStatus, regionsDone, regionById, inRegion, suitableForSeries, seriesTypeFits,
-  SERIES_GROUP, MAKER_CLUBS, VW_CLUB_PRIZE_CAR, clubsForCar, isMakerClub, type CareerCar, CLASS_GROUP_LABEL, CLASS_GROUP_RULE, fmtLen, type RegionId, type PoolTrack, licenceById, maxEventTier, newSeason, seasonPool, travelBand, tyreCapacity, tyreSetPrice, type SeriesId, type TrackType
+  SERIES_GROUP, MAKER_CLUBS, VW_CLUB_PRIZE_CAR, clubsForCar, eligibleCarsFor, isMakerClub, type CareerCar, CLASS_GROUP_LABEL, CLASS_GROUP_RULE, fmtLen, type RegionId, type PoolTrack, licenceById, maxEventTier, newSeason, seasonPool, travelBand, tyreCapacity, tyreSetPrice, type SeriesId, type TrackType
 } from '@shared/career'
 import { Card, CardHead } from '../../components/ui'
 import { TrackPhoto } from '../../components/career/media'
@@ -31,13 +31,19 @@ export function Season() {
 
 function SeasonSetup() {
   const { st, act, cars, save } = useCareer()
+  const { sel } = useCtx()
   const { profile, library, carLibrary } = useApp()
   const catalog = cars()
-  const [carUid, setCarUid] = useState(st.cars[0]?.uid ?? '')
+  const hinted = sel && SERIES.some((s) => s.id === sel) ? sel : null
+  const [carUid, setCarUid] = useState(() => {
+    if (!hinted) return st.cars[0]?.uid ?? ''
+    const ids = new Set(eligibleCarsFor(hinted as SeriesId, catalog).map((c) => c.id))
+    return st.cars.find((o) => ids.has(o.carId))?.uid ?? st.cars[0]?.uid ?? ''
+  })
   const own = st.cars.find((c) => c.uid === carUid)
   const def = own ? catalog.find((c) => c.id === own.carId) : undefined
   // v1.5.9: a car can also enter its brand's manufacturer club (Porsche Club, Ford Club, …) — pick the series here
-  const [seriesPick, setSeriesPick] = useState<string | null>(null)
+  const [seriesPick, setSeriesPick] = useState<string | null>(hinted)
   const seriesChoices = def ? [def.series as string, ...clubsForCar(def.id).map((c) => c.id as string)] : []
   const series = def ? SERIES.find((s) => s.id === (seriesPick && seriesChoices.includes(seriesPick) ? seriesPick : def.series))! : SERIES[0]
   const max = own ? maxEventTier(st, own.uid, series.id) : 1

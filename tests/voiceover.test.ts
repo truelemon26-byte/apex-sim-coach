@@ -93,8 +93,7 @@ describe('recorded bundle', () => {
     const files = [join(dir, 'manifest.json'), join(ROOT, 'tools/voiceover/lines.json'), join(ROOT, 'tools/voiceover/generate.mjs'), join(ROOT, 'docs/VOICEOVER.md')]
     for (const f of files) if (existsSync(f)) expect(readFileSync(f, 'utf8')).not.toMatch(/sk_[0-9a-f]{20,}/)
     const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]))
-    // v1.5.7: the user-keyed live client (src/main/elevenlabs.ts, main process only) is the one place allowed to name the API host
-    for (const f of walk(join(ROOT, 'src'))) if (/\.(ts|tsx|json)$/.test(f)) expect(readFileSync(f, 'utf8'), f).not.toMatch(f.replace(/\\/g, '/').endsWith('src/main/elevenlabs.ts') ? /sk_[0-9a-f]{20,}/ : /sk_[0-9a-f]{20,}|api\.elevenlabs\.io/)
+    for (const f of walk(join(ROOT, 'src'))) if (/\.(ts|tsx|json)$/.test(f)) expect(readFileSync(f, 'utf8'), f).not.toMatch(/sk_[0-9a-f]{20,}|api\.elevenlabs\.io/)
   })
 })
 

@@ -63,15 +63,16 @@ describe('gear: every piece is a fitted 3D model on the same skeleton', () => {
     for (const u of UNLOCKS.filter((x) => x.kind === 'racewear')) expect(RACEWEAR.some((w) => w.id === u.grants), u.id).toBe(true)
   })
   it('the new pieces: four overalls, purple Sparco boots and the strapped gloves, with prices', () => {
-    for (const id of ['s-purple-sparco', 's-sparco-black', 's-yokohama-teal', 's-martini-gt', 'b-purple-sparco', 'g-trueforce']) {
+    for (const id of ['s-purple-sparco', 's-sparco-black', 's-yokohama-teal', 's-martini-gt', 'b-purple-sparco', 'g-ferrari']) {
       const w = RACEWEAR.find((x) => x.id === id)!
       expect(w, id).toBeTruthy(); expect(w.price).toBeGreaterThan(0); expect(w.name).toMatch(/ — /)
     }
   })
-  it('each attire GLB is a skinned meshopt + webp piece whose bones all exist on the driver', () => {
+  it('each attire GLB is a skinned piece whose bones all exist on the driver', () => {
     for (const w of RACEWEAR) {
       const g = glb(join(A, 'attire3d', w.model!))
-      expect(g.extensionsUsed, w.model).toEqual(expect.arrayContaining(['EXT_meshopt_compression']))
+      // v1.5.12 scans stay uncompressed (no meshopt / Draco). Older shells may still be meshopt.
+      expect(g.extensionsUsed ?? [], w.model).not.toEqual(expect.arrayContaining(['KHR_draco_mesh_compression']))
       expect(g.skins?.length, w.model).toBeGreaterThan(0)
       expect(g.animations ?? []).toHaveLength(0)
       for (const s of g.skins!) for (const j of s.joints) expect(driverJoints.has(g.nodes[j].name), w.model + ' ' + g.nodes[j].name).toBe(true)
@@ -88,12 +89,12 @@ describe('gear: every piece is a fitted 3D model on the same skeleton', () => {
 describe('mix and match across all four slots', () => {
   it('helmets, overalls, gloves and boots are bought and equipped independently', () => {
     let st = licensed(rich())
-    st = buyWear(st, 's-purple-sparco'); st = buyWear(st, 'g-trueforce'); st = buyWear(st, 'b-purple-sparco'); st = buyHelmet(st, 'hl-claw')
-    expect(st.avatar).toMatchObject({ suit: 's-purple-sparco', gloves: 'g-trueforce', boots: 'b-purple-sparco' }); expect(st.helmets.equipped).toBe('hl-claw')
+    st = buyWear(st, 's-purple-sparco'); st = buyWear(st, 'g-ferrari'); st = buyWear(st, 'b-purple-sparco'); st = buyHelmet(st, 'hl-claw')
+    expect(st.avatar).toMatchObject({ suit: 's-purple-sparco', gloves: 'g-ferrari', boots: 'b-purple-sparco' }); expect(st.helmets.equipped).toBe('hl-claw')
     st = equip(st, 'suit', STARTER_KIT.suit)
-    expect(st.avatar).toMatchObject({ suit: 's-white-suit', gloves: 'g-trueforce', boots: 'b-purple-sparco' })
-    st = equipHelmet(st, 'hl-rookie'); expect(st.avatar.gloves).toBe('g-trueforce')
-    expect(attireFor(st.avatar)).toEqual({ suit: 'suit_white-suit.glb', gloves: 'gloves_trueforce.glb', boots: 'boots_purple-sparco.glb' })
+    expect(st.avatar).toMatchObject({ suit: 's-white-suit', gloves: 'g-ferrari', boots: 'b-purple-sparco' })
+    st = equipHelmet(st, 'hl-rookie'); expect(st.avatar.gloves).toBe('g-ferrari')
+    expect(attireFor(st.avatar)).toEqual({ suit: 'suit_white-suit.glb', gloves: 'gloves_ferrari-red.glb', boots: 'boots_purple-sparco.glb' })
     expect(verifyLedger(st).ok).toBe(true)
   })
   it('every overall × gloves × boots combination resolves to three distinct pieces', () => {
@@ -109,7 +110,9 @@ describe('mix and match across all four slots', () => {
   })
   it('purchases persist through a save round trip; the starter kit is owned and worn by default', () => {
     const fresh = emptyCareer()
-    expect(fresh.avatar).toMatchObject(STARTER_KIT); expect(fresh.wardrobe).toEqual(expect.arrayContaining(Object.values(STARTER_KIT)))
+    expect(fresh.avatar).toMatchObject({ suit: STARTER_KIT.suit, gloves: '', boots: '' })
+    expect(fresh.helmets).toEqual({ owned: [STARTER_KIT.helmet], equipped: STARTER_KIT.helmet })
+    expect(fresh.wardrobe).toEqual(expect.arrayContaining([STARTER_KIT.suit]))
     let st = buyEmote(buyWear(licensed(rich()), 's-martini-gt'), 'Backflip_Jump')
     st = { ...st, helmetOff: true }
     const back = migrateCareer(JSON.parse(JSON.stringify(st)))
@@ -119,7 +122,8 @@ describe('mix and match across all four slots', () => {
     const old = { ...rich(), wardrobe: ['s-basic', 's-gold', 'g-red', 'b-veteran'], avatar: { skin: '#e0b394', suit: 's-gold', gloves: 'g-red', boots: 'b-veteran', number: 7 } }
     const a = migrateCareer(JSON.parse(JSON.stringify(old)))
     expect(a.credits).toBe(old.credits + 4200 + 450)
-    expect(a.avatar).toMatchObject(STARTER_KIT)
+    expect(a.avatar).toMatchObject({ suit: STARTER_KIT.suit, gloves: '', boots: '' })
+    expect(a.helmets.equipped).toBe(STARTER_KIT.helmet)
     const b = migrateCareer(JSON.parse(JSON.stringify(a)))
     expect(b.credits).toBe(a.credits); expect(verifyLedger(b).ok).toBe(true)
   })

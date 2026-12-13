@@ -1,8 +1,6 @@
 // Renderer voice service. One voice speaks both the menus and the coach.
-// v1.5.9: ElevenLabs is the ONLY narration voice (request: "make it so elevenlabs voice is the only narration").
-// Every line goes to the ElevenLabs disk cache / API in the main process. There is no Kokoro, Piper, voice pack, Windows or
-// browser (speechSynthesis) fallback: if ElevenLabs has no key, is offline with nothing cached or errors, the line is skipped silently
-// and Settings shows why (elevenStatus()).
+// v1.5.12: pre-recorded clips (resources/voiceover) play first. Anything they don't cover is spoken by the local
+// Kokoro voice in the main process. No network voice service is called.
 // Long text is split into sentences; the next sentence is synthesised while the current one plays.
 import { api } from './api'
 import { useApp } from './store'
@@ -72,11 +70,11 @@ function synth(item: Item): Promise<string | null> {
   const k = `${s.narrator?.engine ?? ''}|${s.narrator?.rawId ?? ''}|${s.engine}|${s.kokoroVoice}|${s.piperVoice}|${s.rate}|${s.pack}|${item.key ?? ''}|${st ? `${st.speed.toFixed(2)}/${st.noiseScale.toFixed(2)}/${st.noiseW.toFixed(2)}` : ''}|${item.text}`
   let p = pending.get(k)
   if (!p) {
-    // v1.5.9: ElevenLabs only (disk cache first, then the API when a key is set). Anything else = silence.
-    const eleven = (api as { eleven?: { speak: (r: { text: string; kind: string }) => Promise<{ url: string | null; error?: string } | null> } }).eleven
-    p = eleven
-      ? eleven.speak({ text: item.text, kind: item.eleven ?? 'line' }).then((r) => { if (r?.url) { lastEngine = 'elevenlabs'; lastError = ''; return r.url } lastError = r?.error ?? 'no-clip'; return null }).catch((e) => { lastError = String(e?.message ?? e); return null })
-      : Promise.resolve(null)
+    const s2 = useApp.getState().settings.voice
+    p = api.voice.speak({
+      text: item.text, key: item.key, voice: s2.piperVoice, rate: s2.rate, pack: s2.pack, engine: 'kokoro',
+      kokoroVoice: s2.kokoroVoice, narrator: s2.narrator?.engine === 'kokoro' ? s2.narrator : { engine: 'kokoro', rawId: s2.kokoroVoice },
+    }).then((r: { url?: string } | null) => { if (r?.url) { lastEngine = 'kokoro'; lastError = ''; return r.url } lastError = 'no-clip'; return null }).catch((e: { message?: string }) => { lastError = String(e?.message ?? e); return null })
     pending.set(k, p)
     if (pending.size > 40) pending.delete(pending.keys().next().value as string)
   }

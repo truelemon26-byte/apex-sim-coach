@@ -113,17 +113,18 @@ describe('Trophy Room (FIXTURE career)', () => {
     expect(document.querySelector('[data-testid="inspector-credit"]')!.textContent).toMatch(/Personal use only/)
     await act(async () => { (document.querySelector('[data-testid="inspector-close"]') as HTMLButtonElement).click(); await wait(30) })
   })
-  it('attire shop (Driver & kit): all 11 helmets and every pair of gloves are on screen; locked ones say why', async () => {
+  it('attire shop (Driver & kit): every helmet is listed, only the Ferrari gloves remain, and mix-and-match is gone', async () => {
     const E = await import('../src/shared/career')
     await act(async () => { w().__apexCareerTab('driver'); await wait(80) })
     const helmets = [...host.querySelectorAll('[data-testid^="shop-helmet-"]')]
     expect(helmets.map((h) => h.getAttribute('data-testid')!.replace('shop-helmet-', ''))).toEqual(E.HELMET_LIVERIES.map((h) => h.id))
     expect(host.querySelector('[data-testid="shop-helmet-hl-pro"]')!.textContent).toMatch(/Hold the Apex International Licence/)
+    expect(host.querySelector('[data-testid="attire-prototype"]')).toBeNull()
     const glovesBtn = [...host.querySelectorAll('button')].find((x) => x.textContent === 'Gloves')!
     await act(async () => { glovesBtn.click(); await wait(50) })
     const grid = host.querySelector('[data-testid="racewear-gloves"]')!
     for (const g of E.RACEWEAR.filter((x) => x.slot === 'gloves')) expect(grid.textContent, g.id).toContain(g.name)
-    expect(host.querySelector('[data-testid="wear-locked-g-renault"]')!.textContent).toMatch(/Legends challenge.*Blue Renault kit/)
-    expect(host.querySelector('[data-testid="wear-driver-link-g-renault"]')).not.toBeNull()
+    expect(host.querySelector('[data-testid="wear-bare-gloves"]')).not.toBeNull()
+    expect(grid.textContent).not.toMatch(/TRUEFORCE|Renault/)
   })
 })

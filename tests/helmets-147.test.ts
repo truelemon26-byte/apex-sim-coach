@@ -53,7 +53,7 @@ describe('save migration refunds purchased photo helmets', () => {
     expect((st.avatar as unknown as Record<string, unknown>).helmet).toBeUndefined()
     expect(st.news[0]!.text).toMatch(/Refunded .*3,800/)
     // equipped photo helmet falls back to the livery (Rookie by default)
-    expect(st.helmets.equipped).toBe('hl-rookie')
+    expect(st.helmets.equipped).toBe('hl-apex')
     // idempotent: migrating again changes nothing
     const again = migrateCareer(JSON.parse(JSON.stringify(st)))
     expect(again.credits).toBe(st.credits); expect(again.ledger.length).toBe(st.ledger.length)
@@ -65,7 +65,7 @@ describe('save migration refunds purchased photo helmets', () => {
     expect(st.credits).toBe(old.credits)
     expect(st.ledger.some((e) => e.kind === 'refund')).toBe(false)
     expect(st.wardrobe.some((id) => id.startsWith('h-'))).toBe(false)
-    expect(st.helmets).toEqual({ owned: ['hl-rookie', 'hl-club'], equipped: 'hl-club' })
+    expect(st.helmets).toEqual({ owned: ['hl-apex', 'hl-rookie', 'hl-club'], equipped: 'hl-club' })
   })
   it('v1.5.8: paid racewear without a 3D model is refunded and replaced by the 3D starter kit; no photo-helmet refund', () => {
     const old = oldSave(['s-red', 'g-red', 'b-red'])
@@ -73,7 +73,8 @@ describe('save migration refunds purchased photo helmets', () => {
     expect(st.credits).toBe(old.credits + 1500 + 450 + 600)
     expect(st.ledger.filter((e) => e.ref?.startsWith('helmet-refund:'))).toHaveLength(0)
     expect(st.wardrobe).not.toEqual(expect.arrayContaining(['s-red']))
-    expect(st.wardrobe).toEqual(expect.arrayContaining(['s-white-suit', 'g-white-suit', 'b-white-suit']))
+    expect(st.wardrobe).toEqual(expect.arrayContaining(['s-white-suit']))
+    expect(st.avatar.gloves).toBe(''); expect(st.avatar.boots).toBe('')
     expect(tx(st, 1, 'bonus', 'x').credits).toBe(st.credits + 1)
   })
 })

@@ -100,7 +100,7 @@ export function TrophyRoom() {
 
       {offer && (
         <div className="row spread" role="region" aria-label="Install the full-detail trophy models" data-testid="trophy-offer" style={{ gap: 12, flexWrap: 'wrap', padding: '10px 14px', marginBottom: 10, borderRadius: 12, border: '1px solid rgba(34,211,238,0.45)', background: 'rgba(34,211,238,0.07)' }}>
-          <div style={{ fontSize: 12.5, lineHeight: 1.45 }}><b>Your original trophy downloads are on this PC.</b> {offer.n} full-detail model{offer.n === 1 ? '' : 's'} can be installed from <span className="mono">{offer.folder}</span> (the cabinet is showing the lower-detail copies until then).</div>
+          <div style={{ fontSize: 12.5, lineHeight: 1.45 }}><b>Your original trophy downloads are on this PC.</b> {offer.n} full-detail model{offer.n === 1 ? '' : 's'} can be installed from <span className="mono">{offer.folder}</span>. Until then a trophy shows its picture and asks you to install it.</div>
           <div className="row" style={{ gap: 8 }}>
             <button className="btn sm primary" data-testid="trophy-offer-install" onClick={() => { setOffer(null); setInstallOpen(true) }}><Box size={13} /> Install…</button>
             <button className="btn sm" data-testid="trophy-offer-dismiss" onClick={() => { setOffer(null); void (trophiesApi() as unknown as { dismissOffer?: () => Promise<boolean> } | undefined)?.dismissOffer?.() }}>Not now</button>

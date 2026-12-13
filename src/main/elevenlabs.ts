@@ -12,7 +12,6 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, unli
 import { join } from 'path'
 import { cacheKeyMaterial, normaliseSpeech, type ElevenKind, type ElevenVoiceSettings } from '../shared/voice/eleven'
 
-export const ELEVEN_API = 'https://api.elevenlabs.io'
 export interface ElevenRequest { text: string; voiceId: string; modelId: string; settings: ElevenVoiceSettings; kind: ElevenKind }
 export interface ElevenEntry { text: string; voiceId: string; modelId: string; kind: ElevenKind; bytes: number; createdAt: string; hits: number; lastUsed: string }
 interface ElevenIndex { version: 1; entries: Record<string, ElevenEntry>; apiCalls: number; cacheHits: number; charsGenerated: number; charsSaved: number; failures: number }
@@ -49,8 +48,8 @@ export class ElevenVoiceCache {
   }
   has(r: Pick<ElevenRequest, 'text' | 'voiceId' | 'modelId' | 'settings'>) { return existsSync(this.fileFor(this.keyOf(r))) }
 
-  /** The clip for a line: from disk when cached (0 API calls), else fetched once if allowed. */
-  speak(r: ElevenRequest, o: { mayCallApi: boolean }): Promise<ElevenResult> {
+  /** Disk cache only. v1.5.12 never calls out to a voice API. */
+  speak(r: ElevenRequest, _o: { mayCallApi: boolean }): Promise<ElevenResult> {
     const text = normaliseSpeech(r.text)
     const key = this.keyOf({ ...r, text })
     const file = this.fileFor(key)
@@ -62,48 +61,7 @@ export class ElevenVoiceCache {
       this.saveSoon()
       return Promise.resolve({ file, key, source: 'cache' })
     }
-    if (!text || !o.mayCallApi) return Promise.resolve({ file: null, key, source: 'miss' })
-    const apiKey = this.o.getKey()
-    if (!apiKey) return Promise.resolve({ file: null, key, source: 'miss' })
-    let p = this.inflight.get(key)
-    if (!p) {
-      p = this.fetchClip({ ...r, text }, key, apiKey).finally(() => this.inflight.delete(key))
-      this.inflight.set(key, p)
-    }
-    return p
-  }
-  private async fetchClip(r: ElevenRequest, key: string, apiKey: string): Promise<ElevenResult> {
-    const f = this.o.fetch ?? (globalThis.fetch as unknown as FetchLike)
-    const ctl = new AbortController()
-    const t = setTimeout(() => ctl.abort(), this.o.timeoutMs ?? 30000)
-    try {
-      this.idx.apiCalls++
-      const res = await f(`${ELEVEN_API}/v1/text-to-speech/${encodeURIComponent(r.voiceId)}?output_format=mp3_44100_128`, {
-        method: 'POST', signal: ctl.signal,
-        headers: { 'xi-api-key': apiKey, 'content-type': 'application/json', accept: 'audio/mpeg' },
-        body: JSON.stringify({ text: r.text, model_id: r.modelId, voice_settings: r.settings })
-      })
-      if (!res.ok) {
-        this.idx.failures++
-        this.save()
-        const msg = (await res.text().catch(() => '')).slice(0, 200)
-        return { file: null, key, source: 'error', error: `ElevenLabs ${res.status}${msg ? `: ${msg}` : ''}` }
-      }
-      const buf = Buffer.from(await res.arrayBuffer())
-      if (buf.length < 64) { this.idx.failures++; this.save(); return { file: null, key, source: 'error', error: 'ElevenLabs returned an empty clip' } }
-      const file = this.fileFor(key)
-      writeFileSync(file + '.part', buf)
-      renameSync(file + '.part', file)
-      const now = this.nowIso()
-      this.idx.entries[key] = { text: r.text, voiceId: r.voiceId, modelId: r.modelId, kind: r.kind, bytes: buf.length, createdAt: now, hits: 0, lastUsed: now }
-      this.idx.charsGenerated += r.text.length
-      this.save()
-      return { file, key, source: 'api' }
-    } catch (e) {
-      this.idx.failures++
-      this.save()
-      return { file: null, key, source: 'error', error: (e as Error).name === 'AbortError' ? 'ElevenLabs timed out' : (e as Error).message }
-    } finally { clearTimeout(t) }
+    return Promise.resolve({ file: null, key, source: 'miss' })
   }
   private saveTimer: ReturnType<typeof setTimeout> | null = null
   private saveSoon() {
@@ -120,14 +78,7 @@ export class ElevenVoiceCache {
     for (let i = 0; i < items.length; i++) {
       const it = items[i]
       if (this.has({ ...it, text: normaliseSpeech(it.text) })) cached++
-      else if (!o.mayCallApi) skipped++
-      else {
-        const r = await this.speak(it, { mayCallApi: true })
-        if (r.source === 'api') generated++
-        else if (r.source === 'cache') cached++
-        else { failed++; if (r.source === 'error' && r.error && errors.length < 3) errors.push(r.error) }
-        if (r.source === 'error' && /\b(401|403|429)\b/.test((r as { error?: string }).error ?? '')) { skipped += items.length - i - 1; break } // bad key / quota: stop
-      }
+      else skipped++
       o.onProgress?.(i + 1, items.length, it.text)
     }
     return { cached, generated, failed, skipped, errors }
@@ -146,14 +97,9 @@ export class ElevenVoiceCache {
   }
 }
 
-/** Remaining character quota for the key (not a TTS call: no credits used). */
-export async function elevenQuota(apiKey: string, f: FetchLike = globalThis.fetch as unknown as FetchLike): Promise<{ ok: true; tier: string; used: number; limit: number } | { ok: false; error: string }> {
-  try {
-    const r = await f(`${ELEVEN_API}/v1/user/subscription`, { method: 'GET', headers: { 'xi-api-key': apiKey } })
-    if (!r.ok) return { ok: false, error: r.status === 401 ? 'ElevenLabs rejected the key (401).' : `ElevenLabs answered ${r.status}.` }
-    const j = JSON.parse(await r.text()) as { tier?: string; character_count?: number; character_limit?: number }
-    return { ok: true, tier: j.tier ?? 'unknown', used: j.character_count ?? 0, limit: j.character_limit ?? 0 }
-  } catch (e) { return { ok: false, error: (e as Error).message } }
+/** v1.5.12 does not contact a voice service. Kept so older callers still type-check. */
+export async function elevenQuota(_apiKey: string, _f?: FetchLike): Promise<{ ok: true; tier: string; used: number; limit: number } | { ok: false; error: string }> {
+  return { ok: false, error: 'Live voice calls are off. Narration uses the bundled clips and the local Kokoro voice.' }
 }
 
 /** The user's ElevenLabs key, encrypted with the OS key store (Electron safeStorage: DPAPI on Windows). Never sent to the renderer. */

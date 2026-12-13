@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion'
-import { Activity, Box, Check, Layers, Lock, Play, Shirt, Sparkles } from 'lucide-react'
+import { Activity, Box, Check, Lock, Play, Shirt, Sparkles } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { RACEWEAR, TRAINING_PER_ATTR, withCleanBaseSuit, HELMET_LIVERIES, attireFor, attireShopRows, buyHelmet, equipHelmet, wearRow, attrValue, buyWear, buyEmote, equip, fmtCr, EMOTES, BASE_PACK, IDLE_CLIPS, DRIVER_CLIPS, RENAULT_LEGEND_CARD, trainingBonus, trainingMultiplier, trainingXp, type Attr, type WearSlot } from '@shared/career'
+import { RACEWEAR, TRAINING_PER_ATTR, withCleanBaseSuit, HELMET_LIVERIES, attireFor, attireShopRows, buyHelmet, equipHelmet, wearRow, attrValue, buyWear, buyEmote, equip, unequip, fmtCr, EMOTES, BASE_PACK, IDLE_CLIPS, DRIVER_CLIPS, RENAULT_LEGEND_CARD, trainingBonus, trainingMultiplier, trainingXp, type Attr, type WearSlot } from '@shared/career'
 import { Card, CardHead, Bar } from '../../components/ui'
 import { DriverCard, KitPhoto } from '../../components/career/photos'
 import { api } from '../../lib/api'
@@ -13,8 +13,7 @@ import { useCtx } from './ctx'
 import { HelmetImage } from '../../components/career/helmet'
 import { DriverPicker, DriverStage, LegendLink, lookFor, useDriverModels, useKitUnlocked } from '../../components/career/drivers'
 import { CarPhoto } from '../../components/career/media'
-import { ATTIRE_FILES } from '../../components/career/DriverViewer'
-import { activeDriverModel, driverModelById, parseAttireFile, type DriverMoment } from '@shared/career'
+import { activeDriverModel, driverModelById, type DriverMoment } from '@shared/career'
 
 const SLOTS: { id: WearSlot | 'helmet' | 'emotes'; label: string }[] = [{ id: 'helmet', label: 'Helmets' }, { id: 'suit', label: 'Overalls' }, { id: 'gloves', label: 'Gloves' }, { id: 'boots', label: 'Boots' }, { id: 'emotes', label: 'Emotes' }]
 
@@ -59,12 +58,8 @@ export function Driver() {
   const unseen = (id: string) => { const r = rows.find((x) => x.def.id === id); return !!r && r.status.unlocked && r.def.unlock.kind !== 'default' && !(st.driverModelsSeen ?? []).includes(id) }
   const [initial] = useState<DriverMoment>(() => unseen(active.id) ? 'celebrate' : st.stats.wins > (st.driverVictorySeen ?? 0) ? 'victory' : 'greet')
   useEffect(() => { if (st.stats.wins > (st.driverVictorySeen ?? 0)) save({ ...st, driverVictorySeen: st.stats.wins }) }, [])
-  const [attire, setAttire] = useState<Partial<Record<WearSlot, string>>>({})
-  const attireFiles = Object.keys(ATTIRE_FILES).map((f) => ({ file: f, ...parseAttireFile(f)! })).filter((a) => a.slot)
-  const attireLocked = (file: string) => { const w = RACEWEAR.find((x) => x.model === file); return !!w?.driver && !driverUnlocked(w.driver) }
   const kitNow = { suit: preview.suit, gloves: preview.gloves, boots: preview.boots }
-  // the equipped (or hovered) racewear item's own 3D piece is worn; a try-on choice below overrides it ('' = the driver's own kit)
-  const look = lookFor(st, previewDef, kitNow, withCleanBaseSuit(attireFor(kitNow, attire)))
+  const look = lookFor(st, previewDef, kitNow, withCleanBaseSuit(attireFor(kitNow)))
   const useDriver = (id: string) => { save({ ...st, driverModel: id, driverModelsSeen: [...new Set([...(st.driverModelsSeen ?? []), id])] }); setPreviewId(id) }
   const pick = async () => { const p = await api?.career?.pickDriverPhoto?.(); if (p) save({ ...st, driverPhoto: p }) }
   return (
@@ -156,7 +151,7 @@ export function Driver() {
               }
               return (
                 <motion.button key={w.id} data-testid={`wear-${w.id}`} whileHover={{ y: -3 }} onMouseEnter={() => setTryOn(w.id)} onMouseLeave={() => setTryOn(null)} data-narrate={`${w.name}, ${w.price ? fmtCr(w.price) : 'free'}`}
-                  onClick={() => own ? act((s) => equip(s.wardrobe.includes(w.id) ? s : { ...s, wardrobe: [...s.wardrobe, w.id] }, slot, w.id), { ok: `${w.name} on.` }) : ask({ title: w.name, price: w.price, balance: st.credits, detail: (w.blurb ?? w.name) + ' A 3D piece fitted to your driver; mix and match it with any helmet, overalls, gloves and boots. ' + (w.credit ?? ''), onConfirm: () => act((s) => buyWear(s, w.id, { driverUnlocked }), { celebrate: { kind: 'purchase', title: w.name, sub: 'Looking sharp' } }) })}
+                  onClick={() => own ? act((s) => equip(s.wardrobe.includes(w.id) ? s : { ...s, wardrobe: [...s.wardrobe, w.id] }, slot, w.id), { ok: `${w.name} on.` }) : ask({ title: w.name, price: w.price, balance: st.credits, detail: (w.blurb ?? w.name) + ' ' + (w.credit ?? ''), onConfirm: () => act((s) => buyWear(s, w.id, { driverUnlocked }), { celebrate: { kind: 'purchase', title: w.name, sub: 'Looking sharp' } }) })}
                   style={{ padding: 12, borderRadius: 12, border: `1px solid ${on ? 'var(--accent)' : 'var(--line)'}`, background: 'rgba(255,255,255,0.02)', color: 'inherit', cursor: 'pointer', textAlign: 'left', display: 'flex', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'stretch', alignSelf: 'stretch' }}>
                   <KitPhoto wearId={w.id} width="100%" />
                   <div style={{ fontWeight: 700, fontSize: 12.5, marginTop: 8 }}>{w.name}</div>
@@ -165,23 +160,11 @@ export function Driver() {
                 </motion.button>
               )
             })}
+            {(slot === 'gloves' || slot === 'boots') && (
+              <button className="btn sm" data-testid={`wear-bare-${slot}`} style={{ borderColor: !(slot === 'gloves' ? st.avatar.gloves : st.avatar.boots) ? 'var(--accent)' : undefined }}
+                onClick={() => act((s) => unequip(s, slot), { ok: slot === 'gloves' ? 'Bare hands.' : 'Bare feet.' })}>{slot === 'gloves' ? 'Bare hands' : 'Bare feet'}</button>
+            )}
           </div>)}
-        </Card>
-        <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="attire-prototype">
-          <CardHead icon={<Layers size={16} />} title="Mix & match attire" right={<span className="dim" style={{ fontSize: 11 }}>Try-on only · not saved</span>} />
-          <div className="dim" style={{ fontSize: 12, lineHeight: 1.5, marginBottom: 10 }}>Every helmet, set of overalls, pair of gloves and pair of boots is its own 3D piece fitted in Blender to the same finger-rigged skeleton, so any piece goes with any other. Try any combination here; buy and equip in the shop above.</div>
-          {(['suit', 'gloves', 'boots'] as WearSlot[]).map((s) => (
-            <div key={s} className="row" style={{ gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
-              <b style={{ width: 60, fontSize: 12, textTransform: 'capitalize' }}>{s}</b>
-              <button className="btn sm" data-testid={`attire-${s}-equipped`} style={{ borderColor: attire[s] === undefined ? 'var(--accent)' : undefined }} onClick={() => setAttire((a) => ({ ...a, [s]: undefined }))}>Equipped</button>
-              <button className="btn sm" data-testid={`attire-${s}-own`} style={{ borderColor: attire[s] === '' ? 'var(--accent)' : undefined }} onClick={() => setAttire((a) => ({ ...a, [s]: '' }))}>None</button>
-              {attireFiles.filter((a) => a.slot === s).map((a) => {
-                const lk = attireLocked(a.file)
-                return <button key={a.file} className="btn sm" data-testid={`attire-${a.file}`} disabled={lk} title={lk ? 'Unlocks with the matching driver model' : undefined} style={{ borderColor: attire[s] === a.file ? 'var(--accent)' : undefined }}
-                  onClick={() => setAttire((x) => ({ ...x, [s]: a.file }))}>{lk && <Lock size={11} />} {RACEWEAR.find((w) => w.model === a.file)?.name ?? a.name}</button>
-              })}
-            </div>
-          ))}
         </Card>
         <Card hover={false} style={{ padding: 18, marginTop: 16 }}>
           <CardHead icon={<Activity size={16} />} title="Attributes" right={<span className="dim" style={{ fontSize: 11 }}>From your real telemetry · training adds up to +5 · XP ×{trainingMultiplier(st).toFixed(2)}</span>} />

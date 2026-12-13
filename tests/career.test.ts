@@ -282,7 +282,7 @@ describe('save migration', () => {
 })
 
 // ---------- recommended content (career-mods.json) ----------
-import { FLAGGED, RECS, loadRecommended, recCars, recTracksFor, seasonPool, matchRecCar, isFlagged, SERIES } from '../src/shared/career'
+import { FLAGGED, RECS, loadRecommended, recCars, recTracksFor, seasonPool, matchRecCar, isFlagged, SERIES, seriesBoard, MAKER_CLUBS } from '../src/shared/career'
 import type { TrackEntry } from '../src/shared/tracklib/library'
 // Test fixtures only: folder names below are made up for the test and are NOT real mod folders.
 const acTrack = (folder: string, name: string, layout?: string, layoutName?: string): TrackEntry => ({ key: `ac:${folder}${layout ? '/' + layout : ''}`, sim: 'ac', name, folder, layout, layoutName, source: 'scanned', isMod: true, aliases: [] }) as TrackEntry
@@ -293,10 +293,27 @@ describe('recommended list', () => {
     expect(r.errors).toEqual([])
     expect(r.recs.length).toBe(179)
     expect(RECS.some((x) => isFlagged(x))).toBe(false)
-    for (const s of SERIES.filter((x) => !x.id.startsWith('club-'))) { // v1.5.9 manufacturer clubs use their parent series' recommended list
+    for (const s of SERIES.filter((x) => !x.id.startsWith('club-'))) { // club rows are not stored under the club id; seriesBoard resolves them
       expect(RECS.filter((x) => x.seriesId === s.id && x.kind === 'car').length).toBeGreaterThan(0)
       expect(RECS.filter((x) => x.seriesId === s.id && x.kind === 'track').length).toBeGreaterThan(0)
     }
+  })
+  it('every series, including every manufacturer club, lists cars, tracks, rounds and a prize', () => {
+    for (const s of SERIES) {
+      const b = seriesBoard(s.id)
+      expect(b.cars.length, s.id + ' cars').toBeGreaterThan(0)
+      expect(b.tracks.length, s.id + ' tracks').toBeGreaterThan(0)
+      expect(b.rounds.length, s.id + ' rounds').toBe(b.tracks.length)
+      expect(b.purse.clubmanWin, s.id + ' purse').toBeGreaterThan(0)
+      expect(b.rounds.every((r) => r.name.trim().length > 0), s.id + ' round names').toBe(true)
+    }
+    for (const c of MAKER_CLUBS) {
+      const b = seriesBoard(c.id)
+      expect(b.cars.map((x) => x.id).sort()).toEqual([...c.cars].sort())
+      expect(b.tracks.map((t) => t.rec.name)).toEqual(recTracksFor(c.parent, []).map((t) => t.rec.name))
+      expect(b.prizeCar?.id, c.id + ' prize').toBe(c.prizeCar)
+    }
+    expect(seriesBoard('vwclub').prizeCar?.id).toBe('rally-polo-rx')
   })
   it('a flagged entry injected into the list is dropped', () => {
     const f = FLAGGED[0]

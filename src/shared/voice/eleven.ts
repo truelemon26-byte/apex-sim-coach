@@ -18,13 +18,12 @@ export interface ElevenSettings {
   /** Custom pronunciations: written name → how to say it (wins over the name database). */
   pronunciations: Record<string, string>
 }
-/** v1.5.9 (request: "make it so elevenlabs voice is the only narration"): ElevenLabs is the only narration engine. No Kokoro / Piper /
- * Windows / browser voice ever speaks; without a key (or offline with nothing cached) narration stays silent. */
-export const ELEVEN_ONLY = true
-export const DEFAULT_ELEVEN: ElevenSettings = { enabled: true, cacheOnly: false, dynamicLines: true, voiceId: ELEVEN_DEFAULT_VOICE, modelId: ELEVEN_DEFAULT_MODEL, voice: { stability: 0.5, similarity_boost: 0.8, style: 0.15, use_speaker_boost: true }, pronunciations: {} }
+/** v1.5.12: narration is the bundled clips plus the local Kokoro voice. ElevenLabs is never called. */
+export const ELEVEN_ONLY = false
+export const DEFAULT_ELEVEN: ElevenSettings = { enabled: false, cacheOnly: true, dynamicLines: false, voiceId: ELEVEN_DEFAULT_VOICE, modelId: ELEVEN_DEFAULT_MODEL, voice: { stability: 0.5, similarity_boost: 0.8, style: 0.15, use_speaker_boost: true }, pronunciations: {} }
 
 export function elevenSettings(s: { eleven?: Partial<ElevenSettings> } | null | undefined): ElevenSettings {
-  const e = { ...DEFAULT_ELEVEN, ...(s?.eleven ?? {}), enabled: true }
+  const e = { ...DEFAULT_ELEVEN, ...(s?.eleven ?? {}), enabled: false, cacheOnly: true }
   const c = (x: unknown, d: number) => (typeof x === 'number' && Number.isFinite(x) ? Math.max(0, Math.min(1, x)) : d)
   const v = { ...DEFAULT_ELEVEN.voice, ...(e.voice ?? {}) }
   return { ...e, voiceId: (e.voiceId || '').trim() || ELEVEN_DEFAULT_VOICE, modelId: (e.modelId || '').trim() || ELEVEN_DEFAULT_MODEL, voice: { stability: c(v.stability, 0.5), similarity_boost: c(v.similarity_boost, 0.8), style: c(v.style, 0.15), use_speaker_boost: v.use_speaker_boost !== false }, pronunciations: e.pronunciations && typeof e.pronunciations === 'object' ? e.pronunciations : {} }
@@ -41,8 +40,6 @@ export function cacheKeyMaterial(o: { voiceId: string; modelId: string; settings
 }
 
 /** Whether a line of this kind may be voiced by ElevenLabs at all (cache-only still plays cached clips). */
-export function elevenUsable(kind: ElevenKind, s: ElevenSettings, hasKey: boolean): { use: boolean; mayCallApi: boolean } {
-  // v1.5.9: always on (ElevenLabs is the only narration voice); the enabled flag from older saves is ignored
-  const allowed = kind !== 'line' || s.dynamicLines
-  return { use: true, mayCallApi: allowed && hasKey && !s.cacheOnly }
+export function elevenUsable(_kind: ElevenKind, _s: ElevenSettings, _hasKey: boolean): { use: boolean; mayCallApi: boolean } {
+  return { use: false, mayCallApi: false }
 }

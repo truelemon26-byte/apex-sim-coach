@@ -25,7 +25,6 @@ import { api } from '../lib/api'
 import { say, speak, stopSpeaking } from '../lib/voice'
 import { VoicePicker } from '../components/VoicePicker'
 import { VoiceoverCard } from '../components/VoiceoverSettings'
-import { ElevenLabsCard } from '../components/ElevenLabsSettings'
 import { CAREER_SETTINGS_SECTIONS, careerAnchorId, scrollToCareerSection, takePendingCareerSection, type CareerSettingsSection } from '../lib/careerSettingsNav'
 import { useCalm } from '../lib/motion'
 import { CloudSun } from 'lucide-react'
@@ -94,10 +93,10 @@ export default function SettingsPage() {
           </Card>
 
           <Card hover={false}>
-            <CardHead icon={<Mic size={16} />} title="Voice · Profile Settings" right={<span className="chip green">ElevenLabs only</span>} />
-            <div style={{ padding: '4px 0 16px', borderBottom: '1px solid var(--line)', marginBottom: 4 }} data-testid="narration-eleven-only">
-              <div style={{ fontWeight: 600, fontSize: 13.5, marginBottom: 4 }}>Narrator · ElevenLabs only</div>
-              <div className="dim" style={{ fontSize: 12, lineHeight: 1.45 }}>All narration (menus, briefings, the race engineer, debriefs and driver names) uses the ElevenLabs voice and nothing else. No Windows, browser, Kokoro or Piper voice is ever used. Without an ElevenLabs key, or offline with nothing cached, narration stays silent. Set the key and voice in the ElevenLabs card.</div>
+            <CardHead icon={<Mic size={16} />} title="Voice · Profile Settings" right={<span className="chip green">Local voice</span>} />
+            <div style={{ padding: '4px 0 16px', borderBottom: '1px solid var(--line)', marginBottom: 4 }} data-testid="narration-local">
+              <div style={{ fontWeight: 600, fontSize: 13.5, marginBottom: 4 }}>Narrator · recorded clips and Kokoro</div>
+              <div className="dim" style={{ fontSize: 12, lineHeight: 1.45 }}>Menus and briefings play the pre-recorded clips. Lines that change with your data (names, lap times) are spoken by the local Kokoro voice on this PC. Nothing is sent to a voice service.</div>
             </div>
             <Row label="Menu narration" hint="Speaks screens, menus and buttons as you navigate."><Toggle on={v.menuNarration} onChange={(x) => setVoice({ menuNarration: x })} label="Menu narration" /></Row>
             <Row label="Coach voice" hint="Speaks debriefs, lesson read-outs and live corner callouts."><Toggle on={v.coachVoice} onChange={(x) => setVoice({ coachVoice: x })} label="Coach voice" /></Row>
@@ -220,7 +219,7 @@ function CareerSettingsSection({ settings, set, save }: { settings: Settings; se
           {at('weather', <PureWeatherCard settings={settings} set={set} />)}
           {at('traffic', <TwoRealCard settings={settings} set={set} />)}
           {at('freeroam', <FreeRoamCard settings={settings} set={set} />)}
-          {at('audio', <><VoiceoverCard settings={settings} save={save} /><div style={{ height: 14 }} /><ElevenLabsCard settings={settings} save={save} /></>)}
+          {at('audio', <VoiceoverCard settings={settings} save={save} />)}
           {at('performance', <TrayModeCard settings={settings} set={set} />)}
         </div>
       </div>

@@ -27,16 +27,16 @@ export function TrophyViewer({ file, full, earned, still, name, reduce, view, on
   const [ready, setReady] = useState(false)
   const [failed, setFailed] = useState(false)
   const [touched, setTouched] = useState(false)
-  const [detail, setDetail] = useState<'full' | 'lower' | 'loading' | 'none'>(full ? 'loading' : file ? 'lower' : 'none')
+  const [detail, setDetail] = useState<'full' | 'lower' | 'loading' | 'none'>(full ? 'loading' : 'none')
   const latest = useRef({ view, reduce, onViewChange, earned, fullUrl: full?.url ?? null })
   latest.current = { view, reduce, onViewChange, earned, fullUrl: full?.url ?? null }
   const rigRef = useRef<Rig | null>(null)
-  const mode = !webgl || !file || failed ? 'still' : ready ? '3d' : 'loading'
+  const mode = !webgl || !full?.url || failed ? 'still' : ready ? '3d' : 'loading'
 
   useEffect(() => {
-    if (!webgl || !file || !host.current) return
+    if (!webgl || !full?.url || !host.current) return
     let dead = false
-    setReady(false); setFailed(false); setDetail(full?.url ? 'loading' : 'lower')
+    setReady(false); setFailed(false); setDetail(full?.url ? 'loading' : 'none')
     ;(async () => {
       try {
         const L = await loadThree()
@@ -62,12 +62,13 @@ export function TrophyViewer({ file, full, earned, still, name, reduce, view, on
   return (
     <div data-testid="trophy-viewer" data-mode={mode} data-detail={detail} data-reduced={reduce ? '1' : '0'} style={{ position: 'relative', width: '100%', height: '100%', minHeight: 360, overflow: 'hidden', background: 'radial-gradient(ellipse at 50% 48%, #2a3548 0%, #121820 55%, #07090d 100%)' }}>
       {mode !== '3d' && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}><TrophyStill still={still} alt={name} size={220} locked={!earned} /></div>}
+      {mode !== '3d' && !full?.url && <div className="chip amber" data-testid="trophy-install-prompt" style={{ position: 'absolute', left: 12, right: 12, bottom: 12, whiteSpace: 'normal' }}>Full-detail model not installed. Use Install trophy models to add it from your PC.</div>}
       <div ref={host} role="img" aria-label={`Interactive 3D view of ${name}. Drag to rotate, scroll to zoom, double-click to reset.`} tabIndex={mode === '3d' ? 0 : -1}
         style={{ position: 'absolute', inset: 0, opacity: mode === '3d' ? 1 : 0, transition: motionFor(reduce).fadeMs ? `opacity ${motionFor(reduce).fadeMs}ms ease` : 'none', cursor: mode === '3d' ? 'grab' : 'default', touchAction: 'none', outline: 'none' }} />
       {mode === 'loading' && <div className="chip" data-testid="trophy-3d-loading" style={{ position: 'absolute', right: 12, top: 12 }}>Loading 3D model…</div>}
       {mode === '3d' && detail !== 'none' && (
         <div className={`chip ${detail === 'full' ? 'green' : ''}`} data-testid="trophy-detail-chip" data-detail={detail} style={{ position: 'absolute', right: 12, top: 12, fontSize: 10.5, maxWidth: '70%' }}>
-          {detail === 'full' ? 'Full detail' : detail === 'loading' ? 'Loading full detail…' : 'Lower-detail copy'}
+          {detail === 'full' ? 'Full detail' : detail === 'loading' ? 'Loading full detail…' : 'Install the full-detail model'}
         </div>
       )}
       {mode === '3d' && !touched && <div data-testid="trophy-drag-hint" className="chip" style={{ position: 'absolute', left: '50%', bottom: 12, transform: 'translateX(-50%)', background: 'rgba(8,6,6,0.7)', pointerEvents: 'none' }}>Drag to rotate · scroll to zoom · double-click to reset</div>}
@@ -78,7 +79,7 @@ export function TrophyViewer({ file, full, earned, still, name, reduce, view, on
 }
 
 interface Get { view: TrophyView | null; reduce: boolean; onViewChange?: (v: TrophyView | null) => void }
-interface Rig { show: (file: string, fullUrl: string | null, earned: boolean, onDetail: (d: 'full' | 'lower' | 'loading') => void) => Promise<void>; goTo: (v: TrophyView | null, instant?: boolean) => void; startIdle: () => void; dispose: () => void }
+interface Rig { show: (file: string | null, fullUrl: string | null, earned: boolean, onDetail: (d: 'full' | 'lower' | 'loading') => void) => Promise<void>; goTo: (v: TrophyView | null, instant?: boolean) => void; startIdle: () => void; dispose: () => void }
 
 async function createRig(L: LoaderLibs & { OrbitControls: typeof import('three/examples/jsm/controls/OrbitControls.js').OrbitControls }, el: HTMLDivElement, get: () => Get, cb: { onTouch: () => void }): Promise<Rig> {
   const { T } = L
@@ -160,21 +161,16 @@ async function createRig(L: LoaderLibs & { OrbitControls: typeof import('three/e
     obj.position.sub(b2.getCenter(new T.Vector3()))
   }
   let token = 0
-  const show: Rig['show'] = async (file, fullUrl, earned, onDetail) => {
+  const show: Rig['show'] = async (_file, fullUrl, earned, onDetail) => {
     const mine = ++token
-    const low = trophyGlbUrl(file)
-    if (!low) throw new Error(`no bundled model for ${file}`)
-    const first = await loadTrophyModel(L, renderer, low, { full: false, silhouette: !earned, envMapIntensity: 1.25 })
-    if (disposed || mine !== token) { disposeObject(first); return }
-    drop(); centre(first); model = first; scene.add(first); dirty = true
-    onDetail(fullUrl ? 'loading' : 'lower')
-    if (!fullUrl) return
+    if (!fullUrl) { drop(); onDetail('none' as 'lower'); return }
+    onDetail('loading')
     try {
       const hi = await loadTrophyModel(L, renderer, fullUrl, { full: true, silhouette: !earned, envMapIntensity: 1.25, isDead: () => disposed || mine !== token })
       if (disposed || mine !== token) { disposeObject(hi); return }
       drop(); centre(hi); model = hi; scene.add(hi); dirty = true
       onDetail('full')
-    } catch { if (!disposed && mine === token) onDetail('lower') }
+    } catch { if (!disposed && mine !== token) onDetail('none' as 'lower') }
   }
   return {
     show, goTo, startIdle: () => { if (motionFor(get().reduce).autoRotate) controls.autoRotate = true },

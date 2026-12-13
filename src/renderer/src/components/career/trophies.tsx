@@ -1,11 +1,11 @@
 /// <reference types="vite/client" />
-// v1.5 Trophy Room assets: bundled Meshy trophy GLBs (assets/trophies3d) and their studio stills (assets/trophies).
+// v1.5.12: the cut-down trophy GLBs are not bundled. 3D comes only from the Trophy Installer.
+// Studio stills (assets/trophies) stay, for the shelf and for the "install the full model" prompt.
 import { useApp } from '../../lib/store'
 import { useReducedMotion } from 'framer-motion'
 
-const glbs = import.meta.glob('../../assets/trophies3d/*.glb', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
 const stills = import.meta.glob('../../assets/trophies/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
-export const trophyGlbUrl = (file?: string | null) => (file ? glbs[`../../assets/trophies3d/${file}`] : undefined)
+export const trophyGlbUrl = (_file?: string | null): string | undefined => undefined
 export const trophyStillUrl = (file?: string | null) => (file ? stills[`../../assets/trophies/${file}`] : undefined)
 export const ALL_TROPHY_STILL_URLS = () => Object.values(stills)
 
