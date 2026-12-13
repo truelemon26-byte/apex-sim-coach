@@ -16,19 +16,52 @@ export const trophySourceByFile = (file: string) => TROPHY_SOURCES.find((s) => s
 
 /** "Name (1).zip" / "Name (2)" are browser re-downloads of the same file. */
 export const isDuplicateCopy = (fileName: string) => /\s\(\d+\)(\.[a-z0-9]+)?$/i.test(fileName.trim())
+/** Drop the browser " (1)" suffix so a re-download can be matched to the same model. */
+export const canonicalTrophyName = (fileName: string) => fileName.trim().replace(/\s\(\d+\)(?=\.[a-z0-9]+$)/i, '')
+/** Reference packs on the source release: photos and index sheets, not installable models. */
+export const isTrophyReferencePack = (fileName: string) => /^(trophy-refrence|trophy-reference|trophy-replicas-personal-use)(\.zip)?$/i.test(fileName.trim())
 
-/** Which model a file or folder name belongs to ("Meshy_AI_<Name>_<date>_….zip", an extracted "…_fbx" folder, or a .glb). Duplicates and everything else → null. */
+/** Which model a file or folder name belongs to ("Meshy_AI_<Name>_<date>_….zip", an extracted "…_fbx" folder, or a .glb). "(1)" copies and everything else → null; use classifyTrophyFile for the hash decision. */
 export function matchTrophySource(fileName: string): TrophySourceDef | null {
-  if (isDuplicateCopy(fileName)) return null
-  const stem = fileName.replace(/\.(zip|glb)$/i, '')
+  if (isDuplicateCopy(fileName) || isTrophyReferencePack(fileName)) return null
+  return matchCanonicalTrophy(fileName)
+}
+function matchCanonicalTrophy(fileName: string): TrophySourceDef | null {
+  const stem = canonicalTrophyName(fileName).replace(/\.(zip|glb)$/i, '')
   let best: TrophySourceDef | null = null
   for (const s of TROPHY_SOURCES) if ((stem === s.meshy || stem.startsWith(`${s.meshy}_`)) && (!best || s.meshy.length > best.meshy.length)) best = s
   return best
 }
 
+export type TrophyFileDecision =
+  | { action: 'install'; source: TrophySourceDef }
+  | { action: 'ignore'; source: TrophySourceDef; reason: 'same-hash' | 'hash-clash' }
+  | { action: 'reference' }
+  | { action: 'unknown' }
+
+/**
+ * "(1)" copies are accepted or ignored by content, not by the suffix alone.
+ * Same SHA-256 as the unsuffixed file → ignore. No sibling, or a different hash and no sibling → install.
+ * A different hash while the original is present stays an ignore of the copy (the original is installed) and is reported as a hash clash by the caller when siblingHash is passed and differs... 
+ * If siblingHash is null, the copy is the only file and is installed.
+ * If siblingHash equals self, ignore.
+ * If siblingHash differs, ignore the copy (original wins) — caller records the clash.
+ */
+export function classifyTrophyFile(fileName: string, hashes?: { self?: string; sibling?: string | null }): TrophyFileDecision {
+  if (isTrophyReferencePack(fileName)) return { action: 'reference' }
+  const source = matchCanonicalTrophy(fileName)
+  if (!source) return { action: 'unknown' }
+  if (!isDuplicateCopy(fileName)) return { action: 'install', source }
+  const self = hashes?.self
+  const sibling = hashes?.sibling
+  if (sibling == null) return { action: 'install', source }
+  if (self && sibling === self) return { action: 'ignore', source, reason: 'same-hash' }
+  return { action: 'ignore', source, reason: 'hash-clash' }
+}
+
 export type TrophySourceFormat = 'zip' | 'folder' | 'glb'
 export interface TrophyScanItem { file: string; id: string; name: string; kind: TrophySourceKind; /** full path of the zip / folder / glb */ source: string; format: TrophySourceFormat; bytes: number; mtimeMs: number; state: 'new' | 'installed' | 'outdated' }
-export interface TrophyScan { folders: string[]; found: boolean; items: TrophyScanItem[]; duplicatesSkipped: string[]; /** app models with no matching download in these folders */ missing: string[]; totalBytes: number; installedCount: number }
+export interface TrophyScan { folders: string[]; found: boolean; items: TrophyScanItem[]; duplicatesSkipped: string[]; /** photo packs, not models */ references?: string[]; /** app models with no matching download in these folders */ missing: string[]; totalBytes: number; installedCount: number }
 
 export interface InstalledTexture { role: 'baseColor' | 'normal' | 'metallicRoughness' | 'emissive'; width: number; height: number; bytes: number; sha256: string; origin: 'original' | 'packed from roughness + metallic' }
 export interface InstalledTrophy {

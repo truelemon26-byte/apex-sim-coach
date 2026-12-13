@@ -13,7 +13,7 @@ const started = () => tx(startCareer(emptyCareer(), '2027-01-04T10:00:00Z'), 100
 const withLicences = (st: CareerState, ...l: CareerState['licences']) => ({ ...st, licences: [...new Set([...st.licences, ...l])] })
 const glbJson = (p: string) => { const b = readFileSync(p); expect(b.toString('ascii', 0, 4)).toBe('glTF'); expect(b.readUInt32LE(8)).toBe(b.length); return JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12))) as { extensionsUsed?: string[]; nodes: { name?: string; mesh?: number }[]; skins?: { joints: number[] }[]; materials: unknown[]; images?: { mimeType?: string }[]; animations?: unknown[] } }
 // v1.5: the driver models' own gloves (g-white-suit, g-renault) are sold too, but they're the driver models' kit, not the baseline
-const DRIVER_KIT = ['g-ferrari']
+const DRIVER_KIT = ['g-white-suit', 'g-renault']
 const PIECES = RACEWEAR.filter((w) => w.model && !DRIVER_KIT.includes(w.id))
 const NEW_HELMETS = ['hl-crimson', 'hl-claw', 'hl-spectrum', 'hl-redshadow']
 
@@ -84,6 +84,6 @@ describe('v1.5 driver-model gloves in the shop', () => {
       expect(w.slot).toBe('gloves'); expect(existsSync(join(A, 'attire3d', w.model!))).toBe(true); expect(existsSync(join(A, 'attire', w.still!))).toBe(true)
       expect(w.credit).toMatch(/Liam Gate in Meshy/); expect(w.credit).toMatch(/personal use only/)
     }
-    expect(wearById('g-ferrari')!.driver).toBeUndefined()
+    expect(wearById('g-renault')!.driver).toBe('renault-blue'); expect(wearById('g-white-suit')!.driver).toBeUndefined()
   })
 })

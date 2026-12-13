@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { zipSync } from 'fflate'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { CABINET_GPU_BUDGET, TROPHY_SOURCES, estimateGpuBytes, isDuplicateCopy, matchTrophySource, planFullDetail, trophyFullUrl } from '../src/shared/career/trophyInstall'
+import { CABINET_GPU_BUDGET, TROPHY_SOURCES, classifyTrophyFile, estimateGpuBytes, isDuplicateCopy, isTrophyReferencePack, matchTrophySource, planFullDetail, trophyFullUrl } from '../src/shared/career/trophyInstall'
 import { extractEntry, readZipEntries } from '../src/main/trophies/zip'
 import { crc32 } from '../src/main/trophies/crc'
 import { encodePngRgb, packMetallicRoughness, pngInfo } from '../src/main/trophies/png'
@@ -78,7 +78,15 @@ describe('trophy sources', () => {
   it('matches downloads, skips "(1)" copies and ignores everything else (the AC map is not a trophy)', () => {
     expect(matchTrophySource(`${BOOT}.zip`)?.file).toBe('trophy_wrc-boot')
     expect(matchTrophySource(`${BOOT} (1).zip`)).toBeNull()
+    expect(classifyTrophyFile(`${BOOT} (1).zip`, { self: 'aa', sibling: 'aa' })).toMatchObject({ action: 'ignore', reason: 'same-hash' })
+    expect(classifyTrophyFile(`${BOOT} (1).zip`, { self: 'aa', sibling: null })).toMatchObject({ action: 'install', source: { file: 'trophy_wrc-boot' } })
+    expect(classifyTrophyFile(`${BOOT} (1).zip`, { self: 'aa', sibling: 'bb' })).toMatchObject({ action: 'ignore', reason: 'hash-clash' })
+    expect(classifyTrophyFile('Trophy-Refrence.zip')).toEqual({ action: 'reference' })
+    expect(classifyTrophyFile('trophy-replicas-personal-use.zip')).toEqual({ action: 'reference' })
+    expect(isTrophyReferencePack('Trophy-Refrence.zip')).toBe(true)
     expect(isDuplicateCopy('Meshy_AI_Victory_Trophy_20260719_texture (1).zip')).toBe(true)
+    const release = ['Meshy_AI_BronzeBootTrophy_20261211_image-to-3d-texture.zip','Meshy_AI_Championship_Trophy_Cup_20261211_image-to-3d-texture.zip','Meshy_AI_ClassicalGoldTrophy_20261211_image-to-3d-texture.zip','Meshy_AI_Classical_Urn_Trophy_Cup_20261211_image-to-3d-texture.zip','Meshy_AI_FlutedSilverBowlTrophy_20261211_image-to-3d-texture.zip','Meshy_AI_Geometric_Star_Trophy_20261211_image-to-3d-texture.zip','Meshy_AI_Grand_Prix_Spiral_Trophy_Vase_20261211_image-to-3d-texture.zip','Meshy_AI_HammeredSilverTrophy_20261211_image-to-3d-texture.zip','Meshy_AI_Lion_Shield_Globe_Trophy_20261203_texture.zip','Meshy_AI_MetalWoodVase_20261211_image-to-3d-texture.zip','Meshy_AI_OrnateGoldTrophyCup_20261211_image-to-3d-texture.zip','Meshy_AI_Piston_Cup_Trophy_3D_20261203_texture_fbx.zip','Meshy_AI_PolishedSilverTrophy_20261211_image-to-3d-texture.zip','Meshy_AI_Racing_Trophy_20261211_image-to-3d-texture.zip','Meshy_AI_RedSilverColumnTrophy_20261211_image-to-3d-texture.zip','Meshy_AI_RibbedSilverTrophy_20261211_image-to-3d-texture.zip','Meshy_AI_SilverTrophyUrn_20261211_image-to-3d-texture.zip','Meshy_AI_Silver_Trophy_20261211_image-to-3d-texture.zip','Meshy_AI_Silver_Tureen_Championship_Trophy_20261211_image-to-3d-texture.zip','Meshy_AI_SpiralRacingTrophy_20261211_image-to-3d-texture.zip','Meshy_AI_SpiralRibbonTrophy_20261211_image-to-3d-texture.zip','Meshy_AI_TrophyCup_20261211_image-to-3d-texture.zip','Meshy_AI_Two_Tone_Trophy_Cup_20261211_image-to-3d-texture.zip','Meshy_AI_Vehicle_Of_The_Month_Trophy_20261129_texture.zip','Meshy_AI_Victory_Trophy_20260719_texture.zip','Meshy_AI_VintagePewterTrophyUrn_20261211_image-to-3d-texture.zip','Meshy_AI_Winged_Victory_Trophy_20261128_texture.zip']
+    for (const name of release) expect(classifyTrophyFile(name).action, name).toBe('install')
     expect(matchTrophySource('horizon_life_nevada_roads')).toBeNull()
     expect(matchTrophySource('readme.txt')).toBeNull()
   })

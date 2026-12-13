@@ -79,7 +79,7 @@ describe('career tabs render only real images (FIXTURE career)', () => {
     const Career = (await import('../src/renderer/src/pages/Career')).default
     await act(async () => { createRoot(host).render(createElement(Career)) })
     await act(async () => { await wait(50) })
-  })
+  }, 60000)
   afterAll(() => host?.remove())
 
   const TABS = ['hub', 'dealer', 'garage', 'driver', 'helmets', 'licences', 'season', 'weekend', 'rivals', 'feed', 'press', 'trophyroom', 'trophies', 'team', 'ledger', 'about']

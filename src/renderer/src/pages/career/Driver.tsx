@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion'
 import { Activity, Box, Check, Lock, Play, Shirt, Sparkles } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { RACEWEAR, TRAINING_PER_ATTR, withCleanBaseSuit, HELMET_LIVERIES, attireFor, attireShopRows, buyHelmet, equipHelmet, wearRow, attrValue, buyWear, buyEmote, equip, unequip, fmtCr, EMOTES, BASE_PACK, IDLE_CLIPS, DRIVER_CLIPS, RENAULT_LEGEND_CARD, trainingBonus, trainingMultiplier, trainingXp, type Attr, type WearSlot } from '@shared/career'
+import { RACEWEAR, TRAINING_PER_ATTR, withCleanBaseSuit, HELMET_LIVERIES, attireFor, attireShopRows, buyHelmet, equipHelmet, wearRow, attrValue, buyWear, buyEmote, equip, fmtCr, EMOTES, BASE_PACK, IDLE_CLIPS, DRIVER_CLIPS, RENAULT_LEGEND_CARD, trainingBonus, trainingMultiplier, trainingXp, type Attr, type WearSlot } from '@shared/career'
 import { Card, CardHead, Bar } from '../../components/ui'
 import { DriverCard, KitPhoto } from '../../components/career/photos'
 import { api } from '../../lib/api'
@@ -160,10 +160,6 @@ export function Driver() {
                 </motion.button>
               )
             })}
-            {(slot === 'gloves' || slot === 'boots') && (
-              <button className="btn sm" data-testid={`wear-bare-${slot}`} style={{ borderColor: !(slot === 'gloves' ? st.avatar.gloves : st.avatar.boots) ? 'var(--accent)' : undefined }}
-                onClick={() => act((s) => unequip(s, slot), { ok: slot === 'gloves' ? 'Bare hands.' : 'Bare feet.' })}>{slot === 'gloves' ? 'Bare hands' : 'Bare feet'}</button>
-            )}
           </div>)}
         </Card>
         <Card hover={false} style={{ padding: 18, marginTop: 16 }}>

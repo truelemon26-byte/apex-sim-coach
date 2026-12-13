@@ -107,7 +107,7 @@ describe('mix and match across all four slots', () => {
     expect(st.avatar).toMatchObject({ suit: 's-purple-sparco', gloves: 'g-ferrari', boots: 'b-purple-sparco' }); expect(st.helmets.equipped).toBe('hl-claw')
     st = equip(st, 'suit', STARTER_KIT.suit)
     expect(st.avatar).toMatchObject({ suit: 's-white-suit', gloves: 'g-ferrari', boots: 'b-purple-sparco' })
-    st = buyHelmet(st, 'hl-rookie'); st = equipHelmet(st, 'hl-rookie'); expect(st.avatar.gloves).toBe('g-ferrari')
+    st = equipHelmet(st, 'hl-rookie'); expect(st.avatar.gloves).toBe('g-ferrari')
     expect(attireFor(st.avatar)).toEqual({ suit: 'suit_white-suit.glb', gloves: 'gloves_ferrari-red.glb', boots: 'boots_purple-sparco.glb' })
     expect(verifyLedger(st).ok).toBe(true)
   })
@@ -124,8 +124,8 @@ describe('mix and match across all four slots', () => {
   })
   it('purchases persist through a save round trip; the starter kit is owned and worn by default', () => {
     const fresh = emptyCareer()
-    expect(fresh.avatar).toMatchObject({ suit: STARTER_KIT.suit, gloves: '', boots: '' })
-    expect(fresh.helmets).toEqual({ owned: [STARTER_KIT.helmet], equipped: STARTER_KIT.helmet })
+    expect(fresh.avatar).toMatchObject({ suit: STARTER_KIT.suit, gloves: STARTER_KIT.gloves, boots: STARTER_KIT.boots })
+    expect(fresh.helmets).toEqual({ owned: ['hl-rookie'], equipped: 'hl-rookie' })
     expect(fresh.wardrobe).toEqual(expect.arrayContaining([STARTER_KIT.suit]))
     let st = buyEmote(buyWear(licensed(rich()), 's-martini-gt'), 'Backflip_Jump')
     st = { ...st, helmetOff: true }
@@ -136,8 +136,8 @@ describe('mix and match across all four slots', () => {
     const old = { ...rich(), wardrobe: ['s-basic', 's-gold', 'g-red', 'b-veteran'], avatar: { skin: '#e0b394', suit: 's-gold', gloves: 'g-red', boots: 'b-veteran', number: 7 } }
     const a = migrateCareer(JSON.parse(JSON.stringify(old)))
     expect(a.credits).toBe(old.credits + 4200 + 450)
-    expect(a.avatar).toMatchObject({ suit: STARTER_KIT.suit, gloves: '', boots: '' })
-    expect(a.helmets.equipped).toBe(STARTER_KIT.helmet)
+    expect(a.avatar).toMatchObject({ suit: STARTER_KIT.suit, gloves: STARTER_KIT.gloves, boots: STARTER_KIT.boots })
+    expect(a.helmets.equipped).toBe('hl-rookie')
     const b = migrateCareer(JSON.parse(JSON.stringify(a)))
     expect(b.credits).toBe(a.credits); expect(verifyLedger(b).ok).toBe(true)
   })
@@ -180,7 +180,7 @@ describe('animations: idles, base pack and Emotes', () => {
 })
 
 describe('only the Apex driver body ships', () => {
-  it('a save on the White Suit or Renault body moves to apex-driver and refunds the Renault suit', () => {
+  it('a save on the White Suit or Renault body moves to apex-driver and keeps the Renault overalls', () => {
     const raw = emptyCareer()
     raw.version = 3
     raw.driverModel = 'renault-blue'
@@ -190,13 +190,11 @@ describe('only the Apex driver body ships', () => {
     raw.ledger = []
     const st = migrateCareer(raw)
     expect(st.driverModel).toBe('apex-driver')
-    expect(st.wardrobe).not.toContain('s-renault-blue')
-    expect(st.avatar.suit).toBe('s-white-suit')
-    expect(st.credits).toBe(3200)
-    expect(st.ledger.some((e) => e.ref === 'attire-refund:s-renault-blue' && e.amount === 3200)).toBe(true)
+    expect(st.wardrobe).toContain('s-renault-blue')
+    expect(st.avatar.suit).toBe('s-renault-blue')
+    expect(st.credits).toBe(0)
     expect(st.news.some((n) => n.text.includes('Apex driver'))).toBe(true)
     expect(verifyLedger(st).ok).toBe(true)
     expect(readdirSync(join(A, 'drivers3d')).filter((f) => f.endsWith('.glb'))).toEqual(['driver_158.glb'])
-    expect(RACEWEAR.some((w) => w.driver || w.id.includes('renault'))).toBe(false)
   })
 })

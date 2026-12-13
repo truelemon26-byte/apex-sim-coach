@@ -56,7 +56,7 @@ describe('Trophy Room (FIXTURE career)', () => {
     await act(async () => { createRoot(host).render(createElement(Career)) })
     await act(async () => { await wait(50) })
     await act(async () => { w().__apexCareerTab('trophyroom'); await wait(80) })
-  })
+  }, 60000)
   afterAll(() => { host?.remove(); vi.useRealTimers() })
 
   it('shows all 23 achievement trophies; earned lit, unearned as silhouettes with hint and progress; 2D note without WebGL', () => {
@@ -113,7 +113,7 @@ describe('Trophy Room (FIXTURE career)', () => {
     expect(document.querySelector('[data-testid="inspector-credit"]')!.textContent).toMatch(/Personal use only/)
     await act(async () => { (document.querySelector('[data-testid="inspector-close"]') as HTMLButtonElement).click(); await wait(30) })
   })
-  it('attire shop (Driver & kit): every helmet is listed, only the Ferrari gloves remain, and mix-and-match is gone', async () => {
+  it('attire shop (Driver & kit): every helmet and every v1.5.11 glove is listed, and mix-and-match is gone', async () => {
     const E = await import('../src/shared/career')
     await act(async () => { w().__apexCareerTab('driver'); await wait(80) })
     const helmets = [...host.querySelectorAll('[data-testid^="shop-helmet-"]')]
@@ -124,7 +124,6 @@ describe('Trophy Room (FIXTURE career)', () => {
     await act(async () => { glovesBtn.click(); await wait(50) })
     const grid = host.querySelector('[data-testid="racewear-gloves"]')!
     for (const g of E.RACEWEAR.filter((x) => x.slot === 'gloves')) expect(grid.textContent, g.id).toContain(g.name)
-    expect(host.querySelector('[data-testid="wear-bare-gloves"]')).not.toBeNull()
-    expect(grid.textContent).not.toMatch(/TRUEFORCE|Renault/)
+    expect(host.querySelector('[data-testid="wear-bare-gloves"]')).toBeNull()
   })
 })

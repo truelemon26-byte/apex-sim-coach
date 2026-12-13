@@ -9,7 +9,7 @@ const glbDir = join(root, 'src', 'renderer', 'src', 'assets', 'helmets3d')
 
 describe('3D helmet asset manifest', () => {
   it('has exactly one GLB per livery, named after its key', () => {
-    expect(HELMET_MODELS).toHaveLength(12) // v1.5.12: + the Apex starter helmet
+    expect(HELMET_MODELS).toHaveLength(11) // v1.4.9: + Liam's Meshy helmet; race-attire baseline: + four more Meshy helmets
     expect(HELMET_MODELS.map((m) => m.id)).toEqual(HELMET_LIVERIES.map((h) => h.id))
     for (const h of HELMET_LIVERIES) expect(modelFor(h.id)?.file).toBe(`helmet_${h.key}.glb`)
     expect(modelFor('nope')).toBeUndefined()
@@ -20,19 +20,14 @@ describe('3D helmet asset manifest', () => {
       const p = join(glbDir, m.file)
       expect(existsSync(p), m.file).toBe(true)
       const buf = readFileSync(p)
-      if (m.id !== 'hl-apex') total += buf.length
+      total += buf.length
       expect(buf.length).toBeGreaterThan(200_000)
-      if (m.id !== 'hl-apex') expect(buf.length).toBeLessThan(4_000_000)
+      expect(buf.length).toBeLessThan(4_000_000)
       expect(buf.toString('ascii', 0, 4)).toBe('glTF')
       expect(buf.readUInt32LE(4)).toBe(2)
       expect(buf.readUInt32LE(8)).toBe(buf.length) // declared length matches the file
       const jsonLen = buf.readUInt32LE(12)
       const json = JSON.parse(buf.toString('utf8', 20, 20 + jsonLen)) as { extensionsUsed?: string[]; nodes: { name?: string }[]; materials: unknown[]; images: { mimeType?: string }[] }
-      if (m.id === 'hl-apex') {
-        expect(json.extensionsUsed ?? []).not.toContain('KHR_draco_mesh_compression')
-        expect(json.images.every((i) => i.mimeType === 'image/png')).toBe(true)
-        continue
-      }
       expect(json.extensionsUsed).toContain('EXT_meshopt_compression')
       const names = json.nodes.map((n) => n.name)
       if (HELMET_LIVERIES.find((h) => h.id === m.id)?.credit) {

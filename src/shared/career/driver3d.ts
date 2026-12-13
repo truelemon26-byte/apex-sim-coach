@@ -250,8 +250,6 @@ export const HELMET_HEAD_SHRINK = 0.75
 /** Transform of each helmet GLB under the driver's HelmetMount node (glTF axes; scale, position in metres, half turn about Y),
  *  expressed for an UNshrunk head: the viewer compensates for HELMET_HEAD_SHRINK. */
 export const HELMET_FIT: Record<string, { scale: number; position: [number, number, number]; rotationY: number }> = {
-  // filled in by tools/gear/fit_helmet.py once the starter shell is measured; identity until then
-  apex: { scale: 0.13663, position: [0.00084, -0.042, 0.0], rotationY: Math.PI }, // 0.26 m wide starter shell
   champion: { scale: 0.125778, position: [0.00084, -0.03187, 0.00519], rotationY: Math.PI }, // 0.265 m wide (1.47x head), 0.271 m tall
   claw: { scale: 0.117423, position: [0.00084, -0.04489, -0.01481], rotationY: Math.PI }, // 0.255 m wide (1.41x head), 0.345 m tall
   club: { scale: 0.125778, position: [0.00084, -0.03187, 0.00519], rotationY: Math.PI }, // 0.265 m wide (1.47x head), 0.271 m tall

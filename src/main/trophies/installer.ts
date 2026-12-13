@@ -6,7 +6,7 @@ import { createHash } from 'crypto'
 import { createReadStream, promises as fs } from 'fs'
 import { join, basename, dirname } from 'path'
 import {
-  emptyManifest, isDuplicateCopy, matchTrophySource, TROPHY_SOURCES, trophySourceByFile,
+  canonicalTrophyName, classifyTrophyFile, emptyManifest, isDuplicateCopy, isTrophyReferencePack, matchTrophySource, TROPHY_SOURCES, trophySourceByFile,
   type InstalledTrophy, type TrophyInstallResult, type TrophyManifest, type TrophyProgress, type TrophyScan, type TrophyScanItem, type TrophySourceFormat, type TrophyStatus, type TrophyVerifyResult
 } from '../../shared/career/trophyInstall'
 import { CONVERTER_VERSION, readGlbInfo, type ConvertInput, type ConvertResult } from './fbxToGlb'
@@ -45,7 +45,7 @@ export async function trophyStatus(destDir: string): Promise<TrophyStatus> {
 /** Looks through the given folders (not recursively) for the original Meshy downloads this app knows. Everything else in them is ignored and never opened. */
 export async function scanTrophyFolders(folders: string[], destDir: string): Promise<TrophyScan> {
   const manifest = await readManifest(destDir)
-  const picked = new Map<string, TrophyScanItem>(); const duplicatesSkipped: string[] = []
+  const picked = new Map<string, TrophyScanItem>(); const duplicatesSkipped: string[] = []; const references: string[] = []
   const rank: Record<TrophySourceFormat, number> = { zip: 0, folder: 1, glb: 2 }
   const seen: string[] = []
   for (const folder of folders) {
@@ -55,9 +55,20 @@ export async function scanTrophyFolders(folders: string[], destDir: string): Pro
     for (const e of entries) {
       const isZip = e.isFile() && /\.zip$/i.test(e.name), isGlb = e.isFile() && /\.glb$/i.test(e.name)
       if (!isZip && !isGlb && !e.isDirectory()) continue
-      if (isDuplicateCopy(e.name)) { if (/^Meshy_AI_/i.test(e.name) && TROPHY_SOURCES.some((s) => e.name.startsWith(s.meshy))) duplicatesSkipped.push(e.name); continue }
-      const def = matchTrophySource(e.name); if (!def) continue
-      const full = join(folder, e.name); const st = await fs.stat(full)
+      if (isTrophyReferencePack(e.name)) { references.push(e.name); continue }
+      const full = join(folder, e.name)
+      let selfHash: string | undefined
+      let siblingHash: string | null | undefined
+      if (isDuplicateCopy(e.name)) {
+        selfHash = await hashFile(full)
+        const sibling = join(folder, canonicalTrophyName(e.name))
+        siblingHash = await exists(sibling) ? await hashFile(sibling) : null
+      }
+      const decision = classifyTrophyFile(e.name, { self: selfHash, sibling: siblingHash })
+      if (decision.action === 'ignore') { duplicatesSkipped.push(e.name); continue }
+      if (decision.action !== 'install') continue
+      const def = decision.source
+      const st = await fs.stat(full)
       const format: TrophySourceFormat = isZip ? 'zip' : isGlb ? 'glb' : 'folder'
       let bytes = st.size
       if (format === 'folder') bytes = await folderBytes(full)
@@ -71,7 +82,7 @@ export async function scanTrophyFolders(folders: string[], destDir: string): Pro
   }
   const items = [...picked.values()].sort((a, b) => a.name.localeCompare(b.name))
   const missing = TROPHY_SOURCES.filter((s) => !picked.has(s.file)).map((s) => s.file)
-  return { folders: seen, found: items.length > 0, items, duplicatesSkipped, missing, totalBytes: items.reduce((n, i) => n + i.bytes, 0), installedCount: Object.keys((await trophyStatus(destDir)).installed).length }
+  return { folders: seen, found: items.length > 0, items, duplicatesSkipped, references, missing, totalBytes: items.reduce((n, i) => n + i.bytes, 0), installedCount: Object.keys((await trophyStatus(destDir)).installed).length }
 }
 async function folderBytes(dir: string): Promise<number> {
   let n = 0

@@ -12,7 +12,7 @@ import {
   HELMET_DEFAULT_OWNED, HELMET_LIVERIES, RESALE, RETIRED_PHOTO_HELMETS, RETIRED_PHOTO_HELMET_IDS, RIVAL_NAMES, RIVAL_NAMES_EXTRA, ROOKIE_LOAN, SERIES, SERIES_TRAVEL, SKIN_UNLOCK_PRICE, SPONSORS, SPONSOR_BAILOUT, STAFF, STAGES, STAGE_COST, STAGE_EVENT_TIER, STAGE_LABEL, STAGE_RIVAL_PACE,
   STARTING_CREDITS, TEAMS, TRANSPORT, TRAVEL, WEAR_LICENCE_NAME, fmtCr, garageById, licenceById,
   type CareerCar, type FacilityId, type GarageTier, type LicenceDef, type LicenceId, type SeriesId, type Stage, type StaffId, type TransportId, type WearSlot, type WearItem,
-  REPAIR_COST_CAP, REMOVED_GEAR, REMOVED_GEAR_IDS, RETIRED_FLAT_ATTIRE, RETIRED_FLAT_ATTIRE_IDS, STARTER_KIT
+  REPAIR_COST_CAP, RETIRED_FLAT_ATTIRE, RETIRED_FLAT_ATTIRE_IDS, STARTER_KIT
 } from './catalog'
 import { DEFAULT_DRIVER_MODEL_ID, EMOTES, REMOVED_DRIVERS, emoteById } from './driver3d'
 import type { CarLink, ModListEntry } from './mapping'
@@ -213,7 +213,7 @@ export const STAGE_TARGET_BONUS = 120
 export class CareerError extends Error {}
 const fail = (msg: string): never => { throw new CareerError(msg) }
 
-export const DEFAULT_AVATAR: Avatar = { skin: '#e0b394', suit: STARTER_KIT.suit, gloves: '', boots: '', number: 27 }
+export const DEFAULT_AVATAR: Avatar = { skin: '#e0b394', suit: STARTER_KIT.suit, gloves: STARTER_KIT.gloves, boots: STARTER_KIT.boots, number: 27 }
 
 export function emptyCareer(): CareerState {
   return {
@@ -256,7 +256,7 @@ export function migrateCareer(raw: unknown): CareerState {
     merged.seasons = (Array.isArray(merged.seasons) ? merged.seasons : []).map((se) => (se.region && regionById(se.region) ? se : { ...se, region: inferRegion(Array.isArray(se.rounds) ? se.rounds : []) }))
     // v1.5.8: owned emotes are known clip names only
     merged.emotes = [...new Set((Array.isArray(merged.emotes) ? merged.emotes : []).filter((x) => typeof x === 'string' && !!emoteById(x)))]
-    return retireOtherDrivers(retireFlatAttire(retireRemovedGear(retirePhotoHelmets(merged))))
+    return retireOtherDrivers(retireFlatAttire(retirePhotoHelmets(merged)))
   }
   if (v === 1) {
     let st: CareerState = { ...base }
@@ -302,37 +302,13 @@ export function retireFlatAttire(st: CareerState): CareerState {
   for (const w of bought) s = tx(s, w.price, 'refund', 'Racewear retired, refund: ' + w.name, 'attire-refund:' + w.id)
   if (bought.length) s = news(s, 'info', 'Racewear without a 3D model was retired from the shop. Refunded ' + fmtCr(bought.reduce((a, w) => a + w.price, 0)) + ' for ' + bought.map((w) => w.name).join(', ') + '.')
   const known = new Set(RACEWEAR.map((w) => w.id))
-  const wardrobe = [...new Set([...s.wardrobe.filter((id) => !RETIRED_FLAT_ATTIRE_IDS.includes(id) && (known.has(id) || id.startsWith('h-'))), STARTER_KIT.suit])]
+  const wardrobe = [...new Set([...s.wardrobe.filter((id) => !RETIRED_FLAT_ATTIRE_IDS.includes(id) && (known.has(id) || id.startsWith('h-'))), ...Object.values(STARTER_KIT)])]
   const avatar = { ...s.avatar }
-  if (!wardrobe.includes(avatar.suit)) avatar.suit = STARTER_KIT.suit
-  for (const slot of ['gloves', 'boots'] as const) {
+  for (const slot of ['suit', 'gloves', 'boots'] as WearSlot[]) {
     const w = RACEWEAR.find((x) => x.id === avatar[slot])
-    if (!w || w.slot !== slot || !wardrobe.includes(w.id)) avatar[slot] = ''
+    if (!w || w.slot !== slot || !wardrobe.includes(w.id)) avatar[slot] = STARTER_KIT[slot]
   }
   return { ...s, wardrobe, avatar }
-}
-
-/**
- * v1.5.12: the shared low-poly gloves and boots are gone. Paid ones are refunded. The starter kit is the new
- * overalls plus the Apex helmet, with bare hands and bare feet. A save still wearing the old free Rookie helmet
- * (the previous starter) is moved onto the new starter helmet; a helmet they chose stays on.
- */
-export function retireRemovedGear(st: CareerState): CareerState {
-  let s = st
-  const paid = REMOVED_GEAR.filter((w) => w.price > 0 && s.wardrobe.includes(w.id) && !s.ledger.some((e) => e.ref === 'attire-refund:' + w.id))
-  for (const w of paid) s = tx(s, w.price, 'refund', 'Racewear retired, refund: ' + w.name, 'attire-refund:' + w.id)
-  if (paid.length) s = news(s, 'info', 'The old glove and boot shells were retired. Refunded ' + fmtCr(paid.reduce((a, w) => a + w.price, 0)) + ' for ' + paid.map((w) => w.name).join(', ') + '.')
-  const removed = new Set(REMOVED_GEAR_IDS)
-  const wardrobe = [...new Set([...s.wardrobe.filter((id) => !removed.has(id)), STARTER_KIT.suit])]
-  const avatar = { ...s.avatar }
-  if (!wardrobe.includes(avatar.suit)) avatar.suit = STARTER_KIT.suit
-  if (!avatar.gloves || removed.has(avatar.gloves) || !wardrobe.includes(avatar.gloves)) avatar.gloves = ''
-  if (!avatar.boots || removed.has(avatar.boots) || !wardrobe.includes(avatar.boots)) avatar.boots = ''
-  const knownH = new Set(HELMET_LIVERIES.map((h) => h.id as string))
-  const owned = [...new Set([STARTER_KIT.helmet, ...s.helmets.owned.filter((id) => knownH.has(id))])]
-  const curHelmet = s.helmets.equipped
-  const equipped = !curHelmet || curHelmet === 'hl-rookie' || !owned.includes(curHelmet) ? STARTER_KIT.helmet : curHelmet
-  return { ...s, wardrobe, avatar, helmets: { owned, equipped } }
 }
 
 /**
@@ -546,10 +522,6 @@ export const wearLicenceOk = (st: CareerState, w: WearItem) => !w.licence || lic
 export function equip(st: CareerState, slot: WearSlot, id: string): CareerState {
   if (!st.wardrobe.includes(id)) fail('Buy it first.')
   return { ...st, avatar: { ...st.avatar, [slot]: id } }
-}
-/** Gloves and boots can come off. The driver then shows bare hands or bare feet. */
-export function unequip(st: CareerState, slot: 'gloves' | 'boots'): CareerState {
-  return { ...st, avatar: { ...st.avatar, [slot]: '' } }
 }
 
 // ───────────────────────────── licences

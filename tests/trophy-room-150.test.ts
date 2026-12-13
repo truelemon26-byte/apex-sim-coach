@@ -166,18 +166,18 @@ describe('attire shop: every helmet and every pair of gloves is listed', () => {
   it('all 11 helmets appear; locked ones say what unlocks them', () => {
     const rows = E.attireShopRows(st, 'helmet')
     expect(rows.map((r) => r.id)).toEqual(E.HELMET_LIVERIES.map((h) => h.id))
-    expect(rows.length).toBe(12)
+    expect(rows.length).toBe(11)
     for (const r of rows.filter((x) => x.state === 'locked')) expect(r.reason).toBeTruthy()
     expect(rows.find((r) => r.id === 'hl-pro')!.reason).toBe('Hold the Apex International Licence')
   })
-  it('the shop keeps only the Ferrari gloves', () => {
+  it('the shop lists every glove pair from v1.5.11', () => {
     const rows = E.attireShopRows(st, 'gloves')
-    expect(rows.map((r) => r.id)).toEqual(['g-ferrari'])
+    expect(rows.map((r) => r.id)).toEqual(['g-white-suit', 'g-trueforce', 'g-ferrari', 'g-renault'])
   })
   it('buyWear: Ferrari gloves need the Club licence, then they are worn', () => {
     const rich = { ...st, credits: 1e6 }
     expect(() => E.buyWear(rich, 'g-ferrari')).toThrow(/Licence/)
     expect(E.buyWear({ ...rich, licences: [...rich.licences, 'club'] }, 'g-ferrari').avatar.gloves).toBe('g-ferrari')
-    expect(rich.avatar.gloves).toBe('')
+    expect(rich.avatar.gloves).toBe('g-white-suit')
   })
 })

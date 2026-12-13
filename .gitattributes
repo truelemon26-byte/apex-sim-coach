@@ -1,4 +1,0 @@
-src/renderer/src/assets/attire3d/suit_martini-gt.glb filter=lfs diff=lfs merge=lfs -text
-src/renderer/src/assets/attire3d/suit_white-suit.glb filter=lfs diff=lfs merge=lfs -text
-src/renderer/src/assets/attire3d/suit_navy-team.glb filter=lfs diff=lfs merge=lfs -text
-src/renderer/src/assets/attire3d/suit_petronas-works.glb filter=lfs diff=lfs merge=lfs -text

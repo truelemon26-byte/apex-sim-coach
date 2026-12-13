@@ -40,7 +40,7 @@ describe('helmet catalogue', () => {
 describe('unlock rules', () => {
   it('Rookie is issued with the career; every other livery starts locked', () => {
     const st = started()
-    expect(helmetStatus(st, 'hl-apex')).toBe('equipped')
+    expect(helmetStatus(st, 'hl-rookie')).toBe('equipped')
     for (const id of ['hl-club', 'hl-national', 'hl-pro', 'hl-elite', 'hl-champion']) expect(helmetStatus(st, id), id).toBe('locked')
   })
   it('licence grades unlock Club, National and Pro (circuit or rally grade)', () => {
@@ -68,7 +68,7 @@ describe('buy and equip', () => {
     const before = st0.credits
     const st = buyHelmet(st0, 'hl-club')
     expect(st.credits).toBe(before - 1800)
-    expect(st.helmets.owned).toEqual(['hl-apex', 'hl-club'])
+    expect(st.helmets.owned).toEqual(['hl-rookie', 'hl-club'])
     expect(st.helmets.equipped).toBe('hl-club')
     expect(equippedHelmet(st)!.name).toBe('Chevron Club')
     expect(st.ledger.at(-1)).toMatchObject({ kind: 'helmet', amount: -1800, ref: 'hl-club' })
@@ -79,7 +79,7 @@ describe('buy and equip', () => {
   it('refuses locked, already-owned and unknown liveries without touching credits', () => {
     const st = rich(started())
     expect(() => buyHelmet(st, 'hl-pro')).toThrow(/locked: Hold the Apex International Licence/)
-    expect(() => buyHelmet(st, 'hl-apex')).toThrow(/already/i)
+    expect(() => buyHelmet(st, 'hl-rookie')).toThrow(/already/i)
     expect(() => buyHelmet(st, 'hl-nope')).toThrow(CareerError)
     expect(st.credits).toBe(startCareer(emptyCareer(), '2027-01-04T10:00:00Z').credits + 100000)
   })
@@ -88,7 +88,7 @@ describe('buy and equip', () => {
     const poor = tx(st0, -(st0.credits - 1000), 'garage', 'spent')
     expect(poor.credits).toBe(1000)
     expect(() => buyHelmet(poor, 'hl-club')).toThrow(/Not enough credits: Chevron Club costs .*1,800/)
-    expect(poor.helmets.owned).toEqual(['hl-apex']); expect(verifyLedger(poor).ok).toBe(true)
+    expect(poor.helmets.owned).toEqual(['hl-rookie']); expect(verifyLedger(poor).ok).toBe(true)
     expect(helmetStatus(poor, 'hl-club')).toBe('available')
   })
   it('equip needs ownership; switching back to an owned livery works and costs nothing', () => {
@@ -107,21 +107,21 @@ describe('save migration', () => {
     const old = JSON.parse(JSON.stringify(rich(started())))
     delete old.helmets
     const st = migrateCareer(old)
-    expect(st.helmets).toEqual({ owned: ['hl-apex'], equipped: 'hl-apex' })
+    expect(st.helmets).toEqual({ owned: ['hl-rookie'], equipped: 'hl-rookie' })
     expect(st.credits).toBe(old.credits); expect(st.ledger.length).toBe(old.ledger.length)
     expect(verifyLedger(st).ok).toBe(true)
   })
   it('keeps real purchases, drops unknown ids, repairs an equipped livery that isn’t owned', () => {
     const base = JSON.parse(JSON.stringify(started()))
-    expect(migrateCareer({ ...base, helmets: { owned: ['hl-club', 'hl-fake'], equipped: 'hl-club' } }).helmets).toEqual({ owned: ['hl-apex', 'hl-club'], equipped: 'hl-club' })
-    expect(migrateCareer({ ...base, helmets: { owned: [], equipped: 'hl-pro' } }).helmets).toEqual({ owned: ['hl-apex'], equipped: 'hl-apex' })
-    expect(migrateCareer({ ...base, helmets: 'garbage' }).helmets).toEqual({ owned: ['hl-apex'], equipped: 'hl-apex' })
-    expect(migrateCareer({ ...base, helmets: { owned: 'x', equipped: 5 } }).helmets.equipped).toBe('hl-apex')
+    expect(migrateCareer({ ...base, helmets: { owned: ['hl-club', 'hl-fake'], equipped: 'hl-club' } }).helmets).toEqual({ owned: ['hl-rookie', 'hl-club'], equipped: 'hl-club' })
+    expect(migrateCareer({ ...base, helmets: { owned: [], equipped: 'hl-pro' } }).helmets).toEqual({ owned: ['hl-rookie'], equipped: 'hl-rookie' })
+    expect(migrateCareer({ ...base, helmets: 'garbage' }).helmets).toEqual({ owned: ['hl-rookie'], equipped: 'hl-rookie' })
+    expect(migrateCareer({ ...base, helmets: { owned: 'x', equipped: 5 } }).helmets.equipped).toBe('hl-rookie')
   })
   it('round-trips through JSON (what career.json stores) and from the v1 prototype', () => {
     const st = buyHelmet(rich(withLicences(started(), 'club')), 'hl-club')
     expect(migrateCareer(JSON.parse(JSON.stringify(st))).helmets).toEqual(st.helmets)
-    expect(migrateCareer({ version: 1, credits: 100, licence: { grade: 1 } }).helmets).toEqual({ owned: ['hl-apex'], equipped: 'hl-apex' })
-    expect(emptyCareer().helmets).toEqual({ owned: ['hl-apex'], equipped: 'hl-apex' })
+    expect(migrateCareer({ version: 1, credits: 100, licence: { grade: 1 } }).helmets).toEqual({ owned: ['hl-rookie'], equipped: 'hl-rookie' })
+    expect(emptyCareer().helmets).toEqual({ owned: ['hl-rookie'], equipped: 'hl-rookie' })
   })
 })

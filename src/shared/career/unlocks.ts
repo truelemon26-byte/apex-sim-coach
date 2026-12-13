@@ -93,7 +93,7 @@ export const UNLOCKS: UnlockDef[] = [
   { id: 'ul-lv-stage', kind: 'livery', grants: 'lv-stage-master', name: 'Stage Master livery', detail: 'Rally colours.', hint: 'Complete 20 rally stages.', colour: '#ffb020', progress: (f) => n(f.rallyStages, 20) },
   // ── racewear
   { id: 'ul-s-podium', kind: 'racewear', grants: 's-white-team', name: 'Team overalls — white', detail: 'White 3D team overalls for your driver.', hint: '3 podium finishes.', colour: '#c0c6d4', progress: (f) => n(f.podiums, 3) },
-  { id: 'ul-g-clean', kind: 'racewear', grants: 'g-ferrari', name: 'Ferrari gauntlet gloves', detail: 'Red Ferrari gloves for your driver.', hint: '10 incident-free races.', colour: '#35f29a', progress: (f) => n(f.cleanRaces, 10) },
+  { id: 'ul-g-clean', kind: 'racewear', grants: 'g-trueforce', name: 'TRUEFORCE strapped gloves', detail: '3D strapped race gloves for your driver.', hint: '10 incident-free races.', colour: '#35f29a', progress: (f) => n(f.cleanRaces, 10) },
   { id: 'ul-b-veteran', kind: 'racewear', grants: 'b-purple-sparco', name: 'Sparco race boots — purple', detail: '3D purple Sparco boots for your driver.', hint: '15 career races.', colour: '#5b1e4f', progress: (f) => n(f.races, 15) },
   // ── garage décor
   { id: 'dc-trophy-shelf', kind: 'decor', name: 'Trophy shelf', detail: 'A lit shelf on the garage wall for your silverware.', hint: 'Finish on the podium.', colour: '#ffd23f', progress: (f) => n(f.podiums, 1) },
