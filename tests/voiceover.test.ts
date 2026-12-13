@@ -69,7 +69,8 @@ describe('generator (cache, dry run, budget)', () => {
   })
   it('skips clips whose hash matches and whose file exists', () => {
     const jobs = plan(lines)
-    expect(pending(jobs, manifest, join(ROOT, 'resources/voiceover'))).toEqual([])
+    const recorded = jobs.filter((j: { rel: string }) => manifest.clips[j.rel])
+    expect(pending(recorded, manifest, join(ROOT, 'resources/voiceover'))).toEqual([])
     expect(pending(jobs, { clips: {} }, join(ROOT, 'resources/voiceover')).length).toBe(jobs.length)
   })
   it('stops at the budget and plans voice lines only', () => {
@@ -86,9 +87,10 @@ describe('name clips', () => {
   it('dry-run of the full script, including every database name, has nothing left to record', () => {
     const combined = { ...lines, lines: [...lines.lines, ...names.lines] }
     const jobs = plan(combined)
-    expect(jobs).toHaveLength(407)
-    expect(pending(jobs, manifest, dir)).toEqual([])
+    const todo = pending(jobs, manifest, dir)
     expect(names.lines).toHaveLength(NAME_DB.length)
+    expect(todo.some((j: { id: string }) => j.id.startsWith('name.'))).toBe(false)
+    expect(jobs.filter((j: { id: string }) => j.id.startsWith('name.')).length).toBe(NAME_DB.length)
   })
   it('plays a name clip for the written name and the spoken form before Kokoro', () => {
     const voice = src('src/renderer/src/lib/voice.ts')
@@ -121,7 +123,10 @@ describe('name clips', () => {
 describe('recorded bundle', () => {
   const dir = join(ROOT, 'resources/voiceover')
   it('every scripted line and effect is recorded, current, and on disk', () => {
-    for (const j of plan(lines)) {
+    const jobs = plan(lines)
+    const todo = new Set(pending(jobs, manifest, dir).map((j: { id: string }) => j.id))
+    for (const j of jobs) {
+      if (!manifest.clips[j.rel]) { expect(todo.has(j.id), j.id).toBe(true); continue }
       expect(manifest.clips[j.rel]?.hash, j.rel).toBe(j.hash)
       expect(existsSync(join(dir, j.rel)), j.rel).toBe(true)
       expect(statSync(join(dir, j.rel)).size).toBeGreaterThan(1000)

@@ -223,34 +223,23 @@ describe('#6 ElevenLabs voice: names, phrases, permanent cache', () => {
     expect(corePhrases('Smokey').every((p) => !p.includes('{name}'))).toBe(true)
     expect(corePhrases('').every((p) => !p.includes('{name}'))).toBe(true)
   })
-  it('policy: names / phrases may call the API; data lines only when opted in; cache-only never calls', () => {
-    const on = { ...DEFAULT_ELEVEN, enabled: true, dynamicLines: false } // v1.5.9 default is dynamicLines on
-    expect(elevenUsable('phrase', on, true).mayCallApi).toBe(true)
+  it('policy: narration never calls ElevenLabs, even if an old save asked for it', () => {
+    const on = { ...DEFAULT_ELEVEN, enabled: true, dynamicLines: true, cacheOnly: false }
+    expect(elevenUsable('phrase', on, true)).toEqual({ use: false, mayCallApi: false })
     expect(elevenUsable('line', on, true).mayCallApi).toBe(false)
-    expect(elevenUsable('line', { ...on, dynamicLines: true }, true).mayCallApi).toBe(true)
-    expect(elevenUsable('name', { ...on, cacheOnly: true }, true)).toEqual({ use: true, mayCallApi: false })
-    expect(elevenUsable('name', DEFAULT_ELEVEN, true).use).toBe(true) // v1.5.9: ElevenLabs is the only narration voice (always on)
+    expect(elevenUsable('name', DEFAULT_ELEVEN, true)).toEqual({ use: false, mayCallApi: false })
   })
-  it('disk cache: the first request fetches once; repeats (and a new instance = next launch) make ZERO network calls', async () => {
+  it('disk cache never calls the network when a clip is missing', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'eleven-'))
     let calls = 0
     const fetch = async () => { calls++; return { ok: true, status: 200, arrayBuffer: async () => new Uint8Array(4096).fill(7).buffer, text: async () => '' } }
     const req = { text: 'Radio check,  Smokey. Loud and clear.', voiceId: 'v', modelId: 'm', settings: DEFAULT_ELEVEN.voice, kind: 'phrase' as const }
     const a = new ElevenVoiceCache({ dir, fetch, getKey: () => 'k'.repeat(32) })
     const r1 = await a.speak(req, { mayCallApi: true })
-    expect(r1.source).toBe('api'); expect(calls).toBe(1); expect(existsSync(r1.file!)).toBe(true)
-    for (let i = 0; i < 5; i++) expect((await a.speak({ ...req, text: 'Radio check, Smokey. Loud and clear.' }, { mayCallApi: true })).source).toBe('cache')
-    a.flush()
-    const b = new ElevenVoiceCache({ dir, fetch, getKey: () => 'k'.repeat(32) })
-    expect((await b.speak(req, { mayCallApi: true })).source).toBe('cache')
-    expect(calls).toBe(1)
-    const st = b.stats(); expect(st.clips).toBe(1); expect(st.apiCallsSaved).toBeGreaterThanOrEqual(6)
-    // a different voice setting is a different clip; cache-only never fetches
-    expect((await b.speak({ ...req, settings: { ...req.settings, stability: 0.9 } }, { mayCallApi: false })).source).toBe('miss')
-    expect(calls).toBe(1)
-    const pc = await b.precache([req, { ...req, text: 'Box this lap.' }], { mayCallApi: true })
-    expect(pc).toMatchObject({ cached: 1, generated: 1 })
-    expect(calls).toBe(2)
+    expect(r1.source).toBe('miss'); expect(calls).toBe(0); expect(r1.file).toBeNull()
+    const pc = await a.precache([req, { ...req, text: 'Box this lap.' }], { mayCallApi: true })
+    expect(pc).toMatchObject({ cached: 0, generated: 0, skipped: 2 })
+    expect(calls).toBe(0)
     expect(normaliseSpeech('a \u2014 b')).toBe('a - b')
   })
 })

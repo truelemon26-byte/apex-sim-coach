@@ -6,6 +6,7 @@ import { api } from './api'
 import { useApp } from './store'
 import type { ElevenKind } from '@shared/voice/eleven'
 import { NAME_DB, nameClipIds } from '@shared/voice/names'
+import { spokenLine, type SpeechVars, type Spoken } from '@shared/voice/dialogue'
 import { humanise, pick, sentenceChunks, Vars } from '@shared/voice/phrases'
 import { clipUrl, hasClip, justAnnounced, narrateEvent, narrateScreen, onVoiceover, voBusy } from './voiceover'
 import { delivery, impulseResponse, moodFor, ROOMS, shapeText, wetDry, type Delivery, type Mood, type ReverbLevel } from '@shared/voice/expression'
@@ -13,7 +14,7 @@ import { delivery, impulseResponse, moodFor, ROOMS, shapeText, wetDry, type Deli
 export type Priority = 'nav' | 'coach' | 'callout'
 const RANK: Record<Priority, number> = { nav: 0, coach: 1, callout: 2 }
 
-interface Item { text: string; key?: string; priority: Priority; group?: number; d?: Delivery; eleven?: ElevenKind }
+interface Item { text: string; key?: string; clipId?: string; priority: Priority; group?: number; d?: Delivery; eleven?: ElevenKind }
 let groupSeq = 0
 let lastEngine = ''
 let lastError = ''
@@ -72,8 +73,13 @@ function recordedNameUrl(text: string): string | null {
   return hit ? clipUrl(NAME_CLIPS.get(hit.name) ?? '') : null
 }
 function synth(item: Item): Promise<string | null> {
-  const named = recordedNameUrl(item.text)
-  if (named) { lastEngine = 'clip'; lastError = ''; return Promise.resolve(named) }
+  if (item.clipId) {
+    const url = clipUrl(item.clipId)
+    if (url) { lastEngine = 'clip'; lastError = ''; return Promise.resolve(url) }
+  } else {
+    const named = recordedNameUrl(item.text)
+    if (named) { lastEngine = 'clip'; lastError = ''; return Promise.resolve(named) }
+  }
   const s = useApp.getState().settings.voice
   const st = item.d ? { speed: item.d.speed, noiseScale: item.d.noiseScale, noiseW: item.d.noiseW } : undefined
   const k = `${s.narrator?.engine ?? ''}|${s.narrator?.rawId ?? ''}|${s.engine}|${s.kokoroVoice}|${s.piperVoice}|${s.rate}|${s.pack}|${item.key ?? ''}|${st ? `${st.speed.toFixed(2)}/${st.noiseScale.toFixed(2)}/${st.noiseW.toFixed(2)}` : ''}|${item.text}`
@@ -164,10 +170,38 @@ function routeThroughRoom(audio: HTMLAudioElement, level: ReverbLevel, d?: Deliv
   } catch { /* Web Audio unavailable: plays dry */ }
 }
 
+/** Play recorded segments back to back. A segment with no clip is spoken by Kokoro on its own. */
+export function speakSequence(parts: Spoken[], priority: Priority = 'coach') {
+  const st = useApp.getState().settings.voice
+  if (priority === 'nav' ? !st.menuNarration : !st.coachVoice) return
+  if (st.volume <= 0) return
+  const audible = parts.filter((p) => p.text.trim())
+  if (!audible.length) return
+  if (priority !== 'callout' && voBusy()) {
+    if (priority === 'nav' || justAnnounced()) return
+    if (deferred.length < 3) deferred.push(() => speakSequence(parts, priority))
+    return
+  }
+  const group = ++groupSeq
+  const d = delivery(moodFor(priority, audible[0].id, audible.map((p) => p.text).join(' ')), st.expressiveness)
+  const items: Item[] = audible.map((p) => ({ text: p.text, key: p.id, clipId: p.open ? undefined : p.id, priority, group, d }))
+  const [first, ...rest] = items
+  if (!current) { play(first); for (const it of rest) queue.push(it); return }
+  enqueue(first)
+  if (current?.item === first) queue.unshift(...rest)
+  else {
+    const at = queue.indexOf(first)
+    if (at >= 0) queue.splice(at + 1, 0, ...rest)
+    else for (const it of rest) queue.push(it)
+  }
+}
+
 /** Speak a randomised conversational line from the phrase bank. */
 export function say(key: string, vars: Vars = {}, priority: Priority = 'coach') {
+  const seq = spokenLine(key, vars as SpeechVars)
+  if (seq?.parts.length) { speakSequence(seq.parts, priority); return seq.text }
   const p = pick(key, vars)
-  if (p.text && hasClip(`say.${key}`) && narrateEvent(`say.${key}`)) return p.text // recorded version (no names/numbers)
+  if (p.text && hasClip(`say.${key}`) && narrateEvent(`say.${key}`)) return p.text
   if (p.text) speak(p.text, { key: p.key, priority })
   return p.text
 }
@@ -204,6 +238,8 @@ export function narrate(text: string, key?: string) {
 
 /** Narrate a screen with a varied, natural line (falls back to the fixed NAV_LINES text). */
 export function narrateRoute(route: string, vars: Vars = {}) {
+  const seq = spokenLine(`nav.${route}`, vars as SpeechVars)
+  if (useApp.getState().settings.voice.menuNarration && seq?.parts.length) { speakSequence(seq.parts, 'nav'); return }
   if (useApp.getState().settings.voice.menuNarration && narrateScreen(`nav.${route}`)) return // recorded screen line
   const p = pick(`nav.${route}`, vars)
   narrate(p.text || NAV_LINES[`nav.${route}`] || '', p.text ? p.key : `nav.${route}`)

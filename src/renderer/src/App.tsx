@@ -3,7 +3,7 @@ import { Activity, BarChart3, BookOpen, Brain, Gauge, GraduationCap, History, La
 import { useEffect, useState } from 'react'
 import { Background, ease } from './components/ui'
 import { Route, useApp } from './lib/store'
-import { installNarration, narrateRoute, onSpeaking, say, speak } from './lib/voice'
+import { installNarration, narrateRoute, onSpeaking, say, speak, speakSequence } from './lib/voice'
 import { greetingKey } from '@shared/voice/phrases'
 import { attendanceWeeks } from '@shared/profile/levels'
 import { attendanceNudge } from '@shared/profile/scores'
@@ -101,7 +101,11 @@ export default function App() {
     }, 1400)
     return () => clearTimeout(t)
   }, [ready, onboarding])
-  useEffect(() => { if (callout && settings.liveCallouts) speak(callout.text, { priority: 'callout' }) }, [callout?.at])
+  useEffect(() => {
+    if (!callout || !settings.liveCallouts) return
+    if (callout.segments?.length) speakSequence(callout.segments, 'callout')
+    else speak(callout.text, { priority: 'callout' })
+  }, [callout?.at])
   useEffect(() => { document.body.classList.toggle('reduced', settings.reducedMotion) }, [settings.reducedMotion])
   const connected = statuses.find((s) => s.state === 'connected')
   const PageC = PAGES[route]

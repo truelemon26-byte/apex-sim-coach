@@ -1,6 +1,7 @@
 // Career mode store: loads/saves career.json, wraps every engine action (errors become toasts), runs
 // race-weekend sessions from live laps, and pays challenge/programme-test bonuses.
-import { practiceSpeech, qualifyingSpeech, raceSpeech, sayName } from '@shared/voice/engineerSpeech'
+import { spokenLine } from '@shared/voice/dialogue'
+import { sayName } from '@shared/voice/engineerSpeech'
 import { elevenSettings } from '@shared/voice/eleven'
 import { create } from 'zustand'
 import * as careerEngine from '@shared/career'
@@ -21,7 +22,7 @@ import { cardForSession } from '@shared/legends'
 import type { Lap, Progress, Session, SimId } from '@shared/types'
 import { api } from './api'
 import { useApp } from './store'
-import { speak } from './voice'
+import { speak, speakSequence } from './voice'
 import type { BenchResult } from '@shared/bench'
 
 interface LapEvent { lap: Lap; sessionId: string; sim: SimId; track: string; trackKey?: string; car: string; demo?: boolean }
@@ -257,25 +258,31 @@ export const useCareer = create<CareerUI>((set, get) => ({
       if (res.laps.length) next = recordSession(next, null)
       const rdp = findRound(next, a.roundId)!
       const pb = careerEngine.practiceBreakdown(res, { ref: f.round.reference ?? null, standings: rdp.round.standings?.find((x) => x.key === key) ?? null, damage: dmg })
-      speak(practiceSpeech(engName(), pb.speech, res.laps.length), { priority: 'coach' })
+      const practiced = spokenLine('practice.end', { name: engName(), laps: res.laps.length, note: pb.speech })
+      if (practiced) speakSequence(practiced.parts, 'coach')
+      else speak(pb.speech, { priority: 'coach' })
     } else if (a.kind === 'qualifying') {
       next = mapRound(next, a.roundId, (r) => ({ ...r, qualifying: res, reference: r.reference ?? referenceFromSession(res, 'qualifying') ?? undefined }))
       const rd = findRound(next, a.roundId)!
       if (rd.round.qualiForfeit) {
         next = mapRound(next, a.roundId, (r) => ({ ...r, qualifying: { ...res, position: undefined } }))
         next = recordSession(next, null)
-        speak('Qualifying time forfeited after the restart. You start from the back.', { priority: 'coach', mood: 'urgent' })
+        const forfeited = spokenLine('quali.forfeit', { name: engName() })
+        if (forfeited) speakSequence(forfeited.parts, 'coach')
+        else speak('Qualifying time forfeited after the restart. You start from the back.', { priority: 'coach', mood: 'urgent' })
       } else if (o.acPosition && o.ac) {
         next = mapRound(next, a.roundId, (r) => ({ ...r, qualifying: { ...res, position: o.acPosition! } }))
         next = recordSession(next, o.acPosition)
         set({ lastTable: { roundId: a.roundId, kind: 'qualifying (Assetto Corsa)', rows: acTable(rd.season, o.ac, false) } })
-        speak(qualifyingSpeech(engName(), o.acPosition, rd.season.rivals.length + 1, 'ac'), { priority: 'coach' })
+        const qualiAc = spokenLine('quali.end', { name: engName(), pos: o.acPosition, where: 'ac' })
+        if (qualiAc) speakSequence(qualiAc.parts, 'coach')
       } else if (rd.round.reference && res.best) {
         const c = classify(rd.season, rd.round, rd.round.reference.lap, res, 'qualifying')
         next = mapRound(next, a.roundId, (r) => ({ ...r, qualifying: { ...res, position: c.position } }))
         next = recordSession(next, c.position)
         set({ lastTable: { roundId: a.roundId, kind: 'qualifying', rows: c.table } })
-        speak(qualifyingSpeech(engName(), c.position, rd.season.rivals.length + 1, 'targets'), { priority: 'coach' })
+        const qualiTg = spokenLine('quali.end', { name: engName(), pos: c.position, where: 'targets' })
+        if (qualiTg) speakSequence(qualiTg.parts, 'coach')
       }
     } else {
       const rd0 = findRound(next, a.roundId)!
@@ -315,7 +322,8 @@ export const useCareer = create<CareerUI>((set, get) => ({
       if (settledOk && kind === 'race') next = recordSession(next, out.outcome.position)
       const pos = out.outcome.position
       set({ lastTable: { roundId: a.roundId, kind, rows: out.table }, celebration: { kind: pos <= 3 ? 'podium' : 'result', position: pos, title: pos <= 3 ? `P${pos} — podium!` : `P${pos}`, sub: `${rd.round.track.name} · ${acPos ? 'Assetto Corsa result' : 'vs pace targets'}${a.fixture ? ` · would pay ${fmtCr(findRound(next, a.roundId)!.round.result?.prize ?? 0)}` : ''}`, amount: a.fixture ? undefined : findRound(next, a.roundId)!.round.result?.prize, fixture: a.fixture } })
-      speak(raceSpeech(engName(), { pos, podium: pos <= 3, basis: acPos ? 'ac' : 'targets' }), { priority: 'coach' })
+      const raced = spokenLine('race.end', { name: engName(), pos, where: acPos ? 'ac' : 'targets' })
+      if (raced) speakSequence(raced.parts, 'coach')
     }
     await get().save(next)
   },

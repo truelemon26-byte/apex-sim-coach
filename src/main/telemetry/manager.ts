@@ -8,14 +8,14 @@ import { liveCallout } from '../../shared/coach/engine'
 import { bestLap } from '../../shared/analysis/laps'
 import { AccAdapter, Adapter, Ams2Adapter, DirtAdapter, F1Adapter, ForzaAdapter, GT7Adapter, IRacingAdapter, OutGaugeAdapter, Rf2Adapter } from './adapters'
 import { DemoAdapter } from './demo'
-import { pick } from '../../shared/voice/phrases'
+import { spokenLine } from '../../shared/voice/dialogue'
 import { SimHubAdapter } from './simhub'
 import { RestartDetector, type RestartSignal } from '../../shared/career/hardcore'
 
 export interface ManagerEvents {
   frame: (f: TelemetryFrame) => void
   lap: (lap: Lap, session: Session) => void
-  callout: (c: { text: string; corner: string; lost: number }) => void
+  callout: (c: { text: string; corner: string; lost: number; segments?: { id?: string; text: string; open?: boolean }[] }) => void
   session: (s: Session) => void
   detected: (sim: SimId | null) => void
   /** v1.4.4 Hardcore: AC/ACC shared memory shows the session was restarted */
@@ -55,13 +55,16 @@ export class TelemetryManager {
           const zones = detectCorners(best.trace, session.track, session.trackId)
           const c = liveCallout(lap, best, zones)
           if (c) {
-            // vary the phrasing so repeated callouts sound like a person, not a loop
-            if (c.corner && c.why) c.text = pick('call.corner', { corner: c.corner, lost: `${c.lost.toFixed(1)}`, why: c.why }).text
-            else if (c.delta !== undefined && c.delta > 0) c.text = pick('call.clean', { delta: c.delta.toFixed(1) }).text
-            ev.callout(c)
+            const seq = c.corner && c.why
+              ? spokenLine('call.corner', { corner: c.corner, lost: +c.lost.toFixed(1), why: c.why })
+              : c.delta !== undefined && c.delta > 0
+                ? spokenLine('call.clean', { delta: +c.delta.toFixed(1) })
+                : null
+            ev.callout({ text: seq?.text || c.text, corner: c.corner, lost: c.lost, segments: seq?.parts })
           }
         } else if (best && best.id === lap.id && session.laps.length > 1) {
-          ev.callout({ text: `${pick('call.pb').text} ${lap.time.toFixed(2)}.`, corner: '', lost: 0 })
+          const seq = spokenLine('call.pb', { time: +lap.time.toFixed(2) })
+          ev.callout({ text: seq?.text || `New best. ${lap.time.toFixed(2)}.`, corner: '', lost: 0, segments: seq?.parts })
         }
       },
       onSession: (s) => ev.session(s)
