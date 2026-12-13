@@ -36,6 +36,20 @@ export const NAME_DB: NameEntry[] = (() => {
   return [...HINTED_FIRST, ...FIRST, ...SURNAMES, ...NICKNAMES].filter((e) => { const k = e.name.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true })
 })()
 export const nameSlug = (s: string) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+/** Clip id for a database name. Colliding slugs (Siân/Sian, Théo/Theo) get a spoken-form suffix. */
+export function nameClipId(entry: NameEntry, taken: Set<string>): string {
+  let id = 'name.' + nameSlug(entry.name)
+  if (taken.has(id)) id = `${id}-${nameSlug(entry.say)}`
+  if (taken.has(id)) id = `${id}-${taken.size}`
+  taken.add(id)
+  return id
+}
+export function nameClipIds(): Map<string, string> {
+  const taken = new Set<string>()
+  const map = new Map<string, string>()
+  for (const n of NAME_DB) map.set(n.name, nameClipId(n, taken))
+  return map
+}
 export const lookupName = (name: string): NameEntry | null => { const k = name.trim().toLowerCase(); return NAME_DB.find((e) => e.name.toLowerCase() === k) ?? null }
 
 /** How the engineer says a name: the custom pronunciation, else the database hint, else each word looked up, else as written. */

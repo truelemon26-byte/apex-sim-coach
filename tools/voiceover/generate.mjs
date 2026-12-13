@@ -65,11 +65,11 @@ export function withinBudget(jobs, budget) {
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
-async function withRetry(fn, label, tries = 5) {
+async function withRetry(fn, label, tries = 6) {
   for (let i = 0; ; i++) {
     try { return await fn() } catch (e) {
-      if (i >= tries - 1 || e.fatal) throw e
-      const wait = Math.min(30000, 1000 * 2 ** i) + Math.round(Math.random() * 400)
+      if (e.quota || e.fatal || i >= tries - 1) throw e
+      const wait = e.retryAfter ?? Math.min(30000, 1000 * 2 ** i) + Math.round(Math.random() * 400)
       console.warn(`  retry ${i + 1}/${tries - 1} for ${label} in ${wait} ms (${e.message})`)
       await sleep(wait)
     }
@@ -81,16 +81,13 @@ async function call(path, key, init = {}) {
   if (!r.ok) {
     const body = (await r.text()).slice(0, 300)
     const err = new Error(`HTTP ${r.status}: ${body}`)
-    err.fatal = r.status === 401 || r.status === 403 || r.status === 422 || (r.status === 400 && !/rate|busy/i.test(body))
+    const retryAfter = Number(r.headers.get('retry-after'))
+    if (Number.isFinite(retryAfter) && retryAfter > 0) err.retryAfter = Math.min(120000, retryAfter * 1000)
+    err.quota = r.status === 401 && /quota/i.test(body)
+    err.fatal = err.quota || r.status === 401 || r.status === 403 || r.status === 422 || (r.status === 400 && !/rate|busy/i.test(body))
     throw err
   }
   return r
-}
-
-export async function subscription(key) {
-  const r = await call('/v1/user/subscription', key)
-  const s = await r.json()
-  return { tier: s.tier, used: s.character_count, limit: s.character_limit, remaining: s.character_limit - s.character_count }
 }
 
 async function record(j, key) {
@@ -104,44 +101,64 @@ async function record(j, key) {
   return { buf, billed: Number.isFinite(billed) ? billed : j.cost }
 }
 
+function loadNames() {
+  const f = join(HERE, 'names.json')
+  if (!existsSync(f)) return []
+  const raw = JSON.parse(readFileSync(f, 'utf8'))
+  return (raw.lines ?? raw).map((n) => ({ id: n.id, text: n.text, group: 'names' }))
+}
+
 async function main() {
   const a = parseArgs(process.argv.slice(2))
-  const manifest = JSON.parse(readFileSync(join(HERE, 'lines.json'), 'utf8'))
+  const script = JSON.parse(readFileSync(join(HERE, 'lines.json'), 'utf8'))
+  const manifest = { ...script, lines: [...script.lines, ...loadNames()] }
   const mfile = join(OUT, 'manifest.json')
   const existing = existsSync(mfile) ? JSON.parse(readFileSync(mfile, 'utf8')) : { version: 1, clips: {} }
   const jobs = plan(manifest, a)
   const todo = pending(jobs, existing, OUT, a.force)
-  const est = todo.reduce((n, j) => n + j.cost, 0)
-  const ttsChars = todo.filter((j) => j.kind === 'tts').reduce((n, j) => n + j.cost, 0)
-  console.log(`${jobs.length} voice lines in the script; ${todo.length} new or changed.`)
-  console.log(`Estimated cost: ${ttsChars} characters. Budget ${a.budget}, hard cap ${a.hardCap}.`)
+  const skipped = jobs.length - todo.length
+  const ttsChars = todo.reduce((n, j) => n + j.cost, 0)
+  const room = Math.min(a.budget, a.hardCap)
+  console.log(`${jobs.length} voice lines in the script; ${skipped} already recorded; ${todo.length} new or changed.`)
+  console.log(`Estimated cost: ${ttsChars} characters (${manifest.defaults.model}, 1 credit per character). Cap ${room}.`)
   if (a.dryRun) { for (const j of todo) console.log(`  ${j.kind}  ${String(j.cost).padStart(4)}  ${j.rel}`); return }
 
   const key = process.env.ELEVENLABS_API_KEY
   if (!key) { console.error('ELEVENLABS_API_KEY is not set.'); process.exit(2) }
-  const before = await subscription(key)
-  console.log(`Account before: ${before.used}/${before.limit} used (${before.remaining} remaining, ${before.tier}).`)
-  // the hard cap counts what the account had already used this month
-  const room = Math.min(a.budget, a.hardCap - before.used, before.remaining)
-  const { take, skipped } = withinBudget(todo, room)
-  if (skipped) console.warn(`Budget stop: ${skipped} clip(s) left unrecorded (room ${room} credits).`)
 
-  let spent = 0, n = 0
+  let spent = 0, n = 0, cursor = 0
+  let quota = false
+  const missing = []
   const save = () => writeFileSync(mfile, JSON.stringify(existing, null, 2) + '\n')
-  for (const j of take) {
-    // hard stop: re-check the live account every 25 clips
-    if (n && n % 25 === 0) {
-      const s = await subscription(key)
-      if (s.used + j.cost > a.hardCap) { console.warn(`Hard cap reached (${s.used} used). Stopping.`); break }
+  const CONCURRENCY = 2
+  async function worker() {
+    for (;;) {
+      if (quota) return
+      const i = cursor++
+      if (i >= todo.length) return
+      const j = todo[i]
+      if (spent + j.cost > room) { missing.push(j.id); quota = true; return }
+      spent += j.cost
+      try {
+        const { buf, billed } = await withRetry(() => record(j, key), j.rel)
+        spent += billed - j.cost
+        mkdirSync(dirname(join(OUT, j.rel)), { recursive: true })
+        writeFileSync(join(OUT, j.rel), buf)
+        existing.clips[j.rel] = { id: j.id, kind: j.kind, voice: j.voice, text: j.text, hash: j.hash, model: j.model, bytes: buf.length }
+        n++
+        if (n % 10 === 0) save()
+        console.log(`  ok ${j.rel} (${(buf.length / 1024).toFixed(0)} KB, ${billed} credits)`)
+      } catch (e) {
+        spent -= j.cost
+        missing.push(j.id)
+        if (e.quota) { quota = true; console.warn(`Quota reached on ${j.rel}. Stopping.`); return }
+        console.warn(`  failed ${j.rel}: ${e.message}`)
+        if (e.fatal) { quota = true; return }
+      }
     }
-    const { buf, billed } = await withRetry(() => record(j, key), j.rel)
-    mkdirSync(dirname(join(OUT, j.rel)), { recursive: true })
-    writeFileSync(join(OUT, j.rel), buf)
-    existing.clips[j.rel] = { id: j.id, kind: j.kind, voice: j.voice, text: j.text, hash: j.hash, model: j.model, bytes: buf.length, }
-    spent += billed; n++
-    if (n % 10 === 0) save()
-    console.log(`  ✓ ${j.rel} (${(buf.length / 1024).toFixed(0)} KB, ${billed} credits)`)
   }
+  await Promise.all(Array.from({ length: CONCURRENCY }, worker))
+  if (quota) for (let i = cursor; i < todo.length; i++) missing.push(todo[i].id)
   // prune clips that left the script (whole-script runs only; other recorded voices are kept)
   if (!a.only) {
     const keep = new Set(jobs.map((j) => j.rel))
@@ -155,10 +172,12 @@ async function main() {
   existing.generatedAt = new Date().toISOString()
   existing.credit = 'Voice generated with ElevenLabs (elevenlabs.io).'
   save()
-  const after = await subscription(key)
   const bytes = Object.keys(existing.clips).reduce((s, rel) => s + (existsSync(join(OUT, rel)) ? statSync(join(OUT, rel)).size : 0), 0)
-  console.log(`Recorded ${n} clip(s), ~${spent} credits. Account after: ${after.used}/${after.limit} used (${after.remaining} remaining).`)
+  const uniqueMissing = [...new Set(missing)]
+  console.log(`Recorded ${n} clip(s), skipped ${skipped}, characters used ${spent}.`)
+  console.log(`Missing ${uniqueMissing.length}: ${uniqueMissing.slice(0, 40).join(', ')}${uniqueMissing.length > 40 ? '…' : ''}`)
   console.log(`Bundle: ${Object.keys(existing.clips).length} clips, ${(bytes / 1048576).toFixed(2)} MB in resources/voiceover.`)
+  if (quota) process.exitCode = 3
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main().catch((e) => { console.error(e.message); process.exit(1) })

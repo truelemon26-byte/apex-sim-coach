@@ -5,8 +5,9 @@
 import { api } from './api'
 import { useApp } from './store'
 import type { ElevenKind } from '@shared/voice/eleven'
+import { NAME_DB, nameClipIds } from '@shared/voice/names'
 import { humanise, pick, sentenceChunks, Vars } from '@shared/voice/phrases'
-import { hasClip, justAnnounced, narrateEvent, narrateScreen, onVoiceover, voBusy } from './voiceover'
+import { clipUrl, hasClip, justAnnounced, narrateEvent, narrateScreen, onVoiceover, voBusy } from './voiceover'
 import { delivery, impulseResponse, moodFor, ROOMS, shapeText, wetDry, type Delivery, type Mood, type ReverbLevel } from '@shared/voice/expression'
 
 export type Priority = 'nav' | 'coach' | 'callout'
@@ -64,7 +65,15 @@ async function play(item: Item) {
 }
 
 const pending = new Map<string, Promise<string | null>>()
+const NAME_CLIPS = nameClipIds()
+function recordedNameUrl(text: string): string | null {
+  const k = text.trim().toLowerCase()
+  const hit = NAME_DB.find((e) => e.name.toLowerCase() === k || e.say.toLowerCase() === k)
+  return hit ? clipUrl(NAME_CLIPS.get(hit.name) ?? '') : null
+}
 function synth(item: Item): Promise<string | null> {
+  const named = recordedNameUrl(item.text)
+  if (named) { lastEngine = 'clip'; lastError = ''; return Promise.resolve(named) }
   const s = useApp.getState().settings.voice
   const st = item.d ? { speed: item.d.speed, noiseScale: item.d.noiseScale, noiseW: item.d.noiseW } : undefined
   const k = `${s.narrator?.engine ?? ''}|${s.narrator?.rawId ?? ''}|${s.engine}|${s.kokoroVoice}|${s.piperVoice}|${s.rate}|${s.pack}|${item.key ?? ''}|${st ? `${st.speed.toFixed(2)}/${st.noiseScale.toFixed(2)}/${st.noiseW.toFixed(2)}` : ''}|${item.text}`
