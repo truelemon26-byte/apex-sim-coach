@@ -26,7 +26,12 @@ export const KOKORO_EXCEPTIONS = [
   'A custom pronunciation the driver typed that is not already in the name database.',
 ]
 
-export interface Spoken { id?: string; text: string; open?: boolean; glue?: '-' }
+export interface Spoken { id?: string; text: string; open?: boolean; glue?: '-'; pause?: boolean }
+/** A dash used as a pause. It is not a clip: the recording of "—" came out as speech. */
+export function isPauseText(text: string): boolean {
+  const t = text.trim()
+  return !!t && /^[\u2014\u2013\-]+$/.test(t)
+}
 export interface SpeechVars {
   name?: string
   track?: string
@@ -121,8 +126,9 @@ function lit(text: string, group: string): Spoken | null {
   if (!trimmed) return null
   let glue: '-' | undefined
   let spoken = trimmed
-  if (spoken.startsWith('-')) { glue = '-'; spoken = spoken.replace(/^-+\s*/, '').trim() }
+  if (spoken.startsWith('-') && !isPauseText(spoken)) { glue = '-'; spoken = spoken.replace(/^-+\s*/, '').trim() }
   if (!spoken) return null
+  if (isPauseText(spoken)) return { text: spoken, pause: true }
   const id = claim(spoken, `seg.${slug(spoken) || 'x'}`, group)
   // A comma-ended head also needs the full-stop form for when the name is left out.
   if (/,\s*$/.test(spoken)) claim(spoken.replace(/,\s*$/, '.'), `seg.${slug(spoken.replace(/,\s*$/, '.')) || 'x'}`, group)
@@ -139,7 +145,7 @@ function punctOnly(text: string): boolean {
 }
 
 function registerLiteral(text: string, group: string) {
-  if (punctOnly(text)) return
+  if (punctOnly(text) || isPauseText(text)) return
   lit(text, group)
 }
 
@@ -490,8 +496,8 @@ export function spokenLine(event: string, vars: SpeechVars = {}, rnd: () => numb
   return { id: parts.map((p) => p.id ?? 'open').join('+'), parts, text: joinSpoken(parts) }
 }
 
-export function playbackPlan(parts: Spoken[], has: (id: string) => boolean): { kind: 'clip' | 'kokoro'; id?: string; text: string }[] {
-  return parts.filter((p) => p.text.trim()).map((p) => (!p.open && p.id && has(p.id) ? { kind: 'clip' as const, id: p.id, text: p.text } : { kind: 'kokoro' as const, id: p.id, text: p.text }))
+export function playbackPlan(parts: Spoken[], has: (id: string) => boolean): { kind: 'clip' | 'kokoro' | 'pause'; id?: string; text: string }[] {
+  return parts.filter((p) => p.text.trim()).map((p) => (p.pause || isPauseText(p.text) ? { kind: 'pause' as const, text: p.text } : !p.open && p.id && has(p.id) ? { kind: 'clip' as const, id: p.id, text: p.text } : { kind: 'kokoro' as const, id: p.id, text: p.text }))
 }
 
 export function newVoiceLines(): VoiceLine[] {

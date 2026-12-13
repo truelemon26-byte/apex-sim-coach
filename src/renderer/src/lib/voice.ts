@@ -6,7 +6,7 @@ import { api } from './api'
 import { useApp } from './store'
 import type { ElevenKind } from '@shared/voice/eleven'
 import { NAME_DB, nameClipIds } from '@shared/voice/names'
-import { spokenLine, type SpeechVars, type Spoken } from '@shared/voice/dialogue'
+import { isPauseText, spokenLine, type SpeechVars, type Spoken } from '@shared/voice/dialogue'
 import { humanise, pick, sentenceChunks, Vars } from '@shared/voice/phrases'
 import { clipUrl, hasClip, justAnnounced, narrateEvent, narrateScreen, onVoiceover, voBusy } from './voiceover'
 import { delivery, impulseResponse, moodFor, ROOMS, shapeText, wetDry, type Delivery, type Mood, type ReverbLevel } from '@shared/voice/expression'
@@ -14,7 +14,24 @@ import { delivery, impulseResponse, moodFor, ROOMS, shapeText, wetDry, type Deli
 export type Priority = 'nav' | 'coach' | 'callout'
 const RANK: Record<Priority, number> = { nav: 0, coach: 1, callout: 2 }
 
-interface Item { text: string; key?: string; clipId?: string; priority: Priority; group?: number; d?: Delivery; eleven?: ElevenKind }
+interface Item { text: string; key?: string; clipId?: string; pause?: boolean; priority: Priority; group?: number; d?: Delivery; eleven?: ElevenKind }
+/** ~0.18 s of silence, so a dash in a line is a breath rather than a spoken word. */
+let silenceUrl: string | null = null
+function pauseUrl(): string {
+  if (silenceUrl) return silenceUrl
+  const sr = 22050, n = Math.round(sr * 0.18), data = n * 2
+  const bytes = new Uint8Array(44 + data)
+  const v = new DataView(bytes.buffer)
+  const w = (o: number, s: string) => { for (let i = 0; i < s.length; i++) bytes[o + i] = s.charCodeAt(i) }
+  w(0, 'RIFF'); v.setUint32(4, 36 + data, true); w(8, 'WAVE'); w(12, 'fmt ')
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true)
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true)
+  w(36, 'data'); v.setUint32(40, data, true)
+  let s = ''
+  for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i])
+  silenceUrl = `data:audio/wav;base64,${btoa(s)}`
+  return silenceUrl
+}
 let groupSeq = 0
 let lastEngine = ''
 let lastError = ''
@@ -73,6 +90,7 @@ function recordedNameUrl(text: string): string | null {
   return hit ? clipUrl(NAME_CLIPS.get(hit.name) ?? '') : null
 }
 function synth(item: Item): Promise<string | null> {
+  if (item.pause || isPauseText(item.text) || item.clipId === 'seg.x') { lastEngine = 'clip'; lastError = ''; return Promise.resolve(pauseUrl()) }
   if (item.clipId) {
     const url = clipUrl(item.clipId)
     if (url) { lastEngine = 'clip'; lastError = ''; return Promise.resolve(url) }
@@ -184,7 +202,7 @@ export function speakSequence(parts: Spoken[], priority: Priority = 'coach') {
   }
   const group = ++groupSeq
   const d = delivery(moodFor(priority, audible[0].id, audible.map((p) => p.text).join(' ')), st.expressiveness)
-  const items: Item[] = audible.map((p) => ({ text: p.text, key: p.id, clipId: p.open ? undefined : p.id, priority, group, d }))
+  const items: Item[] = audible.map((p) => ({ text: p.text, key: p.id, pause: p.pause || isPauseText(p.text), clipId: p.open || p.pause || isPauseText(p.text) ? undefined : p.id, priority, group, d }))
   const [first, ...rest] = items
   if (!current) { play(first); for (const it of rest) queue.push(it); return }
   enqueue(first)

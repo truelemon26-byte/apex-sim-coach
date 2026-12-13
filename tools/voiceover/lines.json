@@ -7010,12 +7010,6 @@
       "text": "Here’s"
     },
     {
-      "id": "seg.x",
-      "kind": "tts",
-      "group": "track.intro",
-      "text": "—"
-    },
-    {
       "id": "seg.radio-check",
       "kind": "tts",
       "group": "session.start",

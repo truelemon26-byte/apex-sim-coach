@@ -25,6 +25,7 @@ describe('richer pre-recorded dialogue', () => {
     const byId = new Map(script.lines.map((l: { id: string; text: string }) => [l.id, l.text]))
     for (const l of lines) expect(byId.get(l.id), l.id).toBe(l.text)
     expect(lines.some((l) => l.text.includes('{'))).toBe(false)
+    expect(lines.some((l) => l.id === 'seg.x' || l.text === '\u2014')).toBe(false)
     const prose = lines.map((l) => l.text).join('\n')
     expect(prose).not.toMatch(/\b(color|favorite|checkered|tires|tire|center|gotten|awesome|buddy|dude|gonna|wanna)\b/i)
   })
@@ -70,6 +71,16 @@ describe('richer pre-recorded dialogue', () => {
     expect(open).toHaveLength(1)
     expect(open[0].kind).toBe('kokoro')
     expect(plan.some((p) => p.kind === 'clip')).toBe(true)
+  })
+
+  it('uses a pause for a dash instead of a spoken clip', () => {
+    resetDialogueMemory()
+    const seq = spokenLine('track.intro', { track: 'Monza', corners: 8, length: 5.2 }, () => 0.99)
+    expect(seq!.text).toContain('Monza')
+    const plan = playbackPlan(seq!.parts, () => true)
+    expect(plan.some((p) => p.kind === 'pause')).toBe(true)
+    expect(plan.some((p) => p.id === 'seg.x')).toBe(false)
+    expect(seq!.parts.some((p) => p.id === 'seg.x')).toBe(false)
   })
 
   it('reports a category breakdown that adds up', () => {
