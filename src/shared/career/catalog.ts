@@ -304,7 +304,6 @@ export const RACEWEAR: WearItem[] = [
   { id: 's-martini-gt', slot: 'suit', name: 'GT heritage overalls — white/Martini stripes', price: 6000, primary: '#f4f4f4', secondary: '#c8102e', design: 'stripe', licence: 3, model: 'suit_martini-gt.glb', still: 'suit_martini-gt.webp', blurb: 'White endurance overalls with classic red and blue heritage stripes.', credit: MESHY_CREDIT('Racing Suit Model', 'Martini, Porsche and sponsor marks') },
   { id: 's-navy-team', slot: 'suit', name: 'Team overalls — navy/red', price: 6200, primary: '#050e30', secondary: '#e52018', design: 'split', licence: 4, model: 'suit_navy-team.glb', still: 'suit_navy-team.webp', blurb: 'Navy team overalls with red sponsor panels.', credit: MESHY_CREDIT('Racing Overalls', 'Red Bull and sponsor marks') },
   { id: 's-yokohama-teal', slot: 'suit', name: 'Yokohama works overalls — teal/black', price: 7200, primary: '#14181b', secondary: '#1fc2c2', design: 'split', licence: 4, model: 'suit_yokohama-teal.glb', still: 'suit_yokohama-teal.webp', blurb: 'Black works overalls with teal flashes and a full sponsor layout.', credit: MESHY_CREDIT('Refined Racing Suit', 'Yokohama and sponsor marks') },
-  { id: 's-renault-blue', slot: 'suit', name: 'Works overalls — Renault blue/yellow', price: 3200, primary: '#2a7fd0', secondary: '#f2c200', design: 'split', model: 'suit_renault-blue.glb', still: 'suit_renault-blue.webp', driver: 'renault-blue', blurb: 'Mid-2000s light-blue and yellow works overalls.', credit: '3D overalls from the Blue Renault Racer model made by Liam Gate in Meshy. Carries real sponsor marks; personal use only.' },
   { id: 'g-ferrari', slot: 'gloves', name: 'Gauntlet race gloves — red', price: 1100, primary: '#e00b0a', secondary: '#080606', design: 'plain', licence: 2, model: 'gloves_ferrari-red.glb', still: 'gloves_ferrari-red.webp', blurb: 'Red Ferrari gauntlet gloves, left and right, fitted to each finger.', credit: MESHY_CREDIT('Ferrari Left/Right Glove', 'Ferrari marks') },
   { id: 'b-purple-sparco', slot: 'boots', name: 'Sparco race boots — purple', price: 1400, primary: '#3a1f6e', secondary: '#f2f2f2', design: 'plain', licence: 2, model: 'boots_purple-sparco.glb', still: 'boots_purple-sparco.webp', blurb: 'Purple and white Sparco race boots with a thin, grippy sole.', credit: MESHY_CREDIT('Purple Sparco Racing Boots', 'Sparco marks') }
 ]
@@ -334,6 +333,7 @@ export const REMOVED_GEAR: { id: string; name: string; price: number }[] = [
   { id: 'g-trueforce', name: 'TRUEFORCE strapped gloves — black/white', price: 1300 },
   { id: 'g-renault', name: 'Works race gloves — silver/blue', price: 900 },
   { id: 'b-renault-blue', name: 'Works race boots — blue', price: 900 },
+  { id: 's-renault-blue', name: 'Works overalls — Renault blue/yellow', price: 3200 },
 ]
 export const REMOVED_GEAR_IDS = REMOVED_GEAR.map((g) => g.id)
 export const RETIRED_PHOTO_HELMET_IDS = ['h-basic', 'h-stripe', 'h-halo', 'h-chequer', 'h-flame', 'h-first-win', 'h-champion', 'h-rally']

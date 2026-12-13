@@ -55,9 +55,15 @@ export const DRIVER_MODELS: DriverModelDef[] = [
     stats: { triangles: 10000, kb: 22425 }
   }
 ]
-/** Driver kits sold in the shop that need an unlock (the Renault kit comes with the Oulton Park Legends challenge). */
-export const KIT_UNLOCKS: Record<string, DriverUnlock> = { 'renault-blue': { kind: 'legend-card', cardId: RENAULT_LEGEND_CARD, within: LEGEND_COMPLETE_WITHIN } }
-export const KIT_NAMES: Record<string, string> = { 'renault-blue': 'Blue Renault kit' }
+/** No second body is sold. Older driver kits (White Suit body, Blue Renault racer) are not in the app. */
+export const KIT_UNLOCKS: Record<string, DriverUnlock> = {}
+export const KIT_NAMES: Record<string, string> = {}
+/** Bodies that used to be selectable. A save that still names one is moved onto apex-driver. Price is what a purchase refunds. */
+export const REMOVED_DRIVERS: { id: string; name: string; price: number }[] = [
+  { id: 'white-suit', name: 'Racing Driver In White Suit', price: 0 },
+  { id: 'renault-blue', name: 'Blue Renault Racer', price: 0 },
+  { id: 'renault', name: 'Blue Renault Racer', price: 0 },
+]
 
 /** THE ONE LINE TO CHANGE to swap the default career driver. */
 export const DEFAULT_DRIVER_MODEL_ID: DriverModelId = 'apex-driver'

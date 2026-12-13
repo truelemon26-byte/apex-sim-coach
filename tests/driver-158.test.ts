@@ -35,12 +35,18 @@ describe('driver GLB integrity', () => {
     }
     expect(chains).toBe(10)
   })
-  it('carries all 31 clips at 60 fps on every bone, matching the clip manifest', () => {
-    const anims = g.animations!
+  it('carries all 31 clips at 60 fps on every bone, including every finger, matching the clip manifest', () => {
+    const anims = g.animations! as { name: string; channels: { target?: { node?: number } }[] }[]
     expect(anims).toHaveLength(31)
     expect(anims.map((a) => a.name).sort()).toEqual(DRIVER_CLIPS.map((c) => c.clip).sort())
     const bones = g.skins![0].joints.length
-    for (const a of anims) expect(a.channels.length, a.name).toBe(bones * 3)
+    const fingerNodes = new Set(g.nodes.map((n, i) => /Hand(Thumb|Index|Middle|Ring|Pinky)/.test(n.name ?? '') ? i : -1).filter((i) => i >= 0))
+    expect(fingerNodes.size).toBeGreaterThanOrEqual(40)
+    for (const a of anims) {
+      expect(a.channels.length, a.name).toBe(bones * 3)
+      const keyed = new Set(a.channels.map((c) => c.target?.node))
+      for (const node of fingerNodes) expect(keyed.has(node), a.name + ' finger ' + g.nodes[node].name).toBe(true)
+    }
   })
   it('splits hands, feet and the suited body into Slot_ meshes, and has the HelmetMount', () => {
     const meshes = new Set(g.nodes.filter((n) => n.mesh !== undefined).map((n) => n.name))
@@ -93,7 +99,7 @@ describe('mix and match across all four slots', () => {
     expect(st.avatar).toMatchObject({ suit: 's-purple-sparco', gloves: 'g-ferrari', boots: 'b-purple-sparco' }); expect(st.helmets.equipped).toBe('hl-claw')
     st = equip(st, 'suit', STARTER_KIT.suit)
     expect(st.avatar).toMatchObject({ suit: 's-white-suit', gloves: 'g-ferrari', boots: 'b-purple-sparco' })
-    st = equipHelmet(st, 'hl-rookie'); expect(st.avatar.gloves).toBe('g-ferrari')
+    st = buyHelmet(st, 'hl-rookie'); st = equipHelmet(st, 'hl-rookie'); expect(st.avatar.gloves).toBe('g-ferrari')
     expect(attireFor(st.avatar)).toEqual({ suit: 'suit_white-suit.glb', gloves: 'gloves_ferrari-red.glb', boots: 'boots_purple-sparco.glb' })
     expect(verifyLedger(st).ok).toBe(true)
   })
@@ -162,5 +168,27 @@ describe('animations: idles, base pack and Emotes', () => {
     let all = st0; for (const x of EMOTES) all = buyEmote(all, x.clip)
     expect(all.emotes).toHaveLength(23); expect(verifyLedger(all).ok).toBe(true)
     expect(playableClips(all.emotes).length).toBe(28)
+  })
+})
+
+describe('only the Apex driver body ships', () => {
+  it('a save on the White Suit or Renault body moves to apex-driver and refunds the Renault suit', () => {
+    const raw = emptyCareer()
+    raw.version = 3
+    raw.driverModel = 'renault-blue'
+    raw.credits = 0
+    raw.wardrobe = ['s-white-suit', 's-renault-blue']
+    raw.avatar = { ...raw.avatar, suit: 's-renault-blue' }
+    raw.ledger = []
+    const st = migrateCareer(raw)
+    expect(st.driverModel).toBe('apex-driver')
+    expect(st.wardrobe).not.toContain('s-renault-blue')
+    expect(st.avatar.suit).toBe('s-white-suit')
+    expect(st.credits).toBe(3200)
+    expect(st.ledger.some((e) => e.ref === 'attire-refund:s-renault-blue' && e.amount === 3200)).toBe(true)
+    expect(st.news.some((n) => n.text.includes('Apex driver'))).toBe(true)
+    expect(verifyLedger(st).ok).toBe(true)
+    expect(readdirSync(join(A, 'drivers3d')).filter((f) => f.endsWith('.glb'))).toEqual(['driver_158.glb'])
+    expect(RACEWEAR.some((w) => w.driver || w.id.includes('renault'))).toBe(false)
   })
 })

@@ -14,7 +14,7 @@ import {
   type CareerCar, type FacilityId, type GarageTier, type LicenceDef, type LicenceId, type SeriesId, type Stage, type StaffId, type TransportId, type WearSlot, type WearItem,
   REPAIR_COST_CAP, REMOVED_GEAR, REMOVED_GEAR_IDS, RETIRED_FLAT_ATTIRE, RETIRED_FLAT_ATTIRE_IDS, STARTER_KIT
 } from './catalog'
-import { EMOTES, emoteById } from './driver3d'
+import { DEFAULT_DRIVER_MODEL_ID, EMOTES, REMOVED_DRIVERS, emoteById } from './driver3d'
 import type { CarLink, ModListEntry } from './mapping'
 import { mixCalendar, travelBand, type PoolTrack } from './tracks'
 import type { ContentNotice, ContentSnapshot } from './content'
@@ -256,7 +256,7 @@ export function migrateCareer(raw: unknown): CareerState {
     merged.seasons = (Array.isArray(merged.seasons) ? merged.seasons : []).map((se) => (se.region && regionById(se.region) ? se : { ...se, region: inferRegion(Array.isArray(se.rounds) ? se.rounds : []) }))
     // v1.5.8: owned emotes are known clip names only
     merged.emotes = [...new Set((Array.isArray(merged.emotes) ? merged.emotes : []).filter((x) => typeof x === 'string' && !!emoteById(x)))]
-    return retireRemovedGear(retireFlatAttire(retirePhotoHelmets(merged)))
+    return retireOtherDrivers(retireFlatAttire(retireRemovedGear(retirePhotoHelmets(merged))))
   }
   if (v === 1) {
     let st: CareerState = { ...base }
@@ -270,7 +270,7 @@ export function migrateCareer(raw: unknown): CareerState {
     st.trophies = Array.isArray(r.trophies) ? (r.trophies as Trophy[]).filter((t) => t && typeof t.title === 'string') : []
     const dropped = Array.isArray(r.seasons) ? r.seasons.length : 0
     st = news(st, 'info', `Career save upgraded from v1 to v${CAREER_VERSION}.${dropped ? ` ${dropped} prototype season(s) had no garage or car and weren't carried over.` : ''}`)
-    return { ...st, version: CAREER_VERSION }
+    return retireOtherDrivers({ ...st, version: CAREER_VERSION })
   }
   return base
 }
@@ -333,6 +333,27 @@ export function retireRemovedGear(st: CareerState): CareerState {
   const curHelmet = s.helmets.equipped
   const equipped = !curHelmet || curHelmet === 'hl-rookie' || !owned.includes(curHelmet) ? STARTER_KIT.helmet : curHelmet
   return { ...s, wardrobe, avatar, helmets: { owned, equipped } }
+}
+
+/**
+ * v1.5.12: the only driver body is driver_158 (apex-driver). A save that still names the White Suit body or the
+ * Blue Renault racer is moved onto it. A purchased driver body is refunded in full and the refund is a ledger line.
+ * Credits already in the save are left alone. Idempotent once driverModel is apex-driver.
+ */
+export function retireOtherDrivers(st: CareerState): CareerState {
+  let s = st
+  const id = s.driverModel
+  if (id && id !== DEFAULT_DRIVER_MODEL_ID) {
+    const gone = REMOVED_DRIVERS.find((d) => d.id === id)
+    if (gone && gone.price > 0 && !s.ledger.some((e) => e.ref === 'driver-refund:' + gone.id)) {
+      s = tx(s, gone.price, 'refund', 'Driver model retired, refund: ' + gone.name, 'driver-refund:' + gone.id)
+    }
+    const name = gone?.name ?? id
+    if (!s.news.some((n) => n.text.includes('Your driver is now the Apex driver'))) {
+      s = news(s, 'info', `${name} is no longer in the app. Your driver is now the Apex driver (the finger-rigged body). Your credits are unchanged.`)
+    }
+  }
+  return { ...s, driverModel: DEFAULT_DRIVER_MODEL_ID, driverModelsSeen: [DEFAULT_DRIVER_MODEL_ID] }
 }
 
 // ───────────────────────────── ledger

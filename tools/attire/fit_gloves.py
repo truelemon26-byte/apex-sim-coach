@@ -1,4 +1,6 @@
-# Fit Meshy left/right glove FBXs onto the White Suit driver's hands (rest pose), skin by bone heat, export one gloves GLB.
+# Retired. This opened the White Suit driver (white_raw.blend), not driver_158.glb, and it decimated the scan.
+import sys
+sys.exit('fit_gloves.py is retired: it targeted the White Suit driver, not driver_158.glb.')
 import bpy, sys, glob, json, math, bmesh
 import numpy as np
 from mathutils import Vector, Matrix, kdtree

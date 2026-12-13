@@ -102,7 +102,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     targets: ['[data-tour="driver"]', '[data-tour="career-tabs"]'],
     body: [
       'Driver & kit shows your 3D driver: drag to rotate and scroll to zoom. Buy suits, gloves and boots in the Racewear shop and they recolour his kit. Helmets has the seven 3D helmets, and the one you equip goes on his head.',
-      'The driver picker lets you choose your model. The default is the White Suit; the Blue Renault racer unlocks by completing a Legends challenge.'
+      'There is one driver body: the Apex driver, with a fully rigged hand on each arm. Suits, gloves, boots and helmets go on that body.'
     ]
   },
   {
@@ -110,7 +110,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     targets: ['[data-tour="legends"]', '[data-narrate-key="menu.legends"]'],
     body: [
       'Legends Challenge (in the side menu) sets lap-time targets against verified real-world records at famous layouts.',
-      'A Legends challenge counts as complete when you record a lap within 107% of that layout’s verified record. Demo and FIXTURE laps never count. Completing the Oulton Park Island challenge unlocks the Blue Renault driver.'
+      'A Legends challenge counts as complete when you record a lap within 107% of that layout’s verified record. Demo and FIXTURE laps never count.'
     ]
   },
   {
