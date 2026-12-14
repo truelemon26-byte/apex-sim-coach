@@ -643,6 +643,26 @@ export function regionsDone(st: CareerState): Set<RegionId> {
   return new Set(st.seasons.filter((s) => s.done).map((s) => s.region ?? inferRegion(s.rounds)))
 }
 
+/**
+ * Replace the venue of an unfinished round. Clears practice/qualifying times (they were set on the old track)
+ * and records the swap. Works mid-season, including a round already entered.
+ */
+export function swapRoundTrack(st: CareerState, roundId: string, next: PoolTrack, reason = 'Track replaced'): CareerState {
+  const f = findRound(st, roundId)
+  if (!f) fail('Round not found.')
+  if (f.round.status === 'done') fail('That round is already finished.')
+  if (f.round.track.key === next.key) fail('That is the same track.')
+  const prev = f.round.track.name
+  const updated: Round = {
+    ...f.round,
+    track: next,
+    swappedFrom: { name: prev, reason, at: new Date().toISOString() },
+    practice: undefined, qualifying: undefined, race: undefined, stages: undefined, reference: undefined, standings: undefined, rewards: undefined, sessionDamage: undefined
+  }
+  const seasons = st.seasons.map((s) => s.id !== f.season.id ? s : { ...s, rounds: s.rounds.map((r) => r.id === roundId ? updated : r) })
+  return { ...st, seasons, active: st.active?.roundId === roundId ? undefined : st.active }
+}
+
 export function newSeason(st: CareerState, o: { series: SeriesId; car: CareerCar; carUid: string; tier: 1 | 2 | 3 | 4; tracks: PoolTrack[]; fallback: boolean; level: LearningLevel; startDate: string; seed?: string; region?: RegionId }): CareerState {
   if (st.seasons.some((s) => !s.done)) fail('Finish the current season first.')
   if (!carEligibleFor(o.series, o.car)) { const club = makerClubById(o.series); fail(club ? `${club.name} is for ${club.brand} owners: enter in a ${club.brand} you own (${club.cars.length} eligible model${club.cars.length > 1 ? 's' : ''}).` : `The ${o.car.name} isn't eligible for this series.`) }

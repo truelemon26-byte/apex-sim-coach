@@ -1,7 +1,8 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { BriefingExtras } from '../../components/career/BriefingExtras'
 import { Skull } from 'lucide-react'
-import { HARDCORE_BANNER, hardcoreRules, roundBadges, CIRCUIT_ONLY_LABEL, restrictionFor, CSP_DAMAGE_NOTE } from '@shared/career'
+import { HARDCORE_BANNER, hardcoreRules, roundBadges, CIRCUIT_ONLY_LABEL, restrictionFor, CSP_DAMAGE_NOTE, buildPool } from '@shared/career'
+import { isRetiredTrack } from '@shared/tracklib/retired'
 import { Car, Flag, Gamepad2, Headphones, Play, Rocket, Square, Timer, Users, Volume2 } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { BAND_LABEL, ENGINEER, EVENT_TIERS, NO_TWO_REAL, SERIES, TWO_REAL, twoRealPlanFor, acModelFor, briefing, buildGrid, classify, debrief, ensureRoster, findRound, fmtCr, suggestedAiLevel, careerAiLevel, fitToPitboxes, balanceOptionsFrom, stageNoteFor, stageSpecFor, sessionMinutes, DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, EVENT_FORMAT_LABEL, SPRINT_LAPS, eventFormatFor, raceLapsForRound, raceSessionLabel, stageLabel, type GridPlan, type SessionKind } from '@shared/career'
@@ -145,6 +146,19 @@ export function Weekend() {
 
         <Card hover={false} style={{ padding: 18 }}>
           <CardHead icon={<Timer size={16} />} title="Sessions" right={restrictionFor(season.series, def ?? null) ? <span className="chip violet" style={{ fontSize: 10 }} title="This class only races at recognised race circuits (and recognised championship street circuits such as Monaco, except karts)">{CIRCUIT_ONLY_LABEL}</span> : undefined} />
+          {round.status !== 'done' && (isRetiredTrack(round.track) || /ipswich/i.test(round.track.name + ' ' + round.track.folder)) && (
+            <div data-testid="swap-track" style={{ marginBottom: 10, padding: '10px 12px', borderRadius: 10, border: '1px solid rgba(255,180,0,0.55)', background: 'rgba(255,180,0,0.12)' }}>
+              <div style={{ fontWeight: 800, fontSize: 13.5 }}>This track is retired or broken.</div>
+              <div className="dim" style={{ fontSize: 11.5, margin: '4px 0 8px' }}>Pick a replacement. Practice and qualifying times from {round.track.name} will be cleared.</div>
+              <select className="input" style={{ maxWidth: 360 }} onChange={(e) => { if (e.target.value) { useCareer.getState().swapTrack(round.id, e.target.value); e.target.value = '' } }}>
+                <option value="">Replace with…</option>
+                {buildPool(library.entries, st.trackTypes, st.lengthOverrides ?? {}, st.freeRoam?.marks)
+                  .filter((t) => t.sim === 'ac' && !isRetiredTrack(t) && t.key !== round.track.key)
+                  .slice(0, 40)
+                  .map((t) => <option key={t.key} value={t.key}>{t.name} · {t.type}</option>)}
+              </select>
+            </div>
+          )}
           {hardcoreRules(st) && round.status !== 'done' && (
             <div data-testid="hardcore-banner" role="note" style={{ marginBottom: 10, padding: '10px 12px', borderRadius: 10, border: '1px solid rgba(255,45,85,0.55)', background: 'rgba(255,45,85,0.12)' }}>
               <div className="row" style={{ gap: 8, fontWeight: 800, fontSize: 13.5 }}><Skull size={15} color="#ff2d55" /> {HARDCORE_BANNER}</div>

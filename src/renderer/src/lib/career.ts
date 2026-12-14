@@ -7,7 +7,7 @@ import { create } from 'zustand'
 import * as careerEngine from '@shared/career'
 import { hasDamage, damageOf, performanceImpact } from '@shared/career'
 import {
-  CareerError, balanceOptionsFrom, EVENT_TIERS, allCareerCars, autoLinks, careerCarById, classify, claimTraining, emptyCareer, enterRound, findRound, fmtCr, lapAccepted, mapRound,
+  CareerError, balanceOptionsFrom, EVENT_TIERS, allCareerCars, autoLinks, careerCarById, classify, claimTraining, emptyCareer, enterRound, findRound, fmtCr, lapAccepted, mapRound, swapRoundTrack,
   applyUnlocks, outcomeFromRace, referenceFor, referenceFromSession, settleRound, stageTarget, summarise, tx, unlockById,
   acModelFor, buildPool, challengeResult, ensureRoster, expireChallenges, generateChallenges, installedState, lapsFromAc, rankByBest, roundPositionFromAc, settleChallenge,
   specForChallenge, specForRound, suggestedAiLevel, updateRivalry, classPool, careerAiLevel, autosaveReason, adaptAiAfterRound,
@@ -58,6 +58,7 @@ interface CareerUI {
   /** v1.5.3 mark a layout as a free-roam map / a race route (null = back to automatic) */
   markLayout: (key: string, mark: 'free-roam' | 'race' | null) => void
   gridPlans: Record<string, GridPlan>
+  swapTrack: (roundId: string, nextKey: string) => Promise<void>
   launchRound: (roundId: string, kind: SessionKind, stageIndex?: number) => Promise<void>
   launchChallenge: (id: string) => Promise<void>
   onAcResult: (r: { tag: { kind: string; id: string; label: string; fixture?: boolean }; method: 'cm' | 'direct'; result: unknown; file: string | null; crash?: string | null; bench?: BenchResult | null; freeRoamMetres?: number; damage?: careerEngine.Zones | null; autoEnded?: string | null; telemetry?: AcTelemetryInfo }) => Promise<void>
@@ -384,6 +385,14 @@ export const useCareer = create<CareerUI>((set, get) => ({
       gained += 0
     }
     if (next !== st) get().save(next)
+  },
+  swapTrack: async (roundId: string, nextKey: string) => {
+    const st = get().st
+    const entries = useApp.getState().library.entries
+    const pool = buildPool(entries, st.trackTypes, st.lengthOverrides ?? {}, st.freeRoam?.marks)
+    const next = pool.find((t) => t.key === nextKey)
+    if (!next) { set({ toast: { text: 'That track is not in your installed library.', tone: 'err' } }); return }
+    get().act((s) => swapRoundTrack(s, roundId, next, 'Broken track replaced mid-season'), { ok: `Venue changed to ${next.name}. Practice and qualifying times from the old track were cleared.` })
   },
   launchRound: async (roundId, kind, stageIndex) => {
     let st = get().st
