@@ -6,6 +6,7 @@ import { crashHint } from './ac/crash'
 import { installCrashHandlers, log } from './log'
 import { join } from 'path'
 import { homedir } from 'os'
+import { existsSync, readdirSync } from 'fs'
 import { pathToFileURL } from 'url'
 import { readFileSync } from 'fs'
 import { dataDir, setTrackResolver, store } from './storage'
@@ -175,6 +176,20 @@ function bringToFront(w: BrowserWindow) {
   w.show(); w.setAlwaysOnTop(true); w.focus(); w.moveTop(); app.focus({ steal: true })
   setTimeout(() => { if (!w.isDestroyed()) w.setAlwaysOnTop(false) }, 700)
 }
+
+// The app was renamed to Apex Career Sim, so Electron looks in a new folder and the old saves
+// look missing. If this install has none and the old Apex Sim Coach folder does, use that folder.
+function reuseOldSaves() {
+  if (process.env.APEX_DATA_DIR) return
+  const has = (root: string) => {
+    try { return readdirSync(join(root, 'apex-data', 'careers')).some((f) => f.endsWith('.json')) } catch { return false }
+  }
+  const current = app.getPath('userData')
+  if (has(current)) return
+  const old = join(app.getPath('appData'), 'Apex Sim Coach')
+  if (old !== current && has(old)) { app.setPath('userData', old); log.info('saves', { reused: old }) }
+}
+reuseOldSaves()
 
 const gotLock = app.requestSingleInstanceLock()
 if (!gotLock) app.quit()
