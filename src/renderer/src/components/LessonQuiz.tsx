@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react'
 import { ALL_WEEKS, type Week } from '@shared/programme/curriculum'
 import { mulberry32 } from '@shared/sim/rng'
 import { useApp } from '../lib/store'
+import { grantProgrammeCoins } from '../lib/programmeCoins'
 import { say } from '../lib/voice'
 
 function hash(s: string) { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) } return h >>> 0 }
@@ -32,7 +33,7 @@ export function LessonQuiz({ week }: { week: Week }) {
     setPicked((p) => ({ ...p, [qid]: opt }))
     const ok = opt === correct
     say(ok ? 'quiz.right' : 'quiz.wrong')
-    saveProgress({ ...progress, quizzes: { ...(progress.quizzes ?? {}), [qid]: ok } })
+    saveProgress(grantProgrammeCoins({ ...progress, quizzes: { ...(progress.quizzes ?? {}), [qid]: ok } }))
   }
   const score = quiz.filter((q) => progress.quizzes?.[q.id]).length
   return (

@@ -272,6 +272,36 @@ export function buildFeed(st: CareerState): Post[] {
       text: `${x.title}. ${x.body}`, calendar: true, fresh: isFresh(st, x.arrivedOn),
       ...(x.major ? { card: { kind: 'breaking' as const, title: NEWS_CAT_LABEL[cat], lines: [x.title], accent: x.night && x.night !== 'day' ? '#6366f1' : '#e11d48' } } : {}) })
   }
+  // Build-up to the next round: fans and pundits lean on the rivalry and raise the tension.
+  const next = season?.rounds.find((r) => r.status !== 'done')
+  if (season && next) {
+    const sname = seriesName(st, season.series)
+    const rival = findRivalFromHeadline(st) ?? season.rivals[0]?.name ?? 'the favourite'
+    const hot = st.rivalRoster.find((x) => x.name === rival)
+    const heat = hot && hot.rivalry >= 40
+    const r = rng(`buildup|${next.id}`)
+    const when = minutes(next.date, -60 * 18)
+    const pundit = [
+      `${next.track.name} is coming and the garage has gone quiet. ${rival} has been the one in your mirrors, and nobody in this paddock thinks that is finished.`,
+      `Preview: ${sname} at ${next.track.name}. ${rival} against you is the fight people are buying tickets for. One of you leaves with a point to prove.`,
+      `The tension is already there. ${rival} and our driver have history, and ${next.track.name} is exactly the kind of place it boils over.`
+    ]
+    const fan = [
+      `I cannot wait for ${next.track.name}. If ${rival} gets you again the timeline will not let it go. This one feels personal.`,
+      `Build-up is doing my head in. ${rival} looked confident in the paddock and you have not said a word. Someone is about to snap.`,
+      `All week I have been thinking about ${next.track.name}. ${rival} versus you, no excuses, no safety car. Just get it done.`
+    ]
+    const rivalLine = [
+      `See you at ${next.track.name}. Last time I had you. This time I am not leaving a gap.`,
+      `${next.track.name} next. You know where to find me. I will be the one not moving over.`,
+      `Enjoy the build-up. ${next.track.name} is where we settle it, and I have been waiting for this one.`
+    ]
+    add({ id: `build-pundit-${next.id}`, at: when, account: 'circuitchronicle', series: season.series, tags: [tag(sname), tag(next.track.name), '#BuildUp'], base: 260, text: pickOf(pundit, r) })
+    add({ id: `build-fan-${next.id}`, at: minutes(when, 40), account: pickOf(FANS, r).id, series: season.series, tags: [tag(next.track.name)], base: 90, text: pickOf(fan, r) })
+    const rivalAcc = byName.get(rival)
+    if (rivalAcc) add({ id: `build-rival-${next.id}`, at: minutes(when, 80), account: rivalAcc.id, series: season.series, tags: [tag(next.track.name)], base: 180, text: pickOf(rivalLine, r) })
+    if (heat) add({ id: `build-heat-${next.id}`, at: minutes(when, 120), account: 'paddockhottakes', series: season.series, tags: ['#Rivalry', tag(rival)], base: 140, text: `${rival} and our driver are not even pretending any more. ${next.track.name} is going to be unpleasant, and I am here for every second of it.` })
+  }
   return posts.sort((a, b) => b.at.localeCompare(a.at))
 }
 function findRivalFromHeadline(st: CareerState): string | null {

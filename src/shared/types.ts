@@ -337,6 +337,10 @@ export interface Progress {
   quizzes?: Record<string, boolean>
   /** Car Mechanics explainers marked as learned (system ids). */
   mechanicsLearned?: string[]
+  /** Programme videos marked watched (YouTube ids). */
+  watchedVideos?: string[]
+  /** Programme rewards already paid into career (stable ids). */
+  programmePaid?: string[]
 }
 
 export type LearningLevel = 'casual' | 'semipro' | 'pro'

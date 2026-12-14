@@ -3,6 +3,7 @@ import { BookOpen, Check, CheckCircle2, Circle, Flag, Lock, Medal, Target, Volum
 import { useMemo, useState } from 'react'
 import { Bar, Card, CardHead, Page, PageHeader, rise, stagger, swap } from '../components/ui'
 import { useApp } from '../lib/store'
+import { grantProgrammeCoins } from '../lib/programmeCoins'
 import { reportFor, useAllSessions } from '../lib/useSession'
 import { relDate } from '../lib/format'
 import { ALL_WEEKS, evaluateDrill, LICENCE_PATH, PROGRAMME, weekForDate, type Week } from '@shared/programme/curriculum'
@@ -47,15 +48,15 @@ export default function Programme() {
   const toggleLesson = (w: Week) => {
     const set = new Set(progress.completedLessons)
     set.has(w.lesson.id) ? set.delete(w.lesson.id) : set.add(w.lesson.id)
-    saveProgress({ ...progress, completedLessons: [...set] })
+    saveProgress(grantProgrammeCoins({ ...progress, completedLessons: [...set] }))
   }
   const recordDrill = () => {
     if (!evaluation || !evalSession) return
     const first = evaluation.results[0]
-    saveProgress({ ...progress, drillResults: [...progress.drillResults.filter((d) => !(d.drillId === week.drill.id && d.sessionId === evalSession.id)), {
+    saveProgress(grantProgrammeCoins({ ...progress, drillResults: [...progress.drillResults.filter((d) => !(d.drillId === week.drill.id && d.sessionId === evalSession.id)), {
       drillId: week.drill.id, sessionId: evalSession.id, date: new Date().toISOString(), passed: evaluation.passed, value: first?.value ?? 0, target: first?.target.value ?? 0,
       detail: evaluation.results.map((r) => `${r.target.label}: ${fmtV(r.value, r.target.unit)}`).join('; ')
-    }] })
+    }] }))
     say(evaluation.passed ? 'drill.pass' : 'drill.fail', { drill: week.drill.title })
   }
   const overall = (lessonsDone.size + drillsPassed.size) / (ALL_WEEKS.length * 2)
@@ -63,7 +64,7 @@ export default function Programme() {
   return (
     <Page>
       <PageHeader eyebrow="Zero to pro · 12 months · 48 weeks" title="The" accent="programme"
-        subtitle="A structured path from your first lap to esports-ready. Each week: a short lesson, then a drill with telemetry targets the coach checks automatically."
+        subtitle="A structured path from your first lap to esports-ready. Each week: a short lesson, then a drill with telemetry targets the coach checks automatically. Lessons, videos and exams pay Apex coins into your career."
         right={<div style={{ width: 260 }}><div className="spread"><span className="stat-label">Overall</span><span className="mono">{Math.round(overall * 100)}%</span></div><div style={{ marginTop: 8 }}><Bar value={overall} height={8} /></div></div>} />
 
       <Card hover={false} style={{ padding: 16 }}>

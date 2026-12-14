@@ -8,6 +8,8 @@ import { ExternalLink, Play, MonitorPlay as Youtube } from 'lucide-react'
 import { useState } from 'react'
 import videos from '@shared/programme/videos.json'
 import { stopSpeaking } from '../lib/voice'
+import { useApp } from '../lib/store'
+import { grantProgrammeCoins } from '../lib/programmeCoins'
 
 export interface Video { id: string; title: string; author: string }
 const V = videos as unknown as { weeks: Record<string, Video[]>; tips: Record<string, Video[]>; tracks: Record<string, Video[]>; verifiedAt: string }
@@ -37,7 +39,7 @@ export function YouTubeEmbed({ video, compact }: { video: Video; compact?: boole
               referrerPolicy="strict-origin-when-cross-origin"
               style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 }} />
           ) : (
-            <motion.button key="thumb" className="yt-thumb" onClick={() => { stopSpeaking(); setPlaying(true) }} data-narrate={`Play video: ${video.title}`}
+            <motion.button key="thumb" className="yt-thumb" onClick={() => { stopSpeaking(); setPlaying(true); const { progress, saveProgress } = useApp.getState(); if (!(progress.watchedVideos ?? []).includes(video.id)) saveProgress(grantProgrammeCoins({ ...progress, watchedVideos: [...(progress.watchedVideos ?? []), video.id] })) }} data-narrate={`Play video: ${video.title}`}
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} whileHover="hover"
               style={{ position: 'absolute', inset: 0, border: 0, padding: 0, cursor: 'pointer', background: '#07080c' }}>
               {thumbOk && <motion.img src={`https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`} alt="" onError={() => setThumbOk(false)} variants={{ hover: { scale: 1.04 } }} transition={{ duration: 0.5 }}
