@@ -31,6 +31,17 @@ export async function findContentManager(): Promise<string | null> {
   const m = /"([^"]+\.exe)"/i.exec(out)
   return m && existsSync(m[1]) ? m[1] : null
 }
+/** Open Content Manager if it is installed and not already running. */
+export async function ensureContentManager(): Promise<'opened' | 'running' | 'missing'> {
+  const exe = await findContentManager()
+  if (!exe) return 'missing'
+  const image = exe.split(/[\\/]/).pop() ?? 'Content Manager.exe'
+  if (await processRunning(image)) return 'running'
+  const { spawn } = await import('child_process')
+  spawn(exe, [], { detached: true, stdio: 'ignore' }).unref()
+  return 'opened'
+}
+
 export function acRootFrom(cars: CarEntry[]): string | null {
   const c = cars.find((x) => x.sim === 'ac' && x.path)
   if (!c?.path) return null

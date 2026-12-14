@@ -27,7 +27,7 @@ import { CarLibraryService } from './cars/service'
 import { testSimHub } from './telemetry/simhub'
 import { applyAc, previewAc } from './wheel'
 import { allowUserImage, carBio, carMedia, isAllowedImage, trackMedia } from './cars/media'
-import { closeAcGracefully, detectEnv, launchAc, processRunning, readRaceOut, waitForResult, type AcEnv, type LaunchHandle } from './ac/launcher'
+import { closeAcGracefully, detectEnv, ensureContentManager, launchAc, processRunning, readRaceOut, waitForResult, type AcEnv, type LaunchHandle } from './ac/launcher'
 import { SessionEndMonitor, endKindFor } from '../shared/career/sessionEnd'
 import { DamageTracker, type Zones } from '../shared/career/damage'
 import { SharedMemory } from './telemetry/shm'
@@ -221,6 +221,7 @@ app.whenReady().then(async () => {
   setTrackResolver((s) => tracks.resolve(s))
   await tracks.load()
   await store.ensureSeeded() // v1.4.8: only with APEX_SEED_DEMO=1 (dev / screenshots); a normal install is never seeded
+  ensureContentManager().then((r) => log.info('content manager', { result: r })).catch(() => {})
   await store.cleanSeededData().then((r) => { if (r && (r.sessionsRemoved.length || r.programmeStartReset || r.progress)) console.log('[apex] removed data seeded by older versions:', JSON.stringify(r)) }).catch((e) => console.error('[apex] seed clean-up failed:', e))
   await store.migrate().catch(() => {})
   await store.migrateDrivingTime().catch(() => {})
