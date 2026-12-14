@@ -259,8 +259,15 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
     const body = base?.root.getObjectByName('DriverBody') as import('three').Mesh | undefined
     if (body?.isMesh && base) {
       const mat = body.material as import('three').MeshStandardMaterial
-      mat.map && (mat.map.colorSpace = T.SRGBColorSpace)
-      mat.roughness = 0.6; mat.metalness = 0.0
+      if (mat.map) {
+        mat.map.colorSpace = T.SRGBColorSpace
+        mat.map.anisotropy = 16
+        mat.map.generateMipmaps = true
+        mat.map.minFilter = T.LinearMipmapLinearFilter
+        mat.map.magFilter = T.LinearFilter
+        mat.map.needsUpdate = true
+      }
+      mat.roughness = 0.45; mat.metalness = 0.0
       const neckU = base.neckU
       if (!mat.userData.headOnly) {
         mat.userData.headOnly = true
