@@ -7,75 +7,76 @@
   :root { --bg:#0b0908; --card:#171310ee; --line:#3d2c26; --accent:#e23b2f; --ok:#3ecf8e; --text:#f6f1ec; --dim:#b3a49c; }
   * { box-sizing:border-box; }
   html,body { margin:0; height:100%; background:radial-gradient(900px 500px at 80% -10%, #4a1c16, var(--bg)); color:var(--text); font:15px/1.45 "Segoe UI", Inter, sans-serif; }
-  header { display:flex; justify-content:space-between; align-items:flex-end; padding:22px 28px 6px; }
-  h1 { margin:0; font-size:20px; letter-spacing:.16em; text-transform:uppercase; }
+  header { display:flex; justify-content:space-between; align-items:flex-end; padding:18px 24px 4px; }
+  h1 { margin:0; font-size:18px; letter-spacing:.16em; text-transform:uppercase; }
   h1 span { color:var(--accent); }
   .status { color:var(--dim); font-size:13px; }
-  main { display:grid; grid-template-columns:300px 1fr 320px; gap:16px; padding:16px 28px 24px; height:calc(100% - 64px); }
+  main { display:grid; grid-template-columns:280px 1fr 300px; gap:14px; padding:14px 24px 20px; height:calc(100% - 58px); }
   section { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; overflow:auto; }
-  .slot { border:1px solid #8a5a4e; background:#221814; border-radius:12px; padding:12px; margin-bottom:8px; cursor:pointer; transition:.18s; }
-  .slot:hover,.slot.over { border-color:var(--accent); background:#241816; transform:translateY(-1px); }
-  .slot b { display:block; letter-spacing:.08em; text-transform:uppercase; font-size:12px; }
-  .slot small { color:var(--dim); }
-  .stage { position:relative; background:#110e0c; overflow:hidden; }
-  .stage canvas { width:100%; height:100%; display:block; cursor:grab; }
-  .hint { position:absolute; left:14px; bottom:78px; color:#cbb8ae; font-size:12px; pointer-events:none; }
-  .bars { position:absolute; left:16px; right:16px; bottom:16px; }
-  .bar { height:6px; background:#2a211e; border-radius:99px; overflow:hidden; margin:6px 0; }
-  .bar > i { display:block; height:100%; width:0; background:var(--accent); transition:width .4s; }
-  .bar.ok > i { background:var(--ok); }
-  .bar label { display:flex; justify-content:space-between; font-size:11px; color:var(--dim); }
-  .row { display:flex; gap:8px; margin-top:10px; }
+  .drop { border:1.5px dashed #8a5a4e; border-radius:12px; padding:18px; text-align:center; color:var(--dim); margin-bottom:12px; }
+  .drop.over { border-color:var(--accent); color:var(--text); }
+  .stage { position:relative; background:#110e0c; overflow:hidden; padding:0; }
+  .stage canvas { width:100%; height:100%; display:block; }
+  .hint { position:absolute; left:12px; bottom:12px; color:#cbb8ae; font-size:12px; pointer-events:none; }
+  label.ctrl { display:block; font-size:12px; color:var(--dim); margin:8px 0 2px; }
+  input[type=range] { width:100%; accent-color:var(--accent); }
+  .row { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
   button { border:0; border-radius:10px; padding:10px 14px; font-weight:650; cursor:pointer; }
   .approve { background:var(--accent); color:#fff; }
-  .reject,.ghost { background:#2a211e; color:var(--text); border:1px solid var(--line); }
-  .ghost { color:var(--dim); }
+  .ghost { background:#2a211e; color:var(--text); border:1px solid var(--line); }
   button:disabled { opacity:.4; cursor:default; }
-  input[type=color] { width:42px; height:32px; border:0; background:transparent; }
-  .log { font:12px/1.4 ui-monospace,Consolas,monospace; color:#e4d5cc; white-space:pre-wrap; max-height:160px; overflow:auto; margin-top:10px; }
-  .score { font-size:42px; font-weight:700; letter-spacing:-.03em; }
-  .score small { font-size:14px; color:var(--dim); font-weight:500; }
+  .slot { border:1px solid #8a5a4e; background:#221814; border-radius:10px; padding:8px 10px; margin:4px 4px 0 0; display:inline-block; cursor:pointer; font-size:12px; letter-spacing:.06em; text-transform:uppercase; }
+  .slot.on { border-color:var(--accent); color:#fff; }
+  input[type=color] { width:42px; height:28px; border:0; background:transparent; }
 </style>
 </head>
 <body>
 <header>
   <h1>Apex <span>Wardrobe</span></h1>
-  <div class="status" id="status">Drop a .glb, .fbx or .obj onto a slot.</div>
+  <div class="status" id="status">Drop a Meshy zip or a GLB.</div>
 </header>
 <main>
   <section>
-    <div class="slot" id="driver">
-      <b>Driver model</b>
-      <small id="driver-note">Drop a new .glb. It is analysed and used if it has a Mixamo armature and Slot_suit.</small>
+    <div class="drop" id="drop">Drop a Meshy .zip or a .glb<br><small>The driver stays the same size.</small></div>
+    <div>
+      <span class="slot on" data-slot="suit">Suit</span>
+      <span class="slot" data-slot="gloves">Gloves</span>
+      <span class="slot" data-slot="boots">Boots</span>
     </div>
-    <div id="slots"></div>
+    <label class="ctrl">Size <span id="v-size">100%</span></label>
+    <input type="range" id="size" min="50" max="180" value="100" />
+    <label class="ctrl">Move up / down <span id="v-y">0</span></label>
+    <input type="range" id="moveY" min="-40" max="40" value="0" />
+    <label class="ctrl">Move left / right <span id="v-x">0</span></label>
+    <input type="range" id="moveX" min="-40" max="40" value="0" />
+    <label class="ctrl">Move forward / back <span id="v-z">0</span></label>
+    <input type="range" id="moveZ" min="-40" max="40" value="0" />
+    <label class="ctrl">Turn <span id="v-rot">0°</span></label>
+    <input type="range" id="rot" min="-180" max="180" value="0" />
+    <label class="ctrl">Tilt <span id="v-tilt">0°</span></label>
+    <input type="range" id="tilt" min="-45" max="45" value="0" />
+    <div class="row">
+      <label class="status">Colour <input type="color" id="tint" value="#e23b2f" /></label>
+    </div>
+    <div class="drop" id="textdrop" style="margin-top:10px">Drop a texture to recolour the piece</div>
   </section>
   <section class="stage">
     <canvas id="view"></canvas>
-    <div class="hint">Drag to orbit · scroll to zoom</div>
-    <div class="bars">
-      <div class="bar" id="b-load"><label><span>Load</span><span id="p-load">0%</span></label><i></i></div>
-      <div class="bar" id="b-bones"><label><span>Bone match</span><span id="p-bones">0%</span></label><i></i></div>
-      <div class="bar" id="b-fit"><label><span>Fit</span><span id="p-fit">0%</span></label><i></i></div>
-    </div>
+    <div class="hint">Drag to orbit · scroll to zoom · clothing only is moved</div>
   </section>
   <section>
-    <div class="score" id="score">– <small>/ 100</small></div>
-    <b id="current">Nothing fitted</b>
-    <p class="status" id="detail">Pass bar is 95% bone match against the driver Mixamo skeleton. That is measured, not promised.</p>
+    <b>Bind and ship</b>
+    <p class="status">Place the piece, then bind. Binding skins it to the driver's Mixamo rig so it moves with the body and does not tear.</p>
     <div class="row">
-      <label class="status">Reskin <input type="color" id="tint" value="#e23b2f" /></label>
+      <button class="approve" id="bind" disabled>Bind to driver</button>
+      <button class="ghost" id="reset" disabled>Reset</button>
     </div>
     <div class="row">
-      <button class="approve" id="approve" disabled>Approve</button>
-      <button class="reject" id="reject" disabled>Reject</button>
-      <button class="ghost" id="open" disabled>Blender</button>
-      <button class="approve" id="send" disabled>Send to wardrobe</button>
+      <button class="approve" id="ship" disabled>Send to wardrobe</button>
     </div>
-    <div class="log" id="log"></div>
+    <p class="status" id="detail">Driver size is fixed. Only the clothing changes.</p>
   </section>
 </main>
-
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/" } }
 </script>
@@ -83,142 +84,165 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
 const canvas = document.getElementById('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#110e0c');
-scene.add(new THREE.HemisphereLight(0xfff1e6, 0x3a2018, 1.15));
-const key = new THREE.DirectionalLight(0xffffff, 1.3); key.position.set(2, 3, 2); scene.add(key);
-const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 30);
-camera.position.set(1.1, 1.15, 2.6);
+scene.add(new THREE.HemisphereLight(0xfff6ee, 0x2a1c16, 0.95));
+const key = new THREE.DirectionalLight(0xffffff, 1.4); key.position.set(2, 3, 2); scene.add(key);
+const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 40);
+camera.position.set(1.3, 1.2, 2.8);
 const controls = new OrbitControls(camera, canvas);
 controls.target.set(0, 0.95, 0); controls.enableDamping = true;
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
-function boneKey(name){ return name.replace(/^.*\|/, '').replace(/^mixamorig\d*[:_]?/i, '').replace(/_\d+$/, '').replace(/[^a-z0-9]/gi, '').toLowerCase(); }
-let driver = null, extras = [];
+const exporter = new GLTFExporter();
+
+let driver = null, piece = null, bound = null;
+const bones = [];
+
 function resize(){ const r = canvas.parentElement.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / Math.max(1, r.height); camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
-function frame(obj){ const box = new THREE.Box3().setFromObject(obj); const c = box.getCenter(new THREE.Vector3()); controls.target.copy(c); camera.position.set(c.x + 0.7, c.y + 0.15, c.z + 2.4); }
-async function showDriver(url){
-  if (driver) scene.remove(driver);
-  extras.forEach(o => o.parent && o.parent.remove(o)); extras = [];
-  const g = await loader.loadAsync(url);
-  driver = g.scene; scene.add(driver);
-  driver.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
-  frame(driver);
-}
-async function wear(file, slot){
-  if (!driver) return;
-  const url = URL.createObjectURL(file);
-  const g = await loader.loadAsync(url);
-  const bones = []; driver.traverse(o => { if (o.isBone) bones.push(o); });
-  const byKey = new Map(bones.map(b => [boneKey(b.name), b]));
-  const parent = driver.getObjectByName('Driver') || driver;
-  let attached = 0;
-  g.scene.traverse(o => {
-    if (!o.isSkinnedMesh) return;
-    const mapped = o.skeleton.bones.map(b => byKey.get(boneKey(b.name)));
-    if (mapped.some(b => !b)) return;
-    o.bind(new THREE.Skeleton(mapped, o.skeleton.boneInverses.map(x => x.clone())), o.bindMatrix.clone());
-    o.frustumCulled = false; parent.add(o); extras.push(o); attached++;
-  });
-  const slotMesh = driver.getObjectByName('Slot_' + slot.split('-')[0]);
-  if (slotMesh && attached) slotMesh.visible = false;
-  URL.revokeObjectURL(url);
-  return attached;
-}
-window.viewer = { showDriver, wear, showFitted: (url) => showDriver(url) };
-showDriver('/model/driver').catch(() => {});
 (function loop(){ resize(); controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); })();
-</script>
 
-<script>
-const slots = ["suit","gloves-left","gloves-right","boots-left","boots-right","helmet"];
-const box = document.getElementById("slots");
-let job = null;
-function log(s){ const el = document.getElementById("log"); el.textContent = s + "\n" + el.textContent; }
-function setBar(id, pct, ok){
-  const el = document.getElementById(id);
-  el.querySelector("i").style.width = pct + "%";
-  el.classList.toggle("ok", !!ok);
-  document.getElementById(id.replace("b-","p-")).textContent = Math.round(pct) + "%";
+function status(t){ document.getElementById('status').textContent = t; }
+function boneKey(n){ return n.replace(/^.*\|/, '').replace(/^mixamorig\d*[:_]?/i, '').replace(/_\d+$/, '').replace(/[^a-z0-9]/gi, '').toLowerCase(); }
+
+async function loadDriver(){
+  const g = await loader.loadAsync('/model/driver');
+  driver = g.scene; scene.add(driver);
+  driver.traverse(o => { if (o.isBone) bones.push(o); if (o.isMesh) o.frustumCulled = false; });
+  driver.updateMatrixWorld(true);
 }
-function card(slot){
-  const d = document.createElement("div");
-  d.className = "slot";
-  d.innerHTML = `<b>${slot.replace("-"," ")}</b><small>Drop a model</small>`;
-  d.ondragover = e => { e.preventDefault(); d.classList.add("over"); };
-  d.ondragleave = () => d.classList.remove("over");
-  d.ondrop = e => { e.preventDefault(); d.classList.remove("over"); const f = e.dataTransfer.files[0]; if (f) fit(slot, f); };
-  d.onclick = () => { const i = document.createElement("input"); i.type="file"; i.accept=".glb,.gltf,.fbx,.obj"; i.onchange = () => i.files[0] && fit(slot, i.files[0]); i.click(); };
-  return d;
+loadDriver().catch(() => status('Driver model not found'));
+
+function applyTransform(){
+  if (!piece) return;
+  const s = document.getElementById('size').value / 100;
+  piece.scale.setScalar(s);
+  piece.position.set(document.getElementById('moveX').value / 100, document.getElementById('moveY').value / 100, document.getElementById('moveZ').value / 100);
+  piece.rotation.set(document.getElementById('tilt').value * Math.PI / 180, document.getElementById('rot').value * Math.PI / 180, 0);
+  document.getElementById('v-size').textContent = Math.round(s * 100) + '%';
+  document.getElementById('v-x').textContent = piece.position.x.toFixed(2);
+  document.getElementById('v-y').textContent = piece.position.y.toFixed(2);
+  document.getElementById('v-z').textContent = piece.position.z.toFixed(2);
+  document.getElementById('v-rot').textContent = document.getElementById('rot').value + '°';
+  document.getElementById('v-tilt').textContent = document.getElementById('tilt').value + '°';
 }
-slots.forEach(s => box.appendChild(card(s)));
-const driver = document.getElementById("driver");
-driver.ondragover = e => { e.preventDefault(); driver.classList.add("over"); };
-driver.ondragleave = () => driver.classList.remove("over");
-driver.ondrop = async e => {
-  e.preventDefault(); driver.classList.remove("over");
-  const f = e.dataTransfer.files[0]; if (!f) return;
-  document.getElementById("status").textContent = "Analysing " + f.name;
-  const data = new FormData(); data.append("file", f);
-  const j = await (await fetch("/driver", { method:"POST", body:data })).json();
-  document.getElementById("driver-note").textContent = j.ok
-    ? `${j.bones} bones, slots: ${(j.slots||[]).join(", ") || "none"}, clips: ${(j.clips||[]).length}. Now the fit target.`
-    : (j.reason || j.error || "not usable");
-  log(j.ok ? "driver ready: " + f.name : "driver rejected: " + (j.reason || "") + " " + (j.error || ""));
-  document.getElementById("status").textContent = j.ok ? "New driver is the fit target." : "Driver not usable.";
+['size','moveX','moveY','moveZ','rot','tilt'].forEach(id => document.getElementById(id).oninput = applyTransform);
+
+document.getElementById('tint').oninput = (e) => {
+  if (!piece) return;
+  piece.traverse(o => { if (o.isMesh && o.material) { o.material.color = new THREE.Color(e.target.value); o.material.needsUpdate = true; } });
 };
-driver.onclick = () => { const i = document.createElement("input"); i.type="file"; i.accept=".glb,.gltf"; i.onchange = () => { if (i.files[0]) driver.ondrop({ preventDefault(){}, dataTransfer:{ files:i.files } }); }; i.click(); };
-async function fit(slot, file){
-  document.getElementById("status").textContent = "Showing " + file.name;
-  if (window.viewer) await window.viewer.wear(file, slot);
-  document.getElementById("status").textContent = "Fitting " + file.name;
-  setBar("b-load", 35); setBar("b-bones", 0); setBar("b-fit", 10);
-  const data = new FormData();
-  data.append("slot", slot); data.append("file", file); data.append("tint", document.getElementById("tint").value);
-  const j = await (await fetch("/fit", { method:"POST", body:data })).json();
-  show(j);
+
+function wear(fileUrl){
+  return loader.loadAsync(fileUrl).then(g => {
+    if (piece) scene.remove(piece);
+    if (bound) { bound.forEach(m => m.parent && m.parent.remove(m)); bound = null; }
+    piece = g.scene; scene.add(piece);
+    piece.traverse(o => { if (o.isMesh) { o.frustumCulled = false; if (o.material) o.material = o.material.clone(); } });
+    applyTransform();
+    document.getElementById('bind').disabled = false;
+    document.getElementById('reset').disabled = false;
+    status('Place it, then bind.');
+  });
 }
-function show(j){
-  if (!j.ok){ log(j.error || "fit failed"); document.getElementById("status").textContent = "Fit failed."; return; }
-  job = j;
-  setBar("b-load", 100, true);
-  setBar("b-bones", j.match || 0, j.match >= 95);
-  setBar("b-fit", j.pass ? 100 : 60, j.pass);
-  if (j.out && window.viewer) window.viewer.showFitted('/model/fitted?' + Date.now());
-  document.getElementById("score").innerHTML = `${Math.round(j.match||0)} <small>/ 100</small>`;
-  document.getElementById("current").textContent = `${j.slot} · ${j.file}`;
-  document.getElementById("detail").textContent = j.pass ? `Pass. ${j.holesFilled||0} holes filled, gap ${j.gapMm} mm.` : `Held. ${j.reason}. Missing: ${(j.missing||[]).join(", ") || "none"}.`;
-  document.getElementById("approve").disabled = !j.pass;
-  document.getElementById("send").disabled = !j.ok;
-  document.getElementById("reject").disabled = false;
-  document.getElementById("open").disabled = false;
-  document.getElementById("status").textContent = j.pass ? "Passed. Approve to save and push." : "Below the pass bar. Reject to refit.";
-  log(`${j.file}: ${j.match}% bones, ${j.pass ? "pass" : "held"}`);
+
+function bind(){
+  if (!piece || !driver || !bones.length) return;
+  piece.updateMatrixWorld(true);
+  driver.updateMatrixWorld(true);
+  const bonePos = bones.map(b => b.getWorldPosition(new THREE.Vector3()));
+  const made = [];
+  const parent = driver.getObjectByName('Driver') || driver;
+  piece.traverse(o => {
+    if (!o.isMesh) return;
+    const geo = o.geometry.clone();
+    geo.applyMatrix4(o.matrixWorld);
+    const pos = geo.attributes.position;
+    const influences = new Float32Array(pos.count * 4);
+    const indexes = new Uint16Array(pos.count * 4);
+    const v = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i);
+      let a = 0, b = 1, da = Infinity, db = Infinity;
+      for (let k = 0; k < bonePos.length; k++) {
+        const d = v.distanceToSquared(bonePos[k]);
+        if (d < da) { db = da; b = a; da = d; a = k; }
+        else if (d < db) { db = d; b = k; }
+      }
+      const wa = 1 / Math.sqrt(da + 1e-6), wb = 1 / Math.sqrt(db + 1e-6), t = wa + wb;
+      indexes[i * 4] = a; indexes[i * 4 + 1] = b;
+      influences[i * 4] = wa / t; influences[i * 4 + 1] = wb / t;
+    }
+    geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(indexes, 4));
+    geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(influences, 4));
+    const mesh = new THREE.SkinnedMesh(geo, o.material);
+    mesh.frustumCulled = false;
+    mesh.add(bones[0].clone()); // skeleton needs a root; we bind to the driver's bones directly
+    mesh.bind(new THREE.Skeleton(bones), mesh.matrixWorld);
+    parent.add(mesh);
+    made.push(mesh);
+  });
+  scene.remove(piece); piece = null; bound = made;
+  const slot = document.querySelector('.slot.on').dataset.slot;
+  const slotMesh = driver.getObjectByName('Slot_' + slot);
+  if (slotMesh) slotMesh.visible = false;
+  document.getElementById('bind').disabled = true;
+  document.getElementById('ship').disabled = false;
+  status('Bound. It will move with the driver. Send it when it looks right.');
 }
-document.getElementById("approve").onclick = async () => {
-  const j = await (await fetch("/approve", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(job) })).json();
-  log(j.ok ? "saved and pushed" : (j.error || "save failed"));
-  document.getElementById("status").textContent = j.ok ? "Saved locally and sent to the repo." : "Save failed.";
+
+document.getElementById('bind').onclick = bind;
+document.getElementById('reset').onclick = () => {
+  ['size','moveX','moveY','moveZ','rot','tilt'].forEach(id => document.getElementById(id).value = id === 'size' ? 100 : 0);
+  applyTransform();
 };
-document.getElementById("reject").onclick = async () => {
-  document.getElementById("status").textContent = "Refitting…";
-  const j = await (await fetch("/reject", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ ...job, tint: document.getElementById("tint").value }) })).json();
-  show(j);
+
+async function intake(file){
+  status('Reading ' + file.name);
+  const body = new FormData(); body.append('file', file);
+  const j = await (await fetch('/intake', { method:'POST', body })).json();
+  if (!j.ok) { status(j.error || 'Could not read that file'); return; }
+  await wear('/model/piece?' + Date.now());
+  status(j.name + ' loaded. Size and place it, then bind.');
+}
+
+const drop = document.getElementById('drop');
+drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files[0]) intake(e.dataTransfer.files[0]); };
+document.getElementById('textdrop').ondragover = (e) => e.preventDefault();
+document.getElementById('textdrop').ondrop = (e) => {
+  e.preventDefault();
+  const f = e.dataTransfer.files[0]; if (!f || !piece) return;
+  const url = URL.createObjectURL(f);
+  new THREE.TextureLoader().load(url, (tex) => {
+    tex.colorSpace = THREE.SRGBColorSpace; tex.flipY = false;
+    piece.traverse(o => { if (o.isMesh && o.material) { o.material.map = tex; o.material.needsUpdate = true; } });
+    status('Texture applied.');
+  });
 };
-document.getElementById("open").onclick = async () => { await fetch("/open", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(job) }); };
+document.querySelectorAll('.slot').forEach(el => el.onclick = () => {
+  document.querySelectorAll('.slot').forEach(s => s.classList.remove('on'));
+  el.classList.add('on');
+});
+
+document.getElementById('ship').onclick = async () => {
+  status('Sending to wardrobe');
+  const root = new THREE.Group();
+  if (bound) bound.forEach(m => root.add(m.clone()));
+  const glb = await exporter.parseAsync(root, { binary: true });
+  const slot = document.querySelector('.slot.on').dataset.slot;
+  await fetch('/slot', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ slot }) });
+  const j = await (await fetch('/ship', { method:'POST', headers:{'Content-Type':'model/gltf-binary'}, body: glb })).json();
+  status(j.ok ? 'Sent to the Apex Career Sim wardrobe as ' + j.file : (j.error || 'Send failed'));
+};
 </script>
 </body>
 </html>
-
-document.getElementById("send").onclick = async () => {
-  document.getElementById("status").textContent = "Sending to Apex Sim Coach wardrobe";
-  const j = await (await fetch("/send", { method: "POST" })).json();
-  document.getElementById("status").textContent = j.ok
-    ? "Sent. In Apex Sim Coach open Career, Driver and kit, and wear it. Restart the app if it was open."
-    : (j.error || "Send failed");
-};

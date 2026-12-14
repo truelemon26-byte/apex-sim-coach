@@ -93,6 +93,12 @@ class Handler(BaseHTTPRequestHandler):
         raw = self.rfile.read(length) if length else b""
         if path == "/fit":
             return self.handle_fit(raw)
+        if path == "/intake":
+            return self.intake(raw)
+        if path == "/slot":
+            state["slot"] = (json.loads(raw or b"{}").get("slot") or "suit"); return self.send(200, {"ok": True})
+        if path == "/ship":
+            return self.ship(raw)
         if path == "/driver":
             return self.handle_driver(raw)
         try:
@@ -163,6 +169,63 @@ class Handler(BaseHTTPRequestHandler):
         r, report = fit(slot, src, 3.0, tint)
         return self.send(200, {**report, "ok": r.returncode == 0 and report.get("ok"), "error": (r.stderr or "")[-500:]})
 
+
+
+    def intake(self, raw):
+        """Accept a Meshy zip or a GLB. Zip is unpacked and the GLB is kept."""
+        import zipfile, io
+        WORK.mkdir(parents=True, exist_ok=True)
+        name = "piece.glb"
+        blob = raw
+        ctype = self.headers.get("Content-Type", "")
+        if "multipart" in ctype:
+            boundary = ctype.split("boundary=")[-1].encode()
+            for part in raw.split(b"--" + boundary):
+                if b"filename=" not in part:
+                    continue
+                head, _, body = part.partition(b"\r\n\r\n")
+                fn = head.split(b"filename=")[-1].split(b"\r\n")[0].strip(b'"').decode(errors="ignore")
+                name, blob = fn or name, body.rstrip(b"\r\n-")
+                break
+        dest = WORK / "piece.glb"
+        if name.lower().endswith(".zip") or blob[:2] == b"PK":
+            z = zipfile.ZipFile(io.BytesIO(blob))
+            glbs = [n for n in z.namelist() if n.lower().endswith(".glb")]
+            if not glbs:
+                return self.send(200, {"ok": False, "error": "no GLB in that zip"})
+            glbs.sort(key=lambda n: z.getinfo(n).file_size, reverse=True)
+            dest.write_bytes(z.read(glbs[0]))
+            name = Path(glbs[0]).name
+        else:
+            dest.write_bytes(blob)
+        state["file"] = str(dest)
+        state["out"] = str(dest)
+        return self.send(200, {"ok": True, "name": name, "url": "/model/piece"})
+
+    def ship(self, raw):
+        """Save the bound piece and send it to the Apex wardrobe."""
+        import os
+        if not raw:
+            return self.send(200, {"ok": False, "error": "empty"})
+        slot = state.get("slot") or "suit"
+        name = f"{slot}_{Path(state.get('file') or 'piece').stem}.glb"
+        name = "".join(c if c.isalnum() or c in "-_." else "-" for c in name)
+        out = WORK / name
+        out.write_bytes(raw)
+        state["out"] = str(out)
+        written = [str(out)]
+        REPO_ASSETS.mkdir(parents=True, exist_ok=True)
+        (REPO_ASSETS / name).write_bytes(raw)
+        written.append(str(REPO_ASSETS / name))
+        appdata = os.environ.get("APPDATA", "")
+        for folder in ("apex-sim-coach", "Apex Sim Coach"):
+            if not appdata:
+                break
+            ward = Path(appdata) / folder / "wardrobe"
+            ward.mkdir(parents=True, exist_ok=True)
+            (ward / name).write_bytes(raw)
+            written.append(str(ward / name))
+        return self.send(200, {"ok": True, "file": name, "written": written})
 
     def send_to_wardrobe(self):
         """Copy the approved piece into Apex Sim Coach's Driver and kit wardrobe."""
