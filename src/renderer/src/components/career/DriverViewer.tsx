@@ -269,7 +269,7 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
           sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBindPos; uniform mat4 uBindXf;')
             .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vBindPos = (uBindXf * vec4(position, 1.0)).xyz;')
           sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBindPos; uniform float uNeckOnly; uniform vec4 uNeck;')
-            .replace('void main() {', 'void main() {\n  if (uNeckOnly > 0.5 && vBindPos.y < 1.32) discard;')
+            .replace('void main() {', 'void main() {\n  if (uNeckOnly > 0.5 && vBindPos.y < 1.20) discard;')
         }
         mat.customProgramCacheKey = () => 'apex-body-head'
         mat.needsUpdate = true
