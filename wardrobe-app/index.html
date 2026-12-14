@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Apex Wardrobe</title>
+<style>
+  :root { --bg:#0c0a09; --card:#1a1412; --line:#3a2a24; --accent:#e23b2f; --text:#f4efe9; --dim:#a89890; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:radial-gradient(1200px 600px at 70% -10%, #3a1612, var(--bg)); color:var(--text); font:15px/1.45 "Segoe UI", Inter, sans-serif; }
+  header { display:flex; align-items:center; justify-content:space-between; padding:22px 28px 8px; }
+  h1 { font-size:22px; letter-spacing:.14em; text-transform:uppercase; margin:0; }
+  h1 span { color:var(--accent); }
+  .status { color:var(--dim); font-size:13px; }
+  main { display:grid; grid-template-columns: 280px 1fr 280px; gap:18px; padding:18px 28px 28px; height:calc(100% - 70px); }
+  .slots, .review { background:rgba(26,20,18,.86); border:1px solid var(--line); border-radius:16px; padding:14px; overflow:auto; }
+  .slot { border:1px dashed #5a4038; border-radius:12px; padding:12px; margin-bottom:10px; cursor:pointer; transition:border .2s, transform .2s, background .2s; }
+  .slot:hover, .slot.over { border-color:var(--accent); transform:translateY(-1px); background:#241816; }
+  .slot b { display:block; font-size:13px; letter-spacing:.08em; text-transform:uppercase; }
+  .slot small { color:var(--dim); }
+  .stage { position:relative; border-radius:16px; border:1px solid var(--line); background:#120e0c; overflow:hidden; display:flex; align-items:center; justify-content:center; }
+  .stage img { max-width:100%; max-height:100%; object-fit:contain; }
+  .empty { color:var(--dim); text-align:center; padding:24px; }
+  .pulse { position:absolute; inset:0; display:none; align-items:center; justify-content:center; background:rgba(12,10,9,.55); }
+  .pulse.on { display:flex; }
+  .ring { width:74px; height:74px; border-radius:50%; border:3px solid #5a4038; border-top-color:var(--accent); animation:spin 0.9s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  button { border:0; border-radius:10px; padding:10px 14px; font-weight:600; cursor:pointer; }
+  .approve { background:var(--accent); color:white; }
+  .reject { background:#2a211e; color:var(--text); border:1px solid var(--line); }
+  .ghost { background:transparent; color:var(--dim); }
+  .row { display:flex; gap:8px; margin-top:12px; }
+  .log { font:12px/1.4 ui-monospace, Consolas, monospace; color:#d9c7be; white-space:pre-wrap; max-height:180px; overflow:auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Apex <span>Wardrobe</span></h1>
+  <div class="status" id="status">Drop a model onto a slot.</div>
+</header>
+<main>
+  <section class="slots" id="slots"></section>
+  <section class="stage">
+    <div class="empty" id="empty">The fitted piece shows here.<br>Approve to save it to the repo.<br>Reject and it tries again.</div>
+    <img id="preview" alt="" hidden />
+    <div class="pulse" id="pulse"><div class="ring"></div></div>
+  </section>
+  <section class="review">
+    <b id="current">Nothing fitted yet</b>
+    <p class="status" id="detail">Gap 3 mm. Reject raises the gap and refits.</p>
+    <div class="row">
+      <button class="approve" id="approve" disabled>Approve</button>
+      <button class="reject" id="reject" disabled>Reject</button>
+    </div>
+    <div class="row">
+      <button class="ghost" id="open" disabled>Open in Blender</button>
+    </div>
+    <div class="log" id="log"></div>
+  </section>
+</main>
+<script>
+const slots = ["suit","gloves-left","gloves-right","boots-left","boots-right","helmet"];
+const slotBox = document.getElementById("slots");
+let job = null;
+function log(s){ const el = document.getElementById("log"); el.textContent = s + "\n" + el.textContent; }
+function setBusy(on){ document.getElementById("pulse").classList.toggle("on", on); }
+async function api(path, body){
+  const r = await fetch(path, { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body||{}) });
+  return r.json();
+}
+function card(slot){
+  const d = document.createElement("div");
+  d.className = "slot";
+  d.innerHTML = `<b>${slot.replace("-", " ")}</b><small>Drop a .glb, .fbx or .obj</small>`;
+  d.ondragover = e => { e.preventDefault(); d.classList.add("over"); };
+  d.ondragleave = () => d.classList.remove("over");
+  d.ondrop = async e => {
+    e.preventDefault(); d.classList.remove("over");
+    const f = e.dataTransfer.files[0];
+    if (!f) return;
+    await fit(slot, f);
+  };
+  d.onclick = async () => {
+    const inp = document.createElement("input");
+    inp.type = "file"; inp.accept = ".glb,.gltf,.fbx,.obj";
+    inp.onchange = () => inp.files[0] && fit(slot, inp.files[0]);
+    inp.click();
+  };
+  return d;
+}
+slots.forEach(s => slotBox.appendChild(card(s)));
+async function fit(slot, file){
+  setBusy(true);
+  document.getElementById("status").textContent = `Fitting ${file.name}…`;
+  const data = new FormData();
+  data.append("slot", slot);
+  data.append("file", file);
+  const r = await fetch("/fit", { method:"POST", body: data });
+  const j = await r.json();
+  setBusy(false);
+  if (!j.ok){ log(j.error || "fit failed"); document.getElementById("status").textContent = "Fit failed."; return; }
+  job = j;
+  document.getElementById("empty").hidden = true;
+  const img = document.getElementById("preview");
+  img.hidden = false; img.src = "/preview?" + Date.now();
+  document.getElementById("current").textContent = `${slot} · ${file.name}`;
+  document.getElementById("detail").textContent = `Gap ${j.gap} mm. ${j.attempt > 1 ? "Attempt " + j.attempt + "." : ""}`;
+  document.getElementById("approve").disabled = false;
+  document.getElementById("reject").disabled = false;
+  document.getElementById("open").disabled = false;
+  document.getElementById("status").textContent = "Review the fit.";
+  log(`fitted ${file.name} attempt ${j.attempt}`);
+}
+document.getElementById("approve").onclick = async () => {
+  if (!job) return;
+  setBusy(true);
+  const j = await api("/approve", job);
+  setBusy(false);
+  log(j.ok ? "approved, saved and pushed" : (j.error || "approve failed"));
+  document.getElementById("status").textContent = j.ok ? "Saved locally and sent to the repo." : "Save failed.";
+};
+document.getElementById("reject").onclick = async () => {
+  if (!job) return;
+  setBusy(true);
+  document.getElementById("status").textContent = "Trying again…";
+  const j = await api("/reject", job);
+  setBusy(false);
+  if (!j.ok){ log(j.error || "retry failed"); return; }
+  job = j;
+  document.getElementById("preview").src = "/preview?" + Date.now();
+  document.getElementById("detail").textContent = `Gap ${j.gap} mm. Attempt ${j.attempt}.`;
+  log(`retry ${j.attempt} at ${j.gap} mm`);
+};
+document.getElementById("open").onclick = async () => { if (job) await api("/open", job); };
+</script>
+</body>
+</html>

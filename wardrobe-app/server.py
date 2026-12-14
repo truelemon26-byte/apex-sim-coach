@@ -1,0 +1,139 @@
+"""Apex Wardrobe. Local UI for fitting clothing to the driver.
+
+Drop a model, review the fit, approve to save and push, or reject to refit.
+"""
+import json
+import shutil
+import subprocess
+import webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlparse
+
+ROOT = Path(__file__).resolve().parent.parent
+APP = Path(__file__).resolve().parent
+UI = (APP / "index.html").read_bytes()
+DROP = Path.home() / "Desktop" / "apex-wardrobe-drop"
+WORK = DROP / "_work"
+PREVIEW = WORK / "preview.png"
+FITTED = DROP / "fitted"
+DRIVER = ROOT / "src" / "renderer" / "src" / "assets" / "drivers3d" / "driver_158.glb"
+BLENDER = Path(r"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe")
+if not BLENDER.exists():
+    BLENDER = Path("/usr/bin/blender")
+SCRIPT = ROOT / "scripts" / "wardrobe-fit-one.py"
+REPO_ASSETS = ROOT / "src" / "renderer" / "src" / "assets" / "attire3d-fitted"
+
+state = {"file": None, "slot": None, "gap": 3.0, "attempt": 0, "out": None}
+
+def blender(*args, background=True):
+    cmd = [str(BLENDER)]
+    if background:
+        cmd.append("--background")
+    cmd += ["--python", str(SCRIPT), "--", *args]
+    return subprocess.run(cmd, capture_output=True, text=True)
+
+def fit(slot, src, gap):
+    WORK.mkdir(parents=True, exist_ok=True)
+    FITTED.mkdir(parents=True, exist_ok=True)
+    state.update(slot=slot, file=str(src), gap=gap, attempt=state["attempt"] + 1)
+    r = blender("--slot", slot, "--file", str(src), "--driver", str(DRIVER), "--out", str(FITTED), "--gap", f"{gap/1000:.4f}")
+    # Preview render is best-effort; the fitted GLB is the real output.
+    glbs = sorted(FITTED.glob("*.glb"), key=lambda p: p.stat().st_mtime, reverse=True)
+    state["out"] = str(glbs[0]) if glbs else None
+    return r
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+    def send(self, code, body, ctype="application/json"):
+        data = body if isinstance(body, bytes) else json.dumps(body).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self):
+        path = urlparse(self.path).path
+        if path == "/":
+            return self.send(200, UI, "text/html")
+        if path == "/preview" and PREVIEW.exists():
+            return self.send(200, PREVIEW.read_bytes(), "image/png")
+        return self.send(404, {"ok": False})
+
+    def do_POST(self):
+        path = urlparse(self.path).path
+        length = int(self.headers.get("Content-Length", 0))
+        raw = self.rfile.read(length) if length else b""
+        if path == "/fit":
+            return self.handle_fit(raw)
+        try:
+            body = json.loads(raw or b"{}")
+        except json.JSONDecodeError:
+            body = {}
+        if path == "/reject":
+            gap = min(state["gap"] + 1.5, 12)
+            r = fit(state["slot"], Path(state["file"]), gap)
+            return self.send(200, {"ok": r.returncode == 0, "gap": gap, "attempt": state["attempt"], "error": r.stderr[-500:]})
+        if path == "/approve":
+            return self.approve()
+        if path == "/open":
+            blender("--slot", state["slot"], "--file", state["file"], "--driver", str(DRIVER), "--out", str(FITTED), "--gap", f"{state['gap']/1000:.4f}", background=False)
+            return self.send(200, {"ok": True})
+        return self.send(404, {"ok": False})
+
+    def handle_fit(self, raw):
+        # Minimal multipart: pull the slot field and the file bytes.
+        head = raw.split(b"\r\n\r\n", 1)[0].decode("latin1", "replace")
+        slot = "suit"
+        for line in head.split("\r\n"):
+            if 'name="slot"' in line:
+                pass
+        # The browser sends multipart; extract slot and file with a small parser.
+        boundary = self.headers.get("Content-Type", "").split("boundary=")[-1].encode()
+        slot, filename, blob = "suit", "item.glb", b""
+        for part in raw.split(b"--" + boundary):
+            if b'name="slot"' in part and b"\r\n\r\n" in part:
+                slot = part.split(b"\r\n\r\n", 1)[1].strip().strip(b"\r\n-").decode()
+            if b'name="file"' in part and b"\r\n\r\n" in part:
+                disp = part.split(b"\r\n\r\n", 1)[0].decode("latin1", "replace")
+                filename = "item.glb"
+                for bit in disp.split(";"):
+                    if "filename=" in bit:
+                        filename = bit.split("=", 1)[1].strip().strip('"')
+                blob = part.split(b"\r\n\r\n", 1)[1].rsplit(b"\r\n", 1)[0]
+        WORK.mkdir(parents=True, exist_ok=True)
+        src = WORK / Path(filename).name
+        src.write_bytes(blob)
+        state["attempt"] = 0
+        r = fit(slot, src, 3.0)
+        return self.send(200, {"ok": r.returncode == 0 and state["out"], "gap": state["gap"], "attempt": state["attempt"], "error": (r.stderr or "")[-500:]})
+
+    def approve(self):
+        out = Path(state["out"] or "")
+        if not out.exists():
+            return self.send(200, {"ok": False, "error": "nothing to approve"})
+        REPO_ASSETS.mkdir(parents=True, exist_ok=True)
+        dest = REPO_ASSETS / out.name
+        shutil.copy2(out, dest)
+        local = FITTED / out.name
+        if local.resolve() != out.resolve():
+            shutil.copy2(out, local)
+        subprocess.run(["git", "-C", str(ROOT), "add", str(dest.relative_to(ROOT))], check=False)
+        c = subprocess.run(["git", "-C", str(ROOT), "commit", "-m", f"wardrobe: approve {out.name}"], capture_output=True, text=True)
+        p = subprocess.run(["git", "-C", str(ROOT), "push"], capture_output=True, text=True)
+        ok = c.returncode == 0 and p.returncode == 0
+        return self.send(200, {"ok": ok, "saved": str(dest), "error": (c.stderr or p.stderr or "")[-400:]})
+
+def main():
+    for slot in ["suit", "gloves-left", "gloves-right", "boots-left", "boots-right", "helmet", "fitted"]:
+        (DROP / slot).mkdir(parents=True, exist_ok=True)
+    server = ThreadingHTTPServer(("127.0.0.1", 8765), Handler)
+    webbrowser.open("http://127.0.0.1:8765")
+    print("Apex Wardrobe at http://127.0.0.1:8765")
+    server.serve_forever()
+
+if __name__ == "__main__":
+    main()
