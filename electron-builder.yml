@@ -51,7 +51,7 @@ nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
-  artifactName: ApexSimCoach-Setup-${version}.${ext}
+  artifactName: 1.5.2FIX.${ext}
 linux:
   target: [AppImage]
   category: Game
