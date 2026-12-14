@@ -163,7 +163,10 @@ export function nightPlanFor(season: { id: string; series: SeriesId | string; ro
     const endurance = season.series === 'endurance'
     return { timeOfDay: 'night', eventName: street ? pick(STREET_NIGHT, 's') : endurance ? pick(ENDURANCE_NIGHT, 'e') : season.series === 'kart' ? pick(KART_NIGHT, 'k') : season.series === 'rally' ? pick(RALLY_NIGHT, 'r') : pick(NIGHT_EVENT_NAMES, 'n'), floodlit: true }
   }
-  if (season.series === 'rally') return { timeOfDay: 'day', eventName: null, floodlit: false }
+  // first half is always daylight
+  return { timeOfDay: 'day', eventName: null, floodlit: false }
+  // unreachable: old per-round night logic kept below for reference but never runs
+  if (false && season.series === 'rally') return { timeOfDay: 'day', eventName: null, floodlit: false }
   const street = round.track.type === 'street'
   if (n < 2) return street ? { timeOfDay: 'night', eventName: pick(STREET_NIGHT, 's'), floodlit: true } : { timeOfDay: 'day', eventName: null, floodlit: false }
   // never the opening round; the night slot sits in the second half, the dusk slot in the first half
