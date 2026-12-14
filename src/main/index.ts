@@ -78,10 +78,12 @@ function installYouTubeReferer() {
   })
 }
 
-protocol.registerSchemesAsPrivileged([{ scheme: 'apexaudio', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apeximg', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true } }, { scheme: 'apextrophy', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }])
+protocol.registerSchemesAsPrivileged([{ scheme: 'apexaudio', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apeximg', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true } }, { scheme: 'apextrophy', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apexwardrobe', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }])
 
 /** Where the full-detail trophy models live: <userData>\\trophies (APEX_TROPHY_DIR overrides it for screenshots and tests). */
 const trophyDir = () => process.env.APEX_TROPHY_DIR || join(app.getPath('userData'), 'trophies')
+/** Sent-from-wardrobe pieces: <userData>\\wardrobe\\<slot>_<name>.glb. Overrides the bundled attire of the same name. */
+const wardrobeDir = () => process.env.APEX_WARDROBE_DIR || join(app.getPath('userData'), 'wardrobe')
 
 let win: BrowserWindow | null = null
 let manager: TelemetryManager | null = null
@@ -191,6 +193,16 @@ app.whenReady().then(async () => {
     const name = decodeURIComponent(new URL(req.url).pathname.replace(/^\//, ''))
     if (!/^[a-z0-9][a-z0-9_-]{0,80}\.glb$/i.test(name)) return new Response('not found', { status: 404 })
     const file = join(trophyDir(), name)
+    if (!fexists(file)) return new Response('not found', { status: 404 })
+    const r = await net.fetch(pathToFileURL(file).toString())
+    const h = new Headers(r.headers); h.set('Access-Control-Allow-Origin', '*'); h.set('Content-Type', 'model/gltf-binary')
+    return new Response(r.body, { status: r.status, headers: h })
+  })
+  // grok/apex-sim-coach-FIX: clothing sent from the wardrobe tool
+  protocol.handle('apexwardrobe', async (req) => {
+    const name = decodeURIComponent(new URL(req.url).pathname.replace(/^\//, ''))
+    if (!/^(suit|gloves|boots)_[a-z0-9][a-z0-9_-]{0,60}\.glb$/i.test(name)) return new Response('not found', { status: 404 })
+    const file = join(wardrobeDir(), name)
     if (!fexists(file)) return new Response('not found', { status: 404 })
     const r = await net.fetch(pathToFileURL(file).toString())
     const h = new Headers(r.headers); h.set('Access-Control-Allow-Origin', '*'); h.set('Content-Type', 'model/gltf-binary')
@@ -329,6 +341,13 @@ app.whenReady().then(async () => {
   ipcMain.handle('career:carBio', async (_e, carId: string) => (typeof carId === 'string' ? carBio(carId, (await cars.load()).cars) : { tags: [], specs: {}, torqueCurve: [], powerCurve: [] }))
   ipcMain.handle('career:trackMedia', async (_e, folder: string, layout?: string) => (typeof folder === 'string' ? trackMedia(folder, typeof layout === 'string' ? layout : undefined, (await tracks.load()).entries) : {}))
   // v1.4.2 Launch in Assetto Corsa (Content Manager preferred, direct race.ini fallback)
+  ipcMain.handle('wardrobe:list', async () => {
+    const dir = wardrobeDir()
+    try {
+      const names = (await fsp.readdir(dir)).filter((n) => /^(suit|gloves|boots)_.*\.glb$/i.test(n))
+      return names.map((name) => ({ name, url: 'apexwardrobe://m/' + name }))
+    } catch { return [] }
+  })
   ipcMain.handle('ac:env', async () => harness?.env() ?? detectEnv((await cars.load()).cars, app.getPath('documents')))
   let watching: LaunchHandle | null = null
   /** Waits for AC to finish (main process — keeps working with no window), then sends ac:result (queued by the race tray while there is no window). */

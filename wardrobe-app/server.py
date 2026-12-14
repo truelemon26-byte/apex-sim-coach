@@ -105,6 +105,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, {**report, "ok": r.returncode == 0 and report.get("ok"), "error": (r.stderr or "")[-500:]})
         if path == "/approve":
             return self.approve()
+        if path == "/send":
+            return self.send_to_wardrobe()
         if path == "/open":
             blender("--slot", state["slot"], "--file", state["file"], "--driver", str(DRIVER), "--out", str(FITTED), "--gap", f"{state['gap']/1000:.4f}", background=False)
             return self.send(200, {"ok": True})
@@ -161,6 +163,35 @@ class Handler(BaseHTTPRequestHandler):
         r, report = fit(slot, src, 3.0, tint)
         return self.send(200, {**report, "ok": r.returncode == 0 and report.get("ok"), "error": (r.stderr or "")[-500:]})
 
+
+    def send_to_wardrobe(self):
+        """Copy the approved piece into Apex Sim Coach's Driver and kit wardrobe."""
+        import os
+        src = Path(state.get("out") or state.get("file") or "")
+        if not src.exists():
+            return self.send(200, {"ok": False, "error": "nothing fitted yet"})
+        name = src.name
+        if not name.lower().endswith('.glb'):
+            name += '.glb'
+        data = normalize_bones(src.read_bytes())
+        written = []
+        # 1. source of truth in the repo, so the next installer ships it
+        REPO_ASSETS.mkdir(parents=True, exist_ok=True)
+        dest = REPO_ASSETS / name
+        dest.write_bytes(data)
+        written.append(str(dest))
+        # 2. the running app's user wardrobe (overrides the bundled piece)
+        appdata = os.environ.get('APPDATA', '')
+        for folder in ('apex-sim-coach', 'Apex Sim Coach'):
+            if not appdata:
+                break
+            ward = Path(appdata) / folder / 'wardrobe'
+            ward.mkdir(parents=True, exist_ok=True)
+            (ward / name).write_bytes(data)
+            written.append(str(ward / name))
+        return self.send(200, {"ok": True, "file": name, "written": written,
+                               "note": "In Driver and kit, wear the matching suit, gloves or boots. Restart Apex Sim Coach if it was already open."})
+
     def approve(self):
         out = Path(state["out"] or "")
         if not out.exists():
@@ -176,6 +207,33 @@ class Handler(BaseHTTPRequestHandler):
         p = subprocess.run(["git", "-C", str(ROOT), "push"], capture_output=True, text=True)
         ok = c.returncode == 0 and p.returncode == 0
         return self.send(200, {"ok": ok, "saved": str(dest), "error": (c.stderr or p.stderr or "")[-400:]})
+
+def normalize_bones(blob: bytes) -> bytes:
+    """Strip the _1 suffix Meshy adds (mixamorigHips_1 -> mixamorig:Hips) so the piece binds."""
+    if len(blob) < 20 or blob[:4] != b'glTF':
+        return blob
+    import json as _json, struct
+    jlen = struct.unpack_from('<I', blob, 12)[0]
+    j = _json.loads(blob[20:20 + jlen])
+    changed = False
+    for node in j.get('nodes', []):
+        n = node.get('name', '')
+        if n.endswith('_1') and 'mixamo' in n.lower():
+            node['name'] = n[:-2].replace('mixamorig', 'mixamorig:')
+            if not node['name'].startswith('mixamorig:'):
+                node['name'] = 'mixamorig:' + node['name'].split('mixamorig')[-1].lstrip(':_')
+            changed = True
+    if not changed:
+        return blob
+    raw = _json.dumps(j, separators=(',', ':')).encode()
+    raw += b' ' * ((4 - len(raw) % 4) % 4)
+    bin_chunk = blob[20 + jlen:]
+    out = bytearray(b'glTF')
+    total = 12 + 8 + len(raw) + len(bin_chunk)
+    out += struct.pack('<II', 2, total)
+    out += struct.pack('<I', len(raw)) + b'JSON' + raw
+    out += bin_chunk
+    return bytes(out)
 
 def main():
     for slot in ["suit", "gloves-left", "gloves-right", "boots-left", "boots-right", "helmet", "fitted"]:

@@ -18,6 +18,12 @@ export const driverAsset = (file: string) => assets[`../../assets/drivers3d/${fi
 const attireGlbs = import.meta.glob('../../assets/attire3d/*.glb', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
 /** Bundled attire files (<slot>_<name>.glb in assets/attire3d), keyed by file name. */
 export const ATTIRE_FILES: Record<string, string> = Object.fromEntries(Object.entries(attireGlbs).map(([k, v]) => [k.split('/').pop()!, v]))
+/** grok/apex-sim-coach-FIX: files sent from the wardrobe tool override the bundled piece of the same name. */
+export async function loadWardrobeOverrides(): Promise<number> {
+  const list = await (window as unknown as { apex?: { wardrobe?: { list: () => Promise<{ name: string; url: string }[]> } } }).apex?.wardrobe?.list().catch(() => []) ?? []
+  for (const item of list) ATTIRE_FILES[item.name] = item.url
+  return list.length
+}
 const attireMasks = import.meta.glob('../../assets/attire3d/masks/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
 /** Recolour mask URL for an attire GLB (race-attire baseline pieces have one; the driver-split pieces don't). */
 export const attireMaskUrl = (file: string) => attireMasks[`../../assets/attire3d/masks/${attireMaskFile(file)}`]
@@ -58,6 +64,7 @@ export function DriverViewer({ look: lookIn, moment, momentKey = 0, locked = fal
   latest.current = { look, moment, reduce, locked, onClipChange }
   const mode = viewerMode({ webgl, modelKnown: !!def && !!driverAsset(def.file), failed, ready })
 
+  useEffect(() => { loadWardrobeOverrides().then((n) => { if (n) rig.current?.setLook(lookIn) }).catch(() => {}) }, [])
   useEffect(() => {
     if (!webgl || !host.current) return
     let dead = false

@@ -70,6 +70,7 @@
       <button class="approve" id="approve" disabled>Approve</button>
       <button class="reject" id="reject" disabled>Reject</button>
       <button class="ghost" id="open" disabled>Blender</button>
+      <button class="approve" id="send" disabled>Send to wardrobe</button>
     </div>
     <div class="log" id="log"></div>
   </section>
@@ -193,6 +194,7 @@ function show(j){
   document.getElementById("current").textContent = `${j.slot} · ${j.file}`;
   document.getElementById("detail").textContent = j.pass ? `Pass. ${j.holesFilled||0} holes filled, gap ${j.gapMm} mm.` : `Held. ${j.reason}. Missing: ${(j.missing||[]).join(", ") || "none"}.`;
   document.getElementById("approve").disabled = !j.pass;
+  document.getElementById("send").disabled = !j.ok;
   document.getElementById("reject").disabled = false;
   document.getElementById("open").disabled = false;
   document.getElementById("status").textContent = j.pass ? "Passed. Approve to save and push." : "Below the pass bar. Reject to refit.";
@@ -212,3 +214,11 @@ document.getElementById("open").onclick = async () => { await fetch("/open", { m
 </script>
 </body>
 </html>
+
+document.getElementById("send").onclick = async () => {
+  document.getElementById("status").textContent = "Sending to Apex Sim Coach wardrobe";
+  const j = await (await fetch("/send", { method: "POST" })).json();
+  document.getElementById("status").textContent = j.ok
+    ? "Sent. In Apex Sim Coach open Career, Driver and kit, and wear it. Restart the app if it was open."
+    : (j.error || "Send failed");
+};
