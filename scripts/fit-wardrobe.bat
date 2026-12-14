@@ -1,9 +1,9 @@
 @echo off
 setlocal
-REM Double-click this from the repo, or run it from anywhere.
-REM Finds the repo root, then runs Blender 5.3 to fit the wardrobe.
+REM Double-click from anywhere. Pulls grok/apex-sim-coach-FIX, then fits the wardrobe.
 
 set "BLENDER=C:\Program Files\Blender Foundation\Blender 5.3\blender.exe"
+set "BRANCH=grok/apex-sim-coach-FIX"
 if not exist "%BLENDER%" (
   echo Blender not found at:
   echo   %BLENDER%
@@ -22,17 +22,27 @@ if not exist "scripts\fit-wardrobe.py" (
     goto :found
   )
   echo Could not find fit-wardrobe.py under %USERPROFILE%.
-  echo Put this bat in the repo's scripts folder, or cd to the repo and run it.
   pause
   exit /b 1
 )
-goto :run
+goto :pull
 
 :found
 cd /d "%FOUND%\.."
 
-:run
+:pull
 echo Repo: %CD%
+echo Pulling %BRANCH% ...
+git fetch origin
+git checkout %BRANCH%
+git pull origin %BRANCH%
+if errorlevel 1 (
+  echo git pull failed. Fix the repo, then run this again.
+  pause
+  exit /b 1
+)
+
+echo.
 echo Blender: %BLENDER%
 "%BLENDER%" --background --python scripts/fit-wardrobe.py -- --gap 0.003 --maxhole 48
 echo.
