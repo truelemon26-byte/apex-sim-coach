@@ -135,7 +135,6 @@ export function announce(clips: string[], o: { kind?: Kind; key?: string } = {})
     if (prev != null && Date.now() - prev < SCREEN_REPEAT_MS) return false
     if (current?.item.kind === 'screen') return false // already talking; don't stack
   }
-  if (clips[0]) lastSaid.set(clips[0], Date.now())
   const s = settings()
   if (!s.enabled || s.volume <= 0 || simRunning()) return false
   // swallowed (true) so the generated voice doesn't say the screen either
@@ -145,6 +144,7 @@ export function announce(clips: string[], o: { kind?: Kind; key?: string } = {})
   const item: Item = { key: o.key ?? have.join('+'), clips: have, kind: o.kind ?? 'event' }
   lastAnnounceAt = Date.now()
   if (current?.item.key === item.key) return true
+  if (kind === 'screen' && clips[0]) lastSaid.set(clips[0], Date.now())
   if (item.kind === 'screen') {
     queue = queue.filter((q) => q.kind !== 'screen')
     if (!current || current.item.kind === 'screen') { stopAudio(); playItem(item); return true }

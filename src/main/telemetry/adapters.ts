@@ -176,6 +176,7 @@ export class AccAdapter extends ShmAdapter {
   private stat = new SharedMemory(ACC_MAPS.static, ACC_SIZES.static)
   private st: AccStatic | null = null
   private lastPid = -1
+  private lastStatus = -1
   private t0 = now()
   protected maps() { return [ACC_MAPS.physics, ACC_MAPS.graphics, ACC_MAPS.static] }
   poll(emit: Emit) {
@@ -197,12 +198,19 @@ export class AccAdapter extends ShmAdapter {
       return
     }
     if (ended) {
-      // Session has left live. Emit so the coach and SessionEndMonitor can see flag / time left / status.
-      // Do not mark paused: the monitor ignores paused frames, and this is an end signal, not a pause.
+      // Session has left live. Emit the transition and any new packet so the coach and
+      // SessionEndMonitor can see flag / time left / status. Do not emit every poll:
+      // a 60 Hz flood keeps the idle timer fresh and never lets the session close.
+      // Do not mark paused: the monitor ignores paused frames.
+      const fresh = p.packetId !== this.lastPid || g.status !== this.lastStatus
+      this.lastStatus = g.status
+      if (!fresh) return
+      this.lastPid = p.packetId
       this.lastFrame = now()
       emit(accToFrame(p, g, this.st, now() - this.t0))
       return
     }
+    this.lastStatus = g.status
     if (p.packetId === this.lastPid) return
     this.lastPid = p.packetId
     this.lastFrame = now()

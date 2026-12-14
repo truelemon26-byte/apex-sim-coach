@@ -62,11 +62,6 @@ export class SessionEndMonitor {
           if (left <= 0 && (this.sawClock || completed > 0)) { this.s.finished = true; this.s.finishedReason = 'session time up' }
         }
       }
-      // Status left AC_LIVE (2) / AC_PAUSE (3): the sim has ended the session.
-      if (f.simStatus != null && f.simStatus !== 2 && f.simStatus !== 3 && completed > 0) {
-        this.s.finished = true
-        if (!this.s.finishedReason) this.s.finishedReason = `sim status ${f.simStatus} (session ended)`
-      }
     }
     // grok/apex-sim-coach-FIX: sim has left live and we already have a finish reason —
     // end immediately. Waiting for a pit hold never happens once frames were previously dropped.
