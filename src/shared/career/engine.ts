@@ -580,9 +580,18 @@ export function signSponsor(st: CareerState, id: string): CareerState {
   if (st.sponsors.some((x) => x.id === id)) fail('Already sponsored.')
   if (st.sponsors.length >= 2) fail('Two sponsors maximum — drop one first.')
   if (licenceGrade(st) < sp.minLicenceGrade) fail(`${sp.name} wants a grade ${sp.minLicenceGrade} licence.`)
+  // Cooldown: cannot sign straight back with the same company
+  const last = (st as any).lastDroppedSponsor
+  if (last && last.id === id) {
+    const days = (Date.now() - new Date(last.at).getTime()) / 86400000
+    if (days < 14) fail(`You left ${sp.name} recently. Wait a bit or look for other offers.`)
+  }
   return news({ ...st, sponsors: [...st.sponsors, { id, since: new Date().toISOString(), met: [] }] }, 'sponsor', `${sp.name} come on board as a sponsor.`)
 }
-export const dropSponsor = (st: CareerState, id: string): CareerState => ({ ...st, sponsors: st.sponsors.filter((x) => x.id !== id) })
+export function dropSponsor(st: CareerState, id: string): CareerState {
+  const dropped = { ...st, sponsors: st.sponsors.filter((x) => x.id !== id), lastDroppedSponsor: { id, at: new Date().toISOString() } }
+  return dropped
+}
 export function teamOffers(st: CareerState): typeof TEAMS {
   const done = st.seasons.flatMap((s) => s.rounds.filter((r) => r.result && !r.result.fixture))
   if (done.length < 4) return []

@@ -217,12 +217,13 @@ export const careerCarById = (id: string) => CAREER_CARS.find((c) => c.id === id
 
 // ───────────────────────────── garages & facilities
 
-export type GarageTier = 'lockup' | 'unit' | 'workshop'
+export type GarageTier = 'lockup' | 'unit' | 'workshop' | 'compound'
 export interface GarageDef { id: GarageTier; name: string; price: number; slots: number; maxSlots: number; slotPrice: number; blurb: string }
 export const GARAGES: GarageDef[] = [
   { id: 'lockup', name: 'Lock-up garage', price: 12000, slots: 1, maxSlots: 2, slotPrice: 6000, blurb: 'A rented single lock-up behind a row of shops. Room for one car and a toolbox.' },
   { id: 'unit', name: 'Industrial unit', price: 45000, slots: 3, maxSlots: 5, slotPrice: 12000, blurb: 'A proper unit on a trading estate: three bays, a ramp and space to grow.' },
-  { id: 'workshop', name: 'Race workshop', price: 140000, slots: 6, maxSlots: 10, slotPrice: 25000, blurb: 'A full race workshop with transporter parking, a data room and a parts store.' }
+  { id: 'workshop', name: 'Race workshop', price: 140000, slots: 6, maxSlots: 10, slotPrice: 25000, blurb: 'A full race workshop with transporter parking, a data room and a parts store.' },
+  { id: 'compound', name: 'Racing compound', price: 450000, slots: 20, maxSlots: 999, slotPrice: 0, blurb: 'Your own compound. Unlimited car slots at the final stage. Full team facilities.' }
 ]
 export const garageById = (id: string) => GARAGES.find((g) => g.id === id)!
 
@@ -394,9 +395,9 @@ export const STAFF: StaffDef[] = [
 export type TransportId = 'trailer' | 'van' | 'transporter'
 export interface TransportDef { id: TransportId; name: string; price: number; travelFactor: number; tyreStock: number; blurb: string }
 export const TRANSPORT: TransportDef[] = [
-  { id: 'trailer', name: 'Borrowed trailer', price: 0, travelFactor: 1, tyreStock: 2, blurb: 'Free, slow and fragile. Room for 2 spare tyre sets.' },
-  { id: 'van', name: 'Race van', price: 9000, travelFactor: 0.85, tyreStock: 4, blurb: '−15% travel costs. 4 tyre sets.' },
-  { id: 'transporter', name: 'Team transporter', price: 32000, travelFactor: 0.7, tyreStock: 8, blurb: '−30% travel costs. 8 tyre sets. Looks the part.' }
+  { id: 'trailer', name: 'Borrowed trailer', price: 0, travelFactor: 1, tyreStock: 2, blurb: 'Free starter. Full travel costs on every weekend. Room for 2 spare tyre sets. Time is simulated but the cost hits your balance.' },
+  { id: 'van', name: 'Race van', price: 9000, travelFactor: 0.85, tyreStock: 4, blurb: 'Cuts weekend travel costs by 15%. Carry 4 tyre sets. Less wear on the wallet between rounds.' },
+  { id: 'transporter', name: 'Team transporter', price: 32000, travelFactor: 0.7, tyreStock: 8, blurb: 'Cuts weekend travel costs by 30%. Carry 8 tyre sets. Professional look and lower running costs.' }
 ]
 
 export interface SponsorDef { id: string; name: string; colour: string; retainer: number; objectives: { id: string; label: string; pay: number; kind: 'clean-run' | 'top-n' | 'spread' | 'all-rounds' | 'stage-target'; n: number }[]; minLicenceGrade: number }

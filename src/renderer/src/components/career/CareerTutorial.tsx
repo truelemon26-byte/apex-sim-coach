@@ -63,6 +63,7 @@ export function CareerTutorial() {
 
   const finish = useCallback((outcome: TutorialOutcome) => {
     stop()
+    try { localStorage.setItem('apex.tutorialDone', '1') } catch {}
     const s = useApp.getState()
     if (s.settings?.careerTutorial !== outcome) s.saveSettings({ ...s.settings, careerTutorial: outcome }).catch(() => {})
     // back to where the tour started

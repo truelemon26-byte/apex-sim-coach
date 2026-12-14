@@ -61,6 +61,18 @@ let current: { item: Item; audio: HTMLAudioElement | null; idx: number } | null 
 // a pit return and the tray reopen; event lines (results, trophies) are not gated by this.
 const lastSaid = new Map<string, number>()
 const SCREEN_REPEAT_MS = 90_000
+// Once the tutorial is finished, never re-explain the same tab. Stored permanently.
+const EXPLAINED_KEY = 'apex.explainedScreens'
+function explainedScreens(): Set<string> {
+  try { return new Set(JSON.parse(localStorage.getItem(EXPLAINED_KEY) || '[]')) } catch { return new Set() }
+}
+function markExplained(id: string) {
+  const s = explainedScreens(); s.add(id)
+  try { localStorage.setItem(EXPLAINED_KEY, JSON.stringify([...s])) } catch {}
+}
+function tutorialDone(): boolean {
+  try { return localStorage.getItem('apex.tutorialDone') === '1' || !!document.querySelector('[data-tour-done]') } catch { return false }
+}
 let clearTimer: ReturnType<typeof setTimeout> | undefined
 let listeners: ((b: boolean) => void)[] = []
 export function onVoiceover(cb: (busy: boolean) => void) { listeners.push(cb); return () => { listeners = listeners.filter((x) => x !== cb) } }
@@ -131,6 +143,7 @@ export function announce(clips: string[], o: { kind?: Kind; key?: string } = {})
   const kind = o.kind ?? 'event'
   if (kind === 'screen') {
     const id = clips[0]
+    if (id && tutorialDone() && explainedScreens().has(id)) return false // never re-narrate after tutorial
     const prev = id ? lastSaid.get(id) : undefined
     if (prev != null && Date.now() - prev < SCREEN_REPEAT_MS) return false
     if (current?.item.kind === 'screen') return false // already talking; don't stack
@@ -145,7 +158,10 @@ export function announce(clips: string[], o: { kind?: Kind; key?: string } = {})
   const item: Item = { key: o.key ?? have.join('+'), clips: have, kind: o.kind ?? 'event' }
   lastAnnounceAt = Date.now()
   if (current?.item.key === item.key) return true
-  if (kind === 'screen' && clips[0]) lastSaid.set(clips[0], Date.now())
+  if (kind === 'screen' && clips[0]) {
+    lastSaid.set(clips[0], Date.now())
+    if (tutorialDone()) markExplained(clips[0])
+  }
   if (item.kind === 'screen') {
     queue = queue.filter((q) => q.kind !== 'screen')
     if (current?.item.kind === 'event') { queue = enqueueAnnouncement(queue, item); emit(); return true }

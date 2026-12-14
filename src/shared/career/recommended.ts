@@ -95,7 +95,25 @@ export function recCars(recs: Rec[] = RECS, base: CareerCar[] = CAREER_CARS): Ca
       modNote: r.stock ? `Kunos ${r.free ? 'base game' : 'paid DLC'} car — its folder is found by scanning your cars.` : `Free mod on Assetto World${r.csp ? ' (needs Custom Shaders Patch)' : ''} — install it, then rescan cars.`,
       modUrl: r.stock ? undefined : r.url, acFolderGuess: r.acFolderGuess ?? undefined, rec: recInfo(r) })
   }
-  return out
+
+  // Cars should only ever appear in one category. Prefer the more specific series (touring for BTCC-style, etc.).
+  const byCore = new Map<string, CareerCar>()
+  for (const c of out) {
+    const core = norm(c.name).replace(/\b(type.?r|fl5|ep3|fk8|btcc|track)\b/gi, '').trim()
+    const existing = byCore.get(core)
+    if (!existing) { byCore.set(core, c); continue }
+    // Prefer touring over hothatch for Type R style, or higher tier, or first
+    const prefer = (a: CareerCar, b: CareerCar) => {
+      if (a.series === 'touring' && b.series === 'hothatch') return a
+      if (b.series === 'touring' && a.series === 'hothatch') return b
+      return a.tier >= b.tier ? a : b
+    }
+    byCore.set(core, prefer(existing, c))
+  }
+  const unique = Array.from(byCore.values())
+  // Keep original order preference by filtering out
+  const uniqueIds = new Set(unique.map(c => c.id))
+  return out.filter(c => uniqueIds.has(c.id))
 }
 
 /** Flagged/excluded mods that look like a given car — shown so Liam knows why a popular mod isn't suggested. */
