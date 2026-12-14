@@ -7,10 +7,12 @@ import { SLOT_COUNT, driverModelById, defaultDriverModel, fmtCr, fmtPlayTime, fm
 import { Card } from '../ui'
 import { DriverStill } from './DriverViewer'
 import { useSlots } from '../../lib/slots'
+import { imgUrl } from './media'
 import { useCareer } from '../../lib/career'
 
 function Thumb({ m }: { m: SlotMeta }) {
   const def = driverModelById(m.driverModel) ?? defaultDriverModel()
+  if (m.driverPhoto) return <img src={imgUrl(m.driverPhoto)} alt="" style={{ width: 64, height: 86, objectFit: 'cover', borderRadius: 10, border: '1px solid rgba(255,255,255,0.12)' }} />
   return <div style={{ width: 64, height: 86, borderRadius: 10, overflow: 'hidden', background: 'radial-gradient(ellipse at 50% 70%, #5c2a14 0%, #1a0c07 100%)', border: '1px solid rgba(255,255,255,0.12)' }}><DriverStill def={def} /></div>
 }
 

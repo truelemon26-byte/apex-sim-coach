@@ -62,6 +62,11 @@ export function Driver() {
   const look = lookFor(st, previewDef, kitNow, withCleanBaseSuit(attireFor(kitNow)))
   const useDriver = (id: string) => { save({ ...st, driverModel: id, driverModelsSeen: [...new Set([...(st.driverModelsSeen ?? []), id])] }); setPreviewId(id) }
   const pick = async () => { const p = await api?.career?.pickDriverPhoto?.(); if (p) save({ ...st, driverPhoto: p }) }
+  useEffect(() => {
+    const onShot = (e: Event) => { const p = (e as CustomEvent<string>).detail; if (p) save({ ...st, driverPhoto: p }) }
+    window.addEventListener('apex-driver-shot', onShot)
+    return () => window.removeEventListener('apex-driver-shot', onShot)
+  }, [st])
   return (
     <div className="grid" data-tour="driver" style={{ gridTemplateColumns: '330px 1fr', gap: 16 }}>
       <Card hover={false} style={{ padding: 20, textAlign: 'center' }}>

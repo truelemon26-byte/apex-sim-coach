@@ -108,6 +108,12 @@ export function DriverViewer({ look: lookIn, moment, momentKey = 0, locked = fal
       {mode === '3d' && !touched && <div data-testid="driver-drag-hint" className="chip" style={{ position: 'absolute', left: '50%', bottom: 10, transform: 'translateX(-50%)', background: 'rgba(8,6,6,0.7)', pointerEvents: 'none', whiteSpace: 'nowrap', fontSize: 11 }}>Drag to rotate · scroll to zoom</div>}
       {lookIn.helmet && <button type="button" className="btn sm" data-testid="driver-helmet-toggle" aria-pressed={helmetOn} onClick={toggleHelmet}
         style={{ position: 'absolute', left: 10, top: 10, background: 'rgba(8,6,6,0.72)', fontSize: 11 }}>Helmet: {helmetOn ? 'On' : 'Off'}</button>}
+      {mode === '3d' && <button type="button" className="btn sm" data-testid="driver-photo" onClick={() => {
+        const canvas = host.current?.querySelector('canvas')
+        if (!canvas) return
+        const data = canvas.toDataURL('image/png')
+        ;(window as unknown as { apex?: { career?: { saveDriverShot?: (d: string) => Promise<string | null> } } }).apex?.career?.saveDriverShot?.(data).then((p) => { if (p) window.dispatchEvent(new CustomEvent('apex-driver-shot', { detail: p })) })
+      }} style={{ position: 'absolute', right: 10, top: 10, background: 'rgba(8,6,6,0.72)', fontSize: 11 }}>Take photo</button>}
       {!webgl && <div data-testid="driver-webgl-note" className="dim" style={{ position: 'absolute', left: 10, bottom: 8, right: 10, fontSize: 11 }}>{WEBGL_FALLBACK_NOTE}</div>}
     </div>
   )
@@ -224,7 +230,7 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
       const b0 = suitMesh.skeleton.bones[0]!, inv0 = suitMesh.skeleton.boneInverses[0]!
       bindXf.copy(suitMesh.matrixWorld).multiply(suitMesh.bindMatrixInverse).multiply(b0.matrixWorld).multiply(inv0).multiply(suitMesh.bindMatrix)
     } else if (suitMesh) bindXf.copy(suitMesh.matrixWorld)
-    const neckU = { uNeckOnly: { value: 0 }, uNeck: { value: new T.Vector4(np.x, np.y - 0.1, np.z, 0.085) }, uBindXf: { value: bindXf } }
+    const neckU = { uNeckOnly: { value: 0 }, uNeck: { value: new T.Vector4(np.x, np.y - 0.16, np.z, 0.13) }, uBindXf: { value: bindXf } }
     if (suitMesh && mats.suit && neckBone) {
       const m = mats.suit.mat; const prev = m.onBeforeCompile
       m.onBeforeCompile = (sh, r) => {
@@ -246,9 +252,27 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
     const worn: Partial<Record<AttireSlot, boolean>> = { helmet: !!extras.helmet }
     for (const s of ['suit', 'gloves', 'boots'] as WearSlot[]) worn[s] = !!extras.attire[s]
     for (const [n, v] of Object.entries(slotVisibility(worn))) setVisible(n, v)
-    // grok/apex-sim-coach-FIX: a worn 3D overall covers the body. Hide DriverBody so holes and
-    // clipping show the studio background instead of dark skin. The neck collar still comes from Slot_suit.
-    setVisible('DriverBody', !worn.suit)
+    // Face lives on DriverBody. Keep the head (above the neck) so the face texture shows with the helmet off.
+    // Discard the rest of the body when an overall is worn, so skin does not poke through. The suit collar covers the neck.
+    setVisible('DriverBody', true)
+    const body = base?.root.getObjectByName('DriverBody') as import('three').Mesh | undefined
+    if (body?.isMesh && base) {
+      const mat = body.material as import('three').MeshStandardMaterial
+      const neckU = base.neckU
+      if (!mat.userData.headOnly) {
+        mat.userData.headOnly = true
+        const prev = mat.onBeforeCompile
+        mat.onBeforeCompile = (sh, r) => {
+          prev.call(mat, sh, r); Object.assign(sh.uniforms, neckU)
+          sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBindPos; uniform mat4 uBindXf;')
+            .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vBindPos = (uBindXf * vec4(position, 1.0)).xyz;')
+          sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBindPos; uniform float uNeckOnly; uniform vec4 uNeck;')
+            .replace('void main() {', 'void main() {\n  if (uNeckOnly > 0.5 && vBindPos.y < uNeck.y + 0.04) discard;')
+        }
+        mat.customProgramCacheKey = () => 'apex-body-head'
+        mat.needsUpdate = true
+      }
+    }
     if (base) { base.neckU.uNeckOnly.value = worn.suit ? 1 : 0; if (worn.suit) setVisible(slotMeshName('suit'), true) }
     applyHeadShrink()
     dirty = true

@@ -99,6 +99,7 @@ const api = {
     carBio: (carId: string) => ipcRenderer.invoke('career:carBio', carId) as Promise<import('../shared/cars/uiBio').CarBio>,
     trackMedia: (folder: string, layout?: string) => ipcRenderer.invoke('career:trackMedia', folder, layout) as Promise<{ preview?: string; outline?: string }>,
     pickDriverPhoto: () => ipcRenderer.invoke('career:pickDriverPhoto') as Promise<string | null>,
+    saveDriverShot: (dataUrl: string) => ipcRenderer.invoke('career:saveDriverShot', dataUrl) as Promise<string | null>,
     allowDriverPhoto: (p: string) => ipcRenderer.invoke('career:allowDriverPhoto', p) as Promise<string | null>,
     slots: {
       list: () => ipcRenderer.invoke('career:slots:list'), save: (key: string, name?: string) => ipcRenderer.invoke('career:slots:save', key, name),

@@ -23,6 +23,8 @@ export interface SlotMeta {
   credits: number
   licence: string | null
   cars: number
+  /** last driver photo, if one was taken */
+  driverPhoto?: string | null
   /** why an autosave was written ('race settled', 'purchase', 'sale', 'quit') */
   reason?: string
 }
@@ -45,7 +47,7 @@ export function slotMeta(st: CareerState, o: { key: string; name: string; driver
     driverName: o.driverName, driverModel: st.driverModel ?? null, started: !!st.started,
     season: se ? `Season ${se.number} · ${st.seriesNames?.[se.series] ?? series?.short ?? se.series}` : null,
     region: se?.region ? regionById(se.region)?.short ?? se.region : null,
-    credits: Math.round(st.credits), licence: held?.name ?? null, cars: st.cars.length, ...(o.reason ? { reason: o.reason } : {})
+    credits: Math.round(st.credits), licence: held?.name ?? null, cars: st.cars.length, driverPhoto: st.driverPhoto ?? null, ...(o.reason ? { reason: o.reason } : {})
   }
 }
 

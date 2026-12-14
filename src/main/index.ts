@@ -5,6 +5,7 @@ import { ContentWatcher } from './contentWatch'
 import { crashHint } from './ac/crash'
 import { installCrashHandlers, log } from './log'
 import { join } from 'path'
+import { homedir } from 'os'
 import { pathToFileURL } from 'url'
 import { readFileSync } from 'fs'
 import { dataDir, setTrackResolver, store } from './storage'
@@ -179,7 +180,10 @@ const gotLock = app.requestSingleInstanceLock()
 if (!gotLock) app.quit()
 app.on('second-instance', () => { if (win) bringToFront(win) })
 
+const shotsDir = () => join(homedir(), 'Images', 'ApexCareerScreenshots')
+
 app.whenReady().then(async () => {
+  await fsp.mkdir(shotsDir(), { recursive: true }).catch(() => {})
   protocol.handle('apexaudio', (req) => {
     const file = decodeURIComponent(new URL(req.url).searchParams.get('f') ?? '')
     if (!file || !isAudioFile(file) || !allowedAudio.has(resolvePath(file))) return new Response('not found', { status: 404 })
@@ -446,7 +450,17 @@ app.whenReady().then(async () => {
     } catch { return null }
     return allowUserImage(dest)
   })
-  ipcMain.handle('career:allowDriverPhoto', (_e, p: string) => (typeof p === 'string' && resolvePath(p).startsWith(resolvePath(app.getPath('userData'))) && fexists(p) ? allowUserImage(p) : null))
+  ipcMain.handle('career:allowDriverPhoto', (_e, p: string) => (typeof p === 'string' && (resolvePath(p).startsWith(resolvePath(app.getPath('userData'))) || resolvePath(p).startsWith(resolvePath(shotsDir()))) && fexists(p) ? allowUserImage(p) : null))
+  ipcMain.handle('career:saveDriverShot', async (_e, dataUrl: string) => {
+    if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/png')) return null
+    const b64 = dataUrl.slice(dataUrl.indexOf(',') + 1)
+    const buf = Buffer.from(b64, 'base64')
+    if (buf.length < 32 || buf.length > 12 * 1024 * 1024) return null
+    await fsp.mkdir(shotsDir(), { recursive: true })
+    const dest = join(shotsDir(), `driver-photo-${Date.now()}.png`)
+    await fsp.writeFile(dest, buf)
+    return allowUserImage(dest)
+  })
   // profile
   ipcMain.handle('profile:get', () => store.profile())
   ipcMain.handle('profile:set', async (_e, p: DriverProfile) => { if (!isPlainObject(p)) bad('profile'); await store.saveProfile(p); return p })
