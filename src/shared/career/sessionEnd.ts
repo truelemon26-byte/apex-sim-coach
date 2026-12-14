@@ -60,7 +60,7 @@ export class SessionEndMonitor {
           if (left > 1) this.sawClock = true
           // grok/apex-sim-coach-FIX: also finish when the clock has clearly expired,
           // even if we never saw it counting down (short practice, or frames were dropped).
-          if (left <= 0 && (this.sawClock || completed > 0)) { this.s.finished = true; this.s.finishedReason = 'session time up' }
+          if (left <= 1 && (this.sawClock || completed > 0)) { this.s.finished = true; this.s.finishedReason = 'session time up' }
         }
       }
     }
@@ -73,12 +73,15 @@ export class SessionEndMonitor {
     }
     const inPits = !!f.inPit || !!f.inPitLane
     if (this.s.finished) {
-      // Already in the pits when the session ends: finish now, no cooldown, no pause menu.
-      if (inPits && f.speed <= PIT_STOP_SPEED) {
+      // Timed sessions: time is up and the car is waiting (pits, pit lane, or just stopped
+      // for the "waiting for 0 cars" message). Close it. Do not wait for a manual quit.
+      const waiting = f.speed <= PIT_STOP_SPEED && (inPits || this.spec.kind !== 'race')
+      if (waiting) {
         if (this.s.inPitSince == null) this.s.inPitSince = f.time
-        if (f.time - this.s.inPitSince >= PIT_HOLD_S) {
+        const hold = inPits ? 1 : PIT_HOLD_S
+        if (f.time - this.s.inPitSince >= hold) {
           this.s.ended = true
-          this.s.endReason = `${this.s.finishedReason}, already in the pits`
+          this.s.endReason = `${this.s.finishedReason}, ${inPits ? 'in the pits' : 'session over, car waiting'}`
           return this.s.endReason
         }
       } else this.s.inPitSince = null

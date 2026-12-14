@@ -29,11 +29,19 @@ export const emptyZones = (): Zones => ({ front: 0, rear: 0, left: 0, right: 0, 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 const r1 = (v: number) => Math.round(v * 10) / 10
 
-/** AC carDamage[5] → % per zone (0..100). Missing / bad values are 0. */
+/**
+ * AC carDamage[5] → % per zone (0..100). AC publishes a raw amount, not a percentage, and the
+ * range differs by build: some sit in 0..1, some in 0..100. A value at or under 1.5 is treated
+ * as a fraction of a wrecked zone; anything larger is already on a 0..100 scale. Nothing is
+ * invented: 0 from AC stays 0.
+ */
 export function zonesFromAc(raw: ArrayLike<number> | null | undefined): Zones {
   const z = emptyZones()
   if (!raw) return z
-  DAMAGE_ZONES.forEach((k, i) => { const v = Number(raw[i]); z[k] = Number.isFinite(v) && v > 0 ? r1(clamp((v / DAMAGE_FULL_SCALE) * 100, 0, 100)) : 0 })
+  const vals = DAMAGE_ZONES.map((_, i) => { const v = Number(raw[i]); return Number.isFinite(v) && v > 0 ? v : 0 })
+  const peak = Math.max(...vals)
+  const scale = peak > 0 && peak <= 1.5 ? 1 : DAMAGE_FULL_SCALE
+  DAMAGE_ZONES.forEach((k, i) => { z[k] = vals[i] > 0 ? r1(clamp((vals[i] / scale) * 100, 0, 100)) : 0 })
   return z
 }
 

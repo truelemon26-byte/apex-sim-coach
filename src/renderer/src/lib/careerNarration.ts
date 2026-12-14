@@ -70,7 +70,7 @@ export function installCareerNarration(): () => void {
     const fail = n.st.tryout?.lastFail
     if (fail && fail !== p.st.tryout?.lastFail) narrateReview('tryout.failed')
     // celebrations: purchases, results, licences, sponsors, season end
-    if (n.celebration && n.celebration !== p.celebration) narrateEvent(...celebrationClips(n.celebration))
+    if (n.celebration && n.celebration !== p.celebration) narrateReview(...celebrationClips(n.celebration))
     // qualifying classification
     if (n.lastTable && n.lastTable !== p.lastTable && n.lastTable.kind.startsWith('qualifying')) {
       const me = n.lastTable.rows.find((x) => x.me)

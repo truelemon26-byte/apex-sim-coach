@@ -8,7 +8,7 @@ import type { ElevenKind } from '@shared/voice/eleven'
 import { NAME_DB, nameClipIds } from '@shared/voice/names'
 import { isPauseText, spokenLine, type SpeechVars, type Spoken } from '@shared/voice/dialogue'
 import { humanise, pick, sentenceChunks, Vars } from '@shared/voice/phrases'
-import { clipUrl, hasClip, justAnnounced, narrateEvent, narrateScreen, onVoiceover, voBusy } from './voiceover'
+import { clipUrl, hasClip, justAnnounced, narrateEvent, narrateScreen, onVoiceover, screensQuiet, voBusy } from './voiceover'
 import { delivery, impulseResponse, moodFor, ROOMS, shapeText, wetDry, type Delivery, type Mood, type ReverbLevel } from '@shared/voice/expression'
 
 export type Priority = 'nav' | 'coach' | 'callout'
@@ -256,6 +256,7 @@ export function narrate(text: string, key?: string) {
 
 /** Narrate a screen with a varied, natural line (falls back to the fixed NAV_LINES text). */
 export function narrateRoute(route: string, vars: Vars = {}) {
+  if (screensQuiet()) return // back from a race: the debrief is the only line
   if (voBusy()) return // a review or event is talking; don't talk over it
   const seq = spokenLine(`nav.${route}`, vars as SpeechVars)
   if (useApp.getState().settings.voice.menuNarration && seq?.parts.length) { speakSequence(seq.parts, 'nav'); return }

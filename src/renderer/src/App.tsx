@@ -3,7 +3,8 @@ import { Activity, BarChart3, BookOpen, Brain, Gauge, GraduationCap, History, La
 import { useEffect, useState } from 'react'
 import { Background, ease } from './components/ui'
 import { Route, useApp } from './lib/store'
-import { installNarration, narrateRoute, onSpeaking, say, speak, speakSequence } from './lib/voice'
+import { installNarration, narrateRoute, onSpeaking, say, speak, speakSequence, stopSpeaking } from './lib/voice'
+import { screensQuiet } from './lib/voiceover'
 import { greetingKey } from '@shared/voice/phrases'
 import { attendanceWeeks } from '@shared/profile/levels'
 import { attendanceNudge } from '@shared/profile/scores'
@@ -93,7 +94,15 @@ export default function App() {
     setGreeted(true)
     const name = profile.nickname || profile.name.split(' ')[0] || settings.driverName || 'driver'
     const t = setTimeout(() => {
-      say(greetingKey(), { name })
+      // Returning from a race: the debrief is the only thing that should speak.
+      if (screensQuiet()) return
+      const key = greetingKey()
+      const last = Number(localStorage.getItem('apex-greet-at') || 0)
+      const lastKey = localStorage.getItem('apex-greet-key')
+      if (lastKey === key && Date.now() - last < 6 * 3600_000) return
+      localStorage.setItem('apex-greet-at', String(Date.now()))
+      localStorage.setItem('apex-greet-key', key)
+      say(key, { name })
       if (settings.voice.nudges) {
         const n = attendanceNudge(attendanceWeeks(sessions, progress, profile.level, 3), profile.level)
         const days = { casual: 2, semipro: 4, pro: 6 }[profile.level]
