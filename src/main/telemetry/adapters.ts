@@ -185,10 +185,18 @@ export class AccAdapter extends ShmAdapter {
     if (!this.st) return
     const p = parseAccPhysics(pb)
     const g = parseAccGraphics(gb, this.st.isACC)
-    // AC_LIVE = 2. v1.4.4: AC_PAUSE (3) frames are passed on marked paused, so a lap that crossed the line just
-    // before Esc still gets AC's official time, and the pause isn't counted on Apex's lap clock.
-    if (g.status === 3) { this.lastFrame = now(); emit({ ...accToFrame(p, g, this.st, now() - this.t0), paused: true }); return }
-    if (g.status !== 2 || p.packetId === this.lastPid) return
+    // AC_LIVE = 2, AC_PAUSE = 3. v1.4.4: pause frames are marked paused.
+    // grok/apex-sim-coach-FIX: also emit when status leaves 2/3 (session end / results / menu).
+    // Previously frames stopped the moment status left AC_LIVE, so SessionEndMonitor and the coach
+    // never saw the chequered flag, sessionTimeLeft hitting 0, or the pit return. That is why sessions
+    // only finished when the user quit to desktop.
+    const ended = g.status !== 2 && g.status !== 3
+    if (g.status === 3 || ended) {
+      this.lastFrame = now()
+      emit({ ...accToFrame(p, g, this.st, now() - this.t0), paused: g.status === 3 || ended })
+      return
+    }
+    if (p.packetId === this.lastPid) return
     this.lastPid = p.packetId
     this.lastFrame = now()
     emit(accToFrame(p, g, this.st, now() - this.t0))

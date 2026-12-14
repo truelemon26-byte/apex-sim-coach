@@ -78,6 +78,7 @@ export function SavesPanel({ onLoaded }: { onLoaded?: () => void }) {
           <div className="row" style={{ gap: 8 }}>
             <button className="btn primary" data-testid="slot-save" disabled={!st.started || busy} onClick={() => (active && active.startsWith('slot-') ? save(active) : setSaveAs(true))}><Save size={14} /> Save</button>
             <button className="btn" data-testid="slot-save-as" disabled={!st.started || busy} onClick={() => setSaveAs((x) => !x)}><SaveAll size={14} /> Save as…</button>
+            <button className="btn" data-testid="slot-new" disabled={busy} onClick={async () => { const empty = list.slots.findIndex((x) => !x); if (empty < 0) { window.alert('All 5 slots are full. Delete or overwrite one first.'); return } if (!window.confirm('Start a new career? The current one is autosaved first and never overwritten.')) return; const { newCareer } = useSlots.getState(); if (await newCareer(`slot-${empty + 1}`)) onLoaded?.() }}><Plus size={14} /> New career</button>
           </div>
         </div>
         {saveAs && (

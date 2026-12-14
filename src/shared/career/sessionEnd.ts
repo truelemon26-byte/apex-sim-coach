@@ -54,8 +54,15 @@ export class SessionEndMonitor {
         const left = f.sessionTimeLeft
         if (left != null && Number.isFinite(left)) {
           if (left > 1) this.sawClock = true
-          else if (this.sawClock && left <= 0) { this.s.finished = true; this.s.finishedReason = 'session time up' }
+          // grok/apex-sim-coach-FIX: also finish when the clock has clearly expired,
+          // even if we never saw it counting down (short practice, or frames were dropped).
+          if (left <= 0 && (this.sawClock || completed > 0)) { this.s.finished = true; this.s.finishedReason = 'session time up' }
         }
+      }
+      // Status left AC_LIVE (2) / AC_PAUSE (3): the sim has ended the session.
+      if (f.simStatus != null && f.simStatus !== 2 && f.simStatus !== 3 && completed > 0) {
+        this.s.finished = true
+        if (!this.s.finishedReason) this.s.finishedReason = `sim status ${f.simStatus} (session ended)`
       }
     }
     const inPits = !!f.inPit || !!f.inPitLane

@@ -56,6 +56,11 @@ type Kind = 'screen' | 'event'
 interface Item { key: string; clips: string[]; kind: Kind }
 let queue: Item[] = []
 let current: { item: Item; audio: HTMLAudioElement | null; idx: number } | null = null
+// grok/apex-sim-coach-FIX: remember when each clip was last spoken so welcome / screen lines
+// don't fire again the moment the window returns from a session. 90 s is long enough to cover
+// a pit return and the tray reopen; event lines (results, trophies) are not gated by this.
+const lastSaid = new Map<string, number>()
+const SCREEN_REPEAT_MS = 90_000
 let clearTimer: ReturnType<typeof setTimeout> | undefined
 let listeners: ((b: boolean) => void)[] = []
 export function onVoiceover(cb: (busy: boolean) => void) { listeners.push(cb); return () => { listeners = listeners.filter((x) => x !== cb) } }
@@ -121,6 +126,16 @@ export function finishCurrent() { if (current) { current.idx = current.item.clip
  * or none of the clips exist for the chosen voice, so the caller can fall back to the generated voice.
  */
 export function announce(clips: string[], o: { kind?: Kind; key?: string } = {}): boolean {
+
+  // grok/apex-sim-coach-FIX
+  const kind = o.kind ?? 'event'
+  if (kind === 'screen') {
+    const id = clips[0]
+    const prev = id ? lastSaid.get(id) : undefined
+    if (prev != null && Date.now() - prev < SCREEN_REPEAT_MS) return false
+    if (current?.item.kind === 'screen') return false // already talking; don't stack
+  }
+  if (clips[0]) lastSaid.set(clips[0], Date.now())
   const s = settings()
   if (!s.enabled || s.volume <= 0 || simRunning()) return false
   // swallowed (true) so the generated voice doesn't say the screen either
