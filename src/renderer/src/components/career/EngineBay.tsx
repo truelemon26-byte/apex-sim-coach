@@ -8,7 +8,7 @@ import { ArrowUpCircle, Gauge, RotateCw, Wrench, Zap } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import engineUrl from '../../assets/engine3d/race_engine.glb?url'
 import {
-  ENGINE_PARTS, GEARBOX_LABEL, PART_MAX_LEVEL, PERF_STATS, PERF_STAT_LABEL, SHIFT_MS, carStats, upgradePreview, convertToPaddle, enginePart, fmtCr, gearboxOf,
+  ENGINE_PARTS, GEARBOX_LABEL, ZONE_LABEL, PART_MAX_LEVEL, PERF_STATS, PERF_STAT_LABEL, SHIFT_MS, carStats, upgradePreview, convertToPaddle, enginePart, fmtCr, gearboxOf,
   damageOf, paddleConversionCost, paddleEligible, partCondition, partLevel, partLevelAllowed, partRepairQuote, partUpgradeCost, partsReliefPct, repairEnginePart, stagePower, upgradeEnginePart,
   type CareerCar, type EnginePartId, type GearboxKind, type OwnedCar
 } from '@shared/career'
@@ -93,6 +93,7 @@ export function EngineBay({ own, def }: { own: OwnedCar; def: CareerCar }) {
                 onMouseEnter={() => setHover(row.p.id)}
                 style={{ position: 'absolute', right: 12, top: 12, width: 270, padding: 14, borderRadius: 14, background: 'rgba(12,10,12,0.92)', border: '1px solid var(--accent)', boxShadow: '0 12px 40px rgba(0,0,0,0.5)', backdropFilter: 'blur(6px)' }}>
                 <PartCard r={row} compact />
+                {row.quote && <div style={{ fontSize: 12, lineHeight: 1.5, marginTop: 8 }}>{ZONE_LABEL[row.quote.items[0]?.zone ?? 'centre']}: click Repair to clear this. It stays on the car, and on the next race, until you do. Cost {fmtCr(row.quote.net)}.</div>}
                 {sel && <button className="btn ghost sm" style={{ marginTop: 6 }} onClick={() => setSel(null)}>Close</button>}
               </motion.div>
             )}

@@ -6,7 +6,7 @@ import { Activity, AlertTriangle, CheckCircle2, ShieldCheck, Wrench } from 'luci
 import { useState } from 'react'
 import type React from 'react'
 import { CarPhoto } from './media'
-import { CSP_DAMAGE_NOTE, LOWEST_RACE_WIN, REPAIR_COST_CAP, DAMAGE_ZONES, SEVERITY_COLOUR, SEVERITY_LABEL, ZONE_LABEL, damageOf, damageReport, fmtCr, repairCar, repairQuote, severityOf, type CareerCar, type DamageZone, type OwnedCar } from '@shared/career'
+import { CSP_DAMAGE_NOTE, LOWEST_RACE_WIN, REPAIR_COST_CAP, DAMAGE_ZONES, SEVERITY_COLOUR, SEVERITY_LABEL, ZONE_LABEL, damageOf, damageReport, fmtCr, mechanicReport, repairCar, repairQuote, severityOf, type CareerCar, type DamageZone, type OwnedCar } from '@shared/career'
 import { CardHead } from '../ui'
 import { useCareer } from '../../lib/career'
 import { useCtx } from '../../pages/career/ctx'
@@ -135,6 +135,25 @@ export function CarDiagnostics({ own, def }: { own: OwnedCar; def: CareerCar }) 
           <div className="dim" style={{ fontSize: 11, marginTop: 6, lineHeight: 1.45 }} data-testid="diag-csp-note"><AlertTriangle size={11} /> {CSP_DAMAGE_NOTE}</div>
         </div>
       </div>
+      {(() => {
+        const report = mechanicReport(zones, full)
+        if (!report.findings.length) return null
+        return (
+          <div style={{ marginTop: 16 }} data-testid="mechanic-report">
+            <div className="eyebrow">Mechanic's report</div>
+            <div style={{ fontSize: 13.5, lineHeight: 1.55, marginTop: 6 }}>{report.headline}</div>
+            {report.findings.map((f) => (
+              <div key={f.zone} style={{ marginTop: 10, padding: '10px 12px', borderRadius: 12, borderLeft: `3px solid ${SEVERITY_COLOUR[f.severity]}`, background: 'rgba(255,255,255,0.03)' }}>
+                <div className="row spread"><b>{f.title}</b>
+                  <button className="btn sm" onClick={() => doRepair([f.zone], `Repair ${ZONE_LABEL[f.zone].toLowerCase()}: ${def.name}`)}><Wrench size={12} /> Repair · {fmtCr(f.cost)}</button>
+                </div>
+                <div style={{ fontSize: 13, lineHeight: 1.55, marginTop: 4 }}>{f.body}</div>
+              </div>
+            ))}
+            <div className="dim" style={{ fontSize: 12.5, marginTop: 8, lineHeight: 1.5 }}>{report.carry}</div>
+          </div>
+        )
+      })()}
       {rep.faults.length > 0 && (
         <div style={{ marginTop: 16 }}>
           <div className="eyebrow">Fault diagnosis (real-world issues by damaged area)</div>

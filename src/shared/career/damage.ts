@@ -282,3 +282,34 @@ export function damageRestrictor(z: Zones): number {
   const i = performanceImpact(z)
   return clamp(Math.round(i.topSpeedPct * 1.2 + i.coolingPct / 20 + i.pullDeg), 0, 8)
 }
+
+export interface MechanicFinding { zone: DamageZone; title: string; body: string; cost: number; severity: Severity }
+export interface MechanicReport { headline: string; findings: MechanicFinding[]; carry: string; total: number }
+
+/**
+ * A full mechanic's report from the damage the car still carries. Written as one coherent note per
+ * damaged area, with the real percentages and the repair cost. It is derived from the persisted
+ * damage, so it stays word for word until that area is repaired.
+ */
+export function mechanicReport(z: Zones, quote: { items: { zone: DamageZone; label: string; cost: number; pct: number }[]; net: number }): MechanicReport {
+  const impact = performanceImpact(z)
+  const findings: MechanicFinding[] = []
+  for (const k of DAMAGE_ZONES) {
+    const pct = z[k] ?? 0
+    if (pct < DAMAGE_NOISE) continue
+    const faults = PARTS[k].filter((p) => pct >= p.from)
+    const sev = severityOf(pct)
+    const item = quote.items.find((i) => i.zone === k)
+    const cost = item?.cost ?? 0
+    const lines = faults.map((f) => `${f.part}: ${f.issue}. ${f.effect}.`)
+    const body = `${ZONE_LABEL[k]} is at ${Math.round(pct)}% damage, which I am calling ${SEVERITY_LABEL[sev].toLowerCase()}. ${lines.join(' ')} This is on the car now and it stays on the car until you pay to have it repaired. I will not clear it from the sheet, and it will be on the car at the start of the next session if you leave it.`
+    findings.push({ zone: k, title: `${ZONE_LABEL[k]} · ${Math.round(pct)}% · ${fmtCr(cost)}`, body, cost, severity: sev })
+  }
+  const headline = findings.length
+    ? `Condition ${impact.conditionPct}%. ${findings.length} area${findings.length === 1 ? '' : 's'} need work. Top speed down about ${impact.topSpeedPct}%, cornering grip down ${impact.corneringGripPct}%, braking stability down ${impact.brakingStabilityPct}%${impact.pullSide ? `, and the car pulls ${impact.pullSide}` : ''}.`
+    : 'Nothing on the sheet. The car is in full race condition.'
+  const carry = findings.length
+    ? 'Anything you do not repair here is applied to the next race. The same damage, the same loss of pace, until the garage clears it.'
+    : ''
+  return { headline, findings, carry, total: quote.net }
+}
