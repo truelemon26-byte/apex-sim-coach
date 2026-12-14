@@ -362,7 +362,13 @@ app.whenReady().then(async () => {
   const slotsCall = <T>(f: () => Promise<T>) => { const run = slotsQueue.then(async () => { try { return { ok: true as const, value: await f() } } catch (err) { return { ok: false as const, error: (err as Error).message } } }); slotsQueue = run.catch(() => {}); return run }
   ipcMain.handle('career:slots:list', async () => slotsCall(async () => slotStore.list(await store.career(), await drv())))
   ipcMain.handle('career:slots:save', async (_e, key: string, name?: string) => slotsCall(async () => slotStore.save(String(key), await store.career(), { name: typeof name === 'string' ? name : undefined, driverName: await drv() })))
-  ipcMain.handle('career:slots:autosave', async (_e, reason: string) => slotsCall(async () => (settings.careerAutosave === false ? null : slotStore.autosave(await store.career(), { driverName: await drv(), reason: String(reason ?? 'autosave').slice(0, 40) }))))
+  ipcMain.handle('career:slots:autosave', async (_e, reason: string) => slotsCall(async () => {
+    if (settings.careerAutosave === false) return null
+    const career = await store.career()
+    const meta = await slotStore.autosave(career, { driverName: await drv(), reason: String(reason ?? 'autosave').slice(0, 40) })
+    console.log('[apex] autosave', meta?.key, 'rounds', career.seasons.reduce((a, s) => a + s.rounds.filter((r) => r.status === 'done').length, 0))
+    return meta
+  }))
   ipcMain.handle('career:slots:load', async (_e, key: string) => slotsCall(async () => slotStore.load(String(key))))
   ipcMain.handle('career:slots:new', async (_e, key: string | null) => slotsCall(async () => {
     const cur = await store.career()

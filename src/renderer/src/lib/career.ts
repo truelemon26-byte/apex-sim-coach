@@ -151,9 +151,17 @@ export const useCareer = create<CareerUI>((set, get) => ({
     }
     if (!st.active?.fixture) {
       await trackSave(api.career.set(st))
-      // v1.5.1 autosave after a race settlement, a purchase or a sale (rotating, last 3 kept; Settings → Career autosave)
+      // Persist to the active manual slot AND a rotating autosave so a settled race cannot be lost
+      // by loading the slot instead of the autosave, or by a silent autosave failure.
       const why = autosaveReason(prev, st)
-      if (why && get().loaded && useApp.getState().settings?.careerAutosave !== false) api.career.slots?.autosave(why).catch(() => {})
+      if (why && get().loaded && useApp.getState().settings?.careerAutosave !== false) {
+        try { await api.career.slots?.autosave(why) } catch (e) { console.warn('[apex] autosave failed', e) }
+        try {
+          const list = await api.career.slots?.list?.() as { ok?: boolean; value?: { activeKey?: string | null } } | undefined
+          const key = list?.value?.activeKey ?? (list as { activeKey?: string | null })?.activeKey
+          if (key && !String(key).startsWith('autosave')) await api.career.slots?.save(key)
+        } catch (e) { console.warn('[apex] slot persist failed', e) }
+      }
     }
   },
   replace: async (st0) => {
