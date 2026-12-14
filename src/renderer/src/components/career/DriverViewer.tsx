@@ -135,7 +135,8 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
   const pmrem = new T.PMREMGenerator(renderer); const env = studioEnvironment(T); const envRT = pmrem.fromScene(env, 0.02)
   scene.environment = envRT.texture
   env.traverse((o) => { const m = o as import('three').Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as import('three').Material).dispose() } }); pmrem.dispose()
-  const key = new T.DirectionalLight(0xfff3e8, 1.2); key.position.set(-3, 5, 4); scene.add(key)
+  const key = new T.DirectionalLight(0xfff3e8, 1.05); key.position.set(-3, 5, 4); key.castShadow = false; scene.add(key)
+  const fill = new T.DirectionalLight(0xc8d4e8, 0.35); fill.position.set(3, 2, -2); scene.add(fill)
   const sh = document.createElement('canvas'); sh.width = sh.height = 128
   const sg = sh.getContext('2d')!; const gr = sg.createRadialGradient(64, 64, 4, 64, 64, 62); gr.addColorStop(0, 'rgba(0,0,0,0.75)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); sg.fillStyle = gr; sg.fillRect(0, 0, 128, 128)
   const shadowTex = new T.CanvasTexture(sh); shadowTex.colorSpace = T.SRGBColorSpace
@@ -351,8 +352,16 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
         m.bind(new T.Skeleton(bones as import('three').Bone[], m.skeleton.boneInverses.map((x) => x.clone())), m.bindMatrix.clone())
         m.frustumCulled = false
         // grok/apex-sim-coach-FIX: small outward bias so clothing sits just off the body instead of z-fighting through it.
+        // Boots and gloves are low-poly source meshes (720 / 974 verts). A slight scale-out hides the ankle and wrist gaps
+        // without stretching the suit. Suit stays at 1.0.
         const mat = m.material as import('three').MeshStandardMaterial
-        if (mat?.isMaterial) { mat.polygonOffset = true; mat.polygonOffsetFactor = -1; mat.polygonOffsetUnits = -1 }
+        if (mat?.isMaterial) {
+          mat.polygonOffset = true; mat.polygonOffsetFactor = -1; mat.polygonOffsetUnits = -1
+          mat.roughness = slot === 'suit' ? 0.55 : 0.7
+          mat.metalness = 0.02
+        }
+        if (slot === 'boots') m.scale.setScalar(1.04)
+        if (slot === 'gloves') m.scale.setScalar(1.03)
         meshes.push(m)
       }
       for (const m of meshes) parent.add(m)
