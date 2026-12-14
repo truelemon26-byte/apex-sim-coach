@@ -2,6 +2,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { Bookmark, Heart, MessageCircle, Repeat2, Search, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { useApp } from '../../lib/store'
 import { buildFeed, filterFeed, FEED_FILTERS, repliesTo, SERIES, socialAccounts, socialOf, toggleBookmark, toggleFollow, toggleLike, toggleRepost, trending, type Account, type FeedFilter, type Post, type SeriesId } from '@shared/career'
 import { useCareer } from '../../lib/career'
 import { Avatar, Banner, CardArt } from './socialArt'
@@ -83,7 +84,8 @@ function Profile({ a, posts, acc, accs, now, onClose, onProfile }: { a: Account;
 export function PaddockFeed() {
   const { st } = useCareer()
   const accs = useMemo(() => socialAccounts(st), [st])
-  const posts = useMemo(() => buildFeed(st), [st])
+  const name = useApp((x) => x.profile.nickname || x.profile.name)
+  const posts = useMemo(() => buildFeed(st, name), [st, name])
   const acc = useMemo(() => new Map(accs.map((a) => [a.id, a])), [accs])
   const [f, setF] = useState<FeedFilter>('all')
   const [series, setSeries] = useState<SeriesId | 'all'>('all')

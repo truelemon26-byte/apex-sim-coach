@@ -162,14 +162,14 @@ function driverVoice(p: DriverPersona | undefined, pos: number, track: string, p
 }
 
 /** The whole Paddock Feed for the career, newest first. Replies carry replyTo. */
-export function buildFeed(st: CareerState): Post[] {
+export function buildFeed(st: CareerState, playerName?: string): Post[] {
   const accs = socialAccounts(st)
   const byName = new Map(accs.filter((a) => a.kind === 'driver').map((a) => [a.name, a]))
   const season = curSeason(st)
   const posts: Post[] = []
   const eng = (seed: string, base: number) => { const r = rng(`eng|${seed}`); return { likes: Math.round(base * (0.4 + r() * 1.6)), reposts: Math.round(base * 0.18 * (0.3 + r())) } }
   const add = (p: Omit<Post, 'likes' | 'reposts'> & { base?: number }) => { const e = eng(p.id, p.base ?? 120); const { base: _b, ...rest } = p; posts.push({ ...rest, ...e }) }
-  const me = 'You'
+  const me = (playerName || '').trim() || 'You'
   const anchor = season?.rounds.filter((r) => r.status === 'done').at(-1)?.date ?? season?.startDate ?? st.startedAt ?? '2026-01-01T12:00:00.000Z'
   if (season) {
     const sname = seriesName(st, season.series)
@@ -301,6 +301,22 @@ export function buildFeed(st: CareerState): Post[] {
     const rivalAcc = byName.get(rival)
     if (rivalAcc) add({ id: `build-rival-${next.id}`, at: minutes(when, 80), account: rivalAcc.id, series: season.series, tags: [tag(next.track.name)], base: 180, text: pickOf(rivalLine, r) })
     if (heat) add({ id: `build-heat-${next.id}`, at: minutes(when, 120), account: 'paddockhottakes', series: season.series, tags: ['#Rivalry', tag(rival)], base: 140, text: `${rival} and our driver are not even pretending any more. ${next.track.name} is going to be unpleasant, and I am here for every second of it.` })
+  }
+  // Stories about the player, named, alongside the other drivers. Present from the
+  // moment a season exists, not only after a race result.
+  if (season) {
+    const sname = seriesName(st, season.series)
+    const table = [...season.rivals.map((r) => ({ name: r.name, points: r.points })), { name: me, points: season.points }].sort((a, b) => b.points - a.points)
+    const place = table.findIndex((x) => x.name === me) + 1
+    const rival = findRivalFromHeadline(st) ?? season.rivals[0]?.name ?? 'the field'
+    const when = season.rounds.filter((r) => r.status === 'done').at(-1)?.date ?? season.startDate
+    add({ id: `me-form-${season.id}`, at: minutes(when, 5), account: 'apexautosport', series: season.series, tags: [tag(sname), '#FormGuide'], topic: 'result', base: 260,
+      text: `${me} is P${place} in the ${sname} on ${season.points} points. ${rival} is the name next to them in every preview. The paddock is writing about both.` })
+    add({ id: `me-rival-${season.id}`, at: minutes(when, 15), account: 'paddockhottakes', series: season.series, tags: ['#Rivalry', tag(rival)], base: 200,
+      text: `The story of this ${sname} is ${me} and ${rival}. One of them is going to leave this season with the other in their mirrors, and neither looks like blinking.` })
+    const last = season.rounds.filter((r) => r.status === 'done' && r.result).at(-1)
+    if (last?.result && !last.result.dnf) add({ id: `me-voice-${last.id}`, at: minutes(last.date, 45), account: 'circuitchronicle', series: season.series, tags: [tag(sname)], topic: 'result', base: 180,
+      text: `Parc fermé, ${me}: "P${last.result.position} at ${last.track.name}. ${last.result.position === 1 ? 'That one is mine.' : 'Not the result I came for, and I know exactly where it went.'}" The rivalry with ${rival} did not cool off.` })
   }
   return posts.sort((a, b) => b.at.localeCompare(a.at))
 }
