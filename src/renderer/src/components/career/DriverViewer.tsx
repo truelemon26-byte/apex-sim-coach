@@ -231,7 +231,7 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
       const b0 = suitMesh.skeleton.bones[0]!, inv0 = suitMesh.skeleton.boneInverses[0]!
       bindXf.copy(suitMesh.matrixWorld).multiply(suitMesh.bindMatrixInverse).multiply(b0.matrixWorld).multiply(inv0).multiply(suitMesh.bindMatrix)
     } else if (suitMesh) bindXf.copy(suitMesh.matrixWorld)
-    const neckU = { uNeckOnly: { value: 0 }, uNeck: { value: new T.Vector4(np.x, np.y - 0.22, np.z, 0.20) }, uBindXf: { value: bindXf } }
+    const neckU = { uNeckOnly: { value: 0 }, uNeck: { value: new T.Vector4(np.x, np.y - 0.24, np.z, 0.24) }, uBindXf: { value: bindXf } }
     if (suitMesh && mats.suit && neckBone) {
       const m = mats.suit.mat; const prev = m.onBeforeCompile
       m.onBeforeCompile = (sh, r) => {
@@ -270,7 +270,7 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
           sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBindPos; uniform mat4 uBindXf;')
             .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vBindPos = (uBindXf * vec4(position, 1.0)).xyz;')
           sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBindPos; uniform float uNeckOnly; uniform vec4 uNeck;')
-            .replace('void main() {', 'void main() {\n  if (uNeckOnly > 0.5 && vBindPos.y < 1.20) discard;')
+            .replace('void main() {', 'void main() {\n  if (uNeckOnly > 0.5 && vBindPos.y < 1.18) discard;')
         }
         mat.customProgramCacheKey = () => 'apex-body-head'
         mat.needsUpdate = true
