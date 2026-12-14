@@ -22,7 +22,12 @@ ap.add_argument("--preview", default="")
 args = ap.parse_args(argv)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.ops.import_scene.gltf(filepath=args.file)
+path = str(Path(args.file).resolve())
+try:
+    bpy.ops.import_scene.gltf(filepath=path, import_webp_texture=True)
+except Exception as exc:
+    print("REPORT:" + json.dumps({"ok": False, "file": Path(path).name, "reason": "Blender could not import this GLB", "error": str(exc)[:400]}))
+    raise SystemExit(0)
 meshes = [o for o in bpy.data.objects if o.type == "MESH"]
 arms = [o for o in bpy.data.objects if o.type == "ARMATURE"]
 arm = arms[0] if arms else None

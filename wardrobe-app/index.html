@@ -13,7 +13,7 @@
   .status { color:var(--dim); font-size:13px; }
   main { display:grid; grid-template-columns:300px 1fr 320px; gap:16px; padding:16px 28px 24px; height:calc(100% - 64px); }
   section { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; overflow:auto; }
-  .slot { border:1px dashed #5c433b; border-radius:12px; padding:12px; margin-bottom:8px; cursor:pointer; transition:.18s; }
+  .slot { border:1px solid #8a5a4e; background:#221814; border-radius:12px; padding:12px; margin-bottom:8px; cursor:pointer; transition:.18s; }
   .slot:hover,.slot.over { border-color:var(--accent); background:#241816; transform:translateY(-1px); }
   .slot b { display:block; letter-spacing:.08em; text-transform:uppercase; font-size:12px; }
   .slot small { color:var(--dim); }
@@ -107,7 +107,7 @@ driver.ondrop = async e => {
   document.getElementById("driver-note").textContent = j.ok
     ? `${j.bones} bones, slots: ${(j.slots||[]).join(", ") || "none"}, clips: ${(j.clips||[]).length}. Now the fit target.`
     : (j.reason || j.error || "not usable");
-  log(j.ok ? "driver ready: " + f.name : "driver rejected: " + (j.reason || j.error));
+  log(j.ok ? "driver ready: " + f.name : "driver rejected: " + (j.reason || "") + " " + (j.error || ""));
   document.getElementById("status").textContent = j.ok ? "New driver is the fit target." : "Driver not usable.";
 };
 driver.onclick = () => { const i = document.createElement("input"); i.type="file"; i.accept=".glb,.gltf"; i.onchange = () => { if (i.files[0]) driver.ondrop({ preventDefault(){}, dataTransfer:{ files:i.files } }); }; i.click(); };
