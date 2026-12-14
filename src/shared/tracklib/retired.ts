@@ -17,6 +17,7 @@ export function isRetiredTrack(t: { folder?: string | null; layout?: string | nu
   if (s.includes('redhall')) return true
   if (s.includes('beehive')) return true
   if (s.includes('flookburgh')) return true
+  if (s.includes('ipswich')) return true  // too small, broken entrance
   return false
 }
 

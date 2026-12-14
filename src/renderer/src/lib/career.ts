@@ -5,6 +5,7 @@ import { sayName } from '@shared/voice/engineerSpeech'
 import { elevenSettings } from '@shared/voice/eleven'
 import { create } from 'zustand'
 import * as careerEngine from '@shared/career'
+import { hasDamage, damageOf, performanceImpact } from '@shared/career'
 import {
   CareerError, balanceOptionsFrom, EVENT_TIERS, allCareerCars, autoLinks, careerCarById, classify, claimTraining, emptyCareer, enterRound, findRound, fmtCr, lapAccepted, mapRound,
   applyUnlocks, outcomeFromRace, referenceFor, referenceFromSession, settleRound, stageTarget, summarise, tx, unlockById,
@@ -384,6 +385,11 @@ export const useCareer = create<CareerUI>((set, get) => ({
     const car = carFor(st, f.season.carUid)
     if (!own || !car) return
     if (st.pendingCrash) { set({ toast: { text: 'Settle the crash prompt first: appeal it or accept the DNF.', tone: 'err' } }); return }
+    const dmg = damageOf(own)
+    if (hasDamage(dmg)) {
+      const pct = Math.round(performanceImpact(dmg).conditionPct)
+      set({ toast: { text: `${car.name} is damaged (${pct}% condition). Repair it in the garage or it will run slower and may not finish.`, tone: 'err' } })
+    }
     const model = acModelFor(car, st.links[car.id], f.round.stage ?? own.stage)
     if (!model) { set({ toast: { text: `${car.name} has no Assetto Corsa version linked — link the installed mod in the garage first.`, tone: 'err' } }); return }
     const env = await acEnv(true)

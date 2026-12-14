@@ -156,7 +156,14 @@ export function nightPlanFor(season: { id: string; series: SeriesId | string; ro
   const n = season.rounds.length
   const h = hashStr(season.id + '|' + season.series + '|night')
   const pick = (names: string[], salt: string) => names[hashStr(season.id + round.id + salt) % names.length]
-  if (season.series === 'rally') return round.index === n && n >= 3 ? { timeOfDay: 'dusk', eventName: pick(RALLY_NIGHT, 'r'), floodlit: false } : { timeOfDay: 'day', eventName: null, floodlit: false }
+  // First half of the season is daylight; the second half is the same tracks at night (never consecutive).
+  const half = Math.ceil(n / 2)
+  if (round.index > half) {
+    const street = round.track.type === 'street'
+    const endurance = season.series === 'endurance'
+    return { timeOfDay: 'night', eventName: street ? pick(STREET_NIGHT, 's') : endurance ? pick(ENDURANCE_NIGHT, 'e') : season.series === 'kart' ? pick(KART_NIGHT, 'k') : season.series === 'rally' ? pick(RALLY_NIGHT, 'r') : pick(NIGHT_EVENT_NAMES, 'n'), floodlit: true }
+  }
+  if (season.series === 'rally') return { timeOfDay: 'day', eventName: null, floodlit: false }
   const street = round.track.type === 'street'
   if (n < 2) return street ? { timeOfDay: 'night', eventName: pick(STREET_NIGHT, 's'), floodlit: true } : { timeOfDay: 'day', eventName: null, floodlit: false }
   // never the opening round; the night slot sits in the second half, the dusk slot in the first half

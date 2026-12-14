@@ -20,16 +20,16 @@ import type { SeriesId } from './catalog'
 
 type Band = Record<1 | 2 | 3 | 4, Record<LearningLevel, number>>
 export const CIRCUIT_ROUNDS: Band = {
-  1: { casual: 6, semipro: 7, pro: 8 },
-  2: { casual: 7, semipro: 8, pro: 8 },
-  3: { casual: 8, semipro: 9, pro: 10 },
-  4: { casual: 10, semipro: 11, pro: 12 }
+  1: { casual: 12, semipro: 14, pro: 16 },
+  2: { casual: 14, semipro: 16, pro: 16 },
+  3: { casual: 16, semipro: 18, pro: 20 },
+  4: { casual: 20, semipro: 22, pro: 24 }
 }
 export const RALLY_ROUNDS: Band = {
-  1: { casual: 5, semipro: 5, pro: 6 },
-  2: { casual: 5, semipro: 6, pro: 7 },
-  3: { casual: 6, semipro: 7, pro: 8 },
-  4: { casual: 7, semipro: 8, pro: 8 }
+  1: { casual: 10, semipro: 10, pro: 12 },
+  2: { casual: 10, semipro: 12, pro: 14 },
+  3: { casual: 12, semipro: 14, pro: 16 },
+  4: { casual: 14, semipro: 16, pro: 16 }
 }
 export const ENDURANCE_OFFSET = -2
 export const MIN_ROUNDS = 5

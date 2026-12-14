@@ -687,11 +687,20 @@ export function newSeason(st: CareerState, o: { series: SeriesId; car: CareerCar
   // v1.5: stock and modded tracks (roads and circuits) are dealt round-robin so neither crowds the other out. The calendar
   // has its own random stream; one draw per track is still taken here so rival grids for a given seed are unchanged.
   for (let i = 0; i < o.tracks.length; i++) r()
-  const tracks = mixCalendar(o.tracks, n, rng(`${seed}|calendar`), { byArea: o.region === 'international' })
+  const unique = mixCalendar(o.tracks, Math.ceil(n / 2), rng(`${seed}|calendar`), { byArea: o.region === 'international' })
+  // First half: each track once in daylight. Second half: the same tracks at night, shuffled so a track is never back-to-back.
+  const half = Math.ceil(n / 2)
+  const dayTracks = Array.from({ length: half }, (_, i) => unique[i % unique.length])
+  const nightOrder = [...dayTracks]
+  const nr = rng(`${seed}|night-order`)
+  for (let i = nightOrder.length - 1; i > 0; i--) { const j = Math.floor(nr() * (i + 1)); [nightOrder[i], nightOrder[j]] = [nightOrder[j], nightOrder[i]] }
+  // if the shuffle left the last day track next to the first night track, rotate the night half
+  if (nightOrder[0]?.key === dayTracks[dayTracks.length - 1]?.key && nightOrder.length > 1) nightOrder.push(nightOrder.shift()!)
+  const tracks = [...dayTracks, ...nightOrder].slice(0, n)
   const gapDays = Math.round(7 / EVENTS_PER_WEEK[o.level])
   const start = new Date(o.startDate)
   const rounds: Round[] = Array.from({ length: n }, (_, i) => ({
-    id: `s${number}r${i + 1}`, index: i + 1, track: tracks[i % tracks.length], fallback: o.fallback || !series.trackTypes.includes(tracks[i % tracks.length].type),
+    id: `s${number}r${i + 1}`, index: i + 1, track: tracks[i], fallback: o.fallback || !series.trackTypes.includes(tracks[i].type),
     date: new Date(start.getTime() + i * gapDays * 86400000).toISOString(), status: 'upcoming'
   }))
   // v1.5.1 field size from the accepted grid (try-out benchmark): drivers include Liam

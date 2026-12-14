@@ -143,7 +143,7 @@ export function announce(clips: string[], o: { kind?: Kind; key?: string } = {})
   const kind = o.kind ?? 'event'
   if (kind === 'screen') {
     const id = clips[0]
-    if (id && tutorialDone() && explainedScreens().has(id)) return false // never re-narrate after tutorial
+    if (id && explainedScreens().has(id)) return false // explained once, never again
     const prev = id ? lastSaid.get(id) : undefined
     if (prev != null && Date.now() - prev < SCREEN_REPEAT_MS) return false
     if (current?.item.kind === 'screen') return false // already talking; don't stack
@@ -160,7 +160,7 @@ export function announce(clips: string[], o: { kind?: Kind; key?: string } = {})
   if (current?.item.key === item.key) return true
   if (kind === 'screen' && clips[0]) {
     lastSaid.set(clips[0], Date.now())
-    if (tutorialDone()) markExplained(clips[0])
+    markExplained(clips[0]) // always remember, tutorial or not
   }
   if (item.kind === 'screen') {
     queue = queue.filter((q) => q.kind !== 'screen')
