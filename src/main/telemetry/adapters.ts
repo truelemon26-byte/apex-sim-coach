@@ -191,9 +191,16 @@ export class AccAdapter extends ShmAdapter {
     // never saw the chequered flag, sessionTimeLeft hitting 0, or the pit return. That is why sessions
     // only finished when the user quit to desktop.
     const ended = g.status !== 2 && g.status !== 3
-    if (g.status === 3 || ended) {
+    if (g.status === 3) {
       this.lastFrame = now()
-      emit({ ...accToFrame(p, g, this.st, now() - this.t0), paused: g.status === 3 || ended })
+      emit({ ...accToFrame(p, g, this.st, now() - this.t0), paused: true })
+      return
+    }
+    if (ended) {
+      // Session has left live. Emit so the coach and SessionEndMonitor can see flag / time left / status.
+      // Do not mark paused: the monitor ignores paused frames, and this is an end signal, not a pause.
+      this.lastFrame = now()
+      emit(accToFrame(p, g, this.st, now() - this.t0))
       return
     }
     if (p.packetId === this.lastPid) return

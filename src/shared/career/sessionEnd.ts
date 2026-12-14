@@ -43,7 +43,10 @@ export class SessionEndMonitor {
   /** Feed every AC frame. Returns the reason once, on the frame the session should end; null otherwise. */
   push(f: EndFrame): string | null {
     if (this.s.ended || !this.matches(f)) return null
-    if (f.paused || f.simStatus === 3) return null
+    // Pause frames are ignored, unless the sim has already left live (status not 2/3).
+    // Those frames are the end signal; dropping them is why sessions never closed.
+    const leftLive = f.simStatus != null && f.simStatus !== 2 && f.simStatus !== 3
+    if ((f.paused || f.simStatus === 3) && !leftLive) return null
     const completed = Math.max(0, (f.lap ?? 1) - 1)
     if (this.startLaps == null) this.startLaps = completed
     if (!this.s.finished) {
@@ -64,6 +67,13 @@ export class SessionEndMonitor {
         this.s.finished = true
         if (!this.s.finishedReason) this.s.finishedReason = `sim status ${f.simStatus} (session ended)`
       }
+    }
+    // grok/apex-sim-coach-FIX: sim has left live and we already have a finish reason —
+    // end immediately. Waiting for a pit hold never happens once frames were previously dropped.
+    if (leftLive && this.s.finished) {
+      this.s.ended = true
+      this.s.endReason = `${this.s.finishedReason}, sim left live`
+      return this.s.endReason
     }
     const inPits = !!f.inPit || !!f.inPitLane
     if (!inPits || f.speed > PIT_STOP_SPEED) { this.s.inPitSince = null; return null }
