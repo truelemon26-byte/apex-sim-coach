@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react'
 import {
   EVENT_TIERS, EVENTS_PER_WEEK, SERIES, STAFF, TRACK_TYPE_LABEL, TRANSPORT, EVENT_FORMAT_LABEL, eventFormatFor, buildPool, buyTransport, buyTyres, costTotal, drivable, endSeason, eventCosts, fireStaff, fmtCr, hireStaff,
   CIRCUIT_ONLY_LABEL, RESTRICTED_LABEL, roundBadges, restrictionFor, trackSuitable, installedState, REGIONS, regionStatus, regionsDone, regionById, inRegion, suitableForSeries, seriesTypeFits,
-  SERIES_GROUP, MAKER_CLUBS, VW_CLUB_PRIZE_CAR, clubsForCar, eligibleCarsFor, isMakerClub, type CareerCar, CLASS_GROUP_LABEL, CLASS_GROUP_RULE, fmtLen, type RegionId, type PoolTrack, licenceById, maxEventTier, newSeason, seasonPool, travelBand, tyreCapacity, tyreSetPrice, type SeriesId, type TrackType
+  SERIES_GROUP, MAKER_CLUBS, VW_CLUB_PRIZE_CAR, clubsForCar, eligibleCarsFor, isMakerClub, clubProgress, inboxOf, type CareerCar, CLASS_GROUP_LABEL, CLASS_GROUP_RULE, fmtLen, type RegionId, type PoolTrack, licenceById, maxEventTier, newSeason, seasonPool, travelBand, tyreCapacity, tyreSetPrice, type SeriesId, type TrackType
 } from '@shared/career'
 import { Card, CardHead } from '../../components/ui'
 import { TrackPhoto } from '../../components/career/media'
@@ -178,17 +178,19 @@ function MakerClubs({ catalog, current, onEnter }: { catalog: CareerCar[]; curre
   return (
     <details style={{ marginTop: 14 }} data-testid="maker-clubs" open={isMakerClub(current) || current === 'vwclub'}>
       <summary style={{ cursor: 'pointer', fontWeight: 700, fontSize: 13 }}><Trophy size={13} /> Manufacturer clubs · {rows.length} one-make series · win the brand's flagship</summary>
-      <div className="dim" style={{ fontSize: 11.5, margin: '6px 0 8px' }}>Like the VW Club: entry needs one of that brand's eligible cars in your garage. The champion takes home the marque's flagship car (or its resale value if it's already yours or the garage is full).</div>
+      <div className="dim" style={{ fontSize: 11.5, margin: '6px 0 8px' }}>Invitation only. Earn the wins in that make and the invite arrives in your inbox. Accept it to enter. Decline and it returns in 14 in-game days, but only if you still qualify.</div>
       <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 8 }}>
         {rows.map((r) => {
           const owned = st.cars.filter((o) => r.cars.includes(o.carId))
+          const prog = clubProgress(st, r.id, r.cars)
+          const accepted = inboxOf(st).offers[`invite:${r.id}`]?.status === 'accepted'
           const prize = catalog.find((c) => c.id === r.prizeCar)
           return (
-            <div key={r.id} data-testid={`club-${r.id}`} data-eligible={owned.length ? '1' : '0'} style={{ padding: 10, borderRadius: 10, border: `1px solid ${current === r.id ? r.colour : 'var(--line)'}`, background: `${r.colour}10` }}>
+            <div key={r.id} data-testid={`club-${r.id}`} data-eligible={accepted ? '1' : '0'} style={{ padding: 10, borderRadius: 10, border: `1px solid ${current === r.id ? r.colour : 'var(--line)'}`, background: `${r.colour}10` }}>
               <div className="row" style={{ gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: 4, background: r.colour }} /><b style={{ fontSize: 12.5 }}>{r.name}</b></div>
-              <div className="dim" style={{ fontSize: 11, marginTop: 4 }} data-testid={`club-req-${r.id}`}>{owned.length ? <><Check size={10} /> You own: {owned.map((o) => name(o.carId)).join(', ')}</> : <><Lock size={10} /> Entry: own a {r.brand} — {r.cars.map(name).join(' / ')}</>}</div>
+              <div className="dim" style={{ fontSize: 11, marginTop: 4 }} data-testid={`club-req-${r.id}`}>{accepted ? <><Check size={10} /> Invitation accepted</> : <><Lock size={10} /> {prog.text}</>}</div>
               <div style={{ fontSize: 11, marginTop: 4 }} data-testid={`club-prize-${r.id}`}><Trophy size={10} /> Champion's prize: <b>{prize?.name ?? name(r.prizeCar)}</b>{prize ? <span className="dim mono"> · {fmtCr(prize.price)}</span> : null}</div>
-              {owned.length > 0 && current !== r.id && <button className="btn sm" style={{ marginTop: 6 }} onClick={() => onEnter(owned[0].uid, r.id)} data-testid={`club-enter-${r.id}`}>Plan with my {name(owned[0].carId)}</button>}
+              {accepted && owned.length > 0 && current !== r.id && <button className="btn sm" style={{ marginTop: 6 }} onClick={() => onEnter(owned[0].uid, r.id)} data-testid={`club-enter-${r.id}`}>Plan with my {name(owned[0].carId)}</button>}
               {current === r.id && <span className="chip cyan" style={{ fontSize: 10, marginTop: 6 }}>Selected</span>}
             </div>
           )

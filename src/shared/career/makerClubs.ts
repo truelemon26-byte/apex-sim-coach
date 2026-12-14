@@ -63,3 +63,43 @@ export function withClubs<T>(base: Record<BaseSeriesId, T>): Record<BaseSeriesId
   for (const c of MAKER_CLUBS) out[c.id] = base[c.parent]
   return out
 }
+
+import type { CareerState } from './engine'
+
+export interface ClubInvite { wins: number; own: number }
+/** What an invitation takes, scaled to the series. Hot hatch and VW clubs are three wins. Touring adds a second car. GT asks for more. */
+export function clubInviteFor(id: string): ClubInvite {
+  if (id === 'vwclub') return { wins: 3, own: 1 }
+  const club = makerClubById(id)
+  if (!club) return { wins: 0, own: 0 }
+  if (club.parent === 'touring') return { wins: 3, own: 2 }
+  if (club.parent === 'gt4') return { wins: 5, own: 2 }
+  if (club.parent === 'gt3') return { wins: 5, own: 2 }
+  return { wins: 3, own: 1 }
+}
+
+/** Wins recorded in this make, from carWins plus any older season whose car is still in the garage. */
+export function brandWins(st: Pick<CareerState, 'carWins' | 'seasons' | 'cars'>, carIds: readonly string[]): number {
+  const ids = new Set(carIds)
+  let n = 0
+  for (const [id, w] of Object.entries(st.carWins ?? {})) if (ids.has(id)) n += w
+  if (st.carWins) return n
+  for (const season of st.seasons) {
+    const car = st.cars.find((c) => c.uid === season.carUid)
+    if (!car || !ids.has(car.carId)) continue
+    n += season.rounds.filter((r) => r.result && r.result.position === 1 && !r.result.dnf).length
+  }
+  return n
+}
+
+export function clubProgress(st: CareerState, id: string, carIds: readonly string[]): { wins: number; owned: number; need: ClubInvite; open: boolean; text: string } {
+  const need = clubInviteFor(id)
+  const wins = brandWins(st, carIds)
+  const owned = st.cars.filter((c) => carIds.includes(c.carId)).length
+  const open = wins >= need.wins && owned >= need.own
+  const brand = id === 'vwclub' ? 'Volkswagen' : makerClubById(id)?.brand ?? 'that make'
+  const parts = [`${wins}/${need.wins} wins in a ${brand}`]
+  if (need.own > 1) parts.push(`${owned}/${need.own} ${brand} cars owned`)
+  const text = open ? `Invitation earned: ${parts.join(', ')}.` : `Invitation only. ${parts.join(' and ')}.`
+  return { wins, owned, need, open, text }
+}

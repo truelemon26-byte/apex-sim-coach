@@ -5,6 +5,9 @@
 // for it exists, and FIXTURE data is labelled. Interactive actions (accept / negotiate / decline offers, accept a challenge, quick
 // replies, star / archive / read) are pure state transitions here; "jump" actions are navigation done by the UI.
 import { SERIES, SPONSORS, STAGE_LABEL, TEAMS, fmtCr, type SponsorDef } from './catalog'
+import { MAKER_CLUBS, clubProgress, makerClubById } from './makerClubs'
+import { calendarDate } from './calendar'
+import { daysBetween } from './conditions'
 import { CareerError, licenceGrade, news, nextStage, rng, signSponsor, signTeam, standings, teamOffers, tx, upgradeCost, type CareerState, type NewsItem, type Round, type Season } from './engine'
 import { ZONE_LABEL, DAMAGE_ZONES, damageOf, faultsFor, hasDamage, performanceImpact, repairQuote, sponsorRepairCover } from './damage'
 import { practiceBreakdown } from './practiceReport'
@@ -38,6 +41,8 @@ export type EmailAction =
   | { kind: 'decline-offer'; label: string }
   | { kind: 'accept-challenge'; id: string; label: string }
   | { kind: 'decline-challenge'; id: string; label: string }
+  | { kind: 'accept-invite'; id: string; label: string }
+  | { kind: 'decline-invite'; id: string; label: string }
   | { kind: 'reply'; options: string[] }
 export interface Email {
   id: string
@@ -221,6 +226,58 @@ const NEWS_FROM: Record<NewsItem['kind'], { from: { name: string; role: string }
 }
 
 /** Every email for the career, newest first. Archived ones are included (the UI filters them). */
+const INVITE_AGAIN_DAYS = 14
+
+function inviteTargets(st: CareerState): { id: string; brand: string; name: string; cars: string[] }[] {
+  const vw = allCareerCars().filter((c) => c.series === 'vwclub').map((c) => c.id)
+  return [
+    { id: 'vwclub', brand: 'Volkswagen', name: st.seriesNames?.vwclub ?? 'Classic Dub Club Challenge', cars: vw },
+    ...MAKER_CLUBS.map((c) => ({ id: c.id, brand: c.brand, name: st.seriesNames?.[c.id] ?? c.name, cars: [...c.cars] }))
+  ]
+}
+
+/** An invitation email, only while the player still qualifies. A declined invite returns after 14 in-game days, and only if they still qualify — selling a car and dropping below the requirement sends nothing. */
+function inviteEmails(st: CareerState): Email[] {
+  const ib = inboxOf(st)
+  const today = calendarDate(st)
+  const out: Email[] = []
+  for (const club of inviteTargets(st)) {
+    const prog = clubProgress(st, club.id, club.cars)
+    if (!prog.open) continue
+    if (ib.offers[`invite:${club.id}`]?.status === 'accepted') continue
+    const declined = Object.entries(ib.offers).filter(([k, v]) => k.startsWith(`invite:${club.id}:`) && v.status === 'declined')
+    const last = declined.sort((a, b) => b[1].at.localeCompare(a[1].at))[0]
+    if (last && daysBetween(last[1].at.slice(0, 10), today) < INVITE_AGAIN_DAYS) continue
+    const cycle = declined.length + 1
+    const id = `invite:${club.id}:${cycle}`
+    out.push({
+      id, at: `${today}T09:00:00.000Z`, from: { name: `${club.brand} Club`, role: 'Series secretary' }, category: 'offer', filters: ['offers'],
+      subject: `Invitation: ${club.name}`,
+      preview: `You have earned a place in the ${club.name}. Accept to enter, or decline and we will write again in 14 days if you still qualify.`,
+      sections: [
+        { kind: 'text', text: `The ${club.name} is invitation only, and you have met the standard. ${prog.text} The series is open to you from the next season you plan.` },
+        { kind: 'text', text: 'Accept and the series is yours to enter. Decline and this invitation closes. We will write again in 14 in-game days, but only if you still meet the requirement. Sell a car or fall short of the wins and there will be no letter.' },
+        { kind: 'stats', title: 'Your standing', rows: [{ label: 'Wins in a ' + club.brand, value: `${prog.wins} / ${prog.need.wins}`, tone: 'good' }, { label: club.brand + ' cars owned', value: `${prog.owned} / ${prog.need.own}` }] }
+      ],
+      actions: [{ kind: 'accept-invite', id: club.id, label: 'Accept invitation' }, { kind: 'decline-invite', id: club.id, label: 'Decline' }],
+      priority: 'high'
+    })
+  }
+  return out
+}
+
+export function acceptInvite(st: CareerState, seriesId: string, at = new Date().toISOString()): CareerState {
+  const club = seriesId === 'vwclub' ? { name: 'the VW Club' } : makerClubById(seriesId)
+  if (!club && seriesId !== 'vwclub') fail('Unknown series.')
+  return withInbox(news(st, 'info', `Invitation accepted: ${club?.name ?? seriesId}. You can plan a season in it.`, undefined, at), (ib) => ({ ...ib, offers: { ...ib.offers, [`invite:${seriesId}`]: { status: 'accepted', at } } }))
+}
+
+export function declineInvite(st: CareerState, seriesId: string, at = new Date().toISOString()): CareerState {
+  const ib = inboxOf(st)
+  const cycle = Object.keys(ib.offers).filter((k) => k.startsWith(`invite:${seriesId}:`) && ib.offers[k]?.status === 'declined').length + 1
+  return withInbox(st, (x) => ({ ...x, archived: addTo(x.archived, `invite:${seriesId}:${cycle}`), offers: { ...x.offers, [`invite:${seriesId}:${cycle}`]: { status: 'declined', at } } }))
+}
+
 export function buildInbox(st: CareerState): Email[] {
   const ib = inboxOf(st)
   const out: Email[] = []
@@ -240,7 +297,7 @@ export function buildInbox(st: CareerState): Email[] {
   for (const d of SPONSORS) { const e = sponsorOffer(st, d, ib); if (e) out.push(e) }
   for (const t of teamOffers(st)) { const e = teamOfferEmail(st, t, ib); if (e) out.push(e) }
   for (const c of st.challenges ?? []) if (c.status === 'open' || c.status === 'accepted') out.push(challengeEmail(st, c))
-  out.push(...promotionEmails(st), ...workshopEmails(st))
+  out.push(...promotionEmails(st), ...workshopEmails(st), ...inviteEmails(st))
   for (const n of st.news) {
     if (n.kind === 'result') continue // covered by the engineer's debrief with the real numbers
     const m = NEWS_FROM[n.kind] ?? NEWS_FROM.info

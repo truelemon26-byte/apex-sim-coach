@@ -114,6 +114,8 @@ export interface CareerState {
   seriesNames: Partial<Record<SeriesId, string>>
   active: ActiveSession | null
   stats: { races: number; cleanRaces: number; podiums: number; wins: number; rallyStages: number; seasons: number; retirements?: number }
+  /** Wins per career car id, for manufacturer invitations. */
+  carWins?: Record<string, number>
   /** v1.4.1 unlockables earned from real career events (ids from unlocks.ts) */
   unlocked: { id: string; at: string }[]
   cosmetics: { title: string | null; badge: string | null; theme: string | null; decor: string[] }
@@ -639,7 +641,11 @@ export function newSeason(st: CareerState, o: { series: SeriesId; car: CareerCar
   if (!ownedEntry) fail('You don’t own that car.')
   if (ownedEntry && ownedEntry.carId !== o.car.id) fail('That isn’t the car in your garage.')
   // v1.5.9 manufacturer clubs: the entered car's own class still needs its licence (a GT3 in the Porsche Club needs what GT3 needs)
-  if (isMakerClub(o.series)) { const home = SERIES.find((x) => x.id === o.car.series); if (home?.minLicence && !st.licences.includes(home.minLicence)) fail(`Racing the ${o.car.name} needs the ${licenceById(home.minLicence).name} first.`) }
+  if (isMakerClub(o.series) || o.series === 'vwclub') {
+    const invite = st.inbox?.offers?.[`invite:${o.series}`]
+    if (invite?.status !== 'accepted') fail('That series is invitation only. The invite arrives in your inbox once you have earned it, and you have to accept it.')
+    const home = SERIES.find((x) => x.id === o.car.series); if (home?.minLicence && !st.licences.includes(home.minLicence)) fail(`Racing the ${o.car.name} needs the ${licenceById(home.minLicence).name} first.`)
+  }
   const ser = SERIES.find((x) => x.id === o.series)
   if (ser?.minLicence && !st.licences.includes(ser.minLicence)) fail(`${ser.name} needs the ${licenceById(ser.minLicence).name} first.`)
   const max = maxEventTier(st, o.carUid, o.series)
@@ -839,6 +845,7 @@ export function settleRound(st: CareerState, roundId: string, o: Outcome, car: C
   }
   const clean = o.incidents === 0
   s = { ...s, stats: { ...s.stats, races: s.stats.races + 1, cleanRaces: s.stats.cleanRaces + (clean ? 1 : 0), podiums: s.stats.podiums + (pos <= 3 ? 1 : 0), wins: s.stats.wins + (pos === 1 ? 1 : 0), rallyStages: s.stats.rallyStages + (rally ? o.stagesTotal ?? 0 : 0) } }
+  if (pos === 1) s = { ...s, carWins: { ...(s.carWins ?? {}), [car.id]: ((s.carWins ?? {})[car.id] ?? 0) + 1 } }
   const result: RoundResult = { position: pos, points, prize: Math.round(prize), bonuses, costs: 0, basis: o.basis ?? 'pace-target', stageTargetsMet: o.stageTargetsMet, clean, ...(restarts ? { restarted: restarts } : {}) }
   if (cut) s = news(s, 'info', `R${round.index}: restarted ×${restarts} — prize cut ${Math.round(cut * 100)}% (${fmtCr(Math.round(prizeFull - prize))}).`, undefined, at)
   const rivalPts = new Map(rivalOrder.map((x) => [x.id, POINTS[x.position - 1] ?? 0]))

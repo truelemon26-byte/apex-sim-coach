@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Archive, Check, Mail, Reply, Rocket, Star, Swords, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useCtx, type CareerTab } from '../../pages/career/ctx'
-import { BAND_LABEL, FORMAT_LABEL, acceptChallenge, declineChallenge, fmtCr, playerLevel, suggestedAiLevel, CHALLENGE_BAND, type RivalChallenge, buildInbox, filterInbox, inboxOf, unreadCount, markRead, markAllRead, toggleStar, toggleArchive, replyTo, negotiateSponsor, acceptSponsorOffer, acceptTeamOffer, declineOffer, acceptChallengeFromInbox, declineChallengeFromInbox, INBOX_FILTERS, personaOf, promotedDriver, rivalGrowth, progressOf, POTENTIAL_LABEL, STYLE_INFO, AGGRESSION_INFO, type Email, type EmailAction, type InboxFilter } from '@shared/career'
+import { BAND_LABEL, FORMAT_LABEL, acceptChallenge, declineChallenge, fmtCr, playerLevel, suggestedAiLevel, CHALLENGE_BAND, type RivalChallenge, buildInbox, filterInbox, inboxOf, unreadCount, markRead, markAllRead, toggleStar, toggleArchive, replyTo, negotiateSponsor, acceptSponsorOffer, acceptTeamOffer, declineOffer, acceptInvite, declineInvite, acceptChallengeFromInbox, declineChallengeFromInbox, INBOX_FILTERS, personaOf, promotedDriver, rivalGrowth, progressOf, POTENTIAL_LABEL, STYLE_INFO, AGGRESSION_INFO, type Email, type EmailAction, type InboxFilter } from '@shared/career'
 import { useCareer } from '../../lib/career'
 import { CarPhoto, TrackPhoto } from './media'
 
@@ -67,6 +67,8 @@ export function Inbox({ limit = 6 }: { limit?: number }) {
     else if (a.kind === 'decline-offer') act((s) => declineOffer(s, m.id), { ok: 'Offer declined politely.' })
     else if (a.kind === 'accept-challenge') act((s) => acceptChallengeFromInbox(s, a.id), { ok: 'Challenge accepted.' })
     else if (a.kind === 'decline-challenge') act((s) => declineChallengeFromInbox(s, a.id))
+    else if (a.kind === 'accept-invite') act((s) => acceptInvite(s, a.id), { ok: 'Invitation accepted. You can plan a season in that series.', say: 'Invitation accepted.' })
+    else if (a.kind === 'decline-invite') act((s) => declineInvite(s, a.id), { ok: 'Invitation declined. It will be offered again in 14 days if you still qualify.' })
   }
   return (
     <div data-testid="career-inbox" style={{ display: 'grid', gap: 10 }}>
