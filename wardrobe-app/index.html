@@ -17,8 +17,9 @@
   .slot:hover,.slot.over { border-color:var(--accent); background:#241816; transform:translateY(-1px); }
   .slot b { display:block; letter-spacing:.08em; text-transform:uppercase; font-size:12px; }
   .slot small { color:var(--dim); }
-  .stage { position:relative; display:flex; align-items:center; justify-content:center; background:#110e0c; }
-  .stage img { max-width:100%; max-height:100%; }
+  .stage { position:relative; background:#110e0c; overflow:hidden; }
+  .stage canvas { width:100%; height:100%; display:block; cursor:grab; }
+  .hint { position:absolute; left:14px; bottom:78px; color:#cbb8ae; font-size:12px; pointer-events:none; }
   .bars { position:absolute; left:16px; right:16px; bottom:16px; }
   .bar { height:6px; background:#2a211e; border-radius:99px; overflow:hidden; margin:6px 0; }
   .bar > i { display:block; height:100%; width:0; background:var(--accent); transition:width .4s; }
@@ -50,8 +51,8 @@
     <div id="slots"></div>
   </section>
   <section class="stage">
-    <div id="empty" class="status">Fitted preview appears here.<br>Approve saves it and pushes to the repo.<br>Reject refits with a larger gap.</div>
-    <img id="preview" alt="" hidden />
+    <canvas id="view"></canvas>
+    <div class="hint">Drag to orbit · scroll to zoom</div>
     <div class="bars">
       <div class="bar" id="b-load"><label><span>Load</span><span id="p-load">0%</span></label><i></i></div>
       <div class="bar" id="b-bones"><label><span>Bone match</span><span id="p-bones">0%</span></label><i></i></div>
@@ -73,6 +74,66 @@
     <div class="log" id="log"></div>
   </section>
 </main>
+
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+const canvas = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#110e0c');
+scene.add(new THREE.HemisphereLight(0xfff1e6, 0x3a2018, 1.15));
+const key = new THREE.DirectionalLight(0xffffff, 1.3); key.position.set(2, 3, 2); scene.add(key);
+const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 30);
+camera.position.set(1.1, 1.15, 2.6);
+const controls = new OrbitControls(camera, canvas);
+controls.target.set(0, 0.95, 0); controls.enableDamping = true;
+const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+function boneKey(name){ return name.replace(/^.*\|/, '').replace(/^mixamorig\d*[:_]?/i, '').replace(/_\d+$/, '').replace(/[^a-z0-9]/gi, '').toLowerCase(); }
+let driver = null, extras = [];
+function resize(){ const r = canvas.parentElement.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / Math.max(1, r.height); camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+function frame(obj){ const box = new THREE.Box3().setFromObject(obj); const c = box.getCenter(new THREE.Vector3()); controls.target.copy(c); camera.position.set(c.x + 0.7, c.y + 0.15, c.z + 2.4); }
+async function showDriver(url){
+  if (driver) scene.remove(driver);
+  extras.forEach(o => o.parent && o.parent.remove(o)); extras = [];
+  const g = await loader.loadAsync(url);
+  driver = g.scene; scene.add(driver);
+  driver.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
+  frame(driver);
+}
+async function wear(file, slot){
+  if (!driver) return;
+  const url = URL.createObjectURL(file);
+  const g = await loader.loadAsync(url);
+  const bones = []; driver.traverse(o => { if (o.isBone) bones.push(o); });
+  const byKey = new Map(bones.map(b => [boneKey(b.name), b]));
+  const parent = driver.getObjectByName('Driver') || driver;
+  let attached = 0;
+  g.scene.traverse(o => {
+    if (!o.isSkinnedMesh) return;
+    const mapped = o.skeleton.bones.map(b => byKey.get(boneKey(b.name)));
+    if (mapped.some(b => !b)) return;
+    o.bind(new THREE.Skeleton(mapped, o.skeleton.boneInverses.map(x => x.clone())), o.bindMatrix.clone());
+    o.frustumCulled = false; parent.add(o); extras.push(o); attached++;
+  });
+  const slotMesh = driver.getObjectByName('Slot_' + slot.split('-')[0]);
+  if (slotMesh && attached) slotMesh.visible = false;
+  URL.revokeObjectURL(url);
+  return attached;
+}
+window.viewer = { showDriver, wear, showFitted: (url) => showDriver(url) };
+showDriver('/model/driver').catch(() => {});
+(function loop(){ resize(); controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); })();
+</script>
+
 <script>
 const slots = ["suit","gloves-left","gloves-right","boots-left","boots-right","helmet"];
 const box = document.getElementById("slots");
@@ -112,6 +173,8 @@ driver.ondrop = async e => {
 };
 driver.onclick = () => { const i = document.createElement("input"); i.type="file"; i.accept=".glb,.gltf"; i.onchange = () => { if (i.files[0]) driver.ondrop({ preventDefault(){}, dataTransfer:{ files:i.files } }); }; i.click(); };
 async function fit(slot, file){
+  document.getElementById("status").textContent = "Showing " + file.name;
+  if (window.viewer) await window.viewer.wear(file, slot);
   document.getElementById("status").textContent = "Fitting " + file.name;
   setBar("b-load", 35); setBar("b-bones", 0); setBar("b-fit", 10);
   const data = new FormData();
@@ -125,9 +188,7 @@ function show(j){
   setBar("b-load", 100, true);
   setBar("b-bones", j.match || 0, j.match >= 95);
   setBar("b-fit", j.pass ? 100 : 60, j.pass);
-  document.getElementById("empty").hidden = true;
-  const img = document.getElementById("preview");
-  img.hidden = false; img.src = "/preview?" + Date.now();
+  if (j.out && window.viewer) window.viewer.showFitted('/model/fitted?' + Date.now());
   document.getElementById("score").innerHTML = `${Math.round(j.match||0)} <small>/ 100</small>`;
   document.getElementById("current").textContent = `${j.slot} · ${j.file}`;
   document.getElementById("detail").textContent = j.pass ? `Pass. ${j.holesFilled||0} holes filled, gap ${j.gapMm} mm.` : `Held. ${j.reason}. Missing: ${(j.missing||[]).join(", ") || "none"}.`;

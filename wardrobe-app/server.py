@@ -79,6 +79,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, UI, "text/html")
         if path == "/preview" and PREVIEW.exists():
             return self.send(200, PREVIEW.read_bytes(), "image/png")
+        if path == "/model/driver" and DRIVER.exists():
+            return self.send(200, DRIVER.read_bytes(), "model/gltf-binary")
+        if path == "/model/fitted":
+            out = Path(state.get("out") or "")
+            if out.exists():
+                return self.send(200, out.read_bytes(), "model/gltf-binary")
         return self.send(404, {"ok": False})
 
     def do_POST(self):
