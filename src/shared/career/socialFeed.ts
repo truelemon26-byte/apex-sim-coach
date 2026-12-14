@@ -187,13 +187,18 @@ export function buildFeed(st: CareerState): Post[] {
       const race = r.race
       if (race?.best) {
         const lap = (t: number) => { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s.toFixed(3).padStart(6, '0')}` }
-        const spread = race.spread != null ? ` Consistency spread ${race.spread.toFixed(3)}s across ${race.laps.length} timed laps.` : ''
         const stand = r.standings?.find((x) => x.kind === 'race')
-        const me = stand?.rows.find((row) => row.me)
-        const gap = me?.gap != null && me.gap > 0 ? ` ${me.gap.toFixed(3)}s off the winner.` : me?.position === 1 ? ' Led the timing.' : ''
-        add({ id: `telem-${r.id}`, at: minutes(r.date, 35), account: 'liftoffoversteer', series: season.series, tags: [tag(r.track.name), '#Telemetry'], topic: 'result', base: 90,
-          text: `Telemetry from ${r.track.name}: best ${lap(race.best)}${race.avg ? `, average ${lap(race.avg)}` : ''}.${spread}${gap} ${res.basis === 'ac-result' ? 'Read from the session.' : 'From the pace-target field.'}`,
-          card: { kind: 'telemetry', title: `${r.track.name} · timing`, lines: [`Best   ${lap(race.best)}`, ...(race.avg ? [`Avg    ${lap(race.avg)}`] : []), ...(race.spread != null ? [`Spread ${race.spread.toFixed(3)}s`] : []), ...(me ? [`P${me.position} of ${stand!.rows.length}`] : [])], accent: '#38bdf8' } })
+        const row = stand?.rows.find((x) => x.me)
+        const tight = race.spread != null && race.spread < 0.4
+        const took = !res.dnf && res.position <= 3
+        const line = res.dnf
+          ? `Out at ${r.track.name}, but the lap before it was a ${lap(race.best)}. That pace was there.`
+          : took
+            ? `P${res.position} at ${r.track.name} and the lap that did it was a ${lap(race.best)}.${row?.gap ? ` ${row.gap.toFixed(1)}s off the win.` : ''} ${tight ? 'Barely put a wheel wrong.' : 'A few laps left on the table, but that is a result.'}`
+            : `P${res.position} at ${r.track.name}. Best lap ${lap(race.best)}${race.avg ? `, and the race average sat at ${lap(race.avg)}` : ''}. ${tight ? 'The pace was there all race — the result should have been better.' : 'The speed came and went. There is time to find in that.'}`
+        add({ id: `telem-${r.id}`, at: minutes(r.date, 35), account: 'liftoffoversteer', series: season.series, tags: [tag(r.track.name)], topic: 'result', base: 90,
+          text: line,
+          card: { kind: 'result', title: r.track.name, lines: [`P${res.position}${res.dnf ? ' · DNF' : ''}`, `Best lap  ${lap(race.best)}`], accent: '#38bdf8' } })
       }
       const close = rr.sort((a, b) => Math.abs(a.position - (res.position ?? 99)) - Math.abs(b.position - (res.position ?? 99)))[0]
       if (close) {
