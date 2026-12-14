@@ -134,6 +134,7 @@ export function announce(clips: string[], o: { kind?: Kind; key?: string } = {})
     const prev = id ? lastSaid.get(id) : undefined
     if (prev != null && Date.now() - prev < SCREEN_REPEAT_MS) return false
     if (current?.item.kind === 'screen') return false // already talking; don't stack
+    if (current?.item.kind === 'event' || queue.some((q) => q.kind === 'event')) return false // review is talking
   }
   const s = settings()
   if (!s.enabled || s.volume <= 0 || simRunning()) return false
@@ -147,10 +148,12 @@ export function announce(clips: string[], o: { kind?: Kind; key?: string } = {})
   if (kind === 'screen' && clips[0]) lastSaid.set(clips[0], Date.now())
   if (item.kind === 'screen') {
     queue = queue.filter((q) => q.kind !== 'screen')
+    if (current?.item.kind === 'event') { queue = enqueueAnnouncement(queue, item); emit(); return true }
     if (!current || current.item.kind === 'screen') { stopAudio(); playItem(item); return true }
     queue = enqueueAnnouncement(queue, item)
   } else {
-    if (current?.item.kind === 'screen') { stopAudio(); queue = queue.filter((q) => q.kind !== 'screen'); playItem(item); return true }
+    queue = queue.filter((q) => q.kind !== 'screen')
+    if (current?.item.kind === 'screen') { stopAudio(); playItem(item); return true }
     if (!current) { playItem(item); return true }
     queue = enqueueAnnouncement(queue, item)
   }

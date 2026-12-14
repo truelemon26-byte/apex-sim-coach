@@ -256,6 +256,7 @@ export function narrate(text: string, key?: string) {
 
 /** Narrate a screen with a varied, natural line (falls back to the fixed NAV_LINES text). */
 export function narrateRoute(route: string, vars: Vars = {}) {
+  if (voBusy()) return // a review or event is talking; don't talk over it
   const seq = spokenLine(`nav.${route}`, vars as SpeechVars)
   if (useApp.getState().settings.voice.menuNarration && seq?.parts.length) { speakSequence(seq.parts, 'nav'); return }
   if (useApp.getState().settings.voice.menuNarration && narrateScreen(`nav.${route}`)) return // recorded screen line

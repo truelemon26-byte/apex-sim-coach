@@ -32,6 +32,7 @@ export class SessionEndMonitor {
   private s: SessionEndState = { finished: false, finishedReason: null, inPitSince: null, ended: false, endReason: null }
   private sawClock = false
   private startLaps: number | null = null
+  private finishLap: number | null = null
   constructor(private spec: SessionEndSpec) {}
   get state(): SessionEndState { return { ...this.s } }
   private matches(f: EndFrame) {
@@ -71,12 +72,27 @@ export class SessionEndMonitor {
       return this.s.endReason
     }
     const inPits = !!f.inPit || !!f.inPitLane
+    if (this.s.finished) {
+      // Already in the pits when the session ends: finish now, no cooldown, no pause menu.
+      if (inPits && f.speed <= PIT_STOP_SPEED) {
+        if (this.s.inPitSince == null) this.s.inPitSince = f.time
+        if (f.time - this.s.inPitSince >= PIT_HOLD_S) {
+          this.s.ended = true
+          this.s.endReason = `${this.s.finishedReason}, already in the pits`
+          return this.s.endReason
+        }
+      } else this.s.inPitSince = null
+      // On track: one cooldown lap, then end without a manual pit or pause-menu exit.
+      if (this.finishLap == null) this.finishLap = completed
+      if (completed > this.finishLap) {
+        this.s.ended = true
+        this.s.endReason = `${this.s.finishedReason}, cooldown lap done`
+        return this.s.endReason
+      }
+      return null
+    }
     if (!inPits || f.speed > PIT_STOP_SPEED) { this.s.inPitSince = null; return null }
     if (this.s.inPitSince == null) this.s.inPitSince = f.time
-    if (!this.s.finished) return null
-    if (f.time - this.s.inPitSince < PIT_HOLD_S) return null
-    this.s.ended = true
-    this.s.endReason = `${this.s.finishedReason}, back in the pits`
-    return this.s.endReason
+    return null
   }
 }

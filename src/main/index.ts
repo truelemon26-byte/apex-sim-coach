@@ -175,6 +175,10 @@ function bringToFront(w: BrowserWindow) {
   setTimeout(() => { if (!w.isDestroyed()) w.setAlwaysOnTop(false) }, 700)
 }
 
+const gotLock = app.requestSingleInstanceLock()
+if (!gotLock) app.quit()
+app.on('second-instance', () => { if (win) bringToFront(win) })
+
 app.whenReady().then(async () => {
   protocol.handle('apexaudio', (req) => {
     const file = decodeURIComponent(new URL(req.url).searchParams.get('f') ?? '')
