@@ -230,7 +230,7 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
       const b0 = suitMesh.skeleton.bones[0]!, inv0 = suitMesh.skeleton.boneInverses[0]!
       bindXf.copy(suitMesh.matrixWorld).multiply(suitMesh.bindMatrixInverse).multiply(b0.matrixWorld).multiply(inv0).multiply(suitMesh.bindMatrix)
     } else if (suitMesh) bindXf.copy(suitMesh.matrixWorld)
-    const neckU = { uNeckOnly: { value: 0 }, uNeck: { value: new T.Vector4(np.x, np.y - 0.16, np.z, 0.13) }, uBindXf: { value: bindXf } }
+    const neckU = { uNeckOnly: { value: 0 }, uNeck: { value: new T.Vector4(np.x, np.y - 0.22, np.z, 0.20) }, uBindXf: { value: bindXf } }
     if (suitMesh && mats.suit && neckBone) {
       const m = mats.suit.mat; const prev = m.onBeforeCompile
       m.onBeforeCompile = (sh, r) => {
@@ -258,6 +258,8 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
     const body = base?.root.getObjectByName('DriverBody') as import('three').Mesh | undefined
     if (body?.isMesh && base) {
       const mat = body.material as import('three').MeshStandardMaterial
+      mat.map && (mat.map.colorSpace = T.SRGBColorSpace)
+      mat.roughness = 0.6; mat.metalness = 0.0
       const neckU = base.neckU
       if (!mat.userData.headOnly) {
         mat.userData.headOnly = true
@@ -267,7 +269,7 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
           sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBindPos; uniform mat4 uBindXf;')
             .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vBindPos = (uBindXf * vec4(position, 1.0)).xyz;')
           sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBindPos; uniform float uNeckOnly; uniform vec4 uNeck;')
-            .replace('void main() {', 'void main() {\n  if (uNeckOnly > 0.5 && vBindPos.y < uNeck.y + 0.04) discard;')
+            .replace('void main() {', 'void main() {\n  if (uNeckOnly > 0.5 && vBindPos.y < 1.32) discard;')
         }
         mat.customProgramCacheKey = () => 'apex-body-head'
         mat.needsUpdate = true
