@@ -1,9 +1,10 @@
 @echo off
 setlocal
-REM Double-click from anywhere. Pulls grok/apex-sim-coach-FIX, then fits the wardrobe.
+REM Pulls grok/apex-sim-coach-FIX, fits the wardrobe, copies the result to the Desktop.
 
 set "BLENDER=C:\Program Files\Blender Foundation\Blender 5.3\blender.exe"
 set "BRANCH=grok/apex-sim-coach-FIX"
+set "DESKTOP=%USERPROFILE%\Desktop\apex-sim-coach-FIX"
 if not exist "%BLENDER%" (
   echo Blender not found at:
   echo   %BLENDER%
@@ -45,6 +46,23 @@ if errorlevel 1 (
 echo.
 echo Blender: %BLENDER%
 "%BLENDER%" --background --python scripts/fit-wardrobe.py -- --gap 0.003 --maxhole 48
+if errorlevel 1 (
+  echo Blender fit failed.
+  pause
+  exit /b 1
+)
+
 echo.
-echo Done. Fitted GLBs are in src\renderer\src\assets\attire3d-fitted
+echo Copying fitted wardrobe to %DESKTOP%
+if not exist "%DESKTOP%" mkdir "%DESKTOP%"
+if exist "src\renderer\src\assets\attire3d-fitted" (
+  xcopy /E /I /Y "src\renderer\src\assets\attire3d-fitted" "%DESKTOP%\attire3d-fitted" >nul
+)
+copy /Y "scripts\fit-wardrobe.bat" "%DESKTOP%\fit-wardrobe.bat" >nul
+copy /Y "scripts\fit-wardrobe.py" "%DESKTOP%\fit-wardrobe.py" >nul
+copy /Y "docs\WARDROBE-BLENDER.md" "%DESKTOP%\WARDROBE-BLENDER.md" >nul 2>&1
+echo.
+echo Done.
+echo   Fitted GLBs: %DESKTOP%\attire3d-fitted
+echo   This bat:    %DESKTOP%\fit-wardrobe.bat
 pause
