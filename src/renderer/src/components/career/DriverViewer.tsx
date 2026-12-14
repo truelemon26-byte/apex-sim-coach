@@ -239,6 +239,9 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
     const worn: Partial<Record<AttireSlot, boolean>> = { helmet: !!extras.helmet }
     for (const s of ['suit', 'gloves', 'boots'] as WearSlot[]) worn[s] = !!extras.attire[s]
     for (const [n, v] of Object.entries(slotVisibility(worn))) setVisible(n, v)
+    // grok/apex-sim-coach-FIX: a worn 3D overall covers the body. Hide DriverBody so holes and
+    // clipping show the studio background instead of dark skin. The neck collar still comes from Slot_suit.
+    setVisible('DriverBody', !worn.suit)
     if (base) { base.neckU.uNeckOnly.value = worn.suit ? 1 : 0; if (worn.suit) setVisible(slotMeshName('suit'), true) }
     applyHeadShrink()
     dirty = true
@@ -313,7 +316,11 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
         const bones = m.skeleton.bones.map((b) => byKey.get(boneKey(b.name)))
         if (bones.some((b) => !b)) { console.warn(`[driver-3d] ${file}: bones missing on this driver, skipped`); continue }
         m.bind(new T.Skeleton(bones as import('three').Bone[], m.skeleton.boneInverses.map((x) => x.clone())), m.bindMatrix.clone())
-        m.frustumCulled = false; meshes.push(m)
+        m.frustumCulled = false
+        // grok/apex-sim-coach-FIX: small outward bias so clothing sits just off the body instead of z-fighting through it.
+        const mat = m.material as import('three').MeshStandardMaterial
+        if (mat?.isMaterial) { mat.polygonOffset = true; mat.polygonOffsetFactor = -1; mat.polygonOffsetUnits = -1 }
+        meshes.push(m)
       }
       for (const m of meshes) parent.add(m)
       const rc: RC[] = []; let mask: import('three').Texture | undefined
