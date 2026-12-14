@@ -40,15 +40,15 @@ export const trackArtist = (t: SoundtrackTrack) => t.artist || (t.art === 'webm'
 export interface SoundtrackSettings {
   /** Music in menus and career screens (default on). */
   enabled: boolean
-  /** 0..1 (default 0.35) */
+  /** 0..1 while the narrator is quiet (default 0.65). */
   volume: number
   /** Shuffle the playlist (default on); off = play in order and rotate. */
   shuffle: boolean
-  /** Fraction of the music volume while the narrator speaks (default 0.25). */
+  /** Absolute level while the narrator speaks (default 0.05). */
   duck: number
 }
-export const DEFAULT_SOUNDTRACK: SoundtrackSettings = { enabled: true, volume: 0.35, shuffle: true, duck: 0.25 }
-/** Music level while narration or a voice line plays (fraction of the music volume). */
+export const DEFAULT_SOUNDTRACK: SoundtrackSettings = { enabled: true, volume: 0.65, shuffle: true, duck: 0.05 }
+/** Music level while narration or a voice line plays (absolute 0..1). */
 export const DUCK_LEVEL = DEFAULT_SOUNDTRACK.duck
 /** Fade lengths (ms). Reduced motion still fades audio (it's not motion), but the widget doesn't animate. */
 export const FADE_IN_MS = 1200, FADE_OUT_MS = 1500, DUCK_MS = 250
@@ -82,7 +82,7 @@ export function playOrder(n: number, o: { shuffle: boolean; last?: number | null
  */
 export function musicTarget(o: { settings: SoundtrackSettings; simRunning: boolean; voiceBusy: boolean }): number {
   if (!o.settings.enabled || o.simRunning) return 0
-  return o.settings.volume * (o.voiceBusy ? o.settings.duck : 1)
+  return o.voiceBusy ? o.settings.duck : o.settings.volume
 }
 
 export const fmtTrackTime = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`

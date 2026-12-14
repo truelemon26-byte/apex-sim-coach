@@ -184,6 +184,17 @@ export function buildFeed(st: CareerState): Post[] {
       add({ id: recapId, at: minutes(r.date, 25), account: 'circuitchronicle', series: season.series, tags: [tag(sname), tag(r.track.name)], topic: 'result', base: 400,
         text: res.dnf ? `${sname} R${r.index} at ${r.track.name}: ${winner} takes it, while your car is out with a ${res.dnf.reason === 'ac-closed' ? 'session failure' : 'retirement'}. Full recap and the moment it went wrong.` : `${sname} R${r.index} at ${r.track.name}: ${winner === me ? 'YOU WIN' : `${winner} wins`}. You finish P${res.position}${res.clean ? ' with a clean race' : ''}. Recap, gaps and the overtakes everyone is talking about.`,
         card: { kind: res.position <= 3 && !res.dnf ? 'podium' : 'result', title: `R${r.index} · ${r.track.name}`, lines: order.slice(0, 5).map((o) => `P${o.pos}  ${o.name}`), accent: SERIES.find((s) => s.id === season.series)?.colour ?? '#e11d48' } })
+      const race = r.race
+      if (race?.best) {
+        const lap = (t: number) => { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s.toFixed(3).padStart(6, '0')}` }
+        const spread = race.spread != null ? ` Consistency spread ${race.spread.toFixed(3)}s across ${race.laps.length} timed laps.` : ''
+        const stand = r.standings?.find((x) => x.kind === 'race')
+        const me = stand?.rows.find((row) => row.me)
+        const gap = me?.gap != null && me.gap > 0 ? ` ${me.gap.toFixed(3)}s off the winner.` : me?.position === 1 ? ' Led the timing.' : ''
+        add({ id: `telem-${r.id}`, at: minutes(r.date, 35), account: 'liftoffoversteer', series: season.series, tags: [tag(r.track.name), '#Telemetry'], topic: 'result', base: 90,
+          text: `Telemetry from ${r.track.name}: best ${lap(race.best)}${race.avg ? `, average ${lap(race.avg)}` : ''}.${spread}${gap} ${res.basis === 'ac-result' ? 'Read from the session.' : 'From the pace-target field.'}`,
+          card: { kind: 'telemetry', title: `${r.track.name} · timing`, lines: [`Best   ${lap(race.best)}`, ...(race.avg ? [`Avg    ${lap(race.avg)}`] : []), ...(race.spread != null ? [`Spread ${race.spread.toFixed(3)}s`] : []), ...(me ? [`P${me.position} of ${stand!.rows.length}`] : [])], accent: '#38bdf8' } })
+      }
       const close = rr.sort((a, b) => Math.abs(a.position - (res.position ?? 99)) - Math.abs(b.position - (res.position ?? 99)))[0]
       if (close) {
         const acc = byName.get(close.name)

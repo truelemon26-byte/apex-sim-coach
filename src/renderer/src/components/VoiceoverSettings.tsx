@@ -52,7 +52,7 @@ export function VoiceoverCard({ settings, save }: { settings: Settings; save: (s
       <Row label={`Music volume · ${Math.round(st.volume * 100)}%`}>
         <input type="range" min={0} max={1} step={0.05} value={st.volume} data-testid="music-volume" onChange={(e) => setSt({ volume: +e.target.value })} style={{ width: 180 }} aria-label="Music volume" />
       </Row>
-      <Row label={`Music while the narrator speaks · ${Math.round(st.duck * 100)}%`} hint="The soundtrack eases down to this share of the music volume while narration or the coach voice is speaking, then comes back. Default 25%, over about a quarter of a second.">
+      <Row label={`Music while the narrator speaks · ${Math.round(st.duck * 100)}%`} hint="The soundtrack eases down to this level while narration or the coach voice is speaking, then comes back. Default 5%. Both levels are saved in Settings.">
         <input type="range" min={0} max={1} step={0.05} value={st.duck} data-testid="music-duck" onChange={(e) => setSt({ duck: +e.target.value })} style={{ width: 180 }} aria-label="Music level while the narrator speaks" />
       </Row>
       <Row label="Shuffle" hint="On: a new random order each time round (never the same track twice in a row). Off: the tracks play in order and repeat.">
