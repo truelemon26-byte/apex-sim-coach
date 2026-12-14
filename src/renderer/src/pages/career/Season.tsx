@@ -75,7 +75,7 @@ function SeasonSetup() {
   const notInstalled = sp.tracks.filter((t) => !raceable.includes(t))
   const n = roundsFor(series.id, Math.min(tier, max), profile.level) // v1.5: by tier and discipline
   const locked = series.minLicence && !st.licences.includes(series.minLicence)
-  const missingRecs = sp.recommended.filter((r) => !r.matches.length && !r.rec.stock).slice(0, 4)
+  const missingRecs = sp.recommended.filter((r) => !r.matches.length && !r.rec.stock && /assettoworld\.com\/(car|track)\//i.test(r.rec.url)).slice(0, 4)
   if (!st.cars.length) return <Card style={{ padding: 22 }}><div className="dim">Buy a car first.</div></Card>
   return (
     <Card hover={false} style={{ padding: 20 }}>

@@ -19,6 +19,8 @@ export interface Rec extends RecEntry { seriesId: SeriesId; stock: boolean; csp:
 
 export const FLAGGED: FlaggedEntry[] = flaggedRaw as FlaggedEntry[]
 const flaggedKey = new Set(FLAGGED.flatMap((f) => [f.url.toLowerCase(), `${f.kind}:${norm(f.name)}`]))
+/** A real Assetto World page for one car or track, not a generic list. */
+export const isAssettoWorldPage = (url: string | undefined | null) => typeof url === 'string' && /assettoworld\.com\/(car|track)\//i.test(url)
 export const isFlagged = (e: Pick<RecEntry, 'url' | 'name' | 'kind'>) => flaggedKey.has(e.url.toLowerCase()) || flaggedKey.has(`${e.kind}:${norm(e.name)}`)
 
 const TIER_NO: Record<string, 1 | 2 | 3> = {
@@ -49,7 +51,9 @@ export function loadRecommended(raw: unknown = recRaw): { recs: Rec[]; excluded:
     const s = SERIES.find((x) => x.recSeries === o?.series)
     if (!o || typeof o.name !== 'string' || !s || (o.kind !== 'car' && o.kind !== 'track') || typeof o.url !== 'string') { errors.push(`#${i + 1}: unrecognised entry`); return }
     if (isFlagged(o)) { excluded++; return }
+    // Install-required content with no Assetto World page is not shown. Stock Kunos is kept: it needs no download.
     const stock = /\(stock\)\s*$/i.test(o.name) || /^STOCK Kunos/i.test(o.notes ?? '')
+    if (!stock && !isAssettoWorldPage(o.url)) { excluded++; return }
     const cleanName = o.name.replace(/\s*\(stock\)\s*$/i, '').trim()
     recs.push({ ...o, seriesId: s.id, stock, cleanName, csp: /needs CSP|(?<!no )CSP needed|requires CSP|CSP required/i.test(o.notes ?? ''), needsDlc: /requires DLC:\s*([^.;]+)/i.exec(o.notes ?? '')?.[1]?.trim(), tierNo: tierFor(s.id, o.tier, cleanName),
       thumbHint: /thumbnail path:\s*([a-z0-9_\-]+)/i.exec(o.notes ?? '')?.[1], author: /author:\s*([^;]+?);/i.exec(o.notes ?? '')?.[1]?.replace(/^not named on page$/i, '') || undefined, order: i })

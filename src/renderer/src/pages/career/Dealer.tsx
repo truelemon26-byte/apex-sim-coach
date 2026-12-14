@@ -129,7 +129,7 @@ export function Dealer() {
                     <div className="row" style={{ gap: 6, fontSize: 11.5, flexWrap: 'wrap' }}>
                       {c.rec.csp && <span className="chip violet" style={{ fontSize: 10 }}>Needs CSP</span>}
                       {c.rec.needsDlc && <span className="chip amber" style={{ fontSize: 10 }}>Needs Kunos DLC: {c.rec.needsDlc}</span>}
-                      {!c.rec.stock && <a href={c.rec.url} target="_blank" rel="noreferrer" className="chip cyan" style={{ fontSize: 10 }}><ExternalLink size={10} /> Assetto World</a>}
+                      {!c.rec.stock && /assettoworld\.com\/(car|track)\//i.test(c.rec.url) && <a href={c.rec.url} target="_blank" rel="noreferrer" className="chip cyan" style={{ fontSize: 10 }}><ExternalLink size={10} /> Assetto World</a>}
                       {c.rec.author && <span className="dim">by {c.rec.author}</span>}
                     </div>
                   )}
@@ -166,7 +166,7 @@ export function Dealer() {
                 <div style={{ fontWeight: 700 }}>{t.rec.name.replace(/\s*\(stock\)$/i, '')}{t.rec.csp ? ' · needs CSP' : ''}{t.rec.needsDlc ? ` · needs ${t.rec.needsDlc}` : ''}{!t.rec.free ? ' · paid DLC' : ''}</div>
                 <div className="dim" style={{ fontSize: 11 }}>{t.matches.length ? `Uses: ${t.matches.map((m) => m.name).join(', ')}.` : t.rec.stock ? 'Kunos content Apex has no folder id for yet.' : 'Install it, then rescan tracks.'}{t.layoutNote ? ` ${t.layoutNote}` : ''}</div>
               </div>
-              {!t.rec.stock && <a href={t.rec.url} target="_blank" rel="noreferrer" style={{ marginLeft: 'auto' }} aria-label="Open on Assetto World"><ExternalLink size={13} /></a>}
+              {!t.rec.stock && /assettoworld\.com\/(car|track)\//i.test(t.rec.url) && <a href={t.rec.url} target="_blank" rel="noreferrer" style={{ marginLeft: 'auto' }} aria-label="Open on Assetto World"><ExternalLink size={13} /></a>}
               </div>
             </motion.div>
           ))}
