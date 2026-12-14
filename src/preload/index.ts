@@ -7,6 +7,7 @@ const on = (channel: string) => (cb: (payload: unknown) => void) => {
 }
 
 const api = {
+  log: { write: (entry: unknown) => ipcRenderer.invoke('log:renderer', entry) },
   settings: { get: () => ipcRenderer.invoke('settings:get'), set: (s: unknown) => ipcRenderer.invoke('settings:set', s) },
   sessions: {
     list: () => ipcRenderer.invoke('sessions:list'),

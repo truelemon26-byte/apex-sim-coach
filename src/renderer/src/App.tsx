@@ -10,6 +10,7 @@ import { attendanceNudge } from '@shared/profile/scores'
 import { Avatar, Flag } from './components/profile'
 import Onboarding from './components/Onboarding'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { installPerfLog } from './lib/perf'
 import { BreakReminder } from './components/BreakReminder'
 import { installA11y } from './lib/a11y'
 import Profile from './pages/Profile'
@@ -72,7 +73,7 @@ const PAGES: Record<Route, React.ComponentType> = { profile: Profile, tracks: Tr
 export default function App() {
   const { route, go, init, ready, settings, saveSettings, detected, statuses, callout, onboarding, profile, sessions, progress } = useApp()
   const [speaking, setSpeaking] = useState(false)
-  useEffect(() => { init(); const off = installNarration(); const off2 = onSpeaking(setSpeaking); const off3 = installA11y(); return () => { off(); off2(); off3() } }, [])
+  useEffect(() => { init(); const off = installNarration(); const off2 = onSpeaking(setSpeaking); const off3 = installA11y(); const off4 = installPerfLog(); return () => { off(); off2(); off3(); off4() } }, [])
   useEffect(() => { if (ready) return installChallenges() }, [ready])
   useEffect(() => { if (ready) { const a = installCareer(), b = installCup(); return () => { a(); b() } } }, [ready])
   useEffect(() => { if (ready) return installCareerNarration() }, [ready]) // v1.5.2 recorded narration + effects

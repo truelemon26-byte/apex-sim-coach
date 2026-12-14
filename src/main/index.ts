@@ -3,6 +3,7 @@ import { ElevenKeyStore, ElevenVoiceCache, elevenQuota } from './elevenlabs'
 import { elevenSettings, elevenUsable, type ElevenKind } from '../shared/voice/eleven'
 import { ContentWatcher } from './contentWatch'
 import { crashHint } from './ac/crash'
+import { installCrashHandlers, log } from './log'
 import { join } from 'path'
 import { pathToFileURL } from 'url'
 import { readFileSync } from 'fs'
@@ -196,6 +197,7 @@ app.whenReady().then(async () => {
     return new Response(r.body, { status: r.status, headers: h })
   })
   installYouTubeReferer()
+  installCrashHandlers()
   setTrackResolver((s) => tracks.resolve(s))
   await tracks.load()
   await store.ensureSeeded() // v1.4.8: only with APEX_SEED_DEMO=1 (dev / screenshots); a normal install is never seeded
@@ -218,6 +220,15 @@ app.whenReady().then(async () => {
   // connected/driving time -> attendance, flushed to progress.json every few seconds (capture: keeps running in tray mode)
   setInterval(() => { flushDriving().catch(() => {}) }, 5000)
 
+  
+  ipcMain.handle('log:renderer', (_e, entry: { level?: string; where?: string; message?: string; extra?: unknown }) => {
+    const level = entry?.level === 'error' ? 'error' : entry?.level === 'perf' ? 'perf' : 'info'
+    const msg = `[renderer${entry?.where ? ':' + entry.where : ''}] ${entry?.message ?? ''}`
+    if (level === 'error') log.error(msg, entry?.extra)
+    else if (level === 'perf') log.perf(msg, entry?.extra)
+    else log.info(msg, entry?.extra)
+    return true
+  })
   ipcMain.handle('settings:get', () => store.settings())
   ipcMain.handle('settings:set', async (_e, s: Settings) => {
     if (!isPlainObject(s)) bad('settings')

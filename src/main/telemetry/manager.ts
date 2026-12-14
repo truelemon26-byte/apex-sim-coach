@@ -9,6 +9,7 @@ import { bestLap } from '../../shared/analysis/laps'
 import { AccAdapter, Adapter, Ams2Adapter, DirtAdapter, F1Adapter, ForzaAdapter, GT7Adapter, IRacingAdapter, OutGaugeAdapter, Rf2Adapter } from './adapters'
 import { DemoAdapter } from './demo'
 import { spokenLine } from '../../shared/voice/dialogue'
+import { log } from '../log'
 import { SimHubAdapter } from './simhub'
 import { RestartDetector, type RestartSignal } from '../../shared/career/hardcore'
 
@@ -41,6 +42,9 @@ export class TelemetryManager {
   readonly driving = new DrivingTimeTracker()
   private lastFrameAt = 0
   private frameThrottle = 0
+  private telemFrames = 0
+  private telemLastStatus: number | undefined
+  private telemSampleAt = 0
   detected: SimId | null = null
   private detectTimer: NodeJS.Timeout | null = null
   private idleTimer: NodeJS.Timeout | null = null
@@ -99,6 +103,21 @@ export class TelemetryManager {
       if (r) this.ev.restart?.({ ...r, sim: f.sim, track: f.track, car: f.car })
     }
     this.driving.frame({ source, sim: f.sim, paused: f.paused, simTime: isFinite(f.time) ? f.time : undefined })
+    // grok/apex-sim-coach-FIX: sample telemetry so a session can be diagnosed without a full frame dump.
+    this.telemFrames++
+    const status = (f as { simStatus?: number }).simStatus
+    if (status != null && status !== this.telemLastStatus) {
+      log.telem('status change', { sim: f.sim, source, from: this.telemLastStatus, to: status, lap: f.lap, inPit: f.inPit })
+      this.telemLastStatus = status
+    }
+    const now = performance.now()
+    if (now - this.telemSampleAt > 5000) {
+      const hz = this.telemSampleAt ? +(this.telemFrames / ((now - this.telemSampleAt) / 1000)).toFixed(1) : 0
+      log.telem('sample', { sim: f.sim, source, hz, status, lap: f.lap, speed: Math.round(f.speed ?? 0), timeLeft: f.sessionTimeLeft, inPit: !!f.inPit, paused: !!f.paused, track: f.track })
+      log.perf('telemetry', { sim: f.sim, source, hz, frames: this.telemFrames })
+      this.telemFrames = 0
+      this.telemSampleAt = now
+    }
     // ~30 Hz to the renderer
     if (++this.frameThrottle % 2 === 0) this.ev.frame(f)
   }
@@ -110,7 +129,7 @@ export class TelemetryManager {
     if (!this.lastFrameAt || !this.recorder.session) return
     const idle = nowMs - this.lastFrameAt
     if (idle > IDLE_SETTLE_MS && this.recorder.hasPending) this.recorder.settle()
-    if (idle > IDLE_FLUSH_MS) { this.recorder.flush(); this.activeSource = null }
+    if (idle > IDLE_FLUSH_MS) { log.telem('idle flush', { idleMs: Math.round(idle), source: this.activeSource }); this.recorder.flush(); this.activeSource = null }
   }
 
   /** Close and save the current session now (sim exited, app quitting). */
