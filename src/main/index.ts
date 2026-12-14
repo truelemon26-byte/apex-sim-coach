@@ -177,19 +177,38 @@ function bringToFront(w: BrowserWindow) {
   setTimeout(() => { if (!w.isDestroyed()) w.setAlwaysOnTop(false) }, 700)
 }
 
-// The app was renamed to Apex Career Sim, so Electron looks in a new folder and the old saves
-// look missing. If this install has none and the old Apex Sim Coach folder does, use that folder.
-function reuseOldSaves() {
+// The app was renamed, so old saves live in "Apex Sim Coach" and new ones in "Apex Career Sim".
+// Import the old ones into this folder once. A slot that is already taken is never overwritten:
+// the old save goes into the next free slot and is named so the two cannot be confused.
+function importOldSaves() {
   if (process.env.APEX_DATA_DIR) return
-  const has = (root: string) => {
-    try { return readdirSync(join(root, 'apex-data', 'careers')).some((f) => f.endsWith('.json')) } catch { return false }
+  const { readFileSync, writeFileSync, mkdirSync } = require('fs') as typeof import('fs')
+  const oldRoot = join(app.getPath('appData'), 'Apex Sim Coach', 'apex-data', 'careers')
+  const dest = join(app.getPath('userData'), 'apex-data', 'careers')
+  const marker = join(dest, '.imported-from-apex-sim-coach')
+  if (existsSync(marker) || !existsSync(oldRoot)) return
+  mkdirSync(dest, { recursive: true })
+  const taken = new Set(readdirSync(dest).filter((f) => /^slot-\d+\.json$/.test(f)))
+  const free = () => { for (let n = 1; n <= 5; n++) { const k = `slot-${n}.json`; if (!taken.has(k)) { taken.add(k); return k } } return null }
+  let imported = 0
+  for (const name of readdirSync(oldRoot).filter((f) => /^(slot|autosave)-\d+\.json$/.test(f))) {
+    let target = name.startsWith('slot-') && !taken.has(name) ? name : free()
+    if (!target) { log.info('saves', { skipped: name, reason: 'no free slot' }); continue }
+    if (target === name) taken.add(name)
+    try {
+      const file = JSON.parse(readFileSync(join(oldRoot, name), 'utf8'))
+      if (!file?.meta || !file?.career) continue
+      const renamed = target !== name
+      file.meta.key = target.replace('.json', '')
+      file.meta.name = renamed || name.startsWith('autosave') ? `Apex Sim Coach · ${file.meta.name || name}` : file.meta.name
+      file.meta.kind = 'manual'
+      writeFileSync(join(dest, target), JSON.stringify(file))
+      imported++
+    } catch (err) { log.info('saves', { failed: name, err: String(err) }) }
   }
-  const current = app.getPath('userData')
-  if (has(current)) return
-  const old = join(app.getPath('appData'), 'Apex Sim Coach')
-  if (old !== current && has(old)) { app.setPath('userData', old); log.info('saves', { reused: old }) }
+  writeFileSync(marker, new Date().toISOString())
+  log.info('saves', { imported, from: oldRoot })
 }
-reuseOldSaves()
 
 const gotLock = app.requestSingleInstanceLock()
 if (!gotLock) app.quit()
@@ -199,6 +218,7 @@ const shotsDir = () => join(homedir(), 'Images', 'ApexCareerScreenshots')
 
 app.whenReady().then(async () => {
   await fsp.mkdir(shotsDir(), { recursive: true }).catch(() => {})
+  importOldSaves()
   protocol.handle('apexaudio', (req) => {
     const file = decodeURIComponent(new URL(req.url).searchParams.get('f') ?? '')
     if (!file || !isAudioFile(file) || !allowedAudio.has(resolvePath(file))) return new Response('not found', { status: 404 })
