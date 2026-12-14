@@ -18,6 +18,8 @@ WORK = DROP / "_work"
 PREVIEW = WORK / "preview.png"
 FITTED = DROP / "fitted"
 DRIVER = ROOT / "src" / "renderer" / "src" / "assets" / "drivers3d" / "driver_158.glb"
+ANALYSE = ROOT / "scripts" / "driver-analyse.py"
+DRIVERS = ROOT / "src" / "renderer" / "src" / "assets" / "drivers3d"
 BLENDER = Path(r"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe")
 if not BLENDER.exists():
     BLENDER = Path("/usr/bin/blender")
@@ -26,6 +28,16 @@ REPO_ASSETS = ROOT / "src" / "renderer" / "src" / "assets" / "attire3d-fitted"
 
 state = {"file": None, "slot": None, "gap": 3.0, "attempt": 0, "out": None}
 
+
+def analyse(path):
+    cmd = [str(BLENDER), "--background", "--python", str(ANALYSE), "--", "--file", str(path)]
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    report = {}
+    for line in (r.stdout or "").splitlines():
+        if line.startswith("REPORT:"):
+            report = json.loads(line[7:])
+    return r, report
+
 def blender(*args, background=True):
     cmd = [str(BLENDER)]
     if background:
@@ -33,15 +45,21 @@ def blender(*args, background=True):
     cmd += ["--python", str(SCRIPT), "--", *args]
     return subprocess.run(cmd, capture_output=True, text=True)
 
-def fit(slot, src, gap):
+def fit(slot, src, gap, tint=""):
     WORK.mkdir(parents=True, exist_ok=True)
     FITTED.mkdir(parents=True, exist_ok=True)
-    state.update(slot=slot, file=str(src), gap=gap, attempt=state["attempt"] + 1)
-    r = blender("--slot", slot, "--file", str(src), "--driver", str(DRIVER), "--out", str(FITTED), "--gap", f"{gap/1000:.4f}")
-    # Preview render is best-effort; the fitted GLB is the real output.
-    glbs = sorted(FITTED.glob("*.glb"), key=lambda p: p.stat().st_mtime, reverse=True)
-    state["out"] = str(glbs[0]) if glbs else None
-    return r
+    state.update(slot=slot, file=str(src), gap=gap, attempt=state.get("attempt", 0) + 1)
+    args = ["--slot", slot, "--file", str(src), "--driver", str(DRIVER), "--out", str(FITTED), "--gap", f"{gap/1000:.4f}", "--preview", str(PREVIEW)]
+    if tint:
+        args += ["--tint", tint]
+    r = blender(*args)
+    report = {}
+    for line in (r.stdout or "").splitlines():
+        if line.startswith("REPORT:"):
+            report = json.loads(line[7:])
+    state["out"] = report.get("out")
+    state["report"] = report
+    return r, report
 
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *_):
@@ -69,20 +87,42 @@ class Handler(BaseHTTPRequestHandler):
         raw = self.rfile.read(length) if length else b""
         if path == "/fit":
             return self.handle_fit(raw)
+        if path == "/driver":
+            return self.handle_driver(raw)
         try:
             body = json.loads(raw or b"{}")
         except json.JSONDecodeError:
             body = {}
         if path == "/reject":
             gap = min(state["gap"] + 1.5, 12)
-            r = fit(state["slot"], Path(state["file"]), gap)
-            return self.send(200, {"ok": r.returncode == 0, "gap": gap, "attempt": state["attempt"], "error": r.stderr[-500:]})
+            r, report = fit(state["slot"], Path(state["file"]), gap, body.get("tint", ""))
+            return self.send(200, {**report, "ok": r.returncode == 0 and report.get("ok"), "error": (r.stderr or "")[-500:]})
         if path == "/approve":
             return self.approve()
         if path == "/open":
             blender("--slot", state["slot"], "--file", state["file"], "--driver", str(DRIVER), "--out", str(FITTED), "--gap", f"{state['gap']/1000:.4f}", background=False)
             return self.send(200, {"ok": True})
         return self.send(404, {"ok": False})
+
+
+    def handle_driver(self, raw):
+        boundary = self.headers.get("Content-Type", "").split("boundary=")[-1].encode()
+        filename, blob = "driver.glb", b""
+        for part in raw.split(b"--" + boundary):
+            if b'name="file"' in part and b"\r\n\r\n" in part:
+                disp = part.split(b"\r\n\r\n", 1)[0].decode("latin1", "replace")
+                for bit in disp.split(";"):
+                    if "filename=" in bit:
+                        filename = bit.split("=", 1)[1].strip().strip('"')
+                blob = part.split(b"\r\n\r\n", 1)[1].rsplit(b"\r\n", 1)[0]
+        DRIVERS.mkdir(parents=True, exist_ok=True)
+        dest = DRIVERS / Path(filename).name
+        dest.write_bytes(blob)
+        r, report = analyse(dest)
+        if report.get("ok"):
+            global DRIVER
+            DRIVER = dest
+        return self.send(200, {**report, "ok": bool(report.get("ok")), "path": str(dest), "error": (r.stderr or "")[-400:]})
 
     def handle_fit(self, raw):
         # Minimal multipart: pull the slot field and the file bytes.
@@ -108,8 +148,12 @@ class Handler(BaseHTTPRequestHandler):
         src = WORK / Path(filename).name
         src.write_bytes(blob)
         state["attempt"] = 0
-        r = fit(slot, src, 3.0)
-        return self.send(200, {"ok": r.returncode == 0 and state["out"], "gap": state["gap"], "attempt": state["attempt"], "error": (r.stderr or "")[-500:]})
+        tint = ""
+        for part in raw.split(b"--" + boundary):
+            if b'name="tint"' in part and b"\r\n\r\n" in part:
+                tint = part.split(b"\r\n\r\n", 1)[1].strip().strip(b"\r\n-").decode()
+        r, report = fit(slot, src, 3.0, tint)
+        return self.send(200, {**report, "ok": r.returncode == 0 and report.get("ok"), "error": (r.stderr or "")[-500:]})
 
     def approve(self):
         out = Path(state["out"] or "")
