@@ -302,6 +302,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
         const forfeited = spokenLine('quali.forfeit', { name: engName() })
         if (forfeited) speakSequence(forfeited.parts, 'coach')
         else speak('Qualifying time forfeited after the restart. You start from the back.', { priority: 'coach', mood: 'urgent' })
+      } else {
       const refLap = rd.round.reference?.lap ?? res.best
       if (o.ac?.ok && refLap) {
         const filled = withSimulatedAi(o.ac, rd.season, rd.round, refLap, 'qualifying')
@@ -326,6 +327,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
         set({ lastTable: { roundId: a.roundId, kind: 'qualifying', rows: c.table } })
         const qualiTg = spokenLine('quali.end', { name: engName(), pos: c.position, where: 'targets' })
         if (qualiTg) speakSequence(qualiTg.parts, 'coach')
+      }
       }
     } else {
       const rd0 = findRound(next, a.roundId)!
