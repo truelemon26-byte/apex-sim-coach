@@ -265,9 +265,13 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
         mat.map.generateMipmaps = true
         mat.map.minFilter = T.LinearMipmapLinearFilter
         mat.map.magFilter = T.LinearFilter
+        // The face is many UV islands. Clamp so a sample on the atlas edge cannot wrap onto black.
+        mat.map.wrapS = T.ClampToEdgeWrapping
+        mat.map.wrapT = T.ClampToEdgeWrapping
         mat.map.needsUpdate = true
       }
-      mat.roughness = 0.45; mat.metalness = 0.0
+      if (mat.normalMap) { mat.normalMap.wrapS = T.ClampToEdgeWrapping; mat.normalMap.wrapT = T.ClampToEdgeWrapping }
+      mat.roughness = 0.55; mat.metalness = 0.0
       const neckU = base.neckU
       if (!mat.userData.headOnly) {
         mat.userData.headOnly = true
