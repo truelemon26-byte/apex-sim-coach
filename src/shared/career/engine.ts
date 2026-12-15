@@ -19,7 +19,7 @@ import type { CarLink, ModListEntry } from './mapping'
 import { mixCalendar, travelBand, type PoolTrack } from './tracks'
 import type { ContentNotice, ContentSnapshot } from './content'
 import { CIRCUIT_ONLY_LABEL, SERIES_GROUP, CLASS_GROUP_LABEL, CLASS_GROUP_RULE, restrictionFor, suitableForSeries, trackSuitable } from './suitability'
-import { inRegion, inferRegion, regionById, regionStatus, type RegionId } from './regions'
+import { inRegion, inferRegion, regionById, regionStatus, homeRegionFor, CLASS_LADDER, promoteRegion, relegateRegion, type RegionId } from './regions'
 import { isParisRaceRoute } from '../tracklib/retired'
 import { fullLengthOnly } from './eventFormat'
 
@@ -107,8 +107,8 @@ export interface CareerState {
   trophies: Trophy[]
   training: { claimed: Record<string, { xp: number; attr: Attr; at: string }> }
   trackTypes: Record<string, string>
-  /** Track keys the driver removed from calendars. Future seasons skip them. */
-  blockedTracks?: string[]
+  /** Home country championship, the league they are in now, and which car class the ladder is on. */
+  ladder?: { home: RegionId; region: RegionId; classIndex: number }
   /** v1.5: track lengths (m) set by the driver where the author's ui_track.json value is wrong or missing. */
   lengthOverrides: Record<string, number>
   links: Record<string, CarLink>
@@ -259,6 +259,11 @@ export function migrateCareer(raw: unknown): CareerState {
     merged.lengthOverrides = merged.lengthOverrides && typeof merged.lengthOverrides === 'object' ? Object.fromEntries(Object.entries(merged.lengthOverrides).filter(([, m]) => typeof m === 'number' && m > 0)) : {}
     merged.blockedTracks = Array.isArray(merged.blockedTracks) ? [...new Set(merged.blockedTracks.filter((k) => typeof k === 'string' && k))] : []
     merged.seasons = (Array.isArray(merged.seasons) ? merged.seasons : []).map((se) => (se.region && regionById(se.region) ? se : { ...se, region: inferRegion(Array.isArray(se.rounds) ? se.rounds : []) }))
+    if (!merged.ladder) {
+      const last = [...merged.seasons].reverse().find((se) => se.done) ?? merged.seasons.at(-1)
+      const home = (last?.region && last.region !== 'international' ? last.region : 'british') as RegionId
+      merged.ladder = { home, region: (last?.region ?? home) as RegionId, classIndex: 0 }
+    }
     // v1.5.8: owned emotes are known clip names only
     merged.emotes = [...new Set((Array.isArray(merged.emotes) ? merged.emotes : []).filter((x) => typeof x === 'string' && !!emoteById(x)))]
     return retireOtherDrivers(retireFlatAttire(retirePhotoHelmets(merged)))
@@ -373,14 +378,15 @@ export function news(st: CareerState, kind: NewsItem['kind'], text: string, sess
 
 // ───────────────────────────── start, garage, cars
 
-export function startCareer(st: CareerState, at?: string, o: { hardcore?: boolean; tryout?: boolean } = {}): CareerState {
+export function startCareer(st: CareerState, at?: string, o: { hardcore?: boolean; tryout?: boolean; nationality?: string } = {}): CareerState {
   if (st.started) return st
   // v1.4.4: Hardcore is chosen at the start and defaults ON for new careers
   const hardcore = o.hardcore ?? st.hardcore ?? true
   // v1.5.1: new careers from the Start screen begin with the sponsor try-out (o.tryout)
   const tryout: TryoutState | undefined = o.tryout ? { status: 'required', attempts: 0, live: null, result: null, lastFail: null } : st.tryout
   const s = tx({ ...st, started: true, startedAt: at ?? new Date().toISOString(), hardcore, ...(tryout ? { tryout } : {}) }, STARTING_CREDITS, 'start', 'Starting credits', undefined, at)
-  return news(s, 'info', `Career started with ${fmtCr(STARTING_CREDITS)}${hardcore ? ' in Hardcore mode (restarting or quitting a race = DNF)' : ''}. ${o.tryout ? 'First job: the sponsor try-out.' : 'First job: find a garage.'}`, undefined, at)
+  const home = homeRegionFor(o.nationality)
+  return news({ ...s, ladder: { home, region: home, classIndex: 0 } }, 'info', `Career started with ${fmtCr(STARTING_CREDITS)}${hardcore ? ' in Hardcore mode (restarting or quitting a race = DNF)' : ''}. ${o.tryout ? 'First job: the sponsor try-out.' : 'First job: find a garage.'} Home championship: ${regionById(home)?.name ?? 'British'}.`, undefined, at)
 }
 
 const facilityOk = (tier: GarageTier, min: GarageTier) => GARAGES.findIndex((g) => g.id === tier) >= GARAGES.findIndex((g) => g.id === min)
@@ -729,8 +735,9 @@ export function newSeason(st: CareerState, o: { series: SeriesId; car: CareerCar
   const classOk0 = circuitOk.filter((t) => suitableForSeries(t, o.series).ok)
   const classOk = group === 'clubman' ? fullLengthOnly(classOk0) : classOk0
   if (!classOk.length) fail(`${CLASS_GROUP_LABEL[group]} rules: ${CLASS_GROUP_RULE[group]} None of your installed tracks for this series fits.`)
+  if (o.region && st.ladder && o.region !== st.ladder.region && o.region !== st.ladder.home) fail(`${regionById(o.region)?.name ?? 'That region'} is locked. You race the ${regionById(st.ladder.region)?.short ?? 'current'} championship.`)
   if (o.region) {
-    const status = regionStatus(regionsDone(st), o.tracks).find((x) => x.region.id === o.region)
+    const status = regionStatus(regionsDone(st), o.tracks, st.ladder).find((x) => x.region.id === o.region)
     if (!status) fail('Unknown region.')
     if (!status!.unlocked) fail(`${status!.region.name} is locked. ${status!.reason}`)
   }
@@ -948,6 +955,35 @@ export function teamStandings(season: Season): { id: string; name: string; point
   }).sort((a, b) => b.points - a.points)
 }
 
+/** Top 3 promotes a league. An International win opens the next class and licence. Bottom two in International drop a league. */
+function applyLadder(st: CareerState, season: Season, pos: number, field: number, at: string): CareerState {
+  const ladder = st.ladder ?? { home: (season.region ?? 'british') as RegionId, region: (season.region ?? 'british') as RegionId, classIndex: 0 }
+  const region = (season.region ?? ladder.region) as RegionId
+  const base = `Season ${season.number} over: P${pos} in the championship with ${season.points} points.`
+  if (region === 'international') {
+    if (pos === 1) {
+      const next = Math.min(CLASS_LADDER.length - 1, ladder.classIndex + 1)
+      const seriesId = CLASS_LADDER[next]
+      const series = SERIES.find((x) => x.id === seriesId)
+      const lic = series?.minLicence
+      let s: CareerState = { ...st, ladder: { ...ladder, region: ladder.home, classIndex: next } }
+      if (lic && !s.licences.includes(lic)) s = { ...s, licences: [...s.licences, lic] }
+      const opened = next > ladder.classIndex ? `${series?.name ?? 'The next class'} is open${lic ? ` — ${licenceById(lic).name} issued` : ''}.` : 'You are already at the top class.'
+      return news(s, 'season', `${base} International champion. ${opened} Next season starts at home.`, undefined, at)
+    }
+    if (field >= 3 && pos >= field - 1) {
+      const down = relegateRegion(ladder.home)
+      return news({ ...st, ladder: { ...ladder, region: down } }, 'season', `${base} Bottom two in the International Series. Relegated to the ${regionById(down)?.name}.`, undefined, at)
+    }
+    return news({ ...st, ladder: { ...ladder, region: 'international' } }, 'season', `${base} You stay in the International Series. Win it to move up a class.`, undefined, at)
+  }
+  if (pos <= 3) {
+    const up = promoteRegion(ladder.home, region)
+    if (up) return news({ ...st, ladder: { ...ladder, region: up } }, 'season', `${base} Top 3. Invited to the ${regionById(up)?.name} next season.`, undefined, at)
+  }
+  return news({ ...st, ladder: { ...ladder, region } }, 'season', `${base} Outside the top 3, so you stay in the ${regionById(region)?.short} championship.`, undefined, at)
+}
+
 export function endSeason(st: CareerState, seasonId: string, at = new Date().toISOString()): CareerState {
   const season = st.seasons.find((s) => s.id === seasonId) ?? fail('Season not found.')
   if (season.done) fail('Season already finished.')
@@ -966,7 +1002,8 @@ export function endSeason(st: CareerState, seasonId: string, at = new Date().toI
   if (pos === 1 && settled) s = awardPrizeCar(s, season, at)
   // v1.5.7: the top AI drivers move up the ranks with the player
   s = promoteDrivers(s, { ...season, done: true, finalPosition: pos }, table, at)
-  return news(s, 'season', `Season ${season.number} over: P${pos} in the championship with ${season.points} points.`, undefined, at)
+  s = applyLadder(s, season, pos, table.length, at)
+  return s
 }
 
 /** v1.5.9: deliver a series' prize car to the garage; if it's already owned or there's no free bay, pay its resale value instead. */

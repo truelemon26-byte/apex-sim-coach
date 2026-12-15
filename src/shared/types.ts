@@ -379,7 +379,7 @@ export const DEFAULT_PROFILE: DriverProfile = {
   name: '',
   initials: '',
   avatarColour: '#ff2d55',
-  nationality: 'GB',
+  nationality: '',
   sims: [],
   rig: { input: 'wheel-belt', loadCell: false, screens: 'single' },
   disciplines: ['gt'],

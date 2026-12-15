@@ -57,9 +57,9 @@ function SeasonSetup() {
   }, [library.entries, st.trackTypes, st.lengthOverrides, st.blockedTracks, st.freeRoam?.marks])
   // v1.5 regional series: British → European → International; Far East / Africa / Oceania open when their tracks are installed
   const installedPool = useMemo(() => pool.filter((t) => installedState(t, library.entries) === 'installed'), [pool, library.entries])
-  const regions = useMemo(() => regionStatus(regionsDone(st), installedPool), [st.seasons, installedPool])
-  const [regionPick, setRegion] = useState<RegionId>('british')
-  const region: RegionId = regions.find((r) => r.region.id === regionPick)?.unlocked ? regionPick : 'british'
+  const regions = useMemo(() => regionStatus(regionsDone(st), installedPool, st.ladder), [st.seasons, installedPool, st.ladder])
+  const [regionPick, setRegion] = useState<RegionId>(st.ladder?.region ?? 'british')
+  const region: RegionId = regions.find((r) => r.region.id === regionPick)?.unlocked ? regionPick : (st.ladder?.region ?? 'british')
   const [packsOpen, setPacksOpen] = useState(false)
   const sp = useMemo(() => seasonPool(series.id as SeriesId, pool, ownedSims as never, st.trackTypes, region), [series.id, pool, d?.sims.join(), st.trackTypes, region])
   const group = SERIES_GROUP[series.id as SeriesId]
@@ -109,7 +109,7 @@ function SeasonSetup() {
             )
           })}
         </div>
-        <div className="dim" style={{ fontSize: 11.5, marginTop: 6 }}>{regionById(region)!.blurb}</div>
+        <div className="dim" style={{ fontSize: 11.5, marginTop: 6 }}>{regionById(region)!.blurb}{st.ladder ? ` You are in the ${regionById(st.ladder.region)?.short} league${st.ladder.region === 'international' ? '. Win it for the next class. Bottom two drop a league.' : '. Top 3 invites you up a league.'}` : ''}</div>
         {regions.filter((r) => !r.unlocked).map((r) => (
           <div key={r.region.id} className="dim row" style={{ fontSize: 11.5, marginTop: 3, gap: 6 }} data-testid={`region-lock-${r.region.id}`}>
             <Lock size={10} /> <b style={{ color: 'var(--text-2)' }}>{r.region.short}:</b> {r.reason}
