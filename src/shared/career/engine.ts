@@ -107,6 +107,8 @@ export interface CareerState {
   trophies: Trophy[]
   training: { claimed: Record<string, { xp: number; attr: Attr; at: string }> }
   trackTypes: Record<string, string>
+  /** Track keys the driver removed from calendars. Future seasons skip them. */
+  blockedTracks?: string[]
   /** v1.5: track lengths (m) set by the driver where the author's ui_track.json value is wrong or missing. */
   lengthOverrides: Record<string, number>
   links: Record<string, CarLink>
@@ -221,7 +223,7 @@ export function emptyCareer(): CareerState {
   return {
     version: CAREER_VERSION, started: false, startedAt: null, credits: 0, ledger: [], garage: null, cars: [], activeCar: null, liveries: [], helmets: { owned: [...HELMET_DEFAULT_OWNED], equipped: HELMET_DEFAULT_OWNED[0] }, avatar: { ...DEFAULT_AVATAR },
     wardrobe: RACEWEAR.filter((w) => w.price === 0 && !w.unlock).map((w) => w.id), emotes: [], licences: [], staff: [], transport: 'trailer', tyreStock: 0, loan: null, bailouts: [], seasons: [],
-    currentSeason: null, sponsors: [], team: null, news: [], trophies: [], training: { claimed: {} }, trackTypes: {}, lengthOverrides: {}, links: {}, modList: [], seriesNames: {}, active: null, unlocked: [], cosmetics: { title: null, badge: null, theme: null, decor: [] }, rivalRoster: [], challenges: [], reputation: 0, driverPhoto: null,
+    currentSeason: null, sponsors: [], team: null, news: [], trophies: [], training: { claimed: {} }, trackTypes: {}, lengthOverrides: {}, blockedTracks: [], links: {}, modList: [], seriesNames: {}, active: null, unlocked: [], cosmetics: { title: null, badge: null, theme: null, decor: [] }, rivalRoster: [], challenges: [], reputation: 0, driverPhoto: null,
     stats: { races: 0, cleanRaces: 0, podiums: 0, wins: 0, rallyStages: 0, seasons: 0 }, seq: 0
   }
 }
@@ -255,6 +257,7 @@ export function migrateCareer(raw: unknown): CareerState {
     merged.helmets = { owned, equipped: typeof eq === 'string' && owned.includes(eq) ? eq : HELMET_DEFAULT_OWNED[0] }
     // v1.5 (save v3): every season gets a region (legacy ones from where their rounds were); length overrides start empty
     merged.lengthOverrides = merged.lengthOverrides && typeof merged.lengthOverrides === 'object' ? Object.fromEntries(Object.entries(merged.lengthOverrides).filter(([, m]) => typeof m === 'number' && m > 0)) : {}
+    merged.blockedTracks = Array.isArray(merged.blockedTracks) ? [...new Set(merged.blockedTracks.filter((k) => typeof k === 'string' && k))] : []
     merged.seasons = (Array.isArray(merged.seasons) ? merged.seasons : []).map((se) => (se.region && regionById(se.region) ? se : { ...se, region: inferRegion(Array.isArray(se.rounds) ? se.rounds : []) }))
     // v1.5.8: owned emotes are known clip names only
     merged.emotes = [...new Set((Array.isArray(merged.emotes) ? merged.emotes : []).filter((x) => typeof x === 'string' && !!emoteById(x)))]
@@ -649,18 +652,51 @@ export function regionsDone(st: CareerState): Set<RegionId> {
  */
 export function swapRoundTrack(st: CareerState, roundId: string, next: PoolTrack, reason = 'Track replaced'): CareerState {
   const f = findRound(st, roundId)
-  if (!f) fail('Round not found.')
-  if (f.round.status === 'done') fail('That round is already finished.')
-  if (f.round.track.key === next.key) fail('That is the same track.')
-  const prev = f.round.track.name
+  if (!f) throw new CareerError('Round not found.')
+  const found = f
+  if (found.round.status === 'done') fail('That round is already finished.')
+  if (found.round.track.key === next.key) fail('That is the same track.')
+  const prev = found.round.track.name
   const updated: Round = {
-    ...f.round,
+    ...found.round,
     track: next,
     swappedFrom: { name: prev, reason, at: new Date().toISOString() },
     practice: undefined, qualifying: undefined, race: undefined, stages: undefined, reference: undefined, standings: undefined, rewards: undefined, sessionDamage: undefined
   }
-  const seasons = st.seasons.map((s) => s.id !== f.season.id ? s : { ...s, rounds: s.rounds.map((r) => r.id === roundId ? updated : r) })
-  return { ...st, seasons, active: st.active?.roundId === roundId ? undefined : st.active }
+  const seasons = st.seasons.map((s) => s.id !== found.season.id ? s : { ...s, rounds: s.rounds.map((r) => r.id === roundId ? updated : r) })
+  return { ...st, seasons, active: st.active?.roundId === roundId ? null : st.active }
+}
+
+/** Slot `next` into every unfinished round (career and Clubman Cup) that still uses `oldKey`, and keep the old track off future calendars. */
+export function replaceTrackInCalendar(st: CareerState, oldKey: string, next: PoolTrack): CareerState {
+  if (!oldKey || oldKey === next.key) fail('Pick a different track.')
+  const changed = new Set<string>()
+  const at = new Date().toISOString()
+  const mapRound = (r: Round): Round => {
+    if (r.status === 'done' || r.track?.key !== oldKey) return r
+    changed.add(r.id)
+    return {
+      ...r, track: next,
+      swappedFrom: { name: r.track.name, reason: 'Replaced from Settings', at },
+      practice: undefined, qualifying: undefined, race: undefined, stages: undefined,
+      reference: undefined, standings: undefined, rewards: undefined, sessionDamage: undefined
+    }
+  }
+  const seasons = st.seasons.map((s) => ({ ...s, rounds: s.rounds.map(mapRound) }))
+  const cup = st.cup
+    ? { ...st.cup, seasons: st.cup.seasons.map((c) => ({ ...c, rounds: c.rounds.map((r) => mapRound(r) as typeof r) })) }
+    : st.cup
+  const blocked = [...new Set([...(st.blockedTracks ?? []).filter((k) => k !== next.key), oldKey])]
+  return { ...st, seasons, cup, blockedTracks: blocked, active: st.active && changed.has(st.active.roundId) ? null : st.active }
+}
+
+export function unblockTrack(st: CareerState, key: string): CareerState {
+  return { ...st, blockedTracks: (st.blockedTracks ?? []).filter((k) => k !== key) }
+}
+
+export function blockTrack(st: CareerState, key: string): CareerState {
+  if ((st.blockedTracks ?? []).includes(key)) return st
+  return { ...st, blockedTracks: [...(st.blockedTracks ?? []), key] }
 }
 
 export function newSeason(st: CareerState, o: { series: SeriesId; car: CareerCar; carUid: string; tier: 1 | 2 | 3 | 4; tracks: PoolTrack[]; fallback: boolean; level: LearningLevel; startDate: string; seed?: string; region?: RegionId }): CareerState {
@@ -680,6 +716,9 @@ export function newSeason(st: CareerState, o: { series: SeriesId; car: CareerCar
   const max = maxEventTier(st, o.carUid, o.series)
   if (o.tier > max) fail(`Tier ${o.tier} needs ${STAGE_EVENT_TIER.race >= o.tier ? 'a higher upgrade stage and/or licence' : ''} — your car + licence allow tier ${max}.`)
   if (!o.tracks.length) fail('No tracks of the right type are available for this series in your sims.')
+  const blocked = new Set(st.blockedTracks ?? [])
+  o = { ...o, tracks: o.tracks.filter((t) => !blocked.has(t.key)) }
+  if (!o.tracks.length) fail('Every track for this series has been removed in Settings. Put one back, or replace it with another.')
   // v1.4.4: the calendar is built from the pool installed right now, filtered by class suitability (circuit-only classes)
   const restriction = restrictionFor(o.series, o.car)
   const circuitOk = o.tracks.filter((t) => trackSuitable(t, restriction).ok)

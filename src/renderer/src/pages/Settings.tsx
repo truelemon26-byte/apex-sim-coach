@@ -7,7 +7,7 @@ import { TROPHY_SOURCES } from '@shared/career/trophyInstall'
 import { careerModeLabel, isHardcore, setHardcore } from '@shared/career/hardcore'
 import { useCareer } from '../lib/career'
 import { Flag, Gauge, Save as SaveIcon } from 'lucide-react'
-import { TRYOUT, cupOptions, DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, SESSION_MINUTES, sessionMinutes } from '@shared/career'
+import { TRYOUT, cupOptions, DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, SESSION_MINUTES, sessionMinutes, buildPool, TRACK_TYPE_LABEL } from '@shared/career'
 import { Car } from 'lucide-react'
 import { NO_TWO_REAL, TWO_REAL, TWO_REAL_CREDITS, TRAFFIC_TRACK_TYPES, classifyLayout, freeRoamOf, fmtMiles, mapTitleFor } from '@shared/career'
 import { twoRealStatus } from '../lib/acCareer'
@@ -18,7 +18,7 @@ import { Bot, Box, Cable, Database, Download, FolderOpen, GraduationCap, Mic, Pa
 import { TrackPackInstaller } from '../components/tracks/TrackPackInstaller'
 import { LevelCard } from '../components/profile'
 import { LEVELS } from '@shared/profile/levels'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Card, CardHead, Page, PageHeader, Tabs, Toggle, stagger } from '../components/ui'
 import { useApp } from '../lib/store'
 import { api } from '../lib/api'
@@ -207,6 +207,7 @@ function CareerSettingsSection({ settings, set, save }: { settings: Settings; se
           </nav>
         </div>
       </div>
+      {at('tracks', <TrackManagerCard />)}
       <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', alignItems: 'start' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           {at('general', <><CareerSavesCard settings={settings} set={set} /><CareerSessionsCard settings={settings} set={set} /><HardcoreCard /></>)}
@@ -501,6 +502,70 @@ export function ClubmanCupCard({ settings, set }: { settings: Settings; set: (p:
         <Tabs id="cup-skins" value={o.skins} onChange={(x) => put({ skins: x })} options={[{ value: 'varied', label: 'Varied' }, { value: 'identical', label: 'Identical' }]} />
       </Row>
       <div className="dim" style={{ fontSize: 12, marginTop: 8 }}>Fair grid is not optional: identical car, stock spec, default setup, ballast 0 and restrictor 0 for every entry.</div>
+    </Card>
+  )
+}
+
+function TrackManagerCard() {
+  const { st, replaceCalendarTrack, unblockTrack, blockTrack } = useCareer()
+  const library = useApp((s) => s.library)
+  const [filter, setFilter] = useState('')
+  const [cls, setCls] = useState('all')
+  const blocked = useMemo(() => new Set(st.blockedTracks ?? []), [st.blockedTracks])
+  const inSeason = useMemo(() => {
+    const keys = new Map<string, number>()
+    for (const s of st.seasons) for (const r of s.rounds) if (r.status !== 'done') keys.set(r.track.key, (keys.get(r.track.key) ?? 0) + 1)
+    for (const c of st.cup?.seasons ?? []) for (const r of c.rounds) if (r.status !== 'done') keys.set(r.track.key, (keys.get(r.track.key) ?? 0) + 1)
+    return keys
+  }, [st.seasons, st.cup])
+  const tracks = useMemo(() => {
+    const pool = buildPool(library.entries, st.trackTypes, st.lengthOverrides ?? {}, st.freeRoam?.marks).filter((t) => t.sim === 'ac')
+    const extra = st.seasons.flatMap((s) => s.rounds.map((r) => r.track)).filter((t) => !pool.some((p) => p.key === t.key))
+    const seen = new Set<string>()
+    return [...pool, ...extra].filter((t) => (seen.has(t.key) ? false : (seen.add(t.key), true)))
+      .sort((a, b) => a.type.localeCompare(b.type) || a.name.localeCompare(b.name))
+  }, [library.entries, st.trackTypes, st.lengthOverrides, st.freeRoam?.marks, st.seasons])
+  const types = ['all', ...Array.from(new Set(tracks.map((t) => t.type))).sort()]
+  const q = filter.trim().toLowerCase()
+  const shown = tracks.filter((t) => (cls === 'all' || t.type === cls) && (!q || `${t.name} ${t.folder} ${t.type}`.toLowerCase().includes(q)))
+  const choices = tracks.filter((t) => !blocked.has(t.key))
+  return (
+    <Card hover={false} data-testid="settings-career-tracks" style={{ marginBottom: 18 }}>
+      <CardHead icon={<Flag size={16} />} title="Career · Tracks" right={<span className="chip">{shown.length} of {tracks.length}</span>} />
+      <div className="dim" style={{ fontSize: 12.5, marginBottom: 8 }}>Every installed track, all classes. Replace one and it slots into every unfinished round that used it. The next launch opens that track in Content Manager. The old track stays off future calendars until you put it back.</div>
+      <div className="row" style={{ gap: 8, marginBottom: 8 }}>
+        <input className="input" placeholder="Search tracks…" value={filter} onChange={(e) => setFilter(e.target.value)} style={{ flex: 1 }} aria-label="Search tracks" />
+        <select className="input" value={cls} onChange={(e) => setCls(e.target.value)} style={{ width: 160 }} aria-label="Track class">
+          {types.map((t) => <option key={t} value={t}>{t === 'all' ? 'All classes' : (TRACK_TYPE_LABEL[t as keyof typeof TRACK_TYPE_LABEL] ?? t)}</option>)}
+        </select>
+      </div>
+      <div style={{ maxHeight: 480, overflow: 'auto', display: 'grid', gap: 4 }}>
+        {shown.map((t) => {
+          const n = inSeason.get(t.key) ?? 0
+          const off = blocked.has(t.key)
+          return (
+            <div key={t.key} className="row spread" style={{ padding: '6px 8px', borderRadius: 8, gap: 10, background: n ? 'rgba(255,180,0,0.08)' : 'transparent', border: off ? '1px solid rgba(255,45,85,0.4)' : '1px solid transparent' }}>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontWeight: 700, fontSize: 13 }}>{t.name} {n > 0 && <span className="chip amber" style={{ fontSize: 9 }}>{n} unfinished</span>} {off && <span className="chip red" style={{ fontSize: 9 }}>removed</span>}</div>
+                <div className="dim" style={{ fontSize: 11 }}>{TRACK_TYPE_LABEL[t.type] ?? t.type} · {t.country ?? '—'} · {t.folder}{t.layout ? ` / ${t.layout}` : ''}</div>
+              </div>
+              <div className="row" style={{ gap: 6, flexShrink: 0 }}>
+                {off
+                  ? <button className="btn sm" onClick={() => unblockTrack(t.key)}>Put back</button>
+                  : n > 0
+                    ? (
+                      <select className="input" style={{ width: 220 }} defaultValue="" onChange={(e) => { const v = e.target.value; e.target.value = ''; if (v) void replaceCalendarTrack(t.key, v) }} aria-label={`Replace ${t.name}`}>
+                        <option value="">Replace in season with…</option>
+                        {choices.filter((x) => x.key !== t.key).map((x) => <option key={x.key} value={x.key}>{x.name}</option>)}
+                      </select>
+                    )
+                    : <button className="btn sm" onClick={() => blockTrack(t.key)}>Remove from calendars</button>}
+              </div>
+            </div>
+          )
+        })}
+        {!shown.length && <div className="dim" style={{ fontSize: 12.5 }}>No tracks match. Scan Assetto Corsa in the Track Library if this list is empty.</div>}
+      </div>
     </Card>
   )
 }

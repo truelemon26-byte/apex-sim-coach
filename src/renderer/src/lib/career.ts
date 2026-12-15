@@ -7,7 +7,7 @@ import { create } from 'zustand'
 import * as careerEngine from '@shared/career'
 import { hasDamage, damageOf, performanceImpact } from '@shared/career'
 import {
-  CareerError, balanceOptionsFrom, EVENT_TIERS, allCareerCars, autoLinks, careerCarById, classify, claimTraining, emptyCareer, enterRound, findRound, fmtCr, lapAccepted, mapRound, swapRoundTrack,
+  CareerError, balanceOptionsFrom, EVENT_TIERS, allCareerCars, autoLinks, careerCarById, classify, claimTraining, emptyCareer, enterRound, findRound, fmtCr, lapAccepted, mapRound, swapRoundTrack, replaceTrackInCalendar, unblockTrack, blockTrack,
   applyUnlocks, outcomeFromRace, referenceFor, referenceFromSession, settleRound, stageTarget, summarise, tx, unlockById,
   acModelFor, buildPool, challengeResult, ensureRoster, expireChallenges, generateChallenges, installedState, lapsFromAc, rankByBest, roundPositionFromAc, settleChallenge,
   specForChallenge, specForRound, suggestedAiLevel, updateRivalry, classPool, careerAiLevel, autosaveReason, adaptAiAfterRound,
@@ -59,6 +59,9 @@ interface CareerUI {
   markLayout: (key: string, mark: 'free-roam' | 'race' | null) => void
   gridPlans: Record<string, GridPlan>
   swapTrack: (roundId: string, nextKey: string) => Promise<void>
+  replaceCalendarTrack: (oldKey: string, nextKey: string) => Promise<void>
+  unblockTrack: (key: string) => void
+  blockTrack: (key: string) => void
   launchRound: (roundId: string, kind: SessionKind, stageIndex?: number) => Promise<void>
   launchChallenge: (id: string) => Promise<void>
   onAcResult: (r: { tag: { kind: string; id: string; label: string; fixture?: boolean }; method: 'cm' | 'direct'; result: unknown; file: string | null; crash?: string | null; bench?: BenchResult | null; freeRoamMetres?: number; damage?: careerEngine.Zones | null; autoEnded?: string | null; telemetry?: AcTelemetryInfo }) => Promise<void>
@@ -393,6 +396,28 @@ export const useCareer = create<CareerUI>((set, get) => ({
     const next = pool.find((t) => t.key === nextKey)
     if (!next) { set({ toast: { text: 'That track is not in your installed library.', tone: 'err' } }); return }
     get().act((s) => swapRoundTrack(s, roundId, next, 'Broken track replaced mid-season'), { ok: `Venue changed to ${next.name}. Practice and qualifying times from the old track were cleared.` })
+  },
+  replaceCalendarTrack: async (oldKey: string, nextKey: string) => {
+    const st = get().st
+    const entries = useApp.getState().library.entries
+    const pool = buildPool(entries, st.trackTypes, st.lengthOverrides ?? {}, st.freeRoam?.marks)
+    const fromCalendar = st.seasons.flatMap((s) => s.rounds.map((r) => r.track)).find((t) => t.key === nextKey)
+    const next = pool.find((t) => t.key === nextKey) ?? (fromCalendar?.key === nextKey ? fromCalendar : undefined)
+    if (!next) { set({ toast: { text: 'That track is not in your installed library.', tone: 'err' } }); return }
+    const before = st.seasons.reduce((n, s) => n + s.rounds.filter((r) => r.status !== 'done' && r.track.key === oldKey).length, 0)
+    get().act((s) => replaceTrackInCalendar(s, oldKey, next), {
+      ok: before
+        ? `${next.name} slotted into ${before} unfinished round${before === 1 ? '' : 's'}. Content Manager will launch that track.`
+        : `${next.name} is on future calendars instead. It was not on an unfinished round.`
+    })
+  },
+  unblockTrack: (key: string) => {
+    get().act((s) => unblockTrack(s, key), { ok: 'Track is back on future calendars.' })
+  },
+  blockTrack: (key: string) => {
+    const used = get().st.seasons.some((s) => s.rounds.some((r) => r.status !== 'done' && r.track.key === key))
+    if (used) { set({ toast: { text: 'That track is still on an unfinished round. Pick a replacement so the season has a venue.', tone: 'err' } }); return }
+    get().act((s) => blockTrack(s, key), { ok: 'Removed from future calendars.' })
   },
   launchRound: async (roundId, kind, stageIndex) => {
     let st = get().st
