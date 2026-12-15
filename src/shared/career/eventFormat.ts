@@ -35,9 +35,19 @@ export function eventFormatFor(series: SeriesId, track: TrackLike): EventFormat 
   return 'race'
 }
 
-/** Laps of the race session of a round: 1 full lap for a sprint, the tier's race laps otherwise. */
-export function raceLapsForRound(season: SeasonLike, round: { track: TrackLike }, tierRaceLaps: number): number {
-  return eventFormatFor(season.series, round.track) === 'sprint' ? SPRINT_LAPS : tierRaceLaps
+/** Laps of a circuit race (anything with a lap counter). Street, rally and hillclimb sprints stay at 1.
+ * Clubman starts at 10. F1 (formula) and GT3 reach 50 at tier 4, the international / pro licence. */
+export function circuitRaceLaps(series: SeriesId, tier: number): number {
+  const i = Math.min(4, Math.max(1, Math.round(tier))) - 1
+  if (series === 'formula' || series === 'gt3') return [20, 30, 40, 50][i]
+  if (series === 'gt4') return [15, 22, 30, 40][i]
+  if (series === 'endurance') return [15, 25, 35, 40][i]
+  return [10, 15, 20, 25][i]
+}
+
+/** Laps of the race session of a round: 1 full lap for a sprint, the series ladder for a circuit. */
+export function raceLapsForRound(season: SeasonLike, round: { track: TrackLike }, _tierRaceLaps?: number): number {
+  return eventFormatFor(season.series, round.track) === 'sprint' ? SPRINT_LAPS : circuitRaceLaps(season.series, season.tier)
 }
 
 /** What the race-type session of a round is called in the app ("Sprint" or "Race"); stages are "Timed stage N". */

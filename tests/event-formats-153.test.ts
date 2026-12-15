@@ -47,7 +47,7 @@ describe('format of a round: rally cars = timed stages, Clubman cars = sprints o
     expect(SPRINT_LAPS).toBe(1)
     expect(raceLapsForRound({ series: 'hothatch', tier: 1 }, { track: STREET }, 8)).toBe(1)
     expect(raceLapsForRound({ series: 'vwclub', tier: 2 }, { track: RALLY }, 10)).toBe(1)
-    expect(raceLapsForRound({ series: 'hothatch', tier: 1 }, { track: CLUB }, 8)).toBe(8)
+    expect(raceLapsForRound({ series: 'hothatch', tier: 1 }, { track: CLUB }, 8)).toBe(10)
   })
 })
 
@@ -102,7 +102,7 @@ describe('Clubman sprint: race.ini that Content Manager starts AC with', () => {
     const cs = c.seasons[0], r = cs.rounds[0]
     const spec = specForRound(c, cs, r, 'race', ctx('abarth500')).spec
     expect(spec.tag.label).toBe(r.track.name + ' — Race')
-    expect(parseIni(buildRaceIni(spec)).SESSION_0).toMatchObject({ NAME: 'Race', TYPE: '3', LAPS: '8', DURATION_MINUTES: '0' })
+    expect(parseIni(buildRaceIni(spec)).SESSION_0).toMatchObject({ NAME: 'Race', TYPE: '3', LAPS: '10', DURATION_MINUTES: '0' })
   })
 })
 

@@ -44,8 +44,8 @@ export const CUP_INVITE_AFTER_RACES = 3
 export const CUP_MIN_ROUNDS = 3
 /** Cup rounds by learning level (about half the normal season: 6 / 8 / 10 rounds). Never more than normal rounds still to run. */
 export const CUP_ROUNDS: Record<LearningLevel, number> = { casual: 4, semipro: 5, pro: 6 }
-/** Cup races are a short sprint: 6 laps, no practice or qualifying (grid drawn). */
-export const CUP_RACE_LAPS = 6
+/** Cup races on a circuit: 10 laps, no practice or qualifying (grid drawn). */
+export const CUP_RACE_LAPS = 10
 /** v1.5.3: a cup round on a street / rally / hillclimb road is a sprint, one lap of the full layout; circuits stay CUP_RACE_LAPS. */
 export const cupLapsFor = (track: { type: PoolTrack['type'] }) => (isRoadEventTrack(track) ? SPRINT_LAPS : CUP_RACE_LAPS)
 /** Cup entry fee (Clubman entry is 150). */
