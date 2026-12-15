@@ -119,7 +119,7 @@ function Running({ cup }: { cup: CupSeason }) {
           <FairGrid fairness={b.fairness} />
           <div className="kv" style={{ fontSize: 12.5, marginTop: 12 }}>
             <span>Car</span><span>{b.car}</span>
-            <span>Race</span><span>{CUP_RACE_LAPS} laps on circuits, a {SPRINT_LAPS}-lap full-layout sprint on street and rally roads; no practice or qualifying; the grid slot is drawn</span>
+            <span>Race</span><span>about {CUP_RACE_LAPS} laps on a short circuit, up to 5 fewer on a long one; a {SPRINT_LAPS}-lap full-layout sprint on street and rally roads; no practice or qualifying; the grid slot is drawn</span>
             <span>Field</span><span>{b.field} independent entries (Clubman grid size), limited to the track’s pit boxes</span>
             <span>Money</span><span>Entry {fmtCr(CUP_ENTRY)} · win {fmtCr(CUP_PRIZE[0])} · champion bonus {fmtCr(CUP_CHAMPION_BONUS[0])}</span>
           </div>

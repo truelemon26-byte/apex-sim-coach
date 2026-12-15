@@ -47,7 +47,10 @@ describe('format of a round: rally cars = timed stages, Clubman cars = sprints o
     expect(SPRINT_LAPS).toBe(1)
     expect(raceLapsForRound({ series: 'hothatch', tier: 1 }, { track: STREET }, 8)).toBe(1)
     expect(raceLapsForRound({ series: 'vwclub', tier: 2 }, { track: RALLY }, 10)).toBe(1)
-    expect(raceLapsForRound({ series: 'hothatch', tier: 1 }, { track: CLUB }, 8)).toBe(10)
+    expect(raceLapsForRound({ series: 'hothatch', tier: 1 }, { track: { ...CLUB, lengthM: 1747 } }, 8)).toBe(10)
+    expect(raceLapsForRound({ series: 'hothatch', tier: 1 }, { track: { ...CLUB, lengthM: 7004 } }, 8)).toBe(5)
+    expect(raceLapsForRound({ series: 'formula', tier: 4 }, { track: { ...CLUB, lengthM: 1747 } }, 50)).toBe(65)
+    expect(raceLapsForRound({ series: 'gt3', tier: 4 }, { track: { ...CLUB, lengthM: 7004 } }, 50)).toBe(60)
   })
 })
 

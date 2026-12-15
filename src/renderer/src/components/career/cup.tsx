@@ -67,7 +67,7 @@ export function CupInviteCard() {
           The {meta.short} organisers want you on the grid. A one-make cup that runs alongside Season {inv.season.number}: every driver in the identical car, so it comes down to you.
         </div>
         <div className="row" style={{ gap: 28, marginTop: 14, flexWrap: 'wrap' }}>
-          {stat('Rounds', String(rounds))}{stat('Race', `${CUP_RACE_LAPS} laps · road sprint ${SPRINT_LAPS} lap`)}{stat('Entry', fmtCr(CUP_ENTRY))}{stat('Win', fmtCr(CUP_PRIZE[0]))}{stat('Champion bonus', fmtCr(CUP_CHAMPION_BONUS[0]))}
+          {stat('Rounds', String(rounds))}{stat('Race', `~${CUP_RACE_LAPS} laps · road sprint ${SPRINT_LAPS} lap`)}{stat('Entry', fmtCr(CUP_ENTRY))}{stat('Win', fmtCr(CUP_PRIZE[0]))}{stat('Champion bonus', fmtCr(CUP_CHAMPION_BONUS[0]))}
         </div>
         <div style={{ fontSize: 13, marginTop: 12 }}>
           {carLine ? <><b>Car:</b> {carLine}</> : <span data-testid="cup-invite-missing"><b>Car needed:</b> {pick.ok ? '' : pick.reason}</span>}

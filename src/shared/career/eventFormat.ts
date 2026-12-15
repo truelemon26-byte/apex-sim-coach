@@ -35,19 +35,32 @@ export function eventFormatFor(series: SeriesId, track: TrackLike): EventFormat 
   return 'race'
 }
 
-/** Laps of a circuit race (anything with a lap counter). Street, rally and hillclimb sprints stay at 1.
- * Clubman starts at 10. F1 (formula) and GT3 reach 50 at tier 4, the international / pro licence. */
-export function circuitRaceLaps(series: SeriesId, tier: number): number {
-  const i = Math.min(4, Math.max(1, Math.round(tier))) - 1
-  if (series === 'formula' || series === 'gt3') return [20, 30, 40, 50][i]
-  if (series === 'gt4') return [15, 22, 30, 40][i]
-  if (series === 'endurance') return [15, 25, 35, 40][i]
-  return [10, 15, 20, 25][i]
+/** Novice base for a circuit race: 10 for Clubman and karts, 25 for GT4, 50 for F1 and GT. */
+export function noviceBaseLaps(series: SeriesId): number {
+  if (series === 'formula' || series === 'gt3' || series === 'endurance') return 50
+  if (series === 'gt4') return 25
+  return 10
+}
+/** Five more laps at each licence step above novice. */
+export function licenceLapBonus(tier: number): number {
+  return (Math.min(4, Math.max(1, Math.round(tier))) - 1) * 5
+}
+/** Short circuits keep the full count; longer ones give up to 5 fewer. Unknown length keeps the full count. */
+export function lengthLapAdjust(lengthM?: number): number {
+  if (!lengthM || lengthM <= 0) return 0
+  if (lengthM <= 2500) return 0
+  if (lengthM >= 6500) return -5
+  return -Math.min(5, Math.round((lengthM - 2500) / 800))
+}
+/** Circuit race laps: novice base + 5 per licence step, then up to 5 fewer on a long circuit.
+ * F1 and GT at the international licence are 65 on a short circuit. */
+export function circuitRaceLaps(series: SeriesId, tier: number, lengthM?: number): number {
+  return Math.max(5, noviceBaseLaps(series) + licenceLapBonus(tier) + lengthLapAdjust(lengthM))
 }
 
 /** Laps of the race session of a round: 1 full lap for a sprint, the series ladder for a circuit. */
-export function raceLapsForRound(season: SeasonLike, round: { track: TrackLike }, _tierRaceLaps?: number): number {
-  return eventFormatFor(season.series, round.track) === 'sprint' ? SPRINT_LAPS : circuitRaceLaps(season.series, season.tier)
+export function raceLapsForRound(season: SeasonLike, round: { track: TrackLike & { lengthM?: number } }, _tierRaceLaps?: number): number {
+  return eventFormatFor(season.series, round.track) === 'sprint' ? SPRINT_LAPS : circuitRaceLaps(season.series, season.tier, round.track.lengthM)
 }
 
 /** What the race-type session of a round is called in the app ("Sprint" or "Race"); stages are "Timed stage N". */

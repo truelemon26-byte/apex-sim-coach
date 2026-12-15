@@ -427,8 +427,8 @@ export interface EventTierDef { tier: 1 | 2 | 3 | 4; name: string; entry: number
 export const EVENT_TIERS: EventTierDef[] = [
   { tier: 1, name: 'Clubman', entry: 150, prize: [1600, 1200, 1000, 850, 750, 650, 560, 480, 400, 340, 280, 240], raceLaps: 10, qualiLaps: 3, practiceLaps: 5, stages: 3 },
   { tier: 2, name: 'Intermediate', entry: 400, prize: [3200, 2400, 1900, 1600, 1400, 1200, 1000, 860, 720, 600, 500, 420], raceLaps: 15, qualiLaps: 3, practiceLaps: 6, stages: 4 },
-  { tier: 3, name: 'Expert', entry: 900, prize: [6200, 4600, 3700, 3100, 2600, 2200, 1900, 1600, 1350, 1150, 950, 800], raceLaps: 25, qualiLaps: 3, practiceLaps: 6, stages: 5 },
-  { tier: 4, name: 'Masters', entry: 1800, prize: [11000, 8200, 6600, 5500, 4700, 4000, 3400, 2900, 2450, 2050, 1700, 1400], raceLaps: 35, qualiLaps: 3, practiceLaps: 8, stages: 6 }
+  { tier: 3, name: 'Expert', entry: 900, prize: [6200, 4600, 3700, 3100, 2600, 2200, 1900, 1600, 1350, 1150, 950, 800], raceLaps: 20, qualiLaps: 3, practiceLaps: 6, stages: 5 },
+  { tier: 4, name: 'Masters', entry: 1800, prize: [11000, 8200, 6600, 5500, 4700, 4000, 3400, 2900, 2450, 2050, 1700, 1400], raceLaps: 25, qualiLaps: 3, practiceLaps: 8, stages: 6 }
 ]
 /** One-make cup prize money for P1..P12 (moved here from cup.ts in v1.5.6 so the repair cap can see it; cup.ts re-exports it). */
 export const CUP_PRIZE = [1100, 850, 700, 580, 500, 430, 370, 320, 270, 230, 190, 160]

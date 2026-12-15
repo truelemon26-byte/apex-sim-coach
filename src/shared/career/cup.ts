@@ -20,7 +20,7 @@ import { news, rng, tx, eventCosts, type CareerState, type CostLine, type Rival,
 import { suitableForSeries } from './suitability'
 import { inRegion, type RegionId } from './regions'
 import { mixCalendar, type PoolTrack } from './tracks'
-import { EVENT_SESSION_NAME, SPRINT_LAPS, fullLengthOnly, isRoadEventTrack } from './eventFormat'
+import { EVENT_SESSION_NAME, SPRINT_LAPS, fullLengthOnly, isRoadEventTrack, lengthLapAdjust } from './eventFormat'
 import { buildOneMakeGrid, type GridPlan, type InstalledAcCar } from './grid'
 import { checkOneMake } from './balance'
 import { acModelFor, pickWeather, DEFAULT_TIME_MIN, type LaunchContext } from './careerLaunch'
@@ -44,10 +44,10 @@ export const CUP_INVITE_AFTER_RACES = 3
 export const CUP_MIN_ROUNDS = 3
 /** Cup rounds by learning level (about half the normal season: 6 / 8 / 10 rounds). Never more than normal rounds still to run. */
 export const CUP_ROUNDS: Record<LearningLevel, number> = { casual: 4, semipro: 5, pro: 6 }
-/** Cup races on a circuit: 10 laps, no practice or qualifying (grid drawn). */
+/** Cup races on a short circuit: 10 laps, no practice or qualifying (grid drawn). Longer circuits run up to 5 fewer. */
 export const CUP_RACE_LAPS = 10
-/** v1.5.3: a cup round on a street / rally / hillclimb road is a sprint, one lap of the full layout; circuits stay CUP_RACE_LAPS. */
-export const cupLapsFor = (track: { type: PoolTrack['type'] }) => (isRoadEventTrack(track) ? SPRINT_LAPS : CUP_RACE_LAPS)
+/** v1.5.3: a cup round on a street / rally / hillclimb road is a sprint, one lap of the full layout; circuits stay near CUP_RACE_LAPS. */
+export const cupLapsFor = (track: { type: PoolTrack['type']; lengthM?: number }) => (isRoadEventTrack(track) ? SPRINT_LAPS : Math.max(5, CUP_RACE_LAPS + lengthLapAdjust(track.lengthM)))
 /** Cup entry fee (Clubman entry is 150). */
 export const CUP_ENTRY = 90
 /** Prize by finishing position: ~70% of the Clubman race purse (1,600 / 1,200 / …). */
