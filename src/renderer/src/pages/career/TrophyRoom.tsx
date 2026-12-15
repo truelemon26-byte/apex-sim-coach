@@ -7,7 +7,7 @@ import { Award as AwardIcon, Box, Lock, Medal, Trophy as TrophyIcon, X } from 'l
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
-  AWARD_MODELS, AWARD_RULES, COLLECTIBLES, REGIONS, TROPHY_COLOUR, TROPHY_PERSONAL_USE, TROPHY_TIER_LABEL, TROPHY_VIEW_LABEL, TROPHY_VIEWS, awardSummary, careerFacts, regionModel, roomTrophies,
+  AWARD_MODELS, AWARD_RULES, COLLECTIBLES, TROPHY_COLOUR, TROPHY_PERSONAL_USE, TROPHY_TIER_LABEL, TROPHY_VIEW_LABEL, TROPHY_VIEWS, awardSummary, careerFacts, regionById, regionModel, roomTrophies,
   type Award, type AwardModelDef, type RegionId, type RoomTrophy, type TrophyTier, type TrophyView
 } from '@shared/career'
 import { webglOk } from '../../components/career/TrophyCabinet3D'
@@ -60,8 +60,14 @@ export function TrophyRoom() {
 
   const entries: Record<Section, Entry[]> = useMemo(() => {
     const ach: Entry[] = trophies.map((t, i) => ({ id: t.def.id, name: t.def.name, file: t.model?.file ?? null, still: t.model?.still ?? '', earned: t.earned, row: Math.floor(i / PER_SHELF), scale: t.def.tier === 'championship' ? 1.12 : 1, colour: TROPHY_COLOUR[t.def.tier!], kind: 'trophy', trophy: t, sub: TROPHY_TIER_LABEL[t.def.tier!] }))
-    const regions = REGIONS.filter((r) => ['british', 'european', 'international'].includes(r.id) || awards.region.some((a) => a.region === r.id))
-    const reg: Entry[] = regions.map((r) => { const list = awards.region.filter((a) => a.region === r.id); const m = regionModel(r.id as RegionId); return { id: `aw-region-${r.id}`, name: `${r.name}${list.length > 1 ? ` ×${list.length}` : ''}`, file: m.file, still: m.still, earned: list.length > 0, row: 0, scale: 1.1, colour: '#ffb020', kind: 'award', awards: list, model: m, rule: AWARD_RULES.region.rule, sub: 'Regional title' } })
+    const core: RegionId[] = ['british', 'european', 'international']
+    const homeWin = (r?: RegionId) => !!r && r !== 'european' && r !== 'international'
+    const reg: Entry[] = core.map((id) => {
+      const list = awards.region.filter((a) => id === 'british' ? homeWin(a.region) : a.region === id)
+      const m = regionModel(id)
+      const named = id === 'british' && list.length && list.every((a) => a.region !== 'british') ? list[list.length - 1]!.name.replace(/ — champion$/, '') : regionById(id)!.name
+      return { id: `aw-region-${id}`, name: `${named}${list.length > 1 ? ` ×${list.length}` : ''}`, file: m.file, still: m.still, earned: list.length > 0, row: 0, scale: 1.1, colour: '#ffb020', kind: 'award' as const, awards: list, model: m, rule: AWARD_RULES.region.rule, sub: id === 'international' ? 'International title' : id === 'european' ? 'European title' : 'Regional title' }
+    })
     const circ: Entry[] = awards.circuit.length ? [...awards.circuit].reverse().slice(0, SHOW_MAX).map((a) => ({ id: a.id, name: `${a.name}${(a.count ?? 1) > 1 ? ` ×${a.count}` : ''}`, file: a.model.file, still: a.model.still, earned: true, row: 1, colour: '#ffd23f', kind: 'award', awards: [a], model: a.model, rule: AWARD_RULES.circuit.rule, sub: 'Circuit winner' }))
       : [{ id: 'aw-circuit-none', name: AWARD_MODELS.circuit.name, file: AWARD_MODELS.circuit.file, still: AWARD_MODELS.circuit.still, earned: false, row: 1, colour: '#ffd23f', kind: 'award', awards: [], model: AWARD_MODELS.circuit, rule: AWARD_RULES.circuit.rule, sub: 'Circuit winner' }]
     const mon: Entry[] = awards.month.length ? [...awards.month].reverse().slice(0, SHOW_MAX).map((a) => ({ id: a.id, name: a.name, file: a.model.file, still: a.model.still, earned: true, row: 2, colour: '#22d3ee', kind: 'award', awards: [a], model: a.model, rule: AWARD_RULES.month.rule, sub: 'Car of the Month' }))

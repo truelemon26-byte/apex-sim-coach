@@ -52,7 +52,13 @@ describe('regional championship trophies', () => {
     st = settle(st, [res(1), res(2), res(1)], { done: true, finalPosition: 1, region: 'british' })
     const a = E.regionalAwards(st)
     expect(a.length).toBe(1)
-    expect(a[0]!.region).toBe('british'); expect(a[0]!.model.key).toBe('region-british'); expect(a[0]!.count).toBe(1)
+    expect(a[0]!.region).toBe('british'); expect(a[0]!.model.key).toBe('region-british'); expect(a[0]!.model.file).toBe('award_british-lion.glb'); expect(a[0]!.count).toBe(1)
+    const eu = E.regionalAwards(settle(career(), [res(1)], { done: true, finalPosition: 1, region: 'european' }))
+    const world = E.regionalAwards(settle(career(), [res(1)], { done: true, finalPosition: 1, region: 'international' }))
+    const home = E.regionalAwards(settle(career(), [res(1)], { done: true, finalPosition: 1, region: 'fareast' }))
+    expect(eu[0]!.model.file).toBe('award_european-winged-victory.glb')
+    expect(world[0]!.model.file).toBe('award_international-piston-cup.glb')
+    expect(home[0]!.model.file).toBe('award_british-lion.glb')
     expect(a[0]!.at).toBe('2027-02-12T15:00:00Z')
   })
   it('P2 in the standings, an unfinished season or a FIXTURE-only season earns nothing', () => {
@@ -60,9 +66,14 @@ describe('regional championship trophies', () => {
     expect(E.regionalAwards(settle(career(), [res(1)], { done: false, finalPosition: 1 }))).toEqual([])
     expect(E.regionalAwards(settle(career(), [res(1, true), res(1, true)], { done: true, finalPosition: 1 }))).toEqual([])
   })
-  it('European and International titles use their own trophies', () => {
+  it('European and International titles use their own trophies; other regions keep the regional one', () => {
+    expect(E.regionModel('british').key).toBe('region-british')
     expect(E.regionModel('european').key).toBe('region-european')
     expect(E.regionModel('international').key).toBe('region-international')
+    expect(E.regionModel('fareast').key).toBe('region-british')
+    expect(E.regionModel('americas').key).toBe('region-british')
+    expect(E.regionModel('africa').key).toBe('region-british')
+    expect(E.regionModel('oceania').key).toBe('region-british')
   })
 })
 
