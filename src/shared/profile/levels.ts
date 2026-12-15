@@ -6,18 +6,18 @@ export interface LevelDef {
   id: LearningLevel
   name: string
   tagline: string
-  daysPerWeek: number        // attended days required per week
+  daysPerWeek: number        // kept for older copy; scoring uses weeklyMinutes
   minSessionMin: number      // a driving day only counts as "practice" above this seat time
-  weeklyMinutes: number      // recommended seat time per week
+  weeklyMinutes: number      // minimum seat time per week before the driver score starts to drop. No upper limit.
   drillLapFactor: number     // scales drill lap counts
   targetStrictness: number   // >1 tightens drill targets, <1 relaxes them
   colour: string
 }
 
 export const LEVELS: Record<LearningLevel, LevelDef> = {
-  casual: { id: 'casual', name: 'Casual', tagline: 'Steady progress around real life', daysPerWeek: 2, minSessionMin: 20, weeklyMinutes: 60, drillLapFactor: 0.7, targetStrictness: 0.85, colour: '#22d3ee' },
-  semipro: { id: 'semipro', name: 'Semi-Pro', tagline: 'Serious improvement, structured weeks', daysPerWeek: 4, minSessionMin: 30, weeklyMinutes: 180, drillLapFactor: 1, targetStrictness: 1, colour: '#ff7a1a' },
-  pro: { id: 'pro', name: 'Professional', tagline: 'Full-time training load, pro standards', daysPerWeek: 6, minSessionMin: 45, weeklyMinutes: 420, drillLapFactor: 1.5, targetStrictness: 1.15, colour: '#ff2d55' }
+  casual: { id: 'casual', name: 'Casual', tagline: 'A light minimum. Race as much as you like.', daysPerWeek: 2, minSessionMin: 20, weeklyMinutes: 60, drillLapFactor: 0.7, targetStrictness: 0.85, colour: '#22d3ee' },
+  semipro: { id: 'semipro', name: 'Semi-Pro', tagline: 'A higher minimum. No cap on how much you drive.', daysPerWeek: 4, minSessionMin: 30, weeklyMinutes: 180, drillLapFactor: 1, targetStrictness: 1, colour: '#ff7a1a' },
+  pro: { id: 'pro', name: 'Professional', tagline: 'A full training minimum. Still no upper limit.', daysPerWeek: 6, minSessionMin: 45, weeklyMinutes: 420, drillLapFactor: 1.5, targetStrictness: 1.15, colour: '#ff2d55' }
 }
 
 /** Local calendar day key YYYY-MM-DD. */
@@ -87,7 +87,8 @@ export function attendanceWeeks(sessions: SessionSummary[], progress: Progress, 
     // A day counts toward the weekly target only when the connected/driving time reaches the level minimum.
     const attended = days.filter((d) => d.practice).length
     const practiceDays = attended
-    out.push({ start: dayKey(start), days, attended, practiceDays, seatMin: days.reduce((a, d) => a + d.seatMin, 0), target: L.daysPerWeek, met: attended >= L.daysPerWeek, complete: w > 0 })
+    const seatMin = days.reduce((a, d) => a + d.seatMin, 0)
+    out.push({ start: dayKey(start), days, attended, practiceDays, seatMin, target: L.weeklyMinutes, met: seatMin >= L.weeklyMinutes, complete: w > 0 })
   }
   return out
 }

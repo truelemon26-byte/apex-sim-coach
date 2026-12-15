@@ -84,11 +84,11 @@ export default function SettingsPage() {
       <motion.div className="grid" style={{ gridTemplateColumns: '1fr 1fr', alignItems: 'start' }} variants={stagger}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           <Card hover={false}>
-            <CardHead icon={<GraduationCap size={16} />} title="Learning level" right={<span className="chip" style={{ color: LEVELS[profile.level].colour, borderColor: LEVELS[profile.level].colour }}>{LEVELS[profile.level].daysPerWeek} days / week</span>} />
+            <CardHead icon={<GraduationCap size={16} />} title="Learning level" right={<span className="chip" style={{ color: LEVELS[profile.level].colour, borderColor: LEVELS[profile.level].colour }}>{LEVELS[profile.level].weeklyMinutes} min / week min</span>} />
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {(['casual', 'semipro', 'pro'] as LearningLevel[]).map((l) => <LevelCard key={l} level={l} compact active={profile.level === l} onClick={() => { saveProfile({ ...profile, level: l }); say('level.set', { level: LEVELS[l].name, days: LEVELS[l].daysPerWeek }) }} />)}
             </div>
-            <div className="dim" style={{ fontSize: 12, lineHeight: 1.55, marginTop: 12 }}>A day only counts while a sim is connected and sending live telemetry. Time is measured in minutes connected/driving: it doesn't include time with just Apex open, time paused or in menus, or demo mode. A day counts toward your weekly target once you've driven {LEVELS[profile.level].minSessionMin}+ minutes that day. Missing the weekly target lowers your Academy Score and resets your weekly streak. Drills scale ×{LEVELS[profile.level].drillLapFactor} and targets tighten at higher levels.</div>
+            <div className="dim" style={{ fontSize: 12, lineHeight: 1.55, marginTop: 12 }}>Your plan never caps racing, driving or time in the app. It only sets a weekly minimum: {LEVELS[profile.level].weeklyMinutes} minutes of connected sim time. Fall short and your driver score starts to drop. Drive more than that and nothing is taken away. A day only counts while a sim is connected and sending live telemetry — not while Apex is open, paused, in menus, or in demo mode.</div>
             <Row label="Coach nudges" hint="Spoken reminders about your weekly target and streaks when you open the app."><Toggle on={v.nudges} onChange={(x) => setVoice({ nudges: x })} label="Coach nudges" /></Row>
           </Card>
 

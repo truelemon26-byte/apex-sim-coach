@@ -64,7 +64,7 @@ export default function Onboarding() {
               <Avatar profile={p} size={46} ring={false} />
               <div style={{ minWidth: 0 }}>
                 <div className="row" style={{ gap: 7, fontWeight: 700 }}><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name || 'New driver'}</span><Flag code={p.nationality} height={11} /></div>
-                <div className="dim" style={{ fontSize: 11.5 }}>{LEVELS[p.level].name} · {LEVELS[p.level].daysPerWeek} days/week</div>
+                <div className="dim" style={{ fontSize: 11.5 }}>{LEVELS[p.level].name} · {LEVELS[p.level].weeklyMinutes} min/week minimum</div>
               </div>
             </div>
           </div>
@@ -117,7 +117,7 @@ export default function Onboarding() {
               {S.id === 'level' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                   {(['casual', 'semipro', 'pro'] as LearningLevel[]).map((l) => <LevelCard key={l} level={l} active={p.level === l} onClick={() => pickLevel(l)} />)}
-                  <div className="dim" style={{ fontSize: 12, lineHeight: 1.6 }}>A day only counts while a sim is connected and driving. Time is counted in minutes connected, not how long Apex is open, and demo mode doesn't count. Missing your weekly target lowers your Academy Score and breaks your weekly streak. Higher levels also scale drills up and tighten targets.</div>
+                  <div className="dim" style={{ fontSize: 12, lineHeight: 1.6 }}>Your plan never caps racing, driving or time in the app. It only sets a weekly minimum. Fall short and your driver score starts to drop. Drive more than that and nothing is taken away.</div>
                 </div>
               )}
               {S.id === 'goals' && (

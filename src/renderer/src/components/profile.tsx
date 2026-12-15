@@ -162,18 +162,17 @@ export function WeekStrip({ week }: { week: WeekAttendance | undefined }) {
 export function LevelCard({ level, active, onClick, compact }: { level: LearningLevel; active: boolean; onClick: () => void; compact?: boolean }) {
   const L = LEVELS[level]
   return (
-    <motion.button onClick={onClick} whileHover={{ y: -3 }} whileTap={{ scale: 0.98 }} data-narrate={`${L.name}: ${L.daysPerWeek} days a week`}
+    <motion.button onClick={onClick} whileHover={{ y: -3 }} whileTap={{ scale: 0.98 }} data-narrate={`${L.name}: ${L.weeklyMinutes} minutes a week minimum`}
       style={{ position: 'relative', textAlign: 'left', padding: compact ? 14 : 18, borderRadius: 16, cursor: 'pointer', background: active ? `linear-gradient(160deg, ${L.colour}30, rgba(18,21,30,0.7))` : 'rgba(255,255,255,0.03)', border: `1px solid ${active ? L.colour : 'var(--line-hi)'}`, boxShadow: active ? `0 0 30px -10px ${L.colour}` : 'none', color: 'inherit', overflow: 'hidden' }}>
       <div className="spread">
         <div style={{ fontFamily: 'var(--display)', fontStyle: 'italic', fontWeight: 800, fontSize: compact ? 20 : 24, textTransform: 'uppercase', color: active ? '#fff' : 'var(--text)' }}>{L.name}</div>
-        <div className="row" style={{ gap: 3 }}>{Array.from({ length: 7 }, (_, i) => <span key={i} style={{ width: 6, height: 14, borderRadius: 2, background: i < L.daysPerWeek ? L.colour : 'rgba(255,255,255,0.1)' }} />)}</div>
+        <span className="chip" style={{ fontSize: 10, color: L.colour, borderColor: L.colour }}>no cap</span>
       </div>
       <div className="muted" style={{ fontSize: 12.5, marginTop: 4 }}>{L.tagline}</div>
       {!compact && (
         <div className="row" style={{ gap: 14, marginTop: 12, fontSize: 12 }}>
-          <span><b className="mono">{L.daysPerWeek}</b> <span className="dim">days/wk</span></span>
-          <span><b className="mono">{L.minSessionMin}+</b> <span className="dim">min sessions</span></span>
-          <span><b className="mono">×{L.drillLapFactor}</b> <span className="dim">drill size</span></span>
+          <span><b className="mono">{L.weeklyMinutes}</b> <span className="dim">min/wk minimum</span></span>
+          <span><b className="mono">∞</b> <span className="dim">no upper limit</span></span>
         </div>
       )}
     </motion.button>

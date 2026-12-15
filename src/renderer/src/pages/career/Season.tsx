@@ -3,7 +3,7 @@ import { CalendarDays, Check, ExternalLink, Flag, Lock, MapPin, Package, Package
 import { TrackPackInstaller } from '../../components/tracks/TrackPackInstaller'
 import { useMemo, useState } from 'react'
 import {
-  EVENT_TIERS, EVENTS_PER_WEEK, SERIES, STAFF, TRACK_TYPE_LABEL, TRANSPORT, EVENT_FORMAT_LABEL, eventFormatFor, buildPool, buyTransport, buyTyres, costTotal, drivable, endSeason, eventCosts, fireStaff, fmtCr, hireStaff,
+  EVENT_TIERS, SERIES, STAFF, TRACK_TYPE_LABEL, TRANSPORT, EVENT_FORMAT_LABEL, eventFormatFor, buildPool, buyTransport, buyTyres, costTotal, drivable, endSeason, eventCosts, fireStaff, fmtCr, hireStaff,
   CIRCUIT_ONLY_LABEL, RESTRICTED_LABEL, roundBadges, restrictionFor, trackSuitable, installedState, REGIONS, regionStatus, regionsDone, regionById, inRegion, suitableForSeries, seriesTypeFits,
   SERIES_GROUP, MAKER_CLUBS, VW_CLUB_PRIZE_CAR, clubsForCar, eligibleCarsFor, isMakerClub, clubProgress, inboxOf, type CareerCar, CLASS_GROUP_LABEL, CLASS_GROUP_RULE, fmtLen, type RegionId, type PoolTrack, licenceById, maxEventTier, newSeason, seasonPool, travelBand, tyreCapacity, tyreSetPrice, type SeriesId, type TrackType
 } from '@shared/career'
@@ -89,7 +89,7 @@ function SeasonSetup() {
         <label className="field">Event tier (max {max})<select className="input" value={Math.min(tier, max)} onChange={(e) => setTier(Number(e.target.value))}>{EVENT_TIERS.filter((t) => t.tier <= max).map((t) => <option key={t.tier} value={t.tier}>{t.name} · entry {fmtCr(t.entry)} · win {fmtCr(t.prize[0])}</option>)}</select></label>
       </div>
       <div className="dim" style={{ fontSize: 12.5, marginTop: 10 }} data-testid="season-length-note">
-        {n} {series.id === 'rally' ? 'rally events, each a set of stages' : 'rounds'}, about {Math.ceil(n / EVENTS_PER_WEEK[profile.level])} weeks ({profile.level === 'semipro' ? 'Semi-Pro' : profile.level} plan: up to {EVENTS_PER_WEEK[profile.level]} race weekend{EVENTS_PER_WEEK[profile.level] > 1 ? 's' : ''} a week). {d && (d.ok ? `Drivable in: ${d.why}.` : `Not drivable yet: ${d.why}`)}
+        {n} {series.id === 'rally' ? 'rally events, each a set of stages' : 'rounds'}. Race as many weekends as you like — the {profile.level === 'semipro' ? 'Semi-Pro' : profile.level} plan only sets a weekly minimum before your score drops. {d && (d.ok ? `Drivable in: ${d.why}.` : `Not drivable yet: ${d.why}`)}
         <div style={{ fontSize: 11, marginTop: 3 }} data-testid="season-length-why">Season length grows with the tier: club seasons run 6–8 rounds, national 8–10 and international 10–12 (endurance two fewer; rally 5–8 stage events). Seasons you've already started keep their length.</div>
       </div>
       {locked && <div className="chip amber" style={{ marginTop: 8 }}>Needs the {licenceById(series.minLicence!).name}</div>}

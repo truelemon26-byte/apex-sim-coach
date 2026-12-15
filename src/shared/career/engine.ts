@@ -820,17 +820,12 @@ export function eventCosts(st: CareerState, season: Season, round: Round, car: C
 }
 export const costTotal = (lines: CostLine[]) => lines.reduce((a, l) => a + l.amount, 0)
 
-const weekStart = (d: Date) => { const x = new Date(d); const day = (x.getDay() + 6) % 7; x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - day); return x.getTime() }
-
 export function enterRound(st: CareerState, roundId: string, car: CareerCar, level: LearningLevel, now = new Date()): CareerState {
   const season = st.seasons.find((s) => !s.done && s.rounds.some((r) => r.id === roundId)) ?? fail('Round not found in the current season.')
   const round = season.rounds.find((r) => r.id === roundId)!
   if (round.status !== 'upcoming') fail('Already entered.')
   const prev = season.rounds.find((r) => r.index === round.index - 1)
   if (prev && prev.status !== 'done') fail(`Finish round ${prev.index} first.`)
-  const ws = weekStart(now)
-  const thisWeek = st.seasons.flatMap((s) => s.rounds).filter((r) => r.enteredAt && weekStart(new Date(r.enteredAt)) === ws).length
-  if (thisWeek >= EVENTS_PER_WEEK[level]) fail(`Your ${level === 'semipro' ? 'Semi-Pro' : level[0].toUpperCase() + level.slice(1)} plan allows ${EVENTS_PER_WEEK[level]} race weekend${EVENTS_PER_WEEK[level] > 1 ? 's' : ''} a week. Next one from Monday.`)
   const lines = eventCosts(st, season, round, car)
   if (st.credits < costTotal(lines)) fail(`This weekend costs ${fmtCr(costTotal(lines))} and you have ${fmtCr(st.credits)}. Take a rookie loan, a sponsor bailout, or sell something.`)
   let s = st

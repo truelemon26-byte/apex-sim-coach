@@ -1,6 +1,6 @@
 // Career tutorial: the guided tour's steps and the small rules around them (pure, so they can be tested without a DOM).
 // Every fact below is read from the career rules in src/shared/career (catalog.ts, engine.ts, driver3d.ts) — keep them in step.
-import { AUTOSAVE_KEEP, EVENTS_PER_WEEK, EVENT_TIERS, ROOKIE_LOAN, SLOT_COUNT, SPONSOR_BAILOUT, TRYOUT, TRYOUT_SPONSOR_TIERS, fmtCr } from '@shared/career'
+import { AUTOSAVE_KEEP, EVENT_TIERS, ROOKIE_LOAN, SLOT_COUNT, SPONSOR_BAILOUT, TRYOUT, TRYOUT_SPONSOR_TIERS, fmtCr } from '@shared/career'
 import type { Settings } from '@shared/types'
 import type { Route } from '../../lib/store'
 import type { CareerTab } from '../../pages/career/ctx'
@@ -61,7 +61,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     body: [
       'Start a season in Season planner & logistics with a car from your garage. Then enter each round from the calendar or the Race weekend tab, and launch practice, qualifying and the race in Assetto Corsa.',
       `Entering a round costs the entry fee (Clubman ${fmtCr(EVENT_TIERS[0].entry)}, up to ${fmtCr(EVENT_TIERS[3].entry)} for Masters), travel, a set of tyres, fuel and maintenance, plus staff wages if you have staff. Some teams cover the entry fee.`,
-      `If you can't cover the weekend, the game says so and points you to a rookie loan, a sponsor bailout or selling something. Your learning level also limits how many weekends you can enter per week: ${EVENTS_PER_WEEK.casual} on Casual, ${EVENTS_PER_WEEK.semipro} on Semi-Pro and ${EVENTS_PER_WEEK.pro} on Pro.`
+      `If you can't cover the weekend, the game says so and points you to a rookie loan, a sponsor bailout or selling something. Your learning level never limits how many weekends you can enter. It only sets a weekly minimum before your driver score starts to drop.`
     ]
   },
   {
