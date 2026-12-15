@@ -31,6 +31,26 @@ const r3 = (v: number) => Math.round(v * 1000) / 1000
 export const isTimedKind = (k: SessionKind) => k !== 'race'
 export const standingsKey = (kind: SessionKind, stageIndex?: number) => (kind === 'stage' ? `stage:${stageIndex ?? 0}` : kind)
 
+/**
+ * Cars with no valid lap in race_out.json (typical when you leave practice or qualifying early, or AC
+ * never wrote the AI laps) get a deterministic pace-target time so the sheet is a full field, not "you, P1".
+ * Recorded AC times are kept.
+ */
+export function withSimulatedAi(p: ParsedResult, season: Season, round: Round, ref: number, kind: 'practice' | 'qualifying'): ParsedResult {
+  const rv = rivalTimes(season, round, ref, 1)
+  const factor = kind === 'practice' ? 1.004 : 1
+  const used = new Set<string>()
+  const drivers = p.drivers.map((d) => {
+    if (d.index === 0 || (d.bestSec != null && d.bestSec > 0)) return d
+    const hit = rv.find((r) => r.name === d.name && !used.has(r.id)) ?? rv.find((r) => !used.has(r.id))
+    if (!hit) return d
+    used.add(hit.id)
+    return { ...d, bestSec: r3(hit.quali * factor), lapsDone: Math.max(d.lapsDone ?? 0, 1) }
+  })
+  const filled = drivers.filter((d, i) => d.bestSec !== p.drivers[i]?.bestSec).length
+  return filled ? { ...p, drivers } : p
+}
+
 /** Standings from AC's result file: all cars, AI included. Race = AC's finishing order and total time; otherwise ranked on best lap. */
 export function standingsFromAc(p: ParsedResult, o: { key: string; kind: SessionKind; label: string; rivals?: { id: string; name: string }[]; at?: string }): SessionStandings {
   const at = o.at ?? new Date().toISOString()

@@ -37,7 +37,7 @@ export interface OwnedCar { uid: string; carId: string; stage: Stage; livery: st
 export interface Avatar { skin: string; suit: string; gloves: string; boots: string; number: number }
 export interface CareerLap { n: number; time: number; valid: boolean; timing: 'official' | 'estimated' | 'unreliable'; sessionId: string; car: string; sim: SimId; fixture?: boolean; /** v1.5.4 sector splits (s) when AC's result file has them */ sectors?: number[]; /** v1.5.4 track-limit cuts AC counted on the lap */ cuts?: number }
 export type SessionKind = 'practice' | 'qualifying' | 'race' | 'stage'
-export interface SessionResult { kind: SessionKind; laps: CareerLap[]; best: number | null; avg: number | null; spread: number | null; invalid: number; cleanRun: number; total: number | null; position?: number; at: string; fixture?: boolean; variantUsed?: boolean }
+export interface SessionResult { kind: SessionKind; laps: CareerLap[]; best: number | null; avg: number | null; spread: number | null; invalid: number; cleanRun: number; total: number | null; position?: number; at: string; fixture?: boolean; variantUsed?: boolean; dnf?: { reason: 'quit'; detail: string } }
 export interface Rival { id: string; name: string; pace: number; cons: number; colour: string; points: number; /** v1.5.1 team leagues: 2 drivers per team; absent = independent (Clubman) */ teamId?: string }
 export interface RoundResult { position: number; points: number; prize: number; bonuses: { label: string; amount: number }[]; costs: number; basis: 'pace-target' | 'ac-result'; stageTargetsMet?: number; fixture?: boolean; clean?: boolean; dnf?: { reason: 'restart' | 'quit' | 'ac-closed'; detail: string }; restarted?: number }
 export interface Round {

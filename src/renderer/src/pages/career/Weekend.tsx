@@ -199,8 +199,8 @@ export function Weekend() {
           </AnimatePresence>
           {(round.practice || round.qualifying) && (
             <div className="kv" style={{ marginTop: 12, fontSize: 12.5 }}>
-              {round.practice && <><span>Practice best</span><span className="mono">{fmtLap(round.practice.best)} · {round.practice.laps.length} laps</span></>}
-              {round.qualifying && <><span>Qualifying</span><span className="mono">{fmtLap(round.qualifying.best)}{round.qualifying.position ? ` · P${round.qualifying.position}` : ''}</span></>}
+              {round.practice && <><span>Practice best</span><span className="mono">{round.practice.dnf ? 'DNF' : `${fmtLap(round.practice.best)} · ${round.practice.laps.length} laps`}</span></>}
+              {round.qualifying && <><span>Qualifying</span><span className="mono">{round.qualifying.dnf || round.qualiForfeit ? 'DNF' : `${fmtLap(round.qualifying.best)}${round.qualifying.position ? ` · P${round.qualifying.position}` : ''}`}</span></>}
               {round.race && <><span>Race</span><span className="mono">avg {fmtLap(round.race.avg)} · {round.race.invalid} invalid</span></>}
             </div>
           )}

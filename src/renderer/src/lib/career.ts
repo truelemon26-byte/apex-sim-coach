@@ -9,7 +9,7 @@ import { hasDamage, damageOf, performanceImpact } from '@shared/career'
 import {
   CareerError, balanceOptionsFrom, EVENT_TIERS, allCareerCars, autoLinks, careerCarById, classify, claimTraining, emptyCareer, enterRound, findRound, fmtCr, lapAccepted, mapRound, swapRoundTrack, replaceTrackInCalendar, unblockTrack, blockTrack,
   applyUnlocks, outcomeFromRace, referenceFor, referenceFromSession, settleRound, stageTarget, summarise, tx, unlockById,
-  acModelFor, buildPool, challengeResult, ensureRoster, expireChallenges, generateChallenges, installedState, lapsFromAc, rankByBest, roundPositionFromAc, settleChallenge,
+  acModelFor, buildPool, challengeResult, ensureRoster, expireChallenges, generateChallenges, installedState, lapsFromAc, rankByBest, roundPositionFromAc, settleChallenge, withSimulatedAi,
   specForChallenge, specForRound, suggestedAiLevel, updateRivalry, classPool, careerAiLevel, autosaveReason, adaptAiAfterRound,
   planFreeRoam, recordFreeRoam, stepOdo, newOdo, fmtMiles, emptyFreeRoam, freeRoamOf, type FreeRoamOptions, type OdoState,
   startTryout, cancelTryout, addTryoutLap, completeTryout, tryoutLapAccepted, tryoutLapsDone, specForTryout, TRYOUT,
@@ -234,10 +234,28 @@ export const useCareer = create<CareerUI>((set, get) => ({
       return
     }
     const res = summarise(a.kind, a.laps)
-    let next: CareerState = { ...st, active: null }
-    // v1.5.4: damage, standings and session pay for every completed session (damage.ts, standings.ts, payout.ts)
     const key = careerEngine.standingsKey(a.kind, a.stageIndex)
     const sessionLabel = `R${f.round.index} ${f.round.track.name} ${a.kind === 'stage' ? stageLabel(a.stageIndex ?? 0) : a.kind === 'race' ? raceSessionLabel(eventFormatFor(f.season.series, f.round.track)) : a.kind === 'practice' ? 'Practice' : 'Qualifying'}`
+    const early = (a.kind === 'practice' || a.kind === 'qualifying') && !a.fixture && !o.completed
+    if (early) {
+      const detail = 'Left before the session clock finished. The laps do not count.'
+      const blank = { ...res, best: null, avg: null, position: undefined, dnf: { reason: 'quit' as const, detail } }
+      const ref = f.round.reference?.lap ?? res.best ?? 90
+      const sheet = careerEngine.standingsFromPaceTargets(f.season, f.round, ref, { ...res, laps: [], best: null }, { key, kind: a.kind, label: sessionLabel, playerName: driverName() })
+      sheet.note = `DNF: ${detail} AI practice and qualifying times are simulated from the pace field.`
+      let next: CareerState = { ...st, active: null }
+      next = mapRound(next, a.roundId, (r) => ({
+        ...careerEngine.withStandings(r, sheet),
+        ...(a.kind === 'practice' ? { practice: blank } : {}),
+        ...(a.kind === 'qualifying' ? { qualifying: blank, qualiForfeit: { at: new Date().toISOString(), reason: detail } } : {})
+      }))
+      set({ lastTable: { roundId: a.roundId, kind: `${a.kind} (DNF)`, rows: sheet.rows.map((row) => ({ id: row.rivalId ?? (row.me ? 'me' : row.name), name: row.name, colour: row.me ? '#fff' : '#8cf', time: row.best ?? Infinity, me: row.me, position: row.position, gap: row.gap ?? 0 })) }, toast: { text: `${a.kind === 'practice' ? 'Practice' : 'Qualifying'} ended early. That is a DNF${a.kind === 'qualifying' ? ' — you start the race from the back' : ''}. AI times were simulated.`, tone: 'err' } })
+      speak(a.kind === 'qualifying' ? 'Qualifying ended early. DNF. You start from the back. The field times are simulated.' : 'Practice ended early. DNF. Those laps do not count. The field times are simulated.', { priority: 'coach', mood: 'urgent' })
+      await get().save(next)
+      return
+    }
+    let next: CareerState = { ...st, active: null }
+    // v1.5.4: damage, standings and session pay for every completed session (damage.ts, standings.ts, payout.ts)
     // v1.5.5: main-process tracker (tray or not) and the renderer's own tracker, larger value per zone
     const liveFrames = liveDamage.frames
     const dmg = careerEngine.mergeZones(o.damage ?? null, liveDamage.result())
@@ -259,7 +277,8 @@ export const useCareer = create<CareerUI>((set, get) => ({
       if (!rd) return n
       const ref = rd.round.reference?.lap ?? referenceFromSession(res, 'practice')?.lap ?? null
       let s2 = n
-      const stnd = o.ac?.ok ? careerEngine.standingsFromAc(o.ac, { key, kind: a.kind, label: sessionLabel, rivals: rd.season.rivals }) : ref ? careerEngine.standingsFromPaceTargets(rd.season, rd.round, ref, res, { key, kind: a.kind, label: sessionLabel, stageIndex: a.stageIndex, raceLaps: a.target, playerName: driverName() }) : null
+      const acForSheet = o.ac?.ok && (a.kind === 'practice' || a.kind === 'qualifying') && ref ? withSimulatedAi(o.ac, rd.season, rd.round, ref, a.kind) : o.ac
+      const stnd = acForSheet?.ok ? careerEngine.standingsFromAc(acForSheet, { key, kind: a.kind, label: sessionLabel, rivals: rd.season.rivals }) : ref ? careerEngine.standingsFromPaceTargets(rd.season, rd.round, ref, res, { key, kind: a.kind, label: sessionLabel, stageIndex: a.stageIndex, raceLaps: a.target, playerName: driverName() }) : null
       if (stnd) s2 = mapRound(s2, a.roundId, (r) => careerEngine.withStandings(r, stnd))
       const pos = position ?? (a.kind === 'stage' ? stnd?.rows.find((x) => x.me)?.position ?? null : null)
       const payout = careerEngine.sessionPayout({ kind: a.kind, laps: res.laps, ref: refBefore, position: pos, previousBest: prevBest.length ? Math.min(...prevBest) : null, damaged: !!dmg && careerEngine.hasDamage(dmg), finished: true })
@@ -283,6 +302,17 @@ export const useCareer = create<CareerUI>((set, get) => ({
         const forfeited = spokenLine('quali.forfeit', { name: engName() })
         if (forfeited) speakSequence(forfeited.parts, 'coach')
         else speak('Qualifying time forfeited after the restart. You start from the back.', { priority: 'coach', mood: 'urgent' })
+      const refLap = rd.round.reference?.lap ?? res.best
+      if (o.ac?.ok && refLap) {
+        const filled = withSimulatedAi(o.ac, rd.season, rd.round, refLap, 'qualifying')
+        const pos = rankByBest(filled).find((x) => x.index === 0)?.position ?? o.acPosition ?? null
+        if (pos) {
+          next = mapRound(next, a.roundId, (r) => ({ ...r, qualifying: { ...res, position: pos } }))
+          next = recordSession(next, pos)
+          set({ lastTable: { roundId: a.roundId, kind: 'qualifying (Assetto Corsa)', rows: acTable(rd.season, filled, false) } })
+          const qualiAc = spokenLine('quali.end', { name: engName(), pos, where: 'ac' })
+          if (qualiAc) speakSequence(qualiAc.parts, 'coach')
+        }
       } else if (o.acPosition && o.ac) {
         next = mapRound(next, a.roundId, (r) => ({ ...r, qualifying: { ...res, position: o.acPosition! } }))
         next = recordSession(next, o.acPosition)
@@ -568,7 +598,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
     }
     if (!res || !res.ok) {
       set({ toast: { text: `No matching race_out.json${res?.reason ? ` (${res.reason})` : ''} — settling from telemetry laps instead.`, tone: 'info' } })
-      if (a.laps.length) await get().endSession({ damage: msg.damage ?? null, completed, telemetry: msg.telemetry })
+      if (a.laps.length || a.kind === 'practice' || a.kind === 'qualifying') await get().endSession({ damage: msg.damage ?? null, completed, telemetry: msg.telemetry })
       return
     }
     const laps = lapsFromAc(res, `ac-${msg.tag.id}-${Date.now()}`, a.fixture)
