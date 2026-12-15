@@ -8,7 +8,7 @@ import type { ElevenKind } from '@shared/voice/eleven'
 import { NAME_DB, nameClipIds } from '@shared/voice/names'
 import { isPauseText, spokenLine, type SpeechVars, type Spoken } from '@shared/voice/dialogue'
 import { humanise, pick, sentenceChunks, Vars } from '@shared/voice/phrases'
-import { clipUrl, hasClip, justAnnounced, narrateEvent, narrateScreen, onVoiceover, screensQuiet, voBusy } from './voiceover'
+import { clipUrl, hasClip, justAnnounced, narrateEvent, narrateScreen, noteScreen, onVoiceover, screensQuiet, voBusy } from './voiceover'
 import { delivery, impulseResponse, moodFor, ROOMS, shapeText, wetDry, type Delivery, type Mood, type ReverbLevel } from '@shared/voice/expression'
 
 export type Priority = 'nav' | 'coach' | 'callout'
@@ -258,9 +258,11 @@ export function narrate(text: string, key?: string) {
 export function narrateRoute(route: string, vars: Vars = {}) {
   if (screensQuiet()) return // back from a race: the debrief is the only line
   if (voBusy()) return // a review or event is talking; don't talk over it
+  if (narrateScreen(`nav.${route}`)) return // recorded line, or already explained
+  if (!useApp.getState().settings.voice.menuNarration) return
+  noteScreen(`nav.${route}`)
   const seq = spokenLine(`nav.${route}`, vars as SpeechVars)
-  if (useApp.getState().settings.voice.menuNarration && seq?.parts.length) { speakSequence(seq.parts, 'nav'); return }
-  if (useApp.getState().settings.voice.menuNarration && narrateScreen(`nav.${route}`)) return // recorded screen line
+  if (seq?.parts.length) { speakSequence(seq.parts, 'nav'); return }
   const p = pick(`nav.${route}`, vars)
   narrate(p.text || NAV_LINES[`nav.${route}`] || '', p.text ? p.key : `nav.${route}`)
 }

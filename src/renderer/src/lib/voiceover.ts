@@ -143,9 +143,9 @@ export function announce(clips: string[], o: { kind?: Kind; key?: string } = {})
   const kind = o.kind ?? 'event'
   if (kind === 'screen') {
     const id = clips[0]
-    if (id && explainedScreens().has(id)) return false // explained once, never again
+    if (id && explainedScreens().has(id)) return true // already explained: swallow so the generated voice does not repeat it
     const prev = id ? lastSaid.get(id) : undefined
-    if (prev != null && Date.now() - prev < SCREEN_REPEAT_MS) return false
+    if (prev != null && Date.now() - prev < SCREEN_REPEAT_MS) return true
     if (current?.item.kind === 'screen') return false // already talking; don't stack
     if (current?.item.kind === 'event' || queue.some((q) => q.kind === 'event')) return false // review is talking
   }
@@ -177,6 +177,7 @@ export function announce(clips: string[], o: { kind?: Kind; key?: string } = {})
   return true
 }
 export const narrateScreen = (id: string) => announce([id], { kind: 'screen' })
+export function noteScreen(id: string) { lastSaid.set(id, Date.now()); markExplained(id) }
 export const narrateEvent = (...ids: string[]) => announce(ids, { kind: 'event' })
 
 /** Race launch / sim start: fade the line out and drop everything queued. Reduced motion → cut immediately. */

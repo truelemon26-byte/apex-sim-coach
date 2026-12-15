@@ -57,6 +57,8 @@ export function autosaveReason(prev: CareerState, next: CareerState): string | n
   if (prev === next || !next.started) return null
   const done = (s: CareerState) => s.seasons.reduce((a, se) => a + se.rounds.filter((r) => r.status === 'done').length, 0) + (s.cup?.seasons ?? []).reduce((a, c) => a + c.rounds.filter((r) => r.status === 'done').length, 0)
   if (done(next) > done(prev)) return 'race settled'
+  const stamp = (s: CareerState) => s.seasons.map((se) => se.rounds.map((r) => `${r.practice?.at ?? ''}:${r.qualifying?.at ?? ''}:${r.race?.at ?? ''}`).join(',')).join(';')
+  if (stamp(next) !== stamp(prev)) return 'session'
   const fresh = next.ledger.slice(prev.ledger.length)
   if (fresh.some((e) => e.kind === 'sale')) return 'sale'
   if (fresh.some((e) => PURCHASE.includes(e.kind) && e.amount < 0)) return 'purchase'

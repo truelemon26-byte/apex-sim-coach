@@ -47,8 +47,16 @@ export function withSimulatedAi(p: ParsedResult, season: Season, round: Round, r
     used.add(hit.id)
     return { ...d, bestSec: r3(hit.quali * factor), lapsDone: Math.max(d.lapsDone ?? 0, 1) }
   })
-  const filled = drivers.filter((d, i) => d.bestSec !== p.drivers[i]?.bestSec).length
-  return filled ? { ...p, drivers } : p
+  // A quit often writes only the player car. Add the rest of the field so one lap cannot be P1.
+  let nextIndex = drivers.reduce((m, d) => Math.max(m, d.index), -1)
+  const names = new Set(drivers.map((d) => d.name))
+  for (const hit of rv) {
+    if (used.has(hit.id) || names.has(hit.name)) continue
+    nextIndex += 1
+    drivers.push({ index: nextIndex, name: hit.name, car: '', bestSec: r3(hit.quali * factor), position: null, lapsDone: 1, totalSec: null })
+    names.add(hit.name)
+  }
+  return { ...p, drivers, field: Math.max(p.field, drivers.length) }
 }
 
 /** Standings from AC's result file: all cars, AI included. Race = AC's finishing order and total time; otherwise ranked on best lap. */
