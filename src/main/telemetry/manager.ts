@@ -118,8 +118,10 @@ export class TelemetryManager {
       this.telemFrames = 0
       this.telemSampleAt = now
     }
-    // ~30 Hz to the renderer
-    if (++this.frameThrottle % 2 === 0) this.ev.frame(f)
+    // ~30 Hz to the renderer, but never drop the frame that says the session has
+    // left live. That single frame is what closes practice, qualifying and the race.
+    const leftLive = status != null && status !== 2 && status !== 3
+    if (leftLive || ++this.frameThrottle % 2 === 0) this.ev.frame(f)
   }
 
   /** v1.4.4: when frames stop, finish a lap that already crossed the line (after the official-time wait),

@@ -140,4 +140,17 @@ describe('pit-return auto end', () => {
     m.push(fr(3, 5, { sessionTimeLeft: 0, inPitLane: true, speed: 0 }))
     expect(m.push(fr(6, 5, { sessionTimeLeft: 0, inPitLane: true, speed: 0 }))).toMatch(/time up/)
   })
+  it('practice closes when AC leaves the live session with only a few seconds left', () => {
+    const m = new SessionEndMonitor({ kind: 'practice' })
+    m.push(fr(1, 2, { sessionTimeLeft: 120, simStatus: 2 }))
+    expect(m.push(fr(2, 3, { sessionTimeLeft: 8, simStatus: 0 }))).toMatch(/time up/)
+  })
+  it('leaving the live session early is not a finish', () => {
+    const practice = new SessionEndMonitor({ kind: 'practice' })
+    practice.push(fr(1, 2, { sessionTimeLeft: 600, simStatus: 2 }))
+    expect(practice.push(fr(2, 2, { sessionTimeLeft: 400, simStatus: 0 }))).toBeNull()
+    const race = new SessionEndMonitor({ kind: 'race', laps: 10 })
+    expect(race.push(fr(1, 2, { numberOfLaps: 10, simStatus: 2 }))).toBeNull()
+    expect(race.push(fr(2, 3, { numberOfLaps: 10, simStatus: 0 }))).toBeNull()
+  })
 })

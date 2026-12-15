@@ -176,7 +176,10 @@ export class AccAdapter extends ShmAdapter {
   private stat = new SharedMemory(ACC_MAPS.static, ACC_SIZES.static)
   private st: AccStatic | null = null
   private lastPid = -1
+  private lastGpid = -1
   private lastStatus = -1
+  private endedEmitAt = 0
+  private liveEmitAt = 0
   private t0 = now()
   protected maps() { return [ACC_MAPS.physics, ACC_MAPS.graphics, ACC_MAPS.static] }
   poll(emit: Emit) {
@@ -186,35 +189,42 @@ export class AccAdapter extends ShmAdapter {
     if (!this.st) return
     const p = parseAccPhysics(pb)
     const g = parseAccGraphics(gb, this.st.isACC)
-    // AC_LIVE = 2, AC_PAUSE = 3. v1.4.4: pause frames are marked paused.
-    // grok/apex-sim-coach-FIX: also emit when status leaves 2/3 (session end / results / menu).
-    // Previously frames stopped the moment status left AC_LIVE, so SessionEndMonitor and the coach
-    // never saw the chequered flag, sessionTimeLeft hitting 0, or the pit return. That is why sessions
-    // only finished when the user quit to desktop.
     const ended = g.status !== 2 && g.status !== 3
     if (g.status === 3) {
       this.lastFrame = now()
+      this.lastStatus = g.status
       emit({ ...accToFrame(p, g, this.st, now() - this.t0), paused: true })
       return
     }
+    const wall = now()
+    const packetMoved = p.packetId !== this.lastPid || g.packetId !== this.lastGpid
     if (ended) {
-      // Session has left live. Emit the transition and any new packet so the coach and
-      // SessionEndMonitor can see flag / time left / status. Do not emit every poll:
-      // a 60 Hz flood keeps the idle timer fresh and never lets the session close.
-      // Do not mark paused: the monitor ignores paused frames.
-      const fresh = p.packetId !== this.lastPid || g.status !== this.lastStatus
-      this.lastStatus = g.status
-      if (!fresh) return
+      // Results, replay or the menu. The physics counter usually freezes here, so a
+      // single emit is easy to miss and the session never closes (the player has to
+      // quit, which is scored as a DNF). Keep sending the latest page a few times a
+      // second until the session monitor closes AC.
+      const due = wall - this.endedEmitAt >= 0.4
+      if (!packetMoved && g.status === this.lastStatus && !due) return
       this.lastPid = p.packetId
-      this.lastFrame = now()
-      emit(accToFrame(p, g, this.st, now() - this.t0))
+      this.lastGpid = g.packetId
+      this.lastStatus = g.status
+      this.endedEmitAt = wall
+      this.lastFrame = wall
+      emit(accToFrame(p, g, this.st, wall - this.t0))
       return
     }
     this.lastStatus = g.status
-    if (p.packetId === this.lastPid) return
+    // Live: the graphics page keeps ticking when the physics counter stalls (pits,
+    // a hitch, the session clock). Either page moving is a new frame. If both
+    // freeze while AC still says "live", send the latest sample once a second so
+    // a results screen can still be seen and closed.
+    const stalled = wall - this.liveEmitAt >= 1
+    if (!packetMoved && !stalled) return
     this.lastPid = p.packetId
-    this.lastFrame = now()
-    emit(accToFrame(p, g, this.st, now() - this.t0))
+    this.lastGpid = g.packetId
+    this.liveEmitAt = wall
+    this.lastFrame = wall
+    emit(accToFrame(p, g, this.st, wall - this.t0))
   }
   protected close() { this.phys.close(); this.graph.close(); this.stat.close(); this.st = null }
 }

@@ -38,7 +38,10 @@ export class SessionEndMonitor {
   private matches(f: EndFrame) {
     if (f.sim !== 'ac') return false
     if (this.spec.track && f.track && !f.track.toLowerCase().startsWith(this.spec.track.toLowerCase())) return false
-    if (this.spec.car && f.car && f.car.toLowerCase() !== this.spec.car.toLowerCase()) return false
+    // The results screen often clears or changes the car string. A frame that has
+    // already left the live session still belongs to this launch.
+    const leftLive = f.simStatus != null && f.simStatus !== 2 && f.simStatus !== 3
+    if (!leftLive && this.spec.car && f.car && f.car.toLowerCase() !== this.spec.car.toLowerCase()) return false
     return true
   }
   /** Feed every AC frame. Returns the reason once, on the frame the session should end; null otherwise. */
@@ -58,9 +61,12 @@ export class SessionEndMonitor {
         const left = f.sessionTimeLeft
         if (left != null && Number.isFinite(left)) {
           if (left > 1) this.sawClock = true
-          // grok/apex-sim-coach-FIX: also finish when the clock has clearly expired,
-          // even if we never saw it counting down (short practice, or frames were dropped).
-          if (left <= 1 && (this.sawClock || completed > 0)) { this.s.finished = true; this.s.finishedReason = 'session time up' }
+          const clockDone = left <= 1 && (this.sawClock || completed > 0)
+          // AC leaves the live session a few seconds before the clock float hits zero,
+          // then stops updating shared memory. Treat that as time up so the player
+          // is not stuck on the results screen and forced to quit (a DNF).
+          const clockDoneOffLive = leftLive && this.sawClock && left <= 15
+          if (clockDone || clockDoneOffLive) { this.s.finished = true; this.s.finishedReason = 'session time up' }
         }
       }
     }
