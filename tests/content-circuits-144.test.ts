@@ -13,10 +13,10 @@ const acStock = STOCK_TRACKS.filter((t) => t.sim === 'ac')
 const RESTRICTED: SeriesId[] = ['gt3', 'formula', 'kart', 'endurance']
 
 describe('circuit-only classes', () => {
-  it('rejects Howdon Road for every circuit-only class and allows it for hot hatches / club cars', () => {
+  it('rejects Howdon Road for circuit-only classes and for race calendars', () => {
     for (const s of RESTRICTED) { const v = suitableForSeries(howdon, s); expect(v.ok).toBe(false); expect(v.reason).toMatch(new RegExp(`^${CIRCUIT_ONLY_LABEL}`)) }
     for (const cls of ['gt', 'formula', 'junior-formula', 'kart', 'lemans'] as const) expect(trackSuitable(howdon, cls).ok).toBe(false)
-    for (const s of ['hothatch', 'vwclub', 'touring', 'rally'] as SeriesId[]) expect(suitableForSeries(howdon, s).ok).toBe(true)
+    for (const s of ['hothatch', 'vwclub', 'touring', 'rally'] as SeriesId[]) expect(suitableForSeries(howdon, s).ok).toBe(false)
     // v1.5: GT4 is a high-power class — long circuits only
     expect(suitableForSeries(howdon, 'gt4').ok).toBe(false)
   })
@@ -47,10 +47,10 @@ describe('circuit-only classes', () => {
     expect(guessTrackType({ name: 'Howdon Road North', folder: 's2s_howdon_road_north_3d406fd3', lengthM: 60000 } as never)).toBe('street')
     expect(guessTrackType({ name: 'Usui Pass Touge', folder: 'usui_touge', lengthM: 5000 } as never)).toBe('hillclimb')
   })
-  it('poolForSeries and newSeason keep circuit-only classes off roads; a hot hatch can still use Howdon Road', () => {
+  it('poolForSeries and newSeason keep circuit-only classes and North Tyneside off the calendar', () => {
     for (const s of RESTRICTED) { const ser = SERIES.find((x) => x.id === s)!; expect(poolForSeries(ser, [...acStock, howdon], ['ac']).tracks.some((t) => t.key === howdon.key)).toBe(false) }
     const hh = SERIES.find((x) => x.id === 'hothatch')!
-    expect(poolForSeries(hh, [...acStock, howdon], ['ac']).tracks.some((t) => t.key === howdon.key)).toBe(true)
+    expect(poolForSeries(hh, [...acStock, howdon], ['ac']).tracks.some((t) => t.key === howdon.key)).toBe(false)
     const gt3car = allCareerCars([]).find((c) => c.series === 'gt3')!
     expect(restrictionFor('gt3', gt3car)).toBe('gt')
     let st = startCareer(emptyCareer(), '2027-01-04T10:00:00Z')
@@ -70,7 +70,7 @@ describe('circuit-only classes', () => {
     const v = repickUnsuitableChallenges(st, [howdon])
     expect(v.state.challenges[0].status).toBe('void')
     expect(v.state.credits).toBe(1500)
-    expect(repickUnsuitableChallenges({ ...st, challenges: [{ ...base, series: 'hothatch' as SeriesId }] }, [howdon]).changed).toHaveLength(0)
+    expect(repickUnsuitableChallenges({ ...st, challenges: [{ ...base, series: 'hothatch' as SeriesId }] }, [howdon]).state.challenges[0].status).toBe('void')
   })
   it('every restricted-class challenge / time trial / Coach "next challenge" is at a recognised circuit', () => {
     const restricted = [...STAGES, ...GATE_TESTS].filter((s) => challengeTrackOk(s).restricted)
@@ -111,7 +111,7 @@ describe('dynamic content and season lock', () => {
     const r = applyContentScan(st, { cars: [], tracks: [...acStock, howdon], installedTrackKeys: keys([...acStock, howdon]), pool: [...acStock, howdon], now: NOW })
     expect(r.notice!.newTracks[0].line).toMatch(/joins the calendar pool from Season 1\./)
     const hh = SERIES.find((x) => x.id === 'hothatch')!
-    expect(poolForSeries(hh, [...acStock, howdon], ['ac']).tracks.some((t) => t.key === howdon.key)).toBe(true)
+    expect(poolForSeries(hh, [...acStock, howdon], ['ac']).tracks.some((t) => t.key === howdon.key)).toBe(false)
   })
   it('swaps only the future round whose track was uninstalled, and says so', () => {
     const st = career()

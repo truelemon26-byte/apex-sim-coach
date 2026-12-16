@@ -1,6 +1,6 @@
 // v1.4.2 Career → About & credits: how launching works, where every picture comes from, and the
 // photo credits (source, author, licence) for every bundled Commons photo.
-import { Box, Camera, CarFront, FlaskConical, Music, PackagePlus } from 'lucide-react'
+import { Box, Camera, CarFront, Music, PackagePlus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { SOUNDTRACK, SOUNDTRACK_ARTIST, SOUNDTRACK_CREDIT } from '@shared/soundtrack'
 import { api } from '../../lib/api'
@@ -14,15 +14,15 @@ export function About() {
   const counts = PHOTO_CREDITS.reduce<Record<string, number>>((a, c) => { const k = c.licence.replace(/ \d\.\d$/, ''); a[k] = (a[k] ?? 0) + 1; return a }, {})
   return (
     <div>
-      <DemoBadge />
+      <VersionLabel />
       <HowLaunching />
       <Card hover={false} style={{ padding: 18, marginTop: 16 }}>
         <CardHead icon={<Camera size={16} />} title="Pictures in career mode" />
         <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, lineHeight: 1.6 }}>
-          <li>Cars and tracks: only your own Assetto Corsa / Content Manager content — <span className="mono">content/cars/&lt;car&gt;/skins/&lt;skin&gt;/preview.jpg</span>, <span className="mono">content/tracks/&lt;track&gt;/ui[/&lt;layout&gt;]/preview.png</span> and <span className="mono">outline.png</span>. Nothing installed → a plain text tile.</li>
+          <li>Cars and tracks: only your own Assetto Corsa / Content Manager content — a skin’s <span className="mono">preview.jpg</span> or <span className="mono">livery.png</span>, the car’s <span className="mono">ui/preview</span> when a skin has neither, and <span className="mono">content/tracks/&lt;track&gt;/ui[/&lt;layout&gt;]/preview.png</span> plus <span className="mono">outline.png</span>. Manufacturer badges are never used. Nothing installed → a plain text tile.</li>
           <li>Achievement trophies and awards (Trophy Room): 3D replicas of real motorsport trophies made by Liam Gate in Meshy, listed in their own card below with the reference photo of each real trophy. Race-result trophies, race suits, gloves, boots and the pit garage: real photos from Wikimedia Commons under free licences (public domain, CC0, CC BY, CC BY-SA), each licence checked on its file page. Listed below.</li>
           <li>Helmet liveries (Helmets tab): six original Apex designs, rendered in Blender on a GT3 helmet 3D model. They are renders of a model, not photographs, and are cosmetic only (not installed into Assetto Corsa).</li>
-          <li data-testid="credit-meshy">3D driver models (Driver &amp; kit): “Racing Driver In White Suit” (the default driver) and “Blue Renault Racer” (unlocked by a Legends challenge), and the Iridium Charger helmet, were made by Liam Gate in Meshy (Mixamo rig and animations via Meshy). The Blue Renault Racer suit and the Iridium Charger paint carry real sponsor marks; they are for Liam’s personal use. Converted for the app with Blender and glTF-Transform (meshopt, webp). The race-attire baseline (four more Meshy helmets, four overalls and a pair of gloves) is listed in its own card below.</li>
+          <li data-testid="credit-meshy">The only 3D driver (Driver &amp; kit) is Liam’s finger-rigged Apex driver, made by Liam Gate in Meshy (Mixamo rig, 60 fps animations) and fitted in Blender. The Iridium Charger helmet was also made by Liam Gate in Meshy. Older bodies (Racing Driver In White Suit, Blue Renault Racer) are not in the app. The race-attire baseline is listed in its own card below.</li>
           <li>Your driver: an optional photo you choose from your computer; otherwise your name and initials.</li>
           <li>No drawings, clipart or illustrated people, cars, tracks or trophies. Apex's own design only — no series, manufacturer or game logos.</li>
         </ul>
@@ -30,7 +30,7 @@ export function About() {
       <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="audio-credits">
         <CardHead icon={<Music size={16} />} title="Music, voice and sound effects" right={<span className="dim" style={{ fontSize: 11 }}>Personal use</span>} />
         <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, lineHeight: 1.6 }}>
-          <li data-testid="credit-music"><b>Music: {SOUNDTRACK_ARTIST}</b> — supplied by Liam Gate: {SOUNDTRACK.map((t) => `“${t.title}” (${t.album}, ${t.genre})`).join('; ')}. Animated artwork by {SOUNDTRACK_ARTIST}, cut down to small silent loops for the Now playing widget.</li>
+          <li data-testid="credit-music"><b>Music: {SOUNDTRACK_ARTIST}</b> — supplied by Liam Gate: {SOUNDTRACK.filter((t) => t.art === 'webm').map((t) => `“${t.title}” (${t.album}, ${t.genre})`).join('; ')}. Artwork for those three is a short silent loop. Fifteen more tracks, also supplied by Liam, use the artist and album printed on each cover: {SOUNDTRACK.filter((t) => t.art === 'cover').map((t) => `“${t.title}” — ${t.artist}, ${t.album}`).join('; ')}. Those covers are still pictures.</li>
           <li>Narration: recorded once with ElevenLabs text-to-speech (voice “George”, British English) under Liam Gate’s ElevenLabs subscription, for personal use.</li>
           <li>Sound effects: win, podium and purchase supplied by Liam Gate; other cues are Apex’s own synthesised sounds.</li>
         </ul>
@@ -112,16 +112,11 @@ export function About() {
   )
 }
 
-/** 1.5.0-demo: a small "Demo build" badge with the installed version. */
-function DemoBadge() {
+/** Installed version. The 1.5.0-demo "Demo build" badge was only for that preview. */
+function VersionLabel() {
   const [version, setVersion] = useState<string | null>(null)
   useEffect(() => { let live = true; api.app?.info?.().then((i: { version?: string }) => { if (live) setVersion(i?.version ?? null) }).catch(() => {}); return () => { live = false } }, [])
   return (
-    <div data-testid="demo-badge" className="row" style={{ gap: 10, marginBottom: 14, padding: '8px 12px', borderRadius: 10, border: '1px solid rgba(255,176,32,0.5)', background: 'linear-gradient(100deg, rgba(255,176,32,0.14), rgba(255,176,32,0.03))', width: 'fit-content' }}>
-      <FlaskConical size={15} color="#ffb020" />
-      <span style={{ fontWeight: 900, fontStyle: 'italic', letterSpacing: '0.12em', textTransform: 'uppercase', fontSize: 12.5, color: '#ffb020' }}>Demo build</span>
-      <span className="mono dim" style={{ fontSize: 11.5 }}>v{version ?? '1.5.0-demo'}</span>
-      <span className="dim" style={{ fontSize: 11.5 }}>· a preview of 1.5: features may still change</span>
-    </div>
+    <div data-testid="app-version" className="mono dim" style={{ fontSize: 12, marginBottom: 12 }}>Apex Sim Coach v{version ?? '1.5.2'}</div>
   )
 }

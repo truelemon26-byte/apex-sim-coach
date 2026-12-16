@@ -31,10 +31,10 @@ describe('trophy models: every achievement trophy is mapped, every asset exists'
     expect(E.ACHIEVEMENT_TROPHY_MODELS.filter((m) => m.file).length).toBe(22)
     expect(E.trophyModelFor('tr-first-race')!.file).toBeNull()
   })
-  it('every model file is a bundled meshopt GLB under 1.5 MB and every still exists', () => {
+  it('the cut-down trophy GLBs are not bundled; every still still exists', () => {
     const files = [...E.ACHIEVEMENT_TROPHY_MODELS.flatMap((m) => (m.file ? [m.file] : [])), ...Object.values(E.AWARD_MODELS).map((m) => m.file), ...E.COLLECTIBLES.map((c) => c.file)]
     expect(new Set(files).size).toBe(30)
-    for (const f of files) { const p = join(A, 'trophies3d', f); expect(existsSync(p), f).toBe(true); expect(statSync(p).size).toBeLessThan(1.5e6) }
+    for (const f of files) expect(existsSync(join(A, 'trophies3d', f)), f).toBe(false)
     const stills = [...E.ACHIEVEMENT_TROPHY_MODELS.map((m) => m.still), ...Object.values(E.AWARD_MODELS).map((m) => m.still), ...E.COLLECTIBLES.map((c) => c.still)]
     for (const s of stills) expect(existsSync(join(A, 'trophies', s)), s).toBe(true)
   })
@@ -52,7 +52,13 @@ describe('regional championship trophies', () => {
     st = settle(st, [res(1), res(2), res(1)], { done: true, finalPosition: 1, region: 'british' })
     const a = E.regionalAwards(st)
     expect(a.length).toBe(1)
-    expect(a[0]!.region).toBe('british'); expect(a[0]!.model.key).toBe('region-british'); expect(a[0]!.count).toBe(1)
+    expect(a[0]!.region).toBe('british'); expect(a[0]!.model.key).toBe('region-british'); expect(a[0]!.model.file).toBe('award_british-lion.glb'); expect(a[0]!.count).toBe(1)
+    const eu = E.regionalAwards(settle(career(), [res(1)], { done: true, finalPosition: 1, region: 'european' }))
+    const world = E.regionalAwards(settle(career(), [res(1)], { done: true, finalPosition: 1, region: 'international' }))
+    const home = E.regionalAwards(settle(career(), [res(1)], { done: true, finalPosition: 1, region: 'fareast' }))
+    expect(eu[0]!.model.file).toBe('award_european-winged-victory.glb')
+    expect(world[0]!.model.file).toBe('award_international-piston-cup.glb')
+    expect(home[0]!.model.file).toBe('award_british-lion.glb')
     expect(a[0]!.at).toBe('2027-02-12T15:00:00Z')
   })
   it('P2 in the standings, an unfinished season or a FIXTURE-only season earns nothing', () => {
@@ -60,9 +66,14 @@ describe('regional championship trophies', () => {
     expect(E.regionalAwards(settle(career(), [res(1)], { done: false, finalPosition: 1 }))).toEqual([])
     expect(E.regionalAwards(settle(career(), [res(1, true), res(1, true)], { done: true, finalPosition: 1 }))).toEqual([])
   })
-  it('European and International titles use their own trophies', () => {
+  it('European and International titles use their own trophies; other regions keep the regional one', () => {
+    expect(E.regionModel('british').key).toBe('region-british')
     expect(E.regionModel('european').key).toBe('region-european')
     expect(E.regionModel('international').key).toBe('region-international')
+    expect(E.regionModel('fareast').key).toBe('region-british')
+    expect(E.regionModel('americas').key).toBe('region-british')
+    expect(E.regionModel('africa').key).toBe('region-british')
+    expect(E.regionModel('oceania').key).toBe('region-british')
   })
 })
 
@@ -170,18 +181,14 @@ describe('attire shop: every helmet and every pair of gloves is listed', () => {
     for (const r of rows.filter((x) => x.state === 'locked')) expect(r.reason).toBeTruthy()
     expect(rows.find((r) => r.id === 'hl-pro')!.reason).toBe('Hold the Apex International Licence')
   })
-  it('all gloves appear, including both driver-model pairs; locked ones carry a reason', () => {
+  it('the shop lists every glove pair from v1.5.11', () => {
     const rows = E.attireShopRows(st, 'gloves')
-    expect(rows.map((r) => r.id)).toEqual(E.RACEWEAR.filter((w) => w.slot === 'gloves').map((w) => w.id))
-    expect(rows.map((r) => r.id)).toEqual(expect.arrayContaining(['g-ferrari', 'g-white-suit', 'g-renault']))
-    for (const r of rows.filter((x) => x.state === 'locked')) expect(r.reason).toBeTruthy()
-    expect(rows.find((r) => r.id === 'g-renault')!.reason).toMatch(/Blue Renault racer driver model first/)
-    expect(E.attireShopRows(st, 'gloves', () => true).find((r) => r.id === 'g-renault')!.state).toBe('buy')
+    expect(rows.map((r) => r.id)).toEqual(['g-white-suit', 'g-trueforce', 'g-ferrari', 'g-renault'])
   })
-  it('buyWear: the Renault gloves need the Renault driver; the white-suit gloves are on sale', () => {
+  it('buyWear: Ferrari gloves need the Club licence, then they are worn', () => {
     const rich = { ...st, credits: 1e6 }
-    expect(() => E.buyWear(rich, 'g-renault')).toThrow(/unlock that driver first/)
-    expect(E.buyWear(rich, 'g-renault', { driverUnlocked: (d) => d === 'renault-blue' }).wardrobe).toContain('g-renault')
-    expect(E.buyWear(rich, 'g-white-suit').avatar.gloves).toBe('g-white-suit')
+    expect(() => E.buyWear(rich, 'g-ferrari')).toThrow(/Licence/)
+    expect(E.buyWear({ ...rich, licences: [...rich.licences, 'club'] }, 'g-ferrari').avatar.gloves).toBe('g-ferrari')
+    expect(rich.avatar.gloves).toBe('g-white-suit')
   })
 })

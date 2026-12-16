@@ -66,7 +66,7 @@ describe('every route renders without errors and with content', () => {
   })
   afterAll(() => { MotionGlobalConfig.skipAnimations = false; vi.restoreAllMocks() })
 
-  it('visits all routes and all 12 career tabs', async () => {
+  it('visits all routes and all 14 career tabs', async () => {
     const { default: App } = await import('../src/renderer/src/App')
     const { useApp } = await import('../src/renderer/src/lib/store')
     const root = createRoot(host)
@@ -86,10 +86,10 @@ describe('every route renders without errors and with content', () => {
         const sec = host.querySelector('[data-testid="settings-career"]') as HTMLElement
         expect(sec).toBeTruthy()
         const ids = [...sec.querySelectorAll('[data-career-section]')].map((e) => e.getAttribute('data-career-section'))
-        expect(ids.sort()).toEqual(['audio', 'balance', 'cup', 'freeroam', 'general', 'grid', 'performance', 'traffic', 'trophies'])
+        expect(ids.sort()).toEqual(['audio', 'balance', 'cup', 'freeroam', 'general', 'grid', 'performance', 'traffic', 'trophies', 'weather'])
         const navs = [...sec.querySelectorAll('[data-testid="career-settings-nav"] button')].map((b) => b.textContent)
-        expect(navs).toEqual(['General & saves', 'Grid & benchmark', 'Grid balance', 'Clubman Cup', '2REAL traffic', 'Free roam', 'Trophies', 'Audio', 'Performance'])
-        for (const t of ['Career · General & saves', 'Career · Hardcore mode', 'Career · Grid & benchmark', 'Career · Grid balance', 'Career · Clubman Cup', 'Career · 2REAL', 'Career · Free', 'Career · Trophies', 'Career · Audio', 'Career · Performance']) expect(sec.textContent, t).toContain(t)
+        expect(navs).toEqual(['General & saves', 'Grid & benchmark', 'Grid balance', 'Clubman Cup', 'Weather & time (Pure)', '2REAL traffic', 'Free roam', 'Trophies', 'Audio', 'Performance'])
+        for (const t of ['Career · General & saves', 'Career · Hardcore mode', 'Career · Grid & benchmark', 'Career · Grid balance', 'Career · Clubman Cup', 'Career · Weather & time (Pure)', 'Career · 2REAL', 'Career · Free', 'Career · Trophies', 'Career · Audio', 'Career · Performance']) expect(sec.textContent, t).toContain(t)
         // nothing career-related is left outside the section
         const outside = (main.textContent ?? '').replace(sec.textContent ?? '', '')
         expect(outside).not.toContain('Career ·')
@@ -110,7 +110,7 @@ describe('every route renders without errors and with content', () => {
       S.setState({ unlockQueue: [], celebration: null })
     })
     await act(async () => { await wait(300) })
-    for (const t of ['hub', 'dealer', 'garage', 'driver', 'licences', 'season', 'weekend', 'freeroam', 'rivals', 'trophies', 'team', 'ledger', 'about']) {
+    for (const t of ['hub', 'dealer', 'garage', 'driver', 'licences', 'season', 'weekend', 'freeroam', 'rivals', 'trophies', 'team', 'ledger', 'calendar', 'about']) {
       const btn = host.querySelector(`.career-tab[data-tab="${t}"]`) as HTMLButtonElement
       expect(btn, `career tab ${t}`).toBeTruthy()
       await act(async () => { btn.click() })
@@ -121,7 +121,9 @@ describe('every route renders without errors and with content', () => {
       expect(len, `career ${t}: content`).toBeGreaterThan(600)
       if (t === 'about') {
         const txt = host.querySelector('.main')!.textContent ?? ''
-        expect(host.querySelector('[data-testid="demo-badge"]')?.textContent).toContain('Demo build')
+        expect(host.querySelector('[data-testid="app-version"]')?.textContent).toContain('Apex Sim Coach v')
+        expect(host.querySelector('[data-testid="demo-badge"]')).toBeNull()
+        expect(txt).not.toContain('Demo build')
         expect(txt).toContain('Music: Dj Ap3Xxx')
       }
     }

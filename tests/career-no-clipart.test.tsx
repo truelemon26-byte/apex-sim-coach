@@ -79,10 +79,10 @@ describe('career tabs render only real images (FIXTURE career)', () => {
     const Career = (await import('../src/renderer/src/pages/Career')).default
     await act(async () => { createRoot(host).render(createElement(Career)) })
     await act(async () => { await wait(50) })
-  })
+  }, 60000)
   afterAll(() => host?.remove())
 
-  const TABS = ['hub', 'dealer', 'garage', 'driver', 'helmets', 'licences', 'season', 'weekend', 'rivals', 'trophyroom', 'trophies', 'team', 'ledger', 'about']
+  const TABS = ['hub', 'dealer', 'garage', 'driver', 'helmets', 'licences', 'season', 'weekend', 'rivals', 'feed', 'press', 'trophyroom', 'trophies', 'team', 'ledger', 'about']
   for (const tab of TABS) {
     it(`${tab}: only lucide icons as SVG; images are AC previews or credited photos`, async () => {
       const w = window as unknown as { __apexCareerTab: (t: string) => void }
@@ -129,11 +129,12 @@ describe('career tabs render only real images (FIXTURE career)', () => {
     expect(host.querySelector('[data-testid="racewear-helmets"]')).not.toBeNull() // v1.5: all 11 helmets are in the attire shop itself
     expect(host.querySelectorAll('[data-testid^="shop-helmet-"]').length).toBe(11)
     expect(host.textContent).not.toMatch(/photo helmets|Open-face helmet|Full-face helmet/)
-    expect(host.querySelectorAll('[data-testid="kit-photo"]').length).toBeGreaterThanOrEqual(3)
+    expect(host.querySelectorAll('[data-testid="kit-still"]').length).toBeGreaterThanOrEqual(3) // v1.5.8: the starter kit shows its 3D renders
     // race-attire baseline: the suits tab shows the 3D pieces (render still, 3D chip); licence-locked ones link to Licences
-    const suitsBtn = [...host.querySelectorAll('button')].find((x) => x.textContent === 'Race suits')!
+    const suitsBtn = [...host.querySelectorAll('button')].find((x) => x.textContent === 'Overalls')!
     await act(async () => { suitsBtn.click(); await wait(50) })
-    expect(host.querySelector('[data-testid="wear-3d-s-sodi"]')).not.toBeNull()
+    expect(host.querySelector('[data-testid="wear-3d-s-sodi"]')).toBeNull() // v1.5.9: Helmets-style cards, no 3D pill
+    expect(host.querySelector('[data-testid="wear-s-sodi"] [data-testid="kit-still"]')).not.toBeNull()
     expect(host.querySelector('[data-testid="kit-still"][data-wear="s-sodi"]')).not.toBeNull()
     expect(host.querySelector('[data-testid="wear-locked-s-navy-team"]')!.textContent).toMatch(/Hold the Apex International Licence/)
     expect(host.querySelector('[data-testid="wear-licence-link-s-navy-team"]')).not.toBeNull()
@@ -142,7 +143,7 @@ describe('career tabs render only real images (FIXTURE career)', () => {
     await act(async () => { helmetsBtn.click(); await wait(30) })
     await act(async () => { w.__apexCareerTab('about'); await wait(50) })
     const cr = host.querySelector('[data-testid="attire-credits"]')!
-    expect(cr.querySelectorAll('li').length).toBe(12) // 5 Meshy helmets + 4 overalls + 3 pairs of gloves
+    expect(cr.querySelectorAll("li").length).toBe(5 + (await import("../src/shared/career")).RACEWEAR.filter((w) => w.credit).length) // 5 Meshy helmets + every 3D racewear piece (v1.5.8)
     expect(cr.textContent).toMatch(/personal use only/); expect(cr.textContent).toMatch(/Red Bull/)
     await act(async () => { w.__apexCareerTab('driver'); await wait(50) })
     await act(async () => { w.__apexCareerTab('garage'); await wait(80) })

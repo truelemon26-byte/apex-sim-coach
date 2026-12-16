@@ -1,6 +1,6 @@
 // Career tutorial: the guided tour's steps and the small rules around them (pure, so they can be tested without a DOM).
 // Every fact below is read from the career rules in src/shared/career (catalog.ts, engine.ts, driver3d.ts) — keep them in step.
-import { AUTOSAVE_KEEP, EVENTS_PER_WEEK, EVENT_TIERS, ROOKIE_LOAN, SLOT_COUNT, SPONSOR_BAILOUT, TRYOUT, TRYOUT_SPONSOR_TIERS, fmtCr } from '@shared/career'
+import { AUTOSAVE_KEEP, EVENT_TIERS, ROOKIE_LOAN, SLOT_COUNT, SPONSOR_BAILOUT, TRYOUT, TRYOUT_SPONSOR_TIERS, fmtCr } from '@shared/career'
 import type { Settings } from '@shared/types'
 import type { Route } from '../../lib/store'
 import type { CareerTab } from '../../pages/career/ctx'
@@ -32,7 +32,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     targets: ['[data-tour="hub-hero"]', '[data-tour="career-tabs"]'],
     body: [
       'The Hub is your base. The banner shows your next round, or invites you to plan a season or find a car, and its buttons take you straight to the Race weekend, the Calendar or the Dealership.',
-      'The tabs above open every part of the career: the Dealership and Garage for cars, Driver & kit and Helmets for your look, the Licence centre, Calendar & logistics and Race weekend for racing, plus Rivals, Trophies & unlocks, Sponsors & teams and the Ledger. Your Apex Credits (AC¢, fictional) are at the top right.',
+      'The tabs above open every part of the career: the Dealership and Garage for cars, Driver & kit and Helmets for your look, the Licence centre, the Calendar (simulate time to the next race, email or news story), Season planner & logistics and Race weekend for racing, plus Rivals, Trophies & unlocks, Sponsors & teams and the Ledger. Your Apex Credits (AC¢, fictional) are at the top right.',
       'Use Next and Back to move through this tour, or Skip (or Esc) to leave it at any time.'
     ]
   },
@@ -59,9 +59,9 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     id: 'weekend', title: 'Race weekends and what they cost', route: 'career', tab: 'season',
     targets: ['[data-tour="season"]'],
     body: [
-      'Start a season in Calendar & logistics with a car from your garage. Then enter each round from the calendar or the Race weekend tab, and launch practice, qualifying and the race in Assetto Corsa.',
+      'Start a season in Season planner & logistics with a car from your garage. Then enter each round from the calendar or the Race weekend tab, and launch practice, qualifying and the race in Assetto Corsa.',
       `Entering a round costs the entry fee (Clubman ${fmtCr(EVENT_TIERS[0].entry)}, up to ${fmtCr(EVENT_TIERS[3].entry)} for Masters), travel, a set of tyres, fuel and maintenance, plus staff wages if you have staff. Some teams cover the entry fee.`,
-      `If you can't cover the weekend, the game says so and points you to a rookie loan, a sponsor bailout or selling something. Your learning level also limits how many weekends you can enter per week: ${EVENTS_PER_WEEK.casual} on Casual, ${EVENTS_PER_WEEK.semipro} on Semi-Pro and ${EVENTS_PER_WEEK.pro} on Pro.`
+      `If you can't cover the weekend, the game says so and points you to a rookie loan, a sponsor bailout or selling something. Your learning level never limits how many weekends you can enter. It only sets a weekly minimum before your driver score starts to drop.`
     ]
   },
   {
@@ -102,7 +102,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     targets: ['[data-tour="driver"]', '[data-tour="career-tabs"]'],
     body: [
       'Driver & kit shows your 3D driver: drag to rotate and scroll to zoom. Buy suits, gloves and boots in the Racewear shop and they recolour his kit. Helmets has the seven 3D helmets, and the one you equip goes on his head.',
-      'The driver picker lets you choose your model. The default is the White Suit; the Blue Renault racer unlocks by completing a Legends challenge.'
+      'There is one driver body: the Apex driver, with a fully rigged hand on each arm. Suits, gloves, boots and helmets go on that body.'
     ]
   },
   {
@@ -110,7 +110,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     targets: ['[data-tour="legends"]', '[data-narrate-key="menu.legends"]'],
     body: [
       'Legends Challenge (in the side menu) sets lap-time targets against verified real-world records at famous layouts.',
-      'A Legends challenge counts as complete when you record a lap within 107% of that layout’s verified record. Demo and FIXTURE laps never count. Completing the Oulton Park Island challenge unlocks the Blue Renault driver.'
+      'A Legends challenge counts as complete when you record a lap within 107% of that layout’s verified record. Demo and FIXTURE laps never count.'
     ]
   },
   {

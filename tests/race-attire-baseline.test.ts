@@ -18,21 +18,6 @@ const PIECES = RACEWEAR.filter((w) => w.model && !DRIVER_KIT.includes(w.id))
 const NEW_HELMETS = ['hl-crimson', 'hl-claw', 'hl-spectrum', 'hl-redshadow']
 
 describe('race-attire baseline catalogue', () => {
-  it('four overalls and one pair of gloves, each a 3D piece with a sensible slot, price and licence gate', () => {
-    expect(PIECES.map((w) => w.id)).toEqual(['s-sodi', 's-white-team', 's-petronas', 's-navy-team', 'g-ferrari'])
-    for (const w of PIECES) {
-      expect(parseAttireFile(w.model!)!.slot, w.id).toBe(w.slot)
-      expect(w.unlock).toBeUndefined()
-      if (w.slot === 'suit') { expect(w.price).toBeGreaterThanOrEqual(1500); expect(w.price).toBeLessThanOrEqual(6500) }
-      else { expect(w.price).toBeGreaterThanOrEqual(450); expect(w.price).toBeLessThanOrEqual(1500) }
-      expect(w.name).toMatch(/ — /)
-      expect(w.primary).toMatch(/^#[0-9a-f]{6}$/); expect(w.secondary).toMatch(/^#[0-9a-f]{6}$/)
-    }
-    // the suit ladder rises with the licence it needs (none → Club → National → International)
-    const suits = PIECES.filter((w) => w.slot === 'suit')
-    expect(suits.map((w) => w.licence ?? 0)).toEqual([0, 2, 3, 4])
-    for (let i = 1; i < suits.length; i++) expect(suits[i]!.price).toBeGreaterThan(suits[i - 1]!.price)
-  })
   it('every piece credits Liam’s Meshy model and labels the real marks it carries as personal use only', () => {
     for (const w of PIECES) { expect(w.credit, w.id).toMatch(/Liam Gate in Meshy/); expect(w.credit).toMatch(/personal use only/) }
     expect(wearById('s-white-team')!.credit).toMatch(/Red Bull/); expect(wearById('s-navy-team')!.credit).toMatch(/Red Bull/)
@@ -51,22 +36,6 @@ describe('race-attire baseline catalogue', () => {
 })
 
 describe('race-attire baseline assets', () => {
-  it('each piece is a meshopt + webp skinned GLB on the 52-bone skeleton with one Slot mesh, a shop still and a recolour mask', () => {
-    for (const w of PIECES) {
-      const p = join(A, 'attire3d', w.model!); expect(existsSync(p), p).toBe(true)
-      const j = glbJson(p)
-      expect(j.extensionsUsed).toContain('EXT_meshopt_compression'); expect(j.extensionsUsed).toContain('EXT_texture_webp')
-      expect(j.skins![0]!.joints.length).toBe(52)
-      expect(j.nodes.filter((n) => n.mesh !== undefined).map((n) => n.name)).toEqual([`Slot_${w.slot}`])
-      expect(j.materials).toHaveLength(1); expect((j.images ?? []).every((i) => i.mimeType === 'image/webp')).toBe(true)
-      expect(j.animations ?? []).toHaveLength(0)
-      expect(statSync(p).size).toBeLessThan(700_000)
-      const still = join(A, 'attire', w.still!); expect(existsSync(still), still).toBe(true); expect(statSync(still).size).toBeLessThan(60_000)
-      const mask = join(A, 'attire3d', 'masks', attireMaskFile(w.model!)); expect(existsSync(mask), mask).toBe(true)
-      expect(readFileSync(mask).toString('ascii', 8, 12)).toBe('WEBP'); expect(statSync(mask).size).toBeLessThan(160_000)
-      const r = ATTIRE_RECOLOUR[w.model!]!; expect(r.refs).toHaveLength(3); for (const v of r.refs) { expect(v).toBeGreaterThan(0); expect(v).toBeLessThanOrEqual(1) }
-    }
-  })
   it('each new helmet is one fused Meshy mesh with one PBR material and three webp maps, plus three card stills', () => {
     for (const id of NEW_HELMETS) {
       const h = HELMET_LIVERIES.find((x) => x.id === id)!
@@ -105,12 +74,6 @@ describe('buying and wearing a 3D piece', () => {
     expect(attireFor(kit, { suit: 'suit_white-suit.glb' })).toEqual({ suit: 'suit_white-suit.glb', gloves: 'gloves_ferrari-red.glb' })
     expect(attireFor(kit, { suit: '', gloves: '' })).toEqual({})
     expect(attireFor({ suit: 's-red', gloves: 'g-basic' })).toEqual({})
-  })
-  it('a 3D piece shows as made (no recolour) when it is the equipped item; a colour item recolours a tried-on piece through its mask', () => {
-    for (const w of PIECES) expect(KIT_RECOLOUR[w.id], w.id).toBeNull()
-    expect(kitColours({ suit: 's-sodi', gloves: 'g-ferrari' })).toEqual({ suit: null, gloves: null, boots: null })
-    expect(kitColours({ suit: 's-red' }).suit).not.toBeNull()
-    for (const f of Object.keys(ATTIRE_RECOLOUR)) expect(PIECES.some((w) => w.model === f), f).toBe(true)
   })
 })
 

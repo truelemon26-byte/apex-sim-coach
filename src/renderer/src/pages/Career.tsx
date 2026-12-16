@@ -1,5 +1,9 @@
 // Career Mode (Assetto Corsa): garage → cars → upgrades → seasons launched in AC and settled from AC's results.
+import { PaddockFeed } from '../components/career/PaddockFeed'
+import { PressRoom } from '../components/career/PressRoom'
+import { pendingInterviews } from '@shared/career'
 import { openCareerSettings } from '../lib/careerSettingsNav'
+import { NowPlaying } from '../components/NowPlaying'
 import { Settings as SettingsIcon } from 'lucide-react'
 import { AnimatePresence, MotionConfig, motion, type Variants } from 'framer-motion'
 import { useEffect, useState } from 'react'
@@ -32,6 +36,7 @@ import { TutorialButton } from '../components/career/CareerTutorial'
 import { Tryout } from './career/Tryout'
 import { CupPage } from './career/Cup'
 import { FreeRoam } from './career/FreeRoam'
+import { CalendarPage } from './career/CalendarPage'
 import { CareerEntry, SavesPanel } from '../components/career/Saves'
 import { useSlots } from '../lib/slots'
 import { tryoutPending, SLOT_COUNT } from '@shared/career'
@@ -44,7 +49,7 @@ const PAGE: Variants = { hidden: { opacity: 0, x: 40, filter: 'blur(6px)' }, sho
 
 const TABS: { id: CareerTab; label: string }[] = [
   { id: 'hub', label: 'Hub' }, { id: 'dealer', label: 'Dealership' }, { id: 'garage', label: 'Garage' }, { id: 'driver', label: 'Driver & kit' }, { id: 'helmets', label: 'Helmets' }, { id: 'licences', label: 'Licence centre' },
-  { id: 'season', label: 'Calendar & logistics' }, { id: 'weekend', label: 'Race weekend' }, { id: 'freeroam', label: 'Free Roam' }, { id: 'rivals', label: 'Rivals' }, { id: 'cup', label: 'Clubman Cup' }, { id: 'trophyroom', label: 'Trophy Room' }, { id: 'trophies', label: 'Trophies & unlocks' }, { id: 'team', label: 'Sponsors & teams' }, { id: 'ledger', label: 'Ledger' }, { id: 'saves', label: 'Saves' }, { id: 'tryout', label: 'Try-out & benchmark' }, { id: 'about', label: 'About & credits' }
+  { id: 'calendar', label: 'Calendar' }, { id: 'season', label: 'Season planner & logistics' }, { id: 'weekend', label: 'Race weekend' }, { id: 'freeroam', label: 'Free Roam' }, { id: 'rivals', label: 'Rivals' }, { id: 'feed', label: 'Paddock Feed' }, { id: 'press', label: 'Press Room' }, { id: 'cup', label: 'Clubman Cup' }, { id: 'trophyroom', label: 'Trophy Room' }, { id: 'trophies', label: 'Trophies & unlocks' }, { id: 'team', label: 'Sponsors & teams' }, { id: 'ledger', label: 'Ledger' }, { id: 'saves', label: 'Saves' }, { id: 'tryout', label: 'Try-out & benchmark' }, { id: 'about', label: 'About & credits' }
 ]
 
 export default function Career() {
@@ -83,14 +88,14 @@ export default function Career() {
   const body = showEntry ? <CareerEntry onContinue={() => { slots.setEntered(true); setTab('hub') }} onNew={newCareer} />
     : tab === 'saves' ? <SavesPanel onLoaded={() => setTab('hub')} />
     : gated ? (pending || (st.started && tab === 'tryout') ? <Tryout /> : <Start />)
-    : tab === 'tryout' ? <Tryout /> : tab === 'hub' ? <Hub /> : tab === 'dealer' ? <Dealer /> : tab === 'garage' ? <GarageTab /> : tab === 'driver' ? <Driver /> : tab === 'helmets' ? <Helmets /> : tab === 'licences' ? <Licences /> : tab === 'season' ? <Season /> : tab === 'weekend' ? <Weekend /> : tab === 'freeroam' ? <FreeRoam /> : tab === 'team' ? <Team /> : tab === 'trophies' ? <Trophies /> : tab === 'trophyroom' ? <TrophyRoom /> : tab === 'cup' ? <CupPage /> : tab === 'rivals' ? <Rivals /> : tab === 'about' ? <About /> : <Ledger />
+    : tab === 'tryout' ? <Tryout /> : tab === 'hub' ? <Hub /> : tab === 'dealer' ? <Dealer /> : tab === 'garage' ? <GarageTab /> : tab === 'driver' ? <Driver /> : tab === 'helmets' ? <Helmets /> : tab === 'licences' ? <Licences /> : tab === 'season' ? <Season /> : tab === 'calendar' ? <CalendarPage /> : tab === 'weekend' ? <Weekend /> : tab === 'freeroam' ? <FreeRoam /> : tab === 'team' ? <Team /> : tab === 'trophies' ? <Trophies /> : tab === 'trophyroom' ? <TrophyRoom /> : tab === 'cup' ? <CupPage /> : tab === 'rivals' ? <Rivals /> : tab === 'feed' ? <PaddockFeed /> : tab === 'press' ? <PressRoom /> : tab === 'about' ? <About /> : <Ledger />
   return (
     <Ctx.Provider value={{ ask, go, sel }}>
       <MotionConfig reducedMotion={reduce ? 'always' : 'user'}>
       <Page>
         <PageHeader eyebrow="Career mode · Apex Credits (fictional)" title="Racing" accent="career"
           subtitle="Assetto Corsa career: buy a garage and a car, launch every session in AC with one click, and work up from hot hatches, karts, VW club racing and rally to GT and prototypes."
-          right={<div className="row" style={{ gap: 14, alignItems: 'center' }}><CareerModeBadge /><TutorialButton /><RescanButton /><button className="btn sm ghost" data-testid="career-settings-cog" onClick={() => openCareerSettings()} title="Career settings (Settings → Career)" aria-label="Career settings" data-narrate="Career settings"><SettingsIcon size={15} /></button>{st.started ? <Credits value={st.credits} /> : null}</div>} />
+          right={<div className="row" data-testid="career-topbar" style={{ gap: 14, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}><NowPlaying /><CareerModeBadge /><TutorialButton /><RescanButton /><button className="btn sm ghost" data-testid="career-settings-cog" onClick={() => openCareerSettings()} title="Career settings (Settings → Career)" aria-label="Career settings" data-narrate="Career settings"><SettingsIcon size={15} /></button>{st.started ? <Credits value={st.credits} /> : null}</div>} />
         <CrashPrompt />
         <ContentNotice />
         {!showEntry && gated && st.started && (
@@ -105,7 +110,7 @@ export default function Career() {
             {TABS.map((t) => (
               <motion.button key={t.id} className="btn sm career-tab" data-tab={t.id} whileTap={{ scale: 0.95 }} onClick={() => go(t.id)}
                 style={{ borderColor: tab === t.id ? 'var(--accent)' : undefined, background: tab === t.id ? 'rgba(255,45,85,0.14)' : undefined }}>
-                {t.label}{t.id === 'weekend' && st.active ? ' ●' : ''}{t.id === 'rivals' && st.challenges.some((c) => c.status === 'open') ? ` (${st.challenges.filter((c) => c.status === 'open').length})` : ''}
+                {t.label}{t.id === 'weekend' && st.active ? ' ●' : ''}{t.id === 'press' && pendingInterviews(st).length ? ` (${pendingInterviews(st).length})` : ''}{t.id === 'rivals' && st.challenges.some((c) => c.status === 'open') ? ` (${st.challenges.filter((c) => c.status === 'open').length})` : ''}
               </motion.button>
             ))}
           </div>

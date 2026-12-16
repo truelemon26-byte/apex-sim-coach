@@ -10,3 +10,4 @@ tools/headers/off_rf2
 tools/headers/off_ams2
 tools/legends/run-bundle.cjs
 tools/commons/cand/
+__pycache__/

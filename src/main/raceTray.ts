@@ -191,6 +191,12 @@ export class RaceTray {
   }
   /** The launch was cancelled (renderer's Cancel) before the hand-off finished: end the race so nothing waits forever. */
   onCancelled() { if (this.phase === 'handoff') this.pendingFinish = { outcome: 'closed-early' } }
+  /** The race is over (laps or flag). Tray text stops saying "in progress" while AC is closed and the window comes back. */
+  markFinished(reason?: string) {
+    if (this.phase !== 'tray' && this.phase !== 'peek') return
+    this.log(`race finished (${reason ?? 'done'}); waiting for Assetto Corsa to close`)
+    this.d.ui.update(trayMenu(this.phase === 'peek' ? 'peek' : 'tray', this.currentLabel(), true))
+  }
   /** The light window's "Close to tray" button. */
   closePeek() { if (this.phase === 'peek' && this.peekWin && !this.peekWin.isDestroyed()) this.peekWin.destroy() }
 

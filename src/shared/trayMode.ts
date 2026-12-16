@@ -94,14 +94,16 @@ export const TRAY_TEXT = {
   quit: 'Quit',
   status: (label: string) => `Race in progress — ${label}`.slice(0, 80),
   statusFinished: 'Race finished — results are ready',
+  statusClosing: 'Race finished — opening results',
   statusPeek: (label: string) => `Race in progress — ${label} (window open)`.slice(0, 80)
 }
 
 export interface TrayMenuItem { label: string; enabled?: boolean; id: 'show' | 'status' | 'quit' }
-export function trayMenu(phase: 'tray' | 'peek' | 'waiting', label: string): TrayMenuItem[] {
+export function trayMenu(phase: 'tray' | 'peek' | 'waiting', label: string, finished = false): TrayMenuItem[] {
+  const status = phase === 'waiting' ? TRAY_TEXT.statusFinished : finished ? TRAY_TEXT.statusClosing : phase === 'peek' ? TRAY_TEXT.statusPeek(label) : TRAY_TEXT.status(label)
   return [
     { id: 'show', label: TRAY_TEXT.show, enabled: true },
-    { id: 'status', label: phase === 'waiting' ? TRAY_TEXT.statusFinished : phase === 'peek' ? TRAY_TEXT.statusPeek(label) : TRAY_TEXT.status(label), enabled: false },
+    { id: 'status', label: status, enabled: false },
     { id: 'quit', label: TRAY_TEXT.quit, enabled: true }
   ]
 }

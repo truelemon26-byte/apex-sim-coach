@@ -7,10 +7,12 @@ import { SLOT_COUNT, driverModelById, defaultDriverModel, fmtCr, fmtPlayTime, fm
 import { Card } from '../ui'
 import { DriverStill } from './DriverViewer'
 import { useSlots } from '../../lib/slots'
+import { imgUrl } from './media'
 import { useCareer } from '../../lib/career'
 
 function Thumb({ m }: { m: SlotMeta }) {
   const def = driverModelById(m.driverModel) ?? defaultDriverModel()
+  if (m.driverPhoto) return <img src={imgUrl(m.driverPhoto)} alt="" style={{ width: 64, height: 86, objectFit: 'cover', borderRadius: 10, border: '1px solid rgba(255,255,255,0.12)' }} />
   return <div style={{ width: 64, height: 86, borderRadius: 10, overflow: 'hidden', background: 'radial-gradient(ellipse at 50% 70%, #5c2a14 0%, #1a0c07 100%)', border: '1px solid rgba(255,255,255,0.12)' }}><DriverStill def={def} /></div>
 }
 
@@ -78,6 +80,7 @@ export function SavesPanel({ onLoaded }: { onLoaded?: () => void }) {
           <div className="row" style={{ gap: 8 }}>
             <button className="btn primary" data-testid="slot-save" disabled={!st.started || busy} onClick={() => (active && active.startsWith('slot-') ? save(active) : setSaveAs(true))}><Save size={14} /> Save</button>
             <button className="btn" data-testid="slot-save-as" disabled={!st.started || busy} onClick={() => setSaveAs((x) => !x)}><SaveAll size={14} /> Save as…</button>
+            <button className="btn" data-testid="slot-new" disabled={busy} onClick={async () => { const empty = list.slots.findIndex((x) => !x); if (empty < 0) { window.alert('All 5 slots are full. Delete or overwrite one first.'); return } if (!window.confirm('Start a new career? The current one is autosaved first and never overwritten.')) return; const { newCareer } = useSlots.getState(); if (await newCareer(`slot-${empty + 1}`)) onLoaded?.() }}><Plus size={14} /> New career</button>
           </div>
         </div>
         {saveAs && (

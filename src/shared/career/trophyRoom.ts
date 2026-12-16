@@ -44,8 +44,8 @@ export const AWARD_MODELS: Record<AwardModelKey, AwardModelDef> = {
   circuit: { key: 'circuit', file: 'award_circuit-victory.glb', still: 'award_circuit-victory.webp', meshy: 'Meshy_AI_Victory_Trophy_20260719', name: 'Circuit winner’s cup', look: 'Gold cup with a winner’s ribbon', credit: MESHY_AWARD('Victory Trophy') },
   month: { key: 'month', file: 'award_car-of-the-month.glb', still: 'award_car-of-the-month.webp', meshy: 'Meshy_AI_Vehicle_Of_The_Month_Trophy_20261129', name: 'Car of the Month award', look: 'Gold shield and star on silver flag points, with a “Vehicle of the Month” plate', credit: MESHY_AWARD('Vehicle Of The Month Trophy') }
 }
-/** British and European have their own trophies; the International tier and the world regions share the big one. */
-export const regionModel = (r: RegionId): AwardModelDef => AWARD_MODELS[r === 'british' ? 'region-british' : r === 'european' ? 'region-european' : 'region-international']
+/** Home and regional titles use the regional trophy. Europe and International keep their own. */
+export const regionModel = (r: RegionId): AwardModelDef => AWARD_MODELS[r === 'international' ? 'region-international' : r === 'european' ? 'region-european' : 'region-british']
 
 export interface Award {
   id: string; kind: AwardKind; name: string; detail: string; event: string; at: string; model: AwardModelDef
@@ -57,7 +57,7 @@ export interface Award {
 }
 
 export const AWARD_RULES: Record<AwardKind, { title: string; rule: string }> = {
-  region: { title: 'Regional championships', rule: 'Win a season (P1 in the final standings) in the British, European or International series, or a Far East, African or Oceania series once its tracks are installed. One trophy per title, from real, settled rounds only.' },
+  region: { title: 'Regional championships', rule: 'Win a season (P1 in the final standings). Your home region keeps the regional trophy, Europe keeps the European trophy, and the International Series keeps its own. One trophy per title, from real, settled rounds only.' },
   circuit: { title: 'Circuit winners', rule: 'Win a career round at a circuit or stage road (real results only, never FIXTURE). One cup per venue; more wins there are counted on the plinth.' },
   cup: { title: 'Clubman Cup awards', rule: 'Earned in the invite-only Clubman Cup (one-make, beside a Clubman season): champion, runner-up or third in the cup standings, a cup round win, or a perfect cup season. Real Assetto Corsa results only; repeat awards are counted on the plinth.' },
   month: { title: 'Car of the Month', rule: 'At the end of each calendar month, the car you drove that beat its own personal best on a track by the biggest margin that month wins. It needs a previous best on that car and track, so a first visit can’t win; simulated sessions never count.' }

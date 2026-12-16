@@ -1,0 +1,375 @@
+// v1.5.7 motorsport team inbox (request: "Make emails more detailed and interactive and animated").
+//
+// Pure builder: every email is made from the career's real state (settled rounds, practice telemetry, standings, recorded damage,
+// sponsor and team offers, rival challenges, promotions, paddock news). Nothing is invented: a section only appears when the data
+// for it exists, and FIXTURE data is labelled. Interactive actions (accept / negotiate / decline offers, accept a challenge, quick
+// replies, star / archive / read) are pure state transitions here; "jump" actions are navigation done by the UI.
+import { SERIES, SPONSORS, STAGE_LABEL, TEAMS, fmtCr, type SponsorDef } from './catalog'
+import { MAKER_CLUBS, clubProgress, makerClubById } from './makerClubs'
+import { calendarDate } from './calendar'
+import { daysBetween } from './conditions'
+import { CareerError, licenceGrade, news, nextStage, rng, signSponsor, signTeam, standings, teamOffers, tx, upgradeCost, type CareerState, type NewsItem, type Round, type Season } from './engine'
+import { ZONE_LABEL, DAMAGE_ZONES, damageOf, faultsFor, hasDamage, performanceImpact, repairQuote, sponsorRepairCover } from './damage'
+import { practiceBreakdown } from './practiceReport'
+import { lastStandings } from './standings'
+import { acceptChallenge, declineChallenge, FORMAT_LABEL, type RivalChallenge } from './rivals'
+import { AGGRESSION_INFO, STYLE_INFO, personaOf } from './driverPersona'
+import { ENGINE_PARTS, partLevel, partLevelAllowed, partUpgradeCost } from './engineParts'
+import { allCareerCars } from './mapping'
+import { ENGINEER } from './weekend'
+import { arrivedItems, EMAIL_CAT_LABEL, type EmailCat } from './calendar'
+import { fmtDay } from './conditions'
+
+export type InboxCategory = 'team' | 'sponsor' | 'rival' | 'offer' | 'league'
+export type InboxFilter = 'all' | 'unread' | 'team' | 'sponsors' | 'rivals' | 'offers' | 'workshop' | 'starred' | 'archived'
+export const INBOX_FILTERS: { id: InboxFilter; label: string }[] = [
+  { id: 'all', label: 'All' }, { id: 'unread', label: 'Unread' }, { id: 'team', label: 'Team' }, { id: 'sponsors', label: 'Sponsors' }, { id: 'rivals', label: 'Rivals' }, { id: 'offers', label: 'Offers' }, { id: 'workshop', label: 'Workshop' }, { id: 'starred', label: 'Starred' }, { id: 'archived', label: 'Archived' }
+]
+export type CareerJump = 'garage' | 'weekend' | 'dealer' | 'season' | 'rivals' | 'team' | 'ledger' | 'licences' | 'calendar'
+export type Tone = 'good' | 'bad' | 'warn' | 'info'
+export type EmailSection =
+  | { kind: 'text'; text: string }
+  | { kind: 'stats'; title: string; rows: { label: string; value: string; tone?: Tone }[] }
+  | { kind: 'table'; title: string; head: string[]; rows: string[][]; highlight?: number; note?: string }
+  | { kind: 'list'; title: string; items: string[]; tone?: Tone }
+  | { kind: 'terms'; title: string; rows: { label: string; value: string }[] }
+export type EmailAction =
+  | { kind: 'jump'; tab: CareerJump; label: string; sel?: string }
+  | { kind: 'accept-sponsor'; id: string; label: string; disabled?: string }
+  | { kind: 'negotiate-sponsor'; id: string; label: string }
+  | { kind: 'accept-team'; id: string; label: string }
+  | { kind: 'decline-offer'; label: string }
+  | { kind: 'accept-challenge'; id: string; label: string }
+  | { kind: 'decline-challenge'; id: string; label: string }
+  | { kind: 'accept-invite'; id: string; label: string }
+  | { kind: 'decline-invite'; id: string; label: string }
+  | { kind: 'reply'; options: string[] }
+export interface Email {
+  id: string
+  at: string
+  from: { name: string; role: string }
+  category: InboxCategory
+  filters: InboxFilter[]
+  subject: string
+  preview: string
+  sections: EmailSection[]
+  actions: EmailAction[]
+  priority: 'high' | 'normal'
+  fixture?: boolean
+}
+export interface InboxState {
+  read: string[]
+  starred: string[]
+  archived: string[]
+  replies: Record<string, { text: string; at: string }>
+  offers: Record<string, { status: 'accepted' | 'declined' | 'negotiated' | 'firm'; bonus?: number; at: string }>
+}
+export const emptyInbox = (): InboxState => ({ read: [], starred: [], archived: [], replies: {}, offers: {} })
+export const inboxOf = (st: Pick<CareerState, 'inbox'>): InboxState => ({ ...emptyInbox(), ...(st.inbox ?? {}) })
+const LIST_CAP = 600
+const fail = (m: string): never => { throw new CareerError(m) }
+const fmtLap = (s: number | null | undefined) => { if (!s || !Number.isFinite(s)) return '—'; const m = Math.floor(s / 60); const r = s - m * 60; return m ? `${m}:${r.toFixed(3).padStart(6, '0')}` : r.toFixed(3) }
+const SAM = { name: ENGINEER.name, role: 'Race engineer' }
+const WORKSHOP = { name: 'Garage workshop', role: 'Chief mechanic' }
+const LEAGUE = { name: 'League office', role: 'Series administration' }
+const PADDOCK = { name: 'Paddock news', role: 'Team manager' }
+
+function standingsTable(season: Season): EmailSection {
+  const table = standings(season)
+  const me = table.findIndex((x) => x.id === 'me')
+  const rows = table.map((x, i) => [String(i + 1), x.id === 'me' ? 'You' : x.name, String(x.points), x.team ?? ''])
+  return { kind: 'table', title: `Championship standings · Season ${season.number}`, head: season.teams ? ['Pos', 'Driver', 'Pts', 'Team'] : ['Pos', 'Driver', 'Pts'], rows: season.teams ? rows : rows.map((r) => r.slice(0, 3)), highlight: me }
+}
+
+function debriefEmail(st: CareerState, season: Season, r: Round): Email | null {
+  const res = r.result
+  if (!res) return null
+  const race = r.race ?? null
+  const ser = st.seriesNames[season.series] ?? SERIES.find((s) => s.id === season.series)?.name ?? season.series
+  const rows: { label: string; value: string; tone?: Tone }[] = [
+    { label: 'Finish', value: res.dnf ? `DNF (${res.dnf.reason})` : `P${res.position}${res.basis === 'ac-result' ? ' (AC result)' : ' (vs pace targets)'}`, tone: res.dnf ? 'bad' : res.position <= 3 ? 'good' : undefined },
+    { label: 'Points', value: String(res.points) },
+    { label: 'Prize', value: fmtCr(res.prize), tone: 'good' }
+  ]
+  const bonus = res.bonuses.reduce((a, b) => a + b.amount, 0)
+  if (bonus) rows.push({ label: 'Bonuses', value: `${fmtCr(bonus)} (${res.bonuses.map((b) => b.label).join(', ')})`, tone: 'good' })
+  if (r.qualifying?.position) rows.push({ label: 'Qualified', value: `P${r.qualifying.position}` })
+  if (race?.best) rows.push({ label: 'Best race lap', value: fmtLap(race.best) })
+  if (race?.avg) rows.push({ label: 'Average lap', value: fmtLap(race.avg) })
+  if (race?.spread != null) rows.push({ label: 'Lap spread', value: `${race.spread.toFixed(2)} s`, tone: race.spread <= 1 ? 'good' : race.spread > 2 ? 'warn' : undefined })
+  if (race) rows.push({ label: 'Clean run', value: `${race.cleanRun} laps${race.invalid ? ` · ${race.invalid} invalid` : ''}`, tone: race.invalid ? 'warn' : 'good' })
+  const notes: string[] = []
+  if (r.reference?.lap && race?.best) notes.push(`Best lap ${race.best <= r.reference.lap ? `${(r.reference.lap - race.best).toFixed(2)} s under` : `${(race.best - r.reference.lap).toFixed(2)} s over`} the ${r.reference.source} reference (${fmtLap(r.reference.lap)}).`)
+  if (race?.spread != null && race.spread > 1.2) notes.push(`Lap spread ${race.spread.toFixed(2)} s: the fastest drivers here stay inside a second. Consistency is your next easy gain.`)
+  if (race?.invalid) notes.push(`${race.invalid} lap${race.invalid > 1 ? 's' : ''} lost to track limits. Every one of those is a lap of points-pace thrown away.`)
+  if (r.qualifying?.position && !res.dnf && res.position < r.qualifying.position) notes.push(`Up ${r.qualifying.position - res.position} place${r.qualifying.position - res.position > 1 ? 's' : ''} from the grid: good racecraft.`)
+  if (r.qualifying?.position && !res.dnf && res.position > r.qualifying.position) notes.push(`Lost ${res.position - r.qualifying.position} place${res.position - r.qualifying.position > 1 ? 's' : ''} from the grid: look at the first lap and the defending.`)
+  if (res.restarted) notes.push(`Restarted ${res.restarted}× (prize cut).`)
+  const dmg = (r.sessionDamage ?? []).flatMap((d) => DAMAGE_ZONES.filter((k) => d.zones[k] >= 0.5).map((k) => `${ZONE_LABEL[k]} +${Math.round(d.zones[k])}% (${d.key})`))
+  const sections: EmailSection[] = [
+    { kind: 'text', text: `Round ${r.index} at ${r.track.name} is in the books${res.dnf ? ', but it ended early' : ''}. Here is the full debrief from the data we recorded.` },
+    { kind: 'stats', title: 'Race result & telemetry', rows }
+  ]
+  if (notes.length) sections.push({ kind: 'list', title: 'Engineer notes', items: notes })
+  if (dmg.length) sections.push({ kind: 'list', title: 'Damage recorded this weekend', items: dmg, tone: 'bad' })
+  sections.push(standingsTable(season))
+  return { id: `debrief:${r.id}`, at: r.date, from: SAM, category: 'team', filters: ['team'], subject: `Debrief · R${r.index} ${r.track.name}: ${res.dnf ? 'DNF' : `P${res.position}`}`, preview: `${ser} · ${res.points} pts · ${fmtCr(res.prize)}${race?.best ? ` · best ${fmtLap(race.best)}` : ''}`, sections,
+    actions: [{ kind: 'jump', tab: 'weekend', label: 'Open the debrief' }, { kind: 'jump', tab: 'season', label: 'Standings' }, { kind: 'reply', options: ['Copy that, Sam. On it for next round.', 'Let’s work on consistency next time.', 'Book me extra practice before the next round.'] }],
+    priority: res.position <= 3 && !res.dnf ? 'high' : 'normal', fixture: !!res.fixture }
+}
+
+function practiceEmail(st: CareerState, season: Season, r: Round): Email | null {
+  const p = r.practice
+  if (!p || !p.laps.length) return null
+  const stnd = r.standings?.find((x) => x.kind === 'practice') ?? null
+  const dmg = r.sessionDamage?.find((x) => x.key === 'practice')?.zones ?? null
+  const pb = practiceBreakdown(p, { ref: r.reference ?? null, standings: stnd, damage: dmg })
+  const s = pb.stats
+  const rows: { label: string; value: string; tone?: Tone }[] = [{ label: 'Laps', value: `${s.laps} (${s.valid} valid)` }, { label: 'Best lap', value: fmtLap(s.best) }]
+  if (s.median) rows.push({ label: 'Median racing lap', value: fmtLap(s.median) })
+  if (s.stdev != null) rows.push({ label: 'Consistency (σ)', value: `${s.stdev.toFixed(2)} s`, tone: s.stdev < 0.6 ? 'good' : s.stdev > 1.2 ? 'warn' : undefined })
+  if (s.theoreticalGain) rows.push({ label: 'Theoretical best', value: `${fmtLap(s.theoretical)} (−${s.theoreticalGain.toFixed(2)} s)` })
+  if (s.rival) rows.push({ label: 'Fastest AI', value: `${s.rival.name} ${fmtLap(s.rival.best)} (${s.rival.gap >= 0 ? '+' : ''}${s.rival.gap.toFixed(2)} s)`, tone: s.rival.gap <= 0 ? 'good' : undefined })
+  if (s.cuts) rows.push({ label: 'Track-limit cuts', value: String(s.cuts), tone: 'warn' })
+  const sections: EmailSection[] = [{ kind: 'text', text: pb.headline }, { kind: 'stats', title: 'Practice telemetry', rows }]
+  if (s.sectors.length) sections.push({ kind: 'table', title: 'Sectors', head: ['Sector', 'Best', 'Average', 'Spread'], rows: s.sectors.map((x) => [`S${x.index + 1}`, fmtLap(x.best), fmtLap(x.avg), `${x.spread.toFixed(2)} s`]) })
+  if (pb.good.length) sections.push({ kind: 'list', title: 'What went well', items: pb.good, tone: 'good' })
+  if (pb.bad.length) sections.push({ kind: 'list', title: 'What cost you time', items: pb.bad, tone: 'bad' })
+  if (pb.improve.length) sections.push({ kind: 'list', title: 'How to improve', items: pb.improve, tone: 'info' })
+  return { id: `practice:${r.id}`, at: p.at, from: SAM, category: 'team', filters: ['team'], subject: `Practice notes · ${r.track.name}`, preview: `Best ${fmtLap(s.best)} over ${s.laps} laps${s.rival ? ` · fastest AI ${s.rival.gap >= 0 ? '+' : ''}${s.rival.gap.toFixed(2)} s` : ''}`, sections,
+    actions: [{ kind: 'jump', tab: 'weekend', label: 'Open the briefing' }, { kind: 'reply', options: ['Got it. I’ll work on those sectors.', 'Can we look at a setup change?', 'Understood, Sam.'] }], priority: 'normal', fixture: !!p.fixture }
+}
+
+function sponsorOffer(st: CareerState, d: SponsorDef, ib: InboxState): Email | null {
+  if (st.sponsors.some((s) => s.id === d.id) || licenceGrade(st) < d.minLicenceGrade) return null
+  const id = `offer:sponsor:${d.id}`
+  const dec = ib.offers[id]
+  if (dec?.status === 'declined' || dec?.status === 'accepted') return null
+  const cover = sponsorRepairCover({ sponsors: [...st.sponsors, { id: d.id, since: '', met: [] }], team: st.team, licences: st.licences })
+  const now = sponsorRepairCover({ sponsors: st.sponsors, team: st.team, licences: st.licences })
+  const full = st.sponsors.length >= 2
+  const terms = [{ label: 'Retainer', value: `${fmtCr(d.retainer)} every round you enter` }, ...d.objectives.map((o) => ({ label: 'Objective', value: `${o.label}: ${fmtCr(o.pay)}` })), { label: 'Repair cover', value: `${now.pct}% → ${cover.pct}% of every repair bill` }]
+  if (dec?.status === 'negotiated' && dec.bonus) terms.push({ label: 'Signing bonus (negotiated)', value: fmtCr(dec.bonus) })
+  if (dec?.status === 'firm') terms.push({ label: 'Negotiation', value: 'Terms are final: they would not move.' })
+  return { id, at: dec?.at ?? st.startedAt ?? new Date(0).toISOString(), from: { name: d.name, role: 'Sponsorship manager' }, category: 'offer', filters: ['sponsors', 'offers'], subject: `Sponsorship offer · ${d.name}`, preview: `${fmtCr(d.retainer)} a round + objectives · repair cover up to ${cover.pct}%`,
+    sections: [{ kind: 'text', text: `We have been following your results and would like ${d.name} on your car.${full ? ' You already run two sponsors: drop one in Sponsors & teams to take this deal.' : ''}` }, { kind: 'terms', title: 'Terms', rows: terms }],
+    actions: [{ kind: 'accept-sponsor', id: d.id, label: 'Accept', ...(full ? { disabled: 'Two sponsors maximum' } : {}) }, ...(dec ? [] : [{ kind: 'negotiate-sponsor' as const, id: d.id, label: 'Negotiate' }]), { kind: 'decline-offer', label: 'Decline' }, { kind: 'jump', tab: 'team', label: 'Sponsors & teams' }], priority: 'high' }
+}
+
+function teamOfferEmail(st: CareerState, t: (typeof TEAMS)[number], ib: InboxState): Email | null {
+  const id = `offer:team:${t.id}`
+  if (ib.offers[id]) return null
+  return { id, at: st.startedAt ?? new Date(0).toISOString(), from: { name: t.name, role: 'Team principal' }, category: 'offer', filters: ['team', 'offers'], subject: `Contract offer · ${t.name}`, preview: `${fmtCr(t.salary)} a round${t.coversEntry ? ' · entry fees covered' : ''}`,
+    sections: [{ kind: 'text', text: `Your average finishes have caught our eye. We want you in our car for the coming rounds.` }, { kind: 'terms', title: 'Contract', rows: [{ label: 'Salary', value: `${fmtCr(t.salary)} per round` }, { label: 'Entry fees', value: t.coversEntry ? 'Covered by the team' : 'Paid by you' }, { label: 'Clause', value: t.clause }, { label: 'Repair cover', value: '+10% sponsor repair cover with a team contract' }] }],
+    actions: [{ kind: 'accept-team', id: t.id, label: 'Sign' }, { kind: 'decline-offer', label: 'Decline' }, { kind: 'jump', tab: 'team', label: 'Sponsors & teams' }], priority: 'high' }
+}
+
+function challengeEmail(st: CareerState, c: RivalChallenge): Email {
+  const p = (st.rivalRoster ?? []).find((x) => x.id === c.rivalId)
+  const per = p ? personaOf(p) : null
+  const stake = c.stake.kind === 'credits' ? `${fmtCr(c.stake.amount)} stake` : c.stake.kind === 'reputation' ? `Reputation ±${c.stake.amount}` : 'Winner takes the “Giant Killer” title'
+  const sections: EmailSection[] = [{ kind: 'text', text: `“${c.message}”` }, { kind: 'terms', title: 'The challenge', rows: [{ label: 'Format', value: FORMAT_LABEL[c.format] }, { label: 'Track', value: c.track.name }, { label: 'Stake', value: stake }, { label: 'Expires', value: new Date(c.expiresAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) }] }]
+  if (per) sections.push({ kind: 'stats', title: `Scouting report · ${c.rivalName}`, rows: [{ label: 'Style', value: STYLE_INFO[per.style].label }, { label: 'Aggression', value: AGGRESSION_INFO[per.aggressionType].label }, { label: 'Skill', value: `${per.skillTier} (${per.skill})` }, { label: 'Head-to-head', value: `${p!.h2h.won}–${p!.h2h.lost}` }] })
+  return { id: `challenge:${c.id}`, at: c.createdAt, from: { name: c.rivalName, role: 'Rival' }, category: 'rival', filters: ['rivals'], subject: `Challenge from ${c.rivalName}`, preview: `${FORMAT_LABEL[c.format]} at ${c.track.name} · ${stake}`, sections,
+    actions: c.status === 'open' ? [{ kind: 'accept-challenge', id: c.id, label: 'Accept' }, { kind: 'decline-challenge', id: c.id, label: 'Decline' }, { kind: 'jump', tab: 'rivals', label: 'Rivals' }] : [{ kind: 'jump', tab: 'rivals', label: 'Launch from Rivals' }], priority: 'high' }
+}
+
+function promotionEmails(st: CareerState): Email[] {
+  return (st.promotedDrivers ?? []).map((d) => {
+    const prof = (st.rivalRoster ?? []).filter((p) => p.name === d.name).at(-1)
+    const per = prof ? personaOf(prof) : null
+    const last = d.history.at(-1)
+    const sections: EmailSection[] = [
+      { kind: 'text', text: d.active ? `${d.name} finished P${last?.position ?? '?'} in Season ${last?.season ?? '?'} and moves up the ranks with you. Expect them on your grid next season as a front-runner.` : `${d.name} could not keep up with your progress and stays behind.` },
+      { kind: 'stats', title: 'Rivalry file', rows: [{ label: 'Seasons together', value: String(d.seasonsWithPlayer) }, { label: 'Promotions', value: String(d.promotions) }, { label: 'Race head-to-head', value: `You ${d.h2h.ahead} – ${d.h2h.behind} ${d.name.split(' ')[0]}`, tone: d.h2h.ahead >= d.h2h.behind ? 'good' : 'warn' }, { label: 'Rivalry', value: `${d.rivalry}/100` }] },
+      { kind: 'table', title: 'Career history', head: ['Season', 'Series', 'Tier', 'Pos', 'Pts'], rows: d.history.map((h) => [String(h.season), st.seriesNames[h.series] ?? SERIES.find((s) => s.id === h.series)?.short ?? h.series, String(h.tier), `P${h.position}`, String(h.points)]) }
+    ]
+    if (per) sections.push({ kind: 'stats', title: 'Driver profile', rows: [{ label: 'Style', value: STYLE_INFO[per.style].label }, { label: 'Aggression', value: `${AGGRESSION_INFO[per.aggressionType].label}: ${AGGRESSION_INFO[per.aggressionType].note}` }, { label: 'Skill', value: `${per.skillTier} (${per.skill})` }, { label: 'Consistency', value: `${per.consistency}/100` }, { label: 'Strengths', value: per.strengths.join(', ') }, { label: 'Weaknesses', value: per.weaknesses.join(', ') }] })
+    return { id: `promo:${d.name}:${d.leftAt ?? d.promotedAt}`, at: d.leftAt ?? d.promotedAt, from: LEAGUE, category: 'league' as const, filters: ['rivals'] as InboxFilter[], subject: d.active ? `Promotion dispatch · ${d.name} moves up with you` : `League dispatch · ${d.name} stays behind`, preview: `P${last?.position ?? '?'} in Season ${last?.season ?? '?'} · H2H ${d.h2h.ahead}–${d.h2h.behind}`, sections, actions: [{ kind: 'jump' as const, tab: 'rivals' as const, label: 'Rivals' }, { kind: 'reply' as const, options: ['Bring it on.', 'Good. I want to beat them on merit.'] }], priority: d.active ? 'high' as const : 'normal' as const }
+  })
+}
+
+function workshopEmails(st: CareerState): Email[] {
+  const out: Email[] = []
+  const catalog = allCareerCars(st.modList)
+  for (const own of st.cars) {
+    const def = catalog.find((c) => c.id === own.carId)
+    if (!def) continue
+    const z = damageOf(own)
+    if (hasDamage(z)) {
+      const q = repairQuote(st, own, def)
+      const imp = performanceImpact(z)
+      out.push({ id: `damage:${own.uid}:${own.damage?.updatedAt ?? ''}`, at: own.damage?.updatedAt ?? new Date(0).toISOString(), from: WORKSHOP, category: 'team', filters: ['workshop', 'team'], subject: `Workshop report · ${def.name} at ${Math.round(imp.conditionPct)}%`, preview: `${faultsFor(z).length} faults · repair ${fmtCr(q.net)} after ${q.sponsorPct}% sponsor cover`,
+        sections: [{ kind: 'text', text: 'The car came back damaged. Unrepaired damage carries into your next session and costs power in Assetto Corsa.' }, { kind: 'stats', title: 'Condition', rows: [{ label: 'Condition', value: `${Math.round(imp.conditionPct)}%`, tone: 'bad' }, { label: 'Top speed', value: `−${imp.topSpeedPct}%` }, { label: 'Cornering grip', value: `−${imp.corneringGripPct}%` }, { label: 'Braking stability', value: `−${imp.brakingStabilityPct}%` }, ...(imp.pullSide ? [{ label: 'Pulls', value: `${imp.pullSide} (${imp.pullDeg}°)` }] : [])] },
+          { kind: 'list', title: 'Faults found', items: faultsFor(z).map((f) => `${f.part}: ${f.issue}. ${f.effect}.`), tone: 'bad' }, { kind: 'terms', title: 'Repair quote', rows: [{ label: 'Bill', value: fmtCr(q.total) }, { label: `Sponsors cover ${q.sponsorPct}%`, value: `−${fmtCr(q.sponsorCovered)}` }, { label: 'You pay', value: fmtCr(q.net) }] }],
+        actions: [{ kind: 'jump', tab: 'garage', label: 'Repair in the Garage', sel: own.uid }], priority: 'high' })
+    }
+    const ns = nextStage(own.stage)
+    const items: string[] = []
+    if (ns && st.credits >= upgradeCost(def, ns)) items.push(`${STAGE_LABEL[ns]} kit: ${fmtCr(upgradeCost(def, ns))} (more power for the whole field's spec, higher event tiers)`)
+    for (const p of ENGINE_PARTS) { const n = partLevel(own, p.id) + 1; if (n <= 3 && partLevelAllowed(own.stage, n) && st.credits >= partUpgradeCost(def, p.id, n)) items.push(`${p.short} L${n} · ${p.tiers[n]}: ${fmtCr(partUpgradeCost(def, p.id, n))}`) }
+    if (items.length) out.push({ id: `upgrade:${own.uid}:${own.stage}:${ENGINE_PARTS.map((p) => partLevel(own, p.id)).join('')}`, at: st.ledger.at(-1)?.at ?? new Date(0).toISOString(), from: { name: 'R&D department', role: 'Engineering' }, category: 'team', filters: ['team'], subject: `R&D · ${items.length} upgrade${items.length > 1 ? 's' : ''} affordable for the ${def.name}`, preview: items[0],
+      sections: [{ kind: 'text', text: `With ${fmtCr(st.credits)} in the bank these are within reach. Hover the engine in the Garage to fit parts.` }, { kind: 'list', title: 'Available now', items, tone: 'info' }], actions: [{ kind: 'jump', tab: 'garage', label: 'Open the engine bay', sel: own.uid }], priority: 'normal' })
+  }
+  return out
+}
+
+const NEWS_FROM: Record<NewsItem['kind'], { from: { name: string; role: string }; cat: InboxCategory; filters: InboxFilter[]; jump?: CareerJump }> = {
+  result: { from: SAM, cat: 'team', filters: ['team'], jump: 'season' },
+  purchase: { from: PADDOCK, cat: 'team', filters: ['team'], jump: 'garage' },
+  contract: { from: PADDOCK, cat: 'offer', filters: ['team', 'offers'], jump: 'team' },
+  sponsor: { from: { name: 'Commercial desk', role: 'Sponsorship' }, cat: 'sponsor', filters: ['sponsors'], jump: 'team' },
+  licence: { from: LEAGUE, cat: 'league', filters: ['team'], jump: 'licences' },
+  season: { from: LEAGUE, cat: 'league', filters: ['team', 'rivals'], jump: 'season' },
+  pb: { from: SAM, cat: 'team', filters: ['team'] },
+  info: { from: PADDOCK, cat: 'team', filters: ['team'] }
+}
+
+/** Every email for the career, newest first. Archived ones are included (the UI filters them). */
+const INVITE_AGAIN_DAYS = 14
+
+function inviteTargets(st: CareerState): { id: string; brand: string; name: string; cars: string[] }[] {
+  const vw = allCareerCars().filter((c) => c.series === 'vwclub').map((c) => c.id)
+  return [
+    { id: 'vwclub', brand: 'Volkswagen', name: st.seriesNames?.vwclub ?? 'Classic Dub Club Challenge', cars: vw },
+    ...MAKER_CLUBS.map((c) => ({ id: c.id, brand: c.brand, name: st.seriesNames?.[c.id] ?? c.name, cars: [...c.cars] }))
+  ]
+}
+
+/** An invitation email, only while the player still qualifies. A declined invite returns after 14 in-game days, and only if they still qualify — selling a car and dropping below the requirement sends nothing. */
+function inviteEmails(st: CareerState): Email[] {
+  const ib = inboxOf(st)
+  const today = calendarDate(st)
+  const out: Email[] = []
+  for (const club of inviteTargets(st)) {
+    const prog = clubProgress(st, club.id, club.cars)
+    if (!prog.open) continue
+    if (ib.offers[`invite:${club.id}`]?.status === 'accepted') continue
+    const declined = Object.entries(ib.offers).filter(([k, v]) => k.startsWith(`invite:${club.id}:`) && v.status === 'declined')
+    const last = declined.sort((a, b) => b[1].at.localeCompare(a[1].at))[0]
+    if (last && daysBetween(last[1].at.slice(0, 10), today) < INVITE_AGAIN_DAYS) continue
+    const cycle = declined.length + 1
+    const id = `invite:${club.id}:${cycle}`
+    out.push({
+      id, at: `${today}T09:00:00.000Z`, from: { name: `${club.brand} Club`, role: 'Series secretary' }, category: 'offer', filters: ['offers'],
+      subject: `Invitation: ${club.name}`,
+      preview: `You have earned a place in the ${club.name}. Accept to enter, or decline and we will write again in 14 days if you still qualify.`,
+      sections: [
+        { kind: 'text', text: `The ${club.name} is invitation only, and you have met the standard. ${prog.text} The series is open to you from the next season you plan.` },
+        { kind: 'text', text: 'Accept and the series is yours to enter. Decline and this invitation closes. We will write again in 14 in-game days, but only if you still meet the requirement. Sell a car or fall short of the wins and there will be no letter.' },
+        { kind: 'stats', title: 'Your standing', rows: [{ label: 'Wins in a ' + club.brand, value: `${prog.wins} / ${prog.need.wins}`, tone: 'good' }, { label: club.brand + ' cars owned', value: `${prog.owned} / ${prog.need.own}` }] }
+      ],
+      actions: [{ kind: 'accept-invite', id: club.id, label: 'Accept invitation' }, { kind: 'decline-invite', id: club.id, label: 'Decline' }],
+      priority: 'high'
+    })
+  }
+  return out
+}
+
+export function acceptInvite(st: CareerState, seriesId: string, at = new Date().toISOString()): CareerState {
+  const club = seriesId === 'vwclub' ? { name: 'the VW Club' } : makerClubById(seriesId)
+  if (!club && seriesId !== 'vwclub') fail('Unknown series.')
+  return withInbox(news(st, 'info', `Invitation accepted: ${club?.name ?? seriesId}. You can plan a season in it.`, undefined, at), (ib) => ({ ...ib, offers: { ...ib.offers, [`invite:${seriesId}`]: { status: 'accepted', at } } }))
+}
+
+export function declineInvite(st: CareerState, seriesId: string, at = new Date().toISOString()): CareerState {
+  const ib = inboxOf(st)
+  const cycle = Object.keys(ib.offers).filter((k) => k.startsWith(`invite:${seriesId}:`) && ib.offers[k]?.status === 'declined').length + 1
+  return withInbox(st, (x) => ({ ...x, archived: addTo(x.archived, `invite:${seriesId}:${cycle}`), offers: { ...x.offers, [`invite:${seriesId}:${cycle}`]: { status: 'declined', at } } }))
+}
+
+export function buildInbox(st: CareerState): Email[] {
+  const ib = inboxOf(st)
+  const out: Email[] = []
+  const cur = st.seasons.find((s) => !s.done) ?? st.seasons.at(-1)
+  for (const season of st.seasons) for (const r of season.rounds) {
+    const d = debriefEmail(st, season, r); if (d) out.push(d)
+    const p = practiceEmail(st, season, r); if (p) out.push(p)
+  }
+  if (cur && cur.rounds.some((r) => r.status === 'done')) {
+    const done = cur.rounds.filter((r) => r.status === 'done')
+    const last = done.at(-1)!
+    const table = standings(cur)
+    const me = table.findIndex((x) => x.id === 'me') + 1
+    out.push({ id: `standings:${cur.id}:${done.length}`, at: last.date, from: LEAGUE, category: 'league', filters: ['team', 'rivals'], subject: `Standings · Season ${cur.number} after R${last.index}`, preview: `You are P${me} with ${cur.points} pts · leader ${table[0]?.id === 'me' ? 'you' : table[0]?.name} ${table[0]?.points ?? 0} pts`,
+      sections: [{ kind: 'text', text: `${done.length} of ${cur.rounds.length} rounds done.${me === 1 ? ' You lead the championship.' : ` ${(table[0]?.points ?? 0) - cur.points} points to the lead.`}` }, standingsTable(cur)], actions: [{ kind: 'jump', tab: 'season', label: 'Full standings' }], priority: 'normal' })
+  }
+  for (const d of SPONSORS) { const e = sponsorOffer(st, d, ib); if (e) out.push(e) }
+  for (const t of teamOffers(st)) { const e = teamOfferEmail(st, t, ib); if (e) out.push(e) }
+  for (const c of st.challenges ?? []) if (c.status === 'open' || c.status === 'accepted') out.push(challengeEmail(st, c))
+  out.push(...promotionEmails(st), ...workshopEmails(st), ...inviteEmails(st))
+  for (const n of st.news) {
+    if (n.kind === 'result') continue // covered by the engineer's debrief with the real numbers
+    const m = NEWS_FROM[n.kind] ?? NEWS_FROM.info
+    const subject = n.text.length > 70 ? `${n.text.slice(0, 67).replace(/\s+\S*$/, '')}…` : n.text
+    out.push({ id: `news:${n.id}`, at: n.at, from: m.from, category: m.cat, filters: m.filters, subject, preview: n.text, sections: [{ kind: 'text', text: n.text }], actions: m.jump ? [{ kind: 'jump', tab: m.jump, label: 'Open' }] : [], priority: 'normal' })
+  }
+  // v1.5.11: calendar emails arrive (unread) when simulated time reaches their date
+  for (const x of arrivedItems(st, 'email')) {
+    const cat = x.cat as EmailCat
+    const category: InboxCategory = cat === 'sponsor' ? 'sponsor' : cat === 'offer' ? 'offer' : cat === 'league' || cat === 'stewards' ? 'league' : 'team'
+    const filters: InboxFilter[] = cat === 'sponsor' ? ['sponsors', 'offers'] : cat === 'offer' ? ['team', 'offers'] : ['team']
+    const actions: EmailAction[] = []
+    if (x.jump && x.jump !== 'calendar') actions.push({ kind: 'jump', tab: x.jump, label: x.jump === 'weekend' ? 'Open the briefing' : x.jump === 'team' ? 'Sponsors & teams' : 'Open' })
+    actions.push({ kind: 'jump', tab: 'calendar', label: 'Calendar' })
+    out.push({ id: `cal:${x.id}`, at: `${x.arrivedOn}T09:00:00.000Z`, from: { name: x.from, role: x.role ?? EMAIL_CAT_LABEL[cat] }, category, filters, subject: x.title, preview: x.body.length > 140 ? `${x.body.slice(0, 137)}…` : x.body,
+      sections: [{ kind: 'text', text: x.body }, { kind: 'terms', title: 'Career calendar', rows: [{ label: 'Arrived', value: fmtDay(x.arrivedOn) }, { label: 'Type', value: EMAIL_CAT_LABEL[cat] + (x.major ? ' · major' : '') }] }], actions, priority: x.major ? 'high' : 'normal' })
+  }
+  const seen = new Set<string>()
+  return out.filter((e) => (seen.has(e.id) ? false : (seen.add(e.id), true))).sort((a, b) => b.at.localeCompare(a.at))
+}
+
+export const isUnread = (st: Pick<CareerState, 'inbox'>, id: string) => !inboxOf(st).read.includes(id)
+export function filterInbox(st: Pick<CareerState, 'inbox'>, mail: Email[], f: InboxFilter): Email[] {
+  const ib = inboxOf(st)
+  const archived = (e: Email) => ib.archived.includes(e.id)
+  if (f === 'archived') return mail.filter(archived)
+  const live = mail.filter((e) => !archived(e))
+  if (f === 'all') return live
+  if (f === 'unread') return live.filter((e) => !ib.read.includes(e.id))
+  if (f === 'starred') return mail.filter((e) => ib.starred.includes(e.id))
+  return live.filter((e) => e.filters.includes(f))
+}
+export const unreadCount = (st: Pick<CareerState, 'inbox'>, mail: Email[]) => filterInbox(st, mail, 'unread').length
+
+const withInbox = (st: CareerState, f: (ib: InboxState) => InboxState): CareerState => ({ ...st, inbox: f(inboxOf(st)) })
+const addTo = (xs: string[], id: string) => (xs.includes(id) ? xs : [...xs, id].slice(-LIST_CAP))
+export const markRead = (st: CareerState, id: string): CareerState => (inboxOf(st).read.includes(id) ? st : withInbox(st, (ib) => ({ ...ib, read: addTo(ib.read, id) })))
+export const markAllRead = (st: CareerState, ids: string[]): CareerState => withInbox(st, (ib) => ({ ...ib, read: [...new Set([...ib.read, ...ids])].slice(-LIST_CAP) }))
+export const toggleStar = (st: CareerState, id: string): CareerState => withInbox(st, (ib) => ({ ...ib, starred: ib.starred.includes(id) ? ib.starred.filter((x) => x !== id) : addTo(ib.starred, id) }))
+export const toggleArchive = (st: CareerState, id: string): CareerState => withInbox(st, (ib) => ({ ...ib, archived: ib.archived.includes(id) ? ib.archived.filter((x) => x !== id) : addTo(ib.archived, id), read: addTo(ib.read, id) }))
+export function replyTo(st: CareerState, id: string, text: string, at = new Date().toISOString()): CareerState {
+  if (!text.trim()) fail('Write a reply first.')
+  return withInbox(st, (ib) => ({ ...ib, replies: { ...ib.replies, [id]: { text: text.trim().slice(0, 280), at } }, read: addTo(ib.read, id) }))
+}
+
+/** Negotiation: one try per offer. Reputation, podiums and wins raise the odds; success adds a signing bonus paid when you sign. */
+export function negotiateSponsor(st: CareerState, sponsorId: string, at = new Date().toISOString()): { state: CareerState; success: boolean; bonus: number } {
+  const d = SPONSORS.find((x) => x.id === sponsorId) ?? fail('Unknown sponsor.')
+  const id = `offer:sponsor:${sponsorId}`
+  if (inboxOf(st).offers[id]) fail('You have already negotiated this offer.')
+  const chance = Math.max(0.2, Math.min(0.85, 0.4 + st.reputation * 0.03 + st.stats.podiums * 0.03 + st.stats.wins * 0.04))
+  const r = rng(`negotiate|${sponsorId}|${st.stats.races}|${st.reputation}`)
+  const success = r() < chance
+  const bonus = success ? Math.round((d.retainer * (0.6 + r() * 0.8)) / 10) * 10 : 0
+  const state = withInbox(st, (ib) => ({ ...ib, read: addTo(ib.read, id), offers: { ...ib.offers, [id]: success ? { status: 'negotiated', bonus, at } : { status: 'firm', at } } }))
+  return { state, success, bonus }
+}
+export function acceptSponsorOffer(st: CareerState, sponsorId: string, at = new Date().toISOString()): CareerState {
+  const id = `offer:sponsor:${sponsorId}`
+  const prev = inboxOf(st).offers[id]
+  let s = signSponsor(st, sponsorId)
+  if (prev?.status === 'negotiated' && prev.bonus) s = tx(s, prev.bonus, 'sponsor', `${SPONSORS.find((x) => x.id === sponsorId)!.name}: negotiated signing bonus`, `signing:${sponsorId}`, at)
+  return withInbox(s, (ib) => ({ ...ib, read: addTo(ib.read, id), offers: { ...ib.offers, [id]: { status: 'accepted', bonus: prev?.bonus, at } } }))
+}
+export function acceptTeamOffer(st: CareerState, teamId: string, at = new Date().toISOString()): CareerState {
+  const id = `offer:team:${teamId}`
+  return withInbox(signTeam(st, teamId), (ib) => ({ ...ib, read: addTo(ib.read, id), offers: { ...ib.offers, [id]: { status: 'accepted', at } } }))
+}
+export function declineOffer(st: CareerState, emailId: string, at = new Date().toISOString()): CareerState {
+  if (!emailId.startsWith('offer:')) fail('Only offers can be declined here.')
+  const s = withInbox(st, (ib) => ({ ...ib, read: addTo(ib.read, emailId), archived: addTo(ib.archived, emailId), offers: { ...ib.offers, [emailId]: { status: 'declined', at } } }))
+  return news(s, 'info', `Declined: ${emailId.startsWith('offer:team:') ? TEAMS.find((t) => `offer:team:${t.id}` === emailId)?.name ?? 'team offer' : SPONSORS.find((d) => `offer:sponsor:${d.id}` === emailId)?.name ?? 'sponsor offer'}.`, undefined, at)
+}
+export const acceptChallengeFromInbox = (st: CareerState, id: string, at?: string) => markRead(acceptChallenge(st, id, at), `challenge:${id}`)
+export const declineChallengeFromInbox = (st: CareerState, id: string) => markRead(declineChallenge(st, id), `challenge:${id}`)

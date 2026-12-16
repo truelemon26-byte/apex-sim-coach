@@ -23,6 +23,10 @@ import type { CareerLap } from './engine'
 import type { GridEntry } from './grid'
 import { ballastCap, BALANCE_CAPS } from './balance'
 import type { TwoRealLaunch } from './twoReal'
+import { DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, raceLapsOf } from './sessionClock'
+import { safeAiAggression } from './aiBraking'
+import { combineRestrictor, STAGE_RESTRICTOR } from './stageSpec'
+import type { TrackType } from './catalog'
 
 export type AcSessionKind = 'practice' | 'qualifying' | 'race' | 'hotlap' | 'timeattack' | 'stage' | 'freeroam'
 export const AC_SESSION_TYPE: Record<AcSessionKind, number> = { practice: 1, qualifying: 2, race: 3, hotlap: 4, timeattack: 5, stage: 1, freeroam: 1 }
@@ -59,15 +63,35 @@ export interface LaunchSpec {
   player?: { ballastKg: number; restrictorPct: number }
   /** one-make cup: BALLAST 0 / RESTRICTOR 0 for every car, whatever the entries say */
   oneMake?: boolean
+  /** v1.5.3: [SESSION_0] NAME shown by Content Manager / AC ("Sprint", "Timed Stage"); default from the session kind */
+  sessionName?: string
+  /** v1.5.4 AI braking: the track type, so race.ini never gets an AI_AGGRESSION above the road / light-car ceiling (aiBraking.ts) */
+  trackType?: TrackType | null
+  /** v1.5.4: part of player.restrictorPct that comes from unrepaired car damage (damage.ts) */
+  damagePenaltyPct?: number
+  /** v1.5.5 upgrade stage spec (stageSpec.ts): RESTRICTOR % every car in the field runs at the player's upgrade stage, combined with each car's own trim */
+  stageRestrictorPct?: number
+  /** v1.5.6 CSP damage persistence (cspDamage.ts): the player's owned car and the unrepaired Garage damage loaded onto it in AC */
+  carDamage?: { carUid: string; zones: import('./damage').Zones }
+  /** v1.5.7 engine-bay power parts (engineParts.ts): RESTRICTOR % taken off the player's car only, below the field's stage spec */
+  playerPartsReliefPct?: number
+  /** v1.5.7 paddle-shift conversion fitted on the player's car (briefing note; AC shifts any car on paddles) */
+  paddleShift?: boolean
+  /** v1.5.11 calendar conditions (conditions.ts): date + season, night / dusk lighting, Pure weather type, climate. Career launches only. */
+  conditions?: import('./conditions').RaceConditions
 }
 
-/** Ballast (kg, steps of 5, ≤ 100 kg and ≤ 8% of `massKg` when known) and restrictor (%, ≤ 12) as written to race.ini; a one-make cup is always 0/0. */
-export function safeBalance(ballastKg: number | undefined, restrictorPct: number | undefined, oneMake?: boolean, massKg?: number | null): { BALLAST: number; RESTRICTOR: number } {
+/**
+ * Ballast (kg, steps of 5, ≤ 100 kg and ≤ 8% of `massKg` when known) and restrictor (%, ≤ 12) as written to race.ini; a one-make cup is always 0/0.
+ * v1.5.5: `stagePct` is the upgrade-stage restrictor every car in the field shares (stageSpec.ts), combined multiplicatively with the car's own trim.
+ */
+export function safeBalance(ballastKg: number | undefined, restrictorPct: number | undefined, oneMake?: boolean, massKg?: number | null, stagePct = 0): { BALLAST: number; RESTRICTOR: number } {
   if (oneMake) return { BALLAST: 0, RESTRICTOR: 0 }
   const cap = massKg ? ballastCap(massKg) : BALANCE_CAPS.ballastKg
   const b = Math.max(0, Math.min(cap, Math.round((Number(ballastKg) || 0) / BALANCE_CAPS.ballastStep) * BALANCE_CAPS.ballastStep))
   const x = Math.max(0, Math.min(BALANCE_CAPS.restrictorPct, Math.round(Number(restrictorPct) || 0)))
-  return { BALLAST: b, RESTRICTOR: x }
+  const sp = Math.max(0, Math.min(STAGE_RESTRICTOR.street, Math.round(Number(stagePct) || 0)))
+  return { BALLAST: b, RESTRICTOR: sp ? combineRestrictor(x, sp) : x }
 }
 
 /** The one-make cup guarantee on a launch spec: nobody carries ballast or restrictor, and the setup is the car's own. */
@@ -76,6 +100,25 @@ export function oneMakeLaunch<T extends LaunchSpec>(spec: T): T {
 }
 
 export const sunAngleFor = (timeMin: number) => Math.max(-80, Math.min(80, (16 * (timeMin * 60 - 46800)) / 3600))
+/** v1.5.11 the real sun angle for any time of day (CSP's __CM_UNCLAMPED_SUN_ANGLE: 21:30 → 136°, past vanilla AC's ±80° = 08:00–18:00). */
+export const unclampedSunAngleFor = (timeMin: number) => (16 * (timeMin * 60 - 46800)) / 3600
+/**
+ * v1.5.11 the [LIGHTING] keys Content Manager writes for Custom Shaders Patch (read by CSP's launcher contract: CONDITIONS_24H,
+ * CONDITIONS_SPECIFIC_DATE, WEATHERFX_LAUNCHER_CONTROLLED): the 24-hour time, the calendar date, the WeatherFX (Pure) weather type,
+ * humidity / pressure, and the track's geotag + time zone. Controller "base" = these launcher conditions; never live weather.
+ */
+export function cspConditionKeys(timeMin: number, c: import('./conditions').RaceConditions): Record<string, string | number> {
+  return {
+    __CM_UNCLAMPED_SUN_ANGLE: unclampedSunAngleFor(timeMin).toFixed(2),
+    __CM_DATE: Math.round(Date.parse(c.date + 'T12:00:00Z') / 1000),
+    __CM_DATE_USE_TIME: 0,
+    __CM_WEATHER_TYPE: c.weather.cspType,
+    __CM_WEATHER_CONTROLLER: c.controller,
+    __CM_WEATHER_HUMIDITY: c.humidity,
+    __CM_WEATHER_PRESSURE: c.pressure,
+    ...(c.geo.known ? { __TRACK_GEOTAG_LAT: c.geo.lat.toFixed(4), __TRACK_GEOTAG_LONG: c.geo.lon.toFixed(4), __TRACK_TIMEZONE_BASE_OFFSET: c.geo.tzBaseSec, __TRACK_TIMEZONE_DTS: c.geo.dst ? 1 : 0, __TRACK_TIMEZONE_OFFSET: c.geo.tzOffsetSec } : {})
+  }
+}
 const b = (v: boolean) => (v ? 1 : 0)
 
 /** Spec for a session in the AC ini format. Single-session presets: one career session = one AC launch. */
@@ -86,28 +129,34 @@ export function buildRaceIni(s: LaunchSpec): string {
   sec.push(['HEADER', { VERSION: 2 }])
   sec.push(['RACE', {
     TRACK: s.track.folder, CONFIG_TRACK: s.track.layout ?? '', MODEL: s.car.model, MODEL_CONFIG: '', SKIN: s.car.skin ?? '',
-    CARS: grid.length + 1, AI_LEVEL: Math.round(s.aiLevel), DRIFT_MODE: 0, RACE_LAPS: s.session === 'race' ? s.laps ?? 5 : 0,
+    CARS: grid.length + 1, AI_LEVEL: Math.round(s.aiLevel), DRIFT_MODE: 0, RACE_LAPS: raceLapsOf(s.session, s.laps) ?? 0,
     FIXED_SETUP: b(s.fixedSetup), PENALTIES: b(s.penalties), JUMP_START_PENALTY: s.jumpStartPenalty,
     // v1.5.2: CSP "new mode" selector (2REAL's traffic mode); only when 2REAL is driving this session
     ...(s.twoReal?.active ? { __CM_CUSTOM_MODE: s.twoReal.mode } : {})
   }])
-  sec.push(['CAR_0', { SETUP: '', SKIN: s.car.skin ?? '', MODEL: '-', MODEL_CONFIG: '', ...safeBalance(s.player?.ballastKg, s.player?.restrictorPct, s.oneMake), DRIVER_NAME: s.driverName, NATIONALITY: s.nationality ?? '' }])
+  sec.push(['CAR_0', { SETUP: '', SKIN: s.car.skin ?? '', MODEL: '-', MODEL_CONFIG: '', ...safeBalance(s.player?.ballastKg, s.player?.restrictorPct, s.oneMake, null, Math.max(0, (s.stageRestrictorPct ?? 0) - Math.max(0, s.playerPartsReliefPct ?? 0))), DRIVER_NAME: s.driverName, NATIONALITY: s.nationality ?? '' }])
   grid.forEach((g, i) => sec.push([`CAR_${i + 1}`, {
-    MODEL: g.model, SKIN: g.skin ?? '', SETUP: '', MODEL_CONFIG: '', AI_LEVEL: Math.round(g.aiLevel), AI_AGGRESSION: Math.round(g.aiAggression),
-    DRIVER_NAME: g.driverName, NATIONALITY: '', ...safeBalance(g.ballastKg, g.restrictorPct, s.oneMake)
+    MODEL: g.model, SKIN: g.skin ?? '', SETUP: '', MODEL_CONFIG: '', AI_LEVEL: Math.round(g.aiLevel), AI_AGGRESSION: safeAiAggression(g.aiAggression, { trackType: s.trackType, model: g.model }),
+    DRIVER_NAME: g.driverName, NATIONALITY: '', ...safeBalance(g.ballastKg, g.restrictorPct, s.oneMake, null, s.stageRestrictorPct)
   }]))
   const name = { practice: 'Practice', qualifying: 'Qualifying', race: 'Race', hotlap: 'Hotlap', timeattack: 'Time Attack', stage: 'Stage', freeroam: 'Free Roam' }[s.session]
-  const session: Record<string, string | number> = { NAME: name, TYPE: AC_SESSION_TYPE[s.session] }
-  if (s.session === 'race') { session.LAPS = s.laps ?? 5; session.DURATION_MINUTES = 0; session.SPAWN_SET = 'START'; session.STARTING_POSITION = Math.max(1, Math.min(grid.length + 1, s.startingPosition ?? grid.length + 1)) }
+  const session: Record<string, string | number> = { NAME: s.sessionName || name, TYPE: AC_SESSION_TYPE[s.session] }
+  // Race (TYPE=3) is the only session AC finishes on a lap count, and only when LAPS > 0.
+  // DURATION_MINUTES must stay 0: LAPS=0 makes the race timed and it will not end on laps,
+  // even if a duration was also passed on the spec. Practice and qualifying are timed and do not get a LAPS key.
+  const raceLaps = raceLapsOf(s.session, s.laps)
+  if (raceLaps != null) { session.LAPS = raceLaps; session.DURATION_MINUTES = 0; session.SPAWN_SET = 'START'; session.STARTING_POSITION = Math.max(1, Math.min(grid.length + 1, s.startingPosition ?? grid.length + 1)) }
   // v1.5.3 Free Roam: a practice session from the pits with no AI and no real end (600 minutes), so the drive is as long as you like
   else if (s.session === 'freeroam') { session.DURATION_MINUTES = s.durationMin ?? 600; session.SPAWN_SET = 'PIT' }
   else if (s.session === 'hotlap') { session.DURATION_MINUTES = s.durationMin ?? 15; session.SPAWN_SET = 'HOTLAP_START' }
   else if (s.session === 'timeattack' || s.session === 'stage') { session.DURATION_MINUTES = s.durationMin ?? 15; session.SPAWN_SET = 'START' }
-  else { session.DURATION_MINUTES = s.durationMin ?? (s.session === 'practice' ? 15 : 10); session.SPAWN_SET = 'PIT' }
+  else { session.DURATION_MINUTES = s.durationMin ?? (s.session === 'practice' ? DEFAULT_PRACTICE_MIN : DEFAULT_QUALIFYING_MIN); session.SPAWN_SET = 'PIT' }
   sec.push(['SESSION_0', session])
   sec.push(['TEMPERATURE', { AMBIENT: Math.round(s.ambientC), ROAD: Math.round(s.roadC) }])
-  sec.push(['LIGHTING', { SUN_ANGLE: sunAngleFor(s.timeMin).toFixed(2), TIME_MULT: (s.timeMult ?? 1).toFixed(1), CLOUD_SPEED: '0.200' }])
+  const c = s.conditions
+  sec.push(['LIGHTING', { SUN_ANGLE: sunAngleFor(s.timeMin).toFixed(2), TIME_MULT: (s.timeMult ?? 1).toFixed(1), CLOUD_SPEED: '0.200', ...(c ? cspConditionKeys(s.timeMin, c) : {}) }])
   sec.push(['WEATHER', { NAME: s.weather }])
+  if (c) sec.push(['WIND', { SPEED_KMH_MIN: c.windKmh[0], SPEED_KMH_MAX: c.windKmh[1], DIRECTION_DEG: c.windDeg }])
   // CM's "Optimum" dynamic-track preset values
   sec.push(['DYNAMIC_TRACK', { SESSION_START: 100, RANDOMNESS: 0, LAP_GAIN: 1, SESSION_TRANSFER: 100 }])
   sec.push(['GHOST_CAR', { RECORDING: 0, PLAYING: 0, SECONDS_ADVANTAGE: 0, LOAD: 0, FILE: '', ENABLED: 0 }])
@@ -116,6 +165,8 @@ export function buildRaceIni(s: LaunchSpec): string {
   sec.push(['LAP_INVALIDATOR', { ENABLED: 1 }])
   sec.push(['OPTIONS', { USE_MPH: 0 }])
   sec.push(['APEX_CAREER', { TAG_KIND: s.tag.kind, TAG_ID: s.tag.id, FIXTURE: b(!!s.tag.fixture) }])
+  // v1.5.11: what the career asked for (read back by tests / support): calendar date + season, time of day, Pure, live weather off
+  if (c) sec.push(['APEX_CONDITIONS', { DATE: c.date, USE_SPECIFIC_DATE: 1, SEASON: c.season, HEMISPHERE: c.hemisphere, TIME_OF_DAY: c.timeOfDay, START: `${String(Math.floor(s.timeMin / 60)).padStart(2, '0')}:${String(s.timeMin % 60).padStart(2, '0')}`, EVENT: c.eventName ?? '', WEATHER_FX: 'pure', PURE_WEATHER: c.weather.kind, LIVE_WEATHER: 0, HEADLIGHTS: b(c.headlights) }])
   return sec.map(([n, kv]) => `[${n}]\n${Object.entries(kv).map(([k, v]) => `${k}=${v}`).join('\n')}`).join('\n\n') + '\n'
 }
 
@@ -152,14 +203,16 @@ export interface ParsedResult {
   session: { type: number; name: string }
   /** v1.4.4: race length in laps from race_out.json (0 = timed / not a race) */
   lapsCount?: number
-  playerLaps: { n: number; timeSec: number; cuts: number; valid: boolean }[]
+  playerLaps: { n: number; timeSec: number; cuts: number; valid: boolean; /** v1.5.4 AC sector splits (s) */ sectors?: number[] }[]
   bestSec: number | null
   /** finishing position of the player (car 0) in a race session with AI, else null */
   position: number | null
   field: number
   order: { name: string; car: string; position: number }[]
   /** every car in the file with its best valid lap (AC records AI laps too) and race position */
-  drivers: { index: number; name: string; car: string; bestSec: number | null; position: number | null }[]
+  drivers: { index: number; name: string; car: string; bestSec: number | null; position: number | null; /** v1.5.4 laps AC recorded for the car and their total time (s) */ lapsDone?: number; totalSec?: number | null }[]
+  /** v1.5.4 every timed lap AC recorded in the session, player and AI (standings "all times") */
+  allLaps?: { car: number; name: string; lap: number; timeSec: number; cuts: number; valid: boolean; sectors?: number[] }[]
 }
 
 /** Parse race_out.json and check it belongs to the launched event (same car and track). */
@@ -177,7 +230,8 @@ export function parseRaceOut(raw: unknown, expect: { car: string; track: string 
   if (!(t === want || t.startsWith(want + '-') || t.startsWith(want + '/'))) return { ...base, reason: `Result is for track “${track}”, not ${expect.track}.` }
   if (playerCar.toLowerCase() !== expect.car.toLowerCase()) return { ...base, reason: `Result is for car “${playerCar}”, not ${expect.car}.` }
   const laps = (s.laps ?? []).filter((l) => l.car === 0).sort((a, b) => a.lap - b.lap)
-  const playerLaps = laps.map((l) => ({ n: l.lap + 1, timeSec: l.time / 1000, cuts: l.cuts ?? 0, valid: (l.cuts ?? 0) === 0 && l.time > 0 }))
+  const secs = (l: RaceOutLap) => (Array.isArray(l.sectors) && l.sectors.length && l.sectors.every((x) => Number.isFinite(x) && x > 0) ? l.sectors.map((x) => x / 1000) : undefined)
+  const playerLaps = laps.map((l) => ({ n: l.lap + 1, timeSec: l.time / 1000, cuts: l.cuts ?? 0, valid: (l.cuts ?? 0) === 0 && l.time > 0, ...(secs(l) ? { sectors: secs(l) } : {}) }))
   const valid = playerLaps.filter((l) => l.valid)
   const bestSec = valid.length ? Math.min(...valid.map((l) => l.timeSec)) : null
   let position: number | null = null
@@ -190,14 +244,17 @@ export function parseRaceOut(raw: unknown, expect: { car: string; track: string 
   const drivers = players.map((p, index) => {
     const v = (s.laps ?? []).filter((l) => l.car === index && (l.cuts ?? 0) === 0 && l.time > 0).map((l) => l.time / 1000)
     const ri = Array.isArray(s.raceResult) && s.type === 3 ? s.raceResult.indexOf(index) : -1
-    return { index, name: String(p?.name ?? `Car ${index}`), car: String(p?.car ?? ''), bestSec: v.length ? Math.min(...v) : null, position: ri >= 0 ? ri + 1 : null }
+    const mine = (s.laps ?? []).filter((l) => l.car === index && l.time > 0)
+    const tot = Array.isArray(s.lapstotal) && Number(s.lapstotal[index]) > 0 ? Number(s.lapstotal[index]) / 1000 : mine.length ? mine.reduce((a, l) => a + l.time, 0) / 1000 : null
+    return { index, name: String(p?.name ?? `Car ${index}`), car: String(p?.car ?? ''), bestSec: v.length ? Math.min(...v) : null, position: ri >= 0 ? ri + 1 : null, lapsDone: mine.length, totalSec: tot }
   })
-  return { ...base, ok: true, playerLaps, bestSec, position, order, drivers }
+  const allLaps = (s.laps ?? []).filter((l) => l.time > 0 && l.car >= 0).map((l) => ({ car: l.car, name: String(players[l.car]?.name ?? `Car ${l.car}`), lap: l.lap + 1, timeSec: l.time / 1000, cuts: l.cuts ?? 0, valid: (l.cuts ?? 0) === 0, ...(secs(l) ? { sectors: secs(l) } : {}) }))
+  return { ...base, ok: true, playerLaps, bestSec, position, order, drivers, allLaps }
 }
 
 /** Convert parsed AC laps into career laps (AC's own timing = official; a lap with cuts is invalid). */
 export function careerLapsFrom(p: ParsedResult, sessionId: string, fixture = false): CareerLap[] {
-  return p.playerLaps.map((l) => ({ n: l.n, time: l.timeSec, valid: l.valid, timing: 'official' as const, sessionId, car: p.playerCar, sim: 'ac' as const, ...(fixture ? { fixture: true } : {}) }))
+  return p.playerLaps.map((l) => ({ n: l.n, time: l.timeSec, valid: l.valid, timing: 'official' as const, sessionId, car: p.playerCar, sim: 'ac' as const, ...(l.sectors ? { sectors: l.sectors } : {}), ...(l.cuts ? { cuts: l.cuts } : {}), ...(fixture ? { fixture: true } : {}) }))
 }
 
 /** Rank by best valid lap (qualifying / hotlap / stage time-off). Cars without a valid lap go last. */

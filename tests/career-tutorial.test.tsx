@@ -31,7 +31,7 @@ describe('career tutorial steps', () => {
   })
   it('states the Legends unlock rule for the Renault driver', () => {
     const l = TUTORIAL_STEPS.find((s) => s.id === 'legends')!
-    expect(l.route).toBe('legends'); expect(l.body.join(' ')).toContain('within 107%'); expect(l.body.join(' ')).toContain('Oulton Park Island')
+    expect(l.route).toBe('legends'); expect(l.body.join(' ')).toContain('within 107%'); expect(l.body.join(' ')).toContain('verified record')
   })
   it('uses British English', () => {
     expect(text).not.toMatch(/\b(color|center|organize|behavior|license center)\b/i)

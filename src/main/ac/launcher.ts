@@ -31,6 +31,17 @@ export async function findContentManager(): Promise<string | null> {
   const m = /"([^"]+\.exe)"/i.exec(out)
   return m && existsSync(m[1]) ? m[1] : null
 }
+/** Open Content Manager if it is installed and not already running. */
+export async function ensureContentManager(): Promise<'opened' | 'running' | 'missing'> {
+  const exe = await findContentManager()
+  if (!exe) return 'missing'
+  const image = exe.split(/[\\/]/).pop() ?? 'Content Manager.exe'
+  if (await processRunning(image)) return 'running'
+  const { spawn } = await import('child_process')
+  spawn(exe, [], { detached: true, stdio: 'ignore' }).unref()
+  return 'opened'
+}
+
 export function acRootFrom(cars: CarEntry[]): string | null {
   const c = cars.find((x) => x.sim === 'ac' && x.path)
   if (!c?.path) return null
@@ -91,13 +102,14 @@ export async function launchAc(spec: LaunchSpec, env: AcEnv, o: { dataDir: strin
  * Wait for the session to finish and read race_out.json. Resolves null when the game was closed
  * without writing a newer result (the caller then falls back to telemetry-based settling).
  */
-export async function waitForResult(h: LaunchHandle, env: AcEnv, o: { pollMs?: number; maxMs?: number; isCancelled?: () => boolean } = {}): Promise<{ parsed: ParsedResult; file: string } | null> {
+export async function waitForResult(h: LaunchHandle, env: AcEnv, o: { pollMs?: number; maxMs?: number; isCancelled?: () => boolean; isFinished?: () => boolean } = {}): Promise<{ parsed: ParsedResult; file: string } | null> {
   const poll = o.pollMs ?? 4000, max = o.maxMs ?? 6 * 3600 * 1000
   const exe = env.acRoot && existsSync(join(env.acRoot, 'acs_pro.exe')) ? 'acs_pro.exe' : 'acs.exe'
   let seenRunning = false
   const t0 = Date.now()
   while (Date.now() - t0 < max && !o.isCancelled?.()) {
     await new Promise((r) => setTimeout(r, poll))
+    if (o.isFinished?.()) break
     const running = await processRunning(exe)
     if (running) { seenRunning = true; continue }
     if (!seenRunning && Date.now() - t0 < 180000) continue // CM / AC still loading
@@ -116,6 +128,59 @@ export async function readRaceOut(h: Pick<LaunchHandle, 'startedAt' | 'spec'>, d
     return { parsed, file }
   } catch { return null }
 }
+
+/**
+ * End a finished session so AC writes race_out.json and exits.
+ * taskkill posts WM_CLOSE to every top-level window of acs.exe, including the ones Custom Shaders Patch
+ * opens. That crashes Assetto Corsa instead of a normal exit, and the missing result is a DNF.
+ * CloseMainWindow, then PostMessage, go to the game window only — the same as clicking its close button.
+ * There is no taskkill fallback.
+ */
+export async function closeAcGracefully(): Promise<boolean> {
+  if (process.platform !== 'win32') return false
+  const out = await run('powershell', ['-NoProfile', '-NonInteractive', '-Command', CLOSE_MAIN])
+  return out.includes('ok')
+}
+const CLOSE_MAIN = `$sig = @'
+using System;
+using System.Text;
+using System.Runtime.InteropServices;
+public static class ApexWin {
+  public delegate bool EnumProc(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc cb, IntPtr l);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+}
+'@
+if (-not ('ApexWin' -as [type])) { Add-Type -TypeDefinition $sig }
+$names = 'acs','acs_pro'
+$closed = $false
+foreach ($n in $names) {
+  $procs = @(Get-Process -Name $n -ErrorAction SilentlyContinue)
+  foreach ($p in $procs) {
+    $target = [uint32]$p.Id
+    $script:apexPid = $target
+    if ($p.MainWindowHandle -ne 0) {
+      if ($p.CloseMainWindow()) { $closed = $true }
+      [ApexWin]::PostMessage($p.MainWindowHandle, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
+    }
+    try {
+      [ApexWin]::EnumWindows({
+        param($h, $l)
+        $wp = [uint32]0
+        [ApexWin]::GetWindowThreadProcessId($h, [ref]$wp) | Out-Null
+        if ($wp -eq $script:apexPid -and [ApexWin]::IsWindowVisible($h)) {
+          [ApexWin]::PostMessage($h, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
+        }
+        return $true
+      }, [IntPtr]::Zero) | Out-Null
+    } catch {}
+    $closed = $true
+  }
+}
+if ($closed) { 'ok' } else { 'no' }`
 
 export const BACKUP_NAME = 'race.ini.apex-backup'
 /** Copies the backup over race.ini (temp + rename) and removes it. Returns true when something was restored. */

@@ -9,14 +9,14 @@ export type ShopSlot = WearSlot | 'helmet'
 export type ShopState = 'equipped' | 'owned' | 'buy' | 'locked'
 export interface ShopRow { id: string; slot: ShopSlot; name: string; price: number; state: ShopState; reason?: string; model?: boolean; personalUse?: boolean }
 
-const DRIVER_NAME: Record<string, string> = { 'renault-blue': 'Blue Renault racer', 'white-suit': 'White-suit driver' }
+const DRIVER_NAME: Record<string, string> = { 'renault-blue': 'Blue Renault kit' }
 
 export function wearRow(st: CareerState, w: WearItem, driverUnlocked: (id: string) => boolean = () => false): ShopRow {
   const own = st.wardrobe.includes(w.id) || (w.price === 0 && !w.unlock)
   const base = { id: w.id, slot: w.slot, name: w.name, price: w.price, model: !!w.model, personalUse: !!w.credit?.includes('personal use') }
   if (own) return { ...base, state: st.avatar[w.slot] === w.id ? 'equipped' : 'owned' }
   if (w.unlock) return { ...base, state: 'locked', reason: UNLOCKS.find((u) => u.grants === w.id)?.hint ?? 'Career unlock' }
-  if (w.driver && !driverUnlocked(w.driver)) return { ...base, state: 'locked', reason: `Unlock the ${DRIVER_NAME[w.driver] ?? w.driver} driver model first · ${fmtCr(w.price)}` }
+  if (w.driver && !driverUnlocked(w.driver)) return { ...base, state: 'locked', reason: `Complete the Oulton Park Island Legends challenge to unlock the ${DRIVER_NAME[w.driver] ?? w.driver} · ${fmtCr(w.price)}` }
   if (!wearLicenceOk(st, w)) return { ...base, state: 'locked', reason: `Hold the ${WEAR_LICENCE_NAME[w.licence!]} · ${fmtCr(w.price)}` }
   return { ...base, state: 'buy' }
 }

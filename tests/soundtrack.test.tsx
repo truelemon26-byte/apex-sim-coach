@@ -24,12 +24,42 @@ const ROOT = join(__dirname, '..')
 const setSt = (p: Record<string, unknown>, extra: Record<string, unknown> = {}) => useApp.setState({ settings: { ...DEFAULT_SETTINGS, soundtrack: p, ...extra } })
 
 describe('soundtrack rules', () => {
-  it('three tracks by Dj Ap3Xxx with their albums; defaults on, 35%, shuffle', () => {
-    expect(S.SOUNDTRACK.map((t) => t.title)).toEqual(['Circle in the Smoke', 'Midnight Velocity', 'Midnight Tarmac Chase'])
-    expect(S.SOUNDTRACK.map((t) => t.album)).toEqual(['Concrete Rituals', 'Tarmac Theory', 'London Night Velocity'])
+  it('Dj Ap3Xxx tracks plus the twenty-three supplied songs; defaults on, 35%, shuffle, duck 25%', () => {
+    expect(S.SOUNDTRACK.map((t) => t.title)).toEqual(['Circle in the Smoke', 'Midnight Velocity', 'Midnight Tarmac Chase', 'Born For The Street', 'Fast Lane Crown', 'Fast Lane Heart', 'Full Throttle Heart', 'Green Light Run', 'Aim Higher', 'Big Whip Big Steps', 'Big Whip Big Win', 'Born For This', 'Born To Rise', 'Built For The Top', 'Built To Win', 'Champion Heart', 'Redline Whiskey', 'Steel Machine', 'Redline on the Asphalt', 'Claim We Crown', 'Velocity of Dawn', 'Blue Lights Run', 'Fast Lane Payday', 'Built From The Frame', 'Luxury Cruise', 'Drifting Cars'])
+    expect(S.SOUNDTRACK.filter((t) => t.art === 'webm').map((t) => t.album)).toEqual(['Concrete Rituals', 'Tarmac Theory', 'London Night Velocity'])
+    const covers = S.SOUNDTRACK.filter((t) => t.art === 'cover')
+    expect(covers.map((t) => [t.id, t.artist, t.album, t.cover])).toEqual([
+      ['born-for-the-street', 'Street Kings', 'No Brakes', 'street-kings-no-brakes'],
+      ['fast-lane-crown', 'Apex Predator', 'Midnight Run', 'apex-predator-midnight-run'],
+      ['fast-lane-heart', 'Overdrive', 'Redline Syndicate', 'overdrive-redline-syndicate'],
+      ['full-throttle-heart', 'Full Throttle', 'Burning Rubber', 'full-throttle-burning-rubber'],
+      ['green-light-run', 'Kinetic', 'Nitrous Revolution', 'kinetic-nitrous-revolution'],
+      ['aim-higher', 'The Circuit', 'Podium Dreams', 'aim-higher__podium-dreams'],
+      ['big-whip-big-steps', 'Nitro Fuel', 'No Brakes', 'big-whip-big-steps__nitro-fuel-no-brakes'],
+      ['big-whip-big-win', 'Speedway', 'Victory Lap', 'big-whip-big-win__victory-lap'],
+      ['born-for-this', 'The Endurance', '24 Hours', 'born-for-this__24-hours'],
+      ['born-to-rise', 'Apex Culture', 'First Place', 'born-to-rise__first-place'],
+      ['built-for-the-top', 'Redline Syndicate', 'Pole Position', 'built-for-the-top__pole-position'],
+      ['built-to-win', 'Streets Ahead', 'Winner Takes All', 'built-to-win__winner-takes-all'],
+      ['champion-heart', 'Golden Era', 'Apex Champion', 'champion-heart__apex-champion'],
+      ['redline-whiskey', "Grand Prix '88", 'Checkered Flag', 'redline-whiskey__checkered-flag-gp88'],
+      ['steel-machine', 'Dirt & Glory', 'Overdrive', 'steel-machine__dirt-glory-overdrive'],
+      ['redline-on-the-asphalt', 'Not credited', 'Velocity State', 'redline-on-the-asphalt__velocity-state'],
+      ['claim-we-crown', 'Not credited', 'Single', 'claim-we-crown__single'],
+      ['velocity-of-dawn', 'Not credited', 'Ascendant Pulse', 'velocity-of-dawn__ascendant-pulse'],
+      ['blue-lights-run', 'Not credited', 'Highway Pursuit', 'blue-lights-run__highway-pursuit'],
+      ['fast-lane-payday', 'Not credited', 'Redline Syndicate', 'fast-lane-payday__redline-syndicate'],
+      ['built-from-the-frame', 'Not credited', 'Illegal Stages', 'built-from-the-frame__illegal-stages'],
+      ['luxury-cruise', 'Not credited', 'Neon Overdrive', 'luxury-cruise__neon-overdrive'],
+      ['drifting-cars', 'Not credited', 'Midnight Run', 'drifting-cars__midnight-run']
+    ])
+    // 1.5.9: every listed track has its MP3 and (for supplied tracks) its cover bundled under resources/soundtrack
+    for (const t of S.SOUNDTRACK) { expect(existsSync('resources/soundtrack/' + t.id + '.mp3')).toBe(true); if (t.cover) expect(existsSync('resources/soundtrack/art/' + t.cover + '.webp')).toBe(true) }
+    expect(covers.every((t) => t.cover && t.artist && t.album)).toBe(true)
     expect(S.SOUNDTRACK_ARTIST).toBe('Dj Ap3Xxx'); expect(S.SOUNDTRACK_CREDIT).toMatch(/^Music: Dj Ap3Xxx/)
-    expect(S.soundtrackSettings(null)).toEqual({ enabled: true, volume: 0.35, shuffle: true })
-    expect(S.soundtrackSettings({ soundtrack: { volume: 7 } }).volume).toBe(1)
+    expect(S.soundtrackSettings(null)).toEqual({ enabled: true, volume: 0.35, shuffle: true, duck: 0.25 })
+    expect(S.soundtrackSettings({ soundtrack: { volume: 7, duck: -1 } })).toMatchObject({ volume: 1, duck: 0 })
+    expect(S.musicTarget({ settings: S.soundtrackSettings({ soundtrack: { volume: 0.4, duck: 0.25 } }), simRunning: false, voiceBusy: true })).toBeCloseTo(0.1)
   })
   it('shuffle is a permutation that never repeats the last track first; rotate plays in order after the last', () => {
     for (let seed = 1; seed < 200; seed++) {
@@ -56,22 +86,37 @@ describe('bundled media', () => {
     expect(sha('resources/soundtrack/midnight-velocity.mp3')).toBe('1521826e1d338adc9fd31938bf875be4a87f31ebe544d5fa2c9c99303df02999')
     expect(sha('resources/soundtrack/midnight-tarmac-chase.mp3')).toBe('3319b0c04f9ab3fe8fb74dc815c6be09ed55e542467eacb5877c77273b01fc4a')
   })
-  it('each track has a small looping artwork clip and a still poster; the player finds them all', () => {
-    for (const t of S.SOUNDTRACK) {
+  it('each track has its audio; Dj Ap3Xxx clips keep webm art, supplied tracks use a 512px cover', () => {
+    for (const t of S.SOUNDTRACK.filter((x) => x.art === 'webm')) {
       const art = join(ROOT, 'resources/soundtrack/art', `${t.id}.webm`), poster = join(ROOT, 'resources/soundtrack/art', `${t.id}.webp`)
       expect(existsSync(art) && existsSync(poster)).toBe(true)
       expect(statSync(art).size).toBeLessThan(400_000); expect(statSync(poster).size).toBeLessThan(100_000)
       expect(st.trackUrl(t.id)).toBeTruthy(); expect(st.artUrl(t.id)).toBeTruthy(); expect(st.posterUrl(t.id)).toBeTruthy()
     }
-    expect(st.availableTracks()).toHaveLength(3)
+    for (const t of S.SOUNDTRACK.filter((x) => x.art === 'cover')) {
+      expect(st.trackUrl(t.id)).toBeTruthy()
+      const file = join(ROOT, 'resources/soundtrack/art', `${t.cover}.webp`)
+      expect(existsSync(file)).toBe(true)
+      expect(statSync(file).size).toBeLessThan(120_000)
+      expect(st.coverUrl(t.cover!)).toBeTruthy()
+      expect(existsSync(join(ROOT, 'resources/soundtrack/art', `${t.id}.mp4`))).toBe(false)
+    }
+    expect(st.availableTracks()).toHaveLength(S.SOUNDTRACK.length)
   })
   it('artwork clips are silent (no audio or subtitle streams)', () => {
     let probe = true
     try { execFileSync('ffprobe', ['-version'], { stdio: 'ignore' }) } catch { probe = false }
     if (!probe) return
-    for (const t of S.SOUNDTRACK) {
+    for (const t of S.SOUNDTRACK.filter((x) => x.art === 'webm')) {
       const out = execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0', join(ROOT, 'resources/soundtrack/art', `${t.id}.webm`)]).toString().trim().split('\n')
       expect(out).toEqual(['video'])
+    }
+    for (const t of S.SOUNDTRACK.filter((x) => x.art === 'cover')) {
+      const dim = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', join(ROOT, 'resources/soundtrack/art', `${t.cover}.webp`)]).toString().trim()
+      const [w, h] = dim.split(',').map(Number)
+      expect(w).toBe(h)
+      expect(w).toBeGreaterThanOrEqual(512)
+      expect(w).toBeLessThanOrEqual(768)
     }
   })
 })
@@ -116,7 +161,7 @@ describe('player', () => {
     setSt({ shuffle: false }); st.tick()
     const ids: string[] = [st.useSoundtrack.getState().track!.id]
     for (let i = 0; i < 3; i++) { created.at(-1)!.onended!(); ids.push(st.useSoundtrack.getState().track!.id) }
-    expect(ids).toEqual(['circle-in-the-smoke', 'midnight-velocity', 'midnight-tarmac-chase', 'circle-in-the-smoke'])
+    expect(ids).toEqual(['circle-in-the-smoke', 'midnight-velocity', 'midnight-tarmac-chase', 'born-for-the-street'])
   })
   it('the tray hand-off stops music with narration; tray reopen comes back through tick()', () => {
     const t = readFileSync(join(ROOT, 'src/renderer/src/lib/tray.ts'), 'utf8')
@@ -144,6 +189,7 @@ describe('Now playing widget', () => {
     expect(w.getAttribute('data-expanded')).toBe('1')
     expect(host.querySelector('[data-testid="now-playing-title"]')!.textContent).toBe('Midnight Velocity')
     expect(host.querySelector('[data-testid="now-playing-artist"]')!.textContent).toBe('Dj Ap3Xxx')
+    expect(host.querySelector('[data-testid="now-playing-album"]')!.textContent).toBe('Tarmac Theory')
     expect(host.querySelector('video[data-testid="now-playing-art"]')).toBeTruthy()
     expect(host.querySelector('[data-testid="now-playing-skip"]')!.getAttribute('aria-label')).toBe('Skip track')
     await act(async () => { vi.advanceTimersByTime(6100) })
@@ -159,5 +205,31 @@ describe('Now playing widget', () => {
     expect(host.querySelector('video')).toBeNull()
     expect(host.querySelector('img[data-testid="now-playing-poster"]')).toBeTruthy()
     root.unmount()
+  })
+  it('a supplied track shows its cover, artist and album; the pan is still when reduced motion is on', async () => {
+    const born = S.SOUNDTRACK.find((t) => t.id === 'born-for-the-street')!
+    const moving = await mount(false)
+    await act(async () => { st.useSoundtrack.setState({ track: born, playing: true, startedSeq: 3 }) })
+    expect(moving.host.querySelector('[data-testid="now-playing-title"]')!.textContent).toBe('Born For The Street')
+    expect(moving.host.querySelector('[data-testid="now-playing-artist"]')!.textContent).toBe('Street Kings')
+    expect(moving.host.querySelector('[data-testid="now-playing-album"]')!.textContent).toBe('No Brakes')
+    const cover = moving.host.querySelector('[data-testid="now-playing-cover"]')!
+    expect(cover.getAttribute('src')).toMatch(/street-kings-no-brakes/)
+    expect(cover.getAttribute('data-motion')).toBe('kenburns')
+    expect(moving.host.querySelector('video')).toBeNull()
+    moving.root.unmount()
+    const still = await mount(true)
+    await act(async () => { st.useSoundtrack.setState({ track: born, playing: true, startedSeq: 4 }) })
+    expect(still.host.querySelector('[data-testid="now-playing-cover"]')!.getAttribute('data-motion')).toBe('still')
+    still.root.unmount()
+    await act(async () => { st.useSoundtrack.setState({ track: null, playing: false, startedSeq: 0 }) })
+    const aim = S.SOUNDTRACK.find((t) => t.id === 'aim-higher')!
+    const next = await mount(false)
+    await act(async () => { st.useSoundtrack.setState({ track: aim, playing: true, startedSeq: 5 }) })
+    expect(next.host.querySelector('[data-testid="now-playing-artist"]')!.textContent).toBe('The Circuit')
+    expect(next.host.querySelector('[data-testid="now-playing-album"]')!.textContent).toBe('Podium Dreams')
+    expect(next.host.querySelector('[data-testid="now-playing-cover"]')!.getAttribute('src')).toMatch(/aim-higher__podium-dreams/)
+    expect(next.host.querySelector('[data-testid="now-playing-placeholder"]')).toBeNull()
+    next.root.unmount()
   })
 })

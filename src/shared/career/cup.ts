@@ -20,6 +20,7 @@ import { news, rng, tx, eventCosts, type CareerState, type CostLine, type Rival,
 import { suitableForSeries } from './suitability'
 import { inRegion, type RegionId } from './regions'
 import { mixCalendar, type PoolTrack } from './tracks'
+import { EVENT_SESSION_NAME, SPRINT_LAPS, fullLengthOnly, isRoadEventTrack, lengthLapAdjust } from './eventFormat'
 import { buildOneMakeGrid, type GridPlan, type InstalledAcCar } from './grid'
 import { checkOneMake } from './balance'
 import { acModelFor, pickWeather, DEFAULT_TIME_MIN, type LaunchContext } from './careerLaunch'
@@ -43,12 +44,16 @@ export const CUP_INVITE_AFTER_RACES = 3
 export const CUP_MIN_ROUNDS = 3
 /** Cup rounds by learning level (about half the normal season: 6 / 8 / 10 rounds). Never more than normal rounds still to run. */
 export const CUP_ROUNDS: Record<LearningLevel, number> = { casual: 4, semipro: 5, pro: 6 }
-/** Cup races are a short sprint: 6 laps, no practice or qualifying (grid drawn). */
-export const CUP_RACE_LAPS = 6
+/** Cup races on a short circuit: 10 laps, no practice or qualifying (grid drawn). Longer circuits run up to 5 fewer. */
+export const CUP_RACE_LAPS = 10
+/** v1.5.3: a cup round on a street / rally / hillclimb road is a sprint, one lap of the full layout; circuits stay near CUP_RACE_LAPS. */
+export const cupLapsFor = (track: { type: PoolTrack['type']; lengthM?: number }) => (isRoadEventTrack(track) ? SPRINT_LAPS : Math.max(5, CUP_RACE_LAPS + lengthLapAdjust(track.lengthM)))
 /** Cup entry fee (Clubman entry is 150). */
 export const CUP_ENTRY = 90
 /** Prize by finishing position: ~70% of the Clubman race purse (1,600 / 1,200 / …). */
-export const CUP_PRIZE = [1100, 850, 700, 580, 500, 430, 370, 320, 270, 230, 190, 160]
+export { CUP_PRIZE } from './catalog'
+import { CUP_PRIZE, REPAIR_COST_CAP } from './catalog'
+import { damageOf, emptyZones } from './damage'
 export const CUP_CLEAN_LAP_BONUS = 15
 /** Cup championship bonus by final position (Clubman pays 3,200 / 1,920 / 1,280). */
 export const CUP_CHAMPION_BONUS = [2400, 1500, 1000]
@@ -129,7 +134,7 @@ export function cupInvite(st: CareerState, opts?: CupOptions): CupInvite {
   if (!st.started) return { ...base, state: 'none', reason: 'Start your career first.' }
   if (!o.invites) return { ...base, state: 'off', reason: 'Cup invitations are switched off in Settings → Career.' }
   const season = clubmanSeason(st)
-  if (!season) return { ...base, state: 'none', reason: 'The Clubman Cup runs alongside a Clubman season (Hot Hatch, VW Club or Touring at the Clubman tier). Start one from Calendar & logistics.' }
+  if (!season) return { ...base, state: 'none', reason: 'The Clubman Cup runs alongside a Clubman season (Hot Hatch, VW Club or Touring at the Clubman tier). Start one from Season planner & logistics.' }
   const series = season.series as CupSeriesId
   const remaining = season.rounds.filter((r) => r.status !== 'done').length
   const d = cupOf(st).decisions.find((x) => x.seasonId === season.id)
@@ -228,7 +233,8 @@ export function acceptCup(st: CareerState, o: AcceptOptions): CareerState {
   const n = afterMain.length
   if (n < CUP_MIN_ROUNDS) fail(`Only ${n} cup round${n === 1 ? '' : 's'} would fit this season.`)
   // Clubman track rules: street roads and circuits, stock and mod, same region as the normal season, tracks with an AI line
-  const ok = o.tracks.filter((t) => t.sim === 'ac' && !!t.folder && suitableForSeries(t, series).ok && inRegion(t, parent.region))
+  // v1.5.3: road sprints only on full-length layouts (eventFormat.ts fullLengthOnly)
+  const ok = fullLengthOnly(o.tracks.filter((t) => t.sim === 'ac' && !!t.folder && suitableForSeries(t, series).ok && inRegion(t, parent.region)))
   if (!ok.length) fail('No installed track fits the Clubman rules in this season’s region. Install a track pack from Settings → Assetto Corsa track packs.')
   const used = new Set(parent.rounds.map((r) => r.track.key))
   const fresh = ok.filter((t) => !used.has(t.key))
@@ -355,7 +361,8 @@ export function settleCupRound(st: CareerState, roundId: string, o: CupOutcome, 
   // a loaned car's damage is covered by the hire fee; an owned car is repaired at the usual rate
   if (o.incidents > 0 && !cup.loan) {
     const red = (s.garage?.facilities.includes('partsstore') ? 0.8 : 1) * (s.staff.includes('mechanic') ? 0.85 : 1)
-    const cost = Math.round(car.price * REPAIR_PER_INCIDENT * o.incidents * red)
+    // v1.5.6: never more than the repair cap (below the lowest race win)
+    const cost = Math.min(REPAIR_COST_CAP, Math.round(car.price * REPAIR_PER_INCIDENT * o.incidents * red))
     s = tx(s, -Math.min(cost, s.credits), 'repair', `Cup R${round.index}: repairs after ${o.incidents} incident${o.incidents > 1 ? 's' : ''}`, roundId, at)
   }
   if (s.loan && s.loan.balance > 0 && prize > 0) {
@@ -468,7 +475,7 @@ export function specForCupRound(st: CareerState, cup: CupSeason, round: CupRound
   // Clubman independents sizing, clamped to the layout's pit boxes
   const cars = fitToPitboxes(cup.rivals.length + 1, round.track.pitboxes, false)
   // fair-grids one-make helper: identical car for every entry, ballast 0 / restrictor 0, no PI band selection
-  const grid = buildOneMakeGrid({ series: cup.series, playerModel: model, playerSkin: o.skin, installed: o.installed, rivals, size: Math.min(cars - 1, rivals.length), suggested, eventId, aggressionOffset: careerAggressionOffset(st) })
+  const grid = buildOneMakeGrid({ series: cup.series, playerModel: model, playerSkin: o.skin, installed: o.installed, rivals, size: Math.min(cars - 1, rivals.length), suggested, eventId, aggressionOffset: careerAggressionOffset(st), trackType: round.track.type })
   // one-make: every AI car is the cup model
   let entries = grid.entries.map((e) => ({ ...e, model, duplicate: false }))
   if (cup.skins === 'identical') {
@@ -480,9 +487,11 @@ export function specForCupRound(st: CareerState, cup: CupSeason, round: CupRound
   if (!weather) throw new Error('No weather presets found in your AC content/weather folder.')
   const draw = Math.floor(rng(`${eventId}|grid`)() * (entries.length + 1)) + 1
   const spec: LaunchSpec = oneMakeLaunch({
-    tag: { kind: 'cup', id: `${round.id}:race`, label: `${cup.name} — ${round.track.name}`, fixture: o.fixture }, session: 'race', car: { model, skin }, track: { folder: round.track.folder, layout: round.track.layout ?? null }, driverName: o.driverName,
-    grid: entries, aiLevel: suggested, laps: CUP_RACE_LAPS, weather, timeMin: DEFAULT_TIME_MIN, ambientC: 20, roadC: 26,
-    penalties: true, jumpStartPenalty: 1, fixedSetup: true, startingPosition: draw
+    tag: { kind: 'cup', id: `${round.id}:race`, label: `${cup.name} — ${round.track.name}${isRoadEventTrack(round.track) ? ' (Sprint)' : ''}`, fixture: o.fixture }, sessionName: isRoadEventTrack(round.track) ? EVENT_SESSION_NAME.sprint : undefined, session: 'race', car: { model, skin }, track: { folder: round.track.folder, layout: round.track.layout ?? null }, driverName: o.driverName,
+    grid: entries, aiLevel: suggested, laps: cupLapsFor(round.track), weather, timeMin: DEFAULT_TIME_MIN, ambientC: 20, roadC: 26,
+    penalties: true, jumpStartPenalty: 1, fixedSetup: true, startingPosition: draw, trackType: round.track.type,
+    // v1.5.6: an owned car carries its Garage damage into AC (a loaned cup car's damage is covered by the hire fee)
+    ...(cup.car.ownedUid && !cup.loan ? { carDamage: { carUid: cup.car.ownedUid, zones: o.fixture ? emptyZones() : damageOf(st.cars.find((c) => c.uid === cup.car.ownedUid)) } } : {})
   } as LaunchSpec)
   return { spec, grid: { ...grid, entries }, fairness: cupFairness(spec, model, cup.skins) }
 }
@@ -494,7 +503,7 @@ export function cupBriefing(st: CareerState, cup: CupSeason, round: CupRound | u
   const carLine = cup.loan ? `${cup.car.name}: loaned by the Cup (free to use, ${fmtCr(cupLoanFee({ price: carPrice }))} hire per round, damage covered)` : `${cup.car.name}: your own car`
   const grid = gridFor(st, cup.series, 1)
   return {
-    title: cup.name, car: carLine, loan: cup.loan, laps: CUP_RACE_LAPS, rounds: cup.rounds.length, entry: CUP_ENTRY, winPrize: CUP_PRIZE[0], championBonus: CUP_CHAMPION_BONUS[0],
+    title: cup.name, car: carLine, loan: cup.loan, laps: r ? cupLapsFor(r.track) : CUP_RACE_LAPS, rounds: cup.rounds.length, entry: CUP_ENTRY, winPrize: CUP_PRIZE[0], championBonus: CUP_CHAMPION_BONUS[0],
     field: Math.min(cup.rivals.length + 1, grid.drivers), fairness,
     upgradeNote: cup.car.ownedUid ? 'Your own car’s upgrade stage and setup do not apply: the Cup runs everyone on the stock-spec model with the default setup.' : 'Loaned cup cars are stock spec with the default setup.'
   }

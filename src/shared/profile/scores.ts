@@ -163,11 +163,11 @@ export function computeAcademyScore(progress: Progress, weeks: WeekAttendance[],
   const startKey = dayKey(new Date(programmeStart))
   const counted = weeks.filter((w) => w.complete && w.days[6].day >= startKey)
   const current = weeks[weeks.length - 1]
-  const ratios = counted.map((w) => Math.min(1, w.attended / w.target))
+  const ratios = counted.map((w) => Math.min(1, w.seatMin / Math.max(1, w.target)))
   const wts = ratios.map((_, i) => Math.pow(1.2, i))
-  // v1.4.8: no completed week yet = no attendance credit (it used to default to full marks, i.e. ~27 Academy points for doing nothing)
+  // No completed week yet = no attendance credit. Extra time never raises this above the minimum.
   const base = ratios.length ? ratios.reduce((a, r, i) => a + r * wts[i], 0) / wts.reduce((a, b) => a + b, 0) : 0
-  const curBonus = current ? Math.min(1, current.attended / current.target) : 0
+  const curBonus = current ? Math.min(1, current.seatMin / Math.max(1, current.target)) : 0
   const weeksMissed = counted.filter((w) => !w.met).length
   const attendance = clamp(base * 90 + curBonus * 10)
   const s = lessons * 0.3 + drills * 0.25 + quizzes * 0.15 + attendance * 0.3
@@ -217,10 +217,10 @@ export function attendanceNudge(weeks: WeekAttendance[], level: LearningLevel, n
   const last = weeks[weeks.length - 2]
   const dow = (now.getDay() + 6) % 7 // 0 = Monday
   const daysLeft = 7 - dow // including today
-  const remaining = Math.max(0, L.daysPerWeek - (cur?.attended ?? 0))
+  const remaining = Math.max(0, L.weeklyMinutes - (cur?.seatMin ?? 0))
   if (remaining === 0) return { kind: 'met', remaining, daysLeft }
-  if (remaining > daysLeft) return { kind: 'at-risk', remaining, daysLeft }
+  if (remaining > daysLeft * 24 * 60) return { kind: 'at-risk', remaining, daysLeft }
   if (last && last.complete && !last.met && (cur?.attended ?? 0) === 0) return { kind: 'missed-last', remaining, daysLeft }
-  const expected = (L.daysPerWeek * (dow + 1)) / 7
-  return { kind: (cur?.attended ?? 0) + 0.5 >= expected ? 'on-track' : 'behind', remaining, daysLeft }
+  const expected = (L.weeklyMinutes * (dow + 1)) / 7
+  return { kind: (cur?.seatMin ?? 0) + 0.5 >= expected ? 'on-track' : 'behind', remaining, daysLeft }
 }

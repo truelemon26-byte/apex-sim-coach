@@ -18,7 +18,7 @@ export function GarageCollection({ slots, cars, catalog, links, selected, onSele
         return (
           <motion.button key={own.uid} onClick={() => onSelect?.(own.uid)} initial={{ opacity: 0, y: reduce ? 0 : 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: reduce ? 0 : i * 0.06 }} whileHover={reduce ? undefined : { y: -4 }}
             style={{ padding: 0, textAlign: 'left', borderRadius: 14, overflow: 'hidden', cursor: 'pointer', color: 'inherit', background: 'rgba(255,255,255,0.02)', border: `1.5px solid ${selected === own.uid ? 'var(--accent)' : 'var(--line)'}` }} data-narrate={def.name}>
-            <CarPhoto car={def} link={links[def.id]} stage={own.stage} skin={own.activeSkin} width="100%" height={w * 0.56} label={false} />
+            <div style={{ display: 'flex', justifyContent: 'center', padding: 8 }}><CarPhoto car={def} link={links[def.id]} width={Math.min(w, 296)} /></div>
             <div style={{ padding: '8px 10px' }}>
               <div className="row spread"><b style={{ fontSize: 14 }}>{def.name}</b><span className="chip" style={{ fontSize: 10 }}>{STAGE_LABEL[own.stage]}</span></div>
               <div className="dim" style={{ fontSize: 11 }}>Bay {i + 1} · {def.era}{def.drivetrain ? ` · ${def.drivetrain}` : ''} · {own.events} events{own.activeSkin ? ` · skin ${own.activeSkin}` : ''}{own.livery ? ` · colourway ${LIVERIES.find((l) => l.id === own.livery)?.name ?? own.livery}` : ''}</div>

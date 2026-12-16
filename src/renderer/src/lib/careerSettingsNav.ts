@@ -3,9 +3,11 @@ import { useApp } from './store'
 
 export const CAREER_SETTINGS_SECTIONS = [
   { id: 'general', label: 'General & saves' },
+  { id: 'tracks', label: 'Tracks' },
   { id: 'grid', label: 'Grid & benchmark' },
   { id: 'balance', label: 'Grid balance' },
   { id: 'cup', label: 'Clubman Cup' },
+  { id: 'weather', label: 'Weather & time (Pure)' },
   { id: 'traffic', label: '2REAL traffic' },
   { id: 'freeroam', label: 'Free roam' },
   { id: 'trophies', label: 'Trophies' },

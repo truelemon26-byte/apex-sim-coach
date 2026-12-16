@@ -47,11 +47,13 @@ win:
     - "!node_modules/7zip-bin/mac/**"
     - "!node_modules/7zip-bin/win/ia32/**"
     - "!node_modules/7zip-bin/win/arm64/**"
+toolsets:
+  wine: "1.0.1"
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
-  artifactName: ApexSimCoach-Setup-${version}.${ext}
+  artifactName: Apex-Career-Sim-1.5.30.${ext}
 linux:
   target: [AppImage]
   category: Game

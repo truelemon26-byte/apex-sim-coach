@@ -100,6 +100,16 @@ export interface TelemetryFrame {
   sessionTimeLeft?: number
   /** v1.4.4: metres driven this session (resets on a restart) */
   distanceTraveled?: number
+  /** v1.5.4 AC/ACC physics carDamage[5]: front, rear, left, right, centre (raw sim units) */
+  carDamage?: number[]
+  /** v1.5.4 AC graphics numberOfLaps: race length in laps (0 = timed session) */
+  numberOfLaps?: number
+  /** v1.5.4 AC graphics isInPitLane */
+  inPitLane?: boolean
+  /** v1.5.4 AC graphics flag (5 = chequered) */
+  flag?: number
+  /** v1.5.4 AC graphics status (0 off, 1 replay, 2 live, 3 pause) */
+  simStatus?: number
 }
 
 /** Columnar (struct-of-arrays) lap trace, compact for storage and fast for charts. */
@@ -252,6 +262,10 @@ export interface Settings {
   careerTutorial?: 'completed' | 'skipped'
   /** v1.5.1 career autosave (after race settlement, purchase/sale, and on quit). Missing = on. */
   careerAutosave?: boolean
+  /** Practice length in minutes for career launches in Assetto Corsa. Missing = 25. Races stay lap-based. */
+  careerPracticeMin?: number
+  /** Qualifying length in minutes for career launches. Missing = 25. Races stay lap-based. */
+  careerQualifyingMin?: number
   /** v1.5.1 benchmark: path to PresentMon (frame times). Missing = look on PATH and in common folders. */
   presentMonPath?: string
   /** v1.5.1 benchmark: headset refresh rate (Hz) when SteamVR's settings don't say. */
@@ -260,6 +274,8 @@ export interface Settings {
   careerBalance?: { enabled?: boolean; tolerancePct?: number; ballast?: boolean; restrictor?: boolean; equalisePlayer?: boolean }
   /** v1.5.2 Clubman Cup options (Settings → Career): invitations on/off (default on) and skin policy (default varied). */
   clubmanCup?: { invites?: boolean; skins?: 'varied' | 'identical' }
+  /** v1.5.11 Pure handles career weather: select Pure as the CSP WeatherFX style before career launches (seasonal, calendar-matched, never live). Missing = on. */
+  pureWeather?: boolean
   /** v1.5.2 2REAL Traffic integration in career races (street/rally rounds whose track has a traffic route). Missing = on. */
   twoRealEnabled?: boolean
   /** v1.5.3 2REAL traffic in Free Roam drives (needs twoRealEnabled too). Missing = on. */
@@ -268,18 +284,24 @@ export interface Settings {
   freeRoamMiles?: boolean
   /** v1.5.2 pre-recorded ElevenLabs narration + sound effects (missing = defaults in shared/voice/voiceover.ts). */
   voiceover?: Partial<import('./voice/voiceover').VoiceoverSettings>
+  /** v1.5.7 ElevenLabs race-engineer voice (key kept in the OS key store, clips cached on disk). Missing = defaults in shared/voice/eleven.ts. */
+  eleven?: Partial<import('./voice/eleven').ElevenSettings>
   /** 1.5.0-demo soundtrack (music by Dj Ap3Xxx) in menus and career screens (missing = defaults in shared/soundtrack.ts). */
   soundtrack?: Partial<import('./soundtrack').SoundtrackSettings>
   /** v1.5.2 Settings → Career / Performance: minimise Apex to the system tray (renderer destroyed) while an AC race runs. Missing = on. */
   trayDuringRaces?: boolean
   /** v1.5.2: reopen the window (on the results screen) when the race finishes. Missing = on. When off, results wait until Show Apex Coach is clicked. */
   trayReopen?: boolean
+  /** Settings → Crew Chief: last simulator chosen for the Calibrate button. Once calibrated, Crew Chief starts with Apex. */
+  crewChief?: { game?: string; exe?: string; calibrated?: boolean }
+  /** Garage → Wheel: T300 internal fans. Missing = off (automatic). */
+  t300Fans?: 'on' | 'off'
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   units: 'metric',
   llm: { enabled: false, baseUrl: 'https://api.openai.com/v1', apiKey: '', model: 'gpt-4o-mini' },
-  voice: { menuNarration: true, coachVoice: true, volume: 0.85, rate: 1.2, engine: 'kokoro', kokoroVoice: 'bf_emma', piperVoice: 'en_GB-cori-high', pack: 'default', nudges: true, expressiveness: 'natural', reverb: 'subtle' },
+  voice: { menuNarration: true, coachVoice: true, volume: 1, rate: 1.2, engine: 'kokoro', kokoroVoice: 'bf_emma', piperVoice: 'en_GB-cori-high', pack: 'default', nudges: true, expressiveness: 'natural', reverb: 'subtle' },
   simhub: { enabled: true, host: '127.0.0.1', port: 8888, rateHz: 30 },
   trackFolders: [],
   liveCallouts: true,
@@ -319,6 +341,10 @@ export interface Progress {
   quizzes?: Record<string, boolean>
   /** Car Mechanics explainers marked as learned (system ids). */
   mechanicsLearned?: string[]
+  /** Programme videos marked watched (YouTube ids). */
+  watchedVideos?: string[]
+  /** Programme rewards already paid into career (stable ids). */
+  programmePaid?: string[]
 }
 
 export type LearningLevel = 'casual' | 'semipro' | 'pro'
@@ -357,7 +383,7 @@ export const DEFAULT_PROFILE: DriverProfile = {
   name: '',
   initials: '',
   avatarColour: '#ff2d55',
-  nationality: 'GB',
+  nationality: '',
   sims: [],
   rig: { input: 'wheel-belt', loadCell: false, screens: 'single' },
   disciplines: ['gt'],

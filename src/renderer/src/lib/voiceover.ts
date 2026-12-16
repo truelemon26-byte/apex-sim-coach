@@ -56,6 +56,23 @@ type Kind = 'screen' | 'event'
 interface Item { key: string; clips: string[]; kind: Kind }
 let queue: Item[] = []
 let current: { item: Item; audio: HTMLAudioElement | null; idx: number } | null = null
+// grok/apex-sim-coach-FIX: remember when each clip was last spoken so welcome / screen lines
+// don't fire again the moment the window returns from a session. 90 s is long enough to cover
+// a pit return and the tray reopen; event lines (results, trophies) are not gated by this.
+const lastSaid = new Map<string, number>()
+const SCREEN_REPEAT_MS = 90_000
+// Once the tutorial is finished, never re-explain the same tab. Stored permanently.
+const EXPLAINED_KEY = 'apex.explainedScreens'
+function explainedScreens(): Set<string> {
+  try { return new Set(JSON.parse(localStorage.getItem(EXPLAINED_KEY) || '[]')) } catch { return new Set() }
+}
+function markExplained(id: string) {
+  const s = explainedScreens(); s.add(id)
+  try { localStorage.setItem(EXPLAINED_KEY, JSON.stringify([...s])) } catch {}
+}
+function tutorialDone(): boolean {
+  try { return localStorage.getItem('apex.tutorialDone') === '1' || !!document.querySelector('[data-tour-done]') } catch { return false }
+}
 let clearTimer: ReturnType<typeof setTimeout> | undefined
 let listeners: ((b: boolean) => void)[] = []
 export function onVoiceover(cb: (busy: boolean) => void) { listeners.push(cb); return () => { listeners = listeners.filter((x) => x !== cb) } }
@@ -121,6 +138,17 @@ export function finishCurrent() { if (current) { current.idx = current.item.clip
  * or none of the clips exist for the chosen voice, so the caller can fall back to the generated voice.
  */
 export function announce(clips: string[], o: { kind?: Kind; key?: string } = {}): boolean {
+
+  // grok/apex-sim-coach-FIX
+  const kind = o.kind ?? 'event'
+  if (kind === 'screen') {
+    const id = clips[0]
+    if (id && explainedScreens().has(id)) return true // already explained: swallow so the generated voice does not repeat it
+    const prev = id ? lastSaid.get(id) : undefined
+    if (prev != null && Date.now() - prev < SCREEN_REPEAT_MS) return true
+    if (current?.item.kind === 'screen') return false // already talking; don't stack
+    if (current?.item.kind === 'event' || queue.some((q) => q.kind === 'event')) return false // review is talking
+  }
   const s = settings()
   if (!s.enabled || s.volume <= 0 || simRunning()) return false
   // swallowed (true) so the generated voice doesn't say the screen either
@@ -130,12 +158,18 @@ export function announce(clips: string[], o: { kind?: Kind; key?: string } = {})
   const item: Item = { key: o.key ?? have.join('+'), clips: have, kind: o.kind ?? 'event' }
   lastAnnounceAt = Date.now()
   if (current?.item.key === item.key) return true
+  if (kind === 'screen' && clips[0]) {
+    lastSaid.set(clips[0], Date.now())
+    markExplained(clips[0]) // always remember, tutorial or not
+  }
   if (item.kind === 'screen') {
     queue = queue.filter((q) => q.kind !== 'screen')
+    if (current?.item.kind === 'event') { queue = enqueueAnnouncement(queue, item); emit(); return true }
     if (!current || current.item.kind === 'screen') { stopAudio(); playItem(item); return true }
     queue = enqueueAnnouncement(queue, item)
   } else {
-    if (current?.item.kind === 'screen') { stopAudio(); queue = queue.filter((q) => q.kind !== 'screen'); playItem(item); return true }
+    queue = queue.filter((q) => q.kind !== 'screen')
+    if (current?.item.kind === 'screen') { stopAudio(); playItem(item); return true }
     if (!current) { playItem(item); return true }
     queue = enqueueAnnouncement(queue, item)
   }
@@ -143,6 +177,7 @@ export function announce(clips: string[], o: { kind?: Kind; key?: string } = {})
   return true
 }
 export const narrateScreen = (id: string) => announce([id], { kind: 'screen' })
+export function noteScreen(id: string) { lastSaid.set(id, Date.now()); markExplained(id) }
 export const narrateEvent = (...ids: string[]) => announce(ids, { kind: 'event' })
 
 /** Race launch / sim start: fade the line out and drop everything queued. Reduced motion → cut immediately. */

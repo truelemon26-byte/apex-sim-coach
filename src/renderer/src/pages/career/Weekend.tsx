@@ -1,9 +1,11 @@
 import { AnimatePresence, motion } from 'framer-motion'
+import { BriefingExtras } from '../../components/career/BriefingExtras'
 import { Skull } from 'lucide-react'
-import { HARDCORE_BANNER, hardcoreRules, roundBadges, CIRCUIT_ONLY_LABEL, restrictionFor } from '@shared/career'
+import { HARDCORE_BANNER, hardcoreRules, roundBadges, CIRCUIT_ONLY_LABEL, restrictionFor, CSP_DAMAGE_NOTE, buildPool } from '@shared/career'
+import { isRetiredTrack } from '@shared/tracklib/retired'
 import { Car, Flag, Gamepad2, Headphones, Play, Rocket, Square, Timer, Users, Volume2 } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { BAND_LABEL, ENGINEER, EVENT_TIERS, NO_TWO_REAL, SERIES, TWO_REAL, twoRealPlanFor, acModelFor, briefing, buildGrid, classify, debrief, ensureRoster, findRound, fmtCr, suggestedAiLevel, careerAiLevel, fitToPitboxes, balanceOptionsFrom, stageNoteFor, type GridPlan, type SessionKind } from '@shared/career'
+import { BAND_LABEL, ENGINEER, EVENT_TIERS, NO_TWO_REAL, SERIES, TWO_REAL, twoRealPlanFor, acModelFor, briefing, buildGrid, classify, debrief, ensureRoster, findRound, fmtCr, suggestedAiLevel, careerAiLevel, fitToPitboxes, balanceOptionsFrom, stageNoteFor, stageSpecFor, sessionMinutes, DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, EVENT_FORMAT_LABEL, SPRINT_LAPS, eventFormatFor, raceLapsForRound, raceSessionLabel, stageLabel, type GridPlan, type SessionKind } from '@shared/career'
 import { Card, CardHead } from '../../components/ui'
 import { DriverPhoto } from '../../components/career/photos'
 import { HowLaunching } from '../../components/career/launch'
@@ -13,10 +15,14 @@ import { StepGuide } from '../../components/career/guide'
 import { CarPhoto, TrackPhoto } from '../../components/career/media'
 import { GridBalancePanel } from '../../components/career/GridBalancePanel'
 import { RaceIntro } from '../../components/career/fx'
+import { PracticeBreakdownPanel, StandingsPanel } from '../../components/career/sessionPanels'
 import { useCareer } from '../../lib/career'
 import { useApp } from '../../lib/store'
 import { speak } from '../../lib/voice'
 import { stageSetup, useCtx } from './ctx'
+import { roundConditions } from '@shared/career'
+import { ConditionsCard } from '../../components/career/conditions'
+import { acEnv } from '../../lib/acCareer'
 
 const fmtLap = (t: number | null | undefined) => (t == null ? '—' : `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, '0')}`)
 
@@ -53,7 +59,7 @@ export function Weekend() {
       const sorted = [...f.season.rivals].sort((a, b) => (a.teamId === f.season.playerTeam ? -1 : 0) - (b.teamId === f.season.playerTeam ? -1 : 0) || (Number(a.teamId?.slice(2)) || 0) - (Number(b.teamId?.slice(2)) || 0))
       const paired = sorted.map((r) => ({ p: rs.rivalRoster.find((p) => p.series === f.season.series && p.name === r.name)!, teamId: r.teamId })).filter((x) => !!x.p)
       const rivals = paired.map((x) => x.p)
-      setGridPrev(buildGrid({ series: f.season.series, playerModel: model, playerSkin: own.activeSkin, pool, installed, rivals, size: Math.min(rivals.length, fitToPitboxes(f.season.rivals.length + 1, f.round.track.pitboxes, !!f.season.teams) - 1), suggested: careerAiLevel(st, f.season.tier, f.round.stage ?? own.stage), eventId: `${f.season.id}-${f.round.id}`, balance: balanceOptionsFrom(settings?.careerBalance), teamIds: f.season.teams ? paired.map((x) => x.teamId) : undefined, playerTeam: f.season.playerTeam, stageNote: stageNoteFor(st, f.season, f.round.stage ?? own.stage, model) }))
+      setGridPrev(buildGrid({ series: f.season.series, playerModel: model, playerSkin: own.activeSkin, pool, installed, rivals, size: Math.min(rivals.length, fitToPitboxes(f.season.rivals.length + 1, f.round.track.pitboxes, !!f.season.teams) - 1), suggested: careerAiLevel(st, f.season.tier, f.round.stage ?? own.stage), eventId: `${f.season.id}-${f.round.id}`, trackType: f.round.track.type, balance: balanceOptionsFrom(settings?.careerBalance), teamIds: f.season.teams ? paired.map((x) => x.teamId) : undefined, playerTeam: f.season.playerTeam, stageNote: stageNoteFor(st, f.season, f.round.stage ?? own.stage, model), stageModel: stageSpecFor(st, f.round.stage ?? own.stage, model).stageModel }))
     }).catch(() => {})
     return () => { live = false }
   }, [round?.id, own?.uid, own?.activeSkin, settings?.careerBalance?.enabled, settings?.careerBalance?.tolerancePct, settings?.careerBalance?.ballast, settings?.careerBalance?.restrictor, settings?.careerBalance?.equalisePlayer])
@@ -66,12 +72,15 @@ export function Weekend() {
     twoRealStatus({ folder: round.track.folder, layout: round.track.layout }).then((x) => { if (live) setTwoStatus(x) }).catch(() => {})
     return () => { live = false }
   }, [round?.id, round?.track.folder, round?.track.layout])
+  // v1.5.11: installed weather presets, so the briefing names the exact preset the launch will send with the Pure weather type
+  const [weathers, setWeathers] = useState<string[]>([])
+  useEffect(() => { let live = true; acEnv(false).then((e) => { if (live) setWeathers(e.weathers) }).catch(() => {}); return () => { live = false } }, [])
   const setup = useMemo(() => (def && own && round ? stageSetup(def, round.stage ?? own.stage, round, library.entries, profile.level === 'casual') : null), [def?.id, own?.stage, round?.id])
   if (!f || !round || !def || !own) return (
     <StepGuide testid="weekend-empty" icon={<Flag size={16} />} title="No race weekend yet"
       intro="A race weekend opens when you start a season and enter a round. This is how a weekend runs:"
       steps={[
-        <>In <b>Calendar &amp; logistics</b>, pick a car from your garage and start a season. Its rounds use tracks that match the car’s class and are installed in Assetto Corsa.</>,
+        <>In <b>Season planner &amp; logistics</b>, pick a car from your garage and start a season. Its rounds use tracks that match the car’s class and are installed in Assetto Corsa.</>,
         <>Enter the next round and pay the entry fee and travel. The weekend then appears here with the track, the briefing and a preview of the class-matched grid.</>,
         <>Press <b>Launch in AC</b> for practice, qualifying and the race. Apex sets up the car, track, AI field, laps, weather and time, then starts the session through Content Manager, or AC directly if CM isn’t installed.</>,
         <>When you leave the session, Apex reads AC’s own <span className="mono">race_out.json</span> and settles the result: classification, prize money, points, rivals and trophies.</>
@@ -81,11 +90,16 @@ export function Weekend() {
   const rally = f.season.series === 'rally'
   const ev = EVENT_TIERS[f.season.tier - 1]
   const stage = round.stage ?? own.stage
-  const b = briefing({ season: f.season, round, car: def, stage, level: profile.level, ref: round.reference ?? null, skin: own.activeSkin, link: st.links[def.id], setup: setup?.items.map((i) => ({ title: i.title, direction: i.direction })), hasEngineer: st.staff.includes('engineer'), hasCodriver: st.staff.includes('codriver') })
+  // v1.5.3: rally cars run timed stages; Clubman cars on street / rally roads run a full-length sprint vs the AI
+  const format = eventFormatFor(f.season.series, round.track)
+  const raceLaps = raceLapsForRound(f.season, round, ev.raceLaps)
+  const practiceMin = sessionMinutes(settings?.careerPracticeMin, DEFAULT_PRACTICE_MIN)
+  const qualifyingMin = sessionMinutes(settings?.careerQualifyingMin, DEFAULT_QUALIFYING_MIN)
+  const b = briefing({ season: f.season, round, car: def, stage, level: profile.level, ref: round.reference ?? null, skin: own.activeSkin, link: st.links[def.id], setup: setup?.items.map((i) => ({ title: i.title, direction: i.direction })), hasEngineer: st.staff.includes('engineer'), hasCodriver: st.staff.includes('codriver'), practiceMin, qualifyingMin })
   const active = st.active?.roundId === round.id ? st.active : null
   const sessions: { kind: SessionKind; label: string; done: boolean; index?: number }[] = rally
     ? Array.from({ length: ev.stages }, (_, i) => ({ kind: 'stage' as const, label: `SS${i + 1}`, done: !!round.stages?.[i], index: i }))
-    : [{ kind: 'practice', label: 'Practice', done: !!round.practice }, { kind: 'qualifying', label: 'Qualifying', done: !!round.qualifying }, { kind: 'race', label: 'Race', done: !!round.race }]
+    : [{ kind: 'practice', label: 'Practice', done: !!round.practice }, { kind: 'qualifying', label: 'Qualifying', done: !!round.qualifying }, { kind: 'race', label: raceSessionLabel(format), done: !!round.race }]
   const table = lastTable?.roundId === round.id ? lastTable.rows : round.qualifying && round.reference && !round.result ? classify(f.season, round, round.reference.lap, round.qualifying, 'qualifying').table : null
   const db = round.result ? debrief({ season: f.season, round, car: def, state: st, ref: round.reference?.lap ?? null }) : null
   const sName = st.seriesNames[f.season.series] ?? SERIES.find((s) => s.id === f.season.series)!.name
@@ -99,20 +113,22 @@ export function Weekend() {
             <div className="eyebrow" style={{ color: '#fff', opacity: 0.85 }}>Round {round.index} · {ev.name}</div>
             <div style={{ fontSize: 46, fontWeight: 900, letterSpacing: '-0.03em', lineHeight: 1, textShadow: '0 6px 24px #000' }}>{round.track.name}</div>
           </div>
-          <div style={{ position: 'absolute', right: 16, bottom: 12, zIndex: 2 }}><CarPhoto car={def} link={st.links[def.id]} stage={stage} skin={own.activeSkin} width={250} label={false} /></div>
+          <div style={{ position: 'absolute', right: 16, bottom: 12, zIndex: 2 }}><CarPhoto car={def} link={st.links[def.id]} width={250} /></div>
         </TrackPhoto>
         <div style={{ padding: 20, background: 'linear-gradient(120deg, rgba(255,45,85,0.12), rgba(10,12,20,0.6))' }}>
         <div className="row spread">
           <div>
             <div className="eyebrow">{sName} · Round {round.index} · {ev.name}</div>
             <h2 style={{ margin: '4px 0', fontSize: 28 }}>{round.track.name}</h2>
-            <div className="dim" style={{ fontSize: 12.5 }}>{def.name} · {stage === 'street' ? 'Street' : stage} spec · {rally ? `${ev.stages} stages` : `${ev.practiceLaps} practice / ${ev.qualiLaps} quali / ${ev.raceLaps} race laps`} · launches in Assetto Corsa · classified from AC's result file</div>
+            <div className="dim" style={{ fontSize: 12.5 }}>{def.name} · {stage === 'street' ? 'Street' : stage} spec · <span className="chip" data-testid="event-format" style={{ fontSize: 10 }}>{EVENT_FORMAT_LABEL[format]}</span> · {rally ? `${ev.stages} timed stages · solo against the clock, no AI` : format === 'sprint' ? `${practiceMin} min practice / ${qualifyingMin} min qualifying / sprint: ${SPRINT_LAPS} lap of the full layout vs AI, standing start` : `${practiceMin} min practice / ${qualifyingMin} min qualifying / ${raceLaps} race laps`} · launches in Assetto Corsa · classified from AC's result file</div>
           </div>
           <div className="row" style={{ gap: 8 }}>{fixture && <FixtureBadge />}{roundBadges(round).map((b) => <span key={b} className={`chip ${b === 'DNF' ? 'red' : 'amber'}`} data-testid="round-badge">{b}</span>)}<span className={`chip ${round.status === 'done' ? 'green' : round.status === 'entered' ? 'red' : ''}`}>{round.status}</span><button className="btn sm" onClick={() => setIntro({ title: round.track.name, sub: `Round ${round.index} · race weekend` })}><Play size={12} /> Intro</button></div>
         </div>
         {round.status === 'upcoming' && <button className="btn primary" style={{ marginTop: 12 }} onClick={() => enter(round.id)}>Enter this round</button>}
         </div>
       </Card>
+
+      <ConditionsCard c={roundConditions(f.season, round, rally ? 'stage' : 'race', weathers)} practice={rally ? undefined : roundConditions(f.season, round, 'practice', weathers)} qualifying={rally ? undefined : roundConditions(f.season, round, 'qualifying', weathers)} sessionLabel={rally ? 'Stages' : raceSessionLabel(format)} pureOn={settings?.pureWeather !== false} />
 
       <div className="grid" style={{ gridTemplateColumns: '1.1fr 1fr', gap: 16, marginTop: 16 }}>
         <Card hover={false} style={{ padding: 18 }}>
@@ -121,12 +137,28 @@ export function Weekend() {
           <div style={{ marginTop: 10, padding: 12, borderRadius: 12, background: 'rgba(53,242,154,0.06)', border: '1px solid rgba(53,242,154,0.25)' }}>
             <div className="row" style={{ gap: 6, fontWeight: 700, fontSize: 12.5 }}><Gamepad2 size={14} color="var(--green)" /> Set up in the sim</div>
             {b.inSim.map((l, i) => <div key={i} style={{ fontSize: 12.5, marginTop: 4 }}>• {l}</div>)}
+            <div style={{ fontSize: 12.5, marginTop: 4 }} data-testid="briefing-csp-damage">• {CSP_DAMAGE_NOTE}</div>
           </div>
           <div className="dim" style={{ fontSize: 11, marginTop: 8 }}>Reference: {round.reference ? `${fmtLap(round.reference.lap)} (${round.reference.note})` : 'none yet — practice/qualifying sets it'}</div>
+          <BriefingExtras season={season} own={own} />
+          <PracticeBreakdownPanel round={round} carName={def.name} />
         </Card>
 
         <Card hover={false} style={{ padding: 18 }}>
           <CardHead icon={<Timer size={16} />} title="Sessions" right={restrictionFor(season.series, def ?? null) ? <span className="chip violet" style={{ fontSize: 10 }} title="This class only races at recognised race circuits (and recognised championship street circuits such as Monaco, except karts)">{CIRCUIT_ONLY_LABEL}</span> : undefined} />
+          {round.status !== 'done' && (isRetiredTrack(round.track) || /ipswich/i.test(round.track.name + ' ' + round.track.folder)) && (
+            <div data-testid="swap-track" style={{ marginBottom: 10, padding: '10px 12px', borderRadius: 10, border: '1px solid rgba(255,180,0,0.55)', background: 'rgba(255,180,0,0.12)' }}>
+              <div style={{ fontWeight: 800, fontSize: 13.5 }}>This track is retired or broken.</div>
+              <div className="dim" style={{ fontSize: 11.5, margin: '4px 0 8px' }}>Pick a replacement. Practice and qualifying times from {round.track.name} will be cleared.</div>
+              <select className="input" style={{ maxWidth: 360 }} onChange={(e) => { if (e.target.value) { useCareer.getState().swapTrack(round.id, e.target.value); e.target.value = '' } }}>
+                <option value="">Replace with…</option>
+                {buildPool(library.entries, st.trackTypes, st.lengthOverrides ?? {}, st.freeRoam?.marks)
+                  .filter((t) => t.sim === 'ac' && !isRetiredTrack(t) && t.key !== round.track.key)
+                  .slice(0, 40)
+                  .map((t) => <option key={t.key} value={t.key}>{t.name} · {t.type}</option>)}
+              </select>
+            </div>
+          )}
           {hardcoreRules(st) && round.status !== 'done' && (
             <div data-testid="hardcore-banner" role="note" style={{ marginBottom: 10, padding: '10px 12px', borderRadius: 10, border: '1px solid rgba(255,45,85,0.55)', background: 'rgba(255,45,85,0.12)' }}>
               <div className="row" style={{ gap: 8, fontWeight: 800, fontSize: 13.5 }}><Skull size={15} color="#ff2d55" /> {HARDCORE_BANNER}</div>
@@ -144,7 +176,7 @@ export function Weekend() {
                   <b style={{ fontSize: 14 }}>{s.label}{s.done ? ' ✓' : ''}</b>
                   <div className="row" style={{ gap: 6 }}>
                     <button className="btn sm primary" disabled={disabled} data-testid={`launch-${s.kind}${s.index ?? ''}`} data-narrate={`Launch ${s.label} in Assetto Corsa`}
-                      onClick={() => (s.kind === 'race' || s.kind === 'stage' ? setIntro({ title: s.kind === 'race' ? 'Race' : `Stage ${(s.index ?? 0) + 1}`, sub: round.track.name, then: () => launchRound(round.id, s.kind, s.index) }) : launchRound(round.id, s.kind, s.index))}>
+                      onClick={() => (s.kind === 'race' || s.kind === 'stage' ? setIntro({ title: s.kind === 'race' ? raceSessionLabel(format) : stageLabel(s.index ?? 0), sub: round.track.name, then: () => launchRound(round.id, s.kind, s.index) }) : launchRound(round.id, s.kind, s.index))}>
                       <Rocket size={12} /> {launching ? 'Waiting for AC…' : 'Launch in Assetto Corsa'}
                     </button>
                     <button className="btn sm" disabled={disabled} title="Start the session without launching — drive it yourself; laps come from telemetry" onClick={() => (live ? endSession() : startSession(round.id, s.kind, s.index))}>
@@ -167,11 +199,12 @@ export function Weekend() {
           </AnimatePresence>
           {(round.practice || round.qualifying) && (
             <div className="kv" style={{ marginTop: 12, fontSize: 12.5 }}>
-              {round.practice && <><span>Practice best</span><span className="mono">{fmtLap(round.practice.best)} · {round.practice.laps.length} laps</span></>}
-              {round.qualifying && <><span>Qualifying</span><span className="mono">{fmtLap(round.qualifying.best)}{round.qualifying.position ? ` · P${round.qualifying.position}` : ''}</span></>}
+              {round.practice && <><span>Practice best</span><span className="mono">{round.practice.dnf ? 'DNF' : `${fmtLap(round.practice.best)} · ${round.practice.laps.length} laps`}</span></>}
+              {round.qualifying && <><span>Qualifying</span><span className="mono">{round.qualifying.dnf || round.qualiForfeit ? 'DNF' : `${fmtLap(round.qualifying.best)}${round.qualifying.position ? ` · P${round.qualifying.position}` : ''}`}</span></>}
               {round.race && <><span>Race</span><span className="mono">avg {fmtLap(round.race.avg)} · {round.race.invalid} invalid</span></>}
             </div>
           )}
+          <StandingsPanel round={round} />
         </Card>
       </div>
 

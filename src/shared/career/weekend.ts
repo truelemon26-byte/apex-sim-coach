@@ -7,7 +7,9 @@ import type { Session } from '../types'
 import { AI_LEVEL_FOR, EVENT_TIERS, STAGE_LABEL, STAGE_RIVAL_PACE, STAGE_SETUP_FOCUS, type CareerCar, type Stage } from './catalog'
 import { rivalTimes, summarise, upgradeCost, nextStage, type CareerLap, type CareerState, type Outcome, type Round, type Season, type SessionResult } from './engine'
 import { carMatches, idForStage, type CarLink } from './mapping'
+import { DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN } from './sessionClock'
 import { trackMatches } from './tracks'
+import { SPRINT_LAPS, eventFormatFor, raceLapsForRound } from './eventFormat'
 
 export const RECORD_CLUB_ALLOWANCE = 1.1
 export interface Reference { lap: number; source: 'baseline' | 'record' | 'practice' | 'qualifying'; note: string }
@@ -45,7 +47,7 @@ export interface Classified { id: string; name: string; colour: string; time: nu
 
 export function classify(season: Season, round: Round, ref: number, mine: SessionResult, kind: 'qualifying' | 'race' | 'rally'): { table: Classified[]; position: number; retired: boolean } {
   const ev = EVENT_TIERS[season.tier - 1]
-  const laps = kind === 'race' ? ev.raceLaps : kind === 'rally' ? ev.stages : 1
+  const laps = kind === 'race' ? raceLapsForRound(season, round, ev.raceLaps) : kind === 'rally' ? ev.stages : 1
   const rv = rivalTimes(season, round, ref, laps)
   const counted = mine.laps.filter((l) => l.timing !== 'unreliable')
   const retired = kind !== 'qualifying' && counted.length < laps
@@ -86,7 +88,7 @@ export function lapAccepted(round: Round, car: CareerCar, link: CarLink | undefi
 
 export const ENGINEER = { name: 'Sam Hollis', role: 'Race engineer' }
 
-export function briefing(o: { season: Season; round: Round; car: CareerCar; stage: Stage; level: 'casual' | 'semipro' | 'pro'; ref: Reference | null; skin?: string | null; link?: CarLink; setup?: { title: string; direction: string }[]; hasEngineer: boolean; hasCodriver: boolean }): { lines: string[]; speech: string; inSim: string[] } {
+export function briefing(o: { season: Season; round: Round; car: CareerCar; stage: Stage; level: 'casual' | 'semipro' | 'pro'; ref: Reference | null; skin?: string | null; link?: CarLink; setup?: { title: string; direction: string }[]; hasEngineer: boolean; hasCodriver: boolean; practiceMin?: number; qualifyingMin?: number }): { lines: string[]; speech: string; inSim: string[] } {
   const ev = EVENT_TIERS[o.season.tier - 1]
   const rally = o.season.series === 'rally'
   const sim = o.round.track.sim
@@ -102,8 +104,10 @@ export function briefing(o: { season: Season; round: Round; car: CareerCar; stag
   else if (sim === 'ams2') inSim.push(`AI: set Opponent Skill to about ${ai} in the race settings. Optional — results are scored against pace targets.`)
   const lines: string[] = []
   lines.push(`${rally ? 'Rally' : 'Round'} ${o.round.index}: ${o.round.track.name}, ${ev.name} tier.${o.round.fallback ? ' No track of the series’ usual type is installed, so this one stands in.' : ''}`)
-  if (rally) lines.push(`${ev.stages} stages. Each stage is one timed run; an invalid run costs 10 seconds.`)
-  else lines.push(`Practice ${ev.practiceLaps} laps (optional), qualifying best of ${ev.qualiLaps}, race ${ev.raceLaps} laps. Invalid laps cost 5 seconds each and count as incidents.`)
+  const sprint = eventFormatFor(o.season.series, o.round.track) === 'sprint'
+  if (rally) lines.push(`${ev.stages} timed stages, solo against the clock with no AI on the road. Each stage is one timed run; an invalid run costs 10 seconds.`)
+  else if (sprint) lines.push(`Sprint on a ${o.round.track.type === 'street' ? 'street' : o.round.track.type === 'hillclimb' ? 'hillclimb' : 'rally'} road: practice ${o.practiceMin ?? DEFAULT_PRACTICE_MIN} minutes (optional), qualifying ${o.qualifyingMin ?? DEFAULT_QUALIFYING_MIN} minutes, then ${SPRINT_LAPS} lap of the full layout against the AI from a standing start. Invalid laps cost 5 seconds each and count as incidents.`)
+  else lines.push(`Practice ${o.practiceMin ?? DEFAULT_PRACTICE_MIN} minutes (optional), qualifying ${o.qualifyingMin ?? DEFAULT_QUALIFYING_MIN} minutes, race ${raceLapsForRound(o.season, o.round, ev.raceLaps)} laps. Invalid laps cost 5 seconds each and count as incidents.`)
   if (o.ref) lines.push(`Pace reference ${fmt(o.ref.lap)} (${o.ref.source}). ${o.ref.note}`)
   else lines.push('No pace reference yet — practice first, and your practice median sets the field.')
   if (o.ref) {

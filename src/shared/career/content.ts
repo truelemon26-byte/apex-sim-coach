@@ -9,6 +9,8 @@ import { rng } from './engine'
 import type { PoolTrack } from './tracks'
 import { circuitVerdict, seriesTypeFits, suitableForSeries } from './suitability'
 import { inRegion } from './regions'
+import { isNorthTynesideTrack, isParisRaceRoute, isRetiredTrack } from '../tracklib/retired'
+import { activeCup } from './cup'
 
 export interface ContentSnapshot { cars: string[]; tracks: string[]; at: string }
 export interface ContentDiff { newCars: string[]; newTracks: string[]; removedCars: string[]; removedTracks: string[] }
@@ -59,29 +61,56 @@ export function repairLockedRounds(st: CareerState, o: { installedTrackKeys: Set
   const swaps: ContentNotice['swaps'] = []
   const used = new Set(season.rounds.map((r) => r.track.key))
   const scanned = (sim: string) => !o.scannedSims || o.scannedSims.has(sim)
-  const cands = (r: Round) => o.pool.filter((t) => t.sim === r.track.sim && o.installedTrackKeys.has(t.key) && seriesTypeFits(t, ser) && suitableForSeries(t, season.series).ok && inRegion(t, season.region))
+  const regionOk = (t: PoolTrack) => inRegion(t, season.region) || (season.region === 'british' && isParisRaceRoute(t))
+  const cands = (r: Round) => o.pool.filter((t) => t.sim === r.track.sim && o.installedTrackKeys.has(t.key) && seriesTypeFits(t, ser) && suitableForSeries(t, season.series).ok && regionOk(t))
     .sort((a, b) => Number(used.has(a.key)) - Number(used.has(b.key)) || a.key.localeCompare(b.key))
   const rounds = season.rounds.map((r) => {
-    if (r.status !== 'upcoming') return r
+    if (r.status === 'done') return r
+    if (r.status !== 'upcoming' && r.status !== 'entered') return r
     const missing = scanned(r.track.sim) && !o.installedTrackKeys.has(r.track.key)
     // v1.5: judge the track as the latest scan sees it (corrected length, AI line), not the copy saved in the round
     const cur = o.pool.find((t) => t.key === r.track.key) ?? r.track
     const verdict = suitableForSeries(cur, season.series)
-    const unsuitable = !verdict.ok
-    if (!missing && !unsuitable) return r
-    const reason = missing ? `${r.track.name} is no longer installed.` : verdict.reason
+    const pulled = isRetiredTrack(r.track) || isNorthTynesideTrack(r.track) || isRetiredTrack(cur) || isNorthTynesideTrack(cur)
+    const unsuitable = !verdict.ok || pulled
+    // A round already entered is only moved when the venue is retired, broken or gone — not for a soft suitability miss.
+    if (r.status === 'entered' ? !(pulled || missing) : !missing && !unsuitable) return r
+    const reason = pulled ? `${r.track.name} is no longer used for racing.` : missing ? `${r.track.name} is no longer installed.` : verdict.reason
     const list = cands(r).filter((t) => t.key !== r.track.key)
     const pickR = rng(`swap-${season.id}-${r.id}`)
-    const unusedFirst = list.filter((t) => !used.has(t.key))
-    const pool = unusedFirst.length ? unusedFirst : list
-    const to = pool.length ? pool[Math.floor(pickR() * Math.min(pool.length, 3))] : null
+    const paris = pulled ? list.filter((t) => isParisRaceRoute(t) && !used.has(t.key)) : []
+    const unused = list.filter((t) => !used.has(t.key))
+    const choose = paris.length ? paris : unused.length ? unused : list
+    const to = choose.length ? choose[Math.floor(pickR() * Math.min(choose.length, paris.length ? choose.length : 3))] : null
     swaps.push({ seasonNo: season.number, round: r.index, from: r.track.name, to: to?.name ?? null, reason })
     if (!to) return r
     used.add(to.key)
-    return { ...r, track: to, fallback: !ser.trackTypes.includes(to.type), swappedFrom: { name: r.track.name, reason, at: (o.now ?? new Date()).toISOString() } }
+    return { ...r, track: to, fallback: !ser.trackTypes.includes(to.type), swappedFrom: { name: r.track.name, reason, at: (o.now ?? new Date()).toISOString() }, practice: undefined, qualifying: undefined, race: undefined, stages: undefined, reference: undefined }
   })
+  const cup = activeCup(st)
+  let nextCup = st.cup
+  if (cup && cup.seasonId === season.id) {
+    const cupRounds = cup.rounds.map((r) => {
+      if (r.status === 'done') return r
+      if (r.status !== 'upcoming' && r.status !== 'entered') return r
+      const pulled = isRetiredTrack(r.track) || isNorthTynesideTrack(r.track)
+      const verdict = suitableForSeries(o.pool.find((t) => t.key === r.track.key) ?? r.track, cup.series)
+      if (!pulled && verdict.ok && o.installedTrackKeys.has(r.track.key)) return r
+      const list = cands(r).filter((t) => t.key !== r.track.key)
+      const paris = list.filter((t) => isParisRaceRoute(t) && !used.has(t.key))
+      const unused = list.filter((t) => !used.has(t.key))
+      const choose = paris.length ? paris : unused.length ? unused : list
+      const to = choose[0]
+      const reason = `${r.track.name} is no longer used for racing.`
+      swaps.push({ seasonNo: season.number, round: r.index, from: r.track.name, to: to?.name ?? null, reason })
+      if (!to) return r
+      used.add(to.key)
+      return { ...r, track: to, fallback: !ser.trackTypes.includes(to.type), swappedFrom: { name: r.track.name, reason, at: (o.now ?? new Date()).toISOString() }, practice: undefined, qualifying: undefined, race: undefined, stages: undefined, reference: undefined }
+    })
+    nextCup = { ...st.cup!, seasons: st.cup!.seasons.map((c) => (c.id === cup.id ? { ...c, rounds: cupRounds } : c)) }
+  }
   if (!swaps.length) return { state: st, swaps }
-  return { state: { ...st, seasons: st.seasons.map((s) => (s.id === season.id ? { ...s, rounds } : s)) }, swaps }
+  return { state: { ...st, cup: nextCup, seasons: st.seasons.map((s) => (s.id === season.id ? { ...s, rounds } : s)) }, swaps }
 }
 
 /** One rescan → updated snapshot, swaps applied, and a notice when anything changed. */

@@ -95,7 +95,14 @@ export const store = {
   async career(): Promise<CareerState> {
     const file = join(root(), 'career.json')
     const raw = await readJson<Record<string, unknown> | null>(file, null)
-    const st = migrateCareer(raw)
+    let st = migrateCareer(raw)
+    // merge the trophy sidecar so a race win is never lost to a later save
+    const side = await readJson<{ id?: string; title?: string }[]>(join(root(), 'trophies.json'), [])
+    if (Array.isArray(side) && side.length) {
+      const have = new Set(st.trophies.map((x) => x.id))
+      const extra = side.filter((x) => x && typeof x.title === 'string' && !have.has(x.id ?? ''))
+      if (extra.length) st = { ...st, trophies: [...st.trophies, ...(extra as typeof st.trophies)] }
+    }
     if (raw && raw.version !== CAREER_VERSION) {
       // never overwrite an older backup of the same version
       const v = typeof raw.version === 'number' ? raw.version : 0
@@ -106,7 +113,12 @@ export const store = {
     }
     return st
   },
-  async saveCareer(c: CareerState) { await writeJson(join(root(), 'career.json'), { ...c, version: CAREER_VERSION }) },
+  async saveCareer(c: CareerState) {
+    await writeJson(join(root(), 'career.json'), { ...c, version: CAREER_VERSION })
+    // trophies.json is a sidecar that outlives any career overwrite or migration.
+    // On load it is merged back so a podium earned last race cannot vanish.
+    if (Array.isArray(c.trophies) && c.trophies.length) await writeJson(join(root(), 'trophies.json'), c.trophies)
+  },
   async index(): Promise<SessionSummary[]> {
     return readJson<SessionSummary[]>(join(root(), 'index.json'), [])
   },

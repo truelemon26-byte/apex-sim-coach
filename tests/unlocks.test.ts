@@ -139,7 +139,7 @@ describe('using unlockables', () => {
   it('unlock-only items cannot be bought', () => {
     const st = tx(buyGarage(startCareer(emptyCareer()), 'lockup'), 50000, 'bonus', 't')
     expect(() => buyLivery(st, 'lv-champion')).toThrow(/earned in the career/)
-    expect(() => buyWear(st, 's-podium')).toThrow(/earned in the career/)
+    expect(() => buyWear(st, 's-podium')).toThrow(/Unknown item/) // v1.5.8: flat (no 3D model) racewear is gone; its unlocks grant 3D pieces
   })
   it('cosmetics: locked items refuse with the hint, earned ones equip and décor toggles', () => {
     let st = startCareer(emptyCareer())

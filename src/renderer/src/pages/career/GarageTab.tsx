@@ -2,8 +2,8 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowUpCircle, Brush, Check, Gauge, Paintbrush, Plus, Wrench } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import {
-  AI_LEVEL_FOR, FACILITIES, GARAGES, LIVERIES, SKIN_UNLOCK_PRICE, STAGES, STAGE_EVENT_TIER, STAGE_LABEL, STAGE_RIVAL_PACE, STAGE_SETUP_FOCUS,
-  applyLivery, buyFacility, buyGarage, buyLivery, buySlot, fmtCr, garageById, idForStage, liveryPrice, sellCar, setSkin, unlockSkin, upgradeCar, upgradeCost,
+  FACILITIES, GARAGES, LIVERIES, SKIN_UNLOCK_PRICE, STAGES, STAGE_EVENT_TIER, STAGE_LABEL, STAGE_SETUP_FOCUS,
+  applyLivery, buyFacility, buyGarage, buyLivery, buySlot, fmtCr, garageById, idForStage, liveryPrice, sellBlocker, sellCar, sellValue, setSkin, stagePower, stageSpecFor, unlockSkin, upgradeCar, upgradeCost,
   type CareerCar, type OwnedCar
 } from '@shared/career'
 import { Card, CardHead, Tabs, swap } from '../../components/ui'
@@ -12,11 +12,15 @@ import { GaragePhoto, garagePhotoFor, photoUrl } from '../../components/career/p
 import { Credits, Effect } from '../../components/career/parts'
 import { useCareer } from '../../lib/career'
 import { CarPhoto, imgUrl, useCarMedia } from '../../components/career/media'
+import { CarBioPanel } from '../../components/career/CarBio'
 import { InstallProgress } from '../../components/career/fx'
 import { UNLOCKS } from '@shared/career'
 import { useApp } from '../../lib/store'
 import { api } from '../../lib/api'
 import { stageSetup, useCtx } from './ctx'
+import { CarDiagnostics } from '../../components/career/diagnostics'
+import { EngineBay, PaddleConversion } from '../../components/career/EngineBay'
+import { damageOf, hasDamage, performanceImpact } from '@shared/career'
 
 export function GarageTab() {
   const { st, act, cars } = useCareer()
@@ -75,8 +79,8 @@ export function GarageTab() {
             const d = catalog.find((x) => x.id === c.carId)
             return (
               <motion.button key={c.uid} onClick={() => setSelected(c.uid)} whileHover={{ x: 3 }} className="row spread" style={{ width: '100%', padding: '8px 10px', borderRadius: 10, border: `1px solid ${selected === c.uid ? 'var(--accent)' : 'var(--line)'}`, background: 'rgba(255,255,255,0.02)', marginBottom: 6, color: 'inherit', cursor: 'pointer' }}>
-                <span className="row" style={{ gap: 10 }}>{d && <CarPhoto car={d} link={st.links[d.id]} stage={c.stage} skin={c.activeSkin} width={96} height={54} label={false} />}<span style={{ textAlign: 'left' }}><b>{d?.name ?? c.carId}</b><br /><span className="dim" style={{ fontSize: 11 }}>{STAGE_LABEL[c.stage]} · {c.events} events</span></span></span>
-                <span className="chip">{STAGE_LABEL[c.stage]}</span>
+                <span className="row" style={{ gap: 10 }}>{d && <CarPhoto car={d} link={st.links[d.id]} width={200} />}<span style={{ textAlign: 'left' }}><b>{d?.name ?? c.carId}</b><br /><span className="dim" style={{ fontSize: 11 }}>{STAGE_LABEL[c.stage]} · {c.events} events</span></span></span>
+                <span className="row" style={{ gap: 6 }}>{hasDamage(damageOf(c)) && <span className="chip red" data-testid="car-damaged-chip">Damaged {Math.round(performanceImpact(damageOf(c)).conditionPct)}%</span>}<span className="chip">{STAGE_LABEL[c.stage]}</span></span>
               </motion.button>
             )
           })}
@@ -89,19 +93,20 @@ export function GarageTab() {
 }
 
 function CarDetail({ own, def }: { own: OwnedCar; def: CareerCar }) {
-  const [tab, setTab] = useState<'upgrades' | 'livery'>('upgrades')
+  const damaged = hasDamage(damageOf(own))
+  const [tab, setTab] = useState<'upgrades' | 'livery' | 'diagnostics' | 'engine'>(damaged ? 'diagnostics' : 'upgrades')
   return (
     <Card hover={false} style={{ padding: 20, marginTop: 16 }}>
       <div className="row spread">
         <div className="row" style={{ gap: 16 }}>
-          <CarPhoto car={def} link={useCareer.getState().st.links[def.id]} stage={own.stage} skin={own.activeSkin} width={360} />
+          <div><CarPhoto car={def} link={useCareer.getState().st.links[def.id]} width={296} /><CarBioPanel car={def} link={useCareer.getState().st.links[def.id]} /></div>
           <div><div className="eyebrow">{STAGE_LABEL[own.stage]} spec</div><h2 style={{ margin: '4px 0', fontSize: 24 }}>{def.name}</h2><div className="dim" style={{ fontSize: 12 }}>Spent {fmtCr(own.spent)} · {own.events} events</div></div>
         </div>
-        <Tabs id="cardetail" value={tab} onChange={setTab} options={[{ value: 'upgrades', label: 'R&D / upgrades' }, { value: 'livery', label: 'Skins & colourways' }]} />
+        <Tabs id="cardetail" value={tab} onChange={setTab} options={[{ value: 'diagnostics', label: damaged ? `Damage & repair (${Math.round(performanceImpact(damageOf(own)).conditionPct)}%)` : 'Damage & repair' }, { value: 'engine', label: 'Engine bay (3D)' }, { value: 'upgrades', label: 'R&D / upgrades' }, { value: 'livery', label: 'Skins & colourways' }]} />
       </div>
       <AnimatePresence mode="wait">
         <motion.div key={tab} variants={swap} initial="hidden" animate="show" exit="exit" style={{ marginTop: 16 }}>
-          {tab === 'upgrades' ? <Upgrades own={own} def={def} /> : <Livery own={own} def={def} />}
+          {tab === 'diagnostics' ? <CarDiagnostics own={own} def={def} /> : tab === 'engine' ? <EngineBay own={own} def={def} /> : tab === 'upgrades' ? <Upgrades own={own} def={def} /> : <Livery own={own} def={def} />}
         </motion.div>
       </AnimatePresence>
     </Card>
@@ -111,8 +116,11 @@ function CarDetail({ own, def }: { own: OwnedCar; def: CareerCar }) {
 function Upgrades({ own, def }: { own: OwnedCar; def: CareerCar }) {
   const { st, act } = useCareer()
   const { ask } = useCtx()
-  const { profile, library } = useApp()
+  const { profile, library, carLibrary } = useApp()
   const idx = STAGES.indexOf(own.stage)
+  // v1.5.5: upgrades = power. Stock bhp from the scanned AC car (ui_car.json), the field-wide restrictor ladder from stageSpec.ts
+  const acFolder = acIdOf(st, def, own)
+  const stockBhp = carLibrary.cars.find((c) => c.sim === 'ac' && c.id.toLowerCase() === acFolder?.toLowerCase())?.bhp ?? null
   const rally = def.series === 'rally'
   const ac = def.sims.find((m) => m.sim === 'ac')
   const setup = stageSetup(def, own.stage, null, library.entries, profile.level === 'casual')
@@ -120,7 +128,7 @@ function Upgrades({ own, def }: { own: OwnedCar; def: CareerCar }) {
   const [installing, setInstalling] = useState<string | null>(null)
   return (
     <div>
-      {installing && <div style={{ marginBottom: 12 }}><InstallProgress label={`Fitting ${installing} kit to the ${def.name}`} onDone={() => { const s = installing; setInstalling(null); act((x) => upgradeCar(x, own.uid, def), { celebrate: { kind: 'purchase', title: `${s} upgrade`, sub: def.name }, say: `${s} kit fitted. The grid will be quicker now, so expect to work for it.` }) }} /></div>}
+      {installing && <div style={{ marginBottom: 12 }}><InstallProgress label={`Fitting ${installing} kit to the ${def.name}`} onDone={() => { const s = installing; setInstalling(null); act((x) => upgradeCar(x, own.uid, def), { celebrate: { kind: 'purchase', title: `${s} upgrade`, sub: def.name }, say: `${s} kit fitted. More power, and the AI field runs the same spec.` }) }} /></div>}
       <div className="eyebrow" style={{ marginBottom: 8 }}>R&D tree — Street → Stage 1 → Stage 2 → Race</div>
       <div className="grid" style={{ gridTemplateColumns: 'repeat(4, 1fr)', gap: 10 }}>
         {STAGES.map((s, i) => {
@@ -128,23 +136,26 @@ function Upgrades({ own, def }: { own: OwnedCar; def: CareerCar }) {
           const next = i === idx + 1
           const cost = upgradeCost(def, s)
           const variant = ac?.variants?.[s]
+          const ss = stageSpecFor(st, s, (ac ? idForStage(ac, s) : acFolder) ?? '')
+          const pw = stagePower(stockBhp, s, { variantUsed: ss.variantUsed })
           return (
             <motion.div key={s} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }}
               style={{ padding: 14, borderRadius: 14, border: `1px solid ${done ? 'var(--green)' : next ? 'var(--accent)' : 'var(--line)'}`, background: done ? 'rgba(53,242,154,0.06)' : 'rgba(255,255,255,0.02)' }}>
               <div className="row spread"><b>{STAGE_LABEL[s]}</b>{done ? <Check size={15} color="var(--green)" /> : <span className="mono" style={{ fontSize: 12 }}>{fmtCr(cost)}</span>}</div>
               <div style={{ display: 'grid', gap: 6, marginTop: 10 }}>
                 <Effect real={false}>Enters tier {STAGE_EVENT_TIER[s]} events</Effect>
-                <Effect real={false}>Rival pace {(STAGE_RIVAL_PACE[s] * 100).toFixed(1)}% of reference</Effect>
-                <Effect real>AI strength {AI_LEVEL_FOR(s, profile.level)}% (Launch in AC sets each AI driver's level from their rating)</Effect>
+                <Effect real>{ss.variantUsed ? 'Power from the stage car folder' : <>Power {pw.bhp ? <b data-testid={`stage-bhp-${s}`}>{pw.bhp} bhp</b> : 'stock'} · RESTRICTOR {pw.restrictorPct}%{i > 0 && pw.gainVsPrevPct > 0 ? ` (+${pw.gainVsPrevPct}%)` : ''}</>}</Effect>
+                <Effect real>AI cars run the same spec (same restrictor{ss.variantUsed ? ' / stage folder' : ''}). AI strength unchanged</Effect>
                 {variant ? <Effect real>Drive the stock {variant} variant</Effect> : null}
                 <Effect real>Setup: {rally ? STAGE_SETUP_FOCUS[s].rally : STAGE_SETUP_FOCUS[s].circuit}</Effect>
               </div>
-              {next && <button className="btn primary sm" style={{ marginTop: 12, width: '100%', justifyContent: 'center' }} onClick={() => ask({ title: `${def.name} → ${STAGE_LABEL[s]}`, price: cost, balance: st.credits, detail: 'Unlocks higher event tiers and more setup advice. Rivals get faster too — upgrades never edit car physics.', onConfirm: () => setInstalling(STAGE_LABEL[s]) })} disabled={st.credits < cost || !!installing}><ArrowUpCircle size={13} /> Upgrade</button>}
+              {next && <button className="btn primary sm" style={{ marginTop: 12, width: '100%', justifyContent: 'center' }} onClick={() => ask({ title: `${def.name} → ${STAGE_LABEL[s]}`, price: cost, balance: st.credits, detail: `More power: ${stagePower(stockBhp, s).bhp ? `≈${stagePower(stockBhp, s).bhp} bhp` : `RESTRICTOR ${stagePower(stockBhp, s).restrictorPct}%`} in Assetto Corsa, higher event tiers and more setup advice. Every AI car runs the same spec; AI strength is not raised.`, onConfirm: () => setInstalling(STAGE_LABEL[s]) })} disabled={st.credits < cost || !!installing}><ArrowUpCircle size={13} /> Upgrade</button>}
             </motion.div>
           )
         })}
       </div>
-      <div className="dim" style={{ fontSize: 11.5, marginTop: 10 }}>Upgrades are career progression. Apex never modifies car physics files: “In-sim” items are things you set or drive in the sim; “Career” items change Apex's events and rivals.</div>
+      <PaddleConversion own={own} def={def} />
+      <div className="dim" style={{ fontSize: 11.5, marginTop: 10 }}>Upgrades add power through Assetto Corsa's own RESTRICTOR in race.ini: Street 12% → Stage 1 8% → Stage 2 4% → Stage 3 0% (full engine). The same restrictor goes on every AI car, so the whole grid moves up together; AI skill never changes with upgrades. Car physics files are never edited.</div>
       <div style={{ marginTop: 16 }}>
         <CardHead icon={<Gauge size={16} />} title={`Setup advice unlocked at ${STAGE_LABEL[own.stage]}`} right={<span className="dim" style={{ fontSize: 11 }}>{setup.locked} more item{setup.locked === 1 ? '' : 's'} unlock with upgrades</span>} />
         {setup.items.map((r) => <div key={r.system + r.title} style={{ padding: '6px 0', borderTop: '1px solid var(--line)', fontSize: 13 }}><b>{r.title}</b> — {r.direction}<div className="dim" style={{ fontSize: 11.5 }}>{r.reason}</div></div>)}
@@ -153,15 +164,15 @@ function Upgrades({ own, def }: { own: OwnedCar; def: CareerCar }) {
       </div>
       {ac && <div className="dim" style={{ fontSize: 12, marginTop: 8 }}>AC car to drive at this stage: <span className="mono">{idForStage(ac, own.stage)}</span></div>}
       <div className="row" style={{ marginTop: 14, gap: 8 }}>
-        <button className="btn sm" disabled={!!season} title={season ? 'Entered in the current season' : ''} onClick={() => useCtxSell(own, def, st.credits, ask, act)}>Sell car</button>
+        <button className="btn sm" disabled={!!sellBlocker(st, own.uid)} title={sellBlocker(st, own.uid) ?? ''} onClick={() => useCtxSell(own, def, st.credits, ask, act)}>Sell car · {fmtCr(sellValue(own, def).total)}</button>
       </div>
     </div>
   )
 }
 
 function useCtxSell(own: OwnedCar, def: CareerCar, credits: number, ask: ReturnType<typeof useCtx>['ask'], act: ReturnType<typeof useCareer.getState>['act']) {
-  const value = Math.round(def.price * 0.7 + Math.max(0, own.spent - def.price) * 0.5)
-  ask({ title: `Sell ${def.name}`, price: -value, balance: credits, cta: 'Sell', detail: `Resale: 70% of the car price plus 50% of upgrades.`, onConfirm: () => act((s) => sellCar(s, own.uid, def), { ok: `Sold for ${fmtCr(value)}.` }) })
+  const q = sellValue(own, def)
+  ask({ title: `Sell ${def.name}`, price: -q.total, balance: credits, cta: 'Sell', detail: `You get ${fmtCr(q.total)}: 50% of the ${fmtCr(q.purchasePrice)} purchase price${q.upgradeValue ? ` + 50% of ${fmtCr(q.upgradesSpent)} upgrades` : ''}.`, onConfirm: () => act((s) => sellCar(s, own.uid, def), { ok: `Sold for ${fmtCr(q.total)}.` }) })
 }
 
 function Livery({ own, def }: { own: OwnedCar; def: CareerCar }) {
@@ -179,7 +190,7 @@ function Livery({ own, def }: { own: OwnedCar; def: CareerCar }) {
       <div>
         <CardHead icon={<Paintbrush size={16} />} title="Colourways (text only)" right={<span className="dim" style={{ fontSize: 11 }}>An Apex career label — not written to the sim</span>} />
         <div style={{ borderRadius: 14, overflow: 'hidden', marginBottom: 10 }}>
-          <CarPhoto car={def} link={st.links[def.id]} stage={own.stage} skin={own.activeSkin} width="100%" height={190} />
+          <CarPhoto car={def} link={st.links[def.id]} width={296} />
         </div>
         <div className="dim" style={{ fontSize: 11.5, marginBottom: 8 }}>The car you see and drive is always a real Assetto Corsa skin (right). A colourway is a named career scheme shown as text on your car card{(painting ?? preview) ? <> — <b style={{ color: 'var(--text)' }}>{LIVERIES.find((l) => l.id === (painting ?? preview))?.name}</b></> : null}.</div>
         <div className="grid" style={{ gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>

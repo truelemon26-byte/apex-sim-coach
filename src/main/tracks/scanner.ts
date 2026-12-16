@@ -20,6 +20,7 @@ import { ams2Library, ams2TracksDir } from './ams2'
 import { AMS2_LAYOUTS } from '../../shared/tracklib/ams2'
 import { worthMarkerScan } from '../../shared/career/freeRoam'
 import { iracingTrackLooksReal, isEngineFolder, rf2LocationLooksReal } from '../../shared/tracklib/validate'
+import { isRetiredTrack } from '../../shared/tracklib/retired'
 
 export const STEAM_APPS: Partial<Record<SimId, { folder: string; label: string }>> = {
   ac: { folder: 'assettocorsa', label: 'Assetto Corsa' },
@@ -218,6 +219,7 @@ export async function scanAcTracks(tracksDir: string): Promise<TrackEntry[]> {
       const hrlLods = [L.layout ? join(root, L.layout, 'extension', 'hrl_lods.lua') : '', join(root, 'extension', 'hrl_lods.lua')].some((p) => p && existsSync(p))
       const tags = Array.isArray(meta.tags) ? (meta.tags as unknown[]).filter((t): t is string => typeof t === 'string').slice(0, 8) : undefined
       const routeMarkers = !kunos && worthMarkerScan({ name, tags, description: str(meta.description), lengthM, lengthSuspect: len.suspect ? len.note ?? 'suspect' : undefined, trafficRoute, hrlLods, aiLine: ai }) ? await scanRouteMarkers(root, L.layout).catch(() => undefined) : undefined
+      if (isRetiredTrack({ folder: id, layout: L.layout, name })) continue // Redhall, Beehive Blast, Flookburgh stay on disk; Apex does not list them
       out.push({
         key: trackKey('ac', id, L.layout), sim: 'ac', name, layout: L.layout, layoutName: L.layout ? str(meta.configuration) ?? prettyName(L.layout) : undefined,
         folder: id, path: root, source: kunos ? 'scanned' : 'mod', isMod: isModLayout(kunos, author), author,

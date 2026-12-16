@@ -2,13 +2,13 @@
 // Content Manager / race.ini like every career session) and settle it from AC's own result file.
 import { create } from 'zustand'
 import {
-  CUP_RACE_LAPS, acceptCup, activeCup, allCareerCars, buildPool, careerCarById, chooseCupCar, cupInvite, cupLoanFee, declineCup, enterCupRound, ensureRoster, findCupRound, fmtCr, installedState,
-  roundPositionFromAc, settleCupRound, specForCupRound, syncCup, CupError, type CareerCar, type CupCarResult, type CupOptions, type ParsedResult
+  cupLapsFor, acceptCup, activeCup, allCareerCars, buildPool, careerCarById, chooseCupCar, cupInvite, cupLoanFee, declineCup, enterCupRound, ensureRoster, findCupRound, fmtCr, installedState,
+  roundPositionFromAc, settleCupRound, specForCupRound, syncCup, CupError, sessionPayout, paySession, recordCarDamage, hasDamage, type CareerCar, type CupCarResult, type CupOptions, type ParsedResult, type Zones
 } from '@shared/career'
 import { api } from './api'
 import { useApp } from './store'
 import { useCareer } from './career'
-import { acEnv, installedAcCars, poolWithSkins } from './acCareer'
+import { acEnv, installedAcCars, pinSkinFor, poolWithSkins } from './acCareer'
 import { speak } from './voice'
 
 export const cupOptionsNow = (): CupOptions => useApp.getState().settings?.clubmanCup ?? {}
@@ -26,7 +26,7 @@ interface CupUI {
   accept: () => Promise<void>
   decline: () => void
   enterAndLaunch: (roundId: string) => Promise<void>
-  onAcResult: (r: { tag: { kind: string; id: string; label: string; fixture?: boolean }; method: 'cm' | 'direct'; result: unknown; file: string | null }) => Promise<void>
+  onAcResult: (r: { tag: { kind: string; id: string; label: string; fixture?: boolean }; method: 'cm' | 'direct'; result: unknown; file: string | null; damage?: Zones | null; autoEnded?: string | null }) => Promise<void>
   /** close the cup when its normal season has ended */
   sync: () => void
 }
@@ -68,8 +68,11 @@ export const useCup = create<CupUI>((set, get) => ({
     if (withRoster !== st) { await C.save(withRoster); st = withRoster }
     const { installed } = await poolWithSkins(st, f.cup.series, [f.cup.car.model])
     const own = f.cup.car.ownedUid ? st.cars.find((c) => c.uid === f.cup.car.ownedUid) : undefined
+    // v1.5.5: an owned cup car keeps its pinned AC skin on every round
+    const pin = pinSkinFor(st, own?.uid, installed.find((c) => c.id === f.cup.car.model.toLowerCase())?.skins ?? [])
+    if (pin.changed) { await C.save(pin.st); st = pin.st }
     let built
-    try { built = specForCupRound(st, f.cup, f.round, { driverName: driverName(), installed, weathers: env.weathers, pool: [f.cup.car.model], model: f.cup.car.model, skin: own?.activeSkin ?? null }) }
+    try { built = specForCupRound(st, f.cup, f.round, { driverName: driverName(), installed, weathers: env.weathers, pool: [f.cup.car.model], model: f.cup.car.model, skin: pin.skin ?? own?.activeSkin ?? null }) }
     catch (e) { C.setToast(err(e), 'err'); return }
     if (!built.fairness.ok) { C.setToast(`Launch stopped: the one-make check failed (${built.fairness.problems.join(' ')}).`, 'err'); return }
     const r = await api.ac.launch(built.spec)
@@ -88,11 +91,22 @@ export const useCup = create<CupUI>((set, get) => ({
     if (!res || !res.ok) { C.setToast(`No matching Assetto Corsa result${res?.reason ? ` (${res.reason})` : ''}. The round stays entered: launch it again, no second fee.`, 'err'); return }
     const car = catalog().find((c) => c.id === found.cup.car.carId) ?? careerCarById(found.cup.car.carId)!
     const pos = roundPositionFromAc('race', res)
-    const finished = pos != null && res.playerLaps.length >= CUP_RACE_LAPS
+    // autoEnded means the session monitor already saw the launched distance. A short race_out is not a DNF.
+    const finished = !!msg.autoEnded || (pos != null && res.playerLaps.length >= cupLapsFor(found.round.track))
     const order = res.order.filter((o) => o.position > 0).map((o) => ({ id: found.cup.rivals.find((rv) => rv.name === o.name)?.id ?? '', position: o.position })).filter((x) => x.id)
     const clean = res.playerLaps.filter((l) => l.valid).length
     const ok = C.act((s) => settleCupRound(s, L.roundId, { position: pos ?? found.cup.rivals.length + 1, finished, cleanLaps: clean, incidents: res.playerLaps.filter((l) => !l.valid).length, order, fixture: !!msg.tag.fixture }, car))
     if (!ok) return
+    // v1.5.4: session pay (min 250, on top of the cup prize and bonuses) and damage on an owned cup car (a loaned car's damage is covered by the hire fee)
+    {
+      const s0 = useCareer.getState().st
+      const label = `Cup R${found.round.index} ${found.round.track.name}`
+      let s1 = s0
+      const damaged = !!msg.damage && hasDamage(msg.damage)
+      if (finished) s1 = paySession(s1, { key: `cup:${L.roundId}`, kind: 'cup', label, payout: sessionPayout({ kind: 'cup', laps: res.playerLaps.map((l) => ({ time: l.timeSec, valid: l.valid, timing: 'official' as const })), position: pos, damaged, finished }), fixture: !!msg.tag.fixture })
+      if (damaged && !msg.tag.fixture && found.cup.car.ownedUid && !found.cup.loan) s1 = recordCarDamage(s1, found.cup.car.ownedUid, msg.damage, label)
+      if (s1 !== s0) await C.save(s1)
+    }
     const r = findCupRound(useCareer.getState().st, L.roundId)?.round.result
     if (r) {
       useCareer.setState({ celebration: { kind: r.position <= 3 && finished ? 'podium' : 'result', position: r.position, title: finished ? (r.position <= 3 ? `P${r.position} — Cup podium!` : `P${r.position}`) : 'Did not finish', sub: `${found.round.track.name} · Clubman Cup · Assetto Corsa result${msg.tag.fixture ? ` · would pay ${fmtCr(r.prize)}` : ''}`, amount: msg.tag.fixture ? undefined : r.prize, fixture: !!msg.tag.fixture } })

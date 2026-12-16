@@ -1,4 +1,7 @@
-# Fit an unrigged Meshy overalls FBX onto the White Suit driver's Mixamo skeleton (rest pose) and skin it by weight transfer.
+# Retired. This used to open /workspace/meshy-driver/work/white_raw.blend (the White Suit driver, a different
+# body from the one the app shows) and it decimated the scan. Attire is fitted only to driver_158.glb.
+import sys
+sys.exit('fit_suit.py is retired: it targeted the White Suit driver, not driver_158.glb. Fit garments with tools/gear against driver_158 bind matrices.')
 import bpy, sys, glob, json, math
 from mathutils import Vector, Matrix
 A=sys.argv[sys.argv.index('--')+1:]; SRC, OUT, TARGET, PREV, STAGE = A[0], A[1], int(A[2]), A[3], A[4]

@@ -1,7 +1,7 @@
 // v1.4.2 renderer side of "Launch in Assetto Corsa": gathers what's installed (AC cars + skins,
 // weather presets, Content Manager), builds the launch spec with shared/career, and sends it to the
 // main process. Results come back on api.ac.onResult and are settled by the career store.
-import { allCareerCars, classPool, installedFromLibrary, type CarGrade, type CareerState, type InstalledAcCar, type SeriesId } from '@shared/career'
+import { allCareerCars, classPool, installedFromLibrary, LIVERIES, pinSkin, resolvePlayerSkin, type CarGrade, type CareerState, type InstalledAcCar, type SeriesId } from '@shared/career'
 import { NO_TWO_REAL, type TwoRealStatus } from '@shared/career'
 import { api } from './api'
 import { useApp } from './store'
@@ -22,6 +22,22 @@ async function skinsOf(id: string): Promise<string[]> {
   const s = api?.career?.skins ? (await api.career.skins(id).catch(() => [])).map((x) => x.id) : []
   skinCache.set(id, s)
   return s
+}
+
+/** v1.5.5: the skin folders of one AC car (cached). */
+export const skinsFor = (id: string) => skinsOf(id.toLowerCase())
+
+/**
+ * v1.5.5 persistent car colour: the AC skin the player's car runs for this launch, pinned on the owned car the first time
+ * (playerSkin.ts). Returns the (possibly updated) state to save and the skin to write to race.ini SKIN=.
+ */
+export function pinSkinFor(st: CareerState, uid: string | null | undefined, skins: readonly string[]): { st: CareerState; skin: string | null; changed: boolean } {
+  const own = uid ? st.cars.find((c) => c.uid === uid) : undefined
+  if (!own) return { st, skin: null, changed: false }
+  const colourHex = LIVERIES.find((l) => l.id === own.livery)?.base ?? null
+  const ch = resolvePlayerSkin({ current: own.activeSkin, available: skins, colourHex })
+  const next = ch.skin && (ch.changed || !own.skins.includes(ch.skin)) ? pinSkin(st, own.uid, ch.skin) : st
+  return { st: next, skin: ch.skin, changed: next !== st }
 }
 
 /** Installed AC cars from the car scan (class from the scanner). Skins are fetched lazily for pool cars. */

@@ -1,3 +1,6 @@
+# Retired. This rendered the White Suit driver (white_plain.glb), not driver_158.glb.
+import sys
+sys.exit('render_attire.py is retired: it used the White Suit driver, not driver_158.glb.')
 # Render the White Suit driver wearing attire GLBs (bound to its skeleton by bone name, like the app does).
 # args: -- <outprefix> <width> <samples> <action> <frames> <views> <helmet.glb|-> <attire.glb,...|->
 import bpy, sys, math

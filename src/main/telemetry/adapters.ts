@@ -7,7 +7,7 @@ import { forzaToFrame, parseForza } from './decoders/forza'
 import { GT7_SEND_PORT, gt7Decrypt, gt7ToFrame, parseGT7 } from './decoders/gt7'
 import { outGaugeToFrame, parseOutGauge } from './decoders/outgauge'
 import { codemastersToFrame, parseCodemasters } from './decoders/codemasters'
-import { ACC_MAPS, ACC_SIZES, accToFrame, parseAccGraphics, parseAccPhysics, parseAccStatic, AccStatic } from './decoders/acc'
+import { ACC_MAPS, ACC_SIZES, accToFrame, extendedGraphics, parseAccGraphics, parseAccPhysics, parseAccStatic, AccStatic } from './decoders/acc'
 import { AMS2_MAP, AMS2_SIZE, parseAms2 } from './decoders/ams2'
 import { RF2_MAPS, RF2_SCO_SIZE, RF2_TEL_SIZE, parseRf2 } from './decoders/rf2'
 import { IRSDK_HEADER_SIZE, IRSDK_MAP, IRSDK_VARHEADER_SIZE, IrContext, irContext, irFrame, latestBuf, parseIrHeader } from './decoders/iracing'
@@ -176,22 +176,65 @@ export class AccAdapter extends ShmAdapter {
   private stat = new SharedMemory(ACC_MAPS.static, ACC_SIZES.static)
   private st: AccStatic | null = null
   private lastPid = -1
+  private lastGpid = -1
+  private lastStatus = -1
+  private endedEmitAt = 0
+  private liveEmitAt = 0
+  /** Extended graphics page seen this process. activeCars drops to 0 on the results screen. */
+  private extendedPage = false
   private t0 = now()
   protected maps() { return [ACC_MAPS.physics, ACC_MAPS.graphics, ACC_MAPS.static] }
   poll(emit: Emit) {
     const pb = this.phys.read(); const gb = this.graph.read()
     if (!pb || !gb) return
-    if (!this.st || !this.st.track) { const sb = this.stat.read(); if (sb) this.st = parseAccStatic(sb) }
-    if (!this.st) return
+    const sb = this.stat.read()
+    if (sb) {
+      const next = parseAccStatic(sb)
+      // The menu publishes an empty page. Keep the last real car and track so a
+      // new session is not stuck on the first one this process ever saw.
+      if (next.track && next.car) this.st = next
+      else if (!this.st) this.st = next
+    }
+    if (!this.st?.track) return
+    if (extendedGraphics(gb)) this.extendedPage = true
     const p = parseAccPhysics(pb)
-    const g = parseAccGraphics(gb, this.st.isACC)
-    // AC_LIVE = 2. v1.4.4: AC_PAUSE (3) frames are passed on marked paused, so a lap that crossed the line just
-    // before Esc still gets AC's official time, and the pause isn't counted on Apex's lap clock.
-    if (g.status === 3) { this.lastFrame = now(); emit({ ...accToFrame(p, g, this.st, now() - this.t0), paused: true }); return }
-    if (g.status !== 2 || p.packetId === this.lastPid) return
+    const g = parseAccGraphics(gb, this.st.isACC, this.extendedPage)
+    const ended = g.status !== 2 && g.status !== 3
+    if (g.status === 3) {
+      this.lastFrame = now()
+      this.lastStatus = g.status
+      emit({ ...accToFrame(p, g, this.st, now() - this.t0), paused: true })
+      return
+    }
+    const wall = now()
+    const packetMoved = p.packetId !== this.lastPid || g.packetId !== this.lastGpid
+    if (ended) {
+      // Results, replay or the menu. The physics counter usually freezes here, so a
+      // single emit is easy to miss and the session never closes (the player has to
+      // quit, which is scored as a DNF). Keep sending the latest page a few times a
+      // second until the session monitor closes AC.
+      const due = wall - this.endedEmitAt >= 0.4
+      if (!packetMoved && g.status === this.lastStatus && !due) return
+      this.lastPid = p.packetId
+      this.lastGpid = g.packetId
+      this.lastStatus = g.status
+      this.endedEmitAt = wall
+      this.lastFrame = wall
+      emit(accToFrame(p, g, this.st, wall - this.t0))
+      return
+    }
+    this.lastStatus = g.status
+    // Live: the graphics page keeps ticking when the physics counter stalls (pits,
+    // a hitch, the session clock). Either page moving is a new frame. If both
+    // freeze while AC still says "live", send the latest sample once a second so
+    // a results screen can still be seen and closed.
+    const stalled = wall - this.liveEmitAt >= 1
+    if (!packetMoved && !stalled) return
     this.lastPid = p.packetId
-    this.lastFrame = now()
-    emit(accToFrame(p, g, this.st, now() - this.t0))
+    this.lastGpid = g.packetId
+    this.liveEmitAt = wall
+    this.lastFrame = wall
+    emit(accToFrame(p, g, this.st, wall - this.t0))
   }
   protected close() { this.phys.close(); this.graph.close(); this.stat.close(); this.st = null }
 }

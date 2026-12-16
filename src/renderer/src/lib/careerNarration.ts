@@ -4,6 +4,7 @@
 import { useCareer, type Celebration } from './career'
 import { useApp } from './store'
 import { announce, duck, narrateEvent, noteFrame, playSfx, setLaunchProbe } from './voiceover'
+import { stopSpeaking } from './voice'
 import { useTutorial } from '../components/career/CareerTutorial'
 import { TUTORIAL_STEPS } from '../components/career/tutorialSteps'
 import { findRound } from '@shared/career'
@@ -39,7 +40,7 @@ export function celebrationSfx(c: Celebration) {
 }
 
 /** Clubman Cup invite (cup branch: call when the invite card first shows). */
-export function announceCupInvite() { playSfx('sfx.invite'); narrateEvent('cup.invite') }
+export function announceCupInvite() { playSfx('sfx.invite'); narrateReview('cup.invite') }
 const CUP_INVITE_KEY = 'apex.cupInviteAnnounced'
 let cupInviteMem: string | null = null
 /** True the first time a given invitation (series:season) is seen; remembered in localStorage so a reopened window stays quiet. */
@@ -52,7 +53,9 @@ export function claimCupInviteAnnouncement(key: string): boolean {
   return true
 }
 /** Free-roam mileage milestone (free-roam branch: call when a milestone trophy is earned). */
-export function announceFreeRoamMilestone() { playSfx('sfx.trophy'); narrateEvent('freeroam.milestone') }
+export function announceFreeRoamMilestone() { playSfx('sfx.trophy'); narrateReview('freeroam.milestone') }
+
+const narrateReview = (...ids: string[]) => { stopSpeaking(); return narrateEvent(...ids) }
 
 export function installCareerNarration(): () => void {
   setLaunchProbe(() => useCareer.getState().acLaunch)
@@ -63,39 +66,39 @@ export function installCareerNarration(): () => void {
     if (!n.loaded || !p.loaded) return
     // try-out result (the sponsor line follows from its celebration)
     const r = n.st.tryout?.result
-    if (r && r.id !== p.st.tryout?.result?.id) { playSfx('sfx.tryout'); narrateEvent(tryoutResultClip(r.band, r.reassess)) }
+    if (r && r.id !== p.st.tryout?.result?.id) { playSfx('sfx.tryout'); narrateReview(tryoutResultClip(r.band, r.reassess)) }
     const fail = n.st.tryout?.lastFail
-    if (fail && fail !== p.st.tryout?.lastFail) narrateEvent('tryout.failed')
+    if (fail && fail !== p.st.tryout?.lastFail) narrateReview('tryout.failed')
     // celebrations: purchases, results, licences, sponsors, season end
-    if (n.celebration && n.celebration !== p.celebration) narrateEvent(...celebrationClips(n.celebration))
+    if (n.celebration && n.celebration !== p.celebration) narrateReview(...celebrationClips(n.celebration))
     // qualifying classification
     if (n.lastTable && n.lastTable !== p.lastTable && n.lastTable.kind.startsWith('qualifying')) {
       const me = n.lastTable.rows.find((x) => x.me)
-      if (me) narrateEvent(...positionClips('frag.qualified', me.position))
+      if (me) narrateReview(...positionClips('frag.qualified', me.position))
     }
     // session ends without a table: practice, forfeited qualifying
     const was = p.st.active
     if (was && !n.st.active) {
-      if (was.kind === 'practice') narrateEvent('session.practice')
-      else if (was.kind === 'qualifying' && findRound(n.st, was.roundId)?.round.qualiForfeit) narrateEvent('session.forfeit')
+      if (was.kind === 'practice') narrateReview('session.practice')
+      else if (was.kind === 'qualifying' && findRound(n.st, was.roundId)?.round.qualiForfeit) narrateReview('session.forfeit')
     }
     // a new season, AC closing mid-session
-    if (n.st.seasons.length > p.st.seasons.length) narrateEvent('season.start')
-    if (n.st.pendingCrash && !p.st.pendingCrash) narrateEvent('race.crash')
+    if (n.st.seasons.length > p.st.seasons.length) narrateReview('season.start')
+    if (n.st.pendingCrash && !p.st.pendingCrash) narrateReview('race.crash')
     // championship silverware (season end)
     const fresh = n.st.trophies.filter((t) => !p.st.trophies.some((x) => x.id === t.id))
-    if (fresh.some((t) => t.tier === 'championship' && t.seasonId)) { playSfx('sfx.championship'); narrateEvent('season.champion') }
-    else if (fresh.some((t) => t.seasonId && t.title.startsWith('Championship P'))) narrateEvent('season.podium')
+    if (fresh.some((t) => t.tier === 'championship' && t.seasonId)) { playSfx('sfx.championship'); narrateReview('season.champion') }
+    else if (fresh.some((t) => t.seasonId && t.title.startsWith('Championship P'))) narrateReview('season.podium')
     // Free Roam mileage milestone (release-demo): a drive just recorded added a milestone (a loaded save never counts)
     const nf = n.st.freeRoam?.stats, pf = p.st.freeRoam?.stats
     if (nf && (nf.awarded.length > (pf?.awarded.length ?? 0)) && nf.sessions === (pf?.sessions ?? 0) + 1) announceFreeRoamMilestone()
     // unlock reveals
-    if (n.unlockQueue.length > p.unlockQueue.length && !n.unlockQueue.at(-1)?.preview) narrateEvent(n.unlockQueue.slice(p.unlockQueue.length).some((u) => u.def.kind === 'trophy') ? 'trophy.award' : 'event.unlock')
+    if (n.unlockQueue.length > p.unlockQueue.length && !n.unlockQueue.at(-1)?.preview) narrateReview(n.unlockQueue.slice(p.unlockQueue.length).some((u) => u.def.kind === 'trophy') ? 'trophy.award' : 'event.unlock')
     // events that only surface as a toast (saves, loan, bailout, entry, benchmark, rival challenge, sale)
     if (n.toast && n.toast !== p.toast) {
       const t = n.toast.text
       const id = /^Sold for /.test(t) ? 'event.sale' : toastClip(t)
-      if (id) narrateEvent(id)
+      if (id) narrateReview(id)
     }
   }))
   offs.push(useTutorial.subscribe((n, p) => {

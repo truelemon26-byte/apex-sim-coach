@@ -55,6 +55,13 @@ describe('restart detection (AC shared memory)', () => {
     const paused = drive(100, 101).map((f) => ({ ...f, paused: true, lap: 1, distanceTraveled: 0 }))
     expect(run(new RestartDetector(), [...drive(0, 100), ...paused, ...drive(101, 110)])).toHaveLength(0)
   })
+  it('the chequered flag and the results screen resetting the lap counter are not a restart', () => {
+    const d = new RestartDetector()
+    const done = drive(0, 140)
+    done[done.length - 1] = { ...done[done.length - 1], flag: 5 }
+    const results = drive(0, 10, { t0: 141 })
+    expect(run(d, [...done, ...results])).toHaveLength(0)
+  })
   it('crossing the line (lap clock back to 0, lap count up) is not a restart', () => {
     expect(run(new RestartDetector(), drive(55, 70))).toHaveLength(0)
   })

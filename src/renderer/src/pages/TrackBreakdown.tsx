@@ -11,8 +11,8 @@ import { useApp } from '../lib/store'
 import { useAllSessions } from '../lib/useSession'
 import { api } from '../lib/api'
 import { formatLapTime, simName } from '../lib/format'
-import { speak, stopSpeaking, narrate } from '../lib/voice'
-import { pick } from '@shared/voice/phrases'
+import { spokenLine } from '@shared/voice/dialogue'
+import { speak, speakSequence, stopSpeaking } from '../lib/voice'
 import { ISO2 } from './Tracks'
 
 export const breakdownCache = new Map<string, TB>()
@@ -37,7 +37,7 @@ export default function TrackBreakdown() {
     breakdownCache.set(entry.key, b)
     return b
   }, [entry, mine.map((s) => s.id + s.laps.length).join(), ai, profile.level])
-  useEffect(() => { if (entry) narrate(pick('nav.track', { track: entry.name }).text) }, [entry?.key])
+  useEffect(() => { if (entry) { const seq = spokenLine('nav.track', { track: entry.name }); if (seq) speakSequence(seq.parts, 'nav') } }, [entry?.key])
 
   if (!entry) return <Page><div className="empty">Pick a track from the library. <button className="btn" onClick={() => go('tracks')}>Track library</button></div></Page>
   const units = settings.units
@@ -52,8 +52,8 @@ export default function TrackBreakdown() {
   const hear = () => {
     if (!bd) return
     stopSpeaking()
-    const intro = pick('track.intro', { track: entry.name, length: `${(bd.length / 1000).toFixed(1)} kilometres`, corners: bd.stats?.corners ?? bd.corners.length }).text
-    speak(intro)
+    const intro = spokenLine('track.intro', { track: entry.name, length: bd.length / 1000, corners: bd.stats?.corners ?? bd.corners.length })
+    if (intro) speakSequence(intro.parts, 'coach')
     const top = bd.strategy.slice(0, 3)
     top.forEach((s, i) => speak(`${i === 0 ? 'First' : i === 1 ? 'Then' : 'And'}, ${s.title.replace(/^\d+\.\s*/, '')}. ${s.detail}`))
   }
