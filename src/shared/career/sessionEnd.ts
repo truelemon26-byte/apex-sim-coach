@@ -17,6 +17,8 @@ export type EndKind = 'practice' | 'qualifying' | 'race'
 export const AC_FLAG_CHECKERED = 5
 export const PIT_STOP_SPEED = 0.6 // m/s
 export const PIT_HOLD_S = 2.5
+/** A finished race that is still "live" (results screen, car not in the pits) closes after this. */
+export const RACE_FINISH_GRACE_S = 6
 
 export interface SessionEndSpec { kind: EndKind; laps?: number; track?: string; car?: string }
 export type EndFrame = Pick<TelemetryFrame, 'sim' | 'time' | 'lap' | 'speed' | 'inPit' | 'track' | 'car' | 'paused' | 'sessionTimeLeft'> & Partial<Pick<TelemetryFrame, 'inPitLane' | 'numberOfLaps' | 'flag' | 'simStatus'>>
@@ -33,6 +35,7 @@ export class SessionEndMonitor {
   private sawClock = false
   private startLaps: number | null = null
   private finishLap: number | null = null
+  private finishedAt: number | null = null
   constructor(private spec: SessionEndSpec) {}
   get state(): SessionEndState { return { ...this.s } }
   private matches(f: EndFrame) {
@@ -54,7 +57,11 @@ export class SessionEndMonitor {
     const completed = Math.max(0, (f.lap ?? 1) - 1)
     if (this.startLaps == null) this.startLaps = completed
     if (!this.s.finished) {
-      const target = this.spec.kind === 'race' ? (f.numberOfLaps && f.numberOfLaps > 0 ? f.numberOfLaps : this.spec.laps ?? 0) : 0
+      // The lap count Apex launched is the distance. Telemetry numberOfLaps is only a fallback:
+      // AC often publishes a larger or stale value, and waiting for that never ends the race.
+      const launched = this.spec.laps && this.spec.laps > 0 ? this.spec.laps : 0
+      const tele = f.numberOfLaps && f.numberOfLaps > 0 ? f.numberOfLaps : 0
+      const target = this.spec.kind === 'race' ? (launched || tele) : 0
       if (f.flag === AC_FLAG_CHECKERED && completed > 0) { this.s.finished = true; this.s.finishedReason = 'chequered flag' }
       else if (this.spec.kind === 'race' && target > 0 && completed >= target) { this.s.finished = true; this.s.finishedReason = `race distance done (${completed}/${target} laps)` }
       else if (this.spec.kind !== 'race') {
@@ -79,19 +86,25 @@ export class SessionEndMonitor {
     }
     const inPits = !!f.inPit || !!f.inPitLane
     if (this.s.finished) {
-      // Timed sessions: time is up and the car is waiting (pits, pit lane, or just stopped
-      // for the "waiting for 0 cars" message). Close it. Do not wait for a manual quit.
-      const waiting = f.speed <= PIT_STOP_SPEED && (inPits || this.spec.kind !== 'race')
-      if (waiting) {
+      if (this.finishedAt == null) this.finishedAt = f.time
+      // Timed sessions: time is up and the car is waiting. Races: stopped anywhere
+      // (results screen, not only the pit box). Do not wait for a manual quit.
+      const stopped = f.speed <= PIT_STOP_SPEED
+      if (stopped) {
         if (this.s.inPitSince == null) this.s.inPitSince = f.time
         const hold = inPits ? 1 : PIT_HOLD_S
         if (f.time - this.s.inPitSince >= hold) {
           this.s.ended = true
-          this.s.endReason = `${this.s.finishedReason}, ${inPits ? 'in the pits' : 'session over, car waiting'}`
+          this.s.endReason = `${this.s.finishedReason}, ${inPits ? 'in the pits' : 'car stopped'}`
           return this.s.endReason
         }
       } else this.s.inPitSince = null
-      // On track: one cooldown lap, then end without a manual pit or pause-menu exit.
+      // Still rolling, or AC stays "live" on the results screen: close after a short grace.
+      if (this.spec.kind === 'race' && f.time - this.finishedAt >= RACE_FINISH_GRACE_S) {
+        this.s.ended = true
+        this.s.endReason = `${this.s.finishedReason}, race finished`
+        return this.s.endReason
+      }
       if (this.finishLap == null) this.finishLap = completed
       if (completed > this.finishLap) {
         this.s.ended = true

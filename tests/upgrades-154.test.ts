@@ -124,14 +124,20 @@ describe('practice breakdown', () => {
 
 describe('pit-return auto end', () => {
   const fr = (time: number, lap: number, o: Record<string, unknown> = {}) => ({ sim: 'ac', time, lap, speed: 30, inPit: false, track: 'magione', car: 'abarth500', paused: false, sessionTimeLeft: null, ...o }) as never
-  it('race ends only after the last lap and once stopped in the pits', () => {
+  it('a finished race closes on its own, without a pit stop or a quit', () => {
     const m = new SessionEndMonitor({ kind: 'race', laps: 3 })
-    expect(m.push(fr(1, 1))).toBeNull()
-    expect(m.push(fr(2, 2, { inPit: true, speed: 0 }))).toBeNull()
-    expect(m.push(fr(10, 2, { inPit: true, speed: 0 }))).toBeNull() // pit stop mid-race does not end it
-    expect(m.push(fr(20, 4, { numberOfLaps: 3 }))).toBeNull()
-    expect(m.push(fr(30, 4, { numberOfLaps: 3, inPit: true, speed: 0 }))).toBeNull()
-    expect(m.push(fr(33, 4, { numberOfLaps: 3, inPit: true, speed: 0 }))).toMatch(/pits/)
+    expect(m.push(fr(1, 1, { simStatus: 2 }))).toBeNull()
+    expect(m.push(fr(2, 2, { inPit: true, speed: 0, simStatus: 2 }))).toBeNull()
+    expect(m.push(fr(10, 2, { inPit: true, speed: 0, simStatus: 2 }))).toBeNull() // pit stop mid-race does not end it
+    // last lap done; AC stays live and a stale numberOfLaps must not stretch the race
+    expect(m.push(fr(20, 4, { numberOfLaps: 50, simStatus: 2 }))).toBeNull()
+    expect(m.push(fr(27, 4, { numberOfLaps: 50, simStatus: 2, speed: 20 }))).toMatch(/race distance/)
+  })
+  it('a finished race also closes when the car stops, even off the pit box', () => {
+    const m = new SessionEndMonitor({ kind: 'race', laps: 3 })
+    expect(m.push(fr(20, 4, { simStatus: 2 }))).toBeNull()
+    expect(m.push(fr(21, 4, { simStatus: 2, speed: 0 }))).toBeNull()
+    expect(m.push(fr(24, 4, { simStatus: 2, speed: 0 }))).toMatch(/stopped/)
   })
   it('practice ends when the clock has run out and the player is back in the pits', () => {
     const m = new SessionEndMonitor({ kind: 'practice' })
