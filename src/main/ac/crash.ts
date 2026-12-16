@@ -3,7 +3,9 @@
 import { promises as fs } from 'fs'
 import { join } from 'path'
 
-export const CRASH_PATTERNS = /(unhandled exception|access violation|crash(ed)?\b|fatal error|exception code|minidump|stack trace)/i
+// "crash" on its own matches ordinary CSP lines ("crash guard", "crash helper") and was
+// reported as a crash after a normal exit. Real crashes say crashed, or name an exception.
+export const CRASH_PATTERNS = /(unhandled exception|access violation|\bcrashed\b|fatal error|exception code|minidump|stack trace)/i
 export function crashFromLog(text: string): string | null {
   const lines = text.split(/\r?\n/).slice(-400)
   for (let i = lines.length - 1; i >= 0; i--) if (CRASH_PATTERNS.test(lines[i])) return lines[i].trim().slice(0, 160)

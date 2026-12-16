@@ -1,6 +1,7 @@
 // grok/apex-sim-coach-FIX: crash, telemetry and performance logs.
 // Files land in <userData>/apex-data/logs/ and are kept for 14 days.
 import { app } from 'electron'
+import { APP_VERSION } from '../shared/appVersion'
 import { appendFileSync, existsSync, mkdirSync, readdirSync, statSync, unlinkSync } from 'fs'
 import { join } from 'path'
 
@@ -72,5 +73,5 @@ export function installCrashHandlers() {
   app.on('child-process-gone', (_e, details) => {
     log.crash('child-process-gone', details)
   })
-  log.info('crash handlers installed', { version: app.getVersion(), electron: process.versions.electron })
+  log.info('crash handlers installed', { version: app.getVersion() || APP_VERSION, appVersion: APP_VERSION, electron: process.versions.electron })
 }

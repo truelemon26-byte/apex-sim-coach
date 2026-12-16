@@ -6,6 +6,7 @@ import { SOUNDTRACK, SOUNDTRACK_ARTIST, SOUNDTRACK_CREDIT } from '@shared/soundt
 import { api } from '../../lib/api'
 import { ACHIEVEMENT_TROPHY_MODELS, AWARD_MODELS, COLLECTIBLES, FREE_ROAM_REGISTRY, HELMET_LIVERIES, HRL_ADDON, HRL_SUPPORT_MOD, RACEWEAR, S_CLASS_CARS, TROPHY_PERSONAL_USE, TWO_REAL, TWO_REAL_CREDITS, UNLOCKS } from '@shared/career'
 import { EXTRACTOR_CREDITS, TRACK_PACK_CREDITS } from '@shared/tracklib/trackCredits'
+import { APP_VERSION } from '@shared/appVersion'
 import { Card, CardHead } from '../../components/ui'
 import { HowLaunching } from '../../components/career/launch'
 import { PHOTO_CREDITS, photoUrl } from '../../components/career/photos'
@@ -112,11 +113,11 @@ export function About() {
   )
 }
 
-/** Installed version. The 1.5.0-demo "Demo build" badge was only for that preview. */
+/** Installed version. Starts at the build version so a slow app:info call cannot flash a stale "1.5.2". */
 function VersionLabel() {
-  const [version, setVersion] = useState<string | null>(null)
-  useEffect(() => { let live = true; api.app?.info?.().then((i: { version?: string }) => { if (live) setVersion(i?.version ?? null) }).catch(() => {}); return () => { live = false } }, [])
+  const [version, setVersion] = useState(APP_VERSION)
+  useEffect(() => { let live = true; api.app?.info?.().then((i: { version?: string }) => { if (live && i?.version) setVersion(i.version) }).catch(() => {}); return () => { live = false } }, [])
   return (
-    <div data-testid="app-version" className="mono dim" style={{ fontSize: 12, marginBottom: 12 }}>Apex Sim Coach v{version ?? '1.5.2'}</div>
+    <div data-testid="app-version" className="mono dim" style={{ fontSize: 12, marginBottom: 12 }}>Apex Sim Coach v{version}</div>
   )
 }

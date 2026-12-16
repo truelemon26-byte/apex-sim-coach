@@ -110,6 +110,7 @@ const api = {
   ac: { env: () => ipcRenderer.invoke('ac:env') as Promise<{ acRoot: string | null; docs: string; cmExe: string | null; steamRunning: boolean; weathers: string[]; method: 'cm' | 'direct' | 'unavailable'; notes: string[] }>,
     launch: (spec: unknown, preferDirect?: boolean) => ipcRenderer.invoke('ac:launch', spec, preferDirect) as Promise<{ ok: boolean; method?: 'cm' | 'direct'; iniPath?: string; twoReal?: boolean; error?: string }>,
     cancelWatch: () => ipcRenderer.invoke('ac:cancelWatch'),
+    sessionState: () => ipcRenderer.invoke('ac:sessionState') as Promise<{ watching: boolean; finished: boolean; finishedReason: string | null; frames: number; waiting: string | null }>,
     hrlApp: () => ipcRenderer.invoke('freeRoam:hrlApp') as Promise<{ installed: boolean; version: string | null; id: string }>,
     twoRealStatus: (track?: { folder?: string; layout?: string | null }) => ipcRenderer.invoke('twoReal:status', track) as Promise<import('../shared/career/twoReal').TwoRealStatus>,
     pureStatus: () => ipcRenderer.invoke('ac:pureStatus') as Promise<import('../shared/career/conditions').PureStatus | null>,

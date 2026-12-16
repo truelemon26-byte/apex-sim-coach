@@ -32,7 +32,7 @@ import { testSimHub } from './telemetry/simhub'
 import { applyAc, previewAc } from './wheel'
 import { allowUserImage, carBio, carMedia, isAllowedImage, trackMedia } from './cars/media'
 import { closeAcGracefully, detectEnv, ensureContentManager, launchAc, processRunning, readRaceOut, waitForResult, type AcEnv, type LaunchHandle } from './ac/launcher'
-import { SessionEndMonitor, endKindFor } from '../shared/career/sessionEnd'
+import { SessionEndMonitor, endKindFor, sessionFrameLog } from '../shared/career/sessionEnd'
 import { DamageTracker, type Zones } from '../shared/career/damage'
 import { SharedMemory } from './telemetry/shm'
 import { RaceTray, type ActiveRace, type Persisted, type WinLike } from './raceTray'
@@ -115,7 +115,7 @@ let freeRoamOdo: { tagId: string; odo: OdoState } | null = null
 // v1.5.4: during a career launch the main process records the car's damage (peak carDamage per zone) and ends the session
 // once the player is back in the pits after the last lap (sessionEnd.ts) — tray or not, window or not.
 // v1.5.5: `frames` counts every AC frame seen for the session, so the career can say when no telemetry arrived at all
-let sessionWatch: { tagId: string; track: string; monitor: SessionEndMonitor | null; damage: DamageTracker; autoEnded: string | null; finishedReason: string | null; closing: boolean; frames: number } | null = null
+let sessionWatch: { tagId: string; track: string; monitor: SessionEndMonitor | null; damage: DamageTracker; autoEnded: string | null; finishedReason: string | null; closing: boolean; frames: number; loggedAt: number } | null = null
 function watchFrame(f: Record<string, unknown>) {
   const w = sessionWatch
   if (!w || f.sim !== 'ac') return
@@ -123,13 +123,19 @@ function watchFrame(f: Record<string, unknown>) {
   w.frames++
   if (Array.isArray(f.carDamage)) w.damage.push(f.carDamage as number[])
   const why = w.monitor?.push(f as never)
-  // Remember the finish as soon as the flag or the lap count says so. A quit in the
-  // few seconds before AC is closed is then a finish, not a Hardcore DNF.
+  for (const note of w.monitor?.drainChanges() ?? []) log.telem('session end check', { note, tag: w.tagId, ...sessionFrameLog(f as never, w.monitor?.waiting() ?? null) })
+  // Remember the finish as soon as the flag, the laps or the clock says so. A quit
+  // after that is a finish, not a Hardcore DNF, even if the car has not reached the pits yet.
   const fin = w.monitor?.state.finishedReason
-  if (fin && !w.finishedReason) { w.finishedReason = fin; log.telem('session finished', { reason: fin, tag: w.tagId }) }
+  if (fin && !w.finishedReason) { w.finishedReason = fin; log.telem('session finished', { reason: fin, tag: w.tagId, ...sessionFrameLog(f as never, w.monitor?.waiting() ?? null) }) }
+  const now = Date.now()
+  if (now - w.loggedAt > 5000) {
+    w.loggedAt = now
+    log.telem('session watch', { tag: w.tagId, frames: w.frames, ...sessionFrameLog(f as never, w.monitor?.waiting() ?? 'no end check') })
+  }
   if (why && !w.closing) {
     w.autoEnded = why; w.closing = true
-    log.telem('session end: closing Assetto Corsa', { reason: why, tag: w.tagId })
+    log.telem('session end: closing Assetto Corsa', { reason: why, tag: w.tagId, ...sessionFrameLog(f as never, w.monitor?.waiting() ?? null) })
     console.log(`[apex] session finished (${why}): closing Assetto Corsa so the result is written`)
     closeAcGracefully().catch(() => false)
   }
@@ -482,7 +488,7 @@ app.whenReady().then(async () => {
       const h = harness ? await harness.launch(spec, env) : await launchAc(spec, env, { dataDir: app.getPath('userData'), openExternal: (u) => shell.openExternal(u), preferDirect })
       freeRoamOdo = spec.tag.kind === 'freeroam' ? { tagId: spec.tag.id, odo: newOdo() } : null
       const endKind = endKindFor(spec)
-      sessionWatch = ['weekend', 'stage', 'cup', 'rival'].includes(spec.tag.kind) ? { tagId: spec.tag.id, track: spec.track.folder, monitor: endKind ? new SessionEndMonitor({ kind: endKind, laps: spec.laps, track: spec.track.folder, car: spec.car.model }) : null, damage: new DamageTracker(), autoEnded: null, finishedReason: null, closing: false, frames: 0 } : null
+      sessionWatch = ['weekend', 'stage', 'cup', 'rival'].includes(spec.tag.kind) ? { tagId: spec.tag.id, track: spec.track.folder, monitor: endKind ? new SessionEndMonitor({ kind: endKind, laps: spec.laps, track: spec.track.folder, car: spec.car.model }) : null, damage: new DamageTracker(), autoEnded: null, finishedReason: null, closing: false, frames: 0, loggedAt: 0 } : null
       watching = h
       // v1.5.1: the sponsor try-out (and "Re-run benchmark") also benchmarks the PC while AC runs
       const bench = spec.tag.kind === 'tryout' || spec.tag.kind === 'bench' ? await startBench({ id: spec.tag.id, dir: join(dataDir(), 'bench', 'raw'), presentMonPath: settings.presentMonPath, dataDir: dataDir() }).catch(() => null) : null
@@ -507,6 +513,14 @@ app.whenReady().then(async () => {
   // v1.5.3 Free Roam: is the optional Horizon Life app installed in AC?
   ipcMain.handle('freeRoam:hrlApp', async () => detectHrlApp((await detectEnv((await cars.load()).cars, app.getPath('documents'))).acRoot).catch(() => ({ installed: false, version: null, id: 'HRL_Lods_Protect_V2' })))
   ipcMain.handle('ac:cancelWatch', () => { watching = null; raceTray?.onCancelled(); return true })
+  // Manual End asks this before it records a DNF. finishedReason is set when the clock,
+  // the laps, or the line under the flag is done, even if the car is not in the pits yet.
+  ipcMain.handle('ac:sessionState', () => {
+    const w = sessionWatch
+    if (!w) return { watching: false, finished: false, finishedReason: null as string | null, frames: 0, waiting: null as string | null }
+    const reason = w.finishedReason ?? w.monitor?.state.finishedReason ?? null
+    return { watching: true, finished: !!reason, finishedReason: reason, frames: w.frames, waiting: w.monitor?.waiting() ?? null }
+  })
   // v1.5.1 benchmark + graphics (bench.ts): nothing is written to AC's cfg until Apply is clicked
   const acDocs = () => join(app.getPath('documents'), 'Assetto Corsa')
   const benchBackups = () => join(dataDir(), 'bench', 'graphics-backups')

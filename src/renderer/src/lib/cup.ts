@@ -3,7 +3,7 @@
 import { create } from 'zustand'
 import {
   cupLapsFor, acceptCup, activeCup, allCareerCars, buildPool, careerCarById, chooseCupCar, cupInvite, cupLoanFee, declineCup, enterCupRound, ensureRoster, findCupRound, fmtCr, installedState,
-  roundPositionFromAc, settleCupRound, specForCupRound, syncCup, CupError, sessionPayout, paySession, recordCarDamage, hasDamage, type CareerCar, type CupCarResult, type CupOptions, type ParsedResult, type Zones
+  roundPositionFromAc, settleCupRound, specForCupRound, syncCup, CupError, sessionPayout, paySession, recordCarDamage, hasDamage, blindCompleted, type CareerCar, type CupCarResult, type CupOptions, type ParsedResult, type Zones
 } from '@shared/career'
 import { api } from './api'
 import { useApp } from './store'
@@ -26,7 +26,7 @@ interface CupUI {
   accept: () => Promise<void>
   decline: () => void
   enterAndLaunch: (roundId: string) => Promise<void>
-  onAcResult: (r: { tag: { kind: string; id: string; label: string; fixture?: boolean }; method: 'cm' | 'direct'; result: unknown; file: string | null; damage?: Zones | null; autoEnded?: string | null }) => Promise<void>
+  onAcResult: (r: { tag: { kind: string; id: string; label: string; fixture?: boolean }; method: 'cm' | 'direct'; result: unknown; file: string | null; damage?: Zones | null; autoEnded?: string | null; telemetry?: { frames: number; sharedMemory: boolean } }) => Promise<void>
   /** close the cup when its normal season has ended */
   sync: () => void
 }
@@ -92,7 +92,7 @@ export const useCup = create<CupUI>((set, get) => ({
     const car = catalog().find((c) => c.id === found.cup.car.carId) ?? careerCarById(found.cup.car.carId)!
     const pos = roundPositionFromAc('race', res)
     // autoEnded means the session monitor already saw the launched distance. A short race_out is not a DNF.
-    const finished = !!msg.autoEnded || (pos != null && res.playerLaps.length >= cupLapsFor(found.round.track))
+    const finished = !!msg.autoEnded || !!blindCompleted('race', res, msg.telemetry) || (pos != null && res.playerLaps.length >= cupLapsFor(found.round.track))
     const order = res.order.filter((o) => o.position > 0).map((o) => ({ id: found.cup.rivals.find((rv) => rv.name === o.name)?.id ?? '', position: o.position })).filter((x) => x.id)
     const clean = res.playerLaps.filter((l) => l.valid).length
     const ok = C.act((s) => settleCupRound(s, L.roundId, { position: pos ?? found.cup.rivals.length + 1, finished, cleanLaps: clean, incidents: res.playerLaps.filter((l) => !l.valid).length, order, fixture: !!msg.tag.fixture }, car))

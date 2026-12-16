@@ -117,7 +117,7 @@ export class TelemetryManager {
     const now = performance.now()
     if (now - this.telemSampleAt > 5000) {
       const hz = this.telemSampleAt ? +(this.telemFrames / ((now - this.telemSampleAt) / 1000)).toFixed(1) : 0
-      log.telem('sample', { sim: f.sim, source, hz, status, lap: f.lap, speed: Math.round(f.speed ?? 0), timeLeft: f.sessionTimeLeft, inPit: !!f.inPit, paused: !!f.paused, track: f.track })
+      log.telem('sample', { sim: f.sim, source, hz, status, lap: f.lap, completed: Math.max(0, (f.lap ?? 1) - 1), numberOfLaps: f.numberOfLaps ?? null, car: f.car, speed: Math.round(f.speed ?? 0), timeLeft: f.sessionTimeLeft, inPit: !!f.inPit, inPitLane: !!f.inPitLane, flag: f.flag ?? null, paused: !!f.paused, track: f.track })
       log.perf('telemetry', { sim: f.sim, source, hz, frames: this.telemFrames })
       this.telemFrames = 0
       this.telemSampleAt = now

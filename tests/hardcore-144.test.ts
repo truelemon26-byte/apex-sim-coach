@@ -179,7 +179,9 @@ describe('Hardcore rules', () => {
   })
   it('crash hint from AC’s log.txt', () => {
     expect(crashFromLog('INIT\nloading track\nUnhandled exception: access violation at 0x7ff\n')).toMatch(/Unhandled exception/)
+    expect(crashFromLog('Physics thread crashed\n')).toMatch(/crashed/)
     expect(crashFromLog('INIT\nRACE OVER\nShutting down\n')).toBeNull()
+    expect(crashFromLog('CSP crash guard initialised\ncrash helper loaded\n')).toBeNull()
   })
 })
 

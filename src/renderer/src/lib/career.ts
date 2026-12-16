@@ -14,6 +14,7 @@ import {
   planFreeRoam, recordFreeRoam, stepOdo, newOdo, fmtMiles, emptyFreeRoam, freeRoamOf, type FreeRoamOptions, type OdoState,
   startTryout, cancelTryout, addTryoutLap, completeTryout, tryoutLapAccepted, tryoutLapsDone, specForTryout, TRYOUT,
   sessionMinutes, DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, eventFormatFor, raceLapsForRound, raceSessionLabel, stageLabel,
+  manualEndIsDnf, blindCompleted,
   type UnlockDef, type CareerCar, type CareerLap, type CareerState, type SessionKind, type GridPlan, type ParsedResult, type Season, type Round,
   syncCalendar, simulateCalendar, advanceCalendarTo, type SimMode, type SimReport
 } from '@shared/career'
@@ -228,15 +229,18 @@ export const useCareer = create<CareerUI>((set, get) => ({
     if (!a) return
     const f = findRound(st, a.roundId)!
     const car = carFor(st, f.season.carUid)!
-    // v1.4.4 Hardcore: ending a race before the distance (no AC result) is quitting = DNF
-    if (!o.ac && !o.completed && a.kind === 'race' && !a.fixture && careerEngine.hardcoreRules(st) && a.laps.filter((x) => x.timing !== 'unreliable').length < a.target) {
+    // The End button used to ignore a clock that had already run out. The main-process
+    // monitor is the source of that: if the session is already finished, this is not a DNF.
+    const completed = o.completed ?? (await api.ac?.sessionState?.().then((s) => s.finishedReason).catch(() => null)) ?? null
+    const counted = a.laps.filter((x) => x.timing !== 'unreliable').length
+    if (manualEndIsDnf(a.kind, { completed, laps: counted, target: a.target, hardcore: careerEngine.hardcoreRules(st), fixture: !!a.fixture, ac: !!o.ac }) && a.kind === 'race') {
       get().act((s) => careerEngine.settleDnf(s, a.roundId, 'quit', { detail: `Ended the race after ${a.laps.length} of ${a.target} laps (Hardcore)` }), { say: 'Race ended early. Under Hardcore rules that is a DNF.' })
       return
     }
     const res = summarise(a.kind, a.laps)
     const key = careerEngine.standingsKey(a.kind, a.stageIndex)
     const sessionLabel = `R${f.round.index} ${f.round.track.name} ${a.kind === 'stage' ? stageLabel(a.stageIndex ?? 0) : a.kind === 'race' ? raceSessionLabel(eventFormatFor(f.season.series, f.round.track)) : a.kind === 'practice' ? 'Practice' : 'Qualifying'}`
-    const early = (a.kind === 'practice' || a.kind === 'qualifying') && !a.fixture && !o.completed
+    const early = manualEndIsDnf(a.kind, { completed, laps: counted, target: a.target, hardcore: careerEngine.hardcoreRules(st), fixture: !!a.fixture, ac: !!o.ac }) && (a.kind === 'practice' || a.kind === 'qualifying')
     if (early) {
       const detail = 'Left before the session clock finished. The laps do not count.'
       const blank = { ...res, best: null, avg: null, position: undefined, dnf: { reason: 'quit' as const, detail } }
@@ -585,7 +589,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
     // the race distance → quit = DNF; a result with fewer laps than Apex saw live → restarted
     // v1.5.4: Apex itself closed AC because the session was finished and the player was back in the pits (sessionEnd.ts):
     // that is a completed session, never a Hardcore quit / crash / restart
-    const completed = msg.autoEnded ?? null
+    const completed = msg.autoEnded ?? blindCompleted(a.kind, res && res.ok ? res : null, msg.telemetry) ?? null
     if (completed) set({ toast: { text: `Session over (${completed}). Assetto Corsa closed and the result is being settled.`, tone: 'ok' } })
     if (careerEngine.hardcoreRules(st) && a.kind !== 'practice' && !a.fixture && !completed) {
       const chk = careerEngine.resultChecks(res, { kind: a.kind, liveLaps: a.laps.length })
