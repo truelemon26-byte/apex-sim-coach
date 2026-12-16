@@ -219,6 +219,13 @@ describe('Assetto Corsa Competizione shared memory', () => {
     const garbage = Buffer.alloc(800)
     garbage.writeInt32LE(999999, 268)
     expect(parseAccGraphics(garbage, false).flag).toBeUndefined()
+    const results = Buffer.alloc(1588)
+    results.writeInt32LE(0, 252)
+    results.writeInt32LE(5, 1224)
+    results.writeInt32LE(999999, 268)
+    expect(parseAccGraphics(results, false).flag).toBeUndefined()
+    expect(parseAccGraphics(results, false, true).flag).toBe(5)
+    expect(parseAccGraphics(results, true).flag).toBe(5)
   })
   it('a 25-minute practice clock arrives as 1500 seconds', () => {
     const b = Buffer.alloc(800)

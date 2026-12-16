@@ -152,15 +152,25 @@ describe('pit-return auto end', () => {
     expect(m.state.finished).toBe(false)
     expect(m.push(fr(11, 8, { simStatus: 0, flag: 5, speed: 20 }))).toMatch(/chequered/)
   })
+  it('the chequered flag on the last lap does not finish the race while that lap is still being driven', () => {
+    const m = new SessionEndMonitor({ kind: 'race', laps: 8 })
+    expect(m.push(fr(10, 8, { simStatus: 2, flag: 5, speed: 40, lapPct: 0.4 }))).toBeNull()
+    expect(m.push(fr(40, 8, { simStatus: 2, flag: 5, speed: 40, lapPct: 0.8 }))).toBeNull()
+    expect(m.state.finished).toBe(false)
+  })
   it('a results screen that stays live still ends the race, so the tray can reopen', () => {
     const m = new SessionEndMonitor({ kind: 'race', laps: 8 })
-    expect(m.push(fr(10, 8, { simStatus: 2, flag: 5, speed: 40, lapPct: 0.6 }))).toBeNull()
-    expect(m.state.finished).toBe(false)
-    // flag has been out on the last lap and AC never left live: that is the finish
-    expect(m.push(fr(18, 8, { simStatus: 2, flag: 5, speed: 40 }))).toBeNull()
+    // the line is crossed; AC stays live and the speed is frozen
+    expect(m.push(fr(10, 9, { simStatus: 2, flag: 5, speed: 40 }))).toBeNull()
     expect(m.state.finished).toBe(true)
-    // still "live" with a frozen speed: close after the grace, do not wait for a pit or a quit
-    expect(m.push(fr(30, 8, { simStatus: 2, flag: 5, speed: 40 }))).toMatch(/results screen/)
+    expect(m.push(fr(16, 9, { simStatus: 2, flag: 5, speed: 40 }))).toBeNull()
+    expect(m.push(fr(22, 9, { simStatus: 2, flag: 5, speed: 40 }))).toMatch(/results screen/)
+  })
+  it('a newer AC page labelled acc, and a layout suffix on the track, still count', () => {
+    const m = new SessionEndMonitor({ kind: 'race', laps: 3, track: 'ks_brands' })
+    expect(m.push(fr(1, 1, { sim: 'acc', track: 'ks_brands-gp', simStatus: 2 }))).toBeNull()
+    expect(m.push(fr(2, 4, { sim: 'acc', track: 'ks_brands-gp', simStatus: 2, speed: 0 }))).toBeNull()
+    expect(m.push(fr(5, 4, { sim: 'acc', track: 'ks_brands-gp', simStatus: 2, speed: 0 }))).toMatch(/stopped/)
   })
   it('a pause before the last lap does not finish the race', () => {
     const m = new SessionEndMonitor({ kind: 'race', laps: 8 })

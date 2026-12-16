@@ -32,7 +32,7 @@ import { testSimHub } from './telemetry/simhub'
 import { applyAc, previewAc } from './wheel'
 import { allowUserImage, carBio, carMedia, isAllowedImage, trackMedia } from './cars/media'
 import { closeAcGracefully, detectEnv, ensureContentManager, launchAc, processRunning, readRaceOut, waitForResult, type AcEnv, type LaunchHandle } from './ac/launcher'
-import { SessionEndMonitor, endKindFor } from '../shared/career/sessionEnd'
+import { SessionEndMonitor, endKindFor, trackMatches } from '../shared/career/sessionEnd'
 import { DamageTracker, type Zones } from '../shared/career/damage'
 import { SharedMemory } from './telemetry/shm'
 import { RaceTray, type ActiveRace, type Persisted, type WinLike } from './raceTray'
@@ -118,8 +118,8 @@ let freeRoamOdo: { tagId: string; odo: OdoState } | null = null
 let sessionWatch: { tagId: string; track: string; monitor: SessionEndMonitor | null; damage: DamageTracker; autoEnded: string | null; finishedReason: string | null; closing: boolean; closingAt: number; release: boolean; frames: number } | null = null
 function watchFrame(f: Record<string, unknown>) {
   const w = sessionWatch
-  if (!w || f.sim !== 'ac') return
-  if (typeof f.track === 'string' && f.track && !f.track.toLowerCase().startsWith(w.track.toLowerCase())) return
+  if (!w || (f.sim !== 'ac' && f.sim !== 'acc')) return
+  if (typeof f.track === 'string' && f.track && !trackMatches(f.track, w.track)) return
   w.frames++
   if (Array.isArray(f.carDamage)) w.damage.push(f.carDamage as number[])
   const why = w.monitor?.push(f as never)

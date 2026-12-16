@@ -68,6 +68,8 @@ export class LapRecorder {
   private sawLastLap = false
   private pending: Pending | null = null
   private splitWait: { prev: number | undefined; since: number } | null = null
+  /** Position wrapped but the lap counter has not moved yet. A real line crossing follows within a second; a mod spline that wraps mid-lap does not. */
+  private wrapSuspectAt: number | null = null
   constructor(private ev: RecorderEvents = {}) {}
 
   get currentTrace(): LapTrace { return this.cur.trace }
@@ -143,20 +145,25 @@ export class LapRecorder {
       const moved = f.speed * dt
       const wrapLike = L > 0 && prev.lapDist > L * 0.85 && f.lapDist < L * 0.15
       if (!wrapLike && Math.abs(dd - moved) > Math.max(40, moved * 4 + 15)) s.splineUnreliable = true
-      else if (wrapLike && this.official) s.splineUnreliable = true // wrapped without the counter moving
+      else if (wrapLike && this.official) this.wrapSuspectAt = f.time
     }
 
     if (boundary) {
+      this.wrapSuspectAt = null
       this.closeLap(f, prev!)
       this.lapNo = f.lap
       this.cur = this.newLap(f, true)
       this.distAcc = 0
       this.splitWait = null
     } else if (f.lap !== this.lapNo && f.lap > 0) {
+      this.wrapSuspectAt = null
       this.lapNo = f.lap // jump (session restart / reset to pits)
       this.cur = this.newLap(f, false)
       this.distAcc = 0
       this.splitWait = null
+    } else if (this.wrapSuspectAt != null && f.time - this.wrapSuspectAt > 1) {
+      s.splineUnreliable = true
+      this.wrapSuspectAt = null
     }
 
     // official split times: when the sector index advances, take the sim's lastSectorTime once it updates

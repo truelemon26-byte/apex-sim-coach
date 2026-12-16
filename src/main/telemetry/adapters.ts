@@ -7,7 +7,7 @@ import { forzaToFrame, parseForza } from './decoders/forza'
 import { GT7_SEND_PORT, gt7Decrypt, gt7ToFrame, parseGT7 } from './decoders/gt7'
 import { outGaugeToFrame, parseOutGauge } from './decoders/outgauge'
 import { codemastersToFrame, parseCodemasters } from './decoders/codemasters'
-import { ACC_MAPS, ACC_SIZES, accToFrame, parseAccGraphics, parseAccPhysics, parseAccStatic, AccStatic } from './decoders/acc'
+import { ACC_MAPS, ACC_SIZES, accToFrame, extendedGraphics, parseAccGraphics, parseAccPhysics, parseAccStatic, AccStatic } from './decoders/acc'
 import { AMS2_MAP, AMS2_SIZE, parseAms2 } from './decoders/ams2'
 import { RF2_MAPS, RF2_SCO_SIZE, RF2_TEL_SIZE, parseRf2 } from './decoders/rf2'
 import { IRSDK_HEADER_SIZE, IRSDK_MAP, IRSDK_VARHEADER_SIZE, IrContext, irContext, irFrame, latestBuf, parseIrHeader } from './decoders/iracing'
@@ -180,6 +180,8 @@ export class AccAdapter extends ShmAdapter {
   private lastStatus = -1
   private endedEmitAt = 0
   private liveEmitAt = 0
+  /** Extended graphics page seen this process. activeCars drops to 0 on the results screen. */
+  private extendedPage = false
   private t0 = now()
   protected maps() { return [ACC_MAPS.physics, ACC_MAPS.graphics, ACC_MAPS.static] }
   poll(emit: Emit) {
@@ -194,8 +196,9 @@ export class AccAdapter extends ShmAdapter {
       else if (!this.st) this.st = next
     }
     if (!this.st?.track) return
+    if (extendedGraphics(gb)) this.extendedPage = true
     const p = parseAccPhysics(pb)
-    const g = parseAccGraphics(gb, this.st.isACC)
+    const g = parseAccGraphics(gb, this.st.isACC, this.extendedPage)
     const ended = g.status !== 2 && g.status !== 3
     if (g.status === 3) {
       this.lastFrame = now()

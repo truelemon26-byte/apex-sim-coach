@@ -30,16 +30,22 @@ export const PIT_HOLD_S = 2.5
  */
 export const TIMED_END_TAIL_S = 15
 /**
- * Chequered flag on the last lap, and AC never increments the lap or leaves live
- * (the results screen stays "live"). After this the race is finished.
- */
-export const FLAG_FINISH_S = 8
-/**
  * Race is finished but AC stays live and the frozen speed never drops. Close after
  * this so the tray can reopen. Short enough to not sit on the results screen,
  * long enough that a car still racing the last lap is not closed (that crashes AC).
  */
 export const RACE_STUCK_GRACE_S = 12
+
+/** Same circuit: AC publishes the folder, a layout suffix, or the other way around. */
+export function trackMatches(published: string, expected: string): boolean {
+  const a = published.toLowerCase()
+  const b = expected.toLowerCase()
+  if (!a || !b) return true
+  if (a.startsWith(b) || b.startsWith(a)) return true
+  const root = (s: string) => s.split(/[-/]/)[0]
+  const ra = root(a), rb = root(b)
+  return ra.length > 2 && ra === rb
+}
 
 export interface SessionEndSpec { kind: EndKind; laps?: number; track?: string; car?: string }
 export type EndFrame = Pick<TelemetryFrame, 'sim' | 'time' | 'lap' | 'speed' | 'inPit' | 'track' | 'car' | 'paused' | 'sessionTimeLeft'> & Partial<Pick<TelemetryFrame, 'inPitLane' | 'numberOfLaps' | 'flag' | 'simStatus' | 'lapPct'>>
@@ -57,15 +63,14 @@ export class SessionEndMonitor {
   private maxCompleted = 0
   /** Chequered flag seen with the last lap already underway. Not a finish by itself. */
   private sawCheckered = false
-  private checkeredAt: number | null = null
   private finishedAt: number | null = null
   /** Last session clock seen while live or paused (seconds). AC zeroes the clock when it leaves live. */
   private lastLiveLeft: number | null = null
   constructor(private spec: SessionEndSpec) {}
   get state(): SessionEndState { return { ...this.s } }
   private matches(f: EndFrame) {
-    if (f.sim !== 'ac') return false
-    if (this.spec.track && f.track && !f.track.toLowerCase().startsWith(this.spec.track.toLowerCase())) return false
+    if (f.sim !== 'ac' && f.sim !== 'acc') return false
+    if (this.spec.track && f.track && !trackMatches(f.track, this.spec.track)) return false
     // No car check. The launch watch is already this session and this track, and the
     // carModel AC publishes is often not the launched folder ("0" for the Clio).
     // Gating on it dropped every live frame, so the clock and the laps were never seen
@@ -91,20 +96,16 @@ export class SessionEndMonitor {
     // AC often publishes a larger or stale value, and waiting for that never ends the race.
     const target = this.spec.kind === 'race' ? (launched || tele) : 0
     const onFinalLap = target > 0 && completed > 0 && completed + 1 >= target
-    if (f.flag === AC_FLAG_CHECKERED && onFinalLap) {
-      this.sawCheckered = true
-      if (this.checkeredAt == null) this.checkeredAt = f.time
-    }
+    if (f.flag === AC_FLAG_CHECKERED && onFinalLap) this.sawCheckered = true
     if (!this.s.finished) {
       const lapsDone = target > 0 && this.maxCompleted >= target
       // Results screen: the flag was out on the completing lap, then AC left live or zeroed the counter.
-      // A flag while that lap is still being driven is not the finish — unless it stays out and AC
-      // never leaves live (the results screen that keeps the session "in progress").
+      // A flag while that lap is still being driven is not the finish. The flag stays out for the
+      // whole last lap, so a timer on the flag alone would close the race before the line.
       const counterReset = this.sawCheckered && this.maxCompleted + 1 >= target && completed + 1 < this.maxCompleted
       const sessionOver = this.sawCheckered && onFinalLap && leftLive
-      const flagStuck = this.sawCheckered && this.checkeredAt != null && f.time - this.checkeredAt >= FLAG_FINISH_S
       if (this.spec.kind === 'race' && lapsDone) this.finish(`race distance done (${Math.max(completed, this.maxCompleted)}/${target} laps)`)
-      else if (this.spec.kind === 'race' && (counterReset || sessionOver || flagStuck)) this.finish('chequered flag')
+      else if (this.spec.kind === 'race' && (counterReset || sessionOver)) this.finish('chequered flag')
       else if (this.spec.kind !== 'race') {
         const left = typeof f.sessionTimeLeft === 'number' && Number.isFinite(f.sessionTimeLeft) ? f.sessionTimeLeft : null
         if (!leftLive && left != null) {

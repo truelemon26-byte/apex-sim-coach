@@ -15,7 +15,7 @@ const saneFlag = (n: number) => n >= 0 && n <= 8
  * The extended page (ACC, and some AC builds) puts activeCars at 252 and the flag at 1224.
  * activeCars is a small count; a world coordinate's bits are not.
  */
-function extendedGraphics(b: Buffer): boolean {
+export function extendedGraphics(b: Buffer): boolean {
   if (b.length < GRAPH.flagACC + 4) return false
   const cars = b.readInt32LE(GRAPH.activeCars)
   return cars > 0 && cars <= 60
@@ -69,11 +69,12 @@ export function parseAccPhysics(b: Buffer): AccPhysics {
 }
 
 export interface AccGraphics { packetId: number; status: number; completedLaps: number; iCurrentTime: number; iLastTime: number; iBestTime: number; session?: number; sessionTimeLeft?: number; distanceTraveled?: number; isInPit: boolean; sector: number; lastSectorTime: number; normPos: number; x?: number; y?: number; z?: number; isValidLap?: boolean; gripStatus?: number; rainIntensity?: number; numberOfLaps?: number; flag?: number; isInPitLane?: boolean }
-export function parseAccGraphics(b: Buffer, isACC: boolean): AccGraphics {
+export function parseAccGraphics(b: Buffer, isACC: boolean, forceExtended = false): AccGraphics {
+  const rawLaps = b.readInt32LE(GRAPH.completedLaps)
   const g: AccGraphics = {
     packetId: b.readInt32LE(GRAPH.packetId),
     status: b.readInt32LE(GRAPH.status),
-    completedLaps: b.readInt32LE(GRAPH.completedLaps),
+    completedLaps: rawLaps >= 0 && rawLaps < 10000 ? rawLaps : 0,
     iCurrentTime: b.readInt32LE(GRAPH.iCurrentTime),
     iLastTime: b.readInt32LE(GRAPH.iLastTime),
     iBestTime: b.readInt32LE(GRAPH.iBestTime),
@@ -101,8 +102,11 @@ export function parseAccGraphics(b: Buffer, isACC: boolean): AccGraphics {
   } else {
     g.x = b.readFloatLE(GRAPH.carCoordinatesAC); g.y = b.readFloatLE(GRAPH.carCoordinatesAC + 4); g.z = b.readFloatLE(GRAPH.carCoordinatesAC + 8)
   }
-  // The chequered flag is what ends a lap race. Read whichever layout this page actually is.
-  const extended = extendedGraphics(b)
+  // The chequered flag is what ends a lap race. Classic AC keeps it at 268.
+  // The extended page (ACC, and AC once activeCars is in use) keeps it at 1224.
+  // A results screen often sets activeCars to 0; the caller latches the extended
+  // layout so that 0 does not send us back to the coordinate at 268.
+  const extended = forceExtended || (isACC && b.length >= GRAPH.flagACC + 4) || extendedGraphics(b)
   const flagAt = extended ? GRAPH.flagACC : GRAPH.flagAC
   const pitAt = extended ? GRAPH.isInPitLaneACC : GRAPH.isInPitLaneAC
   if (b.length >= flagAt + 4) {
