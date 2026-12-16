@@ -185,8 +185,15 @@ export class AccAdapter extends ShmAdapter {
   poll(emit: Emit) {
     const pb = this.phys.read(); const gb = this.graph.read()
     if (!pb || !gb) return
-    if (!this.st || !this.st.track) { const sb = this.stat.read(); if (sb) this.st = parseAccStatic(sb) }
-    if (!this.st) return
+    const sb = this.stat.read()
+    if (sb) {
+      const next = parseAccStatic(sb)
+      // The menu publishes an empty page. Keep the last real car and track so a
+      // new session is not stuck on the first one this process ever saw.
+      if (next.track && next.car) this.st = next
+      else if (!this.st) this.st = next
+    }
+    if (!this.st?.track) return
     const p = parseAccPhysics(pb)
     const g = parseAccGraphics(gb, this.st.isACC)
     const ended = g.status !== 2 && g.status !== 3

@@ -50,21 +50,25 @@ export class SessionEndMonitor {
   /** Feed every AC frame. Returns the reason once, on the frame the session should end; null otherwise. */
   push(f: EndFrame): string | null {
     if (this.s.ended || !this.matches(f)) return null
-    // Pause frames are ignored, unless the sim has already left live (status not 2/3).
-    // Those frames are the end signal; dropping them is why sessions never closed.
+    // Status 3 is the pause menu. The chequered flag is published on that frame
+    // (logs: status 2→3→2 on the final lap). Dropping it left the race unfinished,
+    // so the only way out was a quit, and Hardcore scored that quit as a DNF.
     const leftLive = f.simStatus != null && f.simStatus !== 2 && f.simStatus !== 3
-    if ((f.paused || f.simStatus === 3) && !leftLive) return null
+    const paused = (f.paused || f.simStatus === 3) && !leftLive
     const completed = Math.max(0, (f.lap ?? 1) - 1)
-    if (this.startLaps == null) this.startLaps = completed
+    if (this.startLaps == null && !paused) this.startLaps = completed
     if (!this.s.finished) {
       // The lap count Apex launched is the distance. Telemetry numberOfLaps is only a fallback:
       // AC often publishes a larger or stale value, and waiting for that never ends the race.
       const launched = this.spec.laps && this.spec.laps > 0 ? this.spec.laps : 0
       const tele = f.numberOfLaps && f.numberOfLaps > 0 ? f.numberOfLaps : 0
       const target = this.spec.kind === 'race' ? (launched || tele) : 0
-      if (f.flag === AC_FLAG_CHECKERED && completed > 0) { this.s.finished = true; this.s.finishedReason = 'chequered flag' }
+      // On the final lap AC shows the flag before completedLaps catches up.
+      const onFinalLap = target > 0 && completed > 0 && completed + 1 >= target
+      const flag = f.flag === AC_FLAG_CHECKERED && completed > 0 && (target <= 0 || onFinalLap || completed >= target)
+      if (flag) { this.s.finished = true; this.s.finishedReason = 'chequered flag' }
       else if (this.spec.kind === 'race' && target > 0 && completed >= target) { this.s.finished = true; this.s.finishedReason = `race distance done (${completed}/${target} laps)` }
-      else if (this.spec.kind !== 'race') {
+      else if (this.spec.kind !== 'race' && !paused) {
         const left = f.sessionTimeLeft
         if (left != null && Number.isFinite(left)) {
           if (left > 1) this.sawClock = true
@@ -77,11 +81,19 @@ export class SessionEndMonitor {
         }
       }
     }
+    // A pause before the finish is just the menu. After the finish it is the results
+    // screen: close from there. Closing the live window at speed crashes AC.
+    if (paused && !this.s.finished) return null
     // grok/apex-sim-coach-FIX: sim has left live and we already have a finish reason —
     // end immediately. Waiting for a pit hold never happens once frames were previously dropped.
     if (leftLive && this.s.finished) {
       this.s.ended = true
       this.s.endReason = `${this.s.finishedReason}, sim left live`
+      return this.s.endReason
+    }
+    if (this.s.finished && f.simStatus === 3) {
+      this.s.ended = true
+      this.s.endReason = `${this.s.finishedReason}, paused after the finish`
       return this.s.endReason
     }
     const inPits = !!f.inPit || !!f.inPitLane

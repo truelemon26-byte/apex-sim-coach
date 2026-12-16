@@ -129,14 +129,24 @@ export async function readRaceOut(h: Pick<LaunchHandle, 'startedAt' | 'spec'>, d
 }
 
 /**
- * v1.5.4: end a finished session (the player is back in the pits after the last lap). taskkill without /F posts
- * WM_CLOSE to AC's window — the same as closing the game normally — so AC writes race_out.json before it exits.
+ * End a finished session so AC writes race_out.json and exits.
+ * taskkill posts WM_CLOSE to every top-level window of acs.exe, including the ones Custom Shaders Patch
+ * opens. That crashes Assetto Corsa instead of a normal exit, and the missing result is a DNF.
+ * CloseMainWindow sends WM_CLOSE to the game window only — the same as clicking the window's close button.
  */
 export async function closeAcGracefully(): Promise<boolean> {
   if (process.platform !== 'win32') return false
+  const out = await run('powershell', ['-NoProfile', '-NonInteractive', '-Command', CLOSE_MAIN])
+  if (out.includes('ok')) return true
   for (const exe of ['acs.exe', 'acs_pro.exe']) if (await processRunning(exe)) { await run('taskkill', ['/IM', exe]); return true }
   return false
 }
+const CLOSE_MAIN = `$names = 'acs','acs_pro'
+foreach ($n in $names) {
+  $p = Get-Process -Name $n -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+  if ($p -and $p.CloseMainWindow()) { 'ok'; exit 0 }
+}
+'no'`
 
 export const BACKUP_NAME = 'race.ini.apex-backup'
 /** Copies the backup over race.ini (temp + rename) and removes it. Returns true when something was restored. */

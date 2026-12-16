@@ -6,7 +6,20 @@ export const ACC_MAPS = { physics: 'Local\\acpmf_physics', graphics: 'Local\\acp
 export const ACC_SIZES = { physics: 800, graphics: 1588, static: 820 }
 
 export const PHYS = { carDamage: 224, packetId: 0, gas: 4, brake: 8, fuel: 12, gear: 16, rpms: 20, steerAngle: 24, speedKmh: 28, velocity: 32, accG: 44, wheelSlip: 56, tyreWear: 120, tyreCoreTemp: 152, tc: 204, heading: 208, abs: 252, brakeTemp: 348, clutch: 364, finalFF: 308, numberOfTyresOut: 244, airTemp: 288, roadTemp: 292 }
-export const GRAPH = { numberOfLaps: 172, penaltyTimeAC: 264, flagAC: 268, isInPitLaneAC: 276, packetId: 0, status: 4, session: 8, completedLaps: 132, position: 136, iCurrentTime: 140, iLastTime: 144, iBestTime: 148, sessionTimeLeft: 152, distanceTraveled: 156, isInPit: 160, currentSectorIndex: 164, lastSectorTime: 168, normalizedCarPosition: 248, activeCars: 252, carCoordinatesACC: 256, carIDACC: 976, playerCarIDACC: 1216, isValidLapACC: 1408, carCoordinatesAC: 252, trackGripStatusACC: 1556, rainIntensityACC: 1560, sizeACC: 1588 }
+export const GRAPH = { numberOfLaps: 172, penaltyTimeAC: 264, flagAC: 268, isInPitLaneAC: 276, packetId: 0, status: 4, session: 8, completedLaps: 132, position: 136, iCurrentTime: 140, iLastTime: 144, iBestTime: 148, sessionTimeLeft: 152, distanceTraveled: 156, isInPit: 160, currentSectorIndex: 164, lastSectorTime: 168, normalizedCarPosition: 248, activeCars: 252, carCoordinatesACC: 256, carIDACC: 976, playerCarIDACC: 1216, penaltyTimeACC: 1220, flagACC: 1224, isInPitLaneACC: 1236, isValidLapACC: 1408, carCoordinatesAC: 252, trackGripStatusACC: 1556, rainIntensityACC: 1560, sizeACC: 1588 }
+
+/** 0–8 are the AC/ACC flag enums. Anything else is a coordinate read as an int. */
+const saneFlag = (n: number) => n >= 0 && n <= 8
+/**
+ * Classic AC puts carCoordinates[3] at 252 and the flag at 268.
+ * The extended page (ACC, and some AC builds) puts activeCars at 252 and the flag at 1224.
+ * activeCars is a small count; a world coordinate's bits are not.
+ */
+function extendedGraphics(b: Buffer): boolean {
+  if (b.length < GRAPH.flagACC + 4) return false
+  const cars = b.readInt32LE(GRAPH.activeCars)
+  return cars > 0 && cars <= 60
+}
 export const STAT = { smVersion: 0, acVersion: 30, carModel: 68, track: 134, sectorCount: 400, maxRpm: 412, maxFuel: 416, trackSPlineLength: 520, trackConfiguration: 524 }
 
 const wstr = (b: Buffer, o: number, chars: number) => b.toString('utf16le', o, o + chars * 2).replace(/\0.*$/s, '')
@@ -87,9 +100,16 @@ export function parseAccGraphics(b: Buffer, isACC: boolean): AccGraphics {
     if (b.length >= GRAPH.sizeACC) { g.gripStatus = b.readInt32LE(GRAPH.trackGripStatusACC); g.rainIntensity = b.readInt32LE(GRAPH.rainIntensityACC) }
   } else {
     g.x = b.readFloatLE(GRAPH.carCoordinatesAC); g.y = b.readFloatLE(GRAPH.carCoordinatesAC + 4); g.z = b.readFloatLE(GRAPH.carCoordinatesAC + 8)
-    // v1.5.4 AC 1.x: float penaltyTime, AC_FLAG_TYPE flag, int idealLineOn, int isInPitLane after carCoordinates
-    if (b.length >= GRAPH.isInPitLaneAC + 4) { g.flag = b.readInt32LE(GRAPH.flagAC); g.isInPitLane = b.readInt32LE(GRAPH.isInPitLaneAC) !== 0 }
   }
+  // The chequered flag is what ends a lap race. Read whichever layout this page actually is.
+  const extended = extendedGraphics(b)
+  const flagAt = extended ? GRAPH.flagACC : GRAPH.flagAC
+  const pitAt = extended ? GRAPH.isInPitLaneACC : GRAPH.isInPitLaneAC
+  if (b.length >= flagAt + 4) {
+    const flag = b.readInt32LE(flagAt)
+    if (saneFlag(flag)) g.flag = flag
+  }
+  if (b.length >= pitAt + 4) g.isInPitLane = b.readInt32LE(pitAt) !== 0
   return g
 }
 

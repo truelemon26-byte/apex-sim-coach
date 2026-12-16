@@ -207,6 +207,19 @@ describe('Assetto Corsa Competizione shared memory', () => {
     expect(f.absActive).toBe(true)
     expect(f.clutch).toBe(0)
   })
+  it('reads the chequered flag from the classic page and from the extended page', () => {
+    const classic = Buffer.alloc(800)
+    classic.writeInt32LE(5, 268)
+    expect(parseAccGraphics(classic, false).flag).toBe(5)
+    const extended = Buffer.alloc(1588)
+    extended.writeInt32LE(20, 252)
+    extended.writeInt32LE(5, 1224)
+    extended.writeInt32LE(999999, 268)
+    expect(parseAccGraphics(extended, false).flag).toBe(5)
+    const garbage = Buffer.alloc(800)
+    garbage.writeInt32LE(999999, 268)
+    expect(parseAccGraphics(garbage, false).flag).toBeUndefined()
+  })
 })
 
 describe('Automobilista 2 shared memory', () => {

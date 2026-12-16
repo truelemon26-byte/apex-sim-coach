@@ -11,6 +11,7 @@ import { CareerError, findRound, mapRound, news } from './engine'
 import { updateRivalry } from './rivals'
 import type { TelemetryFrame } from '../types'
 import type { ParsedResult } from './acLaunch'
+import { AC_FLAG_CHECKERED } from './sessionEnd'
 
 export const HARDCORE_BANNER = 'Hardcore: restarting or quitting = DNF'
 export type DnfReason = 'restart' | 'quit' | 'ac-closed'
@@ -55,13 +56,19 @@ export interface RestartSignal { at: number; reasons: string[]; simSession?: num
 export class RestartDetector {
   private prev: { laps: number; lapTime?: number; dist?: number; left?: number; session?: number } | null = null
   private lastFire = -Infinity
+  /** Chequered flag seen: the results screen resetting the lap counter is not a restart. */
+  private finished = false
   constructor(private o: { minDistDrop?: number; minClockJump?: number; cooldownS?: number } = {}) {}
-  reset() { this.prev = null }
-  push(f: Pick<TelemetryFrame, 'lap' | 'lapTime' | 'distanceTraveled' | 'sessionTimeLeft' | 'simSession' | 'paused' | 'time'>, now = f.time): RestartSignal | null {
-    if (f.paused) return null
+  reset() { this.prev = null; this.finished = false }
+  push(f: Pick<TelemetryFrame, 'lap' | 'lapTime' | 'distanceTraveled' | 'sessionTimeLeft' | 'simSession' | 'paused' | 'time' | 'flag' | 'simStatus'>, now = f.time): RestartSignal | null {
+    if (f.paused || f.simStatus === 3) return null
+    // Replay or the menu (status not live). The next live frame is a new session.
+    if (f.simStatus != null && f.simStatus !== 2) { this.prev = null; return null }
     const cur = { laps: Math.max(0, (f.lap ?? 1) - 1), lapTime: f.lapTime, dist: f.distanceTraveled, left: f.sessionTimeLeft, session: f.simSession }
+    if (f.flag === AC_FLAG_CHECKERED && cur.laps > 0) this.finished = true
     const p = this.prev
     this.prev = cur
+    if (this.finished) return null
     if (!p) return null
     if (p.session !== undefined && cur.session !== undefined && p.session !== cur.session) return null // new session
     const reasons: string[] = []

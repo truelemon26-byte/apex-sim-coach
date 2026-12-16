@@ -133,6 +133,20 @@ describe('pit-return auto end', () => {
     expect(m.push(fr(20, 4, { numberOfLaps: 50, simStatus: 2 }))).toBeNull()
     expect(m.push(fr(27, 4, { numberOfLaps: 50, simStatus: 2, speed: 20 }))).toMatch(/race distance/)
   })
+  it('the pause at the chequered flag finishes the race, so quitting is not required', () => {
+    const m = new SessionEndMonitor({ kind: 'race', laps: 8 })
+    expect(m.push(fr(10, 8, { simStatus: 2, flag: 0 }))).toBeNull()
+    expect(m.state.finished).toBe(false)
+    // status 2→3 on the final lap: AC publishes the flag while paused
+    expect(m.push(fr(11, 8, { simStatus: 3, paused: true, flag: 5 }))).toMatch(/chequered/)
+    expect(m.state.finished).toBe(true)
+  })
+  it('a pause before the last lap does not finish the race', () => {
+    const m = new SessionEndMonitor({ kind: 'race', laps: 8 })
+    expect(m.push(fr(10, 4, { simStatus: 3, paused: true, flag: 5 }))).toBeNull()
+    expect(m.push(fr(12, 4, { simStatus: 3, paused: true }))).toBeNull()
+    expect(m.state.finished).toBe(false)
+  })
   it('a finished race also closes when the car stops, even off the pit box', () => {
     const m = new SessionEndMonitor({ kind: 'race', laps: 3 })
     expect(m.push(fr(20, 4, { simStatus: 2 }))).toBeNull()

@@ -90,6 +90,10 @@ export class TelemetryManager {
   /** One source at a time. Native connectors win over SimHub (more channels, higher rate). */
   private restarts = new RestartDetector()
   private onFrame = (f: TelemetryFrame, source: string = f.sim) => {
+    // smVersion >= 1.8 marks a frame as ACC. Assetto Corsa with a newer page was
+    // dropped by the session monitor (it only watches sim === 'ac'), so the race
+    // never closed. The running process is the reliable signal.
+    if (this.detected === 'ac' && f.sim === 'acc') f.sim = 'ac'
     const fresh = performance.now() - this.lastFrameAt < 1500
     if (this.activeSource && this.activeSource !== source && fresh) {
       if (!(this.activeSource === 'simhub' && source !== 'simhub' && source !== 'demo')) return
