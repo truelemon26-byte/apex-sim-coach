@@ -15,7 +15,7 @@ import { execFile, spawn } from 'child_process'
 import { existsSync, promises as fs } from 'fs'
 import { join, resolve } from 'path'
 import type { CarEntry } from '../../shared/cars'
-import { buildRaceIni, parseRaceOut, type LaunchSpec, type ParsedResult } from '../../shared/career/acLaunch'
+import { applyLapsIni, buildRaceIni, parseLapsIni, parseRaceOut, type LaunchSpec, type ParsedResult } from '../../shared/career/acLaunch'
 
 export interface AcEnv { acRoot: string | null; docs: string; cmExe: string | null; steamRunning: boolean; weathers: string[]; method: 'cm' | 'direct' | 'unavailable'; notes: string[] }
 
@@ -123,7 +123,14 @@ export async function readRaceOut(h: Pick<LaunchHandle, 'startedAt' | 'spec'>, d
   try {
     const st = await fs.stat(file)
     if (st.mtimeMs < h.startedAt) return null
-    const parsed = parseRaceOut(JSON.parse(await fs.readFile(file, 'utf8')), { car: h.spec.car.model, track: h.spec.track.folder })
+    let parsed = parseRaceOut(JSON.parse(await fs.readFile(file, 'utf8')), { car: h.spec.car.model, track: h.spec.track.folder })
+    if (parsed.ok && parsed.playerLaps.length === 0) {
+      try {
+        const iniPath = join(docs, 'out', 'laps.ini')
+        const iniStat = await fs.stat(iniPath)
+        if (iniStat.mtimeMs >= h.startedAt - 2000) parsed = applyLapsIni(parsed, parseLapsIni(await fs.readFile(iniPath, 'utf8')))
+      } catch { /* no laps.ini for this session */ }
+    }
     return { parsed, file }
   } catch { return null }
 }

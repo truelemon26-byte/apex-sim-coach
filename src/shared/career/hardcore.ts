@@ -90,8 +90,10 @@ export class RestartDetector {
 export function resultChecks(res: ParsedResult | null, o: { kind: SessionKind; liveLaps?: number }): { quit: boolean; restarted: boolean; detail: string } {
   if (!res || !res.ok) return { quit: false, restarted: false, detail: '' }
   const n = res.playerLaps.length
-  const restarted = (o.liveLaps ?? 0) > n
-  const quit = o.kind === 'race' && (res.lapsCount ?? 0) > 0 && n < (res.lapsCount ?? 0)
+  // An empty lap list with live laps still on the clock is a missing file, not a restart.
+  const fileOmittedLaps = n === 0 && (o.liveLaps ?? 0) > 0
+  const restarted = !fileOmittedLaps && (o.liveLaps ?? 0) > n
+  const quit = o.kind === 'race' && (res.lapsCount ?? 0) > 0 && n < (res.lapsCount ?? 0) && !fileOmittedLaps
   return { quit, restarted, detail: [quit ? `${n} of ${res.lapsCount} laps completed` : '', restarted ? `Apex saw ${o.liveLaps} laps but AC's result has ${n} (the session was restarted)` : ''].filter(Boolean).join('; ') }
 }
 

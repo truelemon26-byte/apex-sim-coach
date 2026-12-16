@@ -206,4 +206,13 @@ describe('race_out.json checks', () => {
     expect(c.restarted).toBe(true)
     expect(c.detail).toMatch(/restarted/)
   })
+  it('an empty lap list with live laps is a missing file, not a quit or a restart', () => {
+    const blank = JSON.parse(JSON.stringify(raw))
+    const ss = blank.sessions[blank.sessions.length - 1]
+    ss.laps = []
+    ss.lapstotal = [0, 0, 0]
+    const c = resultChecks(parseRaceOut(blank, exp), { kind: 'race', liveLaps: 8 })
+    expect(c.quit).toBe(false)
+    expect(c.restarted).toBe(false)
+  })
 })

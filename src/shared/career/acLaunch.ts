@@ -252,6 +252,78 @@ export function parseRaceOut(raw: unknown, expect: { car: string; track: string 
   return { ...base, ok: true, playerLaps, bestSec, position, order, drivers, allLaps }
 }
 
+export interface IniLap { n: number; timeSec: number; cuts: number; valid: boolean }
+
+function lapSeconds(raw: number): number | null {
+  if (!Number.isFinite(raw) || raw <= 0) return null
+  // AC writes lap times in milliseconds (123916 = 123.916 s). A plain second value is left as-is.
+  return raw >= 1000 ? raw / 1000 : raw
+}
+
+/** Read Documents\\Assetto Corsa\\out\\laps.ini. AC sometimes writes this and leaves race_out.json laps empty. */
+export function parseLapsIni(text: string): IniLap[] {
+  const sections: Record<string, Record<string, string>> = {}
+  let cur = ''
+  for (const rawLine of text.split(/\r?\n/)) {
+    const line = rawLine.trim()
+    if (!line || line.startsWith(';') || line.startsWith('#')) continue
+    const sec = /^\[(.+)\]$/.exec(line)
+    if (sec) { cur = sec[1].trim().toUpperCase(); sections[cur] ??= {}; continue }
+    const eq = line.indexOf('=')
+    if (eq > 0 && cur) sections[cur][line.slice(0, eq).trim().toUpperCase()] = line.slice(eq + 1).trim()
+  }
+  const fromKeys = (bag: Record<string, string> | undefined): IniLap[] => {
+    if (!bag) return []
+    const out: IniLap[] = []
+    for (const [k, v] of Object.entries(bag)) {
+      const m = /^LAP_(\d+)$/.exec(k)
+      if (!m) continue
+      const timeSec = lapSeconds(Number(v))
+      if (timeSec == null) continue
+      out.push({ n: Number(m[1]) + 1, timeSec, cuts: 0, valid: true })
+    }
+    return out.sort((a, b) => a.n - b.n)
+  }
+  const fromSections: IniLap[] = []
+  for (const [name, bag] of Object.entries(sections)) {
+    const m = /^LAP_(\d+)$/.exec(name)
+    if (!m) continue
+    const timeSec = lapSeconds(Number(bag.TIME ?? bag.LAPTIME ?? ''))
+    if (timeSec == null) continue
+    const cuts = Number(bag.CUTS ?? 0) || 0
+    fromSections.push({ n: Number(m[1]) + 1, timeSec, cuts, valid: cuts === 0 && timeSec > 0 })
+  }
+  if (fromSections.length) return fromSections.sort((a, b) => a.n - b.n)
+  for (const key of ['PLAYER_0', 'CAR_0', 'HEADER']) {
+    const laps = fromKeys(sections[key])
+    if (laps.length) return laps
+  }
+  for (const bag of Object.values(sections)) {
+    const laps = fromKeys(bag)
+    if (laps.length) return laps
+  }
+  return []
+}
+
+/** When race_out.json lists no player laps, use laps.ini. Position from raceResult is kept. */
+export function applyLapsIni(parsed: ParsedResult, iniLaps: IniLap[]): ParsedResult {
+  if (!parsed.ok || parsed.playerLaps.length > 0 || iniLaps.length === 0) return parsed
+  const playerLaps = iniLaps.map((l) => ({ n: l.n, timeSec: l.timeSec, cuts: l.cuts, valid: l.valid }))
+  const valid = playerLaps.filter((l) => l.valid)
+  const bestSec = valid.length ? Math.min(...valid.map((l) => l.timeSec)) : parsed.bestSec
+  const total = playerLaps.reduce((a, l) => a + l.timeSec, 0)
+  const drivers = parsed.drivers.map((d, i) => i === 0 ? { ...d, lapsDone: playerLaps.length, bestSec: bestSec ?? d.bestSec, totalSec: total } : d)
+  return { ...parsed, playerLaps, bestSec, drivers }
+}
+
+/**
+ * Official laps from race_out (or laps.ini already merged into it) win.
+ * An empty result file must not wipe laps Apex recorded live.
+ */
+export function lapsToKeep<T>(fromResult: T[], live: T[]): T[] {
+  return fromResult.length > 0 ? fromResult : live
+}
+
 /** Convert parsed AC laps into career laps (AC's own timing = official; a lap with cuts is invalid). */
 export function careerLapsFrom(p: ParsedResult, sessionId: string, fixture = false): CareerLap[] {
   return p.playerLaps.map((l) => ({ n: l.n, time: l.timeSec, valid: l.valid, timing: 'official' as const, sessionId, car: p.playerCar, sim: 'ac' as const, ...(l.sectors ? { sectors: l.sectors } : {}), ...(l.cuts ? { cuts: l.cuts } : {}), ...(fixture ? { fixture: true } : {}) }))

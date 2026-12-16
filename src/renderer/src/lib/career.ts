@@ -9,7 +9,7 @@ import { hasDamage, damageOf, performanceImpact } from '@shared/career'
 import {
   CareerError, balanceOptionsFrom, EVENT_TIERS, allCareerCars, autoLinks, careerCarById, classify, claimTraining, emptyCareer, enterRound, findRound, fmtCr, lapAccepted, mapRound, swapRoundTrack, replaceTrackInCalendar, unblockTrack, blockTrack,
   applyUnlocks, outcomeFromRace, referenceFor, referenceFromSession, settleRound, stageTarget, summarise, tx, unlockById,
-  acModelFor, buildPool, challengeResult, ensureRoster, expireChallenges, generateChallenges, installedState, lapsFromAc, rankByBest, roundPositionFromAc, settleChallenge, withSimulatedAi,
+  acModelFor, buildPool, challengeResult, ensureRoster, expireChallenges, generateChallenges, installedState, lapsFromAc, lapsToKeep, rankByBest, roundPositionFromAc, settleChallenge, withSimulatedAi,
   specForChallenge, specForRound, suggestedAiLevel, updateRivalry, classPool, careerAiLevel, autosaveReason, adaptAiAfterRound,
   planFreeRoam, recordFreeRoam, stepOdo, newOdo, fmtMiles, emptyFreeRoam, freeRoamOf, type FreeRoamOptions, type OdoState,
   startTryout, cancelTryout, addTryoutLap, completeTryout, tryoutLapAccepted, tryoutLapsDone, specForTryout, TRYOUT,
@@ -349,7 +349,8 @@ export const useCareer = create<CareerUI>((set, get) => ({
       } else next = mapRound(next, a.roundId, (r) => ({ ...r, race: res }))
       let settledOk = false
       const rd = findRound(next, a.roundId)!
-      const ref = rd.round.reference?.lap ?? referenceFromSession(race, 'qualifying')?.lap
+      const countedTimes = race.laps.filter((l) => l.valid && l.timing !== 'unreliable' && l.time > 0).map((l) => l.time)
+      const ref = rd.round.reference?.lap ?? referenceFromSession(race, 'qualifying')?.lap ?? (o.completed && countedTimes.length ? Math.min(...countedTimes) : null)
       if (!ref) { set({ toast: { text: 'No valid laps — the round can’t be scored. Drive it again.', tone: 'err' } }); await get().save(next); return }
       const out = outcomeFromRace(rd.season, rd.round, ref, race, kind, kind === 'rally' ? stageTarget(ref, rd.round.stage ?? 'street') : undefined)
       // v1.4.2: a race launched in AC is classified by AC's own result (race_out.json); rally stages and
@@ -607,8 +608,9 @@ export const useCareer = create<CareerUI>((set, get) => ({
       if (a.laps.length || a.kind === 'practice' || a.kind === 'qualifying') await get().endSession({ damage: msg.damage ?? null, completed, telemetry: msg.telemetry })
       return
     }
-    const laps = lapsFromAc(res, `ac-${msg.tag.id}-${Date.now()}`, a.fixture)
-    await get().save({ ...st, active: { ...a, laps } })
+    const fromFile = lapsFromAc(res, `ac-${msg.tag.id}-${Date.now()}`, a.fixture)
+    const laps = lapsToKeep(fromFile, a.laps)
+    if (fromFile.length > 0) await get().save({ ...st, active: { ...a, laps } })
     await get().endSession({ acPosition: roundPositionFromAc(a.kind, res), ac: res, damage: msg.damage ?? null, completed, telemetry: msg.telemetry })
     await get().refreshChallenges()
   },
