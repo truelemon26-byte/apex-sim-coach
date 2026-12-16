@@ -43,3 +43,31 @@ export function patchCrewChiefConfig(xml: string, updates: Record<string, string
   }
   return out
 }
+
+/** Last token Crew Chief uses when it parses "First Last". */
+export function usableName(full: string): string {
+  const parts = full.trim().split(/\s+/).filter(Boolean)
+  if (!parts.length) return ''
+  return parts[parts.length - 1].replace(/[^A-Za-z'-]/g, '')
+}
+
+/** raw:usable lines for additional_names.txt. Full name and last name both map to the spoken name. */
+export function nameMappings(names: string[]): string[] {
+  const lines: string[] = []
+  const seen = new Set<string>()
+  for (const raw of names) {
+    const n = raw.trim()
+    if (!n) continue
+    const usable = usableName(n)
+    if (!usable) continue
+    const add = (rawName: string) => {
+      const key = rawName.toLowerCase()
+      if (seen.has(key)) return
+      seen.add(key)
+      lines.push(`${rawName}:${usable}`)
+    }
+    add(n)
+    if (usable.toLowerCase() !== n.toLowerCase()) add(usable)
+  }
+  return lines
+}

@@ -25,7 +25,7 @@ import { clearVoiceCache, installKokoro, installPiper, KOKORO_VOICES, KokoroVoic
 import { ensurePiperVoice, synthesizeSpeech } from './tts'
 import { TrackLibraryService } from './tracks/service'
 import { CarLibraryService } from './cars/service'
-import { calibrateCrewChief, crewChiefStatus, ensureCrewChief } from './crewchief'
+import { calibrateCrewChief, crewChiefStatus, ensureCrewChief, syncCrewChiefNames } from './crewchief'
 import { crewChiefGame } from '../shared/crewchief'
 import { testSimHub } from './telemetry/simhub'
 import { applyAc, previewAc } from './wheel'
@@ -150,7 +150,6 @@ async function createWindow(o: { bounds?: Rect | null; maximised?: boolean; peek
     minHeight: peek ? 320 : 760,
     backgroundColor: '#06070b',
     show: false,
-    fullscreen: !peek,
     alwaysOnTop: !peek,
     ...(process.platform === 'win32' ? { titleBarStyle: 'hidden' as const, titleBarOverlay: { color: '#06070b', symbolColor: '#cfd3dc', height: 40 } } : {}),
     autoHideMenuBar: true,
@@ -161,9 +160,9 @@ async function createWindow(o: { bounds?: Rect | null; maximised?: boolean; peek
   if (!peek) win = w
   w.on('closed', () => { if (win === w) win = null; o.onClosed?.() })
   if (!peek) {
-    const pin = () => pinFullscreen(w)
+    const pin = () => pinWindowed(w)
     w.once('ready-to-show', () => { w.show(); pin() })
-    w.on('leave-full-screen', pin)
+    w.on('unmaximize', pin)
     w.on('restore', pin)
   } else {
     w.once('ready-to-show', () => { w.show(); if (o.maximised) w.maximize() })
@@ -180,22 +179,24 @@ async function createWindow(o: { bounds?: Rect | null; maximised?: boolean; peek
   return w
 }
 
-/** Keep the main window full screen and above every other window. */
-function pinFullscreen(w: BrowserWindow) {
+/** Borderless windowed fullscreen: fills the screen, stays a normal window, stays on top. */
+function pinWindowed(w: BrowserWindow) {
   if (w.isDestroyed()) return
-  w.setFullScreen(true)
+  if (w.isFullScreen()) w.setFullScreen(false)
+  const area = screen.getDisplayMatching(w.getBounds()).bounds
+  w.setBounds(area)
   w.setAlwaysOnTop(true, 'screen-saver')
   w.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
   w.focus()
   w.moveTop()
 }
 
-/** Windows won't always let a background app take the foreground; the brief always-on-top toggle does it. */
+/** Windows won't always let a background app take the foreground. */
 function bringToFront(w: BrowserWindow) {
   if (w.isDestroyed()) return
   if (w.isMinimized()) w.restore()
   w.show()
-  pinFullscreen(w)
+  pinWindowed(w)
   app.focus({ steal: true })
 }
 
@@ -289,6 +290,9 @@ app.whenReady().then(async () => {
   // v1.5.2: a 2REAL mode-settings backup left by a crashed run is put back (when AC isn't running)
   recoverTwoReal(join(app.getPath('documents'), 'Assetto Corsa'), join(dataDir(), '2real-backup'), processRunning).then((r) => { if (r) console.log('[apex] 2REAL settings recovery:', r) }).catch(() => {})
   settings = await store.settings()
+  const careerNames = await store.career().then((c) => (c.currentSeason?.rivals ?? []).map((r) => r.name)).catch(() => [] as string[])
+  const profileName = await store.profile().then((p) => p.name).catch(() => settings.driverName)
+  syncCrewChiefNames([...careerNames, profileName || settings.driverName])
   ensureCrewChief(settings.crewChief ?? {}).then((r) => log.info('crew chief', { result: r })).catch(() => {})
   slotStore = new SlotStore(dataDir())
   await slotStore.migrate((await store.profile()).name || settings.driverName || 'Driver').then((r) => { if (r.migrated) console.log('[apex] career.json moved into save slot 1; backup at', r.backup) }).catch((e) => console.error('[apex] save-slot migration failed:', e))
@@ -465,6 +469,7 @@ app.whenReady().then(async () => {
     // v1.5.11: Pure handles career weather (WeatherFX style = Pure, no live controller); the calendar conditions ride in race.ini
     const pure = harness || !spec.conditions || settings.pureWeather === false ? null : await preparePureWeather(env.acRoot, env.docs).catch(() => null)
     if (csp?.state?.enabled && spec.damagePenaltyPct && spec.player) spec = { ...spec, player: { ...spec.player, restrictorPct: Math.max(0, spec.player.restrictorPct - spec.damagePenaltyPct) }, damagePenaltyPct: undefined }
+    syncCrewChiefNames([spec.driverName, ...(Array.isArray(spec.grid) ? spec.grid.map((g) => g?.driverName) : [])])
     try {
       const h = harness ? await harness.launch(spec, env) : await launchAc(spec, env, { dataDir: app.getPath('userData'), openExternal: (u) => shell.openExternal(u), preferDirect })
       freeRoamOdo = spec.tag.kind === 'freeroam' ? { tagId: spec.tag.id, odo: newOdo() } : null

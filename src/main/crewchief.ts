@@ -1,9 +1,9 @@
 // Point the installed Crew Chief desktop app at one simulator and start it on that game.
 import { spawn } from 'child_process'
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'fs'
 import { homedir } from 'os'
 import { join } from 'path'
-import { crewChiefGame, patchCrewChiefConfig, type CrewChiefGame } from '../shared/crewchief'
+import { crewChiefGame, nameMappings, patchCrewChiefConfig, type CrewChiefGame } from '../shared/crewchief'
 import { processRunning } from './ac/launcher'
 
 export interface CrewChiefStatus { exe: string | null; configs: string[] }
@@ -83,4 +83,37 @@ export async function ensureCrewChief(o: { game?: string; exe?: string; calibrat
   const child = spawn(exe, ['-game', game.id], { detached: true, stdio: 'ignore', windowsHide: false })
   child.unref()
   return 'opened'
+}
+
+function driverNamesDir(): string {
+  const local = process.env.LOCALAPPDATA || join(homedir(), 'AppData', 'Local')
+  return join(local, 'CrewChiefV4', 'sounds', 'driver_names')
+}
+
+/** Write the season's driver names into Crew Chief's additional_names.txt and turn on name + TTS speech. */
+export function syncCrewChiefNames(names: string[]): { file: string | null; count: number } {
+  if (process.platform !== 'win32') return { file: null, count: 0 }
+  const lines = nameMappings(names)
+  if (!lines.length) return { file: null, count: 0 }
+  const dir = driverNamesDir()
+  mkdirSync(dir, { recursive: true })
+  const file = join(dir, 'additional_names.txt')
+  const ours = new Set(lines.map((l) => l.split(':')[0].toLowerCase()))
+  let kept: string[] = []
+  try {
+    kept = readFileSync(file, 'utf8').split(/\r?\n/).filter((l) => {
+      const raw = l.split(':')[0]?.trim().toLowerCase()
+      return l.trim() && raw && !ours.has(raw) && !l.startsWith('#')
+    })
+  } catch { /* first write */ }
+  writeFileSync(file, [...kept, ...lines].join('\r\n') + '\r\n', 'utf8')
+  const updates: Record<string, string> = { enable_driver_names: 'True', tts_setting_listprop: '2' }
+  for (const cfg of findCrewChiefConfigs()) {
+    try {
+      const before = readFileSync(cfg, 'utf8')
+      const after = patchCrewChiefConfig(before, updates)
+      if (after !== before) writeFileSync(cfg, after)
+    } catch { /* config locked; names file still applies on next start */ }
+  }
+  return { file, count: lines.length }
 }

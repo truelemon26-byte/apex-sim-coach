@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CREW_CHIEF_GAMES, crewChiefGame, patchCrewChiefConfig } from '../src/shared/crewchief'
+import { CREW_CHIEF_GAMES, crewChiefGame, nameMappings, patchCrewChiefConfig, usableName } from '../src/shared/crewchief'
 
 const xml = `<?xml version="1.0" encoding="utf-8"?>
 <configuration>
@@ -26,5 +26,11 @@ describe('Crew Chief calibration', () => {
   })
   it('leaves a file that is not a Crew Chief config alone', () => {
     expect(patchCrewChiefConfig('not xml', { last_game_definition: 'ACC' })).toBe('not xml')
+  })
+  it('maps a season grid to the last names Crew Chief speaks', () => {
+    expect(usableName('Tommy Vance')).toBe('Vance')
+    expect(nameMappings(['Tommy Vance', 'Priya Halden', 'Liam'])).toEqual([
+      'Tommy Vance:Vance', 'Vance:Vance', 'Priya Halden:Halden', 'Halden:Halden', 'Liam:Liam'
+    ])
   })
 })
