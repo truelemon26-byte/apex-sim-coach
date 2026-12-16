@@ -292,6 +292,8 @@ export interface Settings {
   trayDuringRaces?: boolean
   /** v1.5.2: reopen the window (on the results screen) when the race finishes. Missing = on. When off, results wait until Show Apex Coach is clicked. */
   trayReopen?: boolean
+  /** Settings → Crew Chief: last simulator chosen for the Calibrate button. */
+  crewChief?: { game?: string; exe?: string }
 }
 
 export const DEFAULT_SETTINGS: Settings = {

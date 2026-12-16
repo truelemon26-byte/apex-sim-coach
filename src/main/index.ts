@@ -25,6 +25,8 @@ import { clearVoiceCache, installKokoro, installPiper, KOKORO_VOICES, KokoroVoic
 import { ensurePiperVoice, synthesizeSpeech } from './tts'
 import { TrackLibraryService } from './tracks/service'
 import { CarLibraryService } from './cars/service'
+import { calibrateCrewChief, crewChiefStatus } from './crewchief'
+import { crewChiefGame } from '../shared/crewchief'
 import { testSimHub } from './telemetry/simhub'
 import { applyAc, previewAc } from './wheel'
 import { allowUserImage, carBio, carMedia, isAllowedImage, trackMedia } from './cars/media'
@@ -527,6 +529,14 @@ app.whenReady().then(async () => {
   ipcMain.handle('wheel:acApply', (_e, values) => (Array.isArray(values) ? applyAc(values) : { ok: false, error: 'Invalid values.' }))
   // SimHub
   ipcMain.handle('simhub:test', (_e, host: string, port: number) => (typeof host === 'string' && Number.isInteger(+port) && +port > 0 && +port < 65536 ? testSimHub(host, +port) : { ok: false, status: 'error', error: 'Invalid host or port.' }))
+  ipcMain.handle('crewchief:status', () => crewChiefStatus(store.settings().crewChief?.exe))
+  ipcMain.handle('crewchief:calibrate', async (_e, game: string) => {
+    const id = typeof game === 'string' ? game : ''
+    const picked = crewChiefGame(id)
+    const env = harness?.env() ?? await detectEnv((await cars.load()).cars, app.getPath('documents')).catch(() => null)
+    const installPath = picked?.pathKey === 'acs_install_path' ? env?.acRoot ?? null : null
+    return calibrateCrewChief(id, { exe: store.settings().crewChief?.exe, installPath })
+  })
   ipcMain.handle('voice:clearCache', async () => { await clearVoiceCache(); return true })
   // v1.5.7 ElevenLabs race-engineer voice: permanent on-disk clip cache (repeats = 0 API calls); the key never leaves the main process.
   let eleven: { cache: ElevenVoiceCache; keys: ElevenKeyStore } | null = null

@@ -35,6 +35,7 @@ import { DEFAULT_GRID, MAX_DRIVERS, MIN_DRIVERS, MIN_TEAM_DRIVERS, setGridSize }
 import type { Recommendation } from '@shared/bench'
 import { voicesInGroup } from '@shared/voice/registry'
 import type { LearningLevel, Settings } from '@shared/types'
+import { CREW_CHIEF_GAMES } from '@shared/crewchief'
 
 interface VoiceStatus {
   kokoro: { installed: boolean; loaded: boolean; loading: boolean; error: string | null; sizeMb: number }
@@ -77,6 +78,20 @@ export default function SettingsPage() {
   }
   const install = () => run(() => api.voice.install(v.piperVoice))
   const installK = () => run(() => api.voice.installKokoro())
+  const [ccNote, setCcNote] = useState<string | null>(null)
+  const [ccBusy, setCcBusy] = useState(false)
+  const [ccExe, setCcExe] = useState<string | null>(null)
+  useEffect(() => { api.crewchief.status().then((s) => setCcExe(s.exe)).catch(() => setCcExe(null)) }, [settings.crewChief?.exe])
+  const ccGame = CREW_CHIEF_GAMES.some((g) => g.id === settings.crewChief?.game) ? settings.crewChief!.game! : 'ASSETTO_64BIT'
+  const calibrateCrew = async () => {
+    setCcBusy(true); setCcNote(null)
+    try {
+      const r = await api.crewchief.calibrate(ccGame)
+      set({ crewChief: { ...(settings.crewChief ?? {}), game: ccGame } })
+      setCcNote(r.note)
+    } catch (e) { setCcNote((e as Error).message) }
+    setCcBusy(false)
+  }
 
   return (
     <Page>
@@ -158,6 +173,23 @@ export default function SettingsPage() {
               </Row>
             ))}
             <Row label="PlayStation IP (GT7)"><input className="input mono" style={{ width: 160 }} value={settings.gt7Ip} onChange={(e) => set({ gt7Ip: e.target.value })} /></Row>
+          </Card>
+
+          <Card hover={false} data-testid="settings-crew-chief">
+            <CardHead icon={<Radio size={16} />} title="Crew Chief" />
+            <div className="dim" style={{ fontSize: 12.5, lineHeight: 1.55 }}>Pick the simulator, then calibrate. Apex sets that game in the Crew Chief desktop app and starts it, so Crew Chief can install its plugin and listen to that sim.</div>
+            <label className="field" style={{ marginTop: 12 }}>
+              Simulator
+              <select className="input" data-testid="crewchief-game" value={ccGame} onChange={(e) => set({ crewChief: { ...(settings.crewChief ?? {}), game: e.target.value } })} aria-label="Crew Chief simulator">
+                {CREW_CHIEF_GAMES.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+              </select>
+            </label>
+            <button className="btn primary" style={{ marginTop: 10 }} disabled={ccBusy} onClick={calibrateCrew} data-testid="crewchief-calibrate" data-narrate="Calibrate Crew Chief">{ccBusy ? 'Calibrating…' : 'Calibrate'}</button>
+            <div className="dim" style={{ fontSize: 11.5, marginTop: 8 }}>{ccExe ? `Found ${ccExe}` : 'CrewChiefV4.exe was not found in the usual install folder.'}</div>
+            <Row label="CrewChiefV4.exe" hint="Only needed if Crew Chief is installed somewhere else.">
+              <input className="input" style={{ width: 260 }} placeholder="C:\Program Files (x86)\Britton IT Ltd\CrewChiefV4\CrewChiefV4.exe" value={settings.crewChief?.exe ?? ''} onChange={(e) => set({ crewChief: { ...(settings.crewChief ?? {}), game: ccGame, exe: e.target.value } })} aria-label="Crew Chief executable" />
+            </Row>
+            {ccNote && <div className="chip" style={{ marginTop: 8, whiteSpace: 'normal' }} data-testid="crewchief-note">{ccNote}</div>}
           </Card>
 
           <Card hover={false}>
