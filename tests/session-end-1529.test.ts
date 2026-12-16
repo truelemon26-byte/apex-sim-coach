@@ -68,16 +68,54 @@ describe('1.5.29 session end', () => {
     expect(manualEndIsDnf('practice', { fixture: true })).toBe(false)
   })
 
-  it('a result with no live telemetry is not a false DNF, and it does not invent a finish for a short unclassified race', () => {
-    const timed = { ok: true, playerLaps: [{ n: 1 }], position: null, lapsCount: 0 }
-    expect(blindCompleted('practice', timed, { frames: 0, sharedMemory: false })).toMatch(/without live telemetry/)
-    expect(blindCompleted('qualifying', timed, { frames: 0, sharedMemory: true })).toMatch(/without live telemetry/)
-    expect(blindCompleted('practice', timed, { frames: 40, sharedMemory: true })).toBeNull()
+  it('a result file with no live clock is not a practice or qualifying finish', () => {
+    const timed = { ok: true, playerLaps: [{ n: 1 }, { n: 2 }, { n: 3 }], position: null, lapsCount: 0 }
+    expect(blindCompleted('practice', timed, { frames: 0, sharedMemory: false })).toBeNull()
+    expect(blindCompleted('qualifying', timed, { frames: 0, sharedMemory: true })).toBeNull()
+    expect(blindCompleted('practice', timed, { frames: 40, sharedMemory: false })).toBeNull()
     const lapped = { ok: true, lapsCount: 8, playerLaps: [{ n: 1 }, { n: 2 }, { n: 3 }], position: 12, drivers: [{ lapsDone: 3 }, { lapsDone: 8 }] }
     expect(blindCompleted('race', lapped, { frames: 0, sharedMemory: false })).toMatch(/chequered flag/)
     const quit = { ok: true, lapsCount: 8, playerLaps: [{ n: 1 }], position: null, drivers: [{ lapsDone: 1 }] }
     expect(blindCompleted('race', quit, { frames: 0, sharedMemory: false })).toBeNull()
     expect(blindCompleted('race', { ok: true, lapsCount: 5, playerLaps: [1, 2, 3, 4, 5], position: 1 }, { frames: 0, sharedMemory: false })).toMatch(/from the result file/)
+  })
+
+  it('a refuel stop longer than 2 seconds does not finish or close a session that is still running', () => {
+    const pit = (time: number, lap: number, extra: Partial<EndFrame> = {}) => fr(time, lap, { simStatus: 2, inPit: true, inPitLane: true, speed: 0, ...extra })
+    const practice = new SessionEndMonitor({ kind: 'practice' })
+    practice.push(fr(0, 1, { sessionTimeLeft: 25 * 60, simStatus: 2, speed: 30 }))
+    expect(practice.push(pit(10, 2, { sessionTimeLeft: 20 * 60 }))).toBeNull()
+    expect(practice.push(pit(40, 2, { sessionTimeLeft: 19 * 60 }))).toBeNull()
+    expect(practice.state.finished).toBe(false)
+    expect(practice.state.ended).toBe(false)
+    const quali = new SessionEndMonitor({ kind: 'qualifying' })
+    quali.push(fr(0, 1, { sessionTimeLeft: 25 * 60, simStatus: 2 }))
+    expect(quali.push(fr(5, 2, { sessionTimeLeft: 18 * 60, simStatus: 3, paused: true, inPitLane: true, speed: 0 }))).toBeNull()
+    expect(quali.push(fr(20, 2, { sessionTimeLeft: 17 * 60, simStatus: 3, paused: true, inPitLane: true, speed: 0 }))).toBeNull()
+    expect(quali.state.finished).toBe(false)
+    expect(quali.state.ended).toBe(false)
+    const race = new SessionEndMonitor({ kind: 'race', laps: 12 })
+    expect(race.push(fr(1, 4, { simStatus: 2, speed: 40 }))).toBeNull()
+    expect(race.push(pit(2, 4))).toBeNull()
+    expect(race.push(pit(30, 4))).toBeNull()
+    expect(race.state.finished).toBe(false)
+    expect(race.state.ended).toBe(false)
+  })
+
+  it('two seconds in the pit lane after the clock or the laps closes, and not before', () => {
+    const practice = new SessionEndMonitor({ kind: 'practice' })
+    practice.push(fr(0, 1, { sessionTimeLeft: 25 * 60, simStatus: 2, speed: 30 }))
+    expect(practice.push(fr(100, 6, { sessionTimeLeft: 0, simStatus: 2, speed: 20 }))).toBeNull()
+    expect(practice.state.finished).toBe(true)
+    expect(practice.push(fr(101, 6, { sessionTimeLeft: 0, simStatus: 2, inPitLane: true, speed: 0 }))).toBeNull()
+    expect(practice.push(fr(103, 6, { sessionTimeLeft: 0, simStatus: 2, inPitLane: true, speed: 0 }))).toMatch(/time up, stopped in the pit lane/)
+    const race = new SessionEndMonitor({ kind: 'race', laps: 6 })
+    expect(race.push(fr(1, 6, { simStatus: 2, speed: 40 }))).toBeNull()
+    expect(race.state.finished).toBe(false)
+    expect(race.push(fr(2, 7, { simStatus: 2, speed: 40 }))).toBeNull()
+    expect(race.state.finishedReason).toMatch(/race distance/)
+    expect(race.push(fr(3, 7, { simStatus: 2, inPitLane: true, speed: 0 }))).toBeNull()
+    expect(race.push(fr(5, 7, { simStatus: 2, inPitLane: true, speed: 0 }))).toMatch(/stopped in the pit lane/)
   })
 
   it('the end-check log names the pit lane, the flag, the car and the lap counts', () => {
@@ -93,6 +131,6 @@ describe('reported version', () => {
   it('matches package.json', () => {
     const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }
     expect(APP_VERSION).toBe(pkg.version)
-    expect(APP_VERSION).toBe('1.5.29')
+    expect(APP_VERSION).toBe('1.5.30')
   })
 })

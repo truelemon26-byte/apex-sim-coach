@@ -62,16 +62,15 @@ export function manualEndIsDnf(kind: 'practice' | 'qualifying' | 'race' | 'stage
 }
 
 /**
- * Live telemetry never arrived, so nothing can auto-close the game (the car's speed
- * is unknown). A result file is still evidence the session was completed: a timed
- * session AC wrote out, a full race distance, or a classified finish on fewer laps
- * once someone else completed the distance (lapped, not a retirement). Anything
- * else stays a possible quit. This never closes Assetto Corsa.
+ * Live frames never arrived, so the clock was never seen and nothing can auto-close
+ * the game. A practice or qualifying result file is written for a finish and for an
+ * early quit, so it is not evidence the time limit ran out. A race result is evidence
+ * only when the player's laps reached the distance, or the player is classified and
+ * someone else completed it (lapped under the flag). This never closes Assetto Corsa.
  */
 export function blindCompleted(kind: EndKind | 'stage', res: ResultLike | null, telemetry?: TelemetrySeen | null): string | null {
-  const blind = !!telemetry && (telemetry.frames === 0 || !telemetry.sharedMemory)
-  if (!blind || !res?.ok) return null
-  if (kind === 'practice' || kind === 'qualifying') return 'session result recorded without live telemetry'
+  if (!telemetry || telemetry.frames > 0 || !res?.ok) return null
+  if (kind === 'practice' || kind === 'qualifying') return null
   const need = res.lapsCount ?? 0
   const n = res.playerLaps.length
   if (need > 0 && n >= need) return `race distance done (${n}/${need} laps) from the result file`
