@@ -25,7 +25,7 @@ import { clearVoiceCache, installKokoro, installPiper, KOKORO_VOICES, KokoroVoic
 import { ensurePiperVoice, synthesizeSpeech } from './tts'
 import { TrackLibraryService } from './tracks/service'
 import { CarLibraryService } from './cars/service'
-import { calibrateCrewChief, crewChiefStatus } from './crewchief'
+import { calibrateCrewChief, crewChiefStatus, ensureCrewChief } from './crewchief'
 import { crewChiefGame } from '../shared/crewchief'
 import { testSimHub } from './telemetry/simhub'
 import { applyAc, previewAc } from './wheel'
@@ -150,6 +150,8 @@ async function createWindow(o: { bounds?: Rect | null; maximised?: boolean; peek
     minHeight: peek ? 320 : 760,
     backgroundColor: '#06070b',
     show: false,
+    fullscreen: !peek,
+    alwaysOnTop: !peek,
     ...(process.platform === 'win32' ? { titleBarStyle: 'hidden' as const, titleBarOverlay: { color: '#06070b', symbolColor: '#cfd3dc', height: 40 } } : {}),
     autoHideMenuBar: true,
     title: 'Apex Sim Coach',
@@ -158,7 +160,14 @@ async function createWindow(o: { bounds?: Rect | null; maximised?: boolean; peek
   })
   if (!peek) win = w
   w.on('closed', () => { if (win === w) win = null; o.onClosed?.() })
-  w.once('ready-to-show', () => { w.show(); if (o.maximised && !peek) w.maximize() })
+  if (!peek) {
+    const pin = () => pinFullscreen(w)
+    w.once('ready-to-show', () => { w.show(); pin() })
+    w.on('leave-full-screen', pin)
+    w.on('restore', pin)
+  } else {
+    w.once('ready-to-show', () => { w.show(); if (o.maximised) w.maximize() })
+  }
   // v1.4.3: only http(s) links open in the browser; the app window itself never navigates away.
   w.webContents.setWindowOpenHandler(({ url }) => { if (isSafeExternalUrl(url)) shell.openExternal(url).catch(() => {}); return { action: 'deny' } })
   w.webContents.on('will-navigate', (e, url) => { const dev = process.env.ELECTRON_RENDERER_URL; if (dev && url.startsWith(dev)) return; e.preventDefault(); if (isSafeExternalUrl(url)) shell.openExternal(url).catch(() => {}) })
@@ -171,12 +180,23 @@ async function createWindow(o: { bounds?: Rect | null; maximised?: boolean; peek
   return w
 }
 
+/** Keep the main window full screen and above every other window. */
+function pinFullscreen(w: BrowserWindow) {
+  if (w.isDestroyed()) return
+  w.setFullScreen(true)
+  w.setAlwaysOnTop(true, 'screen-saver')
+  w.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
+  w.focus()
+  w.moveTop()
+}
+
 /** Windows won't always let a background app take the foreground; the brief always-on-top toggle does it. */
 function bringToFront(w: BrowserWindow) {
   if (w.isDestroyed()) return
   if (w.isMinimized()) w.restore()
-  w.show(); w.setAlwaysOnTop(true); w.focus(); w.moveTop(); app.focus({ steal: true })
-  setTimeout(() => { if (!w.isDestroyed()) w.setAlwaysOnTop(false) }, 700)
+  w.show()
+  pinFullscreen(w)
+  app.focus({ steal: true })
 }
 
 // The app was renamed, so old saves live in "Apex Sim Coach" and new ones in "Apex Career Sim".
@@ -269,6 +289,7 @@ app.whenReady().then(async () => {
   // v1.5.2: a 2REAL mode-settings backup left by a crashed run is put back (when AC isn't running)
   recoverTwoReal(join(app.getPath('documents'), 'Assetto Corsa'), join(dataDir(), '2real-backup'), processRunning).then((r) => { if (r) console.log('[apex] 2REAL settings recovery:', r) }).catch(() => {})
   settings = await store.settings()
+  ensureCrewChief(settings.crewChief ?? {}).then((r) => log.info('crew chief', { result: r })).catch(() => {})
   slotStore = new SlotStore(dataDir())
   await slotStore.migrate((await store.profile()).name || settings.driverName || 'Driver').then((r) => { if (r.migrated) console.log('[apex] career.json moved into save slot 1; backup at', r.backup) }).catch((e) => console.error('[apex] save-slot migration failed:', e))
   manager = new TelemetryManager(settings, captureEvents({ saveSession: (x) => store.saveSession(x), send, fixtureAllowed: () => fixtureDataAllowed(process.env) }))
@@ -535,7 +556,12 @@ app.whenReady().then(async () => {
     const picked = crewChiefGame(id)
     const env = harness?.env() ?? await detectEnv((await cars.load()).cars, app.getPath('documents')).catch(() => null)
     const installPath = picked?.pathKey === 'acs_install_path' ? env?.acRoot ?? null : null
-    return calibrateCrewChief(id, { exe: store.settings().crewChief?.exe, installPath })
+    const r = calibrateCrewChief(id, { exe: store.settings().crewChief?.exe, installPath })
+    if (r.ok && r.game) {
+      settings = { ...settings, crewChief: { ...(settings.crewChief ?? {}), game: r.game, calibrated: true } }
+      await store.saveSettings(settings).catch(() => {})
+    }
+    return r
   })
   ipcMain.handle('voice:clearCache', async () => { await clearVoiceCache(); return true })
   // v1.5.7 ElevenLabs race-engineer voice: permanent on-disk clip cache (repeats = 0 API calls); the key never leaves the main process.

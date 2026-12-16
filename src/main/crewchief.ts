@@ -4,6 +4,7 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from '
 import { homedir } from 'os'
 import { join } from 'path'
 import { crewChiefGame, patchCrewChiefConfig, type CrewChiefGame } from '../shared/crewchief'
+import { processRunning } from './ac/launcher'
 
 export interface CrewChiefStatus { exe: string | null; configs: string[] }
 export interface CrewChiefResult { ok: boolean; exe?: string; game?: string; wrote: string[]; note: string }
@@ -67,5 +68,19 @@ export function calibrateCrewChief(gameId: string, o: { exe?: string; installPat
   const child = spawn(exe, ['-game', game.id], { detached: true, stdio: 'ignore', windowsHide: false })
   child.unref()
   const pathNote = updates[game.pathKey ?? ''] ? ` Install path set to ${updates[game.pathKey!]}.` : ''
-  return { ok: true, exe, game: game.id, wrote, note: `Crew Chief is set to ${game.name} and has been started.${pathNote}${wrote.length ? '' : ' Crew Chief will remember the game from this launch.'}` }
+  return { ok: true, exe, game: game.id, wrote, note: `Crew Chief is set to ${game.name} and will start with Apex from now on.${pathNote}` }
+}
+
+/** Open Crew Chief on the calibrated game if it is not already running. Same idea as ensureContentManager. */
+export async function ensureCrewChief(o: { game?: string; exe?: string; calibrated?: boolean }): Promise<'opened' | 'running' | 'missing' | 'not-calibrated' | 'unsupported'> {
+  if (!o.calibrated || !o.game) return 'not-calibrated'
+  if (process.platform !== 'win32') return 'unsupported'
+  const game = crewChiefGame(o.game)
+  if (!game) return 'not-calibrated'
+  const exe = findCrewChiefExe(o.exe)
+  if (!exe) return 'missing'
+  if (await processRunning(exeName)) return 'running'
+  const child = spawn(exe, ['-game', game.id], { detached: true, stdio: 'ignore', windowsHide: false })
+  child.unref()
+  return 'opened'
 }

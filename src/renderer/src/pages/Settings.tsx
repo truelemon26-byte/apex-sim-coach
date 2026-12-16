@@ -87,7 +87,7 @@ export default function SettingsPage() {
     setCcBusy(true); setCcNote(null)
     try {
       const r = await api.crewchief.calibrate(ccGame)
-      set({ crewChief: { ...(settings.crewChief ?? {}), game: ccGame } })
+      set({ crewChief: { ...(settings.crewChief ?? {}), game: ccGame, calibrated: r.ok } })
       setCcNote(r.note)
     } catch (e) { setCcNote((e as Error).message) }
     setCcBusy(false)
@@ -176,8 +176,8 @@ export default function SettingsPage() {
           </Card>
 
           <Card hover={false} data-testid="settings-crew-chief">
-            <CardHead icon={<Radio size={16} />} title="Crew Chief" />
-            <div className="dim" style={{ fontSize: 12.5, lineHeight: 1.55 }}>Pick the simulator, then calibrate. Apex sets that game in the Crew Chief desktop app and starts it, so Crew Chief can install its plugin and listen to that sim.</div>
+            <CardHead icon={<Radio size={16} />} title="Crew Chief" right={settings.crewChief?.calibrated ? <span className="chip green">Starts with Apex</span> : undefined} />
+            <div className="dim" style={{ fontSize: 12.5, lineHeight: 1.55 }}>Pick the simulator, then calibrate. Apex sets that game in the Crew Chief desktop app. Once calibrated, Crew Chief starts with Apex every time, the same way Content Manager does.</div>
             <label className="field" style={{ marginTop: 12 }}>
               Simulator
               <select className="input" data-testid="crewchief-game" value={ccGame} onChange={(e) => set({ crewChief: { ...(settings.crewChief ?? {}), game: e.target.value } })} aria-label="Crew Chief simulator">
