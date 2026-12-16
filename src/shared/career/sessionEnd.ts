@@ -6,8 +6,9 @@
 //     from telemetry must not stretch or shorten it). The chequered flag on its own, while the
 //     last lap is still being driven, is not the finish. It counts only once that lap is in, or
 //     when AC then leaves the live session / resets the lap counter (the results screen).
-//   • practice and qualifying finish when the session clock reaches zero, after it has been seen
-//     counting down. Seconds still on the clock are not "time up".
+//   • practice and qualifying (25 minutes by default) finish when that clock reaches zero,
+//     including if the zero arrives on a pause frame, or when AC leaves the live session in
+//     the last few seconds and stops updating. Minutes still on the clock are not "time up".
 //   • Apex closes AC only once that is true and the car is stopped, AC has paused after the
 //     finish, or the sim has left the live session. A live car at speed is left alone.
 // The result is flagged autoEnded, so a completed session is never a Hardcore quit, crash or restart.
@@ -17,6 +18,13 @@ export type EndKind = 'practice' | 'qualifying' | 'race'
 export const AC_FLAG_CHECKERED = 5
 export const PIT_STOP_SPEED = 0.6 // m/s
 export const PIT_HOLD_S = 2.5
+/**
+ * Practice and qualifying are timed (25 minutes unless Settings says otherwise).
+ * Assetto Corsa often leaves the live session and stops updating the clock a few
+ * seconds before the float hits zero. That tail is the end of the session.
+ * Minutes still on the clock are not.
+ */
+export const TIMED_END_TAIL_S = 15
 
 export interface SessionEndSpec { kind: EndKind; laps?: number; track?: string; car?: string }
 export type EndFrame = Pick<TelemetryFrame, 'sim' | 'time' | 'lap' | 'speed' | 'inPit' | 'track' | 'car' | 'paused' | 'sessionTimeLeft'> & Partial<Pick<TelemetryFrame, 'inPitLane' | 'numberOfLaps' | 'flag' | 'simStatus' | 'lapPct'>>
@@ -73,12 +81,18 @@ export class SessionEndMonitor {
       const sessionOver = this.sawCheckered && onFinalLap && leftLive
       if (this.spec.kind === 'race' && lapsDone) this.finish(`race distance done (${Math.max(completed, this.maxCompleted)}/${target} laps)`)
       else if (this.spec.kind === 'race' && (counterReset || sessionOver)) this.finish('chequered flag')
-      else if (this.spec.kind !== 'race' && !paused) {
+      else if (this.spec.kind !== 'race') {
         const left = f.sessionTimeLeft
         if (left != null && Number.isFinite(left)) {
           if (left > 1) this.sawClock = true
-          // Zero on the clock. Time still remaining — including AC leaving live early — is not the end.
-          if (left <= 1 && (this.sawClock || completed > 0)) this.finish('session time up')
+          // sessionTimeLeft is seconds. A 25-minute session starts at 1500.
+          // Zero is time up, including on the pause frame. AC also leaves the live
+          // session and stops updating a few seconds early; that tail is the end.
+          // A pause or a quit with minutes still on the clock is not.
+          const near = left <= TIMED_END_TAIL_S && left > -2
+          const expired = this.sawClock && left <= 1 && left > -2
+          const results = this.sawClock && near && (leftLive || f.flag === AC_FLAG_CHECKERED)
+          if (expired || results) this.finish('session time up')
         }
       }
     }
