@@ -127,6 +127,10 @@ const api = {
   },
   challenges: { get: () => ipcRenderer.invoke('challenges:get'), set: (c: unknown) => ipcRenderer.invoke('challenges:set', c) },
   wheel: { acPreview: (v: unknown) => ipcRenderer.invoke('wheel:acPreview', v), acApply: (v: unknown) => ipcRenderer.invoke('wheel:acApply', v) },
+  t300: {
+    status: () => ipcRenderer.invoke('t300:status') as Promise<{ detected: boolean; name: string | null; fans: 'on' | 'off' }>,
+    set: (on: boolean) => ipcRenderer.invoke('t300:set', on) as Promise<{ ok: boolean; fans: 'on' | 'off'; error?: string }>
+  },
   cars: { list: () => ipcRenderer.invoke('cars:list'), rescan: () => ipcRenderer.invoke('cars:rescan'), onChanged: on('cars:changed') },
   simhub: { test: (host: string, port: number) => ipcRenderer.invoke('simhub:test', host, port) },
   crewchief: {

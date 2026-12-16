@@ -38,6 +38,8 @@ let fadeTimer: ReturnType<typeof setInterval> | undefined
 let target = 0
 let rampMs = FADE_IN_MS
 let installed = false
+/** The listener pressed the one pause/play button. tick() must not resume until they press it again. */
+let userPaused = false
 
 const settings = () => soundtrackSettings(useApp.getState().settings)
 const voiceBusy = () => voBusy() || genSpeaking
@@ -91,6 +93,7 @@ function startTrack(idx: number) {
 
 /** Re-evaluate: start, resume, duck, un-duck, fade out. `advance` = the current track ended (play the next one). */
 export function tick(advance = false) {
+  if (userPaused && !advance) return
   const s = settings()
   const want = musicTarget({ settings: s, simRunning: simRunning(), voiceBusy: voiceBusy() })
   if (want === 0) {
@@ -115,7 +118,19 @@ export function tick(advance = false) {
   if (target !== want || (!fadeTimer && !!audio && Math.abs(audio.volume - want) > 0.005)) { target = want; runFade() }
 }
 
-/** Skip to the next track (Settings → Career · Audio, or the widget). */
+/** One button: press to pause, press again to play. */
+export function toggleSoundtrack() {
+  if (!settings().enabled) return
+  if (!userPaused && audio && !audio.paused) {
+    userPaused = true
+    rampMs = 200
+    target = 0
+    runFade()
+    return
+  }
+  userPaused = false
+  tick()
+}
 export function skipTrack() {
   if (!settings().enabled || simRunning()) return
   const idx = nextIndex()
@@ -135,7 +150,7 @@ export function stopSoundtrack() {
 }
 /** Test hook: the live audio element's volume and paused state. */
 export const _audioState = () => (audio ? { volume: audio.volume, paused: audio.paused, src: audio.src, target } : null)
-export function _resetForTests() { stopSoundtrack(); order = []; pos = -1; lastIdx = null; genSpeaking = false; useSoundtrack.setState({ track: null, playing: false, startedSeq: 0 }) }
+export function _resetForTests() { stopSoundtrack(); order = []; pos = -1; lastIdx = null; genSpeaking = false; userPaused = false; useSoundtrack.setState({ track: null, playing: false, startedSeq: 0 }) }
 export function _setGenSpeaking(v: boolean) { genSpeaking = v; tick() }
 
 export function installSoundtrack(): () => void {

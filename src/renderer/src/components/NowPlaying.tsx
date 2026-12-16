@@ -5,10 +5,10 @@
 // The player itself lives in lib/soundtrack.ts. This widget does not own the audio: tray mode destroys the window,
 // and the race tray's audio-stop hook calls stopSoundtrack() before that so the music goes silent.
 import { AnimatePresence, motion } from 'framer-motion'
-import { SkipForward } from 'lucide-react'
+import { Pause, Play, SkipForward } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { trackArtist, type SoundtrackTrack } from '@shared/soundtrack'
-import { artUrl, coverUrl, posterUrl, skipTrack, useSoundtrack } from '../lib/soundtrack'
+import { artUrl, coverUrl, posterUrl, skipTrack, toggleSoundtrack, useSoundtrack } from '../lib/soundtrack'
 import { useCalm } from '../lib/motion'
 
 /** How long the widget stays open after a track starts (ms). */
@@ -47,7 +47,7 @@ export function NowPlaying() {
     const t = setTimeout(() => setOpen(false), NOW_PLAYING_OPEN_MS)
     return () => clearTimeout(t)
   }, [startedSeq])
-  if (!track || !playing) return null
+  if (!track) return null
   const expanded = open || hover
   const size = expanded ? 48 : 32
   const artist = trackArtist(track)
@@ -68,6 +68,7 @@ export function NowPlaying() {
           {track.album && <div className="dim" style={{ fontSize: 11, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 220 }} data-testid="now-playing-album">{track.album}</div>}
         </div>
       )}
+      <button className="btn ghost sm" onClick={() => toggleSoundtrack()} aria-label={playing ? 'Pause music' : 'Play music'} title={playing ? 'Pause' : 'Play'} data-testid="now-playing-toggle" style={{ padding: expanded ? '4px 6px' : '2px 4px', flex: 'none' }}>{playing ? <Pause size={expanded ? 15 : 13} /> : <Play size={expanded ? 15 : 13} />}</button>
       <button className="btn ghost sm" onClick={() => skipTrack()} aria-label="Skip track" title="Skip track" data-testid="now-playing-skip" style={{ padding: expanded ? '4px 6px' : '2px 4px', flex: 'none' }}><SkipForward size={expanded ? 15 : 13} /></button>
     </div>
   )

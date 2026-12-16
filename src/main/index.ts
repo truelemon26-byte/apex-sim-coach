@@ -25,6 +25,7 @@ import { clearVoiceCache, installKokoro, installPiper, KOKORO_VOICES, KokoroVoic
 import { ensurePiperVoice, synthesizeSpeech } from './tts'
 import { TrackLibraryService } from './tracks/service'
 import { CarLibraryService } from './cars/service'
+import { rememberT300Fans, setT300Fans, t300Status } from './t300'
 import { calibrateCrewChief, crewChiefStatus, ensureCrewChief, syncCrewChiefNames } from './crewchief'
 import { crewChiefGame } from '../shared/crewchief'
 import { testSimHub } from './telemetry/simhub'
@@ -290,6 +291,8 @@ app.whenReady().then(async () => {
   // v1.5.2: a 2REAL mode-settings backup left by a crashed run is put back (when AC isn't running)
   recoverTwoReal(join(app.getPath('documents'), 'Assetto Corsa'), join(dataDir(), '2real-backup'), processRunning).then((r) => { if (r) console.log('[apex] 2REAL settings recovery:', r) }).catch(() => {})
   settings = await store.settings()
+  if (settings.t300Fans === 'on' || settings.t300Fans === 'off') rememberT300Fans(settings.t300Fans)
+  if (settings.t300Fans === 'on') setT300Fans(true).catch(() => {})
   const careerNames = await store.career().then((c) => (c.currentSeason?.rivals ?? []).map((r) => r.name)).catch(() => [] as string[])
   const profileName = await store.profile().then((p) => p.name).catch(() => settings.driverName)
   syncCrewChiefNames([...careerNames, profileName || settings.driverName])
@@ -553,6 +556,12 @@ app.whenReady().then(async () => {
   // wheel: AC controls.ini (preview → confirm → backup → write, only while AC is closed)
   ipcMain.handle('wheel:acPreview', (_e, values) => (Array.isArray(values) ? previewAc(values) : bad('values')))
   ipcMain.handle('wheel:acApply', (_e, values) => (Array.isArray(values) ? applyAc(values) : { ok: false, error: 'Invalid values.' }))
+  ipcMain.handle('t300:status', () => t300Status())
+  ipcMain.handle('t300:set', async (_e, on: unknown) => {
+    const r = await setT300Fans(on === true)
+    if (r.ok) { settings = { ...settings, t300Fans: r.fans }; await store.saveSettings(settings).catch(() => {}) }
+    return r
+  })
   // SimHub
   ipcMain.handle('simhub:test', (_e, host: string, port: number) => (typeof host === 'string' && Number.isInteger(+port) && +port > 0 && +port < 65536 ? testSimHub(host, +port) : { ok: false, status: 'error', error: 'Invalid host or port.' }))
   ipcMain.handle('crewchief:status', () => crewChiefStatus(store.settings().crewChief?.exe))

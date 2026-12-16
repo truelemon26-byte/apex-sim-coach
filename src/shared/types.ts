@@ -294,6 +294,8 @@ export interface Settings {
   trayReopen?: boolean
   /** Settings → Crew Chief: last simulator chosen for the Calibrate button. Once calibrated, Crew Chief starts with Apex. */
   crewChief?: { game?: string; exe?: string; calibrated?: boolean }
+  /** Garage → Wheel: T300 internal fans. Missing = off (automatic). */
+  t300Fans?: 'on' | 'off'
 }
 
 export const DEFAULT_SETTINGS: Settings = {

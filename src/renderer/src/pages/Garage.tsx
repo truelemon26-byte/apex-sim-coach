@@ -1,7 +1,9 @@
 import { systemById } from '@shared/mechanics/systems'
 import { AnimatePresence, motion } from 'framer-motion'
-import { CheckCircle2, CircleDashed, Monitor, Settings2, SlidersHorizontal, Wrench } from 'lucide-react'
+import { CheckCircle2, CircleDashed, Fan, Monitor, SlidersHorizontal, Wrench } from 'lucide-react'
+import { useEffect } from 'react'
 import { useMemo, useState } from 'react'
+import { api } from '../lib/api'
 import { Card, CardHead, Page, PageHeader, Tabs, rise, stagger, swap } from '../components/ui'
 import { useApp } from '../lib/store'
 import { simGuides, WHEEL_ROTATION } from '../lib/simGuides'
@@ -142,6 +144,7 @@ function WheelGuide() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
       <WheelSetup />
+      <T300Fans />
       <motion.div variants={stagger} initial="hidden" animate="show" className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 12 }}>
         {items.map((x) => (
           <Card key={x.t} style={{ padding: 18 }}>
@@ -151,6 +154,31 @@ function WheelGuide() {
         ))}
       </motion.div>
     </div>
+  )
+}
+
+function T300Fans() {
+  const [st, setSt] = useState<{ detected: boolean; name: string | null; fans: 'on' | 'off' } | null>(null)
+  const [note, setNote] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const refresh = () => api.t300.status().then(setSt).catch(() => setSt({ detected: false, name: null, fans: 'off' }))
+  useEffect(() => { refresh(); const t = setInterval(refresh, 4000); return () => clearInterval(t) }, [])
+  if (!st?.detected) return null
+  const on = st.fans === 'on'
+  const toggle = async () => {
+    setBusy(true); setNote(null)
+    const r = await api.t300.set(!on)
+    setNote(r.ok ? null : r.error ?? 'Could not change the fans.')
+    await refresh()
+    setBusy(false)
+  }
+  return (
+    <Card hover={false} data-testid="t300-fans">
+      <CardHead icon={<Fan size={16} />} title="T300 fans" right={<span className={`chip ${on ? 'green' : ''}`}>{on ? 'On' : 'Off'}</span>} />
+      <div className="dim" style={{ fontSize: 12.5, lineHeight: 1.55 }}>{st.name}. Start the internal fans so they run whenever the base is powered. Off leaves the wheel on its automatic thermostat.</div>
+      <button className="btn primary" style={{ marginTop: 10 }} disabled={busy} onClick={toggle} data-testid="t300-fans-toggle">{on ? 'Stop fans' : 'Start fans'}</button>
+      {note && <div className="chip" style={{ marginTop: 8, whiteSpace: 'normal' }}>{note}</div>}
+    </Card>
   )
 }
 
