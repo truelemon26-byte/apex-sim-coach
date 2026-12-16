@@ -129,17 +129,28 @@ describe('pit-return auto end', () => {
     expect(m.push(fr(1, 1, { simStatus: 2 }))).toBeNull()
     expect(m.push(fr(2, 2, { inPit: true, speed: 0, simStatus: 2 }))).toBeNull()
     expect(m.push(fr(10, 2, { inPit: true, speed: 0, simStatus: 2 }))).toBeNull() // pit stop mid-race does not end it
-    // last lap done; AC stays live and a stale numberOfLaps must not stretch the race
+    // last lap done; still racing, so AC must not be closed (that crashes the game)
     expect(m.push(fr(20, 4, { numberOfLaps: 50, simStatus: 2 }))).toBeNull()
-    expect(m.push(fr(27, 4, { numberOfLaps: 50, simStatus: 2, speed: 20 }))).toMatch(/race distance/)
+    expect(m.push(fr(27, 4, { numberOfLaps: 50, simStatus: 2, speed: 20 }))).toBeNull()
+    // the results screen (sim left live) is the close, even if a stale speed is frozen in
+    expect(m.push(fr(28, 4, { numberOfLaps: 50, simStatus: 0, speed: 20 }))).toMatch(/race distance/)
   })
-  it('the pause at the chequered flag finishes the race, so quitting is not required', () => {
+  it('the chequered flag finishes the race when the laps are done, not a lap early', () => {
     const m = new SessionEndMonitor({ kind: 'race', laps: 8 })
     expect(m.push(fr(10, 8, { simStatus: 2, flag: 0 }))).toBeNull()
     expect(m.state.finished).toBe(false)
-    // status 2→3 on the final lap: AC publishes the flag while paused
-    expect(m.push(fr(11, 8, { simStatus: 3, paused: true, flag: 5 }))).toMatch(/chequered/)
+    // flag while the last lap is still being driven, even if AC pauses: not the finish
+    expect(m.push(fr(11, 8, { simStatus: 3, paused: true, flag: 5, lapPct: 0.4 }))).toBeNull()
+    expect(m.state.finished).toBe(false)
+    // the completing lap is in, then the pause at the flag closes it
+    expect(m.push(fr(12, 9, { simStatus: 3, paused: true, flag: 5 }))).toMatch(/race distance/)
     expect(m.state.finished).toBe(true)
+  })
+  it('a flag on the last lap only closes once AC leaves the live session', () => {
+    const m = new SessionEndMonitor({ kind: 'race', laps: 8 })
+    expect(m.push(fr(10, 8, { simStatus: 2, flag: 5, lapPct: 0.5 }))).toBeNull()
+    expect(m.state.finished).toBe(false)
+    expect(m.push(fr(11, 8, { simStatus: 0, flag: 5, speed: 20 }))).toMatch(/chequered/)
   })
   it('a pause before the last lap does not finish the race', () => {
     const m = new SessionEndMonitor({ kind: 'race', laps: 8 })
@@ -160,10 +171,12 @@ describe('pit-return auto end', () => {
     m.push(fr(3, 5, { sessionTimeLeft: 0, inPitLane: true, speed: 0 }))
     expect(m.push(fr(6, 5, { sessionTimeLeft: 0, inPitLane: true, speed: 0 }))).toMatch(/time up/)
   })
-  it('practice closes when AC leaves the live session with only a few seconds left', () => {
+  it('practice does not end while the clock still has time, even if AC leaves live', () => {
     const m = new SessionEndMonitor({ kind: 'practice' })
     m.push(fr(1, 2, { sessionTimeLeft: 120, simStatus: 2 }))
-    expect(m.push(fr(2, 3, { sessionTimeLeft: 8, simStatus: 0 }))).toMatch(/time up/)
+    expect(m.push(fr(2, 3, { sessionTimeLeft: 8, simStatus: 0 }))).toBeNull()
+    expect(m.state.finished).toBe(false)
+    expect(m.push(fr(3, 3, { sessionTimeLeft: 0, simStatus: 0 }))).toMatch(/time up/)
   })
   it('leaving the live session early is not a finish', () => {
     const practice = new SessionEndMonitor({ kind: 'practice' })

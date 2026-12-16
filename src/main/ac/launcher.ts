@@ -132,19 +132,28 @@ export async function readRaceOut(h: Pick<LaunchHandle, 'startedAt' | 'spec'>, d
  * End a finished session so AC writes race_out.json and exits.
  * taskkill posts WM_CLOSE to every top-level window of acs.exe, including the ones Custom Shaders Patch
  * opens. That crashes Assetto Corsa instead of a normal exit, and the missing result is a DNF.
- * CloseMainWindow sends WM_CLOSE to the game window only — the same as clicking the window's close button.
+ * CloseMainWindow, then PostMessage, go to the game window only — the same as clicking its close button.
+ * There is no taskkill fallback.
  */
 export async function closeAcGracefully(): Promise<boolean> {
   if (process.platform !== 'win32') return false
   const out = await run('powershell', ['-NoProfile', '-NonInteractive', '-Command', CLOSE_MAIN])
-  if (out.includes('ok')) return true
-  for (const exe of ['acs.exe', 'acs_pro.exe']) if (await processRunning(exe)) { await run('taskkill', ['/IM', exe]); return true }
-  return false
+  return out.includes('ok')
 }
-const CLOSE_MAIN = `$names = 'acs','acs_pro'
+const CLOSE_MAIN = `$sig = @'
+using System;
+using System.Runtime.InteropServices;
+public static class ApexWin {
+  [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+}
+'@
+if (-not ('ApexWin' -as [type])) { Add-Type -TypeDefinition $sig }
+$names = 'acs','acs_pro'
 foreach ($n in $names) {
   $p = Get-Process -Name $n -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
-  if ($p -and $p.CloseMainWindow()) { 'ok'; exit 0 }
+  if (-not $p) { continue }
+  if ($p.CloseMainWindow()) { 'ok'; exit 0 }
+  if ([ApexWin]::PostMessage($p.MainWindowHandle, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)) { 'ok'; exit 0 }
 }
 'no'`
 
