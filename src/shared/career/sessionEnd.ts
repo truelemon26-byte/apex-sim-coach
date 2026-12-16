@@ -223,3 +223,72 @@ export class SessionEndMonitor {
     this.wait = this.describe(f, leftLive)
   }
 }
+
+export const JUMP_HELD = 'Jump start: held in pits'
+export const JUMP_CLEAR = 'Clear to go'
+
+export interface JumpFrame {
+  time: number
+  speed: number
+  lap?: number
+  inPit?: boolean
+  inPitLane?: boolean
+  /** Seconds left on AC's penalty, when shared memory publishes penaltyTime. */
+  penaltyTime?: number
+  rpm?: number
+}
+export interface JumpBanner { phase: 'held' | 'clear'; message: string }
+
+/**
+ * JUMP_START_PENALTY=1 teleports a creeping car to the pits and locks it.
+ * The lock length is not a config this app can write, so the message follows
+ * the car: penaltyTime when AC publishes it, otherwise until the car can move.
+ * A normal launch (speed builds on the grid) and a later pit stop do not match.
+ */
+export class JumpStartWatch {
+  /** Stored on the session result. No time is added to the race. */
+  note: string | null = null
+  current: JumpBanner | null = null
+  private sawGrid = false
+  private maxOut = 0
+  private held = false
+  private clearAt: number | null = null
+  private sawPenalty = false
+  private stalled = false
+
+  push(f: JumpFrame): JumpBanner | null {
+    if (this.clearAt != null) {
+      this.current = f.time - this.clearAt < 8 ? { phase: 'clear', message: JUMP_CLEAR } : null
+      return this.current
+    }
+    const inPits = !!(f.inPit || f.inPitLane)
+    const lap = f.lap ?? 1
+    if (!this.held) {
+      if (lap > 1 || f.time > 120) return null
+      if (!inPits) {
+        this.sawGrid = true
+        this.maxOut = Math.max(this.maxOut, f.speed)
+        return null
+      }
+      // In the pits without having driven off the grid: the teleport. A launch
+      // that reaches 2 m/s (about 7 km/h) is a start, not a 0.35 km/h creep.
+      if (!this.sawGrid || this.maxOut > 2) return null
+      this.held = true
+      this.note = JUMP_HELD
+    }
+    const pen = typeof f.penaltyTime === 'number' && Number.isFinite(f.penaltyTime) && f.penaltyTime >= 0 && f.penaltyTime < 180 ? f.penaltyTime : null
+    if (pen != null && pen > 0.4) this.sawPenalty = true
+    if ((f.rpm ?? 0) < 200) this.stalled = true
+    const moving = f.speed > 1.2
+    const penaltyDone = this.sawPenalty && pen != null && pen < 0.4
+    const engineBack = this.stalled && (f.rpm ?? 0) > 800
+    if (moving || penaltyDone || engineBack) {
+      this.clearAt = f.time
+      this.current = { phase: 'clear', message: JUMP_CLEAR }
+      return this.current
+    }
+    const left = this.sawPenalty && pen != null ? Math.ceil(pen) : null
+    this.current = { phase: 'held', message: left != null ? `${JUMP_HELD} · ${left}s` : JUMP_HELD }
+    return this.current
+  }
+}

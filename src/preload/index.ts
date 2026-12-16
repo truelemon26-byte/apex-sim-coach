@@ -114,12 +114,13 @@ const api = {
     hrlApp: () => ipcRenderer.invoke('freeRoam:hrlApp') as Promise<{ installed: boolean; version: string | null; id: string }>,
     twoRealStatus: (track?: { folder?: string; layout?: string | null }) => ipcRenderer.invoke('twoReal:status', track) as Promise<import('../shared/career/twoReal').TwoRealStatus>,
     pureStatus: () => ipcRenderer.invoke('ac:pureStatus') as Promise<import('../shared/career/conditions').PureStatus | null>,
-    onResult: (cb: (r: { tag: { kind: string; id: string; label: string; fixture?: boolean }; method: 'cm' | 'direct'; result: unknown; file: string | null; crash?: string | null; damage?: Record<'front' | 'rear' | 'left' | 'right' | 'centre', number> | null; autoEnded?: string | null; telemetry?: { frames: number; damageFrames: number; resets: number; sharedMemory: boolean } }) => void) => { const h = (_e: unknown, r: Parameters<typeof cb>[0]) => cb(r); ipcRenderer.on('ac:result', h); return () => { ipcRenderer.removeListener('ac:result', h) } } },
+    onResult: (cb: (r: { tag: { kind: string; id: string; label: string; fixture?: boolean }; method: 'cm' | 'direct'; result: unknown; file: string | null; crash?: string | null; damage?: Record<'front' | 'rear' | 'left' | 'right' | 'centre', number> | null; autoEnded?: string | null; telemetry?: { frames: number; damageFrames: number; resets: number; sharedMemory: boolean }; jumpStart?: string | null }) => void) => { const h = (_e: unknown, r: Parameters<typeof cb>[0]) => cb(r); ipcRenderer.on('ac:result', h); return () => { ipcRenderer.removeListener('ac:result', h) } },
+    onJump: (cb: (b: { phase: 'held' | 'clear'; message: string }) => void) => { const h = (_e: unknown, b: { phase: 'held' | 'clear'; message: string }) => cb(b); ipcRenderer.on('ac:jump', h); return () => { ipcRenderer.removeListener('ac:jump', h) } } },
   /** v1.5.2 tray during races (docs/TRAY-MODE.md) */
   tray: {
     restore: () => ipcRenderer.invoke('tray:restore') as Promise<{ snapshot: unknown; landing: { route: string; careerTab: string | null; careerSel: string | null }; outcome: 'finished' | 'closed-early' | null; kind: string; label: string } | null>,
     ready: () => ipcRenderer.invoke('tray:ready') as Promise<boolean>,
-    peekInfo: () => ipcRenderer.invoke('tray:peekInfo') as Promise<{ label: string; kind: string; startedAt: number; phase: string } | null>,
+    peekInfo: () => ipcRenderer.invoke('tray:peekInfo') as Promise<{ label: string; kind: string; startedAt: number; phase: string; jump?: { phase: 'held' | 'clear'; message: string } | null } | null>,
     closePeek: () => ipcRenderer.invoke('tray:closePeek') as Promise<boolean>,
     onSnapshotRequest: (cb: (r: { id: string; tagId: string; kind: string }) => void) => { const h = (_e: unknown, r: { id: string; tagId: string; kind: string }) => cb(r); ipcRenderer.on('tray:snapshot-request', h); return () => { ipcRenderer.removeListener('tray:snapshot-request', h) } },
     reply: (id: string, snapshot: unknown) => ipcRenderer.send('tray:snapshot', id, snapshot),

@@ -442,6 +442,8 @@ export const REPAIR_CAP_SHARE = 0.8
 /** v1.5.6: the most any repair bill can be (gross, before parts-store / mechanic discounts and sponsor cover): always below a race win. */
 export const REPAIR_COST_CAP = Math.floor(LOWEST_RACE_WIN * REPAIR_CAP_SHARE)
 export const POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1, 0, 0]
+/** Championship points for a finishing place. P1 is index 0. Places past the table score 0. */
+export const pointsForPlace = (position: number) => POINTS[position - 1] ?? 0
 export const CLEAN_LAP_BONUS = 25
 export const CONSISTENCY_BONUS = 200
 /** Per-event consumables by series: tyres (one set) and fuel. */

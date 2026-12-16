@@ -50,7 +50,15 @@ export interface LaunchSpec {
   ambientC: number
   roadC: number
   penalties: boolean
-  /** 0 none, 1 pits, 2 drive-through (Game.JumpStartPenaltyType) */
+  /**
+   * Game.JumpStartPenaltyType, written to race.ini as JUMP_START_PENALTY.
+   * 0 none, 1 teleport to the pits and lock the controls, 2 drive-through.
+   * The lock after type 1 is chosen by Assetto Corsa (about 22 seconds on the
+   * 1.5.31 race). It is not a race.ini key, not a Content Manager key, and not
+   * a Custom Shaders Patch key. The CSP keys this launcher writes are weather,
+   * date and the 2REAL mode. Shared-memory penaltyTime is the live remaining
+   * penalty, not a setting.
+   */
   jumpStartPenalty: 0 | 1 | 2
   fixedSetup: boolean
   /** race only: 1-based grid slot for the player */
@@ -210,7 +218,7 @@ export interface ParsedResult {
   field: number
   order: { name: string; car: string; position: number }[]
   /** every car in the file with its best valid lap (AC records AI laps too) and race position */
-  drivers: { index: number; name: string; car: string; bestSec: number | null; position: number | null; /** v1.5.4 laps AC recorded for the car and their total time (s) */ lapsDone?: number; totalSec?: number | null }[]
+  drivers: { index: number; name: string; car: string; bestSec: number | null; position: number | null; /** v1.5.4 laps AC recorded for the car and their total time (s) */ lapsDone?: number; totalSec?: number | null; /** present in race_out raceResult (not appended, not a negative slot) */ classified?: boolean; /** time was filled from pace targets because race_out had no laps */ estimated?: boolean }[]
   /** v1.5.4 every timed lap AC recorded in the session, player and AI (standings "all times") */
   allLaps?: { car: number; name: string; lap: number; timeSec: number; cuts: number; valid: boolean; sectors?: number[] }[]
 }
@@ -236,20 +244,38 @@ export function parseRaceOut(raw: unknown, expect: { car: string; track: string 
   const bestSec = valid.length ? Math.min(...valid.map((l) => l.timeSec)) : null
   let position: number | null = null
   const order: ParsedResult['order'] = []
-  if (s.type === 3 && Array.isArray(s.raceResult) && s.raceResult.length > 1) {
-    s.raceResult.forEach((car, i) => order.push({ name: players[car]?.name ?? `Car ${car}`, car: players[car]?.car ?? '', position: i + 1 }))
-    const i = s.raceResult.indexOf(0)
+  const listed = new Set<number>()
+  if (s.type === 3 && Array.isArray(s.raceResult)) {
+    for (const car of s.raceResult) if (Number.isInteger(car) && car >= 0 && car < players.length) listed.add(car)
+  }
+  const finish = s.type === 3 && Array.isArray(s.raceResult) ? finishOrder(s.raceResult, players.length) : []
+  if (finish.length > 1) {
+    finish.forEach((car, i) => order.push({ name: players[car]?.name ?? `Car ${car}`, car: players[car]?.car ?? '', position: i + 1 }))
+    const i = finish.indexOf(0)
     position = i >= 0 ? i + 1 : null
   }
   const drivers = players.map((p, index) => {
     const v = (s.laps ?? []).filter((l) => l.car === index && (l.cuts ?? 0) === 0 && l.time > 0).map((l) => l.time / 1000)
-    const ri = Array.isArray(s.raceResult) && s.type === 3 ? s.raceResult.indexOf(index) : -1
+    const ri = finish.indexOf(index)
     const mine = (s.laps ?? []).filter((l) => l.car === index && l.time > 0)
     const tot = Array.isArray(s.lapstotal) && Number(s.lapstotal[index]) > 0 ? Number(s.lapstotal[index]) / 1000 : mine.length ? mine.reduce((a, l) => a + l.time, 0) / 1000 : null
-    return { index, name: String(p?.name ?? `Car ${index}`), car: String(p?.car ?? ''), bestSec: v.length ? Math.min(...v) : null, position: ri >= 0 ? ri + 1 : null, lapsDone: mine.length, totalSec: tot }
+    return { index, name: String(p?.name ?? `Car ${index}`), car: String(p?.car ?? ''), bestSec: v.length ? Math.min(...v) : null, position: ri >= 0 ? ri + 1 : null, lapsDone: mine.length, totalSec: tot, classified: listed.has(index) }
   })
   const allLaps = (s.laps ?? []).filter((l) => l.time > 0 && l.car >= 0).map((l) => ({ car: l.car, name: String(players[l.car]?.name ?? `Car ${l.car}`), lap: l.lap + 1, timeSec: l.time / 1000, cuts: l.cuts ?? 0, valid: (l.cuts ?? 0) === 0, ...(secs(l) ? { sectors: secs(l) } : {}) }))
   return { ...base, ok: true, playerLaps, bestSec, position, order, drivers, allLaps }
+}
+
+/** Drop negative or unknown car indexes, then append any car the list skipped. */
+export function finishOrder(raceResult: number[], playerCount: number): number[] {
+  const seen = new Set<number>()
+  const listed: number[] = []
+  for (const car of raceResult) {
+    if (!Number.isInteger(car) || car < 0 || car >= playerCount || seen.has(car)) continue
+    seen.add(car)
+    listed.push(car)
+  }
+  for (let i = 0; i < playerCount; i++) if (!seen.has(i)) listed.push(i)
+  return listed
 }
 
 export interface IniLap { n: number; timeSec: number; cuts: number; valid: boolean }
@@ -313,7 +339,10 @@ export function applyLapsIni(parsed: ParsedResult, iniLaps: IniLap[]): ParsedRes
   const bestSec = valid.length ? Math.min(...valid.map((l) => l.timeSec)) : parsed.bestSec
   const total = playerLaps.reduce((a, l) => a + l.timeSec, 0)
   const drivers = parsed.drivers.map((d, i) => i === 0 ? { ...d, lapsDone: playerLaps.length, bestSec: bestSec ?? d.bestSec, totalSec: total } : d)
-  return { ...parsed, playerLaps, bestSec, drivers }
+  const playerName = parsed.drivers[0]?.name ?? 'You'
+  const mine = playerLaps.map((l) => ({ car: 0, name: playerName, lap: l.n, timeSec: l.timeSec, cuts: l.cuts, valid: l.valid }))
+  const allLaps = [...(parsed.allLaps ?? []).filter((l) => l.car !== 0), ...mine]
+  return { ...parsed, playerLaps, bestSec, drivers, allLaps }
 }
 
 /**

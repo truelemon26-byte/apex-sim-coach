@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, net, protocol, safeStorage, screen, session as eSession, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, net, Notification, protocol, safeStorage, screen, session as eSession, shell } from 'electron'
 import { ElevenKeyStore, ElevenVoiceCache, elevenQuota } from './elevenlabs'
 import { elevenSettings, elevenUsable, type ElevenKind } from '../shared/voice/eleven'
 import { ContentWatcher } from './contentWatch'
@@ -32,7 +32,7 @@ import { testSimHub } from './telemetry/simhub'
 import { applyAc, previewAc } from './wheel'
 import { allowUserImage, carBio, carMedia, isAllowedImage, trackMedia } from './cars/media'
 import { closeAcGracefully, detectEnv, ensureContentManager, launchAc, processRunning, readRaceOut, waitForResult, type AcEnv, type LaunchHandle } from './ac/launcher'
-import { SessionEndMonitor, endKindFor, sessionFrameLog } from '../shared/career/sessionEnd'
+import { JumpStartWatch, SessionEndMonitor, endKindFor, sessionFrameLog, type JumpBanner } from '../shared/career/sessionEnd'
 import { DamageTracker, type Zones } from '../shared/career/damage'
 import { SharedMemory } from './telemetry/shm'
 import { RaceTray, type ActiveRace, type Persisted, type WinLike } from './raceTray'
@@ -115,7 +115,7 @@ let freeRoamOdo: { tagId: string; odo: OdoState } | null = null
 // v1.5.4: during a career launch the main process records the car's damage (peak carDamage per zone) and ends the session
 // once the player is back in the pits after the last lap (sessionEnd.ts) — tray or not, window or not.
 // v1.5.5: `frames` counts every AC frame seen for the session, so the career can say when no telemetry arrived at all
-let sessionWatch: { tagId: string; track: string; monitor: SessionEndMonitor | null; damage: DamageTracker; autoEnded: string | null; finishedReason: string | null; closing: boolean; frames: number; loggedAt: number } | null = null
+let sessionWatch: { tagId: string; track: string; monitor: SessionEndMonitor | null; damage: DamageTracker; autoEnded: string | null; finishedReason: string | null; closing: boolean; frames: number; loggedAt: number; jump: JumpStartWatch | null; jumpPhase: JumpBanner['phase'] | null; jumpShown: string | null } | null = null
 function watchFrame(f: Record<string, unknown>) {
   const w = sessionWatch
   if (!w || f.sim !== 'ac') return
@@ -132,6 +132,29 @@ function watchFrame(f: Record<string, unknown>) {
   if (now - w.loggedAt > 5000) {
     w.loggedAt = now
     log.telem('session watch', { tag: w.tagId, frames: w.frames, ...sessionFrameLog(f as never, w.monitor?.waiting() ?? 'no end check') })
+  }
+  if (w.jump) {
+    const num = (k: string) => (typeof f[k] === 'number' && Number.isFinite(f[k] as number) ? f[k] as number : undefined)
+    const banner = w.jump.push({
+      time: typeof f.time === 'number' ? f.time : 0,
+      speed: typeof f.speed === 'number' ? f.speed : 0,
+      lap: num('lap'),
+      inPit: f.inPit === true,
+      inPitLane: f.inPitLane === true,
+      penaltyTime: num('penaltyTime'),
+      rpm: num('rpm')
+    })
+    if (banner && banner.message !== w.jumpShown) {
+      const phaseChanged = banner.phase !== w.jumpPhase
+      w.jumpPhase = banner.phase
+      w.jumpShown = banner.message
+      // The tray queues renderer events. A once-a-second countdown must not pile up there.
+      // The light window reads the live line from peekInfo. Phase changes still get through.
+      if (phaseChanged || !raceTray?.holding()) send('ac:jump', banner)
+      if (phaseChanged && Notification.isSupported()) {
+        try { new Notification({ title: 'Apex', body: banner.phase === 'clear' ? 'Clear to go.' : 'Jump start: held in pits.' }).show() } catch { /* a missing notification service must not stop the session */ }
+      }
+    }
   }
   if (why && !w.closing) {
     w.autoEnded = why; w.closing = true
@@ -459,7 +482,8 @@ app.whenReady().then(async () => {
     const autoEnded = sw?.autoEnded ?? sw?.finishedReason ?? null
     // v1.5.5: tell the career whether AC telemetry reached Apex (shared memory loads only when koffi's Windows module is bundled)
     const telemetry = sw ? { frames: sw.frames, damageFrames: sw.damage.frames, resets: sw.damage.resets, sharedMemory: SharedMemory.supported() } : undefined
-    if (watching === h) { watching = null; const crash = await crashHint(env.docs, h.startedAt); send('ac:result', { tag: spec.tag, method: h.method, result: r?.parsed ?? null, file: r?.file ?? null, crash: r || autoEnded ? null : crash, bench: benchResult, ...(freeRoamMetres != null ? { freeRoamMetres } : {}), ...(damage ? { damage } : {}), ...(autoEnded ? { autoEnded } : {}), ...(telemetry ? { telemetry } : {}) }) }
+    const jumpStart = sw?.jump.note ?? null
+    if (watching === h) { watching = null; const crash = await crashHint(env.docs, h.startedAt); send('ac:result', { tag: spec.tag, method: h.method, result: r?.parsed ?? null, file: r?.file ?? null, crash: r || autoEnded ? null : crash, bench: benchResult, ...(freeRoamMetres != null ? { freeRoamMetres } : {}), ...(damage ? { damage } : {}), ...(autoEnded ? { autoEnded } : {}), ...(telemetry ? { telemetry } : {}), ...(jumpStart ? { jumpStart } : {}) }) }
   }
   ipcMain.handle('ac:launch', async (_e, spec: LaunchSpec, preferDirect?: boolean) => {
     if (!isPlainObject(spec) || !isPlainObject(spec.car) || !isPlainObject(spec.track) || !isPlainObject(spec.tag) || typeof spec.car.model !== 'string' || typeof spec.track.folder !== 'string') return { ok: false, error: 'Invalid launch request.' }
@@ -488,7 +512,7 @@ app.whenReady().then(async () => {
       const h = harness ? await harness.launch(spec, env) : await launchAc(spec, env, { dataDir: app.getPath('userData'), openExternal: (u) => shell.openExternal(u), preferDirect })
       freeRoamOdo = spec.tag.kind === 'freeroam' ? { tagId: spec.tag.id, odo: newOdo() } : null
       const endKind = endKindFor(spec)
-      sessionWatch = ['weekend', 'stage', 'cup', 'rival'].includes(spec.tag.kind) ? { tagId: spec.tag.id, track: spec.track.folder, monitor: endKind ? new SessionEndMonitor({ kind: endKind, laps: spec.laps, track: spec.track.folder, car: spec.car.model }) : null, damage: new DamageTracker(), autoEnded: null, finishedReason: null, closing: false, frames: 0, loggedAt: 0 } : null
+      sessionWatch = ['weekend', 'stage', 'cup', 'rival'].includes(spec.tag.kind) ? { tagId: spec.tag.id, track: spec.track.folder, monitor: endKind ? new SessionEndMonitor({ kind: endKind, laps: spec.laps, track: spec.track.folder, car: spec.car.model }) : null, damage: new DamageTracker(), autoEnded: null, finishedReason: null, closing: false, frames: 0, loggedAt: 0, jump: endKind === 'race' ? new JumpStartWatch() : null, jumpPhase: null, jumpShown: null } : null
       watching = h
       // v1.5.1: the sponsor try-out (and "Re-run benchmark") also benchmarks the PC while AC runs
       const bench = spec.tag.kind === 'tryout' || spec.tag.kind === 'bench' ? await startBench({ id: spec.tag.id, dir: join(dataDir(), 'bench', 'raw'), presentMonPath: settings.presentMonPath, dataDir: dataDir() }).catch(() => null) : null
@@ -678,7 +702,11 @@ app.whenReady().then(async () => {
   ipcMain.on('tray:snapshot', (_e, id: string, snap: unknown) => { snapWaiters.get(String(id))?.(isPlainObject(snap) ? snap : null) })
   ipcMain.handle('tray:restore', (e) => (win && e.sender === win.webContents ? raceTray?.takeRestore() ?? null : null))
   ipcMain.handle('tray:ready', async (e) => { if (win && e.sender === win.webContents) await raceTray?.rendererReady(win as WinLike); return true })
-  ipcMain.handle('tray:peekInfo', () => raceTray?.info() ?? null)
+  ipcMain.handle('tray:peekInfo', () => {
+    const info = raceTray?.info() ?? null
+    if (!info) return null
+    return { ...info, jump: sessionWatch?.jump?.current ?? null }
+  })
   ipcMain.handle('tray:closePeek', () => { raceTray?.closePeek(); return true })
   await createWindow()
   warmKokoro()

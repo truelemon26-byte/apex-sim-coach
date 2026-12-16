@@ -10,7 +10,7 @@ import { rankByBest } from './acLaunch'
 import { rng, rivalTimes, type Round, type Season, type SessionKind, type SessionResult } from './engine'
 import { STAGE_RIVAL_PACE } from './catalog'
 
-export interface StandingRow { position: number; name: string; car?: string; me: boolean; rivalId?: string; best: number | null; total: number | null; laps: number; gap: number | null; status: 'ok' | 'no-time' }
+export interface StandingRow { position: number; name: string; car?: string; me: boolean; rivalId?: string; best: number | null; total: number | null; laps: number; gap: number | null; status: 'ok' | 'no-time'; /** pace-target time because race_out had no laps for this car */ estimated?: boolean }
 export interface TimedRun { name: string; car?: string; me: boolean; lap: number; time: number; valid: boolean; sectors?: number[] }
 export interface SessionStandings {
   key: string
@@ -59,6 +59,34 @@ export function withSimulatedAi(p: ParsedResult, season: Season, round: Round, r
   return { ...p, drivers, field: Math.max(p.field, drivers.length) }
 }
 
+/**
+ * race_out.json often stores the finishing order and an empty laps array. Classified AI
+ * (named in raceResult) get a pace-target race total for the laps the player completed.
+ * Cars AC left out of raceResult stay without a time (DNF / not classified). The order
+ * is not changed. The player shared-memory page has no other-car lap times, so a real
+ * AI lap is kept when race_out actually wrote one and is never replaced by an estimate.
+ */
+export function estimateEmptyRaceTimes(p: ParsedResult, season: Season, round: Round, ref: number, playerLaps: number): ParsedResult {
+  const laps = Math.max(1, playerLaps)
+  const need = p.drivers.some((d) => d.index !== 0 && d.classified !== false && !((d.totalSec ?? 0) > 0) && !((d.bestSec ?? 0) > 0))
+  if (!need) return p
+  const rv = rivalTimes(season, round, ref, laps)
+  const used = new Set<string>()
+  const drivers = p.drivers.map((d) => {
+    if (d.index === 0 || (d.totalSec ?? 0) > 0 || (d.bestSec ?? 0) > 0) return d
+    if (d.classified === false) return { ...d, lapsDone: 0, totalSec: null, estimated: false }
+    const hit = rv.find((r) => r.name === d.name && !used.has(r.id)) ?? rv.find((r) => !used.has(r.id))
+    if (!hit) return d
+    used.add(hit.id)
+    // A car that already has a lap count (lapped, or a partial file) keeps it.
+    // An empty race_out leaves lapsDone at 0, so a classified car uses the laps the player completed.
+    const done = (d.lapsDone ?? 0) > 0 ? d.lapsDone! : laps
+    const total = r3(hit.race * (done / laps))
+    return { ...d, totalSec: total, bestSec: r3(total / done), lapsDone: done, estimated: true }
+  })
+  return { ...p, drivers }
+}
+
 /** Standings from AC's result file: all cars, AI included. Race = AC's finishing order and total time; otherwise ranked on best lap. */
 export function standingsFromAc(p: ParsedResult, o: { key: string; kind: SessionKind; label: string; rivals?: { id: string; name: string }[]; at?: string }): SessionStandings {
   const at = o.at ?? new Date().toISOString()
@@ -73,7 +101,7 @@ export function standingsFromAc(p: ParsedResult, o: { key: string; kind: Session
       const laps = d?.lapsDone ?? 0
       const total = d?.totalSec ?? null
       const gap = x.position === 1 ? 0 : total != null && leadTotal != null && laps >= leadLaps ? r3(total - leadTotal) : null
-      return { position: x.position, name: x.name, car: x.car || d?.car, me: d?.index === 0, rivalId: rid(x.name), best: d?.bestSec ?? null, total, laps, gap, status: laps ? 'ok' as const : 'no-time' as const }
+      return { position: x.position, name: x.name, car: x.car || d?.car, me: d?.index === 0, rivalId: rid(x.name), best: d?.bestSec ?? null, total, laps, gap, status: laps ? 'ok' as const : 'no-time' as const, ...(d?.estimated ? { estimated: true } : {}) }
     })
   } else {
     const ranked = rankByBest(p)
@@ -88,7 +116,8 @@ export function standingsFromAc(p: ParsedResult, o: { key: string; kind: Session
     .map((l) => ({ name: l.name, car: carOf(l.car), me: l.car === 0, lap: l.lap, time: r3(l.timeSec), valid: l.valid, ...(l.sectors ? { sectors: l.sectors } : {}) }))
     .sort((a, b) => Number(b.valid) - Number(a.valid) || a.time - b.time)
   const ai = rows.filter((r) => !r.me).length
-  return { key: o.key, kind: o.kind, label: o.label, at, source: 'ac-result', timed: isTimedKind(o.kind), rows, runs, note: `From Assetto Corsa's race_out.json: ${rows.length} car${rows.length === 1 ? '' : 's'}${ai ? ` (${ai} AI)` : ''}, ${runs.length} timed lap${runs.length === 1 ? '' : 's'}.` }
+  const estimated = rows.some((r) => r.estimated)
+  return { key: o.key, kind: o.kind, label: o.label, at, source: 'ac-result', timed: isTimedKind(o.kind), rows, runs, note: `From Assetto Corsa's race_out.json: ${rows.length} car${rows.length === 1 ? '' : 's'}${ai ? ` (${ai} AI)` : ''}, ${runs.length} timed lap${runs.length === 1 ? '' : 's'}.${estimated ? ' AI totals are estimated from pace targets because the result file had no laps; the finishing order is still raceResult.' : ''}` }
 }
 
 /** Rival times for one timed stage: the round's pace-target field with a per-stage spread (deterministic). */

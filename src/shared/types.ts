@@ -110,6 +110,8 @@ export interface TelemetryFrame {
   flag?: number
   /** v1.5.4 AC graphics status (0 off, 1 replay, 2 live, 3 pause) */
   simStatus?: number
+  /** AC graphics penaltyTime: seconds left on the current penalty, when the sim publishes it. */
+  penaltyTime?: number
 }
 
 /** Columnar (struct-of-arrays) lap trace, compact for storage and fast for charts. */

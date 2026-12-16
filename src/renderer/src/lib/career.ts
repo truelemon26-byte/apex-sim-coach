@@ -44,7 +44,7 @@ interface CareerUI {
   cars: () => CareerCar[]
   enter: (roundId: string) => Promise<boolean>
   startSession: (roundId: string, kind: SessionKind, stageIndex?: number, fixture?: boolean) => void
-  endSession: (o?: { acPosition?: number | null; ac?: ParsedResult; damage?: careerEngine.Zones | null; completed?: string | null; telemetry?: AcTelemetryInfo }) => Promise<void>
+  endSession: (o?: { acPosition?: number | null; ac?: ParsedResult; damage?: careerEngine.Zones | null; completed?: string | null; telemetry?: AcTelemetryInfo; jumpStart?: string | null }) => Promise<void>
   onLap: (e: LapEvent) => Promise<void>
   ingest: (l: CareerLap, meta: { track: string; trackKey?: string; demo?: boolean; kind?: string }) => Promise<void>
   claim: (progress: Progress, ch: ChallengeState) => void
@@ -65,7 +65,7 @@ interface CareerUI {
   blockTrack: (key: string) => void
   launchRound: (roundId: string, kind: SessionKind, stageIndex?: number) => Promise<void>
   launchChallenge: (id: string) => Promise<void>
-  onAcResult: (r: { tag: { kind: string; id: string; label: string; fixture?: boolean }; method: 'cm' | 'direct'; result: unknown; file: string | null; crash?: string | null; bench?: BenchResult | null; freeRoamMetres?: number; damage?: careerEngine.Zones | null; autoEnded?: string | null; telemetry?: AcTelemetryInfo }) => Promise<void>
+  onAcResult: (r: { tag: { kind: string; id: string; label: string; fixture?: boolean }; method: 'cm' | 'direct'; result: unknown; file: string | null; crash?: string | null; bench?: BenchResult | null; freeRoamMetres?: number; damage?: careerEngine.Zones | null; autoEnded?: string | null; telemetry?: AcTelemetryInfo; jumpStart?: string | null }) => Promise<void>
   /** v1.4.4 Hardcore: shared memory says the session restarted */
   onRestart: (r: { reasons: string[]; sim: string; track?: string; car?: string }) => Promise<void>
   appeal: () => void
@@ -100,11 +100,13 @@ export interface AcTelemetryInfo { frames: number; damageFrames: number; resets:
 /** Classification table from AC's own result (names matched to the season's rivals for colours). */
 function acTable(season: Season, r: ParsedResult, race: boolean) {
   const rows = race && r.order.length ? r.order.map((o) => ({ name: o.name, position: o.position, index: r.drivers.find((d) => d.name === o.name)?.index ?? -1 })) : rankByBest(r).map((x) => ({ name: x.name, position: x.position, index: x.index }))
-  const lead = r.drivers.find((d) => d.index === rows[0]?.index)?.bestSec ?? 0
+  const timeOf = (d: ParsedResult['drivers'][number] | undefined) => (race && d?.totalSec && d.totalSec > 0 ? d.totalSec : d?.bestSec ?? 0)
+  const lead = timeOf(r.drivers.find((d) => d.index === rows[0]?.index))
   return rows.map((x) => {
     const d = r.drivers.find((y) => y.index === x.index)
     const rv = season.rivals.find((y) => y.name === x.name)
-    return { id: x.index === 0 ? 'me' : rv?.id ?? `ac${x.index}`, name: x.name, colour: x.index === 0 ? '#ffffff' : rv?.colour ?? '#9aa3b5', time: d?.bestSec ?? 0, me: x.index === 0, position: x.position, gap: d?.bestSec && lead ? +(d.bestSec - lead).toFixed(3) : 0 }
+    const time = timeOf(d)
+    return { id: x.index === 0 ? 'me' : rv?.id ?? `ac${x.index}`, name: x.name, colour: x.index === 0 ? '#ffffff' : rv?.colour ?? '#9aa3b5', time, me: x.index === 0, position: x.position, gap: time && lead ? +(time - lead).toFixed(3) : 0 }
   })
 }
 // v1.5.3: a Clubman sprint on a street / rally road is 1 lap of the full layout (eventFormat.ts)
@@ -276,12 +278,13 @@ export const useCareer = create<CareerUI>((set, get) => ({
     }
     const prevBest = [f.round.practice, f.round.qualifying, f.round.race, ...(f.round.stages ?? [])].filter((x) => x?.best).map((x) => x!.best!)
     const refBefore = f.round.reference?.lap ?? null
+    let acView = o.ac
     const recordSession = (n: CareerState, position: number | null): CareerState => {
       const rd = findRound(n, a.roundId)
       if (!rd) return n
       const ref = rd.round.reference?.lap ?? referenceFromSession(res, 'practice')?.lap ?? null
       let s2 = n
-      const acForSheet = o.ac?.ok && (a.kind === 'practice' || a.kind === 'qualifying') && ref ? withSimulatedAi(o.ac, rd.season, rd.round, ref, a.kind) : o.ac
+      const acForSheet = acView?.ok && (a.kind === 'practice' || a.kind === 'qualifying') && ref ? withSimulatedAi(acView, rd.season, rd.round, ref, a.kind) : acView
       const stnd = acForSheet?.ok ? careerEngine.standingsFromAc(acForSheet, { key, kind: a.kind, label: sessionLabel, rivals: rd.season.rivals }) : ref ? careerEngine.standingsFromPaceTargets(rd.season, rd.round, ref, res, { key, kind: a.kind, label: sessionLabel, stageIndex: a.stageIndex, raceLaps: a.target, playerName: driverName() }) : null
       if (stnd) s2 = mapRound(s2, a.roundId, (r) => careerEngine.withStandings(r, stnd))
       const pos = position ?? (a.kind === 'stage' ? stnd?.rows.find((x) => x.me)?.position ?? null : null)
@@ -346,7 +349,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
         if (stages.filter(Boolean).length < total) { await get().save(next); return }
         race = summarise('stage', stages.flatMap((s) => s.laps))
         kind = 'rally'
-      } else next = mapRound(next, a.roundId, (r) => ({ ...r, race: res }))
+      } else next = mapRound(next, a.roundId, (r) => ({ ...r, race: o.jumpStart ? { ...res, jumpStart: o.jumpStart } : res }))
       let settledOk = false
       const rd = findRound(next, a.roundId)!
       const countedTimes = race.laps.filter((l) => l.valid && l.timing !== 'unreliable' && l.time > 0).map((l) => l.time)
@@ -356,22 +359,33 @@ export const useCareer = create<CareerUI>((set, get) => ({
       // v1.4.2: a race launched in AC is classified by AC's own result (race_out.json); rally stages and
       // telemetry-only sessions keep the pace-target classification
       const acPos = kind === 'race' && o.acPosition ? o.acPosition : null
-      if (acPos && o.ac) {
+      if (kind === 'race' && acView?.ok && ref) {
+        const mine = race.laps.filter((l) => l.time > 0)
+        const player = acView.drivers.find((d) => d.index === 0)
+        if (player && !(player.totalSec && player.totalSec > 0) && mine.length) {
+          const valid = mine.filter((l) => l.valid)
+          acView = { ...acView, drivers: acView.drivers.map((d) => d.index === 0 ? { ...d, lapsDone: mine.length, totalSec: mine.reduce((s, l) => s + l.time, 0), bestSec: valid.length ? Math.min(...valid.map((l) => l.time)) : d.bestSec } : d) }
+        }
+        const playerLaps = Math.max(1, mine.length, acView.playerLaps.length, acView.drivers.find((d) => d.index === 0)?.lapsDone ?? 0)
+        acView = careerEngine.estimateEmptyRaceTimes(acView, rd.season, rd.round, ref, playerLaps)
+      }
+      if (acPos && acView) {
         out.outcome = { ...out.outcome, position: acPos, basis: 'ac-result' }
-        out.table = acTable(rd.season, o.ac, true)
+        out.table = acTable(rd.season, acView, true)
         out.order = out.table.filter((x) => !x.me && rd.season.rivals.some((rv) => rv.id === x.id)).map((x) => ({ id: x.id, position: x.position }))
       }
       try {
         next = settleRound(next, a.roundId, { ...out.outcome, fixture: a.fixture || out.outcome.fixture }, car, out.order)
         next = adaptAiAfterRound(next, a.roundId)
         next = updateRivalry(next, rd.season.series, out.outcome.position, out.table.filter((x) => !x.me).map((x) => ({ name: x.name, position: x.position })), !!(a.fixture || out.outcome.fixture))
-        next = mapRound(next, a.roundId, (r) => ({ ...r, rivalResults: out.table.filter((x) => !x.me).map((x) => ({ id: x.id, quali: 0, race: x.time, position: x.position, points: 0 })) }))
+        next = mapRound(next, a.roundId, (r) => ({ ...r, rivalResults: out.table.filter((x) => !x.me).map((x) => ({ id: x.id, quali: 0, race: x.time, position: x.position, points: careerEngine.pointsForPlace(x.position) })), ...(o.jumpStart && r.result ? { result: { ...r.result, jumpStart: o.jumpStart } } : {}) }))
         settledOk = true
       } catch (e) { set({ toast: { text: (e as Error).message, tone: 'err' } }) }
       // the race / sprint is a session of its own (stages were paid one by one above)
       if (settledOk && kind === 'race') next = recordSession(next, out.outcome.position)
       const pos = out.outcome.position
-      set({ lastTable: { roundId: a.roundId, kind, rows: out.table }, celebration: { kind: pos <= 3 ? 'podium' : 'result', position: pos, title: pos <= 3 ? `P${pos} — podium!` : `P${pos}`, sub: `${rd.round.track.name} · ${acPos ? 'Assetto Corsa result' : 'vs pace targets'}${a.fixture ? ` · would pay ${fmtCr(findRound(next, a.roundId)!.round.result?.prize ?? 0)}` : ''}`, amount: a.fixture ? undefined : findRound(next, a.roundId)!.round.result?.prize, fixture: a.fixture } })
+      set({ lastTable: { roundId: a.roundId, kind, rows: out.table }, celebration: { kind: pos <= 3 ? 'podium' : 'result', position: pos, title: pos <= 3 ? `P${pos} — podium!` : `P${pos}`, sub: `${rd.round.track.name} · ${acPos ? 'Assetto Corsa result' : 'vs pace targets'}${o.jumpStart ? ` · ${o.jumpStart}` : ''}${a.fixture ? ` · would pay ${fmtCr(findRound(next, a.roundId)!.round.result?.prize ?? 0)}` : ''}`, amount: a.fixture ? undefined : findRound(next, a.roundId)!.round.result?.prize, fixture: a.fixture } })
+      if (o.jumpStart) speak('Jump start. Held in the pits.', { priority: 'coach' })
       const raced = spokenLine('race.end', { name: engName(), pos, where: acPos ? 'ac' : 'targets' })
       if (raced) speakSequence(raced.parts, 'coach')
     }
@@ -605,13 +619,13 @@ export const useCareer = create<CareerUI>((set, get) => ({
     }
     if (!res || !res.ok) {
       set({ toast: { text: `No matching race_out.json${res?.reason ? ` (${res.reason})` : ''} — settling from telemetry laps instead.`, tone: 'info' } })
-      if (a.laps.length || a.kind === 'practice' || a.kind === 'qualifying') await get().endSession({ damage: msg.damage ?? null, completed, telemetry: msg.telemetry })
+      if (a.laps.length || a.kind === 'practice' || a.kind === 'qualifying') await get().endSession({ damage: msg.damage ?? null, completed, telemetry: msg.telemetry, jumpStart: msg.jumpStart ?? null })
       return
     }
     const fromFile = lapsFromAc(res, `ac-${msg.tag.id}-${Date.now()}`, a.fixture)
     const laps = lapsToKeep(fromFile, a.laps)
     if (fromFile.length > 0) await get().save({ ...st, active: { ...a, laps } })
-    await get().endSession({ acPosition: roundPositionFromAc(a.kind, res), ac: res, damage: msg.damage ?? null, completed, telemetry: msg.telemetry })
+    await get().endSession({ acPosition: roundPositionFromAc(a.kind, res), ac: res, damage: msg.damage ?? null, completed, telemetry: msg.telemetry, jumpStart: msg.jumpStart ?? null })
     await get().refreshChallenges()
   },
   refreshChallenges: async () => {

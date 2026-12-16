@@ -68,7 +68,7 @@ export function parseAccPhysics(b: Buffer): AccPhysics {
   }
 }
 
-export interface AccGraphics { packetId: number; status: number; completedLaps: number; iCurrentTime: number; iLastTime: number; iBestTime: number; session?: number; sessionTimeLeft?: number; distanceTraveled?: number; isInPit: boolean; sector: number; lastSectorTime: number; normPos: number; x?: number; y?: number; z?: number; isValidLap?: boolean; gripStatus?: number; rainIntensity?: number; numberOfLaps?: number; flag?: number; isInPitLane?: boolean }
+export interface AccGraphics { packetId: number; status: number; completedLaps: number; iCurrentTime: number; iLastTime: number; iBestTime: number; session?: number; sessionTimeLeft?: number; distanceTraveled?: number; isInPit: boolean; sector: number; lastSectorTime: number; normPos: number; x?: number; y?: number; z?: number; isValidLap?: boolean; gripStatus?: number; rainIntensity?: number; numberOfLaps?: number; flag?: number; isInPitLane?: boolean; penaltyTime?: number }
 export function parseAccGraphics(b: Buffer, isACC: boolean): AccGraphics {
   const g: AccGraphics = {
     packetId: b.readInt32LE(GRAPH.packetId),
@@ -110,6 +110,11 @@ export function parseAccGraphics(b: Buffer, isACC: boolean): AccGraphics {
     if (saneFlag(flag)) g.flag = flag
   }
   if (b.length >= pitAt + 4) g.isInPitLane = b.readInt32LE(pitAt) !== 0
+  const penAt = extended ? GRAPH.penaltyTimeACC : GRAPH.penaltyTimeAC
+  if (b.length >= penAt + 4) {
+    const p = b.readFloatLE(penAt)
+    if (Number.isFinite(p) && p >= 0 && p < 180) g.penaltyTime = p
+  }
   return g
 }
 
@@ -173,6 +178,7 @@ export function accToFrame(p: AccPhysics, g: AccGraphics, s: AccStatic, time: nu
     numberOfLaps: g.numberOfLaps != null && g.numberOfLaps >= 0 && g.numberOfLaps < 10000 ? g.numberOfLaps : undefined,
     inPitLane: g.isInPitLane,
     flag: g.flag,
-    simStatus: g.status
+    simStatus: g.status,
+    penaltyTime: g.penaltyTime
   }
 }

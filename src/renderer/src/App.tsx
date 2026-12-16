@@ -198,6 +198,7 @@ export default function App() {
       {ready && !onboarding && <CareerTutorial />}
       {ready && !onboarding && <BreakReminder />}
       <Subtitles />
+      {ready && <JumpNotice />}
       <AnimatePresence>{ready && onboarding && <Onboarding key="onboarding" />}</AnimatePresence>
       <AnimatePresence>
         {showCallout && (
@@ -212,6 +213,21 @@ export default function App() {
         )}
       </AnimatePresence>
     </MotionConfig>
+  )
+}
+
+function JumpNotice() {
+  const [banner, setBanner] = useState<{ phase: 'held' | 'clear'; message: string } | null>(null)
+  useEffect(() => api.ac.onJump((b) => {
+    setBanner(b)
+    speak(b.phase === 'clear' ? 'Clear to go.' : 'Jump start. Held in the pits.', { priority: 'coach', mood: b.phase === 'clear' ? 'calm' : 'urgent' })
+    if (b.phase === 'clear') window.setTimeout(() => setBanner((cur) => (cur?.phase === 'clear' ? null : cur)), 8000)
+  }), [])
+  if (!banner) return null
+  return (
+    <div data-testid="jump-start" style={{ position: 'fixed', top: 28, left: '50%', transform: 'translateX(-50%)', zIndex: 80, padding: '12px 18px', borderRadius: 12, background: banner.phase === 'clear' ? '#14301c' : '#3a2410', color: banner.phase === 'clear' ? '#8ee0a4' : '#ffc46b', fontWeight: 800, letterSpacing: 0.4 }}>
+      {banner.message}
+    </div>
   )
 }
 

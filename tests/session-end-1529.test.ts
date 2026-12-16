@@ -1,7 +1,9 @@
 import { readFileSync } from 'fs'
 import { describe, expect, it } from 'vitest'
 import { APP_VERSION } from '../src/shared/appVersion'
-import { PIT_HOLD_S, SessionEndMonitor, blindCompleted, manualEndIsDnf, sessionFrameLog, type EndFrame } from '../src/shared/career/sessionEnd'
+import { applyLapsIni, finishOrder, parseRaceOut } from '../src/shared/career/acLaunch'
+import { STOCK_TRACKS, buyCar, buyGarage, careerCarById, emptyCareer, estimateEmptyRaceTimes, newSeason, pointsForPlace, standingsFromAc, startCareer } from '../src/shared/career'
+import { JUMP_CLEAR, JUMP_HELD, JumpStartWatch, PIT_HOLD_S, SessionEndMonitor, blindCompleted, manualEndIsDnf, sessionFrameLog, type EndFrame } from '../src/shared/career/sessionEnd'
 
 const fr = (time: number, lap: number, o: Partial<EndFrame> = {}): EndFrame => ({ sim: 'ac', time, lap, speed: 30, inPit: false, track: 'magione', car: 'abarth500', paused: false, ...o })
 
@@ -127,10 +129,117 @@ describe('1.5.29 session end', () => {
   })
 })
 
+describe('jump start hold', () => {
+  const grid = (time: number, speed = 0.1) => ({ time, speed, lap: 1, inPit: false, inPitLane: false, rpm: 900 })
+  it('a creep then a teleport to the pits is a jump start, and a launch is not', () => {
+    const w = new JumpStartWatch()
+    expect(w.push(grid(1, 0.097))).toBeNull()
+    const held = w.push({ time: 2, speed: 0, lap: 1, inPit: true, inPitLane: true, rpm: 0 })
+    expect(held?.message).toBe(JUMP_HELD)
+    expect(w.note).toBe(JUMP_HELD)
+    expect(w.push({ time: 3, speed: 0, lap: 1, inPit: true, rpm: 0 })?.phase).toBe('held')
+    expect(w.push({ time: 24, speed: 3, lap: 1, inPit: true, rpm: 4000 })?.message).toBe(JUMP_CLEAR)
+
+    const launch = new JumpStartWatch()
+    expect(launch.push(grid(1, 0.1))).toBeNull()
+    expect(launch.push(grid(2, 12))).toBeNull()
+    expect(launch.push({ time: 40, speed: 0, lap: 1, inPit: true, inPitLane: true, rpm: 0 })).toBeNull()
+    expect(launch.note).toBeNull()
+  })
+
+  it('counts down the penalty Assetto Corsa publishes, then says clear when it ends', () => {
+    const w = new JumpStartWatch()
+    w.push(grid(1))
+    expect(w.push({ time: 2, speed: 0, lap: 1, inPitLane: true, rpm: 0, penaltyTime: 22 })?.message).toBe(`${JUMP_HELD} · 22s`)
+    expect(w.push({ time: 3, speed: 0, lap: 1, inPitLane: true, rpm: 0, penaltyTime: 14.2 })?.message).toBe(`${JUMP_HELD} · 15s`)
+    expect(w.push({ time: 20, speed: 0, lap: 1, inPitLane: true, rpm: 0, penaltyTime: 0 })?.message).toBe(JUMP_CLEAR)
+  })
+
+  it('with no penalty timer, stays held until the car can move', () => {
+    const w = new JumpStartWatch()
+    w.push(grid(1, 0.05))
+    w.push({ time: 2, speed: 0, lap: 1, inPit: true, rpm: 0 })
+    expect(w.push({ time: 10, speed: 0.2, lap: 1, inPit: false, rpm: 0 })?.message).toBe(JUMP_HELD)
+    expect(w.push({ time: 24, speed: 0, lap: 1, inPit: true, rpm: 1200 })?.message).toBe(JUMP_CLEAR)
+  })
+
+  it('a car that starts in the pits, or pits on a later lap, is not a jump start', () => {
+    const pits = new JumpStartWatch()
+    expect(pits.push({ time: 1, speed: 0, lap: 1, inPit: true, rpm: 0 })).toBeNull()
+    const later = new JumpStartWatch()
+    later.push(grid(1, 20))
+    expect(later.push({ time: 400, speed: 0, lap: 4, inPitLane: true, rpm: 0 })).toBeNull()
+  })
+})
+
+describe('empty race_out still classifies the field', () => {
+  const players = Array.from({ length: 12 }, (_, i) => ({ name: i === 0 ? 'Liam' : `AI ${i}`, car: 'abarth500' }))
+  const raw = {
+    track: 'magione', car: 'abarth500', players,
+    sessions: [{ type: 3, lapsCount: 8, laps: [], lapstotal: Array(12).fill(0), raceResult: [0, 2, 5, 8, 4, 11, 7, 3, 9, -1, 6, 1] }]
+  }
+  function season() {
+    let st = buyGarage(startCareer(emptyCareer(), '2027-01-04T10:00:00Z'), 'lockup')
+    st = buyCar(st, careerCarById('hh-abarth500')!)
+    const tracks = STOCK_TRACKS.filter((t) => t.sim === 'ac' && t.type === 'club')
+    st = newSeason(st, { series: 'hothatch', car: careerCarById('hh-abarth500')!, carUid: st.cars[0].uid, tier: 1, tracks, fallback: false, level: 'semipro', startDate: '2027-01-05T10:00:00Z' })
+    return { season: st.seasons[0], round: st.seasons[0].rounds[0] }
+  }
+
+  it('drops a negative car and appends the missing one, and keeps player laps on allLaps', () => {
+    expect(finishOrder([0, 2, 5, 8, 4, 11, 7, 3, 9, -1, 6, 1], 12)).toEqual([0, 2, 5, 8, 4, 11, 7, 3, 9, 6, 1, 10])
+    const parsed = parseRaceOut(raw, { car: 'abarth500', track: 'magione' })
+    expect(parsed.order.map((o) => o.name)).not.toContain('Car -1')
+    expect(parsed.order.at(-1)?.name).toBe('AI 10')
+    expect(parsed.drivers.find((d) => d.index === 10)?.classified).toBe(false)
+    expect(parsed.position).toBe(1)
+    const withLaps = applyLapsIni(parsed, [{ n: 1, timeSec: 123.916, cuts: 0, valid: true }, { n: 2, timeSec: 124.1, cuts: 0, valid: true }])
+    expect(withLaps.allLaps?.filter((l) => l.car === 0).map((l) => l.timeSec)).toEqual([123.916, 124.1])
+    expect(withLaps.drivers[0].totalSec).toBeCloseTo(248.016)
+  })
+
+  it('estimates classified AI, keeps the race order, and leaves a missing car without a time', () => {
+    const { season: s, round } = season()
+    const parsed = parseRaceOut(raw, { car: 'abarth500', track: 'magione' })
+    const filled = estimateEmptyRaceTimes(parsed, s, round, 120, 8)
+    const sheet = standingsFromAc(filled, { key: 'race', kind: 'race', label: 'Race', rivals: s.rivals })
+    expect(sheet.rows.map((r) => r.position)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
+    expect(sheet.rows[0].name).toBe('Liam')
+    expect(sheet.rows.at(-1)?.name).toBe('AI 10')
+    expect(sheet.rows.at(-1)?.laps).toBe(0)
+    expect(sheet.rows.at(-1)?.status).toBe('no-time')
+    const ai = sheet.rows.filter((r) => r.name.startsWith('AI') && r.name !== 'AI 10')
+    expect(ai.every((r) => r.estimated && r.total != null && r.laps === 8)).toBe(true)
+    expect(sheet.note).toMatch(/estimated/)
+    const kept = estimateEmptyRaceTimes({ ...parsed, drivers: parsed.drivers.map((d) => d.index === 2 ? { ...d, totalSec: 900, bestSec: 110, lapsDone: 8 } : d) }, s, round, 120, 8)
+    expect(kept.drivers.find((d) => d.index === 2)?.totalSec).toBe(900)
+    expect(kept.drivers.find((d) => d.index === 2)?.estimated).toBeUndefined()
+  })
+
+  it('a lapped car keeps its own lap count', () => {
+    const { season: s, round } = season()
+    const parsed = parseRaceOut(raw, { car: 'abarth500', track: 'magione' })
+    const full = estimateEmptyRaceTimes(parsed, s, round, 120, 8).drivers.find((d) => d.index === 1)!
+    const lapped = estimateEmptyRaceTimes({ ...parsed, drivers: parsed.drivers.map((d) => d.index === 1 ? { ...d, lapsDone: 6 } : d) }, s, round, 120, 8).drivers.find((d) => d.index === 1)!
+    expect(lapped.lapsDone).toBe(6)
+    expect(lapped.estimated).toBe(true)
+    expect(lapped.totalSec!).toBeCloseTo(full.totalSec! * 6 / 8, 2)
+  })
+
+  it('gives rivals the same points table the championship uses', () => {
+    expect(pointsForPlace(1)).toBe(25)
+    expect(pointsForPlace(2)).toBe(18)
+    expect(pointsForPlace(10)).toBe(1)
+    expect(pointsForPlace(11)).toBe(0)
+    expect(pointsForPlace(12)).toBe(0)
+    expect(pointsForPlace(13)).toBe(0)
+  })
+})
+
 describe('reported version', () => {
   it('matches package.json', () => {
     const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }
     expect(APP_VERSION).toBe(pkg.version)
-    expect(APP_VERSION).toBe('1.5.31')
+    expect(APP_VERSION).toBe('1.5.32')
   })
 })
