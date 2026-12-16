@@ -126,9 +126,10 @@ function watchFrame(f: Record<string, unknown>) {
   // Remember the finish as soon as the flag or the lap count says so. A quit in the
   // few seconds before AC is closed is then a finish, not a Hardcore DNF.
   const fin = w.monitor?.state.finishedReason
-  if (fin && !w.finishedReason) w.finishedReason = fin
+  if (fin && !w.finishedReason) { w.finishedReason = fin; log.telem('session finished', { reason: fin, tag: w.tagId }) }
   if (why && !w.closing) {
     w.autoEnded = why; w.closing = true
+    log.telem('session end: closing Assetto Corsa', { reason: why, tag: w.tagId })
     console.log(`[apex] session finished (${why}): closing Assetto Corsa so the result is written`)
     closeAcGracefully().catch(() => false)
   }
