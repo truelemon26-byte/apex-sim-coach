@@ -29,6 +29,17 @@ export const PIT_HOLD_S = 2.5
  * Minutes still on the clock are not.
  */
 export const TIMED_END_TAIL_S = 15
+/**
+ * Chequered flag on the last lap, and AC never increments the lap or leaves live
+ * (the results screen stays "live"). After this the race is finished.
+ */
+export const FLAG_FINISH_S = 8
+/**
+ * Race is finished but AC stays live and the frozen speed never drops. Close after
+ * this so the tray can reopen. Short enough to not sit on the results screen,
+ * long enough that a car still racing the last lap is not closed (that crashes AC).
+ */
+export const RACE_STUCK_GRACE_S = 12
 
 export interface SessionEndSpec { kind: EndKind; laps?: number; track?: string; car?: string }
 export type EndFrame = Pick<TelemetryFrame, 'sim' | 'time' | 'lap' | 'speed' | 'inPit' | 'track' | 'car' | 'paused' | 'sessionTimeLeft'> & Partial<Pick<TelemetryFrame, 'inPitLane' | 'numberOfLaps' | 'flag' | 'simStatus' | 'lapPct'>>
@@ -46,6 +57,8 @@ export class SessionEndMonitor {
   private maxCompleted = 0
   /** Chequered flag seen with the last lap already underway. Not a finish by itself. */
   private sawCheckered = false
+  private checkeredAt: number | null = null
+  private finishedAt: number | null = null
   /** Last session clock seen while live or paused (seconds). AC zeroes the clock when it leaves live. */
   private lastLiveLeft: number | null = null
   constructor(private spec: SessionEndSpec) {}
@@ -78,15 +91,20 @@ export class SessionEndMonitor {
     // AC often publishes a larger or stale value, and waiting for that never ends the race.
     const target = this.spec.kind === 'race' ? (launched || tele) : 0
     const onFinalLap = target > 0 && completed > 0 && completed + 1 >= target
-    if (f.flag === AC_FLAG_CHECKERED && onFinalLap) this.sawCheckered = true
+    if (f.flag === AC_FLAG_CHECKERED && onFinalLap) {
+      this.sawCheckered = true
+      if (this.checkeredAt == null) this.checkeredAt = f.time
+    }
     if (!this.s.finished) {
       const lapsDone = target > 0 && this.maxCompleted >= target
       // Results screen: the flag was out on the completing lap, then AC left live or zeroed the counter.
-      // A flag while that lap is still being driven is not the finish.
+      // A flag while that lap is still being driven is not the finish — unless it stays out and AC
+      // never leaves live (the results screen that keeps the session "in progress").
       const counterReset = this.sawCheckered && this.maxCompleted + 1 >= target && completed + 1 < this.maxCompleted
       const sessionOver = this.sawCheckered && onFinalLap && leftLive
+      const flagStuck = this.sawCheckered && this.checkeredAt != null && f.time - this.checkeredAt >= FLAG_FINISH_S
       if (this.spec.kind === 'race' && lapsDone) this.finish(`race distance done (${Math.max(completed, this.maxCompleted)}/${target} laps)`)
-      else if (this.spec.kind === 'race' && (counterReset || sessionOver)) this.finish('chequered flag')
+      else if (this.spec.kind === 'race' && (counterReset || sessionOver || flagStuck)) this.finish('chequered flag')
       else if (this.spec.kind !== 'race') {
         const left = typeof f.sessionTimeLeft === 'number' && Number.isFinite(f.sessionTimeLeft) ? f.sessionTimeLeft : null
         if (!leftLive && left != null) {
@@ -108,8 +126,13 @@ export class SessionEndMonitor {
       }
     }
     if (paused && !this.s.finished) return null
-    // Still on the live session and moving: do not close the game. That crashes Assetto Corsa.
+    if (this.s.finished && this.finishedAt == null) this.finishedAt = f.time
+    // Still on the live session and moving, and the finish is fresh: do not close the game.
+    // Closing a car that is still racing crashes Assetto Corsa. A results screen that stays
+    // "live" with a frozen speed is not still racing — close it after the grace so the tray
+    // can reopen instead of sitting on "race in progress".
     const driving = !leftLive && f.simStatus !== 3 && f.speed > PIT_STOP_SPEED
+    const stuck = this.spec.kind === 'race' && this.finishedAt != null && f.time - this.finishedAt >= RACE_STUCK_GRACE_S
     if (leftLive && this.s.finished) {
       this.s.ended = true
       this.s.endReason = `${this.s.finishedReason}, sim left live`
@@ -118,6 +141,11 @@ export class SessionEndMonitor {
     if (this.s.finished && f.simStatus === 3) {
       this.s.ended = true
       this.s.endReason = `${this.s.finishedReason}, paused after the finish`
+      return this.s.endReason
+    }
+    if (this.s.finished && stuck) {
+      this.s.ended = true
+      this.s.endReason = `${this.s.finishedReason}, results screen`
       return this.s.endReason
     }
     if (!this.s.finished || driving) return null

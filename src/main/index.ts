@@ -115,7 +115,7 @@ let freeRoamOdo: { tagId: string; odo: OdoState } | null = null
 // v1.5.4: during a career launch the main process records the car's damage (peak carDamage per zone) and ends the session
 // once the player is back in the pits after the last lap (sessionEnd.ts) — tray or not, window or not.
 // v1.5.5: `frames` counts every AC frame seen for the session, so the career can say when no telemetry arrived at all
-let sessionWatch: { tagId: string; track: string; monitor: SessionEndMonitor | null; damage: DamageTracker; autoEnded: string | null; finishedReason: string | null; closing: boolean; frames: number } | null = null
+let sessionWatch: { tagId: string; track: string; monitor: SessionEndMonitor | null; damage: DamageTracker; autoEnded: string | null; finishedReason: string | null; closing: boolean; closingAt: number; release: boolean; frames: number } | null = null
 function watchFrame(f: Record<string, unknown>) {
   const w = sessionWatch
   if (!w || f.sim !== 'ac') return
@@ -126,12 +126,24 @@ function watchFrame(f: Record<string, unknown>) {
   // Remember the finish as soon as the flag or the lap count says so. A quit in the
   // few seconds before AC is closed is then a finish, not a Hardcore DNF.
   const fin = w.monitor?.state.finishedReason
-  if (fin && !w.finishedReason) { w.finishedReason = fin; log.telem('session finished', { reason: fin, tag: w.tagId }) }
+  if (fin && !w.finishedReason) {
+    w.finishedReason = fin
+    log.telem('session finished', { reason: fin, tag: w.tagId })
+    raceTray?.markFinished(fin)
+  }
   if (why && !w.closing) {
-    w.autoEnded = why; w.closing = true
+    w.autoEnded = why; w.closing = true; w.closingAt = Date.now()
     log.telem('session end: closing Assetto Corsa', { reason: why, tag: w.tagId })
     console.log(`[apex] session finished (${why}): closing Assetto Corsa so the result is written`)
     closeAcGracefully().catch(() => false)
+  } else if (w.closing && !w.release && Date.now() - w.closingAt > 20000) {
+    // Close was asked for and AC is still up. Ask again, then let the tray reopen
+    // even if the process ignores the close — sitting on "race in progress" is the bug.
+    closeAcGracefully().catch(() => false)
+    if (Date.now() - w.closingAt > 35000) {
+      w.release = true
+      console.log('[apex] Assetto Corsa did not exit after the finish; reopening Apex with the result we have')
+    }
   }
 }
 function send(channel: string, payload: unknown) {
@@ -440,7 +452,7 @@ app.whenReady().then(async () => {
     watching = h
     const spec = h.spec
     // a failed wait must still end the race for the tray (reopens on a sensible screen) — never leave it hidden forever
-    const r = await (harness ? harness.wait(h, env) : waitForResult(h, env, { isCancelled: () => watching !== h })).catch(() => null)
+    const r = await (harness ? harness.wait(h, env) : waitForResult(h, env, { isCancelled: () => watching !== h, isFinished: () => !!sessionWatch && sessionWatch.tagId === spec.tag.id && sessionWatch.release })).catch(() => null)
     if (cleanup) await cleanup().catch(() => null)
     // v1.5.6: the session is over: the CSP damage app goes idle until Apex starts the next career session
     if (!harness) await disableCspDamageState(env.docs).catch(() => false)
@@ -482,7 +494,7 @@ app.whenReady().then(async () => {
       const h = harness ? await harness.launch(spec, env) : await launchAc(spec, env, { dataDir: app.getPath('userData'), openExternal: (u) => shell.openExternal(u), preferDirect })
       freeRoamOdo = spec.tag.kind === 'freeroam' ? { tagId: spec.tag.id, odo: newOdo() } : null
       const endKind = endKindFor(spec)
-      sessionWatch = ['weekend', 'stage', 'cup', 'rival'].includes(spec.tag.kind) ? { tagId: spec.tag.id, track: spec.track.folder, monitor: endKind ? new SessionEndMonitor({ kind: endKind, laps: spec.laps, track: spec.track.folder, car: spec.car.model }) : null, damage: new DamageTracker(), autoEnded: null, finishedReason: null, closing: false, frames: 0 } : null
+      sessionWatch = ['weekend', 'stage', 'cup', 'rival'].includes(spec.tag.kind) ? { tagId: spec.tag.id, track: spec.track.folder, monitor: endKind ? new SessionEndMonitor({ kind: endKind, laps: spec.laps, track: spec.track.folder, car: spec.car.model }) : null, damage: new DamageTracker(), autoEnded: null, finishedReason: null, closing: false, closingAt: 0, release: false, frames: 0 } : null
       watching = h
       // v1.5.1: the sponsor try-out (and "Re-run benchmark") also benchmarks the PC while AC runs
       const bench = spec.tag.kind === 'tryout' || spec.tag.kind === 'bench' ? await startBench({ id: spec.tag.id, dir: join(dataDir(), 'bench', 'raw'), presentMonPath: settings.presentMonPath, dataDir: dataDir() }).catch(() => null) : null

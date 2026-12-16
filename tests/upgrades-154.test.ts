@@ -152,6 +152,16 @@ describe('pit-return auto end', () => {
     expect(m.state.finished).toBe(false)
     expect(m.push(fr(11, 8, { simStatus: 0, flag: 5, speed: 20 }))).toMatch(/chequered/)
   })
+  it('a results screen that stays live still ends the race, so the tray can reopen', () => {
+    const m = new SessionEndMonitor({ kind: 'race', laps: 8 })
+    expect(m.push(fr(10, 8, { simStatus: 2, flag: 5, speed: 40, lapPct: 0.6 }))).toBeNull()
+    expect(m.state.finished).toBe(false)
+    // flag has been out on the last lap and AC never left live: that is the finish
+    expect(m.push(fr(18, 8, { simStatus: 2, flag: 5, speed: 40 }))).toBeNull()
+    expect(m.state.finished).toBe(true)
+    // still "live" with a frozen speed: close after the grace, do not wait for a pit or a quit
+    expect(m.push(fr(30, 8, { simStatus: 2, flag: 5, speed: 40 }))).toMatch(/results screen/)
+  })
   it('a pause before the last lap does not finish the race', () => {
     const m = new SessionEndMonitor({ kind: 'race', laps: 8 })
     expect(m.push(fr(10, 4, { simStatus: 3, paused: true, flag: 5 }))).toBeNull()

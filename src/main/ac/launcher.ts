@@ -102,13 +102,14 @@ export async function launchAc(spec: LaunchSpec, env: AcEnv, o: { dataDir: strin
  * Wait for the session to finish and read race_out.json. Resolves null when the game was closed
  * without writing a newer result (the caller then falls back to telemetry-based settling).
  */
-export async function waitForResult(h: LaunchHandle, env: AcEnv, o: { pollMs?: number; maxMs?: number; isCancelled?: () => boolean } = {}): Promise<{ parsed: ParsedResult; file: string } | null> {
+export async function waitForResult(h: LaunchHandle, env: AcEnv, o: { pollMs?: number; maxMs?: number; isCancelled?: () => boolean; isFinished?: () => boolean } = {}): Promise<{ parsed: ParsedResult; file: string } | null> {
   const poll = o.pollMs ?? 4000, max = o.maxMs ?? 6 * 3600 * 1000
   const exe = env.acRoot && existsSync(join(env.acRoot, 'acs_pro.exe')) ? 'acs_pro.exe' : 'acs.exe'
   let seenRunning = false
   const t0 = Date.now()
   while (Date.now() - t0 < max && !o.isCancelled?.()) {
     await new Promise((r) => setTimeout(r, poll))
+    if (o.isFinished?.()) break
     const running = await processRunning(exe)
     if (running) { seenRunning = true; continue }
     if (!seenRunning && Date.now() - t0 < 180000) continue // CM / AC still loading
@@ -142,20 +143,44 @@ export async function closeAcGracefully(): Promise<boolean> {
 }
 const CLOSE_MAIN = `$sig = @'
 using System;
+using System.Text;
 using System.Runtime.InteropServices;
 public static class ApexWin {
+  public delegate bool EnumProc(IntPtr h, IntPtr l);
   [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc cb, IntPtr l);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
 }
 '@
 if (-not ('ApexWin' -as [type])) { Add-Type -TypeDefinition $sig }
 $names = 'acs','acs_pro'
+$closed = $false
 foreach ($n in $names) {
-  $p = Get-Process -Name $n -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
-  if (-not $p) { continue }
-  if ($p.CloseMainWindow()) { 'ok'; exit 0 }
-  if ([ApexWin]::PostMessage($p.MainWindowHandle, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)) { 'ok'; exit 0 }
+  $procs = @(Get-Process -Name $n -ErrorAction SilentlyContinue)
+  foreach ($p in $procs) {
+    $target = [uint32]$p.Id
+    $script:apexPid = $target
+    if ($p.MainWindowHandle -ne 0) {
+      if ($p.CloseMainWindow()) { $closed = $true }
+      [ApexWin]::PostMessage($p.MainWindowHandle, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
+    }
+    try {
+      [ApexWin]::EnumWindows({
+        param($h, $l)
+        $wp = [uint32]0
+        [ApexWin]::GetWindowThreadProcessId($h, [ref]$wp) | Out-Null
+        if ($wp -eq $script:apexPid -and [ApexWin]::IsWindowVisible($h)) {
+          [ApexWin]::PostMessage($h, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
+        }
+        return $true
+      }, [IntPtr]::Zero) | Out-Null
+    } catch {}
+    $closed = $true
+  }
 }
-'no'`
+if ($closed) { 'ok' } else { 'no' }`
 
 export const BACKUP_NAME = 'race.ini.apex-backup'
 /** Copies the backup over race.ini (temp + rename) and removes it. Returns true when something was restored. */
