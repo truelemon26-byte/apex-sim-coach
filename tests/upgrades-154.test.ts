@@ -171,12 +171,34 @@ describe('pit-return auto end', () => {
     m.push(fr(3, 5, { sessionTimeLeft: 0, inPitLane: true, speed: 0 }))
     expect(m.push(fr(6, 5, { sessionTimeLeft: 0, inPitLane: true, speed: 0 }))).toMatch(/time up/)
   })
-  it('practice does not end while the clock still has time, even if AC leaves live', () => {
+  it('a 25-minute practice survives a pause and finishes when the clock hits zero', () => {
     const m = new SessionEndMonitor({ kind: 'practice' })
-    m.push(fr(1, 2, { sessionTimeLeft: 120, simStatus: 2 }))
-    expect(m.push(fr(2, 3, { sessionTimeLeft: 8, simStatus: 0 }))).toBeNull()
+    const full = 25 * 60
+    expect(m.push(fr(0, 1, { sessionTimeLeft: full, simStatus: 2, speed: 30 }))).toBeNull()
+    // pause with minutes left: not the end
+    expect(m.push(fr(120, 2, { sessionTimeLeft: full - 120, simStatus: 3, paused: true, speed: 0 }))).toBeNull()
     expect(m.state.finished).toBe(false)
-    expect(m.push(fr(3, 3, { sessionTimeLeft: 0, simStatus: 0 }))).toMatch(/time up/)
+    // clock is done but the car is still moving: remember the finish, do not close at speed
+    expect(m.push(fr(full, 6, { sessionTimeLeft: 0, simStatus: 2, speed: 30 }))).toBeNull()
+    expect(m.state.finished).toBe(true)
+    expect(m.push(fr(full + 1, 6, { sessionTimeLeft: 0, simStatus: 2, speed: 0 }))).toBeNull()
+    expect(m.push(fr(full + 4, 6, { sessionTimeLeft: 0, simStatus: 2, speed: 0 }))).toMatch(/time up/)
+  })
+  it('a 25-minute qualifying session closes when AC leaves live in the last few seconds', () => {
+    const m = new SessionEndMonitor({ kind: 'qualifying' })
+    expect(m.push(fr(0, 1, { sessionTimeLeft: 25 * 60, simStatus: 2 }))).toBeNull()
+    expect(m.push(fr(1, 4, { sessionTimeLeft: 8, simStatus: 0, speed: 20 }))).toMatch(/time up/)
+  })
+  it('the pause frame at the end of a 25-minute practice closes the session', () => {
+    const m = new SessionEndMonitor({ kind: 'practice' })
+    m.push(fr(0, 1, { sessionTimeLeft: 25 * 60, simStatus: 2 }))
+    expect(m.push(fr(1, 3, { sessionTimeLeft: 0, simStatus: 3, paused: true, speed: 0 }))).toMatch(/paused after the finish/)
+  })
+  it('pausing qualifying with time still on the clock does not end it', () => {
+    const m = new SessionEndMonitor({ kind: 'qualifying' })
+    m.push(fr(0, 1, { sessionTimeLeft: 25 * 60, simStatus: 2 }))
+    expect(m.push(fr(1, 2, { sessionTimeLeft: 10 * 60, simStatus: 3, paused: true }))).toBeNull()
+    expect(m.state.finished).toBe(false)
   })
   it('leaving the live session early is not a finish', () => {
     const practice = new SessionEndMonitor({ kind: 'practice' })
@@ -185,5 +207,44 @@ describe('pit-return auto end', () => {
     const race = new SessionEndMonitor({ kind: 'race', laps: 10 })
     expect(race.push(fr(1, 2, { numberOfLaps: 10, simStatus: 2 }))).toBeNull()
     expect(race.push(fr(2, 3, { numberOfLaps: 10, simStatus: 0 }))).toBeNull()
+  })
+  it('the car string AC publishes does not stop the session ending', () => {
+    const m = new SessionEndMonitor({ kind: 'practice', track: 'wales_uk', car: 'gsm_renault_clio_197_f1_trackspec' })
+    const liam = (time: number, lap: number, o: Record<string, unknown> = {}) => fr(time, lap, { track: 'wales_uk', car: '0', ...o })
+    expect(m.push(liam(0, 1, { sessionTimeLeft: 1500, simStatus: 2 }))).toBeNull()
+    expect(m.push(liam(1495, 12, { sessionTimeLeft: 1.85, simStatus: 2, speed: 42 }))).toBeNull()
+    expect(m.state.finished).toBe(false)
+    // "session over", no flag, clock already negative, still moving: remember the finish, do not close
+    expect(m.push(liam(1500, 12, { sessionTimeLeft: -3.17, simStatus: 2, speed: 46 }))).toBeNull()
+    expect(m.state.finishedReason).toBe('session time up')
+    expect(m.push(liam(1590, 12, { sessionTimeLeft: -98, simStatus: 2, speed: 0 }))).toBeNull()
+    expect(m.push(liam(1594, 12, { sessionTimeLeft: -102.8, simStatus: 3, paused: true, speed: 0 }))).toMatch(/time up, paused after the finish/)
+  })
+  it('a clock already past zero is time up, even if the zero frame was missed', () => {
+    const m = new SessionEndMonitor({ kind: 'qualifying' })
+    m.push(fr(0, 1, { sessionTimeLeft: 5, simStatus: 2 }))
+    m.push(fr(9, 1, { sessionTimeLeft: -10, simStatus: 2, speed: 50 }))
+    expect(m.state.finished).toBe(true)
+  })
+  it('quitting with minutes left is not time up, even though AC zeroes the clock on the way out', () => {
+    const m = new SessionEndMonitor({ kind: 'practice' })
+    m.push(fr(0, 1, { sessionTimeLeft: 1500, simStatus: 2 }))
+    m.push(fr(1, 3, { sessionTimeLeft: 400, simStatus: 2 }))
+    expect(m.push(fr(2, 1, { sessionTimeLeft: 0, simStatus: 0, speed: 0 }))).toBeNull()
+    expect(m.state.finished).toBe(false)
+  })
+  it('leaving live in the last seconds still ends it when AC zeroes the clock', () => {
+    const m = new SessionEndMonitor({ kind: 'practice' })
+    m.push(fr(0, 1, { sessionTimeLeft: 1500, simStatus: 2 }))
+    m.push(fr(1, 3, { sessionTimeLeft: 6, simStatus: 2 }))
+    expect(m.push(fr(2, 1, { sessionTimeLeft: 0, simStatus: 0, speed: 0 }))).toMatch(/time up, sim left live/)
+  })
+  it('a race ends on the player\'s own laps, not when the rest of the field finishes', () => {
+    const m = new SessionEndMonitor({ kind: 'race', laps: 5, track: 'ks_highlands', car: 'gsm_renault_clio_197_f1_trackspec' })
+    const h = (t: number, l: number, o: Record<string, unknown> = {}) => fr(t, l, { track: 'ks_highlands', car: '0', simStatus: 2, ...o })
+    expect(m.push(h(1, 5, { speed: 60 }))).toBeNull()
+    expect(m.push(h(2, 6, { speed: 60 }))).toBeNull()
+    expect(m.state.finished).toBe(true)
+    expect(m.push(h(3, 6, { simStatus: 3, paused: true, speed: 40 }))).toMatch(/race distance done \(5\/5 laps\), paused after the finish/)
   })
 })

@@ -6,8 +6,13 @@
 //     from telemetry must not stretch or shorten it). The chequered flag on its own, while the
 //     last lap is still being driven, is not the finish. It counts only once that lap is in, or
 //     when AC then leaves the live session / resets the lap counter (the results screen).
-//   • practice and qualifying finish when the session clock reaches zero, after it has been seen
-//     counting down. Seconds still on the clock are not "time up".
+//   • practice and qualifying (25 minutes by default) finish when that clock reaches zero or
+//     goes negative ("session over", no flag). A pause with minutes still left is not the end.
+//     When AC leaves live it often zeroes the clock; that 0 is judged against the last live
+//     reading, so an early quit is not turned into a finish.
+//   • Frames are matched on the sim and the track only. AC often publishes a carModel that is
+//     not the folder Apex launched (a Clio can report "0"). Rejecting on it dropped every frame.
+//   • A race ends on the player's own laps and flag. Apex does not wait for the rest of the field.
 //   • Apex closes AC only once that is true and the car is stopped, AC has paused after the
 //     finish, or the sim has left the live session. A live car at speed is left alone.
 // The result is flagged autoEnded, so a completed session is never a Hardcore quit, crash or restart.
@@ -17,6 +22,13 @@ export type EndKind = 'practice' | 'qualifying' | 'race'
 export const AC_FLAG_CHECKERED = 5
 export const PIT_STOP_SPEED = 0.6 // m/s
 export const PIT_HOLD_S = 2.5
+/**
+ * Practice and qualifying are timed (25 minutes unless Settings says otherwise).
+ * Assetto Corsa often leaves the live session and stops updating the clock a few
+ * seconds before the float hits zero. That tail is the end of the session.
+ * Minutes still on the clock are not.
+ */
+export const TIMED_END_TAIL_S = 15
 
 export interface SessionEndSpec { kind: EndKind; laps?: number; track?: string; car?: string }
 export type EndFrame = Pick<TelemetryFrame, 'sim' | 'time' | 'lap' | 'speed' | 'inPit' | 'track' | 'car' | 'paused' | 'sessionTimeLeft'> & Partial<Pick<TelemetryFrame, 'inPitLane' | 'numberOfLaps' | 'flag' | 'simStatus' | 'lapPct'>>
@@ -34,15 +46,17 @@ export class SessionEndMonitor {
   private maxCompleted = 0
   /** Chequered flag seen with the last lap already underway. Not a finish by itself. */
   private sawCheckered = false
+  /** Last session clock seen while live or paused (seconds). AC zeroes the clock when it leaves live. */
+  private lastLiveLeft: number | null = null
   constructor(private spec: SessionEndSpec) {}
   get state(): SessionEndState { return { ...this.s } }
   private matches(f: EndFrame) {
     if (f.sim !== 'ac') return false
     if (this.spec.track && f.track && !f.track.toLowerCase().startsWith(this.spec.track.toLowerCase())) return false
-    // The results screen often clears or changes the car string. A frame that has
-    // already left the live session still belongs to this launch.
-    const leftLive = f.simStatus != null && f.simStatus !== 2 && f.simStatus !== 3
-    if (!leftLive && this.spec.car && f.car && f.car.toLowerCase() !== this.spec.car.toLowerCase()) return false
+    // No car check. The launch watch is already this session and this track, and the
+    // carModel AC publishes is often not the launched folder ("0" for the Clio).
+    // Gating on it dropped every live frame, so the clock and the laps were never seen
+    // and every quit was a DNF.
     return true
   }
   private finish(reason: string) {
@@ -73,12 +87,23 @@ export class SessionEndMonitor {
       const sessionOver = this.sawCheckered && onFinalLap && leftLive
       if (this.spec.kind === 'race' && lapsDone) this.finish(`race distance done (${Math.max(completed, this.maxCompleted)}/${target} laps)`)
       else if (this.spec.kind === 'race' && (counterReset || sessionOver)) this.finish('chequered flag')
-      else if (this.spec.kind !== 'race' && !paused) {
-        const left = f.sessionTimeLeft
-        if (left != null && Number.isFinite(left)) {
+      else if (this.spec.kind !== 'race') {
+        const left = typeof f.sessionTimeLeft === 'number' && Number.isFinite(f.sessionTimeLeft) ? f.sessionTimeLeft : null
+        if (!leftLive && left != null) {
+          // sessionTimeLeft is seconds. A 25-minute session starts at 1500.
           if (left > 1) this.sawClock = true
-          // Zero on the clock. Time still remaining — including AC leaving live early — is not the end.
-          if (left <= 1 && (this.sawClock || completed > 0)) this.finish('session time up')
+          this.lastLiveLeft = left
+          // Zero or past zero on a live or paused frame is time up. After the clock
+          // runs out AC keeps the session open ("session over", no flag) and the
+          // value goes negative. There is no lower bound: missing the frame at
+          // exactly zero must not leave the session open.
+          if (this.sawClock && left <= 1) this.finish('session time up')
+          else if (this.sawClock && left <= TIMED_END_TAIL_S && f.flag === AC_FLAG_CHECKERED) this.finish('session time up')
+        } else if (leftLive && this.sawClock) {
+          // AC left live. A few seconds still on the clock is the end. A 0 here is
+          // often AC clearing the clock on an early quit, so use the last live reading.
+          const tail = left != null && left > 0 ? left : this.lastLiveLeft
+          if (tail != null && tail <= TIMED_END_TAIL_S) this.finish('session time up')
         }
       }
     }
