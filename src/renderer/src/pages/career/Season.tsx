@@ -5,7 +5,7 @@ import { TrackPackInstaller } from '../../components/tracks/TrackPackInstaller'
 import { useMemo, useState } from 'react'
 import {
   EVENT_TIERS, SERIES, STAFF, TRACK_TYPE_LABEL, TRANSPORT, EVENT_FORMAT_LABEL, eventFormatFor, buildPool, buyTransport, buyTyres, costTotal, drivable, endSeason, eventCosts, fireStaff, fmtCr, hireStaff,
-  CIRCUIT_ONLY_LABEL, RESTRICTED_LABEL, roundBadges, restrictionFor, trackSuitable, installedState, REGIONS, regionStatus, regionsDone, regionById, inRegion, suitableForSeries, seriesTypeFits,
+  CIRCUIT_ONLY_LABEL, RESTRICTED_LABEL, roundBadges, restrictionFor, trackSuitable, installedState, REGIONS, regionStatus, regionsDone, regionById, inRegion, suitableForSeries, seriesTypeFits, missingRecTracksForRegion, countryLabel,
   SERIES_GROUP, MAKER_CLUBS, VW_CLUB_PRIZE_CAR, clubsForCar, eligibleCarsFor, isMakerClub, clubProgress, inboxOf, type CareerCar, CLASS_GROUP_LABEL, CLASS_GROUP_RULE, fmtLen, type RegionId, type PoolTrack, licenceById, maxEventTier, newSeason, seasonPool, travelBand, tyreCapacity, tyreSetPrice, type SeriesId, type TrackType
 } from '@shared/career'
 import { Card, CardHead } from '../../components/ui'
@@ -64,6 +64,7 @@ function SeasonSetup() {
   const [regionPick, setRegion] = useState<RegionId>(st.ladder?.region ?? 'british')
   const region: RegionId = regions.find((r) => r.region.id === regionPick)?.unlocked ? regionPick : (st.ladder?.region ?? 'british')
   const [packsOpen, setPacksOpen] = useState(false)
+  const [showAllRecs, setShowAllRecs] = useState(false)
   const sp = useMemo(() => seasonPool(series.id as SeriesId, pool, ownedSims as never, st.trackTypes, region), [series.id, pool, d?.sims.join(), st.trackTypes, region])
   const group = SERIES_GROUP[series.id as SeriesId]
   // tracks in this region whose type fits the series but that the class / length / AI rules leave out (shown with the reason)
@@ -81,7 +82,8 @@ function SeasonSetup() {
   const notInstalled = sp.tracks.filter((t) => !raceable.includes(t))
   const n = roundsFor(series.id, Math.min(tier, max), profile.level) // v1.5: by tier and discipline
   const locked = series.minLicence && !st.licences.includes(series.minLicence)
-  const missingRecs = sp.recommended.filter((r) => !r.matches.length && !r.rec.stock && /assettoworld\.com\/(car|track)\//i.test(r.rec.url)).slice(0, 4)
+  const missingSplit = useMemo(() => missingRecTracksForRegion(sp.recommended, region), [sp.recommended, region])
+  const missingRecs = showAllRecs ? missingSplit.all : (missingSplit.inRegion.length ? missingSplit.inRegion : missingSplit.all).slice(0, 6)
   if (!st.cars.length) return <Card style={{ padding: 22 }}><div className="dim">Buy a car first.</div></Card>
   return (
     <Card hover={false} style={{ padding: 20 }}>
@@ -143,10 +145,26 @@ function SeasonSetup() {
             {ruledOut.slice(0, 40).map((t) => <div key={t.key} className="dim" style={{ marginTop: 3 }}>{suitableForSeries(t, series.id as SeriesId).reason}</div>)}</details>}
           {notInstalled.length > 0 && <div className="dim" style={{ fontSize: 11.5, padding: '4px 8px' }} data-testid="season-not-installed">Not installed, left out of the calendar: {notInstalled.map((t) => t.name).join(', ')}. Install them in Content Manager to race them.</div>}
         </div>
-        {missingRecs.length > 0 && (
-          <div style={{ marginTop: 10, fontSize: 12 }}>
-            <span className="dim">Recommended, not installed:</span>{' '}
-            {missingRecs.map((r) => <a key={r.rec.url} href={r.rec.url} target="_blank" rel="noreferrer" className="chip cyan" style={{ fontSize: 10.5, marginRight: 6 }}><ExternalLink size={10} /> {r.rec.name}{r.rec.csp ? ' (CSP)' : ''}</a>)}
+        {missingSplit.all.length > 0 && (
+          <div style={{ marginTop: 10, fontSize: 12 }} data-testid="season-missing-recs">
+            <div className="row" style={{ gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+              <span className="dim">Recommended circuits on Assetto World ({missingSplit.inRegion.length ? `${missingSplit.inRegion.length} in ${regionById(region)!.short}` : `${missingSplit.all.length} available`}):</span>
+              {missingRecs.map((r) => (
+                <a key={r.rec.url} href={r.rec.url} target="_blank" rel="noreferrer" className="chip cyan" style={{ fontSize: 10.5 }} title={r.rec.country ? `${countryLabel(r.rec.country)} · Open on Assetto World` : 'Open on Assetto World'}>
+                  <ExternalLink size={10} /> {r.rec.country ? `[${r.rec.country}] ` : ''}{r.rec.name}{r.rec.csp ? ' (CSP)' : ''}
+                </a>
+              ))}
+              {missingSplit.all.length > missingRecs.length && (
+                <button type="button" className="btn sm" style={{ fontSize: 10.5, padding: '2px 8px' }} onClick={() => setShowAllRecs(true)}>
+                  +{missingSplit.all.length - missingRecs.length} more circuits
+                </button>
+              )}
+              {showAllRecs && missingSplit.all.length > 6 && (
+                <button type="button" className="btn sm" style={{ fontSize: 10.5, padding: '2px 8px' }} onClick={() => setShowAllRecs(false)}>
+                  Show fewer
+                </button>
+              )}
+            </div>
           </div>
         )}
         {needLength.length > 0 && (

@@ -11,9 +11,9 @@ import type { SimId } from '../types'
 import { BODY, CAREER_CARS, EVENT_TIERS, SERIES, norm, type CareerCar, type RecInfo, type Series, type SeriesId, type TrackType } from './catalog'
 import { STOCK_TRACKS, poolForSeries, type PoolTrack, type SeriesPool } from './tracks'
 import { suitableForSeries } from './suitability'
-import { inRegion, type RegionId } from './regions'
+import { areaOfCountry, countryCode, inRegion, regionById, type Area, type RegionId } from './regions'
 
-export interface RecEntry { series: string; tier: string; kind: 'car' | 'track'; name: string; url: string; free: boolean; acFolderGuess: string | null; notes: string }
+export interface RecEntry { series: string; tier: string; kind: 'car' | 'track'; name: string; url: string; free: boolean; acFolderGuess: string | null; notes: string; country?: string; region?: Area }
 export interface FlaggedEntry { series: string; kind: string; name: string; url: string; reason: string; authors?: string[] }
 export interface Rec extends RecEntry { seriesId: SeriesId; stock: boolean; csp: boolean; needsDlc?: string; cleanName: string; tierNo: 1 | 2 | 3; thumbHint?: string; author?: string; order: number }
 
@@ -55,7 +55,9 @@ export function loadRecommended(raw: unknown = recRaw): { recs: Rec[]; excluded:
     const stock = /\(stock\)\s*$/i.test(o.name) || /^STOCK Kunos/i.test(o.notes ?? '')
     if (!stock && !isAssettoWorldPage(o.url)) { excluded++; return }
     const cleanName = o.name.replace(/\s*\(stock\)\s*$/i, '').trim()
-    recs.push({ ...o, seriesId: s.id, stock, cleanName, csp: /needs CSP|(?<!no )CSP needed|requires CSP|CSP required/i.test(o.notes ?? ''), needsDlc: /requires DLC:\s*([^.;]+)/i.exec(o.notes ?? '')?.[1]?.trim(), tierNo: tierFor(s.id, o.tier, cleanName),
+    const cc = o.country ? countryCode(o.country) ?? o.country.toUpperCase() : undefined
+    const reg: Area | undefined = o.region ?? areaOfCountry(cc)
+    recs.push({ ...o, country: cc, region: reg, seriesId: s.id, stock, cleanName, csp: /needs CSP|(?<!no )CSP needed|requires CSP|CSP required/i.test(o.notes ?? ''), needsDlc: /requires DLC:\s*([^.;]+)/i.exec(o.notes ?? '')?.[1]?.trim(), tierNo: tierFor(s.id, o.tier, cleanName),
       thumbHint: /thumbnail path:\s*([a-z0-9_\-]+)/i.exec(o.notes ?? '')?.[1], author: /author:\s*([^;]+?);/i.exec(o.notes ?? '')?.[1]?.replace(/^not named on page$/i, '') || undefined, order: i })
   })
   return { recs, excluded, errors }
@@ -282,4 +284,47 @@ export function seasonPool(seriesId: SeriesId, pool: PoolTrack[], sims: SimId[],
   // stock recommendations that are fallback types (e.g. Black Cat County for hot hatch) lead the fallback list
   const fbRec = recTracks.filter((t) => !series.trackTypes.includes(t.type))
   return { ...base, tracks: [...merged.filter((t) => series.trackTypes.includes(t.type)), ...fbRec, ...merged.filter((t) => !series.trackTypes.includes(t.type) && !fbRec.some((r) => r.key === t.key))], recommended }
+}
+
+/** Display names for ISO 3166-1 alpha-2 country codes used in recommended track metadata. */
+export const COUNTRY_NAME: Record<string, string> = {
+  GB: 'United Kingdom', IE: 'Ireland', FR: 'France', DE: 'Germany', IT: 'Italy', ES: 'Spain', PT: 'Portugal',
+  BE: 'Belgium', NL: 'Netherlands', AT: 'Austria', CH: 'Switzerland', MC: 'Monaco', HU: 'Hungary', CZ: 'Czech Republic',
+  SE: 'Sweden', PL: 'Poland', TR: 'Turkey', FI: 'Finland', DK: 'Denmark', NO: 'Norway', RO: 'Romania',
+  US: 'United States', CA: 'Canada', MX: 'Mexico', BR: 'Brazil', AR: 'Argentina',
+  BH: 'Bahrain', AE: 'UAE', SA: 'Saudi Arabia', QA: 'Qatar', AZ: 'Azerbaijan',
+  JP: 'Japan', CN: 'China', MO: 'Macau', SG: 'Singapore', MY: 'Malaysia', KR: 'South Korea', TH: 'Thailand', ID: 'Indonesia',
+  AU: 'Australia', NZ: 'New Zealand', ZA: 'South Africa', MA: 'Morocco'
+}
+export const countryLabel = (code?: string): string => (code ? COUNTRY_NAME[code.toUpperCase()] ?? code.toUpperCase() : 'Unknown')
+
+/**
+ * Uninstalled Assetto World recommended tracks, prioritised so circuits in the selected career region appear first.
+ * For the International tier (or when no region is selected), every circuit is treated as in-region.
+ */
+export function missingRecTracksForRegion(recommended: RecTrack[], region?: RegionId): { inRegion: RecTrack[]; other: RecTrack[]; all: RecTrack[] } {
+  const missing = recommended.filter((r) => !r.matches.length && !r.rec.stock && isAssettoWorldPage(r.rec.url))
+  if (!region || region === 'international') return { inRegion: missing, other: [], all: missing }
+  const areas = regionById(region)?.areas ?? []
+  const inReg: RecTrack[] = []
+  const other: RecTrack[] = []
+  for (const r of missing) {
+    const area = r.rec.region ?? areaOfCountry(r.rec.country)
+    if (area && areas.includes(area)) inReg.push(r)
+    else other.push(r)
+  }
+  return { inRegion: inReg, other, all: [...inReg, ...other] }
+}
+
+/** Distinct countries present in a series' recommended tracks, sorted by count desc then name asc. */
+export function recTrackCountries(tracks: RecTrack[]): { code: string; name: string; region?: Area; count: number }[] {
+  const map = new Map<string, { code: string; name: string; region?: Area; count: number }>()
+  for (const t of tracks) {
+    const code = t.rec.country?.toUpperCase()
+    if (!code) continue
+    const cur = map.get(code)
+    if (cur) cur.count++
+    else map.set(code, { code, name: countryLabel(code), region: t.rec.region ?? areaOfCountry(code), count: 1 })
+  }
+  return [...map.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
 }

@@ -162,8 +162,8 @@ function trackList(): string[] {
   const names = new Set<string>()
   for (const t of TRACKS) names.add(t.name)
   for (const t of STOCK_TRACKS) if (t.name) names.add(t.name)
-  const raw = recRaw as { kind?: string; name?: string }[]
-  for (const r of raw) if (r.kind === 'track' && r.name) names.add(r.name.replace(/\s*\(stock\)\s*$/i, '').trim())
+  const raw = recRaw as { kind?: string; name?: string; notes?: string }[]
+  for (const r of raw) if (r.kind === 'track' && r.name && !/as of 17 Dec 2026/i.test(r.notes ?? '')) names.add(r.name.replace(/\s*\(stock\)\s*$/i, '').trim())
   return [...names]
 }
 
