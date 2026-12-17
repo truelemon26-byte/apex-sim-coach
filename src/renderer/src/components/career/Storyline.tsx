@@ -4,6 +4,7 @@
 // storyline sponsor deals). StoryBeatLayer shows each new chapter as a beat card. Nothing here is invented: the nemesis is
 // a real roster rival and every number comes from the save.
 import { motion } from 'framer-motion'
+import { betStatus } from '@shared/career/nemesisBet'
 import { BookOpen, Mail, Flag } from 'lucide-react'
 import { useEffect, useMemo, useRef } from 'react'
 import { SPONSORS, actDef, dismissStoryBeat, fmtCr, resolveDilemma, storyFacts, storySummary, tx, type CareerState, type DilemmaView } from '@shared/career'
@@ -98,6 +99,7 @@ export function Storyline() {
             ))}</div>
           </Card>
           {f.nemesis && <Card style={{ padding: 16 }}><CardHead icon={<Flag size={16} />} title="Your nemesis" /><RivalFaceOff me={{ name, colour: '#ffffff', sub: 'Reputation ' + (st.reputation ?? 0) }} rival={{ name: f.nemesis.name, colour: '#ff2d55', won: f.nemesis.won, lost: f.nemesis.lost, rivalry: f.nemesis.rivalry }} calm={calm} sound={false} /></Card>}
+          {(() => { const b = betStatus(st); return b.state !== 'none' ? <Card style={{ padding: 16 }} data-testid="story-bet" data-state={b.state}><CardHead icon={<Flag size={16} />} title="Private bet" /><p style={{ margin: 0, fontSize: 13 }}>{b.text}</p></Card> : null })()}
           <Card style={{ padding: 16 }} data-testid="story-meters">
             <CardHead icon={<BookOpen size={16} />} title="Relationships" />
             {Object.entries(s.meters).map(([k, v]) => (

@@ -1,6 +1,7 @@
 // Career mode store: loads/saves career.json, wraps every engine action (errors become toasts), runs
 // race-weekend sessions from live laps, and pays challenge/programme-test bonuses.
 import { spokenLine } from '@shared/voice/dialogue'
+import { settleNemesisBet } from '@shared/career/nemesisBet'
 import { sayName } from '@shared/voice/engineerSpeech'
 import { elevenSettings } from '@shared/voice/eleven'
 import { create } from 'zustand'
@@ -156,7 +157,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
     const raw = (await api.career.get()) as CareerState
     // v1.5.11: old saves get a career calendar (in-game date + the running season's emails / news) on load
     // v1.5.36: the storyline catches up quietly (earlier beats recorded, only the latest shown)
-    const synced = advanceStory(syncCalendar(raw))
+    const synced = settleNemesisBet(advanceStory(syncCalendar(raw)))
     // unlocks already earned by an older save are recorded quietly (listed in the cabinet, not replayed)
     const { state: st, fresh } = applyUnlocks(synced)
     set({ st, loaded: true })
@@ -165,7 +166,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
   },
   save: async (st0) => {
     const prev = get().st
-    const { state: st, fresh } = applyUnlocks(advanceStory(syncCalendar(st0)))
+    const { state: st, fresh } = applyUnlocks(settleNemesisBet(advanceStory(syncCalendar(st0))))
     set({ st })
     if (fresh.length) {
       const show = fresh.slice(0, 4)
@@ -190,7 +191,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
   },
   replace: async (st0) => {
     // v1.5.38 audit: a loaded slot / new career catches its storyline up at once (it used to wait for the next save)
-    const { state: st } = applyUnlocks(advanceStory(syncCalendar(st0)))
+    const { state: st } = applyUnlocks(settleNemesisBet(advanceStory(syncCalendar(st0))))
     set({ st, loaded: true, acLaunch: null, lastTable: null, celebration: null, unlockQueue: [] })
     await api.career.set(st)
   },

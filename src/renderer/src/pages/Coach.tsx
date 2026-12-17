@@ -22,6 +22,8 @@ import { Map as MapIcon, CalendarCheck, HeartPulse } from 'lucide-react'
 import type { Finding } from '@shared/coach/engine'
 import { NextChallengeCard } from '../components/challenges'
 import { CornerDebriefCard } from '../components/CornerDebriefCard'
+import { CornerReplay } from '../components/CornerReplay'
+import { CoachingLoopCard } from '../components/CoachingLoopCard'
 
 const CAT_COLOUR: Record<string, string> = { braking: 'red', 'trail-braking': 'violet', coasting: 'amber', throttle: 'green', exit: 'green', apex: 'cyan', 'min-speed': 'cyan', lockup: 'red', wheelspin: 'amber', gear: 'violet', consistency: 'cyan', 'car-control': 'amber', session: '' }
 
@@ -129,6 +131,8 @@ export default function Coach() {
       )}
 
       <CornerDebriefCard session={s} />
+      <CoachingLoopCard session={s} />
+      <CornerReplay session={s} />
 
       <div className="grid" style={{ gridTemplateColumns: '1.6fr 1fr', marginTop: 18, alignItems: 'start' }}>
         <Card hover={false}>

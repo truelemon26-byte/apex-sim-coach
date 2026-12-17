@@ -17,3 +17,11 @@ Slot list, trigger events and fallbacks: docs/VOICEOVER.md.
 (sfx.back, sfx.poslose, sfx.engine_start, sfx.garage_door) which were given a clean gain boost (no clipping).
 Licence ceremony clips live in resources/licences/sfx/{reveal,firework,celebrate}.mp3 (celebrate gained -2 dB to avoid clipping).
 All sound effects are credited to Liam.
+
+Phase 2 (ambient bed): sfx.paddock_ambient
+  An optional looping paddock ambience under the menus and career screens (crowd murmur, distant air tools, PA).
+  Put Liam's file here as sfx.paddock_ambient.<ext> (mp3/ogg/wav, ideally 30-120 s and loop-clean). Until then it is
+  silent, with no error. Settings → Career → Audio has an on/off toggle and its own volume (default 25%).
+  It pauses while Assetto Corsa runs and while the start-up intro is on screen, is never stacked (one player for the
+  whole app) and is released when the race tray stops all audio. Not one of the 22 one-shot effect slots above.
+  Credited to Liam like every other sound effect.

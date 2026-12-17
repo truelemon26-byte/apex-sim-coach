@@ -19,7 +19,8 @@ import { allCareerCars } from './mapping'
 import { ENGINEER } from './weekend'
 import { arrivedItems, EMAIL_CAT_LABEL, type EmailCat } from './calendar'
 import { fmtDay } from './conditions'
-import { resolveDilemma, storySummary } from './storyline'
+import { resolveDilemma, storyFacts, storyOf, storySummary } from './storyline'
+import { betHeadline } from './nemesisBet'
 
 export type InboxCategory = 'team' | 'sponsor' | 'rival' | 'offer' | 'league'
 export type InboxFilter = 'all' | 'unread' | 'team' | 'sponsors' | 'rivals' | 'offers' | 'workshop' | 'starred' | 'archived'
@@ -307,6 +308,15 @@ export function buildInbox(st: CareerState): Email[] {
   if (story) for (const d of [...story.open, ...story.answered]) out.push({ id: `story:${d.id}`, at: d.at, from: { name: d.from.name, role: d.from.role }, category: d.from.id === 'sponsor' ? 'sponsor' : d.from.id === 'nemesis' ? 'rival' : 'team', filters: [d.from.id === 'sponsor' ? 'sponsors' : d.from.id === 'nemesis' ? 'rivals' : 'team'], subject: `Story · ${d.subject}`, preview: d.body, priority: d.choice ? 'normal' : 'high',
     sections: [{ kind: 'text', text: d.body }, { kind: 'text', text: d.choice ? `You chose: ${d.choices.find((c) => c.id === d.choice)?.label ?? d.choice}.` : `Your options: ${d.choices.map((c) => `${c.label} (${c.detail})`).join(' · ')}. Reply below or in the Storyline tab.` }],
     actions: [...(d.choice ? [] : d.choices.map((c): EmailAction => ({ kind: 'story-choice', dilemma: d.id, choice: c.id, label: c.label }))), { kind: 'jump', tab: 'story', label: 'Open the Storyline' }] })
+  // Phase 2 (B3): the private bet's outcome arrives from the nemesis (or Sam when it is called off)
+  const bet = st.started ? storyOf(st).bet : undefined
+  if (bet?.outcome && bet.settledAt) {
+    const nemName = bet.rivalName || storyFacts(st).nemesis?.name || 'Your rival'
+    const text = bet.outcome === 'won' ? `Fine. P${bet.myPos} to my P${bet.rivalPos} at ${bet.track}. Dinner is on me. Enjoy it while it lasts.` : bet.outcome === 'lost' ? `P${bet.rivalPos} to your P${bet.myPos}${bet.dnf ? ' (DNF)' : ''} at ${bet.track}. I'll have the steak. The whole paddock is waiting for you to pay.` : 'Looks like we never met on track this season. The bet is off. For now.'
+    out.push({ id: 'story:bet-outcome', at: bet.settledAt, from: { name: nemName, role: 'Nemesis rival' }, category: 'rival', filters: ['rivals'], subject: `Story · Private bet ${bet.outcome === 'won' ? 'won' : bet.outcome === 'lost' ? 'lost' : 'called off'}`, preview: betHeadline(bet), priority: 'high',
+      sections: [{ kind: 'text', text }, { kind: 'terms', title: 'Outcome', rows: [{ label: 'Result', value: bet.outcome === 'won' ? 'You won the bet' : bet.outcome === 'lost' ? 'You lost the bet' : 'Called off' }, ...(bet.amount ? [{ label: bet.outcome === 'won' ? 'Paid to you' : 'You paid', value: `${bet.amount.toLocaleString('en-GB')} AC¢` }] : []), ...(bet.track ? [{ label: 'Decided at', value: bet.track }] : [])] }],
+      actions: [{ kind: 'jump', tab: 'story', label: 'Open the Storyline' }] })
+  }
   for (const c of st.challenges ?? []) if (c.status === 'open' || c.status === 'accepted') out.push(challengeEmail(st, c))
   out.push(...promotionEmails(st), ...workshopEmails(st), ...inviteEmails(st))
   for (const n of st.news) {

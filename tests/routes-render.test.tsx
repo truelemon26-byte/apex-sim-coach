@@ -87,9 +87,9 @@ describe('every route renders without errors and with content', () => {
         const sec = host.querySelector('[data-testid="settings-career"]') as HTMLElement
         expect(sec).toBeTruthy()
         const ids = [...sec.querySelectorAll('[data-career-section]')].map((e) => e.getAttribute('data-career-section'))
-        expect(ids.sort()).toEqual(['audio', 'balance', 'cup', 'freeroam', 'general', 'grid', 'performance', 'tracks', 'traffic', 'trophies', 'weather'])
+        expect(ids.sort()).toEqual(['audio', 'backups', 'balance', 'cup', 'freeroam', 'general', 'grid', 'performance', 'tracks', 'traffic', 'trophies', 'weather'])
         const navs = [...sec.querySelectorAll('[data-testid="career-settings-nav"] button')].map((b) => b.textContent)
-        expect(navs).toEqual(['General & saves', 'Tracks', 'Grid & benchmark', 'Grid balance', 'Clubman Cup', 'Weather & time (Pure)', '2REAL traffic', 'Free roam', 'Trophies', 'Audio', 'Performance'])
+        expect(navs).toEqual(['General & saves', 'Backups & transfer', 'Tracks', 'Grid & benchmark', 'Grid balance', 'Clubman Cup', 'Weather & time (Pure)', '2REAL traffic', 'Free roam', 'Trophies', 'Audio', 'Performance'])
         for (const t of ['Career · General & saves', 'Career · Hardcore mode', 'Career · Grid & benchmark', 'Career · Grid balance', 'Career · Clubman Cup', 'Career · Weather & time (Pure)', 'Career · 2REAL', 'Career · Free', 'Career · Trophies', 'Career · Audio', 'Career · Performance']) expect(sec.textContent, t).toContain(t)
         // nothing career-related is left outside the section
         const outside = (main.textContent ?? '').replace(sec.textContent ?? '', '')

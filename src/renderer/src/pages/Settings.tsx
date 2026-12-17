@@ -26,6 +26,8 @@ import { api } from '../lib/api'
 import { say, speak, stopSpeaking } from '../lib/voice'
 import { VoicePicker } from '../components/VoicePicker'
 import { VoiceoverCard } from '../components/VoiceoverSettings'
+import { CareerBackupsCard } from '../components/CareerBackupsCard'
+import { SetupWizardCard } from '../components/SetupWizard'
 import { CAREER_SETTINGS_SECTIONS, careerAnchorId, scrollToCareerSection, takePendingCareerSection, type CareerSettingsSection } from '../lib/careerSettingsNav'
 import { useCalm } from '../lib/motion'
 import { CloudSun } from 'lucide-react'
@@ -101,6 +103,7 @@ export default function SettingsPage() {
       {settingsTab === 'hardware' ? <HardwareSetup /> : <>
       <motion.div className="grid" style={{ gridTemplateColumns: '1fr 1fr', alignItems: 'start' }} variants={stagger}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          <SetupWizardCard />
           <Card hover={false}>
             <CardHead icon={<GraduationCap size={16} />} title="Learning level" right={<span className="chip" style={{ color: LEVELS[profile.level].colour, borderColor: LEVELS[profile.level].colour }}>{LEVELS[profile.level].weeklyMinutes} min / week min</span>} />
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -248,6 +251,7 @@ function CareerSettingsSection({ settings, set, save }: { settings: Settings; se
       <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', alignItems: 'start' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           {at('general', <><CareerSavesCard settings={settings} set={set} /><CareerSessionsCard settings={settings} set={set} /><HardcoreCard /></>)}
+          {at('backups', <CareerBackupsCard />)}
           {at('grid', <GridBenchmarkCard settings={settings} set={set} />)}
           {at('balance', <CareerBalanceCard settings={settings} set={set} />)}
           {at('cup', <ClubmanCupCard settings={settings} set={set} />)}

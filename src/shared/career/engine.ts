@@ -2,6 +2,7 @@
 // ledger always replays to the balance (verifyLedger). Race results are scored against pace targets
 // built from Liam's own recorded laps (or a record-based estimate), never against an invented AI race.
 import { gridFor, TEAM_NAMES, type GridSetting, type Team } from './gridSize'
+import { championshipLengthScale, entryLengthScale, hardshipEligible, prizeLengthScale, wearFactor, type HardshipRecord } from './seasonEconomy'
 import { carEligibleFor, isMakerClub, makerClubById, seriesPrizeCar } from './makerClubs'
 import { allCareerCars } from './mapping'
 import { GARAGE_REPAIR_DISCOUNT, carBayCheck, garageCapacity, garageOffers, normaliseGarage } from './garageCapacity'
@@ -178,6 +179,8 @@ export interface CareerState {
   seatTalks?: import('./teamLife').SeatTalks
   /** v1.5.36 negotiated team contract (salary per round + podium bonus); missing = the team's standard terms */
   contract?: import('./teamLife').Contract
+  /** Phase 2 (B3): hardship waivers used (entry + travel waived once per season after the loan / bailout; seasonEconomy.ts) */
+  hardship?: HardshipRecord[]
 }
 
 // ───────────────────────────── v1.5.1 sponsor try-out (types + gate; the logic lives in tryout.ts)
@@ -832,7 +835,7 @@ export function eventCosts(st: CareerState, season: Season, round: Round, car: C
   const ev = EVENT_TIERS[season.tier - 1]
   const team = st.team ? TEAMS.find((t) => t.id === st.team!.id) : undefined
   const lines: CostLine[] = []
-  lines.push({ kind: 'entry', label: `Entry fee (${ev.name})`, amount: team?.coversEntry ? 0 : ev.entry, note: team?.coversEntry ? `Covered by ${team.name}` : undefined })
+  lines.push({ kind: 'entry', label: `Entry fee (${ev.name})`, amount: team?.coversEntry ? 0 : Math.round(ev.entry * entryLengthScale(season.rounds.length)), note: team?.coversEntry ? `Covered by ${team.name}` : entryLengthScale(season.rounds.length) < 1 ? `Season-ticket discount (${season.rounds.length} rounds)` : undefined })
   const band = travelBand(round.track.country)
   const tf = TRANSPORT.find((t) => t.id === st.transport)!.travelFactor
   lines.push({ kind: 'travel', label: `Travel & logistics (${band.band}, ~${TRAVEL[band.band].km} km)`, amount: Math.round(TRAVEL[band.band].cost * tf * SERIES_TRAVEL[season.series]), note: band.nominal ? 'Fictional/unknown venue — nominal domestic cost.' : undefined })
@@ -840,7 +843,9 @@ export function eventCosts(st: CareerState, season: Season, round: Round, car: C
   lines.push({ kind: 'tyres', label: st.tyreStock > 0 ? 'Tyres (1 set from stock)' : 'Tyres (1 set, bought at the track)', amount: st.tyreStock > 0 ? 0 : cons.tyreSet })
   lines.push({ kind: 'fuel', label: 'Fuel', amount: Math.round(cons.fuel * (1 + (season.tier - 1) * 0.25)) })
   const red = (st.garage?.facilities.includes('partsstore') ? 0.8 : 1) * (st.staff.includes('mechanic') ? 0.85 : 1)
-  lines.push({ kind: 'maintenance', label: 'Maintenance & wear', amount: Math.round(car.price * MAINTENANCE_RATE * red) })
+  // Phase 2 (B3): mechanical wear: upkeep rises after the car's 12th event (capped), see seasonEconomy.ts
+  const wf = wearFactor(st.cars.find((c) => c.uid === season.carUid)?.events ?? 0)
+  lines.push({ kind: 'maintenance', label: 'Maintenance & wear', amount: Math.round(car.price * MAINTENANCE_RATE * red * wf), note: wf > 1 ? `Mechanical wear +${Math.round((wf - 1) * 100)}%` : undefined })
   const wages = st.staff.filter((id) => !(id === 'codriver' && season.series !== 'rally')).reduce((a, id) => a + STAFF.find((x) => x.id === id)!.wage, 0)
   if (wages) lines.push({ kind: 'wages', label: 'Staff wages', amount: wages })
   return lines
@@ -853,10 +858,18 @@ export function enterRound(st: CareerState, roundId: string, car: CareerCar, lev
   if (round.status !== 'upcoming') fail('Already entered.')
   const prev = season.rounds.find((r) => r.index === round.index - 1)
   if (prev && prev.status !== 'done') fail(`Finish round ${prev.index} first.`)
-  const lines = eventCosts(st, season, round, car)
+  let lines = eventCosts(st, season, round, car)
+  // Phase 2 (B3): hardship waiver: entry + travel waived once per season after the loan / bailout (no unfair bankruptcy)
+  let waiver: HardshipRecord | null = null
+  if (hardshipEligible({ credits: st.credits, total: costTotal(lines), seasonNo: season.number, loanSeason: st.loan?.season ?? null, bailoutSeasons: st.bailouts.map((b) => b.season), used: st.hardship ?? [] })) {
+    const waived = lines.filter((l) => l.kind === 'entry' || l.kind === 'travel').reduce((a, l) => a + l.amount, 0)
+    const relieved = lines.map((l) => (l.kind === 'entry' || l.kind === 'travel' ? { ...l, amount: 0, note: 'Hardship waiver from the organisers' } : l))
+    if (st.credits >= costTotal(relieved) && waived > 0) { lines = relieved; waiver = { season: season.number, roundId, at: now.toISOString(), waived } }
+  }
   if (st.credits < costTotal(lines)) fail(`This weekend costs ${fmtCr(costTotal(lines))} and you have ${fmtCr(st.credits)}. Take a rookie loan, a sponsor bailout, or sell something.`)
-  let s = st
+  let s: CareerState = waiver ? { ...st, hardship: [...(st.hardship ?? []), waiver] } : st
   const at = now.toISOString()
+  if (waiver) s = news(s, 'info', `Hardship waiver: the organisers covered ${fmtCr(waiver.waived)} of entry and travel for R${round.index} ${round.track.name}. One per season.`, undefined, at)
   for (const l of lines) if (l.amount) s = tx(s, -l.amount, l.kind, `R${round.index} ${round.track.name}: ${l.label}`, round.id, at)
   if (st.tyreStock > 0) s = { ...s, tyreStock: s.tyreStock - 1 }
   for (const sp of s.sponsors) {
@@ -919,7 +932,7 @@ export function settleRound(st: CareerState, roundId: string, o: Outcome, car: C
   // v1.5.1 bigger grids: beyond P12 the prize tapers from the P12 prize (5% a place, at least half)
   const basePrize = ev.prize[pos - 1] ?? Math.round(ev.prize[ev.prize.length - 1] * Math.max(0.5, 1 - 0.05 * (pos - ev.prize.length)))
   // v1.5.36 (A1): GT4 / GT3 / Endurance / Formula prizes scale with the tier profile (tierProfiles.ts); 1 elsewhere
-  let prize = basePrize * (rally ? RALLY_PRIZE_FACTOR : 1) * tierPrizeScale(season.series) * (1 + (st.staff.includes('engineer') ? 0.05 : 0) + (rally && st.staff.includes('codriver') ? 0.03 : 0))
+  let prize = basePrize * (rally ? RALLY_PRIZE_FACTOR : 1) * tierPrizeScale(season.series) * prizeLengthScale(season.rounds.length) * (1 + (st.staff.includes('engineer') ? 0.05 : 0) + (rally && st.staff.includes('codriver') ? 0.03 : 0))
   const bonuses: { label: string; amount: number }[] = []
   // v1.4.4: restarts with Hardcore off are allowed but cost 10% of the prize each (max 30%)
   const restarts = round.restarts ?? 0
@@ -1029,7 +1042,7 @@ export function endSeason(st: CareerState, seasonId: string, at = new Date().toI
   const allDone = season.rounds.every((r) => r.status === 'done')
   // a championship position only counts when at least one real (non-fixture) round was settled
   const settled = season.rounds.some((r) => r.status === 'done' && r.result && !r.result.fixture)
-  const champBonus = pos <= 3 && settled ? Math.round(ev.prize[0] * [2, 1.2, 0.8][pos - 1]) : 0
+  const champBonus = pos <= 3 && settled ? Math.round(ev.prize[0] * [2, 1.2, 0.8][pos - 1] * championshipLengthScale(season.rounds.length)) : 0
   if (champBonus) s = tx(s, champBonus, 'prize', `Season ${season.number} championship: P${pos}`, seasonId, at)
   if (allDone) for (const sp of s.sponsors) { const d = SPONSORS.find((x) => x.id === sp.id)!; for (const ob of d.objectives.filter((o) => o.kind === 'all-rounds')) s = tx(s, ob.pay, 'sponsor', `${d.name}: ${ob.label}`, seasonId, at) }
   if (pos <= 3 && settled) { const [id, seq] = nextId(s, 'tr'); s = { ...s, seq, trophies: [...s.trophies, { id, at, hardcore: s.hardcore === true && !s.hardcoreBroken, title: pos === 1 ? `Champion — Season ${season.number}` : `Championship P${pos} — Season ${season.number}`, detail: `${SERIES.find((x) => x.id === season.series)!.name}, ${ev.name} tier (vs pace targets)`, tier: pos === 1 ? 'championship' : pos === 2 ? 'silver' : 'bronze', seasonId }] } }

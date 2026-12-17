@@ -47,6 +47,8 @@ export interface StoryState {
   flags: Record<string, true>
   meters: StoryMeters
   dilemmas: Record<string, StoryDilemmaRecord>
+  /** Phase 2 (B3): the nemesis private bet, recorded on acceptance and settled at the next race you both start (nemesisBet.ts) */
+  bet?: import('./nemesisBet').NemesisBet
 }
 export const DEFAULT_METERS: StoryMeters = { teamTrust: 50, sponsorMorale: 50, rivalIntensity: 30, pressRep: 50 }
 export const emptyStory = (): StoryState => ({ v: 1, act: 1, seen: [], pending: [], flags: {}, meters: { ...DEFAULT_METERS }, dilemmas: {} })
@@ -64,7 +66,8 @@ export function storyOf(st: Pick<CareerState, 'story'>): StoryState {
     pending: Array.isArray(s.pending) ? s.pending.filter((x) => typeof x === 'string') : [],
     flags: s.flags && typeof s.flags === 'object' ? Object.fromEntries(Object.entries(s.flags).filter(([, v]) => v === true)) as Record<string, true> : {},
     meters: { teamTrust: clamp100(m.teamTrust), sponsorMorale: clamp100(m.sponsorMorale), rivalIntensity: clamp100(m.rivalIntensity), pressRep: clamp100(m.pressRep) },
-    dilemmas: s.dilemmas && typeof s.dilemmas === 'object' ? { ...s.dilemmas } : {}
+    dilemmas: s.dilemmas && typeof s.dilemmas === 'object' ? { ...s.dilemmas } : {},
+    ...(s.bet && typeof s.bet === 'object' && typeof s.bet.rivalName === 'string' ? { bet: { ...s.bet } } : {})
   }
 }
 
@@ -201,7 +204,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   { id: 'd5-wager', act: 3, from: 'nemesis', subject: 'A private bet', when: (f) => !!f.nemesis,
     body: (f) => `A message from ${nem(f)}: "Next time we race, loser buys the whole paddock dinner. Unless you are scared."`,
     choices: [
-      { id: 'accept', label: 'You are on', detail: 'Rival intensity +20 · reputation +1', effects: { rivalIntensity: 20, reputation: 1 }, flags: ['nemesisBet'] },
+      { id: 'accept', label: 'You are on', detail: 'Rival intensity +20 · reputation +1 · settled at your next race together: the loser pays the paddock dinner (400–2,500 AC¢ by tier)', effects: { rivalIntensity: 20, reputation: 1 }, flags: ['nemesisBet'] },
       { id: 'decline', label: 'Ignore it', detail: 'Rival intensity −5 · team trust +3', effects: { rivalIntensity: -5, teamTrust: 3 } }
     ] },
   { id: 'd6-factory', act: 4, from: 'principal', subject: 'Loyalty or the factory?', when: () => true,
@@ -222,7 +225,7 @@ export const dilemmaById = (id: string) => DILEMMAS.find((d) => d.id === id)
 export const STORY_FLAG_LABEL: Record<string, string> = {
   dataDriven: 'Data-first driver', instinct: 'Drives on instinct', sponsorFriendly: 'Sponsor-friendly', focused: 'Race-focused', cleanPromise: 'Promised clean races',
   podiumPromise: 'Promised podiums', quietType: 'Lets results talk', mediaStar: 'Media star', feudPublic: 'Public feud', highRoad: 'Took the high road',
-  nemesisBet: 'Bet with the nemesis', loyal: 'Loyal to the small team', factorySeat: 'Factory driver', factoryGT: 'Factory GT seat', factoryFormula: 'Factory Formula / Endurance seat',
+  nemesisBet: 'Bet with the nemesis', nemesisBetWon: 'Won the private bet', nemesisBetLost: 'Lost the private bet', nemesisBetOff: 'Private bet called off', loyal: 'Loyal to the small team', factorySeat: 'Factory driver', factoryGT: 'Factory GT seat', factoryFormula: 'Factory Formula / Endurance seat',
   attackMode: 'Attacking title run', bankMode: 'Points-banking title run'
 }
 

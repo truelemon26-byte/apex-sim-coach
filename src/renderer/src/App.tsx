@@ -44,6 +44,9 @@ import { Subtitles } from './components/Subtitles'
 import { installCareerNarration } from './lib/careerNarration'
 import { api } from './lib/api'
 import { installSoundtrack, useSoundtrack } from './lib/soundtrack'
+import { installPaddockAmbient } from './lib/paddockAmbient'
+import { SetupWizardHost } from './components/SetupWizard'
+import { KeyboardShortcuts } from './components/KeyboardShortcuts'
 import { installStartupGate, useStartupRevealed } from './lib/startupGate'
 
 const NAV: { section: string; items: { id: Route; label: string; icon: typeof Gauge }[] }[] = [
@@ -90,6 +93,8 @@ export default function App() {
     if (api.screenshotMode) { (window as unknown as { __apexSoundtrack?: typeof useSoundtrack }).__apexSoundtrack = useSoundtrack; return }
     return installSoundtrack()
   }, [ready, revealed])
+  // Phase 2 (B2): ambient paddock bed. One looping element, silent until Liam's file exists, paused while AC runs.
+  useEffect(() => { if (!ready || !revealed || api.screenshotMode) return; return installPaddockAmbient(api.tray) }, [ready, revealed])
   useEffect(() => { if (ready && revealed && route !== 'track' && !onboarding) narrateRoute(route) }, [route, ready, revealed])
   // greeting + weekly attendance nudge, once per launch (after onboarding)
   const [greeted, setGreeted] = useState(false)
@@ -130,9 +135,10 @@ export default function App() {
   return (
     <MotionConfig reducedMotion={settings.reducedMotion ? 'always' : 'user'}>
       <Background />
+      <a href="#main-content" className="skip-link" onClick={(e) => { e.preventDefault(); document.getElementById('main-content')?.focus() }}>Skip to content</a>
       <div className="titlebar" />
       <div className="app">
-        <motion.aside className="sidebar" initial={{ x: -40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ duration: 0.7, ease }}>
+        <motion.aside className="sidebar" aria-label="Sidebar" initial={{ x: -40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ duration: 0.7, ease }}>
           <div className="brand">
             <div className="brand-mark"><Gauge size={21} color="#fff" strokeWidth={2.4} /></div>
             <div>
@@ -140,14 +146,15 @@ export default function App() {
               <div className="brand-sub">Zero to Pro</div>
             </div>
           </div>
+          <nav aria-label="Main navigation" style={{ display: 'contents' }}>
           {NAV.map((g) => (
-            <div key={g.section} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <div className="nav-section">{g.section}</div>
+            <div key={g.section} role="group" aria-labelledby={`nav-${g.section}`} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <div className="nav-section" id={`nav-${g.section}`}>{g.section}</div>
               {g.items.map((it) => {
                 const Icon = it.icon
                 const active = route === it.id || (it.id === 'tracks' && route === 'track')
                 return (
-                  <motion.button key={it.id} className={`nav-item ${active ? 'active' : ''}`} onClick={() => go(it.id)} whileTap={{ scale: 0.97 }} data-narrate={it.label} data-narrate-key={`menu.${it.id}`}>
+                  <motion.button key={it.id} className={`nav-item ${active ? 'active' : ''}`} onClick={() => go(it.id)} whileTap={{ scale: 0.97 }} aria-current={active ? 'page' : undefined} data-narrate={it.label} data-narrate-key={`menu.${it.id}`}>
                     {active && <motion.span layoutId="nav-bg" className="nav-bg" transition={{ type: 'spring', stiffness: 420, damping: 36 }} />}
                     {active && <motion.span layoutId="nav-bar" className="nav-bar" transition={{ type: 'spring', stiffness: 420, damping: 36 }} />}
                     <Icon size={18} strokeWidth={active ? 2.3 : 1.8} />
@@ -158,6 +165,7 @@ export default function App() {
               })}
             </div>
           ))}
+          </nav>
           <div className="sidebar-foot">
             {profile.onboarded && (
               <button className="row" onClick={() => go('profile')} data-narrate="Your driver profile" style={{ gap: 10, padding: 6, borderRadius: 12, border: '1px solid var(--line)', background: 'rgba(255,255,255,0.02)', cursor: 'pointer', textAlign: 'left' }}>
@@ -183,7 +191,7 @@ export default function App() {
             </div>
           </div>
         </motion.aside>
-        <main className="main">
+        <main className="main" id="main-content" tabIndex={-1} aria-label={NAV.flatMap((g) => g.items).find((i) => i.id === route)?.label ?? (route === 'settings' ? 'Settings' : 'Main content')}>
           <AnimatePresence mode="wait">
             <motion.div key={route} style={{ position: 'absolute', inset: 0 }}
               initial={{ opacity: 0, x: 24, filter: 'blur(8px)' }} animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, x: -24, filter: 'blur(8px)' }}
@@ -195,6 +203,8 @@ export default function App() {
       </div>
       <AnimatePresence>{ready && !onboarding && <ChallengeHud key="hud" />}</AnimatePresence>
       {ready && <RewardCelebration />}
+      <SetupWizardHost />
+      <KeyboardShortcuts />
       {ready && <ChallengeToast />}
       {ready && <CelebrationLayer />}
       {ready && <UnlockRevealLayer />}
