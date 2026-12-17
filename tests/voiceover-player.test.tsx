@@ -12,6 +12,7 @@ class FakeAudio { src: string; volume = 1; onended: (() => void) | null = null; 
 ;(globalThis as unknown as { Audio: unknown }).Audio = FakeAudio
 
 const vo = await import('../src/renderer/src/lib/voiceover')
+const { SFX_IDS: V1537_IDS } = await import('../src/shared/voice/voiceover')
 const { useApp } = await import('../src/renderer/src/lib/store')
 const { DEFAULT_SETTINGS } = await import('../src/shared/types')
 const setVo = (p: Record<string, unknown>) => useApp.setState({ settings: { ...DEFAULT_SETTINGS, voiceover: p } })
@@ -119,7 +120,8 @@ describe('effect slots: Liam\'s own files (win, podium, purchase), the rest fall
   beforeEach(() => { vo.stopVoiceover(); vo.setLaunchProbe(() => null); played.length = 0; setVo({}); clock += 10_000; vi.spyOn(Date, 'now').mockImplementation(() => clock) })
   afterEach(() => { vi.restoreAllMocks() })
   it('bundles exactly Liam\'s three WAVs, unaltered, in their slots', async () => {
-    expect(vo.sfxFiles().sort()).toEqual(['sfx.podium', 'sfx.purchase', 'sfx.win'])
+    // v1.5.37: all 22 slots now hold Liam's files (the three original WAVs stay unaltered)
+    expect(vo.sfxFiles().sort()).toEqual([...V1537_IDS].sort())
     const { readFileSync } = await import('node:fs'); const { createHash } = await import('node:crypto'); const { join } = await import('node:path')
     const sha = (p: string) => createHash('sha256').update(readFileSync(join(__dirname, '..', 'resources/voiceover/sfx', p))).digest('hex')
     expect(sha('sfx.win.wav')).toBe('3c539590fd385c194569aa962d9f839c755f4a3419e0143aa8cc802ff7a3821a') // "massive sport.wav"
@@ -150,9 +152,9 @@ describe('effect slots: Liam\'s own files (win, podium, purchase), the rest fall
     vo.setLaunchProbe(() => null); expect(vo.playSfx('sfx.purchase')).toBe(true); expect(played).toHaveLength(1)
   })
   it('slots without a file report it, so callers fall back to the earlier synthesised cue or stay silent', () => {
-    expect(vo.playSfx('sfx.trophy')).toBe(false)
-    expect(vo.playSfx('sfx.invite')).toBe(false)
-    expect(vo.cueViaSlot('trophy')).toBe(false) // → earlier synth cue
+    expect(vo.playSfx('sfx.trophy')).toBe(true) // v1.5.37: Liam's trophy file
+    expect(vo.playSfx('sfx.invite')).toBe(true) // v1.5.37: Liam's invite file
+    expect(vo.cueViaSlot('trophy')).toBe(true) // v1.5.37: Liam's file replaces the earlier synth cue
     expect(vo.cueViaSlot('light')).toBe(false) // grid lights never had a slot: earlier synth cue
     setVo({ sfx: false }); expect(vo.cueViaSlot('light')).toBe(true) // effects off: silent
   })

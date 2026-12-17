@@ -25,8 +25,8 @@ const setSt = (p: Record<string, unknown>, extra: Record<string, unknown> = {}) 
 
 describe('soundtrack rules', () => {
   it('Dj Ap3Xxx tracks plus the twenty-three supplied songs; defaults on, 35%, shuffle, duck 25%', () => {
-    expect(S.SOUNDTRACK.map((t) => t.title)).toEqual(['Circle in the Smoke', 'Midnight Velocity', 'Midnight Tarmac Chase', 'Born For The Street', 'Fast Lane Crown', 'Fast Lane Heart', 'Full Throttle Heart', 'Green Light Run', 'Aim Higher', 'Big Whip Big Steps', 'Big Whip Big Win', 'Born For This', 'Born To Rise', 'Built For The Top', 'Built To Win', 'Champion Heart', 'Redline Whiskey', 'Steel Machine', 'Redline on the Asphalt', 'Claim We Crown', 'Velocity of Dawn', 'Blue Lights Run', 'Fast Lane Payday', 'Built From The Frame', 'Luxury Cruise', 'Drifting Cars'])
-    expect(S.SOUNDTRACK.filter((t) => t.art === 'webm').map((t) => t.album)).toEqual(['Concrete Rituals', 'Tarmac Theory', 'London Night Velocity'])
+    expect(S.SOUNDTRACK.map((t) => t.title)).toEqual(['Circle in the Smoke', 'Midnight Velocity', 'Midnight Tarmac Chase', 'Empire of One', 'Gravity Left Behind', 'Titanium Bones', 'Born For The Street', 'Fast Lane Crown', 'Fast Lane Heart', 'Full Throttle Heart', 'Green Light Run', 'Aim Higher', 'Big Whip Big Steps', 'Big Whip Big Win', 'Born For This', 'Born To Rise', 'Built For The Top', 'Built To Win', 'Champion Heart', 'Redline Whiskey', 'Steel Machine', 'Redline on the Asphalt', 'Claim We Crown', 'Velocity of Dawn', 'Blue Lights Run', 'Fast Lane Payday', 'Built From The Frame', 'Luxury Cruise', 'Drifting Cars'])
+    expect(S.SOUNDTRACK.filter((t) => t.art === 'webm').map((t) => t.album)).toEqual(['Concrete Rituals', 'Tarmac Theory', 'London Night Velocity', 'Sovereign Reign', 'Velvet Horizon', 'Sovereign Intent'])
     const covers = S.SOUNDTRACK.filter((t) => t.art === 'cover')
     expect(covers.map((t) => [t.id, t.artist, t.album, t.cover])).toEqual([
       ['born-for-the-street', 'Street Kings', 'No Brakes', 'street-kings-no-brakes'],
@@ -161,7 +161,7 @@ describe('player', () => {
     setSt({ shuffle: false }); st.tick()
     const ids: string[] = [st.useSoundtrack.getState().track!.id]
     for (let i = 0; i < 3; i++) { created.at(-1)!.onended!(); ids.push(st.useSoundtrack.getState().track!.id) }
-    expect(ids).toEqual(['circle-in-the-smoke', 'midnight-velocity', 'midnight-tarmac-chase', 'born-for-the-street'])
+    expect(ids).toEqual(['circle-in-the-smoke', 'midnight-velocity', 'midnight-tarmac-chase', 'empire-of-one'])
   })
   it('the tray hand-off stops music with narration; tray reopen comes back through tick()', () => {
     const t = readFileSync(join(ROOT, 'src/renderer/src/lib/tray.ts'), 'utf8')

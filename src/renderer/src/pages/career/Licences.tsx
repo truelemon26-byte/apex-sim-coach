@@ -3,6 +3,7 @@ import { Check, Lock, ShieldCheck } from 'lucide-react'
 import { LICENCES, buyLicence, fmtCr, licenceProgress } from '@shared/career'
 import { Card, CardHead } from '../../components/ui'
 import { LicenceCard } from '../../components/career/fx'
+import { LicenceModelPreview } from '../../components/career/LicenceModelPreview'
 import { useApp } from '../../lib/store'
 import { useCareer } from '../../lib/career'
 import { useChallenges } from '../../lib/challenges'
@@ -36,6 +37,7 @@ export function Licences() {
         </div>
       </div>
     )}
+    <LicenceModelPreview />
     <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 16 }}>
       {(['circuit', 'rally'] as const).map((path) => (
         <Card key={path} hover={false} style={{ padding: 18 }}>

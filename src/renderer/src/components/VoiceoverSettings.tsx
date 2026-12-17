@@ -46,7 +46,7 @@ export function VoiceoverCard({ settings, save }: { settings: Settings; save: (s
         <button className="btn sm" onClick={() => playSfx('sfx.podium')} data-testid="sfx-test"><Play size={13} /> Test</button>
       </Row>
       <div style={{ paddingTop: 14, display: 'flex', alignItems: 'center', gap: 8, fontWeight: 800, fontSize: 12, letterSpacing: '0.14em', textTransform: 'uppercase' }}><Music size={14} /> Soundtrack</div>
-      <Row label="Soundtrack" hint={`${SOUNDTRACK.length} tracks in menus and career screens. The first three are by Dj Ap3Xxx. The other fifteen use the artist and album printed on their cover. Music dips under narration and voice lines, fades out when a race launches and never plays while Assetto Corsa is running; it comes back after the race.`}>
+      <Row label="Soundtrack" hint={`${SOUNDTRACK.length} tracks in menus and career screens. Six are by Dj Ap3Xxx (three added in 1.5.37). The other twenty-three use the artist and album printed on their cover. Music dips under narration and voice lines, fades out when a race launches and never plays while Assetto Corsa is running; it comes back after the race.`}>
         <Toggle on={st.enabled} onChange={(x) => { if (!x) stopSoundtrack(); setSt({ enabled: x }) }} label="Soundtrack" />
       </Row>
       <Row label={`Music volume · ${Math.round(st.volume * 100)}%`}>

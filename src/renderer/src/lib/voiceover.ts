@@ -13,6 +13,19 @@ export const SFX_EXTENSIONS = ['mp3', 'wav', 'ogg', 'oga', 'flac', 'm4a', 'aac',
 const MANIFESTS = import.meta.glob('../../../../resources/voiceover/manifest.json', { eager: true, import: 'default' }) as Record<string, { clips?: Record<string, { text?: string }> }>
 const URLS = new Map<string, string>()
 for (const [k, url] of Object.entries(FILES)) URLS.set(k.slice(k.indexOf('resources/voiceover/') + 'resources/voiceover/'.length), url)
+// v1.5.37: licence ceremony clips, Liam's files in resources/licences/sfx/{reveal,firework,celebrate}.<ext>, bundled by Vite.
+const LICENCE_FILES = import.meta.glob('../../../../resources/licences/sfx/*.{mp3,wav,ogg,oga,flac,m4a,aac,webm,opus}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
+export type LicenceSfxName = 'reveal' | 'firework' | 'celebrate'
+export const LICENCE_SFX_NAMES: readonly LicenceSfxName[] = ['reveal', 'firework', 'celebrate']
+const LICENCE_URLS = new Map<string, string>()
+for (const [k, url] of Object.entries(LICENCE_FILES)) {
+  const file = k.slice(k.lastIndexOf('/') + 1)
+  LICENCE_URLS.set(file.slice(0, file.lastIndexOf('.')), url)
+}
+/** Bundled URL of a licence ceremony clip, or null when there is no file for it. */
+export const licenceSfxUrl = (name: LicenceSfxName): string | null => LICENCE_URLS.get(name) ?? null
+export const licenceSfxFiles = () => LICENCE_SFX_NAMES.filter((n) => licenceSfxUrl(n) !== null)
+
 const TEXT = new Map<string, string>()
 for (const m of Object.values(MANIFESTS)) for (const [rel, c] of Object.entries(m.clips ?? {})) if (c.text) TEXT.set(rel, c.text)
 
@@ -234,6 +247,31 @@ export function playFirstSfx(ids: (SfxId | undefined)[]): boolean {
   return false
 }
 /** v1.5.36: play the slot wired to an app moment (garage door, repair, press cameras, mail, drill pass…). Missing file = silent. */
+/**
+ * v1.5.37: licence ceremony sequence (reveal, firework at 0.9 s, celebrate at 1.6 s), the timings from LicenceReveal.tsx.
+ * Respects the effects switch and volume, and stays quiet while Assetto Corsa runs. Returns false if no clip exists.
+ */
+export function playLicenceCeremony(): boolean {
+  const s = settings()
+  if (!s.sfx || s.sfxVolume <= 0 || simRunning()) return false
+  const schedule: [LicenceSfxName, number][] = [['reveal', 0], ['firework', 900], ['celebrate', 1600]]
+  let any = false
+  for (const [name, delay] of schedule) {
+    const url = licenceSfxUrl(name)
+    if (!url) continue
+    any = true
+    const start = () => {
+      if (simRunning() || typeof Audio === 'undefined') return
+      const a = new Audio(url)
+      a.volume = s.sfxVolume * 0.8
+      sfxPlaying.add(a)
+      a.onended = a.onerror = () => sfxPlaying.delete(a)
+      try { const pr = a.play(); if (pr && typeof pr.catch === 'function') pr.catch(() => sfxPlaying.delete(a)) } catch { sfxPlaying.delete(a) }
+    }
+    if (delay === 0) start(); else setTimeout(start, delay)
+  }
+  return any
+}
 export const playSfxEvent = (ev: SfxEvent): boolean => playSfx(SFX_EVENTS[ev])
 /** Effects switched on and AC not running (used when deciding whether a fallback sound may play). */
 export const sfxAllowed = () => settings().sfx && !simRunning()
