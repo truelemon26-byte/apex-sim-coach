@@ -116,7 +116,7 @@ describe('v1.5.38 hand-off to the dashboard', () => {
   })
   it('splash: frameless, dark, autoplay with audio, object-fit contain, Esc/click skip and a status line', () => {
     const s = src('src/main/splash.ts')
-    for (const k of ['frame: false', "backgroundColor: '#05060a'", 'show: true', "autoplayPolicy: 'no-user-gesture-required'", "'../preload/splash.js'"]) expect(s).toContain(k)
+    for (const k of ['frame: false', "backgroundColor: '#000000'", 'show: true', "autoplayPolicy: 'no-user-gesture-required'", "'../preload/splash.js'"]) expect(s).toContain(k)
     const html = src('src/renderer/splash.html')
     expect(html).toContain('object-fit: contain')
     expect(html).toContain('Press Esc or click to skip')
