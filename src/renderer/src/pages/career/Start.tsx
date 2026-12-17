@@ -47,7 +47,7 @@ export function Start() {
           </div>
           <div className="dim" style={{ fontSize: 11.5, marginTop: 6 }}>You can change this later in Settings. Switching Hardcore off mid-career marks the career non-hardcore for good.</div>
           <div className="row" style={{ gap: 12, marginTop: 14 }}>
-            <button className="btn primary" onClick={() => act((s) => startCareer(s, undefined, { hardcore, tryout: true }), { say: `Welcome to your career. You've got ${STARTING_CREDITS.toLocaleString('en-GB')} Apex Credits. First job: the sponsor try-out.` })}>Start my career</button>
+            <button className="btn primary" onClick={() => act((s) => startCareer(s, undefined, { hardcore, tryout: true, nationality: useApp.getState().profile.nationality }), { say: `Welcome to your career. You've got ${STARTING_CREDITS.toLocaleString('en-GB')} Apex Credits. First job: the sponsor try-out.` })}>Start my career</button>
             <span className="dim" style={{ fontSize: 12 }}>Apex Credits are fictional — no real money anywhere.</span>
           </div>
         </div>

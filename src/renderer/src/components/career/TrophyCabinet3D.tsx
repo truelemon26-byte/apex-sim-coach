@@ -232,6 +232,7 @@ export function TrophyTurntable({ file, full, earned, reduce, label, onFail }: {
     if (!host.current) return
     let dead = false; let dispose = () => {}
     setDetail(full ? 'loading' : 'lower')
+    if (!full?.url) return
     ;(async () => {
       try {
         const L = await loadThree(); if (dead) return
@@ -248,32 +249,24 @@ export function TrophyTurntable({ file, full, earned, reduce, label, onFail }: {
         ctl.minPolarAngle = Math.PI * 0.2; ctl.maxPolarAngle = Math.PI * 0.6; ctl.target.set(0, 0.5, 0); ctl.minDistance = 1.0; ctl.maxDistance = 4.5
         cam.position.set(0, 0.85, 2.9); ctl.update()
         const holder = new T.Group(); scene.add(holder)
-        let low: import('three').Object3D | null = await loadTrophyModel(L, renderer, trophyGlbUrl(file)!, { full: false, silhouette: !earned, envMapIntensity: 1.3 })
-        if (dead) { disposeObject(low); renderer.dispose(); canvas.remove(); return }
-        fitTrophy(T, low, 1, 0.9); holder.add(low)
+        const m = await loadTrophyModel(L, renderer, full.url, { full: true, silhouette: !earned, envMapIntensity: 1.3, isDead: () => dead })
+        if (dead) { disposeObject(m); renderer.dispose(); canvas.remove(); return }
+        fitTrophy(T, m, 1, 0.9); holder.add(m)
         const fit = () => { const w = Math.max(1, el.clientWidth), h = Math.max(1, el.clientHeight); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix() }
         const ro = new ResizeObserver(fit); ro.observe(el); fit()
         let raf = 0
         const loop = () => { raf = requestAnimationFrame(loop); ctl.autoRotate = !red.current; ctl.update(); renderer.render(scene, cam) }
         loop()
         dispose = () => { cancelAnimationFrame(raf); ro.disconnect(); ctl.dispose(); disposeObject(scene); env.dispose(); renderer.dispose(); renderer.forceContextLoss(); canvas.remove() }
-        if (full) {
-          try {
-            const m = await loadTrophyModel(L, renderer, full.url, { full: true, silhouette: !earned, envMapIntensity: 1.3, isDead: () => dead })
-            if (dead) { disposeObject(m); return }
-            fitTrophy(T, m, 1, 0.9); holder.add(m)
-            if (low) { holder.remove(low); disposeObject(low); low = null }
-            setDetail('full')
-          } catch { if (!dead) setDetail('failed') }
-        }
+        setDetail('full')
       } catch { if (!dead) onFail?.() }
     })()
     return () => { dead = true; dispose() }
   }, [file, earned, full?.url])
   const chip = detail === 'full' && full ? `Full detail · ${fmtCount(full.triangles)} triangles · ${full.maxMap}² maps`
     : detail === 'loading' ? 'Loading full detail…'
-    : detail === 'failed' ? 'Lower-detail copy · the full-detail file could not be read (Settings → Career · Trophies → Verify)'
-    : 'Lower-detail copy · install the full-detail models in Settings → Career · Trophies'
+    : detail === 'failed' ? 'The full-detail file could not be read. Install trophy models again from Settings → Career.'
+    : 'Full-detail model not installed. Use Install trophy models.'
   return (
     <>
       <div ref={host} role="img" aria-label={label} data-testid="trophy-turntable" style={{ width: '100%', height: '100%', cursor: 'grab' }} />

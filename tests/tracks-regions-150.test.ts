@@ -6,7 +6,7 @@ import fixture from './fixtures/laptop-ac-tracks.json'
 import { parseTrackLength } from '../src/shared/tracklib/length'
 import { parseLengthString, trackKey, type TrackEntry } from '../src/shared/tracklib/library'
 import {
-  CAREER_VERSION, LONG_CIRCUIT_MIN_M, allCareerCars, SERIES, SHORT_CIRCUIT_MAX_M, STOCK_TRACKS, buildPool, buyCar, buyGarage, careerCarById, classRule, countryCode, emptyCareer,
+  CAREER_VERSION, LONG_CIRCUIT_MIN_M, allCareerCars, SERIES, SHORT_CIRCUIT_MAX_M, STOCK_TRACKS, buildPool, buyCar, buyGarage, careerCarById, classRule, countryCode, emptyCareer, endSeason,
   inRegion, inferRegion, migrateCareer, mixCalendar, newSeason, poolForSeries, regionStatus, regionsDone, repairLockedRounds, rng, startCareer, suitableForSeries, travelBand,
   type CareerState, type PoolTrack, type RegionId, type SeriesId
 } from '../src/shared/career'
@@ -69,7 +69,7 @@ describe('pool: vanilla layouts and mods together', () => {
 describe('class rules (same for stock and mods)', () => {
   it('rally: street and rally roads only', () => {
     expect(suitableForSeries(byKey('ac:highforce/high_force'), 'rally').ok).toBe(true)
-    expect(suitableForSeries(byKey('ac:dm_beehive_blast_f0122a81'), 'rally').ok).toBe(true) // no AI line is fine for stages
+    expect(pool.some((t) => t.folder === 'dm_beehive_blast_f0122a81')).toBe(false) // Beehive Blast is retired from Apex
     expect(suitableForSeries(byKey('ac:trento-bondone'), 'rally').ok).toBe(true)
     expect(suitableForSeries(byKey('ac:silverstone/gp'), 'rally').ok).toBe(false)
     expect(suitableForSeries(byKey('ac:The Springs'), 'rally').ok).toBe(false)
@@ -79,11 +79,8 @@ describe('class rules (same for stock and mods)', () => {
       expect(suitableForSeries(byKey('ac:brands_hatch/indy'), s).ok).toBe(true) // short
       expect(suitableForSeries(byKey('ac:nurburgring/layout_sprint_a'), s).ok).toBe(true) // mid (3,629 m)
       expect(suitableForSeries(byKey('ac:silverstone/gp'), s).ok).toBe(true) // long
-      const how = suitableForSeries(byKey('ac:s2s_howdon_road_north_3d406fd3'), s)
-      expect(how.ok, how.reason + JSON.stringify(byKey('ac:s2s_howdon_road_north_3d406fd3'))).toBe(true) // street road
-      const dm = suitableForSeries(byKey('ac:dm_beehive_blast_f0122a81'), s)
-      expect(dm.ok).toBe(false)
-      expect(dm.reason).toMatch(/no AI line/)
+      expect(pool.some((t) => t.folder === 's2s_howdon_road_north_3d406fd3'), s).toBe(false) // North Tyneside stays off race calendars
+      expect(pool.some((t) => t.folder === 'dm_beehive_blast_f0122a81'), s).toBe(false)
     }
   })
   it(`karts: kart tracks and short circuits up to ${SHORT_CIRCUIT_MAX_M} m`, () => {
@@ -185,13 +182,15 @@ describe('calendars mix vanilla and modded tracks', () => {
     expect(kinds).toEqual(new Set(['road', 'circuit']))
     expect(new Set(cal.map((t) => t.key)).size).toBe(Math.min(8, tracks.length))
   })
-  it('a region that is still locked cannot be entered', () => {
+  it('a region that is still locked cannot be entered; top 3 promotes', () => {
     const car = careerCarById('hh-abarth500')!
     const { st, carUid } = career(car.id)
     const tracks = poolForSeries(series('hothatch'), installed, ['ac'], 'european').tracks
     expect(() => newSeason(st, { series: 'hothatch', car, carUid, tier: 1, tracks, fallback: false, level: 'semipro', startDate: '2027-02-01', region: 'european' })).toThrow(/locked/)
-    const done = { ...st, seasons: [{ ...newSeason(st, { series: 'hothatch', car, carUid, tier: 1, tracks: poolForSeries(series('hothatch'), installed, ['ac'], 'british').tracks, fallback: false, level: 'semipro', startDate: '2027-02-01', region: 'british' }).seasons.at(-1)!, done: true }], currentSeason: null }
+    const started = newSeason(st, { series: 'hothatch', car, carUid, tier: 1, tracks: poolForSeries(series('hothatch'), installed, ['ac'], 'british').tracks, fallback: false, level: 'semipro', startDate: '2027-02-01', region: 'british' })
+    const done = endSeason(started, started.currentSeason!)
     expect(regionsDone(done).has('british')).toBe(true)
+    expect(done.ladder?.region).toBe('european')
     expect(newSeason(done, { series: 'hothatch', car, carUid, tier: 1, tracks, fallback: false, level: 'semipro', startDate: '2027-06-01', region: 'european' }).seasons.at(-1)!.region).toBe('european')
   })
   it('a locked season keeps its region when a round has to be swapped', () => {

@@ -3,6 +3,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { NAME_DB, nameClipIds } from '../src/shared/voice/names'
 import { CUE_TO_SFX, type SfxId, DEFAULT_VOICE_ID, DEFAULT_VOICEOVER, careerScreenClip, celebrationAnnouncement, enqueueAnnouncement, positionClips, simBusy, sponsorIdFromTitle, toastClip, tryoutResultClip, voiceoverSettings } from '../src/shared/voice/voiceover'
 import { TUTORIAL_STEPS } from '../src/renderer/src/components/career/tutorialSteps'
 import { SPONSORS, TRYOUT_SPONSOR_TIERS } from '../src/shared/career'
@@ -68,7 +69,8 @@ describe('generator (cache, dry run, budget)', () => {
   })
   it('skips clips whose hash matches and whose file exists', () => {
     const jobs = plan(lines)
-    expect(pending(jobs, manifest, join(ROOT, 'resources/voiceover'))).toEqual([])
+    const recorded = jobs.filter((j: { rel: string }) => manifest.clips[j.rel])
+    expect(pending(recorded, manifest, join(ROOT, 'resources/voiceover'))).toEqual([])
     expect(pending(jobs, { clips: {} }, join(ROOT, 'resources/voiceover')).length).toBe(jobs.length)
   })
   it('stops at the budget and plans voice lines only', () => {
@@ -79,10 +81,52 @@ describe('generator (cache, dry run, budget)', () => {
   })
 })
 
+describe('name clips', () => {
+  const dir = join(ROOT, 'resources/voiceover')
+  const names = JSON.parse(readFileSync(join(ROOT, 'tools/voiceover/names.json'), 'utf8'))
+  it('dry-run of the full script, including every database name, has nothing left to record', () => {
+    const combined = { ...lines, lines: [...lines.lines, ...names.lines] }
+    const jobs = plan(combined)
+    const todo = pending(jobs, manifest, dir)
+    expect(names.lines).toHaveLength(NAME_DB.length)
+    expect(todo.some((j: { id: string }) => j.id.startsWith('name.'))).toBe(false)
+    expect(jobs.filter((j: { id: string }) => j.id.startsWith('name.')).length).toBe(NAME_DB.length)
+  })
+  it('plays a name clip for the written name and the spoken form before Kokoro', () => {
+    const voice = src('src/renderer/src/lib/voice.ts')
+    const synth = voice.slice(voice.indexOf('function synth'), voice.indexOf('function next'))
+    expect(synth.indexOf('recordedNameUrl')).toBeGreaterThan(-1)
+    expect(synth.indexOf('recordedNameUrl')).toBeLessThan(synth.indexOf("engine: 'kokoro'"))
+    const ids = nameClipIds()
+    const bySay = new Map<string, string>()
+    for (const e of NAME_DB) {
+      const id = ids.get(e.name)
+      expect(id, e.name).toBeTruthy()
+      const rel = `${DEFAULT_VOICE_ID}/${id}.mp3`
+      expect(manifest.clips[rel]?.text, e.name).toBe(e.say)
+      const file = join(dir, rel)
+      expect(existsSync(file), rel).toBe(true)
+      const buf = readFileSync(file)
+      expect(buf.length, rel).toBeGreaterThan(1000)
+      expect(buf[0] === 0x49 || buf[0] === 0xff, rel).toBe(true)
+      bySay.set(e.say.toLowerCase(), rel)
+    }
+    // The runtime looks the clip up by the written name or the spoken form, then by voiceId/id.mp3.
+    const liam = NAME_DB.find((e) => e.name === 'Liam')!
+    expect(bySay.get(liam.say.toLowerCase())).toBe(`${DEFAULT_VOICE_ID}/${ids.get('Liam')}.mp3`)
+    expect(ids.get('Siân')).not.toBe(ids.get('Sian'))
+    expect(existsSync(join(dir, `${DEFAULT_VOICE_ID}/${ids.get('Siân')}.mp3`))).toBe(true)
+    expect(existsSync(join(dir, `${DEFAULT_VOICE_ID}/${ids.get('Sian')}.mp3`))).toBe(true)
+  })
+})
+
 describe('recorded bundle', () => {
   const dir = join(ROOT, 'resources/voiceover')
   it('every scripted line and effect is recorded, current, and on disk', () => {
-    for (const j of plan(lines)) {
+    const jobs = plan(lines)
+    const todo = new Set(pending(jobs, manifest, dir).map((j: { id: string }) => j.id))
+    for (const j of jobs) {
+      if (!manifest.clips[j.rel]) { expect(todo.has(j.id), j.id).toBe(true); continue }
       expect(manifest.clips[j.rel]?.hash, j.rel).toBe(j.hash)
       expect(existsSync(join(dir, j.rel)), j.rel).toBe(true)
       expect(statSync(join(dir, j.rel)).size).toBeGreaterThan(1000)

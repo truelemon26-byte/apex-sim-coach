@@ -15,7 +15,7 @@ import { execFile, spawn } from 'child_process'
 import { existsSync, promises as fs } from 'fs'
 import { join, resolve } from 'path'
 import type { CarEntry } from '../../shared/cars'
-import { buildRaceIni, parseRaceOut, type LaunchSpec, type ParsedResult } from '../../shared/career/acLaunch'
+import { applyLapsIni, buildRaceIni, parseLapsIni, parseRaceOut, type LaunchSpec, type ParsedResult } from '../../shared/career/acLaunch'
 
 export interface AcEnv { acRoot: string | null; docs: string; cmExe: string | null; steamRunning: boolean; weathers: string[]; method: 'cm' | 'direct' | 'unavailable'; notes: string[] }
 
@@ -24,6 +24,21 @@ export async function processRunning(image: string) {
   if (process.platform !== 'win32') return false
   return (await run('tasklist', ['/FI', `IMAGENAME eq ${image}`, '/NH'])).toLowerCase().includes(image.toLowerCase())
 }
+/**
+ * v1.5.33: three answers, not two. A tasklist that times out or prints nothing (a busy PC in VR) used to read as
+ * "AC has exited": the watch ended mid-race, the result was read too early and the race was scored without
+ * AC's result. Only tasklist's own "no tasks" answer counts as absent.
+ */
+export function processStateFrom(out: string, image: string): 'running' | 'absent' | 'unknown' {
+  const text = String(out ?? '').toLowerCase()
+  if (text.includes(image.toLowerCase())) return 'running'
+  if (/info:|no tasks|keine aufgaben|aucune t/.test(text)) return 'absent'
+  return 'unknown'
+}
+export async function processState(image: string): Promise<'running' | 'absent' | 'unknown'> {
+  if (process.platform !== 'win32') return 'absent'
+  return processStateFrom(await run('tasklist', ['/FI', `IMAGENAME eq ${image}`, '/NH']), image)
+}
 /** CM's registered handler for acmanager: (see CustomUriSchemeHelper.RegisterClass). */
 export async function findContentManager(): Promise<string | null> {
   if (process.platform !== 'win32') return null
@@ -31,6 +46,17 @@ export async function findContentManager(): Promise<string | null> {
   const m = /"([^"]+\.exe)"/i.exec(out)
   return m && existsSync(m[1]) ? m[1] : null
 }
+/** Open Content Manager if it is installed and not already running. */
+export async function ensureContentManager(): Promise<'opened' | 'running' | 'missing'> {
+  const exe = await findContentManager()
+  if (!exe) return 'missing'
+  const image = exe.split(/[\\/]/).pop() ?? 'Content Manager.exe'
+  if (await processRunning(image)) return 'running'
+  const { spawn } = await import('child_process')
+  spawn(exe, [], { detached: true, stdio: 'ignore' }).unref()
+  return 'opened'
+}
+
 export function acRootFrom(cars: CarEntry[]): string | null {
   const c = cars.find((x) => x.sim === 'ac' && x.path)
   if (!c?.path) return null
@@ -91,19 +117,41 @@ export async function launchAc(spec: LaunchSpec, env: AcEnv, o: { dataDir: strin
  * Wait for the session to finish and read race_out.json. Resolves null when the game was closed
  * without writing a newer result (the caller then falls back to telemetry-based settling).
  */
-export async function waitForResult(h: LaunchHandle, env: AcEnv, o: { pollMs?: number; maxMs?: number; isCancelled?: () => boolean } = {}): Promise<{ parsed: ParsedResult; file: string } | null> {
+export async function waitForResult(h: LaunchHandle, env: AcEnv, o: { pollMs?: number; maxMs?: number; isCancelled?: () => boolean; state?: (image: string) => Promise<'running' | 'absent' | 'unknown'>; settle?: { attempts?: number; delayMs?: number } } = {}): Promise<{ parsed: ParsedResult; file: string } | null> {
   const poll = o.pollMs ?? 4000, max = o.maxMs ?? 6 * 3600 * 1000
   const exe = env.acRoot && existsSync(join(env.acRoot, 'acs_pro.exe')) ? 'acs_pro.exe' : 'acs.exe'
+  const state = o.state ?? processState
   let seenRunning = false
+  let absent = 0
   const t0 = Date.now()
   while (Date.now() - t0 < max && !o.isCancelled?.()) {
     await new Promise((r) => setTimeout(r, poll))
-    const running = await processRunning(exe)
-    if (running) { seenRunning = true; continue }
+    const s = await state(exe).catch(() => 'unknown' as const)
+    if (s === 'running') { seenRunning = true; absent = 0; continue }
+    if (s === 'unknown') continue // tasklist hiccup: AC is not assumed gone
     if (!seenRunning && Date.now() - t0 < 180000) continue // CM / AC still loading
+    // two "absent" answers in a row: AC has really exited
+    if (++absent < 2) continue
     break
   }
-  return readRaceOut(h, env.docs)
+  return readRaceOutSettled(h, env.docs, o.settle)
+}
+
+/**
+ * v1.5.33: AC (or Content Manager) can write race_out.json a moment after acs.exe exits, and a read can land on a
+ * half-written file. Retry for a few seconds before deciding there is no result; give an empty lap list a little
+ * longer as laps.ini may still be on its way.
+ */
+export async function readRaceOutSettled(h: Pick<LaunchHandle, 'startedAt' | 'spec'>, docs: string, o: { attempts?: number; delayMs?: number } = {}): Promise<{ parsed: ParsedResult; file: string } | null> {
+  const attempts = Math.max(1, o.attempts ?? 10), delay = o.delayMs ?? 1000
+  let last: { parsed: ParsedResult; file: string } | null = null
+  for (let i = 0; i < attempts; i++) {
+    last = await readRaceOut(h, docs)
+    if (last && (!last.parsed.ok || last.parsed.playerLaps.length > 0)) return last
+    if (last && i >= Math.min(3, attempts - 1)) return last // ok but no laps: settled enough
+    if (i < attempts - 1) await new Promise((r) => setTimeout(r, delay))
+  }
+  return last
 }
 
 /** Reads Documents\Assetto Corsa\out\race_out.json when it is newer than the launch. Null = AC wrote nothing for this session. */
@@ -112,10 +160,46 @@ export async function readRaceOut(h: Pick<LaunchHandle, 'startedAt' | 'spec'>, d
   try {
     const st = await fs.stat(file)
     if (st.mtimeMs < h.startedAt) return null
-    const parsed = parseRaceOut(JSON.parse(await fs.readFile(file, 'utf8')), { car: h.spec.car.model, track: h.spec.track.folder })
+    let parsed = parseRaceOut(JSON.parse(await fs.readFile(file, 'utf8')), { car: h.spec.car.model, track: h.spec.track.folder })
+    if (parsed.ok && parsed.playerLaps.length === 0) {
+      try {
+        const iniPath = join(docs, 'out', 'laps.ini')
+        const iniStat = await fs.stat(iniPath)
+        if (iniStat.mtimeMs >= h.startedAt - 2000) parsed = applyLapsIni(parsed, parseLapsIni(await fs.readFile(iniPath, 'utf8')))
+      } catch { /* no laps.ini for this session */ }
+    }
     return { parsed, file }
   } catch { return null }
 }
+
+/**
+ * End a finished session so AC writes race_out.json and exits.
+ * taskkill posts WM_CLOSE to every top-level window of acs.exe, including the ones Custom Shaders Patch
+ * opens. That crashes Assetto Corsa instead of a normal exit, and the missing result is a DNF.
+ * CloseMainWindow, then PostMessage, go to the game window only — the same as clicking its close button.
+ * There is no taskkill fallback.
+ */
+export async function closeAcGracefully(): Promise<boolean> {
+  if (process.platform !== 'win32') return false
+  const out = await run('powershell', ['-NoProfile', '-NonInteractive', '-Command', CLOSE_MAIN])
+  return out.includes('ok')
+}
+const CLOSE_MAIN = `$sig = @'
+using System;
+using System.Runtime.InteropServices;
+public static class ApexWin {
+  [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+}
+'@
+if (-not ('ApexWin' -as [type])) { Add-Type -TypeDefinition $sig }
+$names = 'acs','acs_pro'
+foreach ($n in $names) {
+  $p = Get-Process -Name $n -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+  if (-not $p) { continue }
+  if ($p.CloseMainWindow()) { 'ok'; exit 0 }
+  if ([ApexWin]::PostMessage($p.MainWindowHandle, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)) { 'ok'; exit 0 }
+}
+'no'`
 
 export const BACKUP_NAME = 'race.ini.apex-backup'
 /** Copies the backup over race.ini (temp + rename) and removes it. Returns true when something was restored. */

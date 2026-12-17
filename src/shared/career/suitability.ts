@@ -6,7 +6,9 @@
 // stages or public-road mods such as s2s_howdon_road_north. Ambiguous tracks count as NOT a circuit.
 // Hot hatches and club cars keep using street circuits such as Howdon Road as before.
 import type { PoolTrack } from './tracks'
+import { withClubs } from './makerClubs'
 import type { SeriesId } from './catalog'
+import { isNorthTynesideTrack, isParisRaceRoute, isRetiredTrack } from '../tracklib/retired'
 
 export type RestrictedClass = 'gt' | 'formula' | 'junior-formula' | 'kart' | 'lemans'
 export const RESTRICTED_LABEL: Record<RestrictedClass, string> = {
@@ -140,15 +142,15 @@ export function seriesTypeFits(t: TrackLike, series: { id: SeriesId; trackTypes:
 }
 
 // ───────────────────────── v1.5 class / length / AI-line rules (Liam, Dec 2026)
-// Rally: street and rally roads only. Clubman (hot hatch, VW Club, touring): a mix of street roads and circuits of
-// any length. Karts: short circuits ≤ 2,700 m. High power (GT4, GT3, formula, Le Mans): long open circuits ≥ 3,800 m.
+// Rally: street and rally roads only. Clubman (hot hatch, VW Club, touring): a mix of street / rally / hillclimb roads
+// (v1.5.3: full-length sprints) and circuits of any length. Karts: short circuits ≤ 2,700 m. High power (GT4, GT3, formula, Le Mans): long open circuits ≥ 3,800 m.
 // Mid-length circuits (2,700–3,800 m) are Clubman only. Tracks with no AI line: rally stages / time trials only.
 export type ClassGroup = 'rally' | 'clubman' | 'kart' | 'highpower'
-export const SERIES_GROUP: Record<SeriesId, ClassGroup> = { rally: 'rally', hothatch: 'clubman', vwclub: 'clubman', touring: 'clubman', kart: 'kart', gt4: 'highpower', gt3: 'highpower', endurance: 'highpower', formula: 'highpower' }
+export const SERIES_GROUP: Record<SeriesId, ClassGroup> = withClubs<ClassGroup>({ rally: 'rally', hothatch: 'clubman', vwclub: 'clubman', touring: 'clubman', kart: 'kart', gt4: 'highpower', gt3: 'highpower', endurance: 'highpower', formula: 'highpower' })
 export const CLASS_GROUP_LABEL: Record<ClassGroup, string> = { rally: 'Rally', clubman: 'Clubman', kart: 'Karting', highpower: 'High power' }
 export const CLASS_GROUP_RULE: Record<ClassGroup, string> = {
   rally: 'Street and rally roads only — no circuits.',
-  clubman: 'A mix of street roads and circuits of any length (mid-length circuits are Clubman only).',
+  clubman: 'A mix of street, rally and hillclimb roads (run as full-length sprints) and circuits of any length (mid-length circuits are Clubman only).',
   kart: 'Kart tracks and short circuits up to 2,700 m.',
   highpower: 'Long circuits of 3,800 m or more (plus recognised street circuits such as Monaco).'
 }
@@ -173,14 +175,17 @@ export function trackKind(t: TrackLike): 'road' | 'circuit' | 'kart' {
 
 /** Does the track fit the class group's rules? Applied to stock and modded tracks alike. */
 export function classRule(t: TrackLike, group: ClassGroup): { ok: boolean; reason: string } {
-  if (group !== 'rally' && t.ai === false) return { ok: false, reason: `${t.name} ${NO_AI_REASON}.` }
+  if (isRetiredTrack(t)) return { ok: false, reason: `${t.name} is not used in Apex.` }
+  if (isNorthTynesideTrack(t)) return { ok: false, reason: `${t.name} is a North Tyneside route, which is too bugged for racing.` }
+  if (group !== 'rally' && t.ai === false && !isParisRaceRoute(t)) return { ok: false, reason: `${t.name} ${NO_AI_REASON}.` }
   const kind = trackKind(t)
   if (group === 'rally') {
     return kind === 'road' ? { ok: true, reason: '' } : { ok: false, reason: `Rally: ${CLASS_GROUP_RULE.rally} ${t.name} is a ${kind === 'kart' ? 'kart track' : 'circuit'}.` }
   }
   if (group === 'clubman') {
-    return kind === 'kart' || t.type === 'rally' || t.type === 'hillclimb' || t.type === 'rallycross'
-      ? { ok: false, reason: `Clubman: ${CLASS_GROUP_RULE.clubman} ${t.name} is a ${kind === 'kart' ? 'kart track' : 'rally / hillclimb road'}.` }
+    // v1.5.3: street, rally and hillclimb roads are Clubman sprint venues (eventFormat.ts); karts and rallycross stay out
+    return kind === 'kart' || t.type === 'rallycross'
+      ? { ok: false, reason: `Clubman: ${CLASS_GROUP_RULE.clubman} ${t.name} is a ${kind === 'kart' ? 'kart track' : 'rallycross track'}.` }
       : { ok: true, reason: '' }
   }
   if (group === 'kart') {

@@ -30,8 +30,6 @@ export const TRYOUT = {
   model: 'alfa_romeo_giulietta_qv',
   track: MAGIONE as PoolTrack,
   laps: 5,
-  /** AC hotlap session: rolling start, so every lap counted is a flying lap; long enough for 5 laps + spins */
-  durationMin: 30,
   /**
    * Reference laps for this exact car + track in Assetto Corsa, from Track Titan's track guide
    * ("What is a good time for Alfa Romeo Giulietta QV on Magione"), read 11 Dec 2026.
@@ -150,14 +148,18 @@ export function completeTryout(st: CareerState, laps: CareerLap[], at = new Date
   return { state: s, ok: true, message: live.reassess ? `Re-assessed: AI level ${result.level}.` : `Try-out complete: AI level ${result.level}${award ? `, ${sp.name} signed` : ''}.` }
 }
 
-/** Launch spec: a solo AC hotlap session (rolling start) at Magione in the Giulietta QV. AI level is unused (no AI) and left neutral. */
+/**
+ * Launch spec: a solo 5-lap race at Magione in the Giulietta QV (no AI).
+ * It has to be a race (TYPE=3, LAPS=5, DURATION_MINUTES=0). A hotlap ignores the lap count, so the
+ * session never finished and the driver had to quit AC by hand. AI level is unused and left neutral.
+ */
 export function specForTryout(o: { id: string; driverName: string; weathers: string[]; skin: string | null; fixture?: boolean; bench?: boolean }): LaunchSpec {
   const weather = pickWeather(o.weathers, 'tryout') ?? null
   if (!weather) throw new Error('No weather presets found in your AC content/weather folder.')
   return {
-    tag: { kind: o.bench ? 'bench' : 'tryout', id: o.id, label: o.bench ? `Benchmark run — ${TRYOUT.track.name}` : `Sponsor try-out — ${TRYOUT.track.name}`, fixture: o.fixture }, session: 'hotlap',
+    tag: { kind: o.bench ? 'bench' : 'tryout', id: o.id, label: o.bench ? `Benchmark run — ${TRYOUT.track.name}` : `Sponsor try-out — ${TRYOUT.track.name}`, fixture: o.fixture }, session: 'race',
     car: { model: TRYOUT.model, skin: o.skin }, track: { folder: TRYOUT.track.folder, layout: TRYOUT.track.layout ?? null }, driverName: o.driverName,
-    grid: [], aiLevel: 90, durationMin: TRYOUT.durationMin, weather, timeMin: DEFAULT_TIME_MIN, ambientC: 20, roadC: 26, penalties: true, jumpStartPenalty: 0, fixedSetup: false
+    grid: [], aiLevel: 90, laps: TRYOUT.laps, weather, timeMin: DEFAULT_TIME_MIN, ambientC: 20, roadC: 26, penalties: true, jumpStartPenalty: 0, fixedSetup: false
   }
 }
 

@@ -49,17 +49,17 @@ describe('purchase gating', () => {
   })
   it('cannot overspend and racewear is credits-only', () => {
     const st = buyCar(started(), car('hh-abarth500'))
-    expect(() => buyWear(st, 's-gold')).toThrow(/Not enough credits/)
+    expect(() => buyWear({ ...st, credits: 100 }, 's-sodi')).toThrow(/Not enough credits/)
   })
 })
 
 describe('upgrades', () => {
-  it('each stage raises the event tier, AI level and rival pace', () => {
+  it('each stage raises the event tier; v1.5.5: AI level and rival pace no longer move with the stage', () => {
     expect(STAGE_EVENT_TIER).toEqual({ street: 1, stage1: 2, stage2: 3, race: 4 })
-    expect(STAGE_AI.street).toBeLessThan(STAGE_AI.stage1)
-    expect(STAGE_AI.stage2).toBeLessThan(STAGE_AI.race)
-    expect(STAGE_RIVAL_PACE.race).toBeLessThan(STAGE_RIVAL_PACE.street)
-    expect(AI_LEVEL_FOR('race', 'pro')).toBeLessThanOrEqual(100)
+    expect(STAGE_AI.street).toBe(STAGE_AI.stage1)
+    expect(STAGE_AI.stage2).toBe(STAGE_AI.race)
+    expect(STAGE_RIVAL_PACE.race).toBe(STAGE_RIVAL_PACE.street)
+    expect(AI_LEVEL_FOR('race', 'pro')).toBe(AI_LEVEL_FOR('street', 'pro'))
     expect(AI_LEVEL_FOR('street', 'casual')).toBe(77)
   })
   it('upgrade costs credits and the event tier is capped by the licence', () => {
@@ -146,12 +146,14 @@ describe('car ↔ sim mapping', () => {
 })
 
 describe('track pools', () => {
-  it('series race on their track types (v1.5 class rules: Clubman mixes roads and circuits, karts get short circuits, rally gets roads)', () => {
+  it('series race on their track types (v1.5 class rules: Clubman mixes roads and circuits, karts get short circuits, rally gets roads; v1.5.3 Clubman sprints on rally / hillclimb roads)', () => {
     const pool = buildPool([])
     const hh = poolForSeries(seriesById('hothatch')!, pool, ['ac'])
     expect(hh.usingFallback).toBe(false)
     expect(hh.tracks.some((t) => t.type === 'club') && hh.tracks.some((t) => t.type === 'gp')).toBe(true)
-    expect(hh.tracks.some((t) => t.type === 'hillclimb')).toBe(false)
+    // v1.5.3: rally / hillclimb roads are Clubman sprint venues; rallycross and karts never are
+    expect(hh.tracks.some((t) => t.type === 'hillclimb')).toBe(true)
+    expect(hh.tracks.some((t) => t.type === 'rallycross' || t.type === 'kart')).toBe(false)
     expect(poolForSeries(seriesById('hothatch')!, pool, ['ams2']).tracks.some((t) => t.type === 'street')).toBe(true)
     expect(poolForSeries(seriesById('kart')!, pool, ['ams2']).tracks.every((t) => t.type === 'kart')).toBe(true)
     const acKart = poolForSeries(seriesById('kart')!, pool, ['ac']).tracks
@@ -184,13 +186,13 @@ function seasonState(level: 'casual' | 'semipro' | 'pro' = 'casual') {
 }
 
 describe('race weekends', () => {
-  it('weekly frequency: casual = one race weekend per week', () => {
+  it('weekly plan is a minimum, never a cap (c63b1a8): a casual driver may race again inside the week', () => {
     let st = seasonState('casual')
     const s = st.seasons[0]
     st = { ...st, credits: st.credits + 5000, ledger: [...st.ledger, { id: 'g', at: '', amount: 5000, kind: 'bonus', label: 't', balanceAfter: st.credits + 5000 }] }
     st = enterRound(st, s.rounds[0].id, car('hh-abarth500'), 'casual', new Date('2027-01-05T10:00:00Z'))
     st = settleRound(st, s.rounds[0].id, { position: 5, cleanLaps: 8, spreadOk: false, incidents: 0, cleanRun: 8, spread: 1.4 }, car('hh-abarth500'))
-    expect(() => enterRound(st, s.rounds[1].id, car('hh-abarth500'), 'casual', new Date('2027-01-07T10:00:00Z'))).toThrow(/a week/)
+    expect(() => enterRound(st, s.rounds[1].id, car('hh-abarth500'), 'casual', new Date('2027-01-07T10:00:00Z'))).not.toThrow()
     expect(() => enterRound(st, s.rounds[1].id, car('hh-abarth500'), 'casual', new Date('2027-01-11T10:00:00Z'))).not.toThrow()
     expect(verifyLedger(st).ok).toBe(true)
   })
@@ -280,7 +282,7 @@ describe('save migration', () => {
 })
 
 // ---------- recommended content (career-mods.json) ----------
-import { FLAGGED, RECS, loadRecommended, recCars, recTracksFor, seasonPool, matchRecCar, isFlagged, SERIES } from '../src/shared/career'
+import { FLAGGED, RECS, loadRecommended, recCars, recTracksFor, seasonPool, matchRecCar, isFlagged, SERIES, seriesBoard, MAKER_CLUBS } from '../src/shared/career'
 import type { TrackEntry } from '../src/shared/tracklib/library'
 // Test fixtures only: folder names below are made up for the test and are NOT real mod folders.
 const acTrack = (folder: string, name: string, layout?: string, layoutName?: string): TrackEntry => ({ key: `ac:${folder}${layout ? '/' + layout : ''}`, sim: 'ac', name, folder, layout, layoutName, source: 'scanned', isMod: true, aliases: [] }) as TrackEntry
@@ -291,10 +293,27 @@ describe('recommended list', () => {
     expect(r.errors).toEqual([])
     expect(r.recs.length).toBe(179)
     expect(RECS.some((x) => isFlagged(x))).toBe(false)
-    for (const s of SERIES) {
+    for (const s of SERIES.filter((x) => !x.id.startsWith('club-'))) { // club rows are not stored under the club id; seriesBoard resolves them
       expect(RECS.filter((x) => x.seriesId === s.id && x.kind === 'car').length).toBeGreaterThan(0)
       expect(RECS.filter((x) => x.seriesId === s.id && x.kind === 'track').length).toBeGreaterThan(0)
     }
+  })
+  it('every series, including every manufacturer club, lists cars, tracks, rounds and a prize', () => {
+    for (const s of SERIES) {
+      const b = seriesBoard(s.id)
+      expect(b.cars.length, s.id + ' cars').toBeGreaterThan(0)
+      expect(b.tracks.length, s.id + ' tracks').toBeGreaterThan(0)
+      expect(b.rounds.length, s.id + ' rounds').toBe(b.tracks.length)
+      expect(b.purse.clubmanWin, s.id + ' purse').toBeGreaterThan(0)
+      expect(b.rounds.every((r) => r.name.trim().length > 0), s.id + ' round names').toBe(true)
+    }
+    for (const c of MAKER_CLUBS) {
+      const b = seriesBoard(c.id)
+      expect(b.cars.map((x) => x.id).sort()).toEqual([...c.cars].sort())
+      expect(b.tracks.map((t) => t.rec.name)).toEqual(recTracksFor(c.parent, []).map((t) => t.rec.name))
+      expect(b.prizeCar?.id, c.id + ' prize').toBe(c.prizeCar)
+    }
+    expect(seriesBoard('vwclub').prizeCar?.id).toBe('rally-polo-rx')
   })
   it('a flagged entry injected into the list is dropped', () => {
     const f = FLAGGED[0]

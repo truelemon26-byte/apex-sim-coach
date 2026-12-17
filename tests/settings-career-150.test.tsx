@@ -3,6 +3,8 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { describe, expect, it, vi } from 'vitest'
+// heavy renderer modules import cold under a full parallel run: give the mounts room
+vi.setConfig({ testTimeout: 30000 })
 import { readFileSync } from 'node:fs'
 ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -10,7 +12,7 @@ describe('Settings → Career navigation', () => {
   it('lists the nine groups in order and opens Settings at a card', async () => {
     const nav = await import('../src/renderer/src/lib/careerSettingsNav')
     const { useApp } = await import('../src/renderer/src/lib/store')
-    expect(nav.CAREER_SETTINGS_SECTIONS.map((s) => s.label)).toEqual(['General & saves', 'Grid & benchmark', 'Grid balance', 'Clubman Cup', '2REAL traffic', 'Free roam', 'Trophies', 'Audio', 'Performance'])
+    expect(nav.CAREER_SETTINGS_SECTIONS.map((s) => s.label)).toEqual(['General & saves', 'Tracks', 'Grid & benchmark', 'Grid balance', 'Clubman Cup', 'Weather & time (Pure)', '2REAL traffic', 'Free roam', 'Trophies', 'Audio', 'Performance'])
     useApp.setState({ route: 'career' } as never)
     nav.openCareerSettings('cup')
     expect(useApp.getState().route).toBe('settings')

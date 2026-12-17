@@ -100,6 +100,95 @@ export interface TelemetryFrame {
   sessionTimeLeft?: number
   /** v1.4.4: metres driven this session (resets on a restart) */
   distanceTraveled?: number
+  /** v1.5.4 AC/ACC physics carDamage[5]: front, rear, left, right, centre (raw sim units) */
+  carDamage?: number[]
+  /** v1.5.4 AC graphics numberOfLaps: race length in laps (0 = timed session) */
+  numberOfLaps?: number
+  /** v1.5.4 AC graphics isInPitLane */
+  inPitLane?: boolean
+  /** v1.5.4 AC graphics flag (5 = chequered) */
+  flag?: number
+  /** v1.5.4 AC graphics status (0 off, 1 replay, 2 live, 3 pause) */
+  simStatus?: number
+  /** AC graphics penaltyTime: seconds left on the current penalty, when the sim publishes it. */
+  penaltyTime?: number
+  // ── v1.5.33 coaching channels (AC/ACC shared memory; undefined when the sim does not publish them) ──
+  /** Vertical G (AC physics accG[1]). */
+  vertG?: number
+  /** World velocity vector m/s (AC physics velocity[3]), axes as published by the sim. */
+  velocity?: [number, number, number]
+  /** Car-local velocity m/s (x lateral, y vertical, z forward) where published. */
+  localVelocity?: [number, number, number]
+  /** Car-local angular velocity rad/s (pitch, yaw, roll rates). */
+  angularVelocity?: [number, number, number]
+  /** Body pitch and roll, radians. */
+  pitch?: number
+  roll?: number
+  /** Body slip angle, degrees: the angle between where the car points and where it travels. */
+  slipAngle?: number
+  /** Per wheel FL, FR, RL, RR. */
+  wheelSlip?: [number, number, number, number]
+  slipRatio?: [number, number, number, number]
+  wheelSlipAngle?: [number, number, number, number]
+  /** Vertical load per wheel, N. */
+  wheelLoad?: [number, number, number, number]
+  /** Tyre pressure, psi. */
+  tyrePressure?: [number, number, number, number]
+  /** Tread surface temperatures: inner, middle, outer, °C. */
+  tyreTempInner?: [number, number, number, number]
+  tyreTempMiddle?: [number, number, number, number]
+  tyreTempOuter?: [number, number, number, number]
+  /** Raw tyre wear as the sim publishes it (AC: 100 = new). tyreWear above is 0..1. */
+  tyreWearRaw?: [number, number, number, number]
+  /** Tyre dirt level 0..5 (AC). */
+  tyreDirt?: [number, number, number, number]
+  tyreCompound?: string
+  /** Brake disc temperature, °C. */
+  brakeTemp?: [number, number, number, number]
+  /** Suspension travel, metres. */
+  suspensionTravel?: [number, number, number, number]
+  /** Ride height front, rear, metres. */
+  rideHeight?: [number, number]
+  turboBoost?: number
+  drs?: number
+  drsAvailable?: boolean
+  drsEnabled?: boolean
+  kersCharge?: number
+  kersInput?: number
+  ersRecoveryLevel?: number
+  ersPowerLevel?: number
+  ersCharging?: boolean
+  pitLimiter?: boolean
+  /** Driver aid levels as set (AC physics tc/abs are the in-car setting, not activity). */
+  tcLevel?: number
+  absLevel?: number
+  brakeBias?: number
+  /** Race position (1 = leader) and cars in the session. */
+  position?: number
+  numCars?: number
+  /** Track grip 0..1 (AC graphics surfaceGrip). */
+  surfaceGrip?: number
+  windSpeed?: number
+  windDirection?: number
+  /** AC static isTimedRace / hasExtraLap. */
+  isTimedRace?: boolean
+  hasExtraLap?: boolean
+  /** Physics packet counter, used for stale-data detection. */
+  packetId?: number
+  /** Graphics packet counter. */
+  graphicsPacketId?: number
+  /** Number of sectors and the current split (ms) where published. */
+  splitTime?: number
+  /** Live delta to the best lap, seconds (ACC iDeltaLapTime). */
+  deltaLap?: number
+  /** Penalties enabled for this session (AC static). */
+  penaltiesEnabled?: boolean
+  /** Driver name the sim publishes (AC static playerName + surname). */
+  playerName?: string
+  carSkin?: string
+  /** Ambient and track temperature, °C (AC physics airTemp / roadTemp). */
+  airTemp?: number
+  trackTemp?: number
 }
 
 /** Columnar (struct-of-arrays) lap trace, compact for storage and fast for charts. */
@@ -120,6 +209,52 @@ export interface LapTrace {
   lonG?: number[]
   /** FFB output sent to the wheel, -1..1 (|1| = clipping): AC/ACC finalFF, iRacing SteeringWheelPctTorqueSign */
   ffb?: number[]
+  /** v1.5.33 extra coaching channels (filled where the sim publishes them; NaN where a sample had none). */
+  clutch?: number[]
+  abs?: number[]
+  tc?: number[]
+  vertG?: number[]
+  slipAngle?: number[]
+}
+
+/** v1.5.33 per-lap summary of the coaching channels (only fields the sim published are present). */
+export interface LapStats {
+  samples: number
+  maxSpeed?: number
+  avgSpeed?: number
+  fullThrottlePct?: number
+  brakingPct?: number
+  coastingPct?: number
+  absActivePct?: number
+  tcActivePct?: number
+  maxLatG?: number
+  maxLonG?: number
+  maxBrakeG?: number
+  gearChanges?: number
+  tyreTempAvg?: [number, number, number, number]
+  tyreTempMax?: [number, number, number, number]
+  tyreTempInner?: [number, number, number, number]
+  tyreTempMiddle?: [number, number, number, number]
+  tyreTempOuter?: [number, number, number, number]
+  tyrePressureAvg?: [number, number, number, number]
+  tyrePressureMax?: [number, number, number, number]
+  brakeTempMax?: [number, number, number, number]
+  brakeTempAvg?: [number, number, number, number]
+  wheelSlipMax?: [number, number, number, number]
+  wearStart?: [number, number, number, number]
+  wearEnd?: [number, number, number, number]
+  fuelStart?: number
+  fuelEnd?: number
+  damageEnd?: number[]
+  positionStart?: number
+  positionEnd?: number
+  wheelsOutSamples?: number
+  pitLimiterUsed?: boolean
+  compound?: string
+  maxSlipAngle?: number
+  surfaceGrip?: number
+  airTemp?: number
+  trackTemp?: number
 }
 
 export interface Lap {
@@ -152,6 +287,10 @@ export interface Lap {
   maxWheelsOut?: number
   /** v1.4.4: why this lap doesn't count as a timed lap (out/in-lap, invalid, unreliable timing). */
   exclusion?: string
+  /** v1.5.33: coaching channel summary for the lap. */
+  stats?: LapStats
+  /** v1.5.33: the trace was thinned to stay inside the sample cap (very long laps / free roam). */
+  traceDecimated?: boolean
 }
 
 export type SessionType = 'practice' | 'qualifying' | 'race' | 'drill' | 'hotlap'
@@ -252,6 +391,10 @@ export interface Settings {
   careerTutorial?: 'completed' | 'skipped'
   /** v1.5.1 career autosave (after race settlement, purchase/sale, and on quit). Missing = on. */
   careerAutosave?: boolean
+  /** Practice length in minutes for career launches in Assetto Corsa. Missing = 25. Races stay lap-based. */
+  careerPracticeMin?: number
+  /** Qualifying length in minutes for career launches. Missing = 25. Races stay lap-based. */
+  careerQualifyingMin?: number
   /** v1.5.1 benchmark: path to PresentMon (frame times). Missing = look on PATH and in common folders. */
   presentMonPath?: string
   /** v1.5.1 benchmark: headset refresh rate (Hz) when SteamVR's settings don't say. */
@@ -260,6 +403,8 @@ export interface Settings {
   careerBalance?: { enabled?: boolean; tolerancePct?: number; ballast?: boolean; restrictor?: boolean; equalisePlayer?: boolean }
   /** v1.5.2 Clubman Cup options (Settings → Career): invitations on/off (default on) and skin policy (default varied). */
   clubmanCup?: { invites?: boolean; skins?: 'varied' | 'identical' }
+  /** v1.5.11 Pure handles career weather: select Pure as the CSP WeatherFX style before career launches (seasonal, calendar-matched, never live). Missing = on. */
+  pureWeather?: boolean
   /** v1.5.2 2REAL Traffic integration in career races (street/rally rounds whose track has a traffic route). Missing = on. */
   twoRealEnabled?: boolean
   /** v1.5.3 2REAL traffic in Free Roam drives (needs twoRealEnabled too). Missing = on. */
@@ -268,18 +413,24 @@ export interface Settings {
   freeRoamMiles?: boolean
   /** v1.5.2 pre-recorded ElevenLabs narration + sound effects (missing = defaults in shared/voice/voiceover.ts). */
   voiceover?: Partial<import('./voice/voiceover').VoiceoverSettings>
+  /** v1.5.7 ElevenLabs race-engineer voice (key kept in the OS key store, clips cached on disk). Missing = defaults in shared/voice/eleven.ts. */
+  eleven?: Partial<import('./voice/eleven').ElevenSettings>
   /** 1.5.0-demo soundtrack (music by Dj Ap3Xxx) in menus and career screens (missing = defaults in shared/soundtrack.ts). */
   soundtrack?: Partial<import('./soundtrack').SoundtrackSettings>
   /** v1.5.2 Settings → Career / Performance: minimise Apex to the system tray (renderer destroyed) while an AC race runs. Missing = on. */
   trayDuringRaces?: boolean
   /** v1.5.2: reopen the window (on the results screen) when the race finishes. Missing = on. When off, results wait until Show Apex Coach is clicked. */
   trayReopen?: boolean
+  /** Settings → Crew Chief: last simulator chosen for the Calibrate button. Once calibrated, Crew Chief starts with Apex. */
+  crewChief?: { game?: string; exe?: string; calibrated?: boolean }
+  /** Garage → Wheel: T300 internal fans. Missing = off (automatic). */
+  t300Fans?: 'on' | 'off'
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   units: 'metric',
   llm: { enabled: false, baseUrl: 'https://api.openai.com/v1', apiKey: '', model: 'gpt-4o-mini' },
-  voice: { menuNarration: true, coachVoice: true, volume: 0.85, rate: 1.2, engine: 'kokoro', kokoroVoice: 'bf_emma', piperVoice: 'en_GB-cori-high', pack: 'default', nudges: true, expressiveness: 'natural', reverb: 'subtle' },
+  voice: { menuNarration: true, coachVoice: true, volume: 1, rate: 1.2, engine: 'kokoro', kokoroVoice: 'bf_emma', piperVoice: 'en_GB-cori-high', pack: 'default', nudges: true, expressiveness: 'natural', reverb: 'subtle' },
   simhub: { enabled: true, host: '127.0.0.1', port: 8888, rateHz: 30 },
   trackFolders: [],
   liveCallouts: true,
@@ -319,6 +470,10 @@ export interface Progress {
   quizzes?: Record<string, boolean>
   /** Car Mechanics explainers marked as learned (system ids). */
   mechanicsLearned?: string[]
+  /** Programme videos marked watched (YouTube ids). */
+  watchedVideos?: string[]
+  /** Programme rewards already paid into career (stable ids). */
+  programmePaid?: string[]
 }
 
 export type LearningLevel = 'casual' | 'semipro' | 'pro'
@@ -357,7 +512,7 @@ export const DEFAULT_PROFILE: DriverProfile = {
   name: '',
   initials: '',
   avatarColour: '#ff2d55',
-  nationality: 'GB',
+  nationality: '',
   sims: [],
   rig: { input: 'wheel-belt', loadCell: false, screens: 'single' },
   disciplines: ['gt'],

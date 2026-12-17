@@ -31,10 +31,10 @@ describe('trophy models: every achievement trophy is mapped, every asset exists'
     expect(E.ACHIEVEMENT_TROPHY_MODELS.filter((m) => m.file).length).toBe(22)
     expect(E.trophyModelFor('tr-first-race')!.file).toBeNull()
   })
-  it('every model file is a bundled meshopt GLB under 1.5 MB and every still exists', () => {
+  it('the cut-down trophy GLBs are not bundled; every still still exists', () => {
     const files = [...E.ACHIEVEMENT_TROPHY_MODELS.flatMap((m) => (m.file ? [m.file] : [])), ...Object.values(E.AWARD_MODELS).map((m) => m.file), ...E.COLLECTIBLES.map((c) => c.file)]
     expect(new Set(files).size).toBe(30)
-    for (const f of files) { const p = join(A, 'trophies3d', f); expect(existsSync(p), f).toBe(true); expect(statSync(p).size).toBeLessThan(1.5e6) }
+    for (const f of files) expect(existsSync(join(A, 'trophies3d', f)), f).toBe(false)
     const stills = [...E.ACHIEVEMENT_TROPHY_MODELS.map((m) => m.still), ...Object.values(E.AWARD_MODELS).map((m) => m.still), ...E.COLLECTIBLES.map((c) => c.still)]
     for (const s of stills) expect(existsSync(join(A, 'trophies', s)), s).toBe(true)
   })
@@ -52,7 +52,13 @@ describe('regional championship trophies', () => {
     st = settle(st, [res(1), res(2), res(1)], { done: true, finalPosition: 1, region: 'british' })
     const a = E.regionalAwards(st)
     expect(a.length).toBe(1)
-    expect(a[0]!.region).toBe('british'); expect(a[0]!.model.key).toBe('region-british'); expect(a[0]!.count).toBe(1)
+    expect(a[0]!.region).toBe('british'); expect(a[0]!.model.key).toBe('region-british'); expect(a[0]!.model.file).toBe('award_british-lion.glb'); expect(a[0]!.count).toBe(1)
+    const eu = E.regionalAwards(settle(career(), [res(1)], { done: true, finalPosition: 1, region: 'european' }))
+    const world = E.regionalAwards(settle(career(), [res(1)], { done: true, finalPosition: 1, region: 'international' }))
+    const home = E.regionalAwards(settle(career(), [res(1)], { done: true, finalPosition: 1, region: 'fareast' }))
+    expect(eu[0]!.model.file).toBe('award_european-winged-victory.glb')
+    expect(world[0]!.model.file).toBe('award_international-piston-cup.glb')
+    expect(home[0]!.model.file).toBe('award_british-lion.glb')
     expect(a[0]!.at).toBe('2027-02-12T15:00:00Z')
   })
   it('P2 in the standings, an unfinished season or a FIXTURE-only season earns nothing', () => {
@@ -60,9 +66,14 @@ describe('regional championship trophies', () => {
     expect(E.regionalAwards(settle(career(), [res(1)], { done: false, finalPosition: 1 }))).toEqual([])
     expect(E.regionalAwards(settle(career(), [res(1, true), res(1, true)], { done: true, finalPosition: 1 }))).toEqual([])
   })
-  it('European and International titles use their own trophies', () => {
+  it('European and International titles use their own trophies; other regions keep the regional one', () => {
+    expect(E.regionModel('british').key).toBe('region-british')
     expect(E.regionModel('european').key).toBe('region-european')
     expect(E.regionModel('international').key).toBe('region-international')
+    expect(E.regionModel('fareast').key).toBe('region-british')
+    expect(E.regionModel('americas').key).toBe('region-british')
+    expect(E.regionModel('africa').key).toBe('region-british')
+    expect(E.regionModel('oceania').key).toBe('region-british')
   })
 })
 
@@ -133,23 +144,26 @@ describe('achievement trophies in the room', () => {
 })
 
 describe('season length', () => {
-  it('club 6–8, national 8–10, international/top 10–12 rounds', () => {
+  // cdcbebf: seasons doubled into day/night pairs (the second half re-runs the tracks at night)
+  it('circuit seasons follow the day/night band: an even number of rounds, longer at each tier', async () => {
+    const { CIRCUIT_ROUNDS } = await import('../src/shared/career/seasonLength')
     for (const lv of ['casual', 'semipro', 'pro'] as const) {
-      for (const t of [1, 2] as const) { const n = E.roundsFor('hothatch', t, lv); expect(n).toBeGreaterThanOrEqual(6); expect(n).toBeLessThanOrEqual(8) }
-      const n3 = E.roundsFor('gt4', 3, lv); expect(n3).toBeGreaterThanOrEqual(8); expect(n3).toBeLessThanOrEqual(10)
-      const n4 = E.roundsFor('gt3', 4, lv); expect(n4).toBeGreaterThanOrEqual(10); expect(n4).toBeLessThanOrEqual(12)
+      for (const t of [1, 2, 3, 4] as const) { const n = E.roundsFor('gt3', t, lv); expect(n).toBe(CIRCUIT_ROUNDS[t][lv]); expect(n % 2).toBe(0) }
+      expect(E.roundsFor('hothatch', 1, lv)).toBeLessThanOrEqual(E.roundsFor('gt4', 3, lv))
+      expect(E.roundsFor('gt4', 3, lv)).toBeLessThanOrEqual(E.roundsFor('gt3', 4, lv))
     }
   })
-  it('rally seasons are fewer stage events; endurance runs two fewer rounds', () => {
+  it('rally seasons use the rally band; endurance runs two fewer rounds', async () => {
+    const { RALLY_ROUNDS } = await import('../src/shared/career/seasonLength')
     for (const lv of ['casual', 'semipro', 'pro'] as const) for (const t of [1, 2, 3, 4] as const) {
-      const r = E.roundsFor('rally', t, lv); expect(r).toBeGreaterThanOrEqual(5); expect(r).toBeLessThanOrEqual(8)
+      expect(E.roundsFor('rally', t, lv)).toBe(RALLY_ROUNDS[t][lv])
       expect(E.roundsFor('endurance', t, lv)).toBe(Math.max(6, E.roundsFor('gt3', t, lv) - 2))
     }
-    expect(E.seasonLengthNote('rally', 1, 'casual', 1)).toMatch(/5 rally events \(each a set of stages\) · about 5 weeks at 1 race weekend a week/)
+    expect(E.seasonLengthNote('rally', 1, 'casual', 1)).toMatch(/10 rally events \(each a set of stages\) · about 10 weeks at 1 race weekend a week/)
   })
   it('newSeason uses the new length; seasons already in a save keep their rounds', () => {
-    expect(career('hothatch', 'pro', 1).seasons[0]!.rounds.length).toBe(8)
-    expect(career('hothatch', 'casual', 1).seasons[0]!.rounds.length).toBe(6)
+    expect(career('hothatch', 'pro', 1).seasons[0]!.rounds.length).toBe(16)
+    expect(career('hothatch', 'casual', 1).seasons[0]!.rounds.length).toBe(12)
     // a pre-v1.5 save: a semi-pro Clubman season created with 8 rounds (the old 6/8/10 rule) stays 8 rounds after loading
     const cur = career('hothatch', 'semipro', 1)
     const s0 = cur.seasons[0]!
@@ -157,7 +171,7 @@ describe('season length', () => {
     const legacy = { ...cur, seasons: [{ ...s0, rounds }] }
     const back = E.migrateCareer(JSON.parse(JSON.stringify(legacy)))
     expect(back.seasons[0]!.rounds.length).toBe(8)
-    expect(E.roundsFor('hothatch', 1, 'semipro')).toBe(7)
+    expect(E.roundsFor('hothatch', 1, 'semipro')).toBe(14)
   })
 })
 
@@ -170,18 +184,14 @@ describe('attire shop: every helmet and every pair of gloves is listed', () => {
     for (const r of rows.filter((x) => x.state === 'locked')) expect(r.reason).toBeTruthy()
     expect(rows.find((r) => r.id === 'hl-pro')!.reason).toBe('Hold the Apex International Licence')
   })
-  it('all gloves appear, including both driver-model pairs; locked ones carry a reason', () => {
+  it('the shop lists every glove pair from v1.5.11', () => {
     const rows = E.attireShopRows(st, 'gloves')
-    expect(rows.map((r) => r.id)).toEqual(E.RACEWEAR.filter((w) => w.slot === 'gloves').map((w) => w.id))
-    expect(rows.map((r) => r.id)).toEqual(expect.arrayContaining(['g-ferrari', 'g-white-suit', 'g-renault']))
-    for (const r of rows.filter((x) => x.state === 'locked')) expect(r.reason).toBeTruthy()
-    expect(rows.find((r) => r.id === 'g-renault')!.reason).toMatch(/Blue Renault racer driver model first/)
-    expect(E.attireShopRows(st, 'gloves', () => true).find((r) => r.id === 'g-renault')!.state).toBe('buy')
+    expect(rows.map((r) => r.id)).toEqual(['g-white-suit', 'g-trueforce', 'g-ferrari', 'g-renault'])
   })
-  it('buyWear: the Renault gloves need the Renault driver; the white-suit gloves are on sale', () => {
+  it('buyWear: Ferrari gloves need the Club licence, then they are worn', () => {
     const rich = { ...st, credits: 1e6 }
-    expect(() => E.buyWear(rich, 'g-renault')).toThrow(/unlock that driver first/)
-    expect(E.buyWear(rich, 'g-renault', { driverUnlocked: (d) => d === 'renault-blue' }).wardrobe).toContain('g-renault')
-    expect(E.buyWear(rich, 'g-white-suit').avatar.gloves).toBe('g-white-suit')
+    expect(() => E.buyWear(rich, 'g-ferrari')).toThrow(/Licence/)
+    expect(E.buyWear({ ...rich, licences: [...rich.licences, 'club'] }, 'g-ferrari').avatar.gloves).toBe('g-ferrari')
+    expect(rich.avatar.gloves).toBe('g-white-suit')
   })
 })

@@ -2,6 +2,7 @@
 // whole seasons with a scripted driver, so tests can check the pacing of the economy.
 import type { LearningLevel } from '../types'
 import { CAREER_CARS, EVENT_TIERS, GARAGES, LICENCES, RESALE, type SeriesId } from './catalog'
+import { inboxOf } from './inbox'
 import { bailout, buyCar, buyGarage, canBailout, costTotal, emptyCareer, endSeason, enterRound, eventCosts, newSeason, rng, settleRound, signSponsor, startCareer, takeLoan, verifyLedger, type CareerState } from './engine'
 import { STOCK_TRACKS } from './tracks'
 
@@ -35,6 +36,8 @@ export function simulate(o: { series: SeriesId; driver: SimDriver; seasons: numb
   const perSeason: number[] = []
   for (let s = 0; s < o.seasons && !stuck; s++) {
     const before = st.credits
+    // invitation-only series (VW Club, manufacturer clubs): the balance run models a player who has accepted the invite
+    if (o.series === 'vwclub' || String(o.series).startsWith('club-')) { const ib = inboxOf(st); st = { ...st, inbox: { ...ib, offers: { ...ib.offers, ['invite:' + o.series]: { status: 'accepted', at: new Date(t).toISOString() } } } } }
     st = newSeason(st, { series: o.series, car, carUid: st.cars[0].uid, tier: 1, tracks, fallback: false, level, startDate: new Date(t).toISOString(), seed: `${o.seed}-${s}` })
     const season = st.seasons[st.seasons.length - 1]
     for (const round of season.rounds) {

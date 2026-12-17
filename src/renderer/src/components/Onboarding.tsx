@@ -12,7 +12,7 @@ import { ease } from './ui'
 
 const STEPS = [
   { id: 'you', title: 'Who’s driving?', icon: User, sub: 'Your name and how you look on the grid.' },
-  { id: 'nation', title: 'Racing for', icon: FlagIcon, sub: 'Pick the flag that goes next to your name.' },
+  { id: 'nation', title: 'Racing for', icon: FlagIcon, sub: 'Your country. A new career starts on the regional circuits there.' },
   { id: 'rig', title: 'Sims & rig', icon: Wrench, sub: 'What you drive and what you drive it with.' },
   { id: 'style', title: 'Your racing', icon: Gauge, sub: 'Where you want to race and where you’re starting from.' },
   { id: 'level', title: 'Learning level', icon: Sparkles, sub: 'How many days a week you’ll commit. You can change it any time.' },
@@ -27,9 +27,11 @@ export default function Onboarding() {
   const [custom, setCustom] = useState('')
   useEffect(() => { const t = setTimeout(() => say('profile.welcome', { name: (p.name || 'driver').split(' ')[0] }), 500); return () => clearTimeout(t) }, [])
   const S = STEPS[step]
-  const canNext = step !== 0 || p.name.trim().length > 1
+  const countryOk = /^[A-Z]{2}$/.test(p.nationality)
+  const canNext = (step !== 0 || p.name.trim().length > 1) && (S.id !== 'nation' || countryOk)
   const go = (d: number) => { setDir(d); setStep((s) => Math.max(0, Math.min(STEPS.length - 1, s + d))) }
   const finish = async () => {
+    if (!/^[A-Z]{2}$/.test(p.nationality)) { setDir(-1); setStep(STEPS.findIndex((s) => s.id === 'nation')); return }
     const done = { ...p, onboarded: true, created: p.created || new Date().toISOString() }
     await saveProfile(done)
     await saveSettings({ ...settings, driverName: p.nickname || p.name.split(' ')[0] })
@@ -62,7 +64,7 @@ export default function Onboarding() {
               <Avatar profile={p} size={46} ring={false} />
               <div style={{ minWidth: 0 }}>
                 <div className="row" style={{ gap: 7, fontWeight: 700 }}><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name || 'New driver'}</span><Flag code={p.nationality} height={11} /></div>
-                <div className="dim" style={{ fontSize: 11.5 }}>{LEVELS[p.level].name} · {LEVELS[p.level].daysPerWeek} days/week</div>
+                <div className="dim" style={{ fontSize: 11.5 }}>{LEVELS[p.level].name} · {LEVELS[p.level].weeklyMinutes} min/week minimum</div>
               </div>
             </div>
           </div>
@@ -79,8 +81,9 @@ export default function Onboarding() {
               {S.id === 'you' && <IdentityFields p={p} set={setP} />}
               {S.id === 'nation' && (
                 <div>
-                  <div className="row" style={{ gap: 12, marginBottom: 16 }}><Flag code={p.nationality} height={30} /><div style={{ fontFamily: 'var(--display)', fontSize: 26, fontWeight: 700, textTransform: 'uppercase', fontStyle: 'italic' }}>{countryName(p.nationality)}</div></div>
+                  <div className="row" style={{ gap: 12, marginBottom: 16 }}><Flag code={p.nationality} height={30} /><div style={{ fontFamily: 'var(--display)', fontSize: 26, fontWeight: 700, textTransform: 'uppercase', fontStyle: 'italic' }}>{p.nationality ? countryName(p.nationality) : 'Choose your country'}</div></div>
                   <CountryPicker value={p.nationality} onChange={(c) => setP({ ...p, nationality: c })} height={280} />
+                  {!countryOk && <div className="dim" style={{ fontSize: 12, marginTop: 8 }}>Pick a country. Your first season is the regional championship there.</div>}
                 </div>
               )}
               {S.id === 'rig' && (
@@ -114,7 +117,7 @@ export default function Onboarding() {
               {S.id === 'level' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                   {(['casual', 'semipro', 'pro'] as LearningLevel[]).map((l) => <LevelCard key={l} level={l} active={p.level === l} onClick={() => pickLevel(l)} />)}
-                  <div className="dim" style={{ fontSize: 12, lineHeight: 1.6 }}>A day only counts while a sim is connected and driving. Time is counted in minutes connected, not how long Apex is open, and demo mode doesn't count. Missing your weekly target lowers your Academy Score and breaks your weekly streak. Higher levels also scale drills up and tighten targets.</div>
+                  <div className="dim" style={{ fontSize: 12, lineHeight: 1.6 }}>Your plan never caps racing, driving or time in the app. It only sets a weekly minimum. Fall short and your driver score starts to drop. Drive more than that and nothing is taken away.</div>
                 </div>
               )}
               {S.id === 'goals' && (
@@ -129,7 +132,7 @@ export default function Onboarding() {
             </motion.div>
           </AnimatePresence>
           <div className="spread" style={{ marginTop: 20 }}>
-            <button className="btn ghost" onClick={() => (step ? go(-1) : setOnboarding(false))} data-narrate={step ? 'Back' : 'Skip for now'}>{step ? <><ArrowLeft size={15} /> Back</> : 'Skip for now'}</button>
+            <button className="btn ghost" onClick={() => (step ? go(-1) : countryOk ? setOnboarding(false) : setStep(STEPS.findIndex((s) => s.id === 'nation')))} data-narrate={step ? 'Back' : 'Skip for now'}>{step ? <><ArrowLeft size={15} /> Back</> : 'Skip for now'}</button>
             {step < STEPS.length - 1
               ? <button className="btn primary" disabled={!canNext} onClick={() => go(1)} data-narrate="Next">Next <ArrowRight size={15} /></button>
               : <button className="btn primary" onClick={finish} data-narrate="Finish and start racing"><Rocket size={15} /> Start racing</button>}

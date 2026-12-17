@@ -161,11 +161,11 @@ export default function Dashboard() {
                   </div>
                 </Card>
                 <Card whileHover={lift} onClick={() => go('profile')} style={{ cursor: 'pointer' }}>
-                  <CardHead icon={<Flame size={16} />} title={`${pd.level.name} · this week`} right={<span className={`chip ${tab === 'all' && pd.nudge.kind === 'met' ? 'green' : 'cyan'}`}>{curWeek?.attended ?? 0}/{pd.level.daysPerWeek} days</span>} />
+                  <CardHead icon={<Flame size={16} />} title={`${pd.level.name} · this week`} right={<span className={`chip ${tab === 'all' && pd.nudge.kind === 'met' ? 'green' : 'cyan'}`}>{Math.round(curWeek?.seatMin ?? 0)}/{pd.level.weeklyMinutes} min</span>} />
                   <div className="row" style={{ gap: 18 }}>
                     <AttendanceRing week={curWeek} size={118} level={profile.level} />
                     <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: 13.5, lineHeight: 1.5 }}>{tab === 'all' ? nudgeText : `${curWeek?.attended ?? 0} of ${pd.level.daysPerWeek} days with ${label} laps this week.`}</div>
+                      <div style={{ fontSize: 13.5, lineHeight: 1.5 }}>{tab === 'all' ? nudgeText : `${Math.round(curWeek?.seatMin ?? 0)} of ${pd.level.weeklyMinutes} minutes this week. No upper limit.`}</div>
                       <div style={{ marginTop: 12 }}><WeekStrip week={curWeek} /></div>
                       <div className="dim" style={{ fontSize: 11, marginTop: 8, lineHeight: 1.5 }}>Only minutes with a sim connected and driving count toward attendance.</div>
                       {tab === 'all' && <div className="dim" style={{ fontSize: 11.5, marginTop: 8 }}>Streak {pd.stats.currentStreak}d · best {pd.stats.bestStreak}d · {pd.stats.daysLearned} days learned</div>}

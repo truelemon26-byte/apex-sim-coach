@@ -1,0 +1,139 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>starter preview</title>
+<style>html,body{margin:0;background:#101218}canvas{display:block}</style>
+<canvas id="c" width="1400" height="1800"></canvas>
+<script type="importmap">
+{ "imports": { "three": "/node_modules/three/build/three.module.js" } }
+</script>
+<script type="module">
+import * as THREE from '/node_modules/three/build/three.module.js'
+import { GLTFLoader } from '/node_modules/three/examples/jsm/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from '/node_modules/three/examples/jsm/libs/meshopt_decoder.module.js'
+import { RoomEnvironment } from '/node_modules/three/examples/jsm/environments/RoomEnvironment.js'
+
+const W = 1400, H = 1800
+const canvas = document.getElementById('c')
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, alpha: false })
+renderer.setSize(W, H, false)
+renderer.outputColorSpace = THREE.SRGBColorSpace
+renderer.toneMapping = THREE.NeutralToneMapping
+renderer.toneMappingExposure = 1.05
+renderer.setClearColor(0x101218, 1)
+
+const scene = new THREE.Scene()
+const camera = new THREE.PerspectiveCamera(26, W / H, 0.02, 40)
+try {
+  const pmrem = new THREE.PMREMGenerator(renderer)
+  const env = new RoomEnvironment()
+  scene.environment = pmrem.fromScene(env).texture
+  pmrem.dispose()
+} catch (e) {
+  console.warn('env skipped', e && e.stack ? e.stack : e)
+}
+scene.add(new THREE.AmbientLight(0xc5d4ea, 0.55))
+const key = new THREE.DirectionalLight(0xfff6ee, 1.5); key.position.set(2.2, 4.2, 3.4); scene.add(key)
+const fill = new THREE.DirectionalLight(0xb9c7e6, 0.55); fill.position.set(-3.2, 2.2, 1.2); scene.add(fill)
+const rim = new THREE.DirectionalLight(0x9fdcff, 0.85); rim.position.set(-1.5, 3, -4); scene.add(rim)
+
+const boneKey = (name) => name.replace(/^.*[|]/, '').replace(/^mixamorig\d*[:_]?/i, '').replace(/[^a-z0-9]/gi, '').toLowerCase()
+const loader = new GLTFLoader()
+loader.setMeshoptDecoder(MeshoptDecoder)
+
+async function load(url) {
+  console.log('load', url)
+  try {
+    const g = await loader.loadAsync(url)
+    console.log('loaded', url, 'scene', !!g.scene, 'meshes', g.scene?.children?.length)
+    return g
+  } catch (e) {
+    console.error('load failed', url, e && e.stack ? e.stack : e)
+    throw e
+  }
+}
+const driver = await load('/src/renderer/src/assets/drivers3d/driver_158.glb')
+const suit = await load('/src/renderer/src/assets/attire3d/suit_white-suit.glb')
+const helmet = await load('/src/renderer/src/assets/helmets3d/helmet_apex.glb')
+const root = driver.scene
+scene.add(root)
+root.updateMatrixWorld(true)
+
+const bones = []
+root.traverse((o) => { if (o.isBone) bones.push(o) })
+const byKey = new Map(bones.map((b) => [boneKey(b.name), b]))
+
+// Hide the baked overalls, gloves and boots. DriverBody keeps the head, hands and feet.
+for (const name of ['Slot_suit', 'Slot_gloves', 'Slot_boots', 'Slot_helmet']) {
+  const n = root.getObjectByName(name)
+  if (n) n.visible = false
+}
+
+const parent = root.getObjectByName('Driver') ?? root
+let suitMeshes = 0
+suit.scene.updateMatrixWorld(true)
+const suitFound = []
+suit.scene.traverse((o) => { if (o.isSkinnedMesh) suitFound.push(o) })
+for (const o of suitFound) {
+  const next = o.skeleton.bones.map((b) => byKey.get(boneKey(b.name)))
+  if (next.some((b) => !b)) throw new Error('suit bone missing: ' + o.skeleton.bones.filter((b) => !byKey.get(boneKey(b.name))).map((b) => b.name).join(','))
+  o.bind(new THREE.Skeleton(next, o.skeleton.boneInverses.map((x) => x.clone())), o.bindMatrix.clone())
+  o.frustumCulled = false
+  parent.add(o)
+  suitMeshes++
+}
+
+const mount = root.getObjectByName('HelmetMount')
+if (!mount) throw new Error('no HelmetMount')
+const head = mount.parent
+if (head) head.scale.setScalar(0.75)
+const fit = { scale: 0.13663, position: [0.00084, -0.042, 0.0], rotationY: Math.PI }
+const shell = helmet.scene
+shell.scale.setScalar(fit.scale)
+shell.position.set(...fit.position)
+shell.rotation.set(0, fit.rotationY, 0)
+shell.updateMatrix()
+mount.updateMatrix()
+const k = 1 / 0.75
+const F2 = mount.matrix.clone().invert().multiply(new THREE.Matrix4().makeScale(k, k, k)).multiply(mount.matrix).multiply(shell.matrix)
+F2.decompose(shell.position, shell.quaternion, shell.scale)
+shell.traverse((o) => { if (o.isMesh) o.frustumCulled = false })
+mount.add(shell)
+root.updateMatrixWorld(true)
+
+const bodyBox = new THREE.Box3().setFromObject(root)
+const bodyCenter = bodyBox.getCenter(new THREE.Vector3())
+const bodySize = bodyBox.getSize(new THREE.Vector3())
+const helmBox = new THREE.Box3().setFromObject(shell)
+const helmCenter = helmBox.getCenter(new THREE.Vector3())
+const helmSize = helmBox.getSize(new THREE.Vector3())
+
+function frame(target, dir, span) {
+  const dist = (span / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * 1.18
+  camera.position.copy(target).add(dir.clone().normalize().multiplyScalar(dist))
+  camera.lookAt(target)
+  camera.updateProjectionMatrix()
+  renderer.render(scene, camera)
+}
+
+// driver_158 faces -Z. Front and the helmet wordmark are on that side. Driver's left is -X.
+const views = {
+  front: () => frame(new THREE.Vector3(bodyCenter.x, bodyCenter.y, bodyCenter.z), new THREE.Vector3(0, 0.04, -1), bodySize.y),
+  back: () => frame(new THREE.Vector3(bodyCenter.x, bodyCenter.y, bodyCenter.z), new THREE.Vector3(0, 0.04, 1), bodySize.y),
+  side: () => frame(new THREE.Vector3(bodyCenter.x, bodyCenter.y, bodyCenter.z), new THREE.Vector3(-1, 0.04, 0), bodySize.y),
+  threequarter: () => frame(new THREE.Vector3(bodyCenter.x, bodyCenter.y, bodyCenter.z), new THREE.Vector3(-0.72, 0.08, -1), bodySize.y),
+  helmet: () => frame(helmCenter, new THREE.Vector3(0.12, 0.02, -1), Math.max(helmSize.y, helmSize.z) * 1.05)
+}
+window.__shot = (name) => views[name]()
+window.__previewInfo = {
+  suitMeshes,
+  bones: bones.length,
+  body: { y: bodySize.y, center: bodyCenter.toArray() },
+  helmet: { size: helmSize.toArray(), center: helmCenter.toArray() }
+}
+views.front()
+window.__previewReady = true
+</script>
+<script>
+window.addEventListener('error', (e) => { window.__previewError = String(e.error && e.error.stack || e.message) })
+window.addEventListener('unhandledrejection', (e) => { window.__previewError = String(e.reason && e.reason.stack || e.reason) })
+</script>

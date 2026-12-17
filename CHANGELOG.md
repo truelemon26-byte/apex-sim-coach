@@ -1,5 +1,90 @@
 # Changelog
 
+## 1.5.33 (17 Dec 2026)
+The full notes are in [RELEASE-NOTES-1.5.33.md](RELEASE-NOTES-1.5.33.md).
+
+- Telemetry hardening: every frame is sanitised (NaN, infinite and out-of-range values), shared-memory reads are bounds-checked, and listener and IPC errors are contained, so tray-mode capture never stops. The app reconnects with a backoff and detects a stale AC page after AC exits. A failing tasklist is no longer read as "AC exited". Traces are capped at 40,000 samples.
+- Durable finish latch: a race seen finished (laps, timed and extra lap, try-out, Cup) is written to disk and settles as FINISHED after a manual quit, or a late, partial, empty or missing race_out.json. A genuine quit before the flag is still a DNF. No Hardcore restart can fire after the flag. Fixed a crash that lost practice, qualifying and stage results.
+- Coaching channels: tyre pressures, inner, middle and outer tyre temperatures, brake temperatures, loads, suspension, slip, vertical G, turbo, ABS and TC, brake bias, position, compound and grip, plus per-lap stats and measured car findings.
+- Corner-by-corner debrief on the Coach page: your best lap against your other valid laps, with braking, apex speed, throttle pickup, lock-up and wheelspin per corner, and the time available.
+- Free Roam mileage is checkpointed every 30 s and on quit or tray exit, and recovered once on the next start.
+- Telemetry logs roll at 5 MB (3 kept) with a health line every 30 s.
+
+## 1.5.8 (12 Dec 2026)
+The full notes are in [RELEASE-NOTES-1.5.8.md](RELEASE-NOTES-1.5.8.md).
+
+- New finger-rigged 3D driver (all 10 fingers) at original texture quality, with all 31 animations kept at 60 fps.
+- Mix and match 3D helmets, overalls, gloves and boots, each fitted to the new driver. New: four overalls, purple Sparco boots, TRUEFORCE strapped gloves.
+- Racewear without a 3D model removed from the shop (paid items refunded once). The white kit is the free starter kit.
+- Helmet On / Off in the 3D viewer.
+- 3 free idle animations that cycle smoothly; 5 free base animations; 23 Emotes sold in the new Emotes tab for Apex Credits.
+
+## 1.5.7 (12 Dec 2026)
+The full notes are in [RELEASE-NOTES-1.5.7.md](RELEASE-NOTES-1.5.7.md).
+
+- Garage → Engine bay (3D): a high-detail race engine (1.6M triangles, original 4K albedo and normal maps, 2K metal/roughness, meshopt-compressed 17 MB GLB) with orbit, zoom, auto-rotate, studio lighting and reflections. Hover a part to light it up; click it for condition, upgrade level, stat boost and Repair / Upgrade.
+- Six engine parts (turbo, cylinder heads, exhaust, block, gearbox, ancillaries) upgrade Acceleration, Top speed or Handling. Levels are saved on the car. Power parts take up to 4% off your own car's RESTRICTOR (AI cars keep the stage spec and their skill). Part repairs use the capped repair bill and sponsor cover.
+- Paddle-shift conversion for cars that only have a stick shift (saved on the car). In AC you shift on your wheel paddles with Auto clutch on; car files are never edited.
+- AI driver personas: every rival has a driving style, an aggression type (read from the AI_AGGRESSION rating, still in the safe 1.5.5 band), a skill rating and tier, consistency and a bio, shown in Rivals, the Hub standings and the Weekend briefing ("Rivals to watch").
+- Promotion: the top 3 AI drivers of a season move up with you, with their history and head-to-head kept, announced in the news, and on your next grid as front-runners.
+- Rich inbox: debriefs, practice notes, standings, workshop quotes, scouting reports and offers with Accept / Negotiate / Decline, jump buttons, quick replies, filters (All / Unread / Team / Sponsors / Rivals / Offers / Workshop / Starred / Archived), star and archive, all animated.
+- Driver interviews (Press Room): press sessions built from your real results, with detailed multi-sentence answers and no hint of the "right" one. Answers are scored against the situation and pay a media / sponsor / fan-buzz bonus (up to 650 cr) through the ledger, once per interview; PR blunders can cost reputation or a small fine.
+- Paddock Feed: a social timeline for the whole career world, covering every series. Media outlets, drivers (your rivals and fictional drivers in other classes), race teams, fans, in-game bookmakers (fictional odds from the live standings) and badged sponsor ads. Includes interview coverage, reply threads, trending topics, like / repost / bookmark / follow (saved), and a detailed profile for every account with canvas-drawn avatars, banners and post graphics.
+- ElevenLabs race engineer: use your own API key (stored encrypted by Windows) for the engineer voice. It calls you by your Driver Profile name, with a 190+ name pronunciation database and your own override. Clips are kept in a permanent cache on disk, so a repeated line plays with zero API calls. Settings shows cache stats and has a pre-record button, a cache-only/offline mode and Clear cache. Richer practice, qualifying and race lines.
+
+## 1.5.6 (12 Dec 2026)
+The full notes are in [RELEASE-NOTES-1.5.6.md](RELEASE-NOTES-1.5.6.md).
+
+- Pit repairs are disabled in AC (tyre changes and refuelling still work), through the bundled CSP Lua app ApexDamagePersist. Apex installs it into `apps\lua` automatically.
+- Unrepaired Garage damage (body, suspension, engine) is loaded onto your car at the start of every career session, until you repair it in Apex. A Garage repair clears it straight away.
+- Repair cap: a full repair (100% damage, all five zones, before discounts and sponsor cover) never costs more than 880 cr, always less than the lowest race win (1,100 cr). Zones scale proportionally, and after-race incident charges are capped too.
+
+## 1.5.5 (12 Dec 2026)
+The full notes are in [RELEASE-NOTES-1.5.5.md](RELEASE-NOTES-1.5.5.md).
+
+- Windows build bundles koffi's Windows native module again, so AC telemetry (and with it damage, live laps, auto end) works.
+- Damage is kept across AC's resets (return to pits, pit repair) stint by stint; a clear notice if no telemetry arrived.
+- AI less cautious: aggression mapped into a 25–55 band instead of 5–22. The Peugeot 106's `ai.ini` braking was tuned on the user's install, with a backup.
+- Purchased cars keep one AC skin on every launch.
+- Sell cars in the Dealership for 50% of the price (plus 50% of upgrades).
+- Stage upgrades add power through a field-wide RESTRICTOR ladder (12/8/4/0%); AI cars run the same spec, AI strength never rises.
+
+## 1.5.4 (12 Dec 2026)
+The full notes are in [RELEASE-NOTES-1.5.4.md](RELEASE-NOTES-1.5.4.md).
+
+- AI braking fixed: `AI_AGGRESSION` is capped by car and road type, so the AI no longer stands cars on their nose (rear wheels lifting).
+- Practice breakdown in the Briefing: what went well, what cost you time and how to improve, from your recorded laps.
+- Standings on the Sessions card: every driver's times from the last session; on timed sessions, every recorded time.
+- Sessions end on their own when you're back in the pits after the last lap. This never counts as a Hardcore DNF.
+- Persistent car damage with an animated Garage breakdown (real-world faults and performance impact) and repairs. Sponsors pay 50–100% of the repair bill at checkout.
+- At least 250 Apex Credits for every completed session, rising with performance.
+
+## 1.5.3 (12 Dec 2026)
+The full notes are in [RELEASE-NOTES-1.5.3.md](RELEASE-NOTES-1.5.3.md).
+
+- Rally cars run every round as timed stages on rally and street roads: solo against the clock, no AI (`Timed Stage` in race.ini).
+- Clubman cars (Hot Hatch, VW Club, Touring) on street, rally and hillclimb roads run a sprint against the AI from a standing start: one lap of the full layout (`Sprint`, `TYPE=3`, `LAPS=1`). Circuit rounds keep the tier-length race.
+- Sprints only use full-length layouts; cut-down “Short” / “Section” layouts are left off the calendar. Clubman calendars can include rally and hillclimb roads with an AI line.
+- Clubman Cup road rounds are one-lap full-layout sprints too. Labels, briefing and scoring follow the format.
+
+## 1.5.2 (12 Dec 2026)
+The full notes are in [RELEASE-NOTES-1.5.2.md](RELEASE-NOTES-1.5.2.md).
+
+- Fifteen more soundtrack tracks. Each uses the cover Liam supplied (artist and album under the title, a slow pan, still when reduced motion is on). The black mp4s are not in the installer.
+- Music ducks to a quarter of its level while the narrator speaks. Narrator volume defaults to full. Music volume, narrator volume and the ducked level are in Settings → Career · Audio.
+- Free Roam’s car card keeps the preview and adds the car’s own Content Manager bio and torque/power curves. Missing fields stay hidden.
+
+## 1.5.1 (11 Dec 2026)
+The full notes are in [RELEASE-NOTES-1.5.1.md](RELEASE-NOTES-1.5.1.md).
+
+- Races end when the required laps are done. The try-out and the benchmark are a 5-lap race, not a timed hotlap. Career races, the Clubman Cup and rival sprints stay lap-based.
+- Practice and qualifying are timed sessions: 25 minutes by default, set in Settings → Career. Races stay a set number of laps.
+- Free Roam shows the same Content Manager car picture as the Dealership (skin preview, livery, or ui/preview, then the text tile). The same panel, including the light sweep, is used for car pictures across career mode. The sweep is off when reduced motion is on.
+- Install in Content Manager opens a real source page when the catalogue has one. No catalogue car has a direct download URL, so Content Manager is not asked to fetch a made-up file. Kunos and DLC cars say to enable or buy them in Steam.
+- The soundtrack widget sits in the career top bar.
+- Trophy Room: trophies are centred, and each trophy has an interactive 3D view. Full-detail models are not decimated.
+- Redhall, Beehive Blast and Flookburgh are removed from Apex. North Tyneside is off race calendars. British seasons use the six Paris layouts in their place.
+
 ## 1.5.0-demo (11 Dec 2026)
 Demo build. The full notes are in [RELEASE-NOTES-1.5.0-demo.md](RELEASE-NOTES-1.5.0-demo.md).
 

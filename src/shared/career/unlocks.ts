@@ -13,7 +13,7 @@ export const UNLOCK_KIND_LABEL: Record<UnlockKind, string> = { trophy: 'Trophy',
 export interface CareerFacts {
   started: boolean; races: number; wins: number; podiums: number; cleanRaces: number; bestCleanStreak: number; rallyStages: number; rallyWins: number
   seasonsFinished: number; titles: number; rallyTitles: number; topTierTitles: number; perfectSeasons: number; cleanSeasons: number; seriesRaced: number
-  licences: LicenceId[]; garageTier: 'none' | 'lockup' | 'unit' | 'workshop'; carsOwned: number; maxStage: number; prizeMoney: number; highForceRaces: number
+  licences: LicenceId[]; garageTier: 'none' | 'lockup' | 'unit' | 'workshop' | 'compound'; carsOwned: number; maxStage: number; prizeMoney: number; highForceRaces: number
   /** v1.4.2 rival challenges (real results only) */
   challengesWon?: number; rivalsBeaten?: number; bestVsOneRival?: number; cosmeticStakesWon?: number
 }
@@ -63,7 +63,7 @@ export interface UnlockDef {
 const n = (have: number, need: number): Progress => ({ have: Math.min(have, need), need })
 const has = (ok: boolean): Progress => ({ have: ok ? 1 : 0, need: 1 })
 const lic = (f: CareerFacts, id: LicenceId) => has(f.licences.includes(id))
-const GT = { none: 0, lockup: 1, unit: 2, workshop: 3 }
+const GT = { none: 0, lockup: 1, unit: 2, workshop: 3, compound: 4 }
 
 export const UNLOCKS: UnlockDef[] = [
   // ── trophies
@@ -92,9 +92,9 @@ export const UNLOCKS: UnlockDef[] = [
   { id: 'ul-lv-champion', kind: 'livery', grants: 'lv-champion', name: 'Champion Chequer livery', detail: 'Black and gold, champions only.', hint: 'Win a championship.', colour: '#c9a227', progress: (f) => n(f.titles, 1) },
   { id: 'ul-lv-stage', kind: 'livery', grants: 'lv-stage-master', name: 'Stage Master livery', detail: 'Rally colours.', hint: 'Complete 20 rally stages.', colour: '#ffb020', progress: (f) => n(f.rallyStages, 20) },
   // ── racewear
-  { id: 'ul-s-podium', kind: 'racewear', grants: 's-podium', name: 'Podium suit — silver', detail: 'Silver race suit.', hint: '3 podium finishes.', colour: '#c0c6d4', progress: (f) => n(f.podiums, 3) },
-  { id: 'ul-g-clean', kind: 'racewear', grants: 'g-clean', name: 'Clean-hands gloves', detail: 'Green race gloves.', hint: '10 incident-free races.', colour: '#35f29a', progress: (f) => n(f.cleanRaces, 10) },
-  { id: 'ul-b-veteran', kind: 'racewear', grants: 'b-veteran', name: 'Veteran boots', detail: 'Plum and gold boots.', hint: '15 career races.', colour: '#5b1e4f', progress: (f) => n(f.races, 15) },
+  { id: 'ul-s-podium', kind: 'racewear', grants: 's-white-team', name: 'Team overalls — white', detail: 'White 3D team overalls for your driver.', hint: '3 podium finishes.', colour: '#c0c6d4', progress: (f) => n(f.podiums, 3) },
+  { id: 'ul-g-clean', kind: 'racewear', grants: 'g-trueforce', name: 'TRUEFORCE strapped gloves', detail: '3D strapped race gloves for your driver.', hint: '10 incident-free races.', colour: '#35f29a', progress: (f) => n(f.cleanRaces, 10) },
+  { id: 'ul-b-veteran', kind: 'racewear', grants: 'b-purple-sparco', name: 'Sparco race boots — purple', detail: '3D purple Sparco boots for your driver.', hint: '15 career races.', colour: '#5b1e4f', progress: (f) => n(f.races, 15) },
   // ── garage décor
   { id: 'dc-trophy-shelf', kind: 'decor', name: 'Trophy shelf', detail: 'A lit shelf on the garage wall for your silverware.', hint: 'Finish on the podium.', colour: '#ffd23f', progress: (f) => n(f.podiums, 1) },
   { id: 'dc-neon', kind: 'decor', name: 'Neon "APEX" sign', detail: 'Pink neon over the bays.', hint: '3 round wins.', colour: '#ff2d55', progress: (f) => n(f.wins, 3) },

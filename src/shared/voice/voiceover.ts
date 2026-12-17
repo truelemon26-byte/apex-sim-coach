@@ -19,7 +19,7 @@ export interface VoiceoverSettings {
   sfxVolume: number
 }
 
-export const DEFAULT_VOICEOVER: VoiceoverSettings = { enabled: true, volume: 0.9, subtitles: true, voiceId: DEFAULT_VOICE_ID, sfx: true, sfxVolume: 0.6 }
+export const DEFAULT_VOICEOVER: VoiceoverSettings = { enabled: true, volume: 1, subtitles: true, voiceId: DEFAULT_VOICE_ID, sfx: true, sfxVolume: 0.6 }
 
 export function voiceoverSettings(s: { voiceover?: Partial<VoiceoverSettings> } | null | undefined): VoiceoverSettings {
   const v = { ...DEFAULT_VOICEOVER, ...(s?.voiceover ?? {}) }

@@ -3,13 +3,15 @@ import { Activity, BarChart3, BookOpen, Brain, Gauge, GraduationCap, History, La
 import { useEffect, useState } from 'react'
 import { Background, ease } from './components/ui'
 import { Route, useApp } from './lib/store'
-import { installNarration, narrateRoute, onSpeaking, say, speak } from './lib/voice'
+import { installNarration, narrateRoute, onSpeaking, say, speak, speakSequence, stopSpeaking } from './lib/voice'
+import { screensQuiet } from './lib/voiceover'
 import { greetingKey } from '@shared/voice/phrases'
 import { attendanceWeeks } from '@shared/profile/levels'
 import { attendanceNudge } from '@shared/profile/scores'
 import { Avatar, Flag } from './components/profile'
 import Onboarding from './components/Onboarding'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { installPerfLog } from './lib/perf'
 import { BreakReminder } from './components/BreakReminder'
 import { installA11y } from './lib/a11y'
 import Profile from './pages/Profile'
@@ -41,8 +43,7 @@ import { CareerTutorial } from './components/career/CareerTutorial'
 import { Subtitles } from './components/Subtitles'
 import { installCareerNarration } from './lib/careerNarration'
 import { api } from './lib/api'
-import { installSoundtrack } from './lib/soundtrack'
-import { NowPlaying } from './components/NowPlaying'
+import { installSoundtrack, useSoundtrack } from './lib/soundtrack'
 
 const NAV: { section: string; items: { id: Route; label: string; icon: typeof Gauge }[] }[] = [
   { section: 'Drive', items: [
@@ -73,12 +74,18 @@ const PAGES: Record<Route, React.ComponentType> = { profile: Profile, tracks: Tr
 export default function App() {
   const { route, go, init, ready, settings, saveSettings, detected, statuses, callout, onboarding, profile, sessions, progress } = useApp()
   const [speaking, setSpeaking] = useState(false)
-  useEffect(() => { init(); const off = installNarration(); const off2 = onSpeaking(setSpeaking); const off3 = installA11y(); return () => { off(); off2(); off3() } }, [])
+  useEffect(() => { init(); const off = installNarration(); const off2 = onSpeaking(setSpeaking); const off3 = installA11y(); const off4 = installPerfLog(); return () => { off(); off2(); off3(); off4() } }, [])
   useEffect(() => { if (ready) return installChallenges() }, [ready])
   useEffect(() => { if (ready) { const a = installCareer(), b = installCup(); return () => { a(); b() } } }, [ready])
   useEffect(() => { if (ready) return installCareerNarration() }, [ready]) // v1.5.2 recorded narration + effects
   useEffect(() => { if (ready) return installTray() }, [ready]) // v1.5.2 tray during races
-  useEffect(() => { if (ready && !api.screenshotMode) return installSoundtrack() }, [ready]) // 1.5.0-demo soundtrack (Dj Ap3Xxx)
+  useEffect(() => {
+    if (!ready) return
+    // Screenshot runs show the widget from a FIXTURE track without starting audio. Tray mode still
+    // silences the real player via the audio-stop hook before the window is destroyed.
+    if (api.screenshotMode) { (window as unknown as { __apexSoundtrack?: typeof useSoundtrack }).__apexSoundtrack = useSoundtrack; return }
+    return installSoundtrack()
+  }, [ready])
   useEffect(() => { if (ready && route !== 'track' && !onboarding) narrateRoute(route) }, [route, ready])
   // greeting + weekly attendance nudge, once per launch (after onboarding)
   const [greeted, setGreeted] = useState(false)
@@ -87,7 +94,15 @@ export default function App() {
     setGreeted(true)
     const name = profile.nickname || profile.name.split(' ')[0] || settings.driverName || 'driver'
     const t = setTimeout(() => {
-      say(greetingKey(), { name })
+      // Returning from a race: the debrief is the only thing that should speak.
+      if (screensQuiet()) return
+      const key = greetingKey()
+      const last = Number(localStorage.getItem('apex-greet-at') || 0)
+      const lastKey = localStorage.getItem('apex-greet-key')
+      if (lastKey === key && Date.now() - last < 6 * 3600_000) return
+      localStorage.setItem('apex-greet-at', String(Date.now()))
+      localStorage.setItem('apex-greet-key', key)
+      say(key, { name })
       if (settings.voice.nudges) {
         const n = attendanceNudge(attendanceWeeks(sessions, progress, profile.level, 3), profile.level)
         const days = { casual: 2, semipro: 4, pro: 6 }[profile.level]
@@ -96,7 +111,11 @@ export default function App() {
     }, 1400)
     return () => clearTimeout(t)
   }, [ready, onboarding])
-  useEffect(() => { if (callout && settings.liveCallouts) speak(callout.text, { priority: 'callout' }) }, [callout?.at])
+  useEffect(() => {
+    if (!callout || !settings.liveCallouts) return
+    if (callout.segments?.length) speakSequence(callout.segments, 'callout')
+    else speak(callout.text, { priority: 'callout' })
+  }, [callout?.at])
   useEffect(() => { document.body.classList.toggle('reduced', settings.reducedMotion) }, [settings.reducedMotion])
   const connected = statuses.find((s) => s.state === 'connected')
   const PageC = PAGES[route]
@@ -179,7 +198,7 @@ export default function App() {
       {ready && !onboarding && <CareerTutorial />}
       {ready && !onboarding && <BreakReminder />}
       <Subtitles />
-      {ready && !onboarding && <NowPlaying />}
+      {ready && <JumpNotice />}
       <AnimatePresence>{ready && onboarding && <Onboarding key="onboarding" />}</AnimatePresence>
       <AnimatePresence>
         {showCallout && (
@@ -194,6 +213,21 @@ export default function App() {
         )}
       </AnimatePresence>
     </MotionConfig>
+  )
+}
+
+function JumpNotice() {
+  const [banner, setBanner] = useState<{ phase: 'held' | 'clear'; message: string } | null>(null)
+  useEffect(() => api.ac.onJump((b) => {
+    setBanner(b)
+    speak(b.phase === 'clear' ? 'Clear to go.' : 'Jump start. Held in the pits.', { priority: 'coach', mood: b.phase === 'clear' ? 'calm' : 'urgent' })
+    if (b.phase === 'clear') window.setTimeout(() => setBanner((cur) => (cur?.phase === 'clear' ? null : cur)), 8000)
+  }), [])
+  if (!banner) return null
+  return (
+    <div data-testid="jump-start" style={{ position: 'fixed', top: 28, left: '50%', transform: 'translateX(-50%)', zIndex: 80, padding: '12px 18px', borderRadius: 12, background: banner.phase === 'clear' ? '#14301c' : '#3a2410', color: banner.phase === 'clear' ? '#8ee0a4' : '#ffc46b', fontWeight: 800, letterSpacing: 0.4 }}>
+      {banner.message}
+    </div>
   )
 }
 

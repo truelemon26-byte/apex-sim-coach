@@ -20,7 +20,7 @@ interface State {
   frame: TelemetryFrame | null
   statuses: ConnectorStatus[]
   detected: string | null
-  callout: { text: string; corner: string; lost: number; at: number } | null
+  callout: { text: string; corner: string; lost: number; at: number; segments?: { id?: string; text: string; open?: boolean }[] } | null
   ready: boolean
   profile: DriverProfile
   library: TrackLibrary
@@ -109,7 +109,7 @@ export const useApp = create<State>((set, get) => ({
     api.telemetry.onFrame((f) => set({ frame: f as TelemetryFrame }))
     api.telemetry.onStatus((s) => set({ statuses: s as ConnectorStatus[] }))
     api.telemetry.onDetected((d) => set({ detected: d as string | null }))
-    api.telemetry.onCallout((c) => set({ callout: { ...(c as { text: string; corner: string; lost: number }), at: Date.now() } }))
+    api.telemetry.onCallout((c) => set({ callout: { ...(c as { text: string; corner: string; lost: number; segments?: { id?: string; text: string; open?: boolean }[] }), at: Date.now() } }))
     api.sessions.onChanged(() => get().refreshSessions())
     // driving time is accumulated in the main process while a sim is connected
     api.progress.onChanged((p) => set({ progress: p as Progress }))

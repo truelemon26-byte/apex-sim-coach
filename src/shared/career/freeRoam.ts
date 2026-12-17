@@ -11,6 +11,7 @@
 // Only the career's own rules decide where a layout goes: race routes stay in the normal track pool (class, length and
 // region rules unchanged); free-roam layouts are removed from every series pool and listed here instead.
 import { prettyName, trackKey, type TrackEntry } from '../tracklib/library'
+import { isRetiredTrack } from '../tracklib/retired'
 import type { CareerState, Trophy } from './engine'
 import { areaOf, countryCode } from './regions'
 
@@ -115,6 +116,7 @@ export function freeRoamMaps(entries: TrackEntry[], marks: Record<string, FreeRo
   const out: FreeRoamMap[] = []
   for (const e of entries) {
     if (e.sim !== 'ac' || !e.folder) continue
+    if (isRetiredTrack(e)) continue
     const v = classifyLayout(e, marks)
     if (!v.freeRoam) continue
     const reg = registryFor(e)

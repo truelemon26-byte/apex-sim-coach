@@ -27,17 +27,25 @@ describe('career → AC launch specs', () => {
     const { spec, grid } = specForRound(st, s, r, 'race', { driverName: 'Liam', installed, weathers: ['3_clear', '7_heavy_clouds'], pool: ['abarth500', 'ks_alfa_mito_qv'], model: 'abarth500', skin: 'red_white' })
     const ini = parseIni(buildRaceIni(spec))
     expect(ini.RACE.MODEL).toBe('abarth500')
-    expect(ini.RACE.RACE_LAPS).toBe('8')
+    expect(ini.RACE.RACE_LAPS).toBe('10') // Clubman tier raceLaps is 10
     expect(ini.SESSION_0.STARTING_POSITION).toBe('4')
     expect(grid.entries.every((e) => ['abarth500', 'ks_alfa_mito_qv'].includes(e.model))).toBe(true)
     expect(new Set(grid.entries.map((e) => e.aiLevel)).size).toBeGreaterThan(2)
-    expect(ini.WEATHER.NAME).toBe('3_clear')
+    // v1.5.11: Pure picks the calendar season's weather (5 Jan = winter) from the installed presets, never live weather
+    expect(['3_clear', '7_heavy_clouds']).toContain(ini.WEATHER.NAME)
+    expect(ini.WEATHER.NAME).toBe(spec.conditions!.weather.preset)
+    expect(ini.APEX_CONDITIONS).toMatchObject({ SEASON: 'winter', LIVE_WEATHER: '0', USE_SPECIFIC_DATE: '1', WEATHER_FX: 'pure' })
   })
   it('practice/qualifying durations; rally stage is solo', () => {
     const st = season()
     const s = st.seasons[0], r = s.rounds[0]
     const p = specForRound(st, s, r, 'practice', { driverName: 'L', installed, weathers: ['3_clear'], pool: ['abarth500'], model: 'abarth500', skin: null }).spec
-    expect(p.session).toBe('practice'); expect(p.durationMin).toBe(20)
+    expect(p.session).toBe('practice'); expect(p.durationMin).toBe(25)
+    const q = specForRound(st, s, r, 'qualifying', { driverName: 'L', installed, weathers: ['3_clear'], pool: ['abarth500'], model: 'abarth500', skin: null }).spec
+    expect(q.durationMin).toBe(25)
+    expect(parseIni(buildRaceIni(p)).SESSION_0).toMatchObject({ TYPE: '1', DURATION_MINUTES: '25' })
+    expect(parseIni(buildRaceIni(q)).SESSION_0).toMatchObject({ TYPE: '2', DURATION_MINUTES: '25' })
+    expect(parseIni(buildRaceIni(p)).SESSION_0.LAPS).toBeUndefined()
     const st2 = specForRound(st, s, r, 'stage', { driverName: 'L', installed, weathers: ['3_clear'], pool: ['abarth500'], model: 'abarth500', skin: null, stageIndex: 1 }).spec
     expect(st2.session).toBe('stage'); expect(parseIni(buildRaceIni(st2)).RACE.CARS).toBe('1'); expect(st2.tag.id).toMatch(/:stage:1$/)
   })
@@ -72,7 +80,7 @@ describe('rival challenge launch + settle from race_out (FIXTURE)', () => {
     const spec = specForChallenge(st, base, { driverName: 'Liam Gate', installed, weathers: ['3_clear'], pool: ['abarth500'], skin: 'red_white' })
     const ini = parseIni(buildRaceIni(spec))
     expect(ini.SESSION_0.TYPE).toBe('3')
-    expect(ini.CAR_1).toMatchObject({ MODEL: 'abarth500', AI_LEVEL: '88', AI_AGGRESSION: '30', DRIVER_NAME: 'Rival B (FIXTURE)' })
+    expect(ini.CAR_1).toMatchObject({ MODEL: 'abarth500', AI_LEVEL: '88', AI_AGGRESSION: '32', DRIVER_NAME: 'Rival B (FIXTURE)' }) // v1.5.5: 30 mapped into the light-car band 25..48
     expect(ini.RACE.CARS).toBe('2')
   })
   it('hotlap duel = practice with the rival on track; best lap decides', () => {

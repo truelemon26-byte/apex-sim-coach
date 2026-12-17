@@ -25,13 +25,16 @@ describe('try-out picks', () => {
     expect(TRYOUT.track).toBe(STOCK_TRACKS.find((t) => t.folder === 'magione'))
     expect(TRYOUT.track.layout).toBeUndefined(); expect(TRYOUT.track.origin).toBe('stock')
   })
-  it('launches as a solo 30-minute AC hotlap session (rolling start, no AI)', () => {
+  it('launches as a solo 5-lap race so Assetto Corsa ends the session (no AI, not a timed hotlap)', () => {
     const spec = specForTryout({ id: 'tryout-1', driverName: 'Liam', weathers: ['3_clear'], skin: 'rosso' })
     const ini = parseIni(buildRaceIni(spec))
-    expect(ini.RACE).toMatchObject({ TRACK: 'magione', MODEL: TRYOUT.model, CARS: '1' })
-    expect(ini.SESSION_0).toMatchObject({ TYPE: '4', SPAWN_SET: 'HOTLAP_START', DURATION_MINUTES: '30' })
+    expect(ini.RACE).toMatchObject({ TRACK: 'magione', MODEL: TRYOUT.model, CARS: '1', RACE_LAPS: String(TRYOUT.laps) })
+    expect(ini.SESSION_0).toMatchObject({ NAME: 'Race', TYPE: '3', LAPS: String(TRYOUT.laps), DURATION_MINUTES: '0', SPAWN_SET: 'START' })
+    expect(ini.SESSION_0.LAPS).not.toBe('0')
     expect(ini.APEX_CAREER).toMatchObject({ TAG_KIND: 'tryout', TAG_ID: 'tryout-1' })
-    expect(specForTryout({ id: 'b', driverName: 'L', weathers: ['3_clear'], skin: null, bench: true }).tag.kind).toBe('bench')
+    const bench = specForTryout({ id: 'b', driverName: 'L', weathers: ['3_clear'], skin: null, bench: true })
+    expect(bench.tag.kind).toBe('bench')
+    expect(parseIni(buildRaceIni(bench)).SESSION_0).toMatchObject({ TYPE: '3', LAPS: String(TRYOUT.laps), DURATION_MINUTES: '0' })
     expect(() => specForTryout({ id: 'x', driverName: 'L', weathers: [], skin: null })).toThrow(/weather/)
   })
 })
@@ -131,9 +134,9 @@ describe('later races use and adapt the AI level', () => {
     st = newSeason(st, { series: 'hothatch', car: careerCarById('hh-abarth500')!, carUid: st.cars[0].uid, tier: 1, tracks: STOCK_TRACKS.filter((t) => t.sim === 'ac' && t.type === 'club'), fallback: false, level: 'semipro', startDate: '2027-01-05T10:00:00Z' })
     return st
   }
-  it('specForRound uses the try-out level (+tier −1, + stage bonus) instead of the tier suggestion', () => {
+  it('specForRound uses the try-out level (+tier −1; v1.5.5 no stage bonus) instead of the tier suggestion', () => {
     const st = seasonWith(80)
-    expect(careerAiLevel(st, 1)).toBe(80); expect(careerAiLevel(st, 3, 'stage2')).toBe(84)
+    expect(careerAiLevel(st, 1)).toBe(80); expect(careerAiLevel(st, 3, 'stage2')).toBe(82)
     expect(careerAiLevel({ aiProfile: undefined }, 2)).toBe(suggestedAiLevel(2))
     const s = st.seasons[0]
     const { spec, grid } = specForRound(st, s, s.rounds[0], 'race', { driverName: 'L', installed: [], weathers: ['3_clear'], pool: ['abarth500'], model: 'abarth500', skin: null })
@@ -146,7 +149,8 @@ describe('later races use and adapt the AI level', () => {
     const rivals = st.rivalRoster.filter((p) => p.series === 'hothatch')
     const g0 = buildGrid({ series: 'hothatch', playerModel: 'abarth500', pool: ['abarth500'], installed: [], rivals, size: 5, suggested: 80, eventId: 'e' })
     const g1 = buildGrid({ series: 'hothatch', playerModel: 'abarth500', pool: ['abarth500'], installed: [], rivals, size: 5, suggested: 80, eventId: 'e', aggressionOffset: 20 })
-    g1.entries.forEach((e, i) => expect(e.aiAggression).toBe(Math.min(100, g0.entries[i].aiAggression + 20)))
+    // v1.5.4: the offset moves the rival's own (raw) aggression; the value written to race.ini is then braking-capped
+    g1.entries.forEach((e, i) => { expect(e.aiAggressionRaw).toBe(Math.min(100, (g0.entries[i].aiAggressionRaw ?? g0.entries[i].aiAggression) + 20)); expect(e.aiAggression).toBeLessThanOrEqual(e.aiAggressionRaw!) })
   })
   it('adapts from real AC results only: top quarter +1, bottom quarter −1, within ±6 of the try-out', () => {
     let st = seasonWith(85)

@@ -3,7 +3,7 @@
 // ui_track.json (normalised: "UK", "England", "Scotland", "Great Britain", "United Kingdom" → GB) or the stock data.
 import { EU } from './catalog'
 
-export type RegionId = 'british' | 'european' | 'international' | 'fareast' | 'africa' | 'oceania'
+export type RegionId = 'british' | 'european' | 'international' | 'americas' | 'middleeast' | 'fareast' | 'africa' | 'oceania'
 /** Where a venue is. "americas" and "middleeast" only appear in the International tier. */
 export type Area = 'british' | 'european' | 'americas' | 'middleeast' | 'fareast' | 'africa' | 'oceania'
 
@@ -23,12 +23,14 @@ export interface RegionDef {
 export const MIN_TRACKS_FOR_REGION = 2
 
 export const REGIONS: RegionDef[] = [
-  { id: 'british', name: 'British Championship', short: 'British', blurb: 'Rounds in Great Britain and the Isle of Man — short hops from the home garage.', areas: ['british'] },
-  { id: 'european', name: 'European Championship', short: 'European', blurb: 'Rounds across Europe. Opens after a completed British season.', areas: ['european'], after: 'british' },
-  { id: 'international', name: 'International Series', short: 'International', blurb: 'A world tour: any region, travel costs to match. Opens after a completed European season.', areas: ['british', 'european', 'americas', 'middleeast', 'fareast', 'africa', 'oceania'], after: 'european' },
-  { id: 'fareast', name: 'Far East Series', short: 'Far East', blurb: 'Japan, China, South-East Asia and neighbours.', areas: ['fareast'], contentGated: true },
-  { id: 'africa', name: 'African Series', short: 'Africa', blurb: 'South Africa, Morocco and the rest of the continent.', areas: ['africa'], contentGated: true },
-  { id: 'oceania', name: 'Oceania Series', short: 'Oceania', blurb: 'Australia and New Zealand.', areas: ['oceania'], contentGated: true }
+  { id: 'british', name: 'British Championship', short: 'British', blurb: 'Home rounds in Great Britain. Finish in the top 3 for an invite to Europe.', areas: ['british'] },
+  { id: 'european', name: 'European Championship', short: 'European', blurb: 'Rounds across Europe. Top 3 here earns an International invite.', areas: ['european'], after: 'british' },
+  { id: 'international', name: 'International Series', short: 'International', blurb: 'A world tour. Win it to unlock the next class. Bottom two are relegated.', areas: ['british', 'european', 'americas', 'middleeast', 'fareast', 'africa', 'oceania'], after: 'european' },
+  { id: 'americas', name: 'Americas Championship', short: 'Americas', blurb: 'Home rounds in the Americas. Top 3 invites you to Europe.', areas: ['americas'] },
+  { id: 'middleeast', name: 'Middle East Championship', short: 'Middle East', blurb: 'Home rounds in the Middle East. Top 3 invites you to Europe.', areas: ['middleeast'] },
+  { id: 'fareast', name: 'Far East Series', short: 'Far East', blurb: 'Japan, China, South-East Asia and neighbours. Top 3 invites you to Europe.', areas: ['fareast'], contentGated: true },
+  { id: 'africa', name: 'African Series', short: 'Africa', blurb: 'South Africa, Morocco and the rest of the continent. Top 3 invites you to Europe.', areas: ['africa'], contentGated: true },
+  { id: 'oceania', name: 'Oceania Series', short: 'Oceania', blurb: 'Australia and New Zealand. Top 3 invites you to Europe.', areas: ['oceania'], contentGated: true }
 ]
 export const regionById = (id: string | undefined): RegionDef | undefined => REGIONS.find((r) => r.id === id)
 
@@ -90,9 +92,11 @@ export function inRegion(t: { country?: string }, region: RegionId | undefined):
 
 export interface RegionStatus { region: RegionDef; unlocked: boolean; reason: string; count?: number }
 
-/** Lock state for every region. `done` = regions with at least one completed season; `installed` = installed tracks (any class). */
-export function regionStatus(done: Set<RegionId>, installed: { country?: string }[]): RegionStatus[] {
+/** Lock state for every region. With a ladder, only the home region and the current league are open. */
+export function regionStatus(done: Set<RegionId>, installed: { country?: string }[], ladder?: { home: RegionId; region: RegionId }): RegionStatus[] {
   return REGIONS.map((r) => {
+    if (ladder && (r.id === ladder.home || r.id === ladder.region)) return { region: r, unlocked: true, reason: r.id === ladder.region ? 'Your current championship.' : 'Your home region.' }
+    if (ladder) return { region: r, unlocked: false, reason: r.id === 'international' ? 'Win promotion through Europe. Top 3 in Europe invites you here.' : `Finish in the top 3 of the ${regionById(ladder.region)?.short ?? 'current'} championship to move up.` }
     if (r.contentGated) {
       const count = installed.filter((t) => r.areas.includes(areaOf(t) as Area)).length
       return count >= MIN_TRACKS_FOR_REGION
@@ -102,6 +106,28 @@ export function regionStatus(done: Set<RegionId>, installed: { country?: string 
     if (!r.after || done.has(r.after)) return { region: r, unlocked: true, reason: r.after ? `Unlocked by a completed ${regionById(r.after)!.short} season.` : 'Always open.' }
     return { region: r, unlocked: false, reason: `Finish a ${regionById(r.after)!.short} season to open this.` }
   })
+}
+
+/** Home championship for a driver's country. Unknown codes start in Britain. */
+export function homeRegionFor(code: string | undefined): RegionId {
+  const a = code ? AREA_OF[code.toUpperCase()] : undefined
+  if (a === 'british' || a === 'european' || a === 'americas' || a === 'middleeast' || a === 'fareast' || a === 'africa' || a === 'oceania') return a
+  return 'british'
+}
+
+/** Clubman, then each step up. Winning the International Series opens the next one. */
+export const CLASS_LADDER = ['hothatch', 'touring', 'gt4', 'gt3', 'formula', 'endurance'] as const
+
+/** Next league after a top-3 finish. Home Europe skips a duplicate European season. */
+export function promoteRegion(home: RegionId, region: RegionId): RegionId | null {
+  if (region === 'international') return null
+  if (region === 'european' || home === 'european') return 'international'
+  return 'european'
+}
+
+/** One league down from the International Series. */
+export function relegateRegion(home: RegionId): RegionId {
+  return home === 'european' ? home : 'european'
 }
 
 /** Region of a legacy (pre-v1.5) season: the area most of its rounds were in; British when unclear. */
@@ -116,7 +142,6 @@ export function inferRegion(rounds: { track: { country?: string } }[]): RegionId
   }
   const only = areas[0]
   if (only === 'european') return 'european'
-  if (only === 'fareast' || only === 'africa' || only === 'oceania') return only
-  if (only === 'americas' || only === 'middleeast') return 'international'
+  if (only === 'fareast' || only === 'africa' || only === 'oceania' || only === 'americas' || only === 'middleeast') return only
   return 'british'
 }

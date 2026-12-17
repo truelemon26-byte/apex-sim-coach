@@ -328,7 +328,7 @@ describe('career launch wiring', () => {
     const st = season()
     const up = { ...st, cars: st.cars.map((c) => ({ ...c, stage: 'stage1' as const })) }
     expect(stageNoteFor(up, up.seasons[0], 'stage1', 'abarth500_s1')).toBeUndefined()
-    expect(stageNoteFor(up, up.seasons[0], 'stage1', 'abarth500')).toMatch(/isn’t added to its index/)
+    expect(stageNoteFor(up, up.seasons[0], 'stage1', 'abarth500')).toMatch(/RESTRICTOR 8% and so does every AI car/) // v1.5.5 power ladder
     expect(stageNoteFor(up, up.seasons[0], 'street', 'abarth500')).toBeUndefined()
   })
 })

@@ -75,11 +75,20 @@ describe('where each layout goes', () => {
     for (const e of entries) expect(classifyLayout(e), e.key).toMatchObject({ freeRoam: true, basis: 'markers' })
     expect(freeRoamMaps(entries).length).toBe(29)
   })
-  it('none reaches any series pool', () => {
+  it('only the six Paris layouts reach a series pool; the other open maps stay Free Roam', () => {
     const pool = buildPool(entries)
-    const ours = new Set(entries.map((e) => e.key))
-    expect(pool.filter((t) => ours.has(t.key)).length).toBe(0)
-    for (const s of SERIES) expect(poolForSeries(s, pool, ['ac']).tracks.some((t) => ours.has(t.key)), s.id).toBe(false)
+    const paris = new Set(entries.filter((e) => e.folder === 'horizon_life_paris_idf_1.0').map((e) => e.key))
+    const rest = new Set(entries.filter((e) => e.folder !== 'horizon_life_paris_idf_1.0').map((e) => e.key))
+    expect([...paris].sort()).toEqual(entries.filter((e) => e.folder === 'horizon_life_paris_idf_1.0').map((e) => e.key).sort())
+    expect(paris.size).toBe(6)
+    expect(pool.filter((t) => rest.has(t.key)).length).toBe(0)
+    expect(pool.filter((t) => paris.has(t.key)).map((t) => t.layout).sort()).toEqual(['arc_triomphe', 'exelmans', 'la_courneuve', 'la_plaine', 'peripherique', 'tour_eiffel'])
+    for (const s of SERIES) {
+      const hit = poolForSeries(s, pool, ['ac']).tracks.some((t) => rest.has(t.key))
+      expect(hit, s.id).toBe(false)
+    }
+    expect(poolForSeries(SERIES.find((s) => s.id === 'hothatch')!, pool, ['ac']).tracks.filter((t) => paris.has(t.key)).length).toBe(6)
+    expect(poolForSeries(SERIES.find((s) => s.id === 'gt3')!, pool, ['ac']).tracks.some((t) => paris.has(t.key))).toBe(false)
   })
   it('a routed sprint or circuit added beside them still goes to the series (AI line + start + timing)', async () => {
     const root = join(tracks, 'zz_fixture_routed_circuit'); mkdirSync(join(root, 'ui'), { recursive: true }); mkdirSync(join(root, 'ai'), { recursive: true })
@@ -90,7 +99,7 @@ describe('where each layout goes', () => {
     expect(classifyLayout(routed)).toMatchObject({ freeRoam: false, basis: 'ai-line' })
     const pool = buildPool(all)
     expect(pool.map((t) => t.folder)).toContain('zz_fixture_routed_circuit')
-    const ours = new Set(entries.map((e) => e.key)); expect(pool.some((t) => ours.has(t.key))).toBe(false)
+    const rest = new Set(entries.filter((e) => e.folder !== 'horizon_life_paris_idf_1.0').map((e) => e.key)); expect(pool.some((t) => rest.has(t.key))).toBe(false)
     expect(freeRoamMaps(all).length).toBe(29)
   })
   it('groups into 7 maps with 6 + 17 + 2 + four single-layout maps, sorted by title', () => {

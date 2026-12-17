@@ -3,11 +3,12 @@
 // acFolderGuess is null for almost every entry, so folder names are never invented — an entry with no
 // confident match stays "not found / unknown".
 import recRaw from './data/career-mods.json'
+import { makerClubById, seriesPrizeCar, withClubs } from './makerClubs'
 import flaggedRaw from './data/career-mods-flagged.json'
 import { classifyCar, drivetrainOf, type CarEntry } from '../cars'
 import type { TrackEntry } from '../tracklib/library'
 import type { SimId } from '../types'
-import { BODY, CAREER_CARS, SERIES, norm, type CareerCar, type RecInfo, type Series, type SeriesId, type TrackType } from './catalog'
+import { BODY, CAREER_CARS, EVENT_TIERS, SERIES, norm, type CareerCar, type RecInfo, type Series, type SeriesId, type TrackType } from './catalog'
 import { STOCK_TRACKS, poolForSeries, type PoolTrack, type SeriesPool } from './tracks'
 import { suitableForSeries } from './suitability'
 import { inRegion, type RegionId } from './regions'
@@ -18,6 +19,8 @@ export interface Rec extends RecEntry { seriesId: SeriesId; stock: boolean; csp:
 
 export const FLAGGED: FlaggedEntry[] = flaggedRaw as FlaggedEntry[]
 const flaggedKey = new Set(FLAGGED.flatMap((f) => [f.url.toLowerCase(), `${f.kind}:${norm(f.name)}`]))
+/** A real Assetto World page for one car or track, not a generic list. */
+export const isAssettoWorldPage = (url: string | undefined | null) => typeof url === 'string' && /assettoworld\.com\/(car|track)\//i.test(url)
 export const isFlagged = (e: Pick<RecEntry, 'url' | 'name' | 'kind'>) => flaggedKey.has(e.url.toLowerCase()) || flaggedKey.has(`${e.kind}:${norm(e.name)}`)
 
 const TIER_NO: Record<string, 1 | 2 | 3> = {
@@ -32,11 +35,11 @@ function tierFor(seriesId: SeriesId, tier: string, name: string): 1 | 2 | 3 {
   return 1
 }
 /** Career prices (AC¢) for recommended-list cars, by series and tier. */
-export const REC_PRICE: Record<SeriesId, Record<1 | 2 | 3, number>> = {
+export const REC_PRICE: Record<SeriesId, Record<1 | 2 | 3, number>> = withClubs({
   kart: { 1: 6400, 2: 14500, 3: 30000 }, hothatch: { 1: 6800, 2: 15000, 3: 26000 }, vwclub: { 1: 6600, 2: 13000, 3: 19500 },
   rally: { 1: 7200, 2: 22000, 3: 42000 }, touring: { 1: 28000, 2: 34000, 3: 42000 }, gt4: { 1: 52000, 2: 60000, 3: 68000 },
   gt3: { 1: 125000, 2: 140000, 3: 155000 }, endurance: { 1: 190000, 2: 220000, 3: 250000 }, formula: { 1: 30000, 2: 65000, 3: 160000 }
-}
+})
 
 export function loadRecommended(raw: unknown = recRaw): { recs: Rec[]; excluded: number; errors: string[] } {
   const errors: string[] = []
@@ -48,7 +51,9 @@ export function loadRecommended(raw: unknown = recRaw): { recs: Rec[]; excluded:
     const s = SERIES.find((x) => x.recSeries === o?.series)
     if (!o || typeof o.name !== 'string' || !s || (o.kind !== 'car' && o.kind !== 'track') || typeof o.url !== 'string') { errors.push(`#${i + 1}: unrecognised entry`); return }
     if (isFlagged(o)) { excluded++; return }
+    // Install-required content with no Assetto World page is not shown. Stock Kunos is kept: it needs no download.
     const stock = /\(stock\)\s*$/i.test(o.name) || /^STOCK Kunos/i.test(o.notes ?? '')
+    if (!stock && !isAssettoWorldPage(o.url)) { excluded++; return }
     const cleanName = o.name.replace(/\s*\(stock\)\s*$/i, '').trim()
     recs.push({ ...o, seriesId: s.id, stock, cleanName, csp: /needs CSP|(?<!no )CSP needed|requires CSP|CSP required/i.test(o.notes ?? ''), needsDlc: /requires DLC:\s*([^.;]+)/i.exec(o.notes ?? '')?.[1]?.trim(), tierNo: tierFor(s.id, o.tier, cleanName),
       thumbHint: /thumbnail path:\s*([a-z0-9_\-]+)/i.exec(o.notes ?? '')?.[1], author: /author:\s*([^;]+?);/i.exec(o.notes ?? '')?.[1]?.replace(/^not named on page$/i, '') || undefined, order: i })
@@ -90,7 +95,25 @@ export function recCars(recs: Rec[] = RECS, base: CareerCar[] = CAREER_CARS): Ca
       modNote: r.stock ? `Kunos ${r.free ? 'base game' : 'paid DLC'} car — its folder is found by scanning your cars.` : `Free mod on Assetto World${r.csp ? ' (needs Custom Shaders Patch)' : ''} — install it, then rescan cars.`,
       modUrl: r.stock ? undefined : r.url, acFolderGuess: r.acFolderGuess ?? undefined, rec: recInfo(r) })
   }
-  return out
+
+  // Cars should only ever appear in one category. Prefer the more specific series (touring for BTCC-style, etc.).
+  const byCore = new Map<string, CareerCar>()
+  for (const c of out) {
+    const core = norm(c.name).replace(/\b(type.?r|fl5|ep3|fk8|btcc|track)\b/gi, '').trim()
+    const existing = byCore.get(core)
+    if (!existing) { byCore.set(core, c); continue }
+    // Prefer touring over hothatch for Type R style, or higher tier, or first
+    const prefer = (a: CareerCar, b: CareerCar) => {
+      if (a.series === 'touring' && b.series === 'hothatch') return a
+      if (b.series === 'touring' && a.series === 'hothatch') return b
+      return a.tier >= b.tier ? a : b
+    }
+    byCore.set(core, prefer(existing, c))
+  }
+  const unique = Array.from(byCore.values())
+  // Keep original order preference by filtering out
+  const uniqueIds = new Set(unique.map(c => c.id))
+  return out.filter(c => uniqueIds.has(c.id))
 }
 
 /** Flagged/excluded mods that look like a given car — shown so Liam knows why a popular mod isn't suggested. */
@@ -150,10 +173,54 @@ function recTrackType(series: Series, r: Rec): TrackType {
 }
 export interface RecTrack { rec: Rec; type: TrackType; matches: PoolTrack[]; how: 'stock' | 'name' | null; layoutNote?: string }
 const opts = (lay: string) => lay.split('/').map((x) => norm(x.replace(/layout/i, ''))).filter(Boolean)
+/**
+ * Series whose researched list actually lives on. Manufacturer clubs have no rows of their own in career-mods.json:
+ * they race the parent series' researched tracks (GT3 tracks for Ferrari Club, hot-hatch tracks for Peugeot Club, …).
+ */
+export function recSourceId(seriesId: SeriesId): SeriesId {
+  return (makerClubById(seriesId)?.parent ?? seriesId) as SeriesId
+}
+
+/** Cars the series page lists. A club lists its eligible models, which are catalogued under the parent series. */
+export function eligibleCarsFor(seriesId: SeriesId, catalog: CareerCar[] = recCars()): CareerCar[] {
+  const club = makerClubById(seriesId)
+  if (!club) return catalog.filter((c) => c.series === seriesId)
+  const byId = new Map(catalog.map((c) => [c.id, c]))
+  return club.cars.flatMap((id) => { const c = byId.get(id); return c ? [c] : [] })
+}
+
+export interface SeriesBoard {
+  seriesId: SeriesId
+  cars: CareerCar[]
+  tracks: RecTrack[]
+  /** Researched venues a season is drawn from, in list order. */
+  rounds: { name: string; installed: boolean; url?: string }[]
+  /** Flagship championship car (manufacturer clubs and the VW Club). */
+  prizeCar: CareerCar | null
+  /** Race-win purse every series pays, Clubman through Masters. */
+  purse: { clubmanWin: number; mastersWin: number }
+}
+
+/** Everything a series screen must be able to show from the researched list, before a season exists. */
+export function seriesBoard(seriesId: SeriesId, pool: PoolTrack[] = [], catalog?: CareerCar[]): SeriesBoard {
+  const cars = eligibleCarsFor(seriesId, catalog)
+  const tracks = recTracksFor(seriesId, pool)
+  const cat = catalog ?? recCars()
+  const prizeId = seriesPrizeCar(seriesId)
+  return {
+    seriesId,
+    cars,
+    tracks,
+    rounds: tracks.map((t) => ({ name: t.rec.cleanName, installed: t.matches.length > 0, url: t.rec.stock ? undefined : t.rec.url })),
+    prizeCar: prizeId ? cat.find((c) => c.id === prizeId) ?? null : null,
+    purse: { clubmanWin: EVENT_TIERS[0].prize[0], mastersWin: EVENT_TIERS[EVENT_TIERS.length - 1].prize[0] }
+  }
+}
+
 /** Recommended tracks for a series, matched loosely to stock/scanned content. Hot hatch leads with High Force (Hotel, then Langdon Beck). */
 export function recTracksFor(seriesId: SeriesId, pool: PoolTrack[], recs: Rec[] = RECS): RecTrack[] {
   const series = SERIES.find((s) => s.id === seriesId)!
-  const list = recs.filter((r) => r.kind === 'track' && r.seriesId === seriesId)
+  const list = recs.filter((r) => r.kind === 'track' && r.seriesId === recSourceId(seriesId))
   const rank = (r: Rec) => (/^high force - hotel$/i.test(r.name) ? 0 : /^high force - langdon beck$/i.test(r.name) ? 1 : /high force/i.test(r.name) ? 2 : 10)
   list.sort((a, b) => rank(a) - rank(b) || a.order - b.order)
   return list.map((r) => {

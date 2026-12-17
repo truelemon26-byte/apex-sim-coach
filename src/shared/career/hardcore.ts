@@ -11,6 +11,7 @@ import { CareerError, findRound, mapRound, news } from './engine'
 import { updateRivalry } from './rivals'
 import type { TelemetryFrame } from '../types'
 import type { ParsedResult } from './acLaunch'
+import { AC_FLAG_CHECKERED } from './sessionEnd'
 
 export const HARDCORE_BANNER = 'Hardcore: restarting or quitting = DNF'
 export type DnfReason = 'restart' | 'quit' | 'ac-closed'
@@ -55,13 +56,25 @@ export interface RestartSignal { at: number; reasons: string[]; simSession?: num
 export class RestartDetector {
   private prev: { laps: number; lapTime?: number; dist?: number; left?: number; session?: number } | null = null
   private lastFire = -Infinity
+  /** Chequered flag seen: the results screen resetting the lap counter is not a restart. */
+  private finished = false
   constructor(private o: { minDistDrop?: number; minClockJump?: number; cooldownS?: number } = {}) {}
-  reset() { this.prev = null }
-  push(f: Pick<TelemetryFrame, 'lap' | 'lapTime' | 'distanceTraveled' | 'sessionTimeLeft' | 'simSession' | 'paused' | 'time'>, now = f.time): RestartSignal | null {
-    if (f.paused) return null
+  reset() { this.prev = null; this.finished = false }
+  /** v1.5.33: the session-end monitor latched a finish. Nothing after that (results screen, cool-down lap, the
+   * player quitting, AC resetting its counters) is a restart. Cleared by reset() when AC closes. */
+  markFinished() { this.finished = true }
+  get isFinished() { return this.finished }
+  push(f: Pick<TelemetryFrame, 'lap' | 'lapTime' | 'distanceTraveled' | 'sessionTimeLeft' | 'simSession' | 'paused' | 'time' | 'flag' | 'simStatus'> & Partial<Pick<TelemetryFrame, 'numberOfLaps'>>, now = f.time): RestartSignal | null {
+    if (f.paused || f.simStatus === 3) return null
+    // Replay or the menu (status not live). The next live frame is a new session.
+    if (f.simStatus != null && f.simStatus !== 2) { this.prev = null; return null }
     const cur = { laps: Math.max(0, (f.lap ?? 1) - 1), lapTime: f.lapTime, dist: f.distanceTraveled, left: f.sessionTimeLeft, session: f.simSession }
+    if (f.flag === AC_FLAG_CHECKERED && cur.laps > 0) this.finished = true
+    // v1.5.33: the race distance is done (AC numberOfLaps), with or without a flag reading
+    if (f.simSession === 2 && typeof f.numberOfLaps === 'number' && f.numberOfLaps > 0 && cur.laps >= f.numberOfLaps) this.finished = true
     const p = this.prev
     this.prev = cur
+    if (this.finished) return null
     if (!p) return null
     if (p.session !== undefined && cur.session !== undefined && p.session !== cur.session) return null // new session
     const reasons: string[] = []
@@ -83,8 +96,10 @@ export class RestartDetector {
 export function resultChecks(res: ParsedResult | null, o: { kind: SessionKind; liveLaps?: number }): { quit: boolean; restarted: boolean; detail: string } {
   if (!res || !res.ok) return { quit: false, restarted: false, detail: '' }
   const n = res.playerLaps.length
-  const restarted = (o.liveLaps ?? 0) > n
-  const quit = o.kind === 'race' && (res.lapsCount ?? 0) > 0 && n < (res.lapsCount ?? 0)
+  // An empty lap list with live laps still on the clock is a missing file, not a restart.
+  const fileOmittedLaps = n === 0 && (o.liveLaps ?? 0) > 0
+  const restarted = !fileOmittedLaps && (o.liveLaps ?? 0) > n
+  const quit = o.kind === 'race' && (res.lapsCount ?? 0) > 0 && n < (res.lapsCount ?? 0) && !fileOmittedLaps
   return { quit, restarted, detail: [quit ? `${n} of ${res.lapsCount} laps completed` : '', restarted ? `Apex saw ${o.liveLaps} laps but AC's result has ${n} (the session was restarted)` : ''].filter(Boolean).join('; ') }
 }
 

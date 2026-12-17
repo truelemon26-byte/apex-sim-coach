@@ -16,6 +16,7 @@ import {
 } from '../../shared/tracklib/packs'
 import { parseTrackLength } from '../../shared/tracklib/length'
 import { KUNOS_AC, lenientJson } from './scanner'
+import { isRetiredTrack } from '../../shared/tracklib/retired'
 
 export type Extractors = Partial<Record<ExtractorId, string>>
 type Progress = (p: PackProgress) => void
@@ -178,7 +179,10 @@ export async function scanPacks(folder: string, tracksDir: string | null, onProg
       if (listing.some((f) => f.raw && /^([a-z]:|\/)|(^|[\\/])\.\.([\\/]|$)/i.test(f.raw))) throw new Error('The archive contains unsafe paths (absolute or "..") and was skipped.')
       const tracks = detectTracks(listing)
       if (!tracks.length) info.error = 'No Assetto Corsa track folder inside (no ui/ui_track.json next to track models).'
-      for (const t of tracks) info.tracks.push(await describeTrack(file, name, t, tool, ex, tracksDir, onProgress, signal))
+      for (const t of tracks) {
+        if (isRetiredTrack({ folder: t.id, name: t.id })) continue
+        info.tracks.push(await describeTrack(file, name, t, tool, ex, tracksDir, onProgress, signal))
+      }
     } catch (e) { info.error = (e as Error).message }
     archives.push(info)
   }

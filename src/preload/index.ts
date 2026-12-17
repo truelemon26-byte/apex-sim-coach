@@ -7,6 +7,7 @@ const on = (channel: string) => (cb: (payload: unknown) => void) => {
 }
 
 const api = {
+  log: { write: (entry: unknown) => ipcRenderer.invoke('log:renderer', entry) },
   settings: { get: () => ipcRenderer.invoke('settings:get'), set: (s: unknown) => ipcRenderer.invoke('settings:set', s) },
   sessions: {
     list: () => ipcRenderer.invoke('sessions:list'),
@@ -22,6 +23,8 @@ const api = {
   progress: { get: () => ipcRenderer.invoke('progress:get'), set: (p: unknown) => ipcRenderer.invoke('progress:set', p), onChanged: on('progress:changed') },
   telemetry: {
     status: () => ipcRenderer.invoke('telemetry:status'),
+    /** v1.5.33 capture health: rate, repaired/rejected frames, errors, reconnects, log folder */
+    health: () => ipcRenderer.invoke('telemetry:health') as Promise<Record<string, unknown> | null>,
     startDemo: (trackId: string) => ipcRenderer.invoke('telemetry:startDemo', trackId),
     stopDemo: () => ipcRenderer.invoke('telemetry:stopDemo'),
     detected: () => ipcRenderer.invoke('telemetry:detected'),
@@ -43,6 +46,16 @@ const api = {
     ensurePiper: (rawId: string) => ipcRenderer.invoke('voice:ensurePiper', rawId),
     onProgress: on('voice:progress'),
     onDownload: on('voice:download')
+  },
+  /** v1.5.7 ElevenLabs voice (key stays in the main process) */
+  eleven: {
+    status: () => ipcRenderer.invoke('eleven:status'),
+    setKey: (key: string) => ipcRenderer.invoke('eleven:setKey', key),
+    clearKey: () => ipcRenderer.invoke('eleven:clearKey'),
+    speak: (req: { text: string; kind: string }) => ipcRenderer.invoke('eleven:speak', req),
+    precache: (items: { text: string; kind: string }[]) => ipcRenderer.invoke('eleven:precache', items),
+    clearCache: () => ipcRenderer.invoke('eleven:clearCache'),
+    onProgress: on('eleven:progress')
   },
   profile: { get: () => ipcRenderer.invoke('profile:get'), set: (p: unknown) => ipcRenderer.invoke('profile:set', p) },
   content: { onChanged: on('content:changed') },
@@ -85,8 +98,10 @@ const api = {
   },
   career: { get: () => ipcRenderer.invoke('career:get'), set: (c: unknown) => ipcRenderer.invoke('career:set', c), skins: (carId: string) => ipcRenderer.invoke('career:skins', carId) as Promise<{ id: string; name: string; number?: string; preview?: string }[]>,
     carMedia: (carId: string, skin?: string | null) => ipcRenderer.invoke('career:carMedia', carId, skin) as Promise<{ preview?: string; skins: { id: string; preview: string }[] }>,
+    carBio: (carId: string) => ipcRenderer.invoke('career:carBio', carId) as Promise<import('../shared/cars/uiBio').CarBio>,
     trackMedia: (folder: string, layout?: string) => ipcRenderer.invoke('career:trackMedia', folder, layout) as Promise<{ preview?: string; outline?: string }>,
     pickDriverPhoto: () => ipcRenderer.invoke('career:pickDriverPhoto') as Promise<string | null>,
+    saveDriverShot: (dataUrl: string) => ipcRenderer.invoke('career:saveDriverShot', dataUrl) as Promise<string | null>,
     allowDriverPhoto: (p: string) => ipcRenderer.invoke('career:allowDriverPhoto', p) as Promise<string | null>,
     slots: {
       list: () => ipcRenderer.invoke('career:slots:list'), save: (key: string, name?: string) => ipcRenderer.invoke('career:slots:save', key, name),
@@ -97,14 +112,19 @@ const api = {
   ac: { env: () => ipcRenderer.invoke('ac:env') as Promise<{ acRoot: string | null; docs: string; cmExe: string | null; steamRunning: boolean; weathers: string[]; method: 'cm' | 'direct' | 'unavailable'; notes: string[] }>,
     launch: (spec: unknown, preferDirect?: boolean) => ipcRenderer.invoke('ac:launch', spec, preferDirect) as Promise<{ ok: boolean; method?: 'cm' | 'direct'; iniPath?: string; twoReal?: boolean; error?: string }>,
     cancelWatch: () => ipcRenderer.invoke('ac:cancelWatch'),
+    sessionState: () => ipcRenderer.invoke('ac:sessionState') as Promise<{ watching: boolean; finished: boolean; finishedReason: string | null; frames: number; waiting: string | null }>,
     hrlApp: () => ipcRenderer.invoke('freeRoam:hrlApp') as Promise<{ installed: boolean; version: string | null; id: string }>,
+    /** v1.5.33: miles checkpointed from a Free Roam drive whose result never arrived (claimed once). */
+    claimFreeRoamOrphan: () => ipcRenderer.invoke('freeRoam:claimOrphan') as Promise<{ tagId: string; mapKey: string | null; carUid: string | null; metres: number } | null>,
     twoRealStatus: (track?: { folder?: string; layout?: string | null }) => ipcRenderer.invoke('twoReal:status', track) as Promise<import('../shared/career/twoReal').TwoRealStatus>,
-    onResult: (cb: (r: { tag: { kind: string; id: string; label: string; fixture?: boolean }; method: 'cm' | 'direct'; result: unknown; file: string | null }) => void) => { const h = (_e: unknown, r: Parameters<typeof cb>[0]) => cb(r); ipcRenderer.on('ac:result', h); return () => { ipcRenderer.removeListener('ac:result', h) } } },
+    pureStatus: () => ipcRenderer.invoke('ac:pureStatus') as Promise<import('../shared/career/conditions').PureStatus | null>,
+    onResult: (cb: (r: { tag: { kind: string; id: string; label: string; fixture?: boolean }; method: 'cm' | 'direct'; result: unknown; file: string | null; crash?: string | null; damage?: Record<'front' | 'rear' | 'left' | 'right' | 'centre', number> | null; autoEnded?: string | null; telemetry?: { frames: number; damageFrames: number; resets: number; sharedMemory: boolean }; jumpStart?: string | null }) => void) => { const h = (_e: unknown, r: Parameters<typeof cb>[0]) => cb(r); ipcRenderer.on('ac:result', h); return () => { ipcRenderer.removeListener('ac:result', h) } },
+    onJump: (cb: (b: { phase: 'held' | 'clear'; message: string }) => void) => { const h = (_e: unknown, b: { phase: 'held' | 'clear'; message: string }) => cb(b); ipcRenderer.on('ac:jump', h); return () => { ipcRenderer.removeListener('ac:jump', h) } } },
   /** v1.5.2 tray during races (docs/TRAY-MODE.md) */
   tray: {
     restore: () => ipcRenderer.invoke('tray:restore') as Promise<{ snapshot: unknown; landing: { route: string; careerTab: string | null; careerSel: string | null }; outcome: 'finished' | 'closed-early' | null; kind: string; label: string } | null>,
     ready: () => ipcRenderer.invoke('tray:ready') as Promise<boolean>,
-    peekInfo: () => ipcRenderer.invoke('tray:peekInfo') as Promise<{ label: string; kind: string; startedAt: number; phase: string } | null>,
+    peekInfo: () => ipcRenderer.invoke('tray:peekInfo') as Promise<{ label: string; kind: string; startedAt: number; phase: string; jump?: { phase: 'held' | 'clear'; message: string } | null } | null>,
     closePeek: () => ipcRenderer.invoke('tray:closePeek') as Promise<boolean>,
     onSnapshotRequest: (cb: (r: { id: string; tagId: string; kind: string }) => void) => { const h = (_e: unknown, r: { id: string; tagId: string; kind: string }) => cb(r); ipcRenderer.on('tray:snapshot-request', h); return () => { ipcRenderer.removeListener('tray:snapshot-request', h) } },
     reply: (id: string, snapshot: unknown) => ipcRenderer.send('tray:snapshot', id, snapshot),
@@ -113,9 +133,19 @@ const api = {
   },
   challenges: { get: () => ipcRenderer.invoke('challenges:get'), set: (c: unknown) => ipcRenderer.invoke('challenges:set', c) },
   wheel: { acPreview: (v: unknown) => ipcRenderer.invoke('wheel:acPreview', v), acApply: (v: unknown) => ipcRenderer.invoke('wheel:acApply', v) },
+  t300: {
+    status: () => ipcRenderer.invoke('t300:status') as Promise<{ detected: boolean; name: string | null; fans: 'on' | 'off' }>,
+    set: (on: boolean) => ipcRenderer.invoke('t300:set', on) as Promise<{ ok: boolean; fans: 'on' | 'off'; error?: string }>
+  },
   cars: { list: () => ipcRenderer.invoke('cars:list'), rescan: () => ipcRenderer.invoke('cars:rescan'), onChanged: on('cars:changed') },
   simhub: { test: (host: string, port: number) => ipcRenderer.invoke('simhub:test', host, port) },
-  app: { info: () => ipcRenderer.invoke('app:info'), openData: () => ipcRenderer.invoke('app:openData') }
+  crewchief: {
+    status: () => ipcRenderer.invoke('crewchief:status') as Promise<{ exe: string | null; configs: string[] }>,
+    calibrate: (game: string) => ipcRenderer.invoke('crewchief:calibrate', game) as Promise<{ ok: boolean; exe?: string; game?: string; wrote: string[]; note: string }>
+  },
+  app: { info: () => ipcRenderer.invoke('app:info'), openData: () => ipcRenderer.invoke('app:openData'), openExternal: (url: string) => ipcRenderer.invoke('app:openExternal', url) as Promise<boolean> },
+  /** grok/apex-sim-coach-FIX: pieces sent from the wardrobe tool, overriding bundled attire of the same name. */
+  wardrobe: { list: () => ipcRenderer.invoke('wardrobe:list') as Promise<{ name: string; url: string }[]> }
 }
 
 contextBridge.exposeInMainWorld('apex', api)

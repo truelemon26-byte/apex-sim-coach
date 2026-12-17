@@ -7,7 +7,10 @@ interface State { error: Error | null }
 export class ErrorBoundary extends Component<Props, State> {
   state: State = { error: null }
   static getDerivedStateFromError(error: Error): State { return { error } }
-  componentDidCatch(error: Error) { console.error(`[apex] ${this.props.where} crashed:`, error) }
+  componentDidCatch(error: Error) {
+    console.error(`[apex] ${this.props.where} crashed:`, error)
+    try { (window as unknown as { api?: { log?: { write: (e: unknown) => void } } }).api?.log?.write({ level: 'error', where: this.props.where, message: error.message, extra: { stack: error.stack } }) } catch { /* logger optional */ }
+  }
   render() {
     if (!this.state.error) return this.props.children
     return (

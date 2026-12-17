@@ -13,6 +13,7 @@
 import { SERIES, RIVAL_NAMES, fmtCr, type SeriesId, type Stage, type TrackType } from './catalog'
 import { CareerError, rng, tx, type CareerState } from './engine'
 import type { PoolTrack } from './tracks'
+import { isNorthTynesideTrack, isParisRaceRoute, isRetiredTrack } from '../tracklib/retired'
 import { seriesTypeFits, suitableForSeries } from './suitability'
 
 const fail = (m: string): never => { throw new CareerError(m) }
@@ -22,7 +23,8 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 
 /** AI level suggested per event tier (1..4) before upgrades. AC's own UI range for AI strength is 70–100. */
 export const TIER_AI_BASE = [84, 87, 90, 93] as const
-export const STAGE_AI_BONUS: Record<Stage, number> = { street: 0, stage1: 1, stage2: 2, race: 3 }
+/** v1.5.5: no AI uplift from upgrades (request: "dont increase Ai"); a table of zeros kept for older callers. */
+export const STAGE_AI_BONUS: Record<Stage, number> = { street: 0, stage1: 0, stage2: 0, race: 0 }
 export const AI_MIN = 70, AI_MAX = 100
 /** Share of front-runners and backmarkers in a grid. Midfield takes the rest. */
 export const FRONT_SHARE = 0.18, BACK_SHARE = 0.2
@@ -62,7 +64,79 @@ export interface RivalProfile {
   meetings: number
   h2h: { won: number; lost: number }
   createdAt: string
+  /** v1.5.10 long-term progression (absent on older saves = no growth yet; see progressOf / progressRivals). */
+  prog?: RivalProgress
 }
+
+// ───────────────────────────── v1.5.10 progression: rivals get better over time, as the player does
+// Request: "ensure Ai driver rivals progress with me also they dont stay fixed on there individual stats they get better over time
+// as i do". Every settled real round develops EVERY AI driver in that series (pace = AI points on top of their rating, racecraft =
+// extra AI_AGGRESSION/wheel-to-wheel, consistency). Rising talents (seeded by name) develop fastest, veterans slowest; podiums, wins
+// and racing close to the player speed it up, and being beaten by the player makes them push to keep up. Growth tapers toward hard
+// caps so grids stay inside AC's 70..100 AI band and stay competitive. Progress persists in the save and follows promoted drivers.
+export type RivalPotential = 'rising' | 'steady' | 'veteran'
+export interface RivalProgress {
+  /** AI points gained (added to AI_LEVEL), 0..PROG_PACE_CAP */
+  pace: number
+  /** racecraft gained, 0..PROG_RACECRAFT_CAP (adds up to RACECRAFT_AGGRESSION_MAX to AI_AGGRESSION) */
+  racecraft: number
+  /** consistency gained, 0..PROG_CONSISTENCY_CAP */
+  consistency: number
+  races: number
+  podiums: number
+  wins: number
+  /** pace at the start of the current season (for the "+N this season" badge) */
+  seasonStart: number
+}
+export const PROG_PACE_CAP = 8, PROG_RACECRAFT_CAP = 12, PROG_CONSISTENCY_CAP = 15
+export const PROG_PER_ROUND = 0.12, RACECRAFT_AGGRESSION_MAX = 6
+export const POTENTIAL_MULT: Record<RivalPotential, number> = { rising: 1.6, steady: 1, veteran: 0.55 }
+export const POTENTIAL_LABEL: Record<RivalPotential, string> = { rising: 'Rising talent', steady: 'Steady developer', veteran: 'Experienced' }
+/** Seeded by name, so a driver keeps the same development curve in every series. ~30% rising, ~50% steady, ~20% veterans. */
+export function potentialOf(name: string): RivalPotential {
+  const x = rng(`potential|${name}`)()
+  return x < 0.3 ? 'rising' : x < 0.8 ? 'steady' : 'veteran'
+}
+export const NO_PROGRESS: RivalProgress = { pace: 0, racecraft: 0, consistency: 0, races: 0, podiums: 0, wins: 0, seasonStart: 0 }
+export const progressOf = (p: Partial<Pick<RivalProfile, 'prog'>>): RivalProgress => ({ ...NO_PROGRESS, ...(p.prog ?? {}) })
+const grow = (cur: number, gain: number, cap: number) => +clamp(cur + gain * Math.max(0, 1 - cur / cap), 0, cap).toFixed(3)
+/** One settled round for one rival. position: their finish (undefined = not classified); myPos: the player's finish. */
+export function progressRival(p: RivalProfile, position: number | undefined, myPos: number): RivalProfile {
+  const g = progressOf(p); const m = POTENTIAL_MULT[potentialOf(p.name)]
+  const raced = position != null
+  const podium = raced && position! <= 3, win = raced && position === 1
+  const near = raced && Math.abs(position! - myPos) <= 2
+  const beatenByMe = raced && myPos < position!
+  const pace = PROG_PER_ROUND * m * (1 + (raced ? 0.3 : 0) + (podium ? 0.6 : 0) + (win ? 0.6 : 0) + (near ? 0.4 : 0) + (beatenByMe ? 0.3 : 0))
+  const craft = 0.3 * m * (1 + (near ? 1 : 0) + (podium ? 0.5 : 0))
+  const cons = 0.25 * m * (1 + (raced ? 0.5 : 0))
+  return { ...p, prog: { ...g, pace: grow(g.pace, pace, PROG_PACE_CAP), racecraft: grow(g.racecraft, craft, PROG_RACECRAFT_CAP), consistency: grow(g.consistency, cons, PROG_CONSISTENCY_CAP), races: g.races + (raced ? 1 : 0), podiums: g.podiums + (podium ? 1 : 0), wins: g.wins + (win ? 1 : 0) } }
+}
+/** After a real round: develop every AI driver of the series (those who raced, faster). */
+export function progressRivals(st: CareerState, series: SeriesId, myPos: number, order: { name: string; position: number }[], fixture = false): CareerState {
+  if (fixture) return st
+  const roster = (st.rivalRoster ?? []).map((p) => p.series !== series ? p : progressRival(p, order.find((x) => x.name === p.name)?.position, myPos))
+  return { ...st, rivalRoster: roster }
+}
+/** End of a season with real rounds: an off-season step for everyone in the series (bigger for the top 3), then a new baseline. */
+export function progressSeasonEnd(st: CareerState, series: SeriesId, table: { id: string; name: string }[]): CareerState {
+  const ai = table.filter((x) => x.id !== 'me')
+  const roster = (st.rivalRoster ?? []).map((p) => {
+    if (p.series !== series) return p
+    const g = progressOf(p); const m = POTENTIAL_MULT[potentialOf(p.name)]
+    const rank = ai.findIndex((x) => x.name === p.name)
+    const pace = grow(g.pace, 0.5 * m * (rank >= 0 && rank < 3 ? 1.6 : 1), PROG_PACE_CAP)
+    return { ...p, prog: { ...g, pace, racecraft: grow(g.racecraft, 0.6 * m, PROG_RACECRAFT_CAP), seasonStart: pace } }
+  })
+  return { ...st, rivalRoster: roster }
+}
+/** Growth to show in the UI: total AI points gained, and this season. */
+export function rivalGrowth(p: Partial<Pick<RivalProfile, 'prog'>> & Pick<RivalProfile, 'name'>) {
+  const g = progressOf(p)
+  return { total: +g.pace.toFixed(1), season: +(g.pace - g.seasonStart).toFixed(1), racecraft: Math.round(g.racecraft), consistency: Math.round(g.consistency), potential: potentialOf(p.name) }
+}
+/** Extra AI_AGGRESSION from racecraft growth (bounded). */
+export const racecraftAggression = (p: Partial<Pick<RivalProfile, 'prog'>>) => Math.round((progressOf(p).racecraft / PROG_RACECRAFT_CAP) * RACECRAFT_AGGRESSION_MAX)
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 
@@ -119,7 +193,7 @@ export const formFor = (rivalId: string, eventId: string) => +(((rng(`form-${riv
 
 /** AI_LEVEL for this rival at this event. */
 export function aiLevelFor(p: RivalProfile, suggested: number, eventId: string) {
-  return Math.round(clamp(suggested + p.delta + p.dev + formFor(p.id, eventId), AI_MIN, AI_MAX))
+  return Math.round(clamp(suggested + p.delta + p.dev + progressOf(p).pace + formFor(p.id, eventId), AI_MIN, AI_MAX))
 }
 
 /**
@@ -161,7 +235,8 @@ export function updateRivalry(st: CareerState, series: SeriesId, myPos: number, 
     const bump = gap <= 1 ? 12 : gap <= 3 ? 5 : 1
     return { ...p, meetings: p.meetings + 1, rivalry: clamp(p.rivalry + bump, 0, 100), dev: +Math.min(DEV_CAP, p.dev + DEV_PER_ROUND).toFixed(2) }
   })
-  return { ...st, rivalRoster: roster }
+  // v1.5.10: and every AI driver of the series progresses (see progressRivals)
+  return progressRivals({ ...st, rivalRoster: roster }, series, myPos, order)
 }
 
 // ───────────────────────────── rival challenges
@@ -305,7 +380,9 @@ export function repickUnsuitableChallenges(st: CareerState, tracks: PoolTrack[])
     const okTypes = [...ser.trackTypes, ...ser.fallbackTypes]
     const cands = tracks.filter((t) => t.sim === 'ac' && seriesTypeFits(t, ser) && suitableForSeries(t, c.series).ok).sort((a, b) => a.key.localeCompare(b.key))
     const r = rng(`repick-${c.id}`)
-    const to = cands.length ? cands[Math.floor(r() * cands.length)] : null
+    const paris = (isRetiredTrack(c.track) || isNorthTynesideTrack(c.track)) ? cands.filter((t) => isParisRaceRoute(t)) : []
+    const pickFrom = paris.length ? paris : cands
+    const to = pickFrom.length ? pickFrom[Math.floor(r() * pickFrom.length)] : null
     changed.push({ id: c.id, from: c.track.name, to: to?.name ?? null, reason: v.reason })
     if (!to) return { ...c, status: 'void' as const, message: `${c.message} (Voided: ${v.reason} No suitable installed circuit.)` }
     return { ...c, track: to, message: c.message.split(c.track.name).join(to.name) }

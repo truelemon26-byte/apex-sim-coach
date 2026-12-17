@@ -5,12 +5,15 @@
 // formula). Skins are varied. If too few same-class cars are installed, the available ones are
 // duplicated in different skins and a hint asks for more — other classes are never mixed in.
 import type { CarClass, CarEntry } from '../cars'
+import { carEligibleFor, isMakerClub } from './makerClubs'
 import type { AcCarSpecs } from '../cars/acData'
 import { balanceField, selectGridModels, BALANCE_DEFAULTS, BALANCE_CAPS, type Applied, type BalanceOptions, type FieldBalance, type Selection } from './balance'
 import { INDEX_FORMULA, rateAll, type CarRating } from './perf'
 import { SERIES, type CarGrade, type CareerCar, type SeriesId } from './catalog'
 import type { CarLink } from './mapping'
-import { aiLevelFor, BAND_LABEL, type RivalBand, type RivalProfile } from './rivals'
+import { aiLevelFor, racecraftAggression, BAND_LABEL, type RivalBand, type RivalProfile } from './rivals'
+import { safeAiAggression } from './aiBraking'
+import type { TrackType } from './catalog'
 
 /** An installed AC car. The optional fields feed the performance index (src/shared/career/perf.ts). */
 export interface InstalledAcCar { id: string; skins: string[]; cls?: CarClass; name?: string; year?: number; tags?: string[]; bhp?: number; weightKg?: number; drivetrain?: 'FWD' | 'RWD' | 'AWD'; specs?: AcCarSpecs }
@@ -26,13 +29,13 @@ export function classPool(series: SeriesId, careerCars: CareerCar[], links: Reco
   const have = new Set(installed.map((c) => c.id.toLowerCase()))
   const ids = new Set<string>()
   for (const c of careerCars) {
-    if (c.series !== series) continue
+    if (!carEligibleFor(series, c)) continue
     if ((c.grade ?? null) !== (grade ?? null)) continue
     for (const m of c.sims) if (m.sim === 'ac') for (const id of [...m.ids, ...Object.values(m.variants ?? {})]) if (id && have.has(id.toLowerCase())) ids.add(id.toLowerCase())
     const l = links[c.id]
     if (l?.sim === 'ac' && have.has(l.carId.toLowerCase())) ids.add(l.carId.toLowerCase())
   }
-  const loose = LOOSE_CLASS[series] ?? []
+  const loose = isMakerClub(series) ? [] : LOOSE_CLASS[series] ?? []
   for (const c of installed) if (c.cls && loose.includes(c.cls)) ids.add(c.id.toLowerCase())
   return [...ids].sort()
 }
@@ -44,7 +47,9 @@ export const installedFromLibrary = (cars: CarEntry[], skins: Record<string, str
 export interface GridEntry {
   model: string; skin: string | null; driverName: string; aiLevel: number; aiAggression: number; rivalId: string; band: RivalBand; duplicate: boolean
   /** v1.5.2 fair grids: team (team leagues, both team-mates share a car), the car's performance index and the AC BALLAST (kg) / RESTRICTOR (%) written to race.ini */
-  teamId?: string; index?: number | null; indexAfter?: number | null; indexQuality?: 'measured' | 'estimate' | 'unrated'; ballastKg?: number; restrictorPct?: number
+  teamId?: string; index?: number | null;
+  /** v1.5.4: the rival's own aggression before the AI-braking ceiling (aiBraking.ts); aiAggression is what race.ini gets */
+  aiAggressionRaw?: number; indexAfter?: number | null; indexQuality?: 'measured' | 'estimate' | 'unrated'; ballastKg?: number; restrictorPct?: number
 }
 export interface GridBalance {
   /** 'one-make' = identical cars, ballast 0, restrictor 0 for everybody */
@@ -79,6 +84,10 @@ export interface BuildGridOptions {
   oneMake?: boolean
   /** shown on the briefing, e.g. "Stage 1 has no separate AC car, rated as the base car" */
   stageNote?: string
+  /** v1.5.4 AI braking: the round's track type (street / rally / hillclimb roads get a lower aggression ceiling) */
+  trackType?: TrackType | null
+  /** v1.5.5 same spec as the player: maps an AI car folder to its folder for the player's upgrade stage (a Kunos stage variant), when installed */
+  stageModel?: (model: string) => string
 }
 
 /**
@@ -110,17 +119,22 @@ export function buildGrid(o: BuildGridOptions): GridPlan {
     }
     return pool[i % pool.length]
   }
+  const installedIds = new Set(o.installed.map((c) => c.id.toLowerCase()))
+  const atStage = (m: string) => { const v = o.stageModel?.(m)?.toLowerCase(); return v && installedIds.has(v) ? v : m }
   const entries: GridEntry[] = []
   for (let i = 0; i < n; i++) {
     const p = o.rivals[i]
-    const model = modelFor(i)
+    const model = o.oneMake ? modelFor(i) : atStage(modelFor(i))
     const taken = used.get(model) ?? new Set<string>()
     const skins = skinsOf(model)
     const free = skins.filter((s) => !taken.has(s))
     const skin = free.length ? free[(i * 7) % free.length] : skins.length ? skins[i % skins.length] : null
     if (skin) taken.add(skin)
     used.set(model, taken)
-    entries.push({ model, skin, driverName: p.name, aiLevel: aiLevelFor(p, o.suggested, o.eventId), aiAggression: Math.round(Math.max(0, Math.min(100, p.aggression + (o.aggressionOffset ?? 0)))), rivalId: p.id, band: p.band, duplicate: !o.oneMake && entries.some((e) => e.model === model && (!o.teamIds?.[i] || e.teamId !== o.teamIds[i])), ...(o.teamIds?.[i] ? { teamId: o.teamIds[i] } : {}) })
+    const rawAgg = Math.round(Math.max(0, Math.min(100, p.aggression + racecraftAggression(p) + (o.aggressionOffset ?? 0))))
+    // v1.5.4: AI_AGGRESSION ceiling per car and track type, so the AI brakes progressively (no nose-dive lifting the rear wheels)
+    const aiAggression = safeAiAggression(rawAgg, { trackType: o.trackType, series: o.series, car: o.installed.find((c) => c.id === model) ?? null, model })
+    entries.push({ model, skin, driverName: p.name, aiLevel: aiLevelFor(p, o.suggested, o.eventId), aiAggression, aiAggressionRaw: rawAgg, rivalId: p.id, band: p.band, duplicate: !o.oneMake && entries.some((e) => e.model === model && (!o.teamIds?.[i] || e.teamId !== o.teamIds[i])), ...(o.teamIds?.[i] ? { teamId: o.teamIds[i] } : {}) })
   }
   // evening out: ballast/restrictor on cars above the target; the player is the reference unless equalise-all is on
   const playerR = ratings.get(playerId)

@@ -62,7 +62,7 @@ export function Tryout() {
             <div className="eyebrow" style={{ color: 'var(--amber)' }}>Step 1 · Sponsor try-out</div>
             <h2 style={{ fontSize: 34, margin: '6px 0 8px', letterSpacing: '-0.02em' }}>Five laps. Show them what you’ve got.</h2>
             <div className="dim" style={{ fontSize: 13.5, lineHeight: 1.6, maxWidth: 640 }}>
-              Before you can buy a garage or a car, the sponsors want to see you drive. Five laps of <b>{TRYOUT.track.name}</b> in a loaned <b>{TRYOUT.carName}</b>, on your own in an Assetto Corsa hotlap session.
+              Before you can buy a garage or a car, the sponsors want to see you drive. Five laps of <b>{TRYOUT.track.name}</b> in a loaned <b>{TRYOUT.carName}</b>, on your own. Assetto Corsa runs it as a five-lap race and finishes the session when those laps are done.
               Your laps set the AI difficulty for the whole career and decide your first sponsor offer. Clean and consistent counts, not just one hero lap.
             </div>
             <div className="row" style={{ gap: 8, marginTop: 16, flexWrap: 'wrap' }}>
@@ -80,7 +80,7 @@ export function Tryout() {
       <motion.div variants={stagger} initial="hidden" animate="show" className="grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 14, marginTop: 14 }}>
         <Card style={{ padding: 16 }}>
           <div className="eyebrow">The car</div>
-          <div style={{ margin: '8px 0' }}><CarPhoto car={car} width="100%" height={120} /></div>
+          <div style={{ margin: '8px 0', display: 'flex', justifyContent: 'center' }}><CarPhoto car={car} width={260} /></div>
           <div style={{ fontWeight: 900 }}>{TRYOUT.carName}</div>
           <div className="dim" style={{ fontSize: 12.5, lineHeight: 1.5 }}>The top of the Giulietta range (1750 TBi, 235 PS, front-drive) and the quickest hot hatch in the AC base game. Stock content: <span className="mono">{TRYOUT.model}</span>.</div>
         </Card>

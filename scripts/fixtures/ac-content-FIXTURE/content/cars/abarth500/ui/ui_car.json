@@ -1,9 +1,21 @@
 {
- "name": "Abarth 500 EsseEsse (FIXTURE)",
- "brand": "Abarth",
- "tags": [
-  "FIXTURE"
- ],
- "description": "FIXTURE \u2014 screenshot content made from a Wikimedia Commons photo; not Assetto Corsa data.",
- "author": "FIXTURE"
+  "name": "Abarth 500 EsseEsse (FIXTURE)",
+  "brand": "Abarth",
+  "class": "street",
+  "country": "Italy",
+  "year": 2008,
+  "parent": "abarth500",
+  "tags": ["FIXTURE", "street"],
+  "description": "FIXTURE — screenshot content made from a Wikimedia Commons photo; not Assetto Corsa data. The specs and curves below are fixture numbers so the bio page can be photographed. They are not the car's real figures.",
+  "author": "FIXTURE",
+  "specs": {
+    "bhp": "160 bhp",
+    "torque": "206 Nm",
+    "weight": "1035 kg",
+    "pwratio": "6.47 kg/hp",
+    "topspeed": "205 km/h",
+    "acceleration": "7.4 s 0-100"
+  },
+  "torqueCurve": [[1000, 80], [2000, 140], [3000, 180], [4000, 206], [5000, 190], [6000, 160]],
+  "powerCurve": [[1000, 20], [2000, 50], [3000, 90], [4000, 130], [5000, 155], [6000, 160]]
 }

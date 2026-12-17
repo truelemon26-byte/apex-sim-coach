@@ -55,6 +55,13 @@ describe('restart detection (AC shared memory)', () => {
     const paused = drive(100, 101).map((f) => ({ ...f, paused: true, lap: 1, distanceTraveled: 0 }))
     expect(run(new RestartDetector(), [...drive(0, 100), ...paused, ...drive(101, 110)])).toHaveLength(0)
   })
+  it('the chequered flag and the results screen resetting the lap counter are not a restart', () => {
+    const d = new RestartDetector()
+    const done = drive(0, 140)
+    done[done.length - 1] = { ...done[done.length - 1], flag: 5 }
+    const results = drive(0, 10, { t0: 141 })
+    expect(run(d, [...done, ...results])).toHaveLength(0)
+  })
   it('crossing the line (lap clock back to 0, lap count up) is not a restart', () => {
     expect(run(new RestartDetector(), drive(55, 70))).toHaveLength(0)
   })
@@ -172,7 +179,9 @@ describe('Hardcore rules', () => {
   })
   it('crash hint from AC’s log.txt', () => {
     expect(crashFromLog('INIT\nloading track\nUnhandled exception: access violation at 0x7ff\n')).toMatch(/Unhandled exception/)
+    expect(crashFromLog('Physics thread crashed\n')).toMatch(/crashed/)
     expect(crashFromLog('INIT\nRACE OVER\nShutting down\n')).toBeNull()
+    expect(crashFromLog('CSP crash guard initialised\ncrash helper loaded\n')).toBeNull()
   })
 })
 
@@ -196,5 +205,14 @@ describe('race_out.json checks', () => {
     const c = resultChecks(r, { kind: 'race', liveLaps: r.playerLaps.length + 2 })
     expect(c.restarted).toBe(true)
     expect(c.detail).toMatch(/restarted/)
+  })
+  it('an empty lap list with live laps is a missing file, not a quit or a restart', () => {
+    const blank = JSON.parse(JSON.stringify(raw))
+    const ss = blank.sessions[blank.sessions.length - 1]
+    ss.laps = []
+    ss.lapstotal = [0, 0, 0]
+    const c = resultChecks(parseRaceOut(blank, exp), { kind: 'race', liveLaps: 8 })
+    expect(c.quit).toBe(false)
+    expect(c.restarted).toBe(false)
   })
 })

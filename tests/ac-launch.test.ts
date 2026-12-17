@@ -1,7 +1,7 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
 import { describe, expect, it } from 'vitest'
-import { buildRaceIni, careerLapsFrom, cmRaceConfigUri, parseIni, parseRaceOut, sunAngleFor, type LaunchSpec } from '../src/shared/career/acLaunch'
+import { applyLapsIni, buildRaceIni, careerLapsFrom, cmRaceConfigUri, lapsToKeep, parseIni, parseLapsIni, parseRaceOut, sunAngleFor, type LaunchSpec } from '../src/shared/career/acLaunch'
 import type { GridEntry } from '../src/shared/career/grid'
 
 const fx = (f: string) => JSON.parse(readFileSync(join(__dirname, 'fixtures', 'ac', f), 'utf8'))
@@ -20,8 +20,8 @@ describe('race.ini generation (keys per actools Game.Properties.cs)', () => {
     const ini = parseIni(buildRaceIni(spec()))
     expect(ini.RACE).toMatchObject({ TRACK: 'magione', CONFIG_TRACK: '', MODEL: 'abarth500', SKIN: 'red_white', CARS: '3', AI_LEVEL: '87', RACE_LAPS: '6', PENALTIES: '1', JUMP_START_PENALTY: '1', FIXED_SETUP: '0' })
     expect(ini.CAR_0).toMatchObject({ MODEL: '-', SKIN: 'red_white', DRIVER_NAME: 'Liam Gate' })
-    expect(ini.CAR_1).toMatchObject({ MODEL: 'ks_alfa_mito_qv', SKIN: 'rosso', AI_LEVEL: '91', AI_AGGRESSION: '40', DRIVER_NAME: 'Rival A' })
-    expect(ini.CAR_2).toMatchObject({ MODEL: 'abarth500', AI_LEVEL: '84', AI_AGGRESSION: '12' })
+    expect(ini.CAR_1).toMatchObject({ MODEL: 'ks_alfa_mito_qv', SKIN: 'rosso', AI_LEVEL: '91', AI_AGGRESSION: '34', DRIVER_NAME: 'Rival A' }) // v1.5.5: 40 mapped into the light-car band 25..48
+    expect(ini.CAR_2).toMatchObject({ MODEL: 'abarth500', AI_LEVEL: '84', AI_AGGRESSION: '28' }) // v1.5.5 band floor 25
     expect(ini.SESSION_0).toMatchObject({ NAME: 'Race', TYPE: '3', LAPS: '6', SPAWN_SET: 'START', STARTING_POSITION: '3' })
     expect(ini.WEATHER.NAME).toBe('3_clear')
     expect(ini.LIGHTING.SUN_ANGLE).toBe('16.00')
@@ -33,7 +33,8 @@ describe('race.ini generation (keys per actools Game.Properties.cs)', () => {
     expect(p.RACE.RACE_LAPS).toBe('0')
     expect(p.CAR_2).toBeDefined()
     const q = parseIni(buildRaceIni(spec({ session: 'qualifying' })))
-    expect(q.SESSION_0).toMatchObject({ TYPE: '2', SPAWN_SET: 'PIT', DURATION_MINUTES: '10' })
+    expect(q.SESSION_0).toMatchObject({ TYPE: '2', SPAWN_SET: 'PIT', DURATION_MINUTES: '25' })
+    expect(q.SESSION_0.LAPS).toBeUndefined()
   })
   it('hotlap / time attack / rally stage are solo (no AI cars)', () => {
     const h = parseIni(buildRaceIni(spec({ session: 'hotlap', track: { folder: 'ks_brands_hatch', layout: 'indy' } })))
@@ -93,5 +94,47 @@ describe('race_out drivers + ranking (FIXTURE)', () => {
     expect(r.drivers.map((d) => d.bestSec)).toEqual([88.3, 88.9, 88.6])
     expect(r.drivers[2].position).toBe(1)
     expect(rankByBest(r).map((x) => x.index)).toEqual([0, 2, 1])
+  })
+})
+
+describe('empty race_out laps fall back to laps.ini or the live session', () => {
+  const empty = {
+    track: 'wales_uk',
+    players: [{ name: 'Liam', car: 'clio' }, { name: 'Rival', car: 'clio' }],
+    sessions: [{ name: 'Race', type: 3, lapsCount: 8, laps: [], lapstotal: [0, 0], raceResult: [0, 1] }]
+  }
+  const ini = `[PLAYER_0]
+LAP_COUNT=8
+BEST_LAP=123916
+LAP_0=125000
+LAP_1=124200
+LAP_2=123916
+LAP_3=124000
+LAP_4=124400
+LAP_5=124100
+LAP_6=124050
+LAP_7=123950
+`
+  it('reads eight millisecond laps from laps.ini and keeps the raceResult win', () => {
+    const parsed = parseRaceOut(empty, { car: 'clio', track: 'wales_uk' })
+    expect(parsed.ok).toBe(true)
+    expect(parsed.playerLaps).toEqual([])
+    expect(parsed.position).toBe(1)
+    const filled = applyLapsIni(parsed, parseLapsIni(ini))
+    expect(filled.playerLaps).toHaveLength(8)
+    expect(filled.playerLaps[2].timeSec).toBeCloseTo(123.916, 3)
+    expect(filled.bestSec).toBeCloseTo(123.916, 3)
+    expect(filled.position).toBe(1)
+    expect(careerLapsFrom(filled, 's').every((l) => l.timing === 'official')).toBe(true)
+  })
+  it('also reads a [LAP_n] TIME= layout', () => {
+    const laps = parseLapsIni('[LAP_0]\nTIME=123916\nCUTS=0\n[LAP_1]\nTIME=124000\n')
+    expect(laps.map((l) => l.n)).toEqual([1, 2])
+    expect(laps[0].timeSec).toBeCloseTo(123.916, 3)
+  })
+  it('does not replace live laps with an empty result file', () => {
+    const live = [{ n: 1, time: 125 }, { n: 8, time: 123.916 }]
+    expect(lapsToKeep([], live)).toEqual(live)
+    expect(lapsToKeep([{ n: 1, time: 120 }], live)).toEqual([{ n: 1, time: 120 }])
   })
 })

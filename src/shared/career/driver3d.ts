@@ -7,26 +7,26 @@
 // driver card, Driver & kit, the model picker and the unlock logic all read from this file. See docs/MESHY-ATTIRE-GUIDE.md.
 import { wearById, type WearSlot } from './catalog'
 
-export type DriverModelId = 'white-suit' | 'renault-blue'
+export type DriverModelId = 'apex-driver'
 export type DriverMoment = 'idle' | 'greet' | 'celebrate' | 'victory'
-/** How a driver model is earned. 'legend-card': a recorded (non-demo) lap on that Legends card within `within` × the verified record. */
+/** How a driver model (or a driver kit in the shop) is earned. 'legend-card': a recorded (non-demo) lap on that Legends card within "within" x the verified record. */
 export type DriverUnlock = { kind: 'default' } | { kind: 'legend-card'; cardId: string; within: number } | { kind: 'any-legend'; within: number }
-/** Per-slot luminance references (linear light) for the recolour shader: [main, panel, accent]. Measured from the model's own texture. */
+/** Per-slot luminance references (linear light) for the recolour shader: [main, panel, accent]. */
 export type RecolourRefs = Record<WearSlot, [number, number, number]>
 export interface DriverModelDef {
   id: DriverModelId
   name: string
   blurb: string
-  /** GLB in src/renderer/src/assets/drivers3d/ (meshopt + webp, mixamorig skeleton, Slot_<slot> meshes, HelmetMount node). */
+  /** GLB in src/renderer/src/assets/drivers3d/ (meshopt + webp, mixamorig skeleton with 10 rigged fingers, Slot_gloves/Slot_boots meshes, HelmetMount node). */
   file: string
   /** Still render (webp) shown until the 3D model loads, without WebGL, and on the career hub. */
   still: string
-  /** RGB recolour mask (R = main, G = panel, B = accent) for the suit/gloves/boots islands of this model's texture. */
-  recolourMask: string
+  /** Optional RGB recolour mask (R main, G panel, B accent); the 1.5.8 driver has none (its kit is all 3D pieces). */
+  recolourMask?: string
   refs: RecolourRefs
-  /** Clip names inside the GLB for each moment (missing moments fall back: victory → celebrate → greet → idle). */
+  /** Clip names inside the GLB for each moment (missing moments fall back: victory, celebrate, greet, idle). */
   clips: Partial<Record<DriverMoment, string>>
-  /** Clip length in seconds (from the converted GLB), for tests and the reveal timing. */
+  /** Clip length in seconds (from the exported GLB), for tests and the reveal timing. */
   clipSeconds: Partial<Record<DriverMoment, number>>
   /** Source clip names in Liam's Meshy export, for the credits/notes. */
   sourceClips: Partial<Record<DriverMoment, string>>
@@ -35,39 +35,38 @@ export interface DriverModelDef {
   stats: { triangles: number; kb: number }
 }
 
-/** The Legends card tied to the Renault driver: Oulton Park Island Circuit, whose verified race lap record was set in a
+/** The Legends card tied to the Renault kit: Oulton Park Island Circuit, whose verified race lap record was set in a
  *  Formula Renault 2.0 car (the only Renault-related record in the Legends data; see legends.json). */
 export const RENAULT_LEGEND_CARD = 'oulton-island-circuit-2003-present'
 /** "Completing" a Legends challenge = a recorded lap within 107 % of the verified record (the yardstick of F1's 107 % rule). */
 export const LEGEND_COMPLETE_WITHIN = 1.07
 
+/** v1.5.8: one driver (Liam's Meshy male driver, 10-finger Blender rig) wearing any mix of 3D helmets, overalls, gloves and boots. */
 export const DRIVER_MODELS: DriverModelDef[] = [
   {
-    id: 'white-suit', name: 'Racing driver — white suit', blurb: 'White, black and red race suit with a matching helmet. Your starting driver.',
-    file: 'driver_white.glb', still: 'driver_white.webp', recolourMask: 'recolour_white.webp',
-    refs: { suit: [0.86316, 0.00273, 0.09043], gloves: [0.0028, 0.02315, 0.05562], boots: [0.00295, 0.05639, 0.0781] },
-    clips: { idle: 'Idle', greet: 'Greet', celebrate: 'Celebrate', victory: 'Victory' },
-    clipSeconds: { idle: 11.28, greet: 4.12, celebrate: 1.88, victory: 1.52 },
-    sourceClips: { idle: 'Long_Breathe_and_Look_Around', greet: 'Wave_One_Hand', celebrate: 'Cheer_with_Both_Hands_Up', victory: 'Victory_Fist_Pump' },
+    id: 'apex-driver', name: 'Apex driver', blurb: 'Your racing driver: fully rigged hands, every gear slot swappable, 31 motion-captured animations.',
+    file: 'driver_158.glb', still: 'driver_158.webp',
+    refs: { suit: [1, 1, 1], gloves: [1, 1, 1], boots: [1, 1, 1] },
+    clips: { idle: 'Idle', greet: 'Wave_One_Hand', celebrate: 'Cheer_with_Both_Hands_Up', victory: 'Victory_Fist_Pump' },
+    clipSeconds: { idle: 4.0, greet: 4.1, celebrate: 1.87, victory: 1.5 },
+    sourceClips: { idle: 'Idle', greet: 'Wave_One_Hand', celebrate: 'Cheer_with_Both_Hands_Up', victory: 'Victory_Fist_Pump' },
     unlock: { kind: 'default' },
-    credit: 'Racing Driver In White Suit — 3D model made by Liam Gate in Meshy (Mixamo rig and animations via Meshy).',
-    stats: { triangles: 24808, kb: 1355 }
-  },
-  {
-    id: 'renault-blue', name: 'Blue Renault racer', blurb: 'Light-blue and yellow mid-2000s Renault F1-style overalls and helmet.',
-    file: 'driver_renault.glb', still: 'driver_renault.webp', recolourMask: 'recolour_renault.webp',
-    refs: { suit: [0.25989, 0.02063, 0.68971], gloves: [0.47563, 0.0141, 0.5], boots: [0.1248, 0.03528, 0.5] },
-    clips: { idle: 'Idle', greet: 'Greet', celebrate: 'Celebrate' },
-    clipSeconds: { idle: 4.02, greet: 5.35, celebrate: 1.88 },
-    sourceClips: { idle: 'Idle', greet: 'Big_Wave_Hello', celebrate: 'Cheer_with_Both_Hands_Up' },
-    unlock: { kind: 'legend-card', cardId: RENAULT_LEGEND_CARD, within: LEGEND_COMPLETE_WITHIN },
-    credit: 'Blue Renault Racer — 3D model made by Liam Gate in Meshy (Mixamo rig and animations via Meshy). The suit texture carries real sponsor marks; personal use only.',
-    stats: { triangles: 10808, kb: 1398 }
+    credit: 'Racing driver: 3D model made by Liam Gate in Meshy (Mixamo rig, 60 fps animations via Meshy); finger rig, retargeting and gear fitting done in Blender.',
+    stats: { triangles: 10000, kb: 22425 }
   }
 ]
+/** No second body is sold. Older driver kits (White Suit body, Blue Renault racer) are not in the app. */
+export const KIT_UNLOCKS: Record<string, DriverUnlock> = {}
+export const KIT_NAMES: Record<string, string> = {}
+/** Bodies that used to be selectable. A save that still names one is moved onto apex-driver. Price is what a purchase refunds. */
+export const REMOVED_DRIVERS: { id: string; name: string; price: number }[] = [
+  { id: 'white-suit', name: 'Racing Driver In White Suit', price: 0 },
+  { id: 'renault-blue', name: 'Blue Renault Racer', price: 0 },
+  { id: 'renault', name: 'Blue Renault Racer', price: 0 },
+]
 
-/** ← THE ONE LINE TO CHANGE to swap the default career driver. */
-export const DEFAULT_DRIVER_MODEL_ID: DriverModelId = 'white-suit'
+/** THE ONE LINE TO CHANGE to swap the default career driver. */
+export const DEFAULT_DRIVER_MODEL_ID: DriverModelId = 'apex-driver'
 
 export const driverModelById = (id: string | undefined | null) => DRIVER_MODELS.find((m) => m.id === id)
 export const defaultDriverModel = (): DriverModelDef => driverModelById(DEFAULT_DRIVER_MODEL_ID) ?? DRIVER_MODELS[0]
@@ -89,7 +88,7 @@ export function legendCompleted(record: number | null, best: number | null | und
   return record != null && record > 0 && best != null && best > 0 && best <= legendTarget(record, within)
 }
 const fmt = (t: number) => { const m = Math.floor(t / 60); const s = t - m * 60; return `${m}:${s.toFixed(3).padStart(6, '0')}` }
-export function driverUnlockStatus(def: DriverModelDef, L: LegendLookup): DriverUnlockStatus {
+export function driverUnlockStatus(def: Pick<DriverModelDef, 'unlock'>, L: LegendLookup): DriverUnlockStatus {
   const u = def.unlock
   if (u.kind === 'default') return { unlocked: true, hint: 'Starting driver' }
   if (u.kind === 'legend-card') {
@@ -116,6 +115,11 @@ export function clipFor(def: Pick<DriverModelDef, 'clips'>, moment: DriverMoment
 }
 /** What the viewer plays. Reduced motion: no autoplay at all — the idle clip's first frame as a static pose, no camera drift.
  *  Otherwise a one-shot moment (greet on reveal, celebrate on unlock, victory after a win) that then settles into the idle loop. */
+/** Unlock status of a driver kit (WearItem.driver), e.g. the Renault kit. Unknown kit = unlocked. */
+export function kitUnlockStatus(kit: string, L: LegendLookup): DriverUnlockStatus {
+  const u = KIT_UNLOCKS[kit]
+  return u ? driverUnlockStatus({ unlock: u }, L) : { unlocked: true, hint: '' }
+}
 export function driverMotion(reduce: boolean, moment: DriverMoment): { autoplay: boolean; oneShot: DriverMoment | null; loop: 'idle' | null; autoRotate: boolean; crossFade: number } {
   if (reduce) return { autoplay: false, oneShot: null, loop: null, autoRotate: false, crossFade: 0 }
   return { autoplay: true, oneShot: moment === 'idle' ? null : moment, loop: 'idle', autoRotate: false, crossFade: 0.45 }
@@ -160,23 +164,9 @@ export function slotVisibility(worn: Partial<Record<AttireSlot, boolean>>): Reco
 
 /** Racewear colours on the driver model: [main, panel, accent] per catalogue item, applied by the recolour shader to that slot only.
  *  null = the model's own kit as Liam made it (the free starter items), so the default look is untouched. */
-export const KIT_RECOLOUR: Record<string, [string, string, string | null] | null> = {
-  's-basic': null, 'g-basic': null, 'b-basic': null,
-  's-red': ['#d01f3c', '#4a0b16', '#14161c'], 's-cyan': ['#eef3f6', '#1fb6cf', '#22d3ee'], 's-gold': ['#e2b52a', '#15171c', '#15171c'], 's-podium': ['#c3c9d3', '#3a4150', '#15171c'],
-  'g-red': ['#1c1e23', '#e0213f', null], 'g-white': ['#f1f2f3', '#22d3ee', null], 'g-clean': ['#f4f4f4', '#15171c', null],
-  'b-red': ['#d81f3e', '#f2f2f2', null], 'b-gold': ['#eef0f2', '#1f9d55', null], 'b-veteran': ['#3b2a20', '#c9a227', null],
-  // race-attire baseline 3D pieces: worn as their own mesh, so no recolour (they look as Liam made them)
-  's-sodi': null, 's-white-team': null, 's-petronas': null, 's-navy-team': null, 'g-ferrari': null, 'g-white-suit': null, 'g-renault': null
-}
-/** Recolour masks for the race-attire baseline GLBs (assets/attire3d/masks/<file>.webp; R main, G panel, B accent) and the
- *  linear-luminance reference of each channel. Lets a kit colour from the Racewear shop recolour a swapped mesh too. */
-export const ATTIRE_RECOLOUR: Record<string, { refs: [number, number, number] }> = {
-  'suit_sodi-kart.glb': { refs: [0.00158, 0.30632, 0.98225] },
-  'suit_white-team.glb': { refs: [0.98161, 0.19402, 0.55638] },
-  'suit_petronas-works.glb': { refs: [0.00521, 0.0715, 0.78495] },
-  'suit_navy-team.glb': { refs: [0.00534, 0.03125, 0.19824] },
-  'gloves_ferrari-red.glb': { refs: [0.15613, 0.00182, 0.0331] }
-}
+/** v1.5.8: no recolour-only racewear any more; every item is its own fitted 3D piece, worn as made. */
+export const KIT_RECOLOUR: Record<string, [string, string, string | null] | null> = {}
+export const ATTIRE_RECOLOUR: Record<string, { refs: [number, number, number] }> = {}
 export const attireMaskFile = (file: string) => file.replace(/\.glb$/, '.webp')
 /** Which attire GLB each slot wears: a try-on choice first, else the equipped racewear item's own 3D piece (if it has one). */
 export function attireFor(kit: Partial<Record<WearSlot, string>>, tryOn: Partial<Record<WearSlot, string>> = {}, modelOf: (id: string) => string | undefined = (id) => wearById(id)?.model): Partial<Record<WearSlot, string>> {
@@ -184,6 +174,93 @@ export function attireFor(kit: Partial<Record<WearSlot, string>>, tryOn: Partial
   for (const s of ['suit', 'gloves', 'boots'] as WearSlot[]) { const f = tryOn[s] ?? (kit[s] ? modelOf(kit[s]!) : undefined); if (f) out[s] = f }
   return out
 }
+/** v1.5.10: the base model's own split torso (Slot_suit) shows collar/shoulder shards in close-ups and raised-arm emotes, so it is
+ *  never shown whole any more: with no overall worn (nothing equipped, or the "driver's own kit" try-on) the driver wears the clean
+ *  rebuilt starter overall (suit_white-suit.glb, built on the body's own welded, skinned surface). Slot_suit only supplies the neck. */
+export function withCleanBaseSuit(a: Partial<Record<WearSlot, string>>): Partial<Record<WearSlot, string>> {
+  return a.suit ? a : { ...a, suit: wearById('s-white-suit')?.model ?? 'suit_white-suit.glb' }
+}
 export function kitColours(kit: Partial<Record<WearSlot, string>>): Record<WearSlot, [string, string, string | null] | null> {
   return { suit: KIT_RECOLOUR[kit.suit ?? ''] ?? null, gloves: KIT_RECOLOUR[kit.gloves ?? ''] ?? null, boots: KIT_RECOLOUR[kit.boots ?? ''] ?? null }
 }
+
+// ─── v1.5.8 animations: idles (free, auto-cycle), base pack (5 free) and Emotes (sold in the shop) ─────────────────────
+export type ClipKind = 'idle' | 'base' | 'emote'
+export interface DriverClip { clip: string; name: string; kind: ClipKind; price: number; seconds: number; /** locomotion: the viewer strips the hips' horizontal travel so the driver stays on the spot */ inPlace?: true }
+export const DRIVER_CLIPS: DriverClip[] = [
+  { clip: 'Alert', name: 'Alert stance', kind: 'idle', price: 0, seconds: 4.0 },
+  { clip: 'Idle', name: 'Idle stance', kind: 'idle', price: 0, seconds: 4.0 },
+  { clip: 'Long_Breathe_and_Look_Around', name: 'Deep breath, look around', kind: 'idle', price: 0, seconds: 11.27 },
+  { clip: 'Big_Heart_Gesture', name: 'Big heart', kind: 'base', price: 0, seconds: 6.17 },
+  { clip: 'Big_Wave_Hello', name: 'Big hello wave', kind: 'base', price: 0, seconds: 5.33 },
+  { clip: 'Cheer_with_Both_Hands_Up', name: 'Both hands up', kind: 'base', price: 0, seconds: 1.87 },
+  { clip: 'Victory_Fist_Pump', name: 'Victory fist pump', kind: 'base', price: 0, seconds: 1.5 },
+  { clip: 'Wave_One_Hand', name: 'One-hand wave', kind: 'base', price: 0, seconds: 4.1 },
+  { clip: 'Agree_Gesture', name: 'Nod of approval', kind: 'emote', price: 600, seconds: 13.0 },
+  { clip: 'All_Night_Dance', name: 'All-night dance', kind: 'emote', price: 2400, seconds: 8.17 },
+  { clip: 'Archery_Shot', name: 'Archery shot', kind: 'emote', price: 1500, seconds: 5.0 },
+  { clip: 'Arm_Circle_Shuffle', name: 'Arm-circle shuffle', kind: 'emote', price: 1800, seconds: 9.67 },
+  { clip: 'Backflip_Jump', name: 'Backflip', kind: 'emote', price: 3000, seconds: 4.1 },
+  { clip: 'Boom_Dance', name: 'Boom dance', kind: 'emote', price: 2200, seconds: 7.13 },
+  { clip: 'Casual_Walk', name: 'Casual paddock walk', kind: 'emote', price: 500, seconds: 4.17, inPlace: true },
+  { clip: 'Cheer_with_Both_Hands', name: 'Two-hand cheer', kind: 'emote', price: 800, seconds: 2.93 },
+  { clip: 'Cheer_with_Both_Hands_1', name: 'Two-hand cheer (bounce)', kind: 'emote', price: 800, seconds: 2.17 },
+  { clip: 'Clapping_Run', name: 'Clapping run', kind: 'emote', price: 1200, seconds: 13.67, inPlace: true },
+  { clip: 'Running', name: 'Running', kind: 'emote', price: 600, seconds: 0.63, inPlace: true },
+  { clip: 'Skill_01', name: 'Show-off move', kind: 'emote', price: 1600, seconds: 1.07 },
+  { clip: 'victory', name: 'Podium victory', kind: 'emote', price: 1400, seconds: 8.53 },
+  { clip: 'Victory_Cheer', name: 'Victory cheer', kind: 'emote', price: 1200, seconds: 9.33 },
+  { clip: 'Walking', name: 'Walk', kind: 'emote', price: 400, seconds: 1.03, inPlace: true },
+  { clip: 'walking_2', name: 'Pit-lane walk', kind: 'emote', price: 400, seconds: 1.17, inPlace: true },
+  { clip: 'walking_2_inplace', name: 'Pit-lane stroll', kind: 'emote', price: 400, seconds: 1.17, inPlace: true },
+  { clip: 'Wave_for_Help', name: 'Flag down the marshal', kind: 'emote', price: 500, seconds: 5.03 },
+  { clip: 'Wave_for_Help_1', name: 'Flag down the marshal I', kind: 'emote', price: 500, seconds: 0.53 },
+  { clip: 'Wave_for_Help_2', name: 'Flag down the marshal II', kind: 'emote', price: 500, seconds: 1.5 },
+  { clip: 'Wave_for_Help_3', name: 'Flag down the marshal III', kind: 'emote', price: 500, seconds: 3.17 },
+  { clip: 'Wave_for_Help_4', name: 'Flag down the marshal IV', kind: 'emote', price: 500, seconds: 4.7 },
+  { clip: 'You_Groove', name: 'You groove', kind: 'emote', price: 2000, seconds: 13.5 }
+]
+export const IDLE_CLIPS = DRIVER_CLIPS.filter((c) => c.kind === 'idle').map((c) => c.clip)
+export const BASE_PACK = DRIVER_CLIPS.filter((c) => c.kind === 'base').map((c) => c.clip)
+export const EMOTES = DRIVER_CLIPS.filter((c) => c.kind === 'emote')
+export const emoteById = (clip: string) => EMOTES.find((e) => e.clip === clip)
+export const driverClip = (clip: string) => DRIVER_CLIPS.find((c) => c.clip === clip)
+/** Clips the player can play on demand: the 5-clip base pack plus every emote they own (idles cycle by themselves). */
+export function playableClips(owned: readonly string[] = []): DriverClip[] {
+  return DRIVER_CLIPS.filter((c) => c.kind === 'base' || (c.kind === 'emote' && owned.includes(c.clip)))
+}
+export const clipUnlocked = (clip: string, owned: readonly string[] = []) => { const c = driverClip(clip); return !!c && (c.kind !== 'emote' || owned.includes(clip)) }
+/** Next idle in the auto-cycle (wraps; unknown or none gives the first). */
+export function nextIdle(current: string | null | undefined, idles: readonly string[] = IDLE_CLIPS): string {
+  const i = current ? idles.indexOf(current) : -1
+  return idles[(i + 1) % idles.length]
+}
+/** How long an idle plays before cross-fading to the next: one full loop, never less than 6 s. */
+export const idleHold = (clip: string) => Math.max(6, driverClip(clip)?.seconds ?? 6)
+export const IDLE_CROSSFADE = 0.6
+export const EMOTE_CROSSFADE = 0.35
+
+// ─── v1.5.10 helmet fit: REAL motorsport-helmet size (r1510/fit_helmets3.py) ───────────────────────────────────────────
+// 1.5.8/1.5.9 picked the smallest shell that still held the full-size head + hair, which blew most helmets up to 0.33 m wide
+// (a bobblehead) and floated them high with a gap under the chin. Now every helmet is ~0.255-0.265 m wide (about 1.4x the
+// driver's 0.18 m head incl. hair and ears, like a real lid) and seated as low as it goes, rim down over the jaw/neck. While a
+// helmet is on, the head bone is shrunk to HELMET_HEAD_SHRINK (it's hidden inside the shell) so nothing pokes through.
+/** Head-bone scale while a helmet is worn (the fit below was solved against the head at exactly this scale). */
+export const HELMET_HEAD_SHRINK = 0.75
+/** Transform of each helmet GLB under the driver's HelmetMount node (glTF axes; scale, position in metres, half turn about Y),
+ *  expressed for an UNshrunk head: the viewer compensates for HELMET_HEAD_SHRINK. */
+export const HELMET_FIT: Record<string, { scale: number; position: [number, number, number]; rotationY: number }> = {
+  champion: { scale: 0.125778, position: [0.00084, -0.03187, 0.00519], rotationY: Math.PI }, // 0.265 m wide (1.47x head), 0.271 m tall
+  claw: { scale: 0.117423, position: [0.00084, -0.04489, -0.01481], rotationY: Math.PI }, // 0.255 m wide (1.41x head), 0.345 m tall
+  club: { scale: 0.125778, position: [0.00084, -0.03187, 0.00519], rotationY: Math.PI }, // 0.265 m wide (1.47x head), 0.271 m tall
+  crimson: { scale: 0.117405, position: [0.00084, -0.04462, -0.01481], rotationY: Math.PI }, // 0.255 m wide (1.41x head), 0.266 m tall
+  elite: { scale: 0.125778, position: [0.00084, -0.03187, 0.00519], rotationY: Math.PI }, // 0.265 m wide (1.47x head), 0.271 m tall
+  iridium: { scale: 0.117414, position: [0.00084, -0.04367, -0.00481], rotationY: Math.PI }, // 0.255 m wide (1.41x head), 0.308 m tall
+  national: { scale: 0.125778, position: [0.00084, -0.03187, 0.00519], rotationY: Math.PI }, // 0.265 m wide (1.47x head), 0.271 m tall
+  pro: { scale: 0.125778, position: [0.00084, -0.03187, 0.00519], rotationY: Math.PI }, // 0.265 m wide (1.47x head), 0.271 m tall
+  redshadow: { scale: 0.117418, position: [0.00084, -0.04091, -0.00481], rotationY: Math.PI }, // 0.255 m wide (1.41x head), 0.353 m tall
+  rookie: { scale: 0.125778, position: [0.00084, -0.03187, 0.00519], rotationY: Math.PI }, // 0.265 m wide (1.47x head), 0.271 m tall
+  spectrum: { scale: 0.117423, position: [0.00084, -0.05082, -0.00481], rotationY: Math.PI } // 0.255 m wide (1.41x head), 0.273 m tall
+}
+/** Helmet on/off in the viewer: off shows the driver's bare head. */
+export const helmetShown = (helmetId: string | null | undefined, helmetOn: boolean) => helmetOn && !!helmetId

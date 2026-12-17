@@ -7,6 +7,7 @@ import { celebrationSfx } from '../../lib/careerNarration'
 import { playSfx } from '../../lib/voiceover'
 import { useApp } from '../../lib/store'
 import { LicenceCard } from './fx'
+import { Fireworks, LicenceReveal } from './LicenceReveal'
 import { AnimatedNumber } from '../ui'
 import { useCareer } from '../../lib/career'
 import { DriverPhoto } from './photos'
@@ -96,7 +97,7 @@ export function CelebrationLayer() {
           <motion.div initial={{ scale: 0.6, y: 40 }} animate={{ scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 160, damping: 14 }} style={{ textAlign: 'center', position: 'relative' }}>
             {c.kind === 'podium' && <Podium position={c.position ?? 1} />}
             {c.kind === 'season' && <div style={{ display: 'flex', justifyContent: 'center' }}><DriverPhoto name={driverName || 'Driver'} photo={st.driverPhoto} size={170} /></div>}
-            {c.kind === 'licence' && (lic ? <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}><LicenceCard l={lic} name={driverName || 'Driver'} number={st.avatar.number} issued={new Date().toISOString()} animate /></div> : <div style={{ display: 'flex', justifyContent: 'center' }}><DriverPhoto name={driverName || 'Driver'} photo={st.driverPhoto} size={170} /></div>)}
+            {c.kind === 'licence' && (lic ? <div style={{ position: 'relative' }}><Fireworks colour={['#9aa3b5', '#35f29a', '#3b82f6', '#ffd23f'][Math.min(3, lic.grade - 1)] ?? '#ffd23f'} /><LicenceReveal l={lic} /><div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}><LicenceCard l={lic} name={driverName || 'Driver'} number={st.avatar.number} issued={new Date().toISOString()} animate /></div></div> : <div style={{ display: 'flex', justifyContent: 'center' }}><DriverPhoto name={driverName || 'Driver'} photo={st.driverPhoto} size={170} /></div>)}
             {c.kind === 'sponsor' && <Contract who={c.who ?? c.title} colour={c.colour ?? '#ffb020'} />}
             {c.kind === 'purchase' || c.kind === 'garage' || c.kind === 'car' ? <motion.div animate={{ rotate: [0, -10, 10, 0] }} transition={{ duration: 0.6 }}><Sparkles size={64} color="var(--amber)" /></motion.div> : null}
             <div className="eyebrow" style={{ marginTop: 10 }}>{c.kind === 'podium' ? 'Podium' : c.kind === 'result' ? 'Round result' : c.kind === 'season' ? 'Season complete' : c.kind === 'licence' ? 'Licence issued' : c.kind === 'sponsor' ? 'Contract signed' : c.kind === 'garage' ? 'Keys collected' : 'Purchased'}</div>

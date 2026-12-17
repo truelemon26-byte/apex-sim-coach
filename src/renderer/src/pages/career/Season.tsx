@@ -1,11 +1,11 @@
 import { motion } from 'framer-motion'
-import { CalendarDays, ExternalLink, Flag, Lock, MapPin, Package, PackagePlus, Ruler, Truck, Users } from 'lucide-react'
+import { CalendarDays, Check, ExternalLink, Flag, Lock, MapPin, Package, PackagePlus, Ruler, Trophy, Truck, Users } from 'lucide-react'
 import { TrackPackInstaller } from '../../components/tracks/TrackPackInstaller'
 import { useMemo, useState } from 'react'
 import {
-  EVENT_TIERS, EVENTS_PER_WEEK, SERIES, STAFF, TRACK_TYPE_LABEL, TRANSPORT, buildPool, buyTransport, buyTyres, costTotal, drivable, endSeason, eventCosts, fireStaff, fmtCr, hireStaff,
+  EVENT_TIERS, SERIES, STAFF, TRACK_TYPE_LABEL, TRANSPORT, EVENT_FORMAT_LABEL, eventFormatFor, buildPool, buyTransport, buyTyres, costTotal, drivable, endSeason, eventCosts, fireStaff, fmtCr, hireStaff,
   CIRCUIT_ONLY_LABEL, RESTRICTED_LABEL, roundBadges, restrictionFor, trackSuitable, installedState, REGIONS, regionStatus, regionsDone, regionById, inRegion, suitableForSeries, seriesTypeFits,
-  SERIES_GROUP, CLASS_GROUP_LABEL, CLASS_GROUP_RULE, fmtLen, type RegionId, type PoolTrack, licenceById, maxEventTier, newSeason, seasonPool, travelBand, tyreCapacity, tyreSetPrice, type SeriesId, type TrackType
+  SERIES_GROUP, MAKER_CLUBS, VW_CLUB_PRIZE_CAR, clubsForCar, eligibleCarsFor, isMakerClub, clubProgress, inboxOf, type CareerCar, CLASS_GROUP_LABEL, CLASS_GROUP_RULE, fmtLen, type RegionId, type PoolTrack, licenceById, maxEventTier, newSeason, seasonPool, travelBand, tyreCapacity, tyreSetPrice, type SeriesId, type TrackType
 } from '@shared/career'
 import { Card, CardHead } from '../../components/ui'
 import { TrackPhoto } from '../../components/career/media'
@@ -13,6 +13,8 @@ import { useCareer } from '../../lib/career'
 import { useApp } from '../../lib/store'
 import { useCtx } from './ctx'
 import { roundsFor } from '@shared/career/seasonLength'
+import { roundConditions, seasonStartDay } from '@shared/career'
+import { SeasonChip, TimeBadge } from '../../components/career/conditions'
 
 const TYPES = Object.keys(TRACK_TYPE_LABEL) as TrackType[]
 
@@ -29,23 +31,35 @@ export function Season() {
 
 function SeasonSetup() {
   const { st, act, cars, save } = useCareer()
+  const { sel } = useCtx()
   const { profile, library, carLibrary } = useApp()
   const catalog = cars()
-  const [carUid, setCarUid] = useState(st.cars[0]?.uid ?? '')
+  const hinted = sel && SERIES.some((s) => s.id === sel) ? sel : null
+  const [carUid, setCarUid] = useState(() => {
+    if (!hinted) return st.cars[0]?.uid ?? ''
+    const ids = new Set(eligibleCarsFor(hinted as SeriesId, catalog).map((c) => c.id))
+    return st.cars.find((o) => ids.has(o.carId))?.uid ?? st.cars[0]?.uid ?? ''
+  })
   const own = st.cars.find((c) => c.uid === carUid)
   const def = own ? catalog.find((c) => c.id === own.carId) : undefined
-  const series = def ? SERIES.find((s) => s.id === def.series)! : SERIES[0]
+  // v1.5.9: a car can also enter its brand's manufacturer club (Porsche Club, Ford Club, …) — pick the series here
+  const [seriesPick, setSeriesPick] = useState<string | null>(hinted)
+  const seriesChoices = def ? [def.series as string, ...clubsForCar(def.id).map((c) => c.id as string)] : []
+  const series = def ? SERIES.find((s) => s.id === (seriesPick && seriesChoices.includes(seriesPick) ? seriesPick : def.series))! : SERIES[0]
   const max = own ? maxEventTier(st, own.uid, series.id) : 1
   const [tier, setTier] = useState<number>(1)
   // v1.4.2: career mode is Assetto Corsa only (the rest of the app stays multi-sim)
   const ownedSims = ['ac' as const]
   const d = def ? drivable(def, carLibrary.cars, ownedSims as never, st.links[def.id]) : null
-  const pool = useMemo(() => buildPool(library.entries, st.trackTypes, st.lengthOverrides ?? {}, st.freeRoam?.marks).filter((t) => t.sim === 'ac' && installedState(t, library.entries) !== 'not-found'), [library.entries, st.trackTypes, st.lengthOverrides])
+  const pool = useMemo(() => {
+    const blocked = new Set(st.blockedTracks ?? [])
+    return buildPool(library.entries, st.trackTypes, st.lengthOverrides ?? {}, st.freeRoam?.marks).filter((t) => t.sim === 'ac' && !blocked.has(t.key) && installedState(t, library.entries) !== 'not-found')
+  }, [library.entries, st.trackTypes, st.lengthOverrides, st.blockedTracks, st.freeRoam?.marks])
   // v1.5 regional series: British → European → International; Far East / Africa / Oceania open when their tracks are installed
   const installedPool = useMemo(() => pool.filter((t) => installedState(t, library.entries) === 'installed'), [pool, library.entries])
-  const regions = useMemo(() => regionStatus(regionsDone(st), installedPool), [st.seasons, installedPool])
-  const [regionPick, setRegion] = useState<RegionId>('british')
-  const region: RegionId = regions.find((r) => r.region.id === regionPick)?.unlocked ? regionPick : 'british'
+  const regions = useMemo(() => regionStatus(regionsDone(st), installedPool, st.ladder), [st.seasons, installedPool, st.ladder])
+  const [regionPick, setRegion] = useState<RegionId>(st.ladder?.region ?? 'british')
+  const region: RegionId = regions.find((r) => r.region.id === regionPick)?.unlocked ? regionPick : (st.ladder?.region ?? 'british')
   const [packsOpen, setPacksOpen] = useState(false)
   const sp = useMemo(() => seasonPool(series.id as SeriesId, pool, ownedSims as never, st.trackTypes, region), [series.id, pool, d?.sims.join(), st.trackTypes, region])
   const group = SERIES_GROUP[series.id as SeriesId]
@@ -64,21 +78,22 @@ function SeasonSetup() {
   const notInstalled = sp.tracks.filter((t) => !raceable.includes(t))
   const n = roundsFor(series.id, Math.min(tier, max), profile.level) // v1.5: by tier and discipline
   const locked = series.minLicence && !st.licences.includes(series.minLicence)
-  const missingRecs = sp.recommended.filter((r) => !r.matches.length && !r.rec.stock).slice(0, 4)
+  const missingRecs = sp.recommended.filter((r) => !r.matches.length && !r.rec.stock && /assettoworld\.com\/(car|track)\//i.test(r.rec.url)).slice(0, 4)
   if (!st.cars.length) return <Card style={{ padding: 22 }}><div className="dim">Buy a car first.</div></Card>
   return (
     <Card hover={false} style={{ padding: 20 }}>
       <CardHead icon={<CalendarDays size={16} />} title="Plan a season" />
       <div className="grid" style={{ gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
         <label className="field">Car<select className="input" value={carUid} onChange={(e) => setCarUid(e.target.value)}>{st.cars.map((c) => <option key={c.uid} value={c.uid}>{catalog.find((x) => x.id === c.carId)?.name ?? c.carId}</option>)}</select></label>
-        <label className="field">Series<input className="input" readOnly value={st.seriesNames[series.id] ?? series.name} /></label>
+        <label className="field">Series<select className="input" data-testid="season-series" value={series.id} onChange={(e) => setSeriesPick(e.target.value)} disabled={seriesChoices.length < 2}>{(seriesChoices.length ? seriesChoices : [series.id]).map((id) => { const x = SERIES.find((s) => s.id === id)!; return <option key={id} value={id}>{st.seriesNames[id as SeriesId] ?? x.name}{isMakerClub(id) ? ' (manufacturer club)' : ''}</option> })}</select></label>
         <label className="field">Event tier (max {max})<select className="input" value={Math.min(tier, max)} onChange={(e) => setTier(Number(e.target.value))}>{EVENT_TIERS.filter((t) => t.tier <= max).map((t) => <option key={t.tier} value={t.tier}>{t.name} · entry {fmtCr(t.entry)} · win {fmtCr(t.prize[0])}</option>)}</select></label>
       </div>
       <div className="dim" style={{ fontSize: 12.5, marginTop: 10 }} data-testid="season-length-note">
-        {n} {series.id === 'rally' ? 'rally events, each a set of stages' : 'rounds'}, about {Math.ceil(n / EVENTS_PER_WEEK[profile.level])} weeks ({profile.level === 'semipro' ? 'Semi-Pro' : profile.level} plan: up to {EVENTS_PER_WEEK[profile.level]} race weekend{EVENTS_PER_WEEK[profile.level] > 1 ? 's' : ''} a week). {d && (d.ok ? `Drivable in: ${d.why}.` : `Not drivable yet: ${d.why}`)}
+        {n} {series.id === 'rally' ? 'rally events, each a set of stages' : 'rounds'}. Race as many weekends as you like — the {profile.level === 'semipro' ? 'Semi-Pro' : profile.level} plan only sets a weekly minimum before your score drops. {d && (d.ok ? `Drivable in: ${d.why}.` : `Not drivable yet: ${d.why}`)}
         <div style={{ fontSize: 11, marginTop: 3 }} data-testid="season-length-why">Season length grows with the tier: club seasons run 6–8 rounds, national 8–10 and international 10–12 (endurance two fewer; rally 5–8 stage events). Seasons you've already started keep their length.</div>
       </div>
       {locked && <div className="chip amber" style={{ marginTop: 8 }}>Needs the {licenceById(series.minLicence!).name}</div>}
+      <MakerClubs catalog={catalog} current={series.id} onEnter={(uid, id) => { setCarUid(uid); setSeriesPick(id) }} />
       <TrackPackInstaller open={packsOpen} onClose={() => setPacksOpen(false)} />
       <div style={{ marginTop: 14 }} data-testid="season-regions">
         <b style={{ fontSize: 13 }} className="row" ><MapPin size={13} /> Championship region</b>
@@ -94,7 +109,7 @@ function SeasonSetup() {
             )
           })}
         </div>
-        <div className="dim" style={{ fontSize: 11.5, marginTop: 6 }}>{regionById(region)!.blurb}</div>
+        <div className="dim" style={{ fontSize: 11.5, marginTop: 6 }}>{regionById(region)!.blurb}{st.ladder ? ` You are in the ${regionById(st.ladder.region)?.short} league${st.ladder.region === 'international' ? '. Win it for the next class. Bottom two drop a league.' : '. Top 3 invites you up a league.'}` : ''}</div>
         {regions.filter((r) => !r.unlocked).map((r) => (
           <div key={r.region.id} className="dim row" style={{ fontSize: 11.5, marginTop: 3, gap: 6 }} data-testid={`region-lock-${r.region.id}`}>
             <Lock size={10} /> <b style={{ color: 'var(--text-2)' }}>{r.region.short}:</b> {r.reason}
@@ -150,10 +165,41 @@ function SeasonSetup() {
       </div>
       <button className="btn primary" style={{ marginTop: 14 }} disabled={!def || !d?.ok || !!locked || !raceable.length}
         title={!def ? 'Choose a car from your garage first.' : locked ? 'This event tier needs a higher licence (Licence centre).' : !raceable.length ? 'No installed AC tracks match this series yet — scan your AC folder in Settings or see the Dealership for free mods.' : !d?.ok ? 'This car isn’t ready to race (see the notes above).' : undefined}
-        onClick={() => def && own && act((s) => newSeason(s, { series: series.id, car: def, carUid: own.uid, tier: Math.min(tier, max) as 1, tracks: raceable, fallback: sp.usingFallback, level: profile.level, startDate: new Date().toISOString().slice(0, 10), region }), { ok: `${regionById(region)!.short} season calendar published.`, say: `Calendar's out. ${n} rounds. Let's get the first one entered.` })}>
+        onClick={() => def && own && act((s) => newSeason(s, { series: series.id, car: def, carUid: own.uid, tier: Math.min(tier, max) as 1, tracks: raceable, fallback: sp.usingFallback, level: profile.level, startDate: seasonStartDay(s), region }), { ok: `${regionById(region)!.short} season calendar published.`, say: `Calendar's out. ${n} rounds. Let's get the first one entered.` })}>
         <Flag size={14} /> Start season
       </button>
     </Card>
+  )
+}
+
+/** v1.5.9 manufacturer clubs (and the VW Club): who can enter (you must own one of the brand's eligible cars) and the flagship prize. */
+function MakerClubs({ catalog, current, onEnter }: { catalog: CareerCar[]; current: string; onEnter: (carUid: string, series: string) => void }) {
+  const { st } = useCareer()
+  const name = (id: string) => catalog.find((c) => c.id === id)?.name ?? id
+  const rows = [{ id: 'vwclub', brand: 'Volkswagen', name: st.seriesNames.vwclub ?? SERIES.find((s) => s.id === 'vwclub')!.name, colour: SERIES.find((s) => s.id === 'vwclub')!.colour, cars: catalog.filter((c) => c.series === 'vwclub').map((c) => c.id), prizeCar: VW_CLUB_PRIZE_CAR },
+    ...MAKER_CLUBS.map((c) => ({ id: c.id as string, brand: c.brand, name: st.seriesNames[c.id] ?? c.name, colour: c.colour, cars: [...c.cars], prizeCar: c.prizeCar }))]
+  return (
+    <details style={{ marginTop: 14 }} data-testid="maker-clubs" open={isMakerClub(current) || current === 'vwclub'}>
+      <summary style={{ cursor: 'pointer', fontWeight: 700, fontSize: 13 }}><Trophy size={13} /> Manufacturer clubs · {rows.length} one-make series · win the brand's flagship</summary>
+      <div className="dim" style={{ fontSize: 11.5, margin: '6px 0 8px' }}>Invitation only. Earn the wins in that make and the invite arrives in your inbox. Accept it to enter. Decline and it returns in 14 in-game days, but only if you still qualify.</div>
+      <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 8 }}>
+        {rows.map((r) => {
+          const owned = st.cars.filter((o) => r.cars.includes(o.carId))
+          const prog = clubProgress(st, r.id, r.cars)
+          const accepted = inboxOf(st).offers[`invite:${r.id}`]?.status === 'accepted'
+          const prize = catalog.find((c) => c.id === r.prizeCar)
+          return (
+            <div key={r.id} data-testid={`club-${r.id}`} data-eligible={accepted ? '1' : '0'} style={{ padding: 10, borderRadius: 10, border: `1px solid ${current === r.id ? r.colour : 'var(--line)'}`, background: `${r.colour}10` }}>
+              <div className="row" style={{ gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: 4, background: r.colour }} /><b style={{ fontSize: 12.5 }}>{r.name}</b></div>
+              <div className="dim" style={{ fontSize: 11, marginTop: 4 }} data-testid={`club-req-${r.id}`}>{accepted ? <><Check size={10} /> Invitation accepted</> : <><Lock size={10} /> {prog.text}</>}</div>
+              <div style={{ fontSize: 11, marginTop: 4 }} data-testid={`club-prize-${r.id}`}><Trophy size={10} /> Champion's prize: <b>{prize?.name ?? name(r.prizeCar)}</b>{prize ? <span className="dim mono"> · {fmtCr(prize.price)}</span> : null}</div>
+              {accepted && owned.length > 0 && current !== r.id && <button className="btn sm" style={{ marginTop: 6 }} onClick={() => onEnter(owned[0].uid, r.id)} data-testid={`club-enter-${r.id}`}>Plan with my {name(owned[0].carId)}</button>}
+              {current === r.id && <span className="chip cyan" style={{ fontSize: 10, marginTop: 6 }}>Selected</span>}
+            </div>
+          )
+        })}
+      </div>
+    </details>
   )
 }
 
@@ -181,7 +227,8 @@ function Calendar() {
               <div className="row spread" style={{ gap: 12 }}>
                 <div style={{ width: 150, flex: 'none' }}><TrackPhoto track={r.track} height={78} label={false} rounded={10}>{r.result && <span className="chip green" style={{ position: 'absolute', right: 6, bottom: 6, fontSize: 10 }}>{r.result.dnf ? "DNF" : `P${r.result.position}`}</span>}</TrackPhoto></div>
                 <div style={{ flex: 1 }}>
-                  <b>R{r.index} · {r.track.name}</b> <span className="chip" style={{ fontSize: 10 }}>{TRACK_TYPE_LABEL[r.track.type]}</span>{r.fallback && <span className="chip amber" style={{ fontSize: 10, marginLeft: 4 }}>Fallback</span>}{roundBadges(r).map((b) => <span key={b} className={`chip ${b === 'DNF' ? 'red' : 'amber'}`} style={{ fontSize: 10, marginLeft: 4 }}>{b}</span>)}
+                  <b>R{r.index} · {r.track.name}</b> <span className="chip" style={{ fontSize: 10 }}>{TRACK_TYPE_LABEL[r.track.type]}</span>{eventFormatFor(season.series, r.track) !== 'race' && <span className="chip violet" style={{ fontSize: 10, marginLeft: 4 }} data-testid="round-format">{EVENT_FORMAT_LABEL[eventFormatFor(season.series, r.track)]}</span>}{r.fallback && <span className="chip amber" style={{ fontSize: 10, marginLeft: 4 }}>Fallback</span>}{roundBadges(r).map((b) => <span key={b} className={`chip ${b === 'DNF' ? 'red' : 'amber'}`} style={{ fontSize: 10, marginLeft: 4 }}>{b}</span>)}
+                  {(() => { const c = roundConditions(season, r); return <div className="row" style={{ gap: 4, flexWrap: 'wrap', margin: '3px 0' }} data-testid="planner-conditions">{c.eventName && <span className="chip violet" style={{ fontSize: 9.5, padding: '1px 6px' }} data-testid="planner-event-name">{c.eventName}</span>}<TimeBadge tod={c.timeOfDay} startMin={c.startMin} compact testid="planner-time-badge" /><SeasonChip c={c} compact /></div> })()}
                   {r.swappedFrom && <div style={{ fontSize: 11.5, color: '#ffd166' }} data-testid="round-swapped">Moved from {r.swappedFrom.name}: {r.swappedFrom.reason}</div>}
                   {r.status === 'entered' && (
                     // logistics: the transporter on its way to the circuit

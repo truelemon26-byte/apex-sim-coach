@@ -7,18 +7,18 @@ import { TROPHY_SOURCES } from '@shared/career/trophyInstall'
 import { careerModeLabel, isHardcore, setHardcore } from '@shared/career/hardcore'
 import { useCareer } from '../lib/career'
 import { Flag, Gauge, Save as SaveIcon } from 'lucide-react'
-import { TRYOUT, cupOptions } from '@shared/career'
+import { TRYOUT, cupOptions, DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, SESSION_MINUTES, sessionMinutes, buildPool, TRACK_TYPE_LABEL } from '@shared/career'
 import { Car } from 'lucide-react'
 import { NO_TWO_REAL, TWO_REAL, TWO_REAL_CREDITS, TRAFFIC_TRACK_TYPES, classifyLayout, freeRoamOf, fmtMiles, mapTitleFor } from '@shared/career'
 import { twoRealStatus } from '../lib/acCareer'
 import { TrayModeCard } from '../components/TrayModeCard'
 import { balanceOptionsFrom, BALANCE_CAPS, TOLERANCE_CHOICES } from '@shared/career/balance'
 import { Scale } from 'lucide-react'
-import { Bot, Box, Cable, Database, Download, FolderOpen, GraduationCap, Mic, PackagePlus, Play, Radio, Sparkles, Trash2, User, Volume2 } from 'lucide-react'
+import { Bot, Box, Cable, Database, Download, FolderOpen, GraduationCap, Mic, PackagePlus, Play, Radio, Sparkles, Timer, Trash2, User, Volume2 } from 'lucide-react'
 import { TrackPackInstaller } from '../components/tracks/TrackPackInstaller'
 import { LevelCard } from '../components/profile'
 import { LEVELS } from '@shared/profile/levels'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Card, CardHead, Page, PageHeader, Tabs, Toggle, stagger } from '../components/ui'
 import { useApp } from '../lib/store'
 import { api } from '../lib/api'
@@ -27,11 +27,15 @@ import { VoicePicker } from '../components/VoicePicker'
 import { VoiceoverCard } from '../components/VoiceoverSettings'
 import { CAREER_SETTINGS_SECTIONS, careerAnchorId, scrollToCareerSection, takePendingCareerSection, type CareerSettingsSection } from '../lib/careerSettingsNav'
 import { useCalm } from '../lib/motion'
+import { CloudSun } from 'lucide-react'
+import { PURE, SEASON_LABEL, calendarDate, fmtDay, seasonFor } from '@shared/career'
+import { usePureStatus } from '../components/career/conditions'
 import { GridPanel } from './career/Tryout'
 import { DEFAULT_GRID, MAX_DRIVERS, MIN_DRIVERS, MIN_TEAM_DRIVERS, setGridSize } from '@shared/career'
 import type { Recommendation } from '@shared/bench'
 import { voicesInGroup } from '@shared/voice/registry'
 import type { LearningLevel, Settings } from '@shared/types'
+import { CREW_CHIEF_GAMES } from '@shared/crewchief'
 
 interface VoiceStatus {
   kokoro: { installed: boolean; loaded: boolean; loading: boolean; error: string | null; sizeMb: number }
@@ -74,6 +78,20 @@ export default function SettingsPage() {
   }
   const install = () => run(() => api.voice.install(v.piperVoice))
   const installK = () => run(() => api.voice.installKokoro())
+  const [ccNote, setCcNote] = useState<string | null>(null)
+  const [ccBusy, setCcBusy] = useState(false)
+  const [ccExe, setCcExe] = useState<string | null>(null)
+  useEffect(() => { api.crewchief.status().then((s) => setCcExe(s.exe)).catch(() => setCcExe(null)) }, [settings.crewChief?.exe])
+  const ccGame = CREW_CHIEF_GAMES.some((g) => g.id === settings.crewChief?.game) ? settings.crewChief!.game! : 'ASSETTO_64BIT'
+  const calibrateCrew = async () => {
+    setCcBusy(true); setCcNote(null)
+    try {
+      const r = await api.crewchief.calibrate(ccGame)
+      set({ crewChief: { ...(settings.crewChief ?? {}), game: ccGame, calibrated: r.ok } })
+      setCcNote(r.note)
+    } catch (e) { setCcNote((e as Error).message) }
+    setCcBusy(false)
+  }
 
   return (
     <Page>
@@ -81,24 +99,23 @@ export default function SettingsPage() {
       <motion.div className="grid" style={{ gridTemplateColumns: '1fr 1fr', alignItems: 'start' }} variants={stagger}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           <Card hover={false}>
-            <CardHead icon={<GraduationCap size={16} />} title="Learning level" right={<span className="chip" style={{ color: LEVELS[profile.level].colour, borderColor: LEVELS[profile.level].colour }}>{LEVELS[profile.level].daysPerWeek} days / week</span>} />
+            <CardHead icon={<GraduationCap size={16} />} title="Learning level" right={<span className="chip" style={{ color: LEVELS[profile.level].colour, borderColor: LEVELS[profile.level].colour }}>{LEVELS[profile.level].weeklyMinutes} min / week min</span>} />
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {(['casual', 'semipro', 'pro'] as LearningLevel[]).map((l) => <LevelCard key={l} level={l} compact active={profile.level === l} onClick={() => { saveProfile({ ...profile, level: l }); say('level.set', { level: LEVELS[l].name, days: LEVELS[l].daysPerWeek }) }} />)}
             </div>
-            <div className="dim" style={{ fontSize: 12, lineHeight: 1.55, marginTop: 12 }}>A day only counts while a sim is connected and sending live telemetry. Time is measured in minutes connected/driving: it doesn't include time with just Apex open, time paused or in menus, or demo mode. A day counts toward your weekly target once you've driven {LEVELS[profile.level].minSessionMin}+ minutes that day. Missing the weekly target lowers your Academy Score and resets your weekly streak. Drills scale ×{LEVELS[profile.level].drillLapFactor} and targets tighten at higher levels.</div>
+            <div className="dim" style={{ fontSize: 12, lineHeight: 1.55, marginTop: 12 }}>Your plan never caps racing, driving or time in the app. It only sets a weekly minimum: {LEVELS[profile.level].weeklyMinutes} minutes of connected sim time. Fall short and your driver score starts to drop. Drive more than that and nothing is taken away. A day only counts while a sim is connected and sending live telemetry — not while Apex is open, paused, in menus, or in demo mode.</div>
             <Row label="Coach nudges" hint="Spoken reminders about your weekly target and streaks when you open the app."><Toggle on={v.nudges} onChange={(x) => setVoice({ nudges: x })} label="Coach nudges" /></Row>
           </Card>
 
           <Card hover={false}>
-            <CardHead icon={<Mic size={16} />} title="Voice · Profile Settings" right={activeEngine === 'kokoro' ? <span className="chip green">Kokoro ready</span> : activeEngine === 'piper' ? <span className="chip green">Piper ready</span> : <span className="chip amber">Using system voice</span>} />
-            <div style={{ padding: '4px 0 16px', borderBottom: '1px solid var(--line)', marginBottom: 4 }}>
-              <div style={{ fontWeight: 600, fontSize: 13.5, marginBottom: 4 }}>Narrator / System Voice</div>
-              <div className="dim" style={{ fontSize: 12, marginBottom: 10, lineHeight: 1.45 }}>The voice for menu narration and the coach. Saved to your profile and kept in sync with the engine and voice choices below. Piper voices download automatically the first time you pick or preview them.</div>
-              <VoicePicker />
+            <CardHead icon={<Mic size={16} />} title="Voice · Profile Settings" right={<span className="chip green">Local voice</span>} />
+            <div style={{ padding: '4px 0 16px', borderBottom: '1px solid var(--line)', marginBottom: 4 }} data-testid="narration-local">
+              <div style={{ fontWeight: 600, fontSize: 13.5, marginBottom: 4 }}>Narrator · recorded clips and Kokoro</div>
+              <div className="dim" style={{ fontSize: 12, lineHeight: 1.45 }}>Menus and briefings play the pre-recorded clips. Lines that change with your data (names, lap times) are spoken by the local Kokoro voice on this PC. Nothing is sent to a voice service.</div>
             </div>
             <Row label="Menu narration" hint="Speaks screens, menus and buttons as you navigate."><Toggle on={v.menuNarration} onChange={(x) => setVoice({ menuNarration: x })} label="Menu narration" /></Row>
             <Row label="Coach voice" hint="Speaks debriefs, lesson read-outs and live corner callouts."><Toggle on={v.coachVoice} onChange={(x) => setVoice({ coachVoice: x })} label="Coach voice" /></Row>
-            <Row label={`Volume · ${Math.round(v.volume * 100)}%`}><input type="range" min={0} max={1} step={0.05} value={v.volume} onChange={(e) => setVoice({ volume: +e.target.value })} style={{ width: 200 }} /></Row>
+            <Row label={`Narrator volume · ${Math.round(v.volume * 100)}%`} hint="The live coach and menu voice. Career audio has the same slider."><input type="range" min={0} max={1} step={0.05} value={v.volume} data-testid="voice-narrator-volume" onChange={(e) => setVoice({ volume: +e.target.value })} style={{ width: 200 }} aria-label="Narrator volume" /></Row>
             <Row label={`Speed · ${v.rate.toFixed(2)}×`} hint="1.2× sounds natural for coaching; go higher for snappier callouts."><input type="range" min={0.8} max={1.6} step={0.05} value={v.rate} onChange={(e) => setVoice({ rate: +e.target.value })} style={{ width: 200 }} /></Row>
             <Row label="Expressiveness" hint="Excited for a PB or a win, calm for coaching, urgent for warnings. Live spotter calls always stay short and dry. Off = the old flat read.">
               <select className="input" style={{ width: 220 }} value={v.expressiveness ?? DEFAULT_EXPRESSIVENESS} onChange={(e) => setVoice({ expressiveness: e.target.value as Expressiveness })} data-testid="voice-expressiveness">
@@ -110,64 +127,7 @@ export default function SettingsPage() {
                 {(Object.keys(REVERB_LABEL) as ReverbLevel[]).map((k) => <option key={k} value={k}>{REVERB_LABEL[k]}</option>)}
               </select>
             </Row>
-            <Row label="Engine" hint="Kokoro is the most natural. Piper is lighter. Both run offline on your PC; the system voice is the fallback.">
-              <Tabs id="eng" value={v.engine} onChange={(x) => setVoice({ engine: x, narrator: x === 'system' ? v.narrator : x === 'piper' ? { engine: 'piper', rawId: v.piperVoice } : { engine: 'kokoro', rawId: v.kokoroVoice } })} options={[{ value: 'kokoro', label: 'Kokoro' }, { value: 'piper', label: 'Piper' }, { value: 'system', label: 'System' }]} />
-            </Row>
-            {v.engine !== 'piper' && (
-              <>
-                <Row label="Kokoro voice" hint={vs?.kokoroVoices ? `${vs.kokoroVoices[v.kokoroVoice]?.label} · quality grade ${vs.kokoroVoices[v.kokoroVoice]?.grade} (Kokoro’s own rating)` : undefined}>
-                  <select className="input" style={{ width: 220 }} value={v.kokoroVoice} onChange={(e) => { const id = e.target.value as Settings['voice']['kokoroVoice']; setVoice({ kokoroVoice: id, narrator: { engine: 'kokoro', rawId: id } }); saveProfile({ ...profile, narrator: { engine: 'kokoro', rawId: id } }) }}>
-                    {Object.entries(vs?.kokoroVoices ?? { bf_emma: { label: 'Emma — British female' } }).map(([id, x]) => <option key={id} value={id}>{x.label}</option>)}
-                  </select>
-                </Row>
-                <div style={{ padding: '14px 0', borderBottom: '1px solid var(--line)' }}>
-                  <div className="spread">
-                    <div>
-                      <div style={{ fontWeight: 600, fontSize: 13.5 }}>Kokoro neural voice {vs?.kokoro.installed && <span className="chip green" style={{ marginLeft: 6 }}>Installed</span>}</div>
-                      <div className="dim" style={{ fontSize: 12, marginTop: 3, lineHeight: 1.45, maxWidth: 420 }}>Kokoro-82M (Apache-2.0). One-time ~{vs?.kokoro.sizeMb ?? 92} MB download from Hugging Face, then fully offline. Lines are cached so menus speak instantly.</div>
-                    </div>
-                    <div className="row">
-                      <button className="btn sm" onClick={test} data-narrate="Test voice"><Play size={14} /> Test</button>
-                      <button className={`btn sm ${vs?.kokoro.installed ? '' : 'primary'}`} onClick={installK} disabled={!!prog} data-narrate="Download Kokoro voice"><Download size={14} /> {vs?.kokoro.installed ? 'Reload' : 'Download'}</button>
-                    </div>
-                  </div>
-                </div>
-              </>
-            )}
-            {v.engine === 'piper' && (
-              <>
-                <Row label="Piper voice" hint={vs ? `${vs.voices[v.piperVoice]?.label} · ${vs.voices[v.piperVoice]?.licence}` : undefined}>
-                  <Tabs id="pv" value={v.piperVoice} onChange={(x) => { setVoice({ piperVoice: x as Settings['voice']['piperVoice'], narrator: { engine: 'piper', rawId: x } }); saveProfile({ ...profile, narrator: { engine: 'piper', rawId: x } }) }} options={voicesInGroup('British English — Piper').map((x) => ({ value: x.rawId, label: x.name }))} />
-                </Row>
-                <div style={{ padding: '14px 0', borderBottom: '1px solid var(--line)' }}>
-                  <div className="spread">
-                    <div>
-                      <div style={{ fontWeight: 600, fontSize: 13.5 }}>Piper (lighter fallback)</div>
-                      <div className="dim" style={{ fontSize: 12, marginTop: 3, lineHeight: 1.45, maxWidth: 420 }}>Engine (~25 MB) + voice (~{vs?.voices[v.piperVoice]?.sizeMb ?? 100} MB), runs on your PC.</div>
-                    </div>
-                    <div className="row">
-                      <button className="btn sm" onClick={test} data-narrate="Test voice"><Play size={14} /> Test</button>
-                      <button className={`btn sm ${piperInstalled ? '' : 'primary'}`} onClick={install} disabled={!!prog} data-narrate="Download voice"><Download size={14} /> {piperInstalled ? 'Reinstall' : 'Download'}</button>
-                    </div>
-                  </div>
-                </div>
-              </>
-            )}
-            {prog && (
-              <div style={{ margin: '12px 0' }}>
-                <div className="spread" style={{ fontSize: 12 }}><span className="muted">{prog.label}</span><span className="mono">{Math.round(prog.pct * 100)}%</span></div>
-                <div style={{ height: 6, borderRadius: 6, background: 'rgba(255,255,255,0.06)', marginTop: 6, overflow: 'hidden' }}><motion.div animate={{ width: `${prog.pct * 100}%` }} style={{ height: '100%', background: 'var(--grad)' }} /></div>
-              </div>
-            )}
             {err && <div className="chip red" style={{ marginTop: 10, whiteSpace: 'normal' }}>{err}</div>}
-            <Row label="Voice pack" hint="Drop recorded clips into the voice-packs folder (see README for the manifest format). Missing lines fall back to Kokoro, then Piper, then the system voice.">
-              <select className="input" style={{ width: 190 }} value={v.pack} onChange={(e) => setVoice({ pack: e.target.value })}>
-                <option value="default">Built-in voice</option>
-                {vs?.packs.map((p) => <option key={p.id} value={p.id}>{p.name} · {p.clipCount} clips</option>)}
-              </select>
-              <button className="btn sm" onClick={() => api.voice.openPacks()} title="Open voice-packs folder" data-narrate="Open voice packs folder"><FolderOpen size={14} /></button>
-            </Row>
-            <Row label="Voice cache" hint="Synthesised lines are cached so menus speak instantly."><button className="btn sm" onClick={() => api.voice.clearCache()} data-narrate="Clear voice cache"><Trash2 size={14} /> Clear</button></Row>
           </Card>
 
           <Card hover={false}>
@@ -213,6 +173,23 @@ export default function SettingsPage() {
               </Row>
             ))}
             <Row label="PlayStation IP (GT7)"><input className="input mono" style={{ width: 160 }} value={settings.gt7Ip} onChange={(e) => set({ gt7Ip: e.target.value })} /></Row>
+          </Card>
+
+          <Card hover={false} data-testid="settings-crew-chief">
+            <CardHead icon={<Radio size={16} />} title="Crew Chief" right={settings.crewChief?.calibrated ? <span className="chip green">Starts with Apex</span> : undefined} />
+            <div className="dim" style={{ fontSize: 12.5, lineHeight: 1.55 }}>Pick the simulator, then calibrate. Apex sets that game in the Crew Chief desktop app. Once calibrated, Crew Chief starts with Apex every time, the same way Content Manager does.</div>
+            <label className="field" style={{ marginTop: 12 }}>
+              Simulator
+              <select className="input" data-testid="crewchief-game" value={ccGame} onChange={(e) => set({ crewChief: { ...(settings.crewChief ?? {}), game: e.target.value } })} aria-label="Crew Chief simulator">
+                {CREW_CHIEF_GAMES.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+              </select>
+            </label>
+            <button className="btn primary" style={{ marginTop: 10 }} disabled={ccBusy} onClick={calibrateCrew} data-testid="crewchief-calibrate" data-narrate="Calibrate Crew Chief">{ccBusy ? 'Calibrating…' : 'Calibrate'}</button>
+            <div className="dim" style={{ fontSize: 11.5, marginTop: 8 }}>{ccExe ? `Found ${ccExe}` : 'CrewChiefV4.exe was not found in the usual install folder.'}</div>
+            <Row label="CrewChiefV4.exe" hint="Only needed if Crew Chief is installed somewhere else.">
+              <input className="input" style={{ width: 260 }} placeholder="C:\Program Files (x86)\Britton IT Ltd\CrewChiefV4\CrewChiefV4.exe" value={settings.crewChief?.exe ?? ''} onChange={(e) => set({ crewChief: { ...(settings.crewChief ?? {}), game: ccGame, exe: e.target.value } })} aria-label="Crew Chief executable" />
+            </Row>
+            {ccNote && <div className="chip" style={{ marginTop: 8, whiteSpace: 'normal' }} data-testid="crewchief-note">{ccNote}</div>}
           </Card>
 
           <Card hover={false}>
@@ -262,15 +239,17 @@ function CareerSettingsSection({ settings, set, save }: { settings: Settings; se
           </nav>
         </div>
       </div>
+      {at('tracks', <TrackManagerCard />)}
       <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', alignItems: 'start' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-          {at('general', <><CareerSavesCard settings={settings} set={set} /><HardcoreCard /></>)}
+          {at('general', <><CareerSavesCard settings={settings} set={set} /><CareerSessionsCard settings={settings} set={set} /><HardcoreCard /></>)}
           {at('grid', <GridBenchmarkCard settings={settings} set={set} />)}
           {at('balance', <CareerBalanceCard settings={settings} set={set} />)}
           {at('cup', <ClubmanCupCard settings={settings} set={set} />)}
           {at('trophies', <TrophyModelsCard />)}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          {at('weather', <PureWeatherCard settings={settings} set={set} />)}
           {at('traffic', <TwoRealCard settings={settings} set={set} />)}
           {at('freeroam', <FreeRoamCard settings={settings} set={set} />)}
           {at('audio', <VoiceoverCard settings={settings} save={save} />)}
@@ -293,7 +272,7 @@ function GridBenchmarkCard({ settings, set }: { settings: Settings; set: (p: Par
   return (
     <Card hover={false} data-testid="settings-career-grid">
       <CardHead icon={<Gauge size={16} />} title="Career · Grid & benchmark" right={<span className="chip">{cur ? `${cur.drivers} drivers · Clubman ${cur.clubman}` : `Default ${DEFAULT_GRID.drivers} cars`}</span>} />
-      <Row label="Re-run benchmark" hint="Launches a solo benchmark run at Magione in VR. Drive a few laps, then quit to the menu; the results and the graphics recommendation (CAS always off, applied only when you click, with a backup and revert) appear in Career → Try-out & benchmark.">
+      <Row label="Re-run benchmark" hint={`Launches a solo ${TRYOUT.laps}-lap race at ${TRYOUT.track.name} in the ${TRYOUT.carName}. Assetto Corsa ends the session when those laps are done. The graphics recommendation (CAS always off, applied only when you click, with a backup and revert) appears in Career → Try-out & benchmark.`}>
         <button className="btn sm" onClick={() => launchTryout({ bench: true })} disabled={!st.started}><Gauge size={14} /> Benchmark</button>
       </Row>
       <Row label="Benchmark: PresentMon" hint="Frame times come from Intel PresentMon (free, open source). Leave blank to look on PATH and in Program Files\\Intel\\PresentMon. Without it, FPS and frame times show as not measured.">
@@ -394,6 +373,30 @@ function FreeRoamCard({ settings, set }: { settings: Settings; set: (p: Partial<
 }
 
 /** v1.5.2 2REAL Traffic: install status, the on/off switch for career races, credits and the licence note. */
+/** v1.5.11 Career · Weather & time: Pure handles the weather, seasons follow the career calendar, live weather is never used. */
+function PureWeatherCard({ settings, set }: { settings: Settings; set: (p: Partial<Settings>) => void }) {
+  const st = useCareer((s) => s.st)
+  const pure = usePureStatus()
+  const day = st.started ? calendarDate(st) : new Date().toISOString().slice(0, 10)
+  const on = settings.pureWeather !== false
+  return (
+    <Card hover={false} data-testid="settings-pure-weather">
+      <CardHead icon={<CloudSun size={16} />} title="Career · Weather & time (Pure)" right={<span className={`chip ${pure?.installed ? 'green' : ''}`} data-testid="pure-install">{pure == null ? 'Checking…' : pure.installed ? 'Pure installed' : 'Pure not found'}</span>} />
+      <Row label="Pure handles career weather" hint={`Before every career launch Apex selects ${PURE.name} as the Custom Shaders Patch WeatherFX style (weather_fx.ini IMPLEMENTATION=pure, backed up once), lets the AI switch headlights with the light and turns on CSP's seasonal track adjustments. Turning this off leaves your WeatherFX settings alone; the seasonal conditions are still sent.`}>
+        <Toggle on={on} onChange={(x) => set({ pureWeather: x })} label="Pure handles career weather" />
+      </Row>
+      <div className="kv" style={{ fontSize: 12.5, paddingTop: 10 }} data-testid="pure-weather-detail">
+        <span>Weather source</span><span><b>Seasonal, from the career calendar</b> · never live real-world weather</span>
+        <span>Calendar date</span><span data-testid="pure-calendar-date">{fmtDay(day, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })}</span>
+        <span>Season now</span><span data-testid="pure-season">{SEASON_LABEL[seasonFor(day, 'north')]} (northern hemisphere) · {SEASON_LABEL[seasonFor(day, 'south')]} (southern)</span>
+        <span>Sent with each race</span><span>Calendar date (__CM_DATE), season, CSP weather type for Pure, 24-hour time (night / dusk races), weather controller "base"</span>
+        <span>WeatherFX now</span><span className="mono" style={{ fontSize: 11.5 }}>{pure ? `style ${pure.implementation ?? 'not set'} · controller ${pure.controller ?? 'default'}${pure.live ? ' (live: replaced for career races)' : ''}` : '…'}</span>
+      </div>
+      <div className="dim" style={{ fontSize: 11.5, lineHeight: 1.55, paddingTop: 8 }} data-testid="pure-note">{pure?.note ?? ''} Night and dusk races need CSP's 24-hour conditions; the Calendar shows each round's season and Pure forecast.</div>
+    </Card>
+  )
+}
+
 function TwoRealCard({ settings, set }: { settings: Settings; set: (p: Partial<Settings>) => void }) {
   const [status, setStatus] = useState(NO_TWO_REAL)
   useEffect(() => { let live = true; twoRealStatus().then((x) => { if (live) setStatus(x) }).catch(() => {}); return () => { live = false } }, [])
@@ -471,6 +474,40 @@ export function CareerBalanceCard({ settings, set }: { settings: Settings; set: 
   )
 }
 
+/** Practice and qualifying lengths. Races stay lap-based. Lives only in Settings → Career. */
+function CareerSessionsCard({ settings, set }: { settings: Settings; set: (p: Partial<Settings>) => void }) {
+  const practice = sessionMinutes(settings.careerPracticeMin, DEFAULT_PRACTICE_MIN)
+  const qualifying = sessionMinutes(settings.careerQualifyingMin, DEFAULT_QUALIFYING_MIN)
+  return (
+    <Card hover={false} data-testid="settings-career-sessions">
+      <CardHead icon={<Timer size={16} />} title="Career · Practice & qualifying" right={<span className="chip">{practice} min · {qualifying} min</span>} />
+      <Row label="Practice length" hint="Practice is a timed session in Assetto Corsa. 25 minutes is the default. It applies to every career practice launch. Races stay a set number of laps and are not changed here.">
+        <MinutesInput value={practice} testId="career-practice-min" label="Practice length in minutes" onCommit={(n) => set({ careerPracticeMin: n })} />
+      </Row>
+      <Row label="Qualifying length" hint="Qualifying is a timed session. 25 minutes is the default. Your best valid lap in that time is the one that counts. The race after it is still lap-based.">
+        <MinutesInput value={qualifying} testId="career-qualifying-min" label="Qualifying length in minutes" onCommit={(n) => set({ careerQualifyingMin: n })} />
+      </Row>
+      <div className="dim" style={{ fontSize: 12, marginTop: 8 }}>Between {SESSION_MINUTES.min} and {SESSION_MINUTES.max} minutes. The try-out, race weekends, the Clubman Cup and rival races still end when their laps are done.</div>
+    </Card>
+  )
+}
+
+function MinutesInput({ value, onCommit, testId, label }: { value: number; onCommit: (n: number) => void; testId: string; label: string }) {
+  const [t, setT] = useState(String(value))
+  useEffect(() => setT(String(value)), [value])
+  const n = Math.round(Number(t))
+  const ok = Number.isFinite(n) && n >= SESSION_MINUTES.min && n <= SESSION_MINUTES.max
+  const commit = () => { if (ok && n !== value) onCommit(n); else if (!ok) setT(String(value)) }
+  return (
+    <label className="row" style={{ gap: 6 }}>
+      <input className="input mono" data-testid={testId} aria-label={label} type="number" min={SESSION_MINUTES.min} max={SESSION_MINUTES.max} step={1} value={t}
+        style={{ width: 84, borderColor: ok ? undefined : 'var(--accent)' }}
+        onChange={(e) => setT(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') commit() }} />
+      <span className="dim" style={{ fontSize: 12 }}>min</span>
+    </label>
+  )
+}
+
 /** v1.5.1 Career autosave, optional re-assessment try-out, and benchmark sources. */
 function CareerSavesCard({ settings, set }: { settings: Settings; set: (p: Partial<Settings>) => void }) {
   const { st, launchTryout } = useCareer()
@@ -497,6 +534,70 @@ export function ClubmanCupCard({ settings, set }: { settings: Settings; set: (p:
         <Tabs id="cup-skins" value={o.skins} onChange={(x) => put({ skins: x })} options={[{ value: 'varied', label: 'Varied' }, { value: 'identical', label: 'Identical' }]} />
       </Row>
       <div className="dim" style={{ fontSize: 12, marginTop: 8 }}>Fair grid is not optional: identical car, stock spec, default setup, ballast 0 and restrictor 0 for every entry.</div>
+    </Card>
+  )
+}
+
+function TrackManagerCard() {
+  const { st, replaceCalendarTrack, unblockTrack, blockTrack } = useCareer()
+  const library = useApp((s) => s.library)
+  const [filter, setFilter] = useState('')
+  const [cls, setCls] = useState('all')
+  const blocked = useMemo(() => new Set(st.blockedTracks ?? []), [st.blockedTracks])
+  const inSeason = useMemo(() => {
+    const keys = new Map<string, number>()
+    for (const s of st.seasons) for (const r of s.rounds) if (r.status !== 'done') keys.set(r.track.key, (keys.get(r.track.key) ?? 0) + 1)
+    for (const c of st.cup?.seasons ?? []) for (const r of c.rounds) if (r.status !== 'done') keys.set(r.track.key, (keys.get(r.track.key) ?? 0) + 1)
+    return keys
+  }, [st.seasons, st.cup])
+  const tracks = useMemo(() => {
+    const pool = buildPool(library.entries, st.trackTypes, st.lengthOverrides ?? {}, st.freeRoam?.marks).filter((t) => t.sim === 'ac')
+    const extra = st.seasons.flatMap((s) => s.rounds.map((r) => r.track)).filter((t) => !pool.some((p) => p.key === t.key))
+    const seen = new Set<string>()
+    return [...pool, ...extra].filter((t) => (seen.has(t.key) ? false : (seen.add(t.key), true)))
+      .sort((a, b) => a.type.localeCompare(b.type) || a.name.localeCompare(b.name))
+  }, [library.entries, st.trackTypes, st.lengthOverrides, st.freeRoam?.marks, st.seasons])
+  const types = ['all', ...Array.from(new Set(tracks.map((t) => t.type))).sort()]
+  const q = filter.trim().toLowerCase()
+  const shown = tracks.filter((t) => (cls === 'all' || t.type === cls) && (!q || `${t.name} ${t.folder} ${t.type}`.toLowerCase().includes(q)))
+  const choices = tracks.filter((t) => !blocked.has(t.key))
+  return (
+    <Card hover={false} data-testid="settings-career-tracks" style={{ marginBottom: 18 }}>
+      <CardHead icon={<Flag size={16} />} title="Career · Tracks" right={<span className="chip">{shown.length} of {tracks.length}</span>} />
+      <div className="dim" style={{ fontSize: 12.5, marginBottom: 8 }}>Every installed track, all classes. Replace one and it slots into every unfinished round that used it. The next launch opens that track in Content Manager. The old track stays off future calendars until you put it back.</div>
+      <div className="row" style={{ gap: 8, marginBottom: 8 }}>
+        <input className="input" placeholder="Search tracks…" value={filter} onChange={(e) => setFilter(e.target.value)} style={{ flex: 1 }} aria-label="Search tracks" />
+        <select className="input" value={cls} onChange={(e) => setCls(e.target.value)} style={{ width: 160 }} aria-label="Track class">
+          {types.map((t) => <option key={t} value={t}>{t === 'all' ? 'All classes' : (TRACK_TYPE_LABEL[t as keyof typeof TRACK_TYPE_LABEL] ?? t)}</option>)}
+        </select>
+      </div>
+      <div style={{ maxHeight: 480, overflow: 'auto', display: 'grid', gap: 4 }}>
+        {shown.map((t) => {
+          const n = inSeason.get(t.key) ?? 0
+          const off = blocked.has(t.key)
+          return (
+            <div key={t.key} className="row spread" style={{ padding: '6px 8px', borderRadius: 8, gap: 10, background: n ? 'rgba(255,180,0,0.08)' : 'transparent', border: off ? '1px solid rgba(255,45,85,0.4)' : '1px solid transparent' }}>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontWeight: 700, fontSize: 13 }}>{t.name} {n > 0 && <span className="chip amber" style={{ fontSize: 9 }}>{n} unfinished</span>} {off && <span className="chip red" style={{ fontSize: 9 }}>removed</span>}</div>
+                <div className="dim" style={{ fontSize: 11 }}>{TRACK_TYPE_LABEL[t.type] ?? t.type} · {t.country ?? '—'} · {t.folder}{t.layout ? ` / ${t.layout}` : ''}</div>
+              </div>
+              <div className="row" style={{ gap: 6, flexShrink: 0 }}>
+                {off
+                  ? <button className="btn sm" onClick={() => unblockTrack(t.key)}>Put back</button>
+                  : n > 0
+                    ? (
+                      <select className="input" style={{ width: 220 }} defaultValue="" onChange={(e) => { const v = e.target.value; e.target.value = ''; if (v) void replaceCalendarTrack(t.key, v) }} aria-label={`Replace ${t.name}`}>
+                        <option value="">Replace in season with…</option>
+                        {choices.filter((x) => x.key !== t.key).map((x) => <option key={x.key} value={x.key}>{x.name}</option>)}
+                      </select>
+                    )
+                    : <button className="btn sm" onClick={() => blockTrack(t.key)}>Remove from calendars</button>}
+              </div>
+            </div>
+          )
+        })}
+        {!shown.length && <div className="dim" style={{ fontSize: 12.5 }}>No tracks match. Scan Assetto Corsa in the Track Library if this list is empty.</div>}
+      </div>
     </Card>
   )
 }

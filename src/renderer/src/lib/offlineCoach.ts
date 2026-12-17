@@ -27,8 +27,8 @@ const tag = (b: TrackBreakdown) => (isEstimate(b.provenance) ? ' (estimated — 
 function levelAnswer(c: CoachContext): string {
   const w = c.week
   const done = w?.attended ?? 0
-  const st = c.nudge.kind === 'met' ? `You've hit this week's target already — anything more is a bonus.`
-    : c.nudge.kind === 'at-risk' ? `You need ${c.nudge.remaining} more day${c.nudge.remaining === 1 ? '' : 's'} but there ${c.nudge.daysLeft === 1 ? 'is' : 'are'} only ${c.nudge.daysLeft} left — this week's target is at risk, which costs Academy Score and your weekly streak.`
+  const st = c.nudge.kind === 'met' ? `You've hit this week's minimum already — anything more is a bonus, and there is no upper limit.`
+    : c.nudge.kind === 'at-risk' ? `You still need about ${c.nudge.remaining} more minutes this week. Missing the minimum is what drops your driver score. There is no cap on how much you can drive.`
     : `${c.nudge.remaining} more day${c.nudge.remaining === 1 ? '' : 's'} to go, ${c.nudge.daysLeft} day${c.nudge.daysLeft === 1 ? '' : 's'} left.`
   return `You're on **${c.level.name}**: ${c.level.daysPerWeek} days a week, sessions of at least ${c.level.minSessionMin} minutes to count as practice. This week: ${done}/${c.level.daysPerWeek} days${w ? `, ${Math.round(w.seatMin)} min seat time` : ''}. ${st}
 
@@ -106,7 +106,7 @@ export function offlineAnswer(q: string, r: SessionReport, s: Session, ctx?: Coa
   if (/focus|work on|improve|next|priority|what should/i.test(q)) {
     const laps = ctx ? Math.round(10 * ctx.level.drillLapFactor) : 10
     const plan = ctx?.breakdown?.strategy.find((x) => x.kind === 'plan')
-    return `Priorities for your next session, in order of lap time:\n${r.findings.slice(0, 3).map((f, i) => `${i + 1}. ${f.title} (≈${f.gain.toFixed(2)}s) — ${f.advice}`).join('\n')}\n\nOne at a time: pick #1, do ${laps} laps focusing only on it, then re-check this debrief.${plan ? `\n\n${plan.title}: ${plan.detail}` : ''}${ctx && ctx.nudge.kind !== 'met' ? `\n\nAttendance: ${ctx.nudge.remaining} more ${ctx.level.name} day${ctx.nudge.remaining === 1 ? '' : 's'} needed this week.` : ''}`
+    return `Priorities for your next session, in order of lap time:\n${r.findings.slice(0, 3).map((f, i) => `${i + 1}. ${f.title} (≈${f.gain.toFixed(2)}s) — ${f.advice}`).join('\n')}\n\nOne at a time: pick #1, do ${laps} laps focusing only on it, then re-check this debrief.${plan ? `\n\n${plan.title}: ${plan.detail}` : ''}${ctx && ctx.nudge.kind !== 'met' ? `\n\nThis week: ${ctx.nudge.remaining} more minutes to the ${ctx.level.name} minimum. No upper limit.` : ''}`
   }
   if (/good|strength|well/i.test(q)) return r.strengths.length ? `What you're doing well:\n${r.strengths.map((x) => `• ${x}`).join('\n')}` : 'Keep logging laps — strengths appear once the engine has enough consistent data.'
   for (const t of TOPICS) {

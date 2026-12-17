@@ -29,10 +29,31 @@ describe('career media from the user\'s AC install', () => {
     expect(t.outline).toBe(join(trDir, 'ui', 'short', 'outline.png'))
     expect(trackMedia('nope', undefined, tracks as never)).toEqual({})
   })
-  it('the image protocol only serves resolved previews/outlines, never badges or other files', async () => {
+  it('the image protocol only serves resolved previews, liveries and outlines, never badges', async () => {
     await carMedia('test_car_x', cars)
     expect(isAllowedImage(join(carDir, 'skins', 'a_red', 'preview.jpg'))).toBe(true)
     expect(isAllowedImage(join(carDir, 'ui', 'badge.png'))).toBe(false)
     expect(isAllowedImage('/etc/passwd')).toBe(false)
+  })
+  it('uses a skin livery, then ui/preview, and finds a folder that sits next to a scanned car', async () => {
+    const liveryDir = join(root, 'content', 'cars', 'livery_only')
+    mkdirSync(join(liveryDir, 'skins', 'white'), { recursive: true })
+    mkdirSync(join(liveryDir, 'ui'), { recursive: true })
+    writeFileSync(join(liveryDir, 'skins', 'white', 'livery.png'), 'x')
+    writeFileSync(join(liveryDir, 'ui', 'badge.png'), 'badge')
+    const scanned = [...cars, { key: 'ac:car:livery_only', sim: 'ac' as const, id: 'livery_only', name: 'Livery', class: 'road' as const, source: 'scanned' as const, path: liveryDir }]
+    const m = await carMedia('livery_only', scanned, 'white')
+    expect(m.preview).toBe(join(liveryDir, 'skins', 'white', 'livery.png'))
+    expect(isAllowedImage(m.preview!)).toBe(true)
+    expect(isAllowedImage(join(liveryDir, 'ui', 'badge.png'))).toBe(false)
+
+    const uiOnly = join(root, 'content', 'cars', 'ui_preview_only')
+    mkdirSync(join(uiOnly, 'skins', 'bare'), { recursive: true })
+    mkdirSync(join(uiOnly, 'ui'), { recursive: true })
+    writeFileSync(join(uiOnly, 'ui', 'preview.png'), 'x')
+    writeFileSync(join(uiOnly, 'ui', 'badge.png'), 'badge')
+    const ui = await carMedia('UI_PREVIEW_ONLY', scanned)
+    expect(ui.preview).toBe(join(uiOnly, 'ui', 'preview.png'))
+    expect(ui.skins).toEqual([])
   })
 })

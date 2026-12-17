@@ -9,12 +9,15 @@
 import type { SimId } from '../types'
 import type { CarClass } from '../cars'
 import { S_CLASS_CARS } from './sclass'
+import { MAKER_CLUBS, withClubs, type MakerClubId } from './makerClubs'
 
 export const CURRENCY = 'Apex Credits'
 export const CUR = 'AC¢'
 export const fmtCr = (n: number) => `${n < 0 ? '−' : ''}${Math.abs(Math.round(n)).toLocaleString('en-GB')} ${CUR}`
 
-export type SeriesId = 'hothatch' | 'kart' | 'vwclub' | 'rally' | 'touring' | 'gt4' | 'gt3' | 'endurance' | 'formula'
+export type BaseSeriesId = 'hothatch' | 'kart' | 'vwclub' | 'rally' | 'touring' | 'gt4' | 'gt3' | 'endurance' | 'formula'
+/** v1.5.9: the base series plus one manufacturer club per marque (makerClubs.ts). */
+export type SeriesId = BaseSeriesId | MakerClubId
 /** The three starter series plus rally — everything else is a later-career ladder step gated by licence. */
 export const STARTER_SERIES: SeriesId[] = ['hothatch', 'kart', 'vwclub', 'rally']
 export type TrackType = 'street' | 'club' | 'kart' | 'gp' | 'rally' | 'hillclimb' | 'rallycross'
@@ -43,21 +46,21 @@ export interface Series {
 
 export const SERIES: Series[] = [
   { id: 'hothatch', name: 'Hot Hatch Max Power Cup', editableName: true, short: 'Hot Hatch', colour: '#ff2d55', discipline: 'circuit',
-    blurb: 'Modern and 90s–00s hot hatches on street roads and club circuits. Front-drive, kerb-hopping, door-to-door.',
-    trackTypes: ['street', 'club', 'gp'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit', recSeries: 'Hot hatch street' },
+    blurb: 'Modern and 90s–00s hot hatches on street roads and club circuits. Front-drive, kerb-hopping, door-to-door. Street and rally roads are full-length sprints.',
+    trackTypes: ['street', 'club', 'gp', 'rally', 'hillclimb'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit', recSeries: 'Hot hatch street' },
   { id: 'kart', name: 'Apex Kart Championship', editableName: true, short: 'Karting', colour: '#22d3ee', discipline: 'circuit',
     blurb: 'Rental 4-strokes up to 125cc shifters and superkarts on kart tracks and short circuits (up to 2.7 km). The purest racecraft school.',
     trackTypes: ['kart', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit', recSeries: 'Karts' },
   { id: 'vwclub', name: 'Classic Dub Club Challenge', editableName: true, short: 'VW Club', colour: '#35f29a', discipline: 'circuit',
-    blurb: 'Club racing for classic Volkswagens — Golf Mk1/Mk2 GTI, Polo, Scirocco, Beetle and Lupo GTI — on club circuits and street roads.',
-    trackTypes: ['club', 'street', 'gp'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit', recSeries: 'VW Club Classic' },
+    blurb: 'Club racing for classic Volkswagens — Golf Mk1/Mk2 GTI, Polo, Scirocco, Beetle and Lupo GTI — on club circuits and street roads. Street and rally roads are full-length sprints.',
+    trackTypes: ['club', 'street', 'gp', 'rally', 'hillclimb'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit', recSeries: 'VW Club Classic' },
   { id: 'rally', name: 'Gravel & Tarmac Rally Trophy', editableName: true, short: 'Rally', colour: '#ffb020', discipline: 'rally',
     blurb: 'Point-to-point rally stages and street roads against the clock, from a cheap classic on tarmac to gravel specials. Stage times vs targets.',
     trackTypes: ['rally', 'hillclimb', 'street'], fallbackTypes: ['rallycross'], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'rally', recSeries: 'Rally' },
   // Later-career ladder (cars and tracks come from the recommended list + stock Kunos content)
   { id: 'touring', name: 'British Touring Saloon Series', editableName: true, short: 'Touring', colour: '#60a5fa', discipline: 'circuit', minLicence: 'club', recSeries: 'Touring / BTCC',
-    blurb: 'Super-touring and Group A saloons on British club and national circuits. Elbows out.',
-    trackTypes: ['club', 'gp', 'street'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
+    blurb: 'Super-touring and Group A saloons on British club and national circuits. Elbows out. Street and rally roads are full-length sprints.',
+    trackTypes: ['club', 'gp', 'street', 'rally', 'hillclimb'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
   { id: 'gt4', name: 'GT4 Clubsport Trophy', editableName: true, short: 'GT4', colour: '#f472b6', discipline: 'circuit', minLicence: 'national', recSeries: 'GT4',
     blurb: 'Production-based GT4 cars on long circuits (3.8 km+): the step from club racing into sports-car racing.',
     trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
@@ -71,13 +74,20 @@ export const SERIES: Series[] = [
     blurb: 'F4 → F3 → F2/F1-style single-seaters on long circuits (3.8 km+). Unforgiving and fast.',
     trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' }
 ]
+// v1.5.9 manufacturer clubs: a full series each, on its parent series' circuit types and season format (makerClubs.ts)
+for (const c of MAKER_CLUBS) {
+  const p = SERIES.find((s) => s.id === c.parent)!
+  SERIES.push({ id: c.id, name: c.name, editableName: true, short: c.short, colour: c.colour, discipline: 'circuit', recSeries: p.recSeries,
+    blurb: `One-make club racing for ${c.brand} owners, modelled on the VW Club: enter in a ${c.brand} from your garage and race other ${c.brand}s on ${p.short} circuits. The champion wins the ${c.brand} flagship.`,
+    trackTypes: p.trackTypes.filter((t) => t !== 'rally' && t !== 'hillclimb'), fallbackTypes: [...p.fallbackTypes], roundsPerSeason: { ...p.roundsPerSeason }, licencePath: 'circuit' })
+}
 export const seriesById = (id: string) => SERIES.find((s) => s.id === id)
 
 // ───────────────────────────── career cars and in-sim mappings
 
 export type Stage = 'street' | 'stage1' | 'stage2' | 'race'
 export const STAGES: Stage[] = ['street', 'stage1', 'stage2', 'race']
-export const STAGE_LABEL: Record<Stage, string> = { street: 'Street', stage1: 'Stage 1', stage2: 'Stage 2', race: 'Race' }
+export const STAGE_LABEL: Record<Stage, string> = { street: 'Street', stage1: 'Stage 1', stage2: 'Stage 2', race: 'Stage 3 (Race)' }
 
 export interface SimMapping {
   sim: SimId
@@ -207,12 +217,13 @@ export const careerCarById = (id: string) => CAREER_CARS.find((c) => c.id === id
 
 // ───────────────────────────── garages & facilities
 
-export type GarageTier = 'lockup' | 'unit' | 'workshop'
+export type GarageTier = 'lockup' | 'unit' | 'workshop' | 'compound'
 export interface GarageDef { id: GarageTier; name: string; price: number; slots: number; maxSlots: number; slotPrice: number; blurb: string }
 export const GARAGES: GarageDef[] = [
   { id: 'lockup', name: 'Lock-up garage', price: 12000, slots: 1, maxSlots: 2, slotPrice: 6000, blurb: 'A rented single lock-up behind a row of shops. Room for one car and a toolbox.' },
   { id: 'unit', name: 'Industrial unit', price: 45000, slots: 3, maxSlots: 5, slotPrice: 12000, blurb: 'A proper unit on a trading estate: three bays, a ramp and space to grow.' },
-  { id: 'workshop', name: 'Race workshop', price: 140000, slots: 6, maxSlots: 10, slotPrice: 25000, blurb: 'A full race workshop with transporter parking, a data room and a parts store.' }
+  { id: 'workshop', name: 'Race workshop', price: 140000, slots: 6, maxSlots: 10, slotPrice: 25000, blurb: 'A full race workshop with transporter parking, a data room and a parts store.' },
+  { id: 'compound', name: 'Racing compound', price: 450000, slots: 20, maxSlots: 999, slotPrice: 0, blurb: 'Your own compound. Unlimited car slots at the final stage. Full team facilities.' }
 ]
 export const garageById = (id: string) => GARAGES.find((g) => g.id === id)!
 
@@ -231,10 +242,10 @@ export const FACILITIES: FacilityDef[] = [
 export const STAGE_COST: Record<Stage, number> = { street: 0, stage1: 0.35, stage2: 0.55, race: 0.9 }
 /** Highest event tier a car at this stage may enter. */
 export const STAGE_EVENT_TIER: Record<Stage, 1 | 2 | 3 | 4> = { street: 1, stage1: 2, stage2: 3, race: 4 }
-/** Recommended in-sim AI strength for the stage (AC race.ini AI_LEVEL / AMS2 opponent skill). */
-export const STAGE_AI: Record<Stage, number> = { street: 80, stage1: 85, stage2: 90, race: 95 }
-/** Career-only effect: rival pace targets are multiplied by this (smaller = faster rivals). */
-export const STAGE_RIVAL_PACE: Record<Stage, number> = { street: 1.0, stage1: 0.985, stage2: 0.97, race: 0.955 }
+/** In-sim AI strength (AC race.ini AI_LEVEL). v1.5.5: the same at every stage. Upgrades add power to the car (stageSpec.ts) and the AI field runs the same spec; an upgrade never raises AI skill. */
+export const STAGE_AI: Record<Stage, number> = { street: 80, stage1: 80, stage2: 80, race: 80 }
+/** Career-only pace-target factor per stage. v1.5.5: 1.0 everywhere: rivals run the same spec as the player, so an upgrade no longer makes the pace targets faster on its own. */
+export const STAGE_RIVAL_PACE: Record<Stage, number> = { street: 1.0, stage1: 1.0, stage2: 1.0, race: 1.0 }
 export const STAGE_SETUP_FOCUS: Record<Stage, { systems: string[]; circuit: string; rally: string }> = {
   street: { systems: ['tyre-pressures'], circuit: 'Stock setup. Only tyre pressures, to get into the window.', rally: 'Stock setup. Tyre pressures for the surface: lower on gravel, higher on tarmac.' },
   stage1: { systems: ['tyre-pressures', 'brake-bias', 'camber', 'ride-height'], circuit: 'Pressures, brake bias and camber for the track.', rally: 'Surface kit: gravel = raise ride height and soften springs/dampers; tarmac = lower and stiffen. Set brake bias for the surface.' },
@@ -277,34 +288,31 @@ export interface WearItem {
   /** Credit / trademark line shown on the card and in Credits. */
   credit?: string
   /** v1.5: comes with a 3D driver model's kit; can only be bought once that driver is unlocked (e.g. the Renault racer). */
-  driver?: 'white-suit' | 'renault-blue'
+  driver?: 'renault-blue'
+  /** v1.5.8 shop description. */
+  blurb?: string
 }
 const MESHY_CREDIT = (model: string, marks: string) => `3D model made by Liam Gate in Meshy (${model}, image-to-3D). Carries ${marks}; personal use only, not affiliated with or endorsed by the mark owners.`
 export const RACEWEAR: WearItem[] = [
-  { id: 's-basic', slot: 'suit', name: 'Club overalls — blue', price: 0, primary: '#24324f', secondary: '#4b5d82', design: 'plain' },
-  { id: 's-red', slot: 'suit', name: 'Race suit — red', price: 1500, primary: '#ff2d55', secondary: '#12151e', design: 'split' },
-  { id: 's-cyan', slot: 'suit', name: 'Race suit — white', price: 1500, primary: '#e8f7fb', secondary: '#22d3ee', design: 'stripe' },
-  { id: 's-gold', slot: 'suit', name: 'Pro suit — yellow', price: 4200, primary: '#c9a227', secondary: '#12151e', design: 'split' },
-  { id: 'g-basic', slot: 'gloves', name: 'Leather driving gloves — black', price: 0, primary: '#2a2f3c', secondary: '#5d6475', design: 'plain' },
-  { id: 'g-red', slot: 'gloves', name: 'Race gloves — black/red', price: 450, primary: '#ff2d55', secondary: '#111111', design: 'plain' },
-  { id: 'g-white', slot: 'gloves', name: 'Race gloves — white', price: 450, primary: '#f2f2f2', secondary: '#22d3ee', design: 'stripe' },
-  { id: 'b-basic', slot: 'boots', name: 'Race boots — white', price: 0, primary: '#1d212b', secondary: '#3c4252', design: 'plain' },
-  { id: 'b-red', slot: 'boots', name: 'Race boots — red', price: 600, primary: '#ff2d55', secondary: '#ffffff', design: 'plain' },
-  { id: 'b-gold', slot: 'boots', name: 'Race boots — white/green', price: 900, primary: '#c9a227', secondary: '#111111', design: 'stripe' },
-  // unlock-only racewear (v1.4.7: the photo helmets are retired; helmets are the six 3D liveries below)
-  { id: 's-podium', slot: 'suit', name: 'Podium suit — silver', price: 0, primary: '#c0c6d4', secondary: '#12151e', design: 'stripe', unlock: true },
-  { id: 'g-clean', slot: 'gloves', name: 'Clean-hands gloves — white/black', price: 0, primary: '#35f29a', secondary: '#12151e', design: 'stripe', unlock: true },
-  { id: 'b-veteran', slot: 'boots', name: 'Veteran driving shoes — classic', price: 0, primary: '#5b1e4f', secondary: '#c9a227', design: 'stripe', unlock: true },
-  // Race-attire baseline (Liam's Meshy 3D pieces, fitted and skinned to the shared Mixamo skeleton). Equipping one swaps the
-  // actual mesh on your 3D driver. Prices sit across the existing suit/glove range, stepped by licence; change them here.
-  { id: 's-sodi', slot: 'suit', name: 'SODI kart overalls — black/orange', price: 1800, primary: '#0c0909', secondary: '#f9680b', design: 'stripe', model: 'suit_sodi-kart.glb', still: 'suit_sodi-kart.webp', credit: MESHY_CREDIT('SODI Racing Overalls', 'SODI, Rotax and sponsor marks') },
-  { id: 's-white-team', slot: 'suit', name: 'Team overalls — white', price: 2800, primary: '#fafbfb', secondary: '#ed1e1c', design: 'stripe', licence: 2, model: 'suit_white-team.glb', still: 'suit_white-team.webp', credit: MESHY_CREDIT('White Racing Overalls', 'Red Bull and sponsor marks') },
-  { id: 's-petronas', slot: 'suit', name: 'Works overalls — black/teal', price: 4800, primary: '#101111', secondary: '#7feeec', design: 'split', licence: 3, model: 'suit_petronas-works.glb', still: 'suit_petronas-works.webp', credit: MESHY_CREDIT('Petronas Racing Overalls', 'Petronas and sponsor marks') },
-  { id: 's-navy-team', slot: 'suit', name: 'Team overalls — navy/red', price: 6200, primary: '#050e30', secondary: '#e52018', design: 'split', licence: 4, model: 'suit_navy-team.glb', still: 'suit_navy-team.webp', credit: MESHY_CREDIT('Racing Overalls', 'Red Bull and sponsor marks') },
-  { id: 'g-ferrari', slot: 'gloves', name: 'Gauntlet race gloves — red', price: 1100, primary: '#e00b0a', secondary: '#080606', design: 'plain', licence: 2, model: 'gloves_ferrari-red.glb', still: 'gloves_ferrari-red.webp', credit: MESHY_CREDIT('Ferrari Left/Right Glove', 'Ferrari marks') },
-  // v1.5: the two driver models' own gloves, previously only in the Mix & match try-on, now in the shop like every other pair
-  { id: 'g-white-suit', slot: 'gloves', name: 'Team race gloves — black/red', price: 350, primary: '#16171b', secondary: '#d0202a', design: 'plain', model: 'gloves_white-suit.glb', still: 'gloves_white-suit.webp', credit: '3D gloves from the Racing Driver In White Suit model made by Liam Gate in Meshy (personal use only).' },
-  { id: 'g-renault', slot: 'gloves', name: 'Works race gloves — silver/blue', price: 900, primary: '#c9ced6', secondary: '#2a5db0', design: 'plain', model: 'gloves_renault-blue.glb', still: 'gloves_renault-blue.webp', driver: 'renault-blue', credit: '3D gloves from the Blue Renault Racer model made by Liam Gate in Meshy (personal use only).' }
+  // v1.5.8: every item is a real 3D piece fitted in Blender to the finger-rigged driver, so helmets, overalls, gloves and boots
+  // mix and match freely. The white kit is the free starter kit. Prices step up by licence; change them here.
+  { id: 's-white-suit', slot: 'suit', name: 'Starter overalls — white/black/red', price: 0, primary: '#f2f2f2', secondary: '#d0202a', design: 'stripe', model: 'suit_white-suit.glb', still: 'suit_white-suit.webp', blurb: 'Your first race overalls: white with black and red panels. Issued free with your career.', credit: '3D overalls from the Racing Driver In White Suit model made by Liam Gate in Meshy (personal use only).' },
+  { id: 'g-white-suit', slot: 'gloves', name: 'Starter race gloves — black/red', price: 0, primary: '#16171b', secondary: '#d0202a', design: 'plain', model: 'gloves_white-suit.glb', still: 'gloves_white-suit.webp', blurb: 'Black gauntlet gloves with red trim, part of the free starter kit.', credit: '3D gloves from the Racing Driver In White Suit model made by Liam Gate in Meshy (personal use only).' },
+  { id: 'b-white-suit', slot: 'boots', name: 'Starter race boots — black', price: 0, primary: '#15161a', secondary: '#c8202a', design: 'plain', model: 'boots_white-suit.glb', still: 'boots_white-suit.webp', blurb: 'Lightweight black race boots, part of the free starter kit.', credit: '3D boots from the Racing Driver In White Suit model made by Liam Gate in Meshy (personal use only).' },
+  { id: 's-sodi', slot: 'suit', name: 'SODI kart overalls — black/orange', price: 1800, primary: '#0c0909', secondary: '#f9680b', design: 'stripe', model: 'suit_sodi-kart.glb', still: 'suit_sodi-kart.webp', blurb: 'Karting overalls in black with orange flashes.', credit: MESHY_CREDIT('SODI Racing Overalls', 'SODI, Rotax and sponsor marks') },
+  { id: 's-white-team', slot: 'suit', name: 'Team overalls — white', price: 2800, primary: '#fafbfb', secondary: '#ed1e1c', design: 'stripe', licence: 2, model: 'suit_white-team.glb', still: 'suit_white-team.webp', blurb: 'White team overalls with red sponsor panels.', credit: MESHY_CREDIT('White Racing Overalls', 'Red Bull and sponsor marks') },
+  { id: 's-sparco-black', slot: 'suit', name: 'Sparco overalls — black/orange', price: 3900, primary: '#121212', secondary: '#f26a1b', design: 'split', licence: 2, model: 'suit_sparco-black.glb', still: 'suit_sparco-black.webp', blurb: 'Black Sparco race overalls with orange and white side panels.', credit: MESHY_CREDIT('Sparco Racing Suit', 'Sparco marks') },
+  { id: 's-petronas', slot: 'suit', name: 'Works overalls — black/teal', price: 4800, primary: '#101111', secondary: '#7feeec', design: 'split', licence: 3, model: 'suit_petronas-works.glb', still: 'suit_petronas-works.webp', blurb: 'Factory-team black overalls with teal accents.', credit: MESHY_CREDIT('Petronas Racing Overalls', 'Petronas and sponsor marks') },
+  { id: 's-purple-sparco', slot: 'suit', name: 'Sparco Prime overalls — purple', price: 5400, primary: '#2a1d4f', secondary: '#7a4fd6', design: 'stripe', licence: 3, model: 'suit_purple-sparco.glb', still: 'suit_purple-sparco.webp', blurb: 'Deep purple and black Sparco overalls with white piping. Matches the purple Sparco boots.', credit: MESHY_CREDIT('Purple Sparco Racing Suit', 'Sparco marks') },
+  { id: 's-martini-gt', slot: 'suit', name: 'GT heritage overalls — white/Martini stripes', price: 6000, primary: '#f4f4f4', secondary: '#c8102e', design: 'stripe', licence: 3, model: 'suit_martini-gt.glb', still: 'suit_martini-gt.webp', blurb: 'White endurance overalls with classic red and blue heritage stripes.', credit: MESHY_CREDIT('Racing Suit Model', 'Martini, Porsche and sponsor marks') },
+  { id: 's-navy-team', slot: 'suit', name: 'Team overalls — navy/red', price: 6200, primary: '#050e30', secondary: '#e52018', design: 'split', licence: 4, model: 'suit_navy-team.glb', still: 'suit_navy-team.webp', blurb: 'Navy team overalls with red sponsor panels.', credit: MESHY_CREDIT('Racing Overalls', 'Red Bull and sponsor marks') },
+  { id: 's-yokohama-teal', slot: 'suit', name: 'Yokohama works overalls — teal/black', price: 7200, primary: '#14181b', secondary: '#1fc2c2', design: 'split', licence: 4, model: 'suit_yokohama-teal.glb', still: 'suit_yokohama-teal.webp', blurb: 'Black works overalls with teal flashes and a full sponsor layout.', credit: MESHY_CREDIT('Refined Racing Suit', 'Yokohama and sponsor marks') },
+  { id: 's-renault-blue', slot: 'suit', name: 'Works overalls — Renault blue/yellow', price: 3200, primary: '#2a7fd0', secondary: '#f2c200', design: 'split', model: 'suit_renault-blue.glb', still: 'suit_renault-blue.webp', driver: 'renault-blue', blurb: 'Mid-2000s light-blue and yellow works overalls.', credit: '3D overalls from the Blue Renault Racer model made by Liam Gate in Meshy. Carries real sponsor marks; personal use only.' },
+  { id: 'g-trueforce', slot: 'gloves', name: 'TRUEFORCE strapped gloves — black/white', price: 1300, primary: '#141414', secondary: '#f0f0f0', design: 'plain', licence: 2, model: 'gloves_trueforce.glb', still: 'gloves_trueforce.webp', blurb: 'Strapped sim-racing gloves with a wrist strap, black with white detailing.', credit: MESHY_CREDIT('Glove With Strap', 'Logitech G marks') },
+  { id: 'g-ferrari', slot: 'gloves', name: 'Gauntlet race gloves — red', price: 1100, primary: '#e00b0a', secondary: '#080606', design: 'plain', licence: 2, model: 'gloves_ferrari-red.glb', still: 'gloves_ferrari-red.webp', blurb: 'Red gauntlet race gloves.', credit: MESHY_CREDIT('Ferrari Left/Right Glove', 'Ferrari marks') },
+  { id: 'g-renault', slot: 'gloves', name: 'Works race gloves — silver/blue', price: 900, primary: '#c9ced6', secondary: '#2a5db0', design: 'plain', model: 'gloves_renault-blue.glb', still: 'gloves_renault-blue.webp', driver: 'renault-blue', blurb: 'Silver and blue works gloves.', credit: '3D gloves from the Blue Renault Racer model made by Liam Gate in Meshy (personal use only).' },
+  { id: 'b-purple-sparco', slot: 'boots', name: 'Sparco race boots — purple', price: 1400, primary: '#3a1f6e', secondary: '#f2f2f2', design: 'plain', licence: 2, model: 'boots_purple-sparco.glb', still: 'boots_purple-sparco.webp', blurb: 'Purple and white Sparco race boots with a thin, grippy sole.', credit: MESHY_CREDIT('Purple Sparco Racing Boots', 'Sparco marks') },
+  { id: 'b-renault-blue', slot: 'boots', name: 'Works race boots — blue', price: 900, primary: '#2a5db0', secondary: '#c9ced6', design: 'plain', model: 'boots_renault-blue.glb', still: 'boots_renault-blue.webp', driver: 'renault-blue', blurb: 'Blue works race boots.', credit: '3D boots from the Blue Renault Racer model made by Liam Gate in Meshy (personal use only).' }
 ]
 /** Licence grade name for racewear gates. */
 export const WEAR_LICENCE_NAME: Record<2 | 3 | 4, string> = { 2: 'Apex Club Licence', 3: 'Apex National Licence', 4: 'Apex International Licence' }
@@ -314,6 +322,16 @@ export const RETIRED_PHOTO_HELMETS: { id: string; name: string; price: number }[
   { id: 'h-stripe', name: 'Full-face helmet — red/silver', price: 1200 }, { id: 'h-halo', name: 'Full-face helmet — black', price: 1800 },
   { id: 'h-chequer', name: 'Full-face helmet — shark graphic', price: 3200 }, { id: 'h-flame', name: 'Full-face helmet — red/yellow', price: 2600 }
 ]
+/** v1.5.8: racewear that only recoloured the old driver (no 3D model of its own) is gone from the shop. Paid ones are refunded
+ *  on save migration; the free and earned ones are simply replaced by the 3D starter kit. */
+export const RETIRED_FLAT_ATTIRE: { id: string; name: string; price: number }[] = [
+  { id: 's-red', name: 'Race suit — red', price: 1500 }, { id: 's-cyan', name: 'Race suit — white', price: 1500 }, { id: 's-gold', name: 'Pro suit — yellow', price: 4200 },
+  { id: 'g-red', name: 'Race gloves — black/red', price: 450 }, { id: 'g-white', name: 'Race gloves — white', price: 450 },
+  { id: 'b-red', name: 'Race boots — red', price: 600 }, { id: 'b-gold', name: 'Race boots — white/green', price: 900 }
+]
+export const RETIRED_FLAT_ATTIRE_IDS = ['s-basic', 's-red', 's-cyan', 's-gold', 'g-basic', 'g-red', 'g-white', 'b-basic', 'b-red', 'b-gold', 's-podium', 'g-clean', 'b-veteran']
+/** The free 3D starter kit every career owns and starts in. */
+export const STARTER_KIT = { suit: 's-white-suit', gloves: 'g-white-suit', boots: 'b-white-suit' } as const
 export const RETIRED_PHOTO_HELMET_IDS = ['h-basic', 'h-stripe', 'h-halo', 'h-chequer', 'h-flame', 'h-first-win', 'h-champion', 'h-rally']
 export const SKIN_TONES = ['#f1d3bd', '#e0b394', '#c68a62', '#9a6440', '#6b4129', '#3f2617']
 
@@ -377,9 +395,9 @@ export const STAFF: StaffDef[] = [
 export type TransportId = 'trailer' | 'van' | 'transporter'
 export interface TransportDef { id: TransportId; name: string; price: number; travelFactor: number; tyreStock: number; blurb: string }
 export const TRANSPORT: TransportDef[] = [
-  { id: 'trailer', name: 'Borrowed trailer', price: 0, travelFactor: 1, tyreStock: 2, blurb: 'Free, slow and fragile. Room for 2 spare tyre sets.' },
-  { id: 'van', name: 'Race van', price: 9000, travelFactor: 0.85, tyreStock: 4, blurb: '−15% travel costs. 4 tyre sets.' },
-  { id: 'transporter', name: 'Team transporter', price: 32000, travelFactor: 0.7, tyreStock: 8, blurb: '−30% travel costs. 8 tyre sets. Looks the part.' }
+  { id: 'trailer', name: 'Borrowed trailer', price: 0, travelFactor: 1, tyreStock: 2, blurb: 'Free starter. Full travel costs on every weekend. Room for 2 spare tyre sets. Time is simulated but the cost hits your balance.' },
+  { id: 'van', name: 'Race van', price: 9000, travelFactor: 0.85, tyreStock: 4, blurb: 'Cuts weekend travel costs by 15%. Carry 4 tyre sets. Less wear on the wallet between rounds.' },
+  { id: 'transporter', name: 'Team transporter', price: 32000, travelFactor: 0.7, tyreStock: 8, blurb: 'Cuts weekend travel costs by 30%. Carry 8 tyre sets. Professional look and lower running costs.' }
 ]
 
 export interface SponsorDef { id: string; name: string; colour: string; retainer: number; objectives: { id: string; label: string; pay: number; kind: 'clean-run' | 'top-n' | 'spread' | 'all-rounds' | 'stage-target'; n: number }[]; minLicenceGrade: number }
@@ -407,19 +425,32 @@ export const RIVAL_NAMES_EXTRA = ['Rory Calder', 'Mateo Silva', 'Hannah Okafor',
 export interface EventTierDef { tier: 1 | 2 | 3 | 4; name: string; entry: number; prize: number[]; raceLaps: number; qualiLaps: number; practiceLaps: number; stages: number }
 /** prize[] = credits for P1..P12 vs pace targets. */
 export const EVENT_TIERS: EventTierDef[] = [
-  { tier: 1, name: 'Clubman', entry: 150, prize: [1600, 1200, 1000, 850, 750, 650, 560, 480, 400, 340, 280, 240], raceLaps: 8, qualiLaps: 3, practiceLaps: 5, stages: 3 },
-  { tier: 2, name: 'Intermediate', entry: 400, prize: [3200, 2400, 1900, 1600, 1400, 1200, 1000, 860, 720, 600, 500, 420], raceLaps: 10, qualiLaps: 3, practiceLaps: 6, stages: 4 },
-  { tier: 3, name: 'Expert', entry: 900, prize: [6200, 4600, 3700, 3100, 2600, 2200, 1900, 1600, 1350, 1150, 950, 800], raceLaps: 12, qualiLaps: 3, practiceLaps: 6, stages: 5 },
-  { tier: 4, name: 'Masters', entry: 1800, prize: [11000, 8200, 6600, 5500, 4700, 4000, 3400, 2900, 2450, 2050, 1700, 1400], raceLaps: 15, qualiLaps: 3, practiceLaps: 8, stages: 6 }
+  { tier: 1, name: 'Clubman', entry: 150, prize: [1600, 1200, 1000, 850, 750, 650, 560, 480, 400, 340, 280, 240], raceLaps: 10, qualiLaps: 3, practiceLaps: 5, stages: 3 },
+  { tier: 2, name: 'Intermediate', entry: 400, prize: [3200, 2400, 1900, 1600, 1400, 1200, 1000, 860, 720, 600, 500, 420], raceLaps: 15, qualiLaps: 3, practiceLaps: 6, stages: 4 },
+  { tier: 3, name: 'Expert', entry: 900, prize: [6200, 4600, 3700, 3100, 2600, 2200, 1900, 1600, 1350, 1150, 950, 800], raceLaps: 20, qualiLaps: 3, practiceLaps: 6, stages: 5 },
+  { tier: 4, name: 'Masters', entry: 1800, prize: [11000, 8200, 6600, 5500, 4700, 4000, 3400, 2900, 2450, 2050, 1700, 1400], raceLaps: 25, qualiLaps: 3, practiceLaps: 8, stages: 6 }
 ]
+/** One-make cup prize money for P1..P12 (moved here from cup.ts in v1.5.6 so the repair cap can see it; cup.ts re-exports it). */
+export const CUP_PRIZE = [1100, 850, 700, 580, 500, 430, 370, 320, 270, 230, 190, 160]
+/**
+ * v1.5.6 (request: "make winning always be more than repairs cap repairs to less than the lowest race win amount"):
+ * the smallest prize any race win pays across every career tier and the one-make cups (rally ×1.3 and staff bonuses only add).
+ */
+export const LOWEST_RACE_WIN = Math.min(...EVENT_TIERS.map((t) => t.prize[0]), CUP_PRIZE[0])
+/** Share of the lowest race win a full repair (100% damage, all five zones, before any discount or sponsor cover) may cost at most. */
+export const REPAIR_CAP_SHARE = 0.8
+/** v1.5.6: the most any repair bill can be (gross, before parts-store / mechanic discounts and sponsor cover): always below a race win. */
+export const REPAIR_COST_CAP = Math.floor(LOWEST_RACE_WIN * REPAIR_CAP_SHARE)
 export const POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1, 0, 0]
+/** Championship points for a finishing place. P1 is index 0. Places past the table score 0. */
+export const pointsForPlace = (position: number) => POINTS[position - 1] ?? 0
 export const CLEAN_LAP_BONUS = 25
 export const CONSISTENCY_BONUS = 200
 /** Per-event consumables by series: tyres (one set) and fuel. */
-export const CONSUMABLES: Record<SeriesId, { tyreSet: number; fuel: number }> = {
+export const CONSUMABLES: Record<SeriesId, { tyreSet: number; fuel: number }> = withClubs({
   hothatch: { tyreSet: 220, fuel: 60 }, kart: { tyreSet: 140, fuel: 20 }, vwclub: { tyreSet: 180, fuel: 50 }, rally: { tyreSet: 260, fuel: 70 },
   touring: { tyreSet: 420, fuel: 120 }, gt4: { tyreSet: 700, fuel: 180 }, gt3: { tyreSet: 1400, fuel: 300 }, endurance: { tyreSet: 2200, fuel: 520 }, formula: { tyreSet: 900, fuel: 160 }
-}
+})
 /** Wear per event as a fraction of car price (plus repairs per incident). */
 export const MAINTENANCE_RATE = 0.012
 export const REPAIR_PER_INCIDENT = 0.004
@@ -432,12 +463,13 @@ export const EU = new Set(['IE', 'FR', 'BE', 'NL', 'DE', 'IT', 'ES', 'PT', 'AT',
 export const STARTING_CREDITS = 19000
 export const ROOKIE_LOAN = { amount: 5000, repayRate: 0.15, maxPerSeason: 1 }
 export const SPONSOR_BAILOUT = { amount: 2500, threshold: 400 }
-export const RESALE = { car: 0.7, upgrades: 0.5 }
+/** v1.5.5: cars sell for 50% of the purchase price and 50% of upgrades (engine.ts sellValue) */
+export const RESALE = { car: 0.5, upgrades: 0.5 }
 /** Travel multiplier by series: karts fit in a van with no trailer. */
-export const SERIES_TRAVEL: Record<SeriesId, number> = { hothatch: 1, kart: 0.5, vwclub: 1, rally: 1.1, touring: 1.2, gt4: 1.5, gt3: 2, endurance: 2.5, formula: 1.8 }
+export const SERIES_TRAVEL: Record<SeriesId, number> = withClubs({ hothatch: 1, kart: 0.5, vwclub: 1, rally: 1.1, touring: 1.2, gt4: 1.5, gt3: 2, endurance: 2.5, formula: 1.8 })
 
 /** Setup systems unlocked at a stage (cumulative: a Stage 2 car also gets Street and Stage 1 advice). */
 export const unlockedSystems = (stage: Stage) => STAGES.slice(0, STAGES.indexOf(stage) + 1).flatMap((s) => STAGE_SETUP_FOCUS[s].systems)
 
 export const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
-export const BODY: Record<SeriesId, CareerCar['body']> = { hothatch: 'hatch', kart: 'kart', vwclub: 'hatch', rally: 'rally', touring: 'coupe', gt4: 'coupe', gt3: 'coupe', endurance: 'proto', formula: 'formula' }
+export const BODY: Record<SeriesId, CareerCar['body']> = withClubs<CareerCar['body']>({ hothatch: 'hatch', kart: 'kart', vwclub: 'hatch', rally: 'rally', touring: 'coupe', gt4: 'coupe', gt3: 'coupe', endurance: 'proto', formula: 'formula' })

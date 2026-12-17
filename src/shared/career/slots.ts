@@ -23,6 +23,8 @@ export interface SlotMeta {
   credits: number
   licence: string | null
   cars: number
+  /** last driver photo, if one was taken */
+  driverPhoto?: string | null
   /** why an autosave was written ('race settled', 'purchase', 'sale', 'quit') */
   reason?: string
 }
@@ -45,16 +47,18 @@ export function slotMeta(st: CareerState, o: { key: string; name: string; driver
     driverName: o.driverName, driverModel: st.driverModel ?? null, started: !!st.started,
     season: se ? `Season ${se.number} · ${st.seriesNames?.[se.series] ?? series?.short ?? se.series}` : null,
     region: se?.region ? regionById(se.region)?.short ?? se.region : null,
-    credits: Math.round(st.credits), licence: held?.name ?? null, cars: st.cars.length, ...(o.reason ? { reason: o.reason } : {})
+    credits: Math.round(st.credits), licence: held?.name ?? null, cars: st.cars.length, driverPhoto: st.driverPhoto ?? null, ...(o.reason ? { reason: o.reason } : {})
   }
 }
 
-const PURCHASE: LedgerKind[] = ['garage', 'car', 'upgrade', 'livery', 'racewear', 'helmet', 'licence', 'staff', 'transport', 'facility', 'tyres']
+const PURCHASE: LedgerKind[] = ['garage', 'car', 'upgrade', 'livery', 'racewear', 'helmet', 'licence', 'staff', 'transport', 'facility', 'tyres', 'emote']
 /** Autosave trigger: a race/rally was settled (or DNF'd), something was bought, or something sold. Else null. */
 export function autosaveReason(prev: CareerState, next: CareerState): string | null {
   if (prev === next || !next.started) return null
   const done = (s: CareerState) => s.seasons.reduce((a, se) => a + se.rounds.filter((r) => r.status === 'done').length, 0) + (s.cup?.seasons ?? []).reduce((a, c) => a + c.rounds.filter((r) => r.status === 'done').length, 0)
   if (done(next) > done(prev)) return 'race settled'
+  const stamp = (s: CareerState) => s.seasons.map((se) => se.rounds.map((r) => `${r.practice?.at ?? ''}:${r.qualifying?.at ?? ''}:${r.race?.at ?? ''}`).join(',')).join(';')
+  if (stamp(next) !== stamp(prev)) return 'session'
   const fresh = next.ledger.slice(prev.ledger.length)
   if (fresh.some((e) => e.kind === 'sale')) return 'sale'
   if (fresh.some((e) => PURCHASE.includes(e.kind) && e.amount < 0)) return 'purchase'

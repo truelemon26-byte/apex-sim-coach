@@ -207,6 +207,26 @@ describe('Assetto Corsa Competizione shared memory', () => {
     expect(f.absActive).toBe(true)
     expect(f.clutch).toBe(0)
   })
+  it('reads the chequered flag from the classic page and from the extended page', () => {
+    const classic = Buffer.alloc(800)
+    classic.writeInt32LE(5, 268)
+    expect(parseAccGraphics(classic, false).flag).toBe(5)
+    const extended = Buffer.alloc(1588)
+    extended.writeInt32LE(20, 252)
+    extended.writeInt32LE(5, 1224)
+    extended.writeInt32LE(999999, 268)
+    expect(parseAccGraphics(extended, false).flag).toBe(5)
+    const garbage = Buffer.alloc(800)
+    garbage.writeInt32LE(999999, 268)
+    expect(parseAccGraphics(garbage, false).flag).toBeUndefined()
+  })
+  it('a 25-minute practice clock arrives as 1500 seconds', () => {
+    const b = Buffer.alloc(800)
+    b.writeFloatLE(25 * 60 * 1000, 152)
+    const g = parseAccGraphics(b, false)
+    const frame = accToFrame(parseAccPhysics(Buffer.alloc(800)), g, parseAccStatic(Buffer.alloc(820)), 0)
+    expect(frame.sessionTimeLeft).toBeCloseTo(25 * 60)
+  })
 })
 
 describe('Automobilista 2 shared memory', () => {
