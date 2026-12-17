@@ -5,10 +5,15 @@ Supported formats: mp3, wav, ogg, flac, m4a, aac, webm, opus. Any other format w
 A slot with no file falls back to the app's earlier synthesised sound (or an older slot) where there was one,
 otherwise it stays silent. Missing files never cause an error. Nothing plays while Assetto Corsa is running.
 
-22 slots (1.5.36):
+22 slots (1.5.36), all filled with Liam's files in 1.5.37:
   Original 14: sfx.win, sfx.podium, sfx.trophy, sfx.championship, sfx.sponsor, sfx.purchase, sfx.levelup,
                sfx.posgain, sfx.poslose, sfx.tryout, sfx.invite, sfx.confirm, sfx.back, sfx.lightsout
   New in 1.5.36: sfx.garage_door, sfx.repair, sfx.engine_start, sfx.press_camera, sfx.damage_warn,
                sfx.rival_alert, sfx.drill_pass, sfx.mail_in
 
 Slot list, trigger events and fallbacks: docs/VOICEOVER.md.
+
+1.5.37: Liam's compiled SFX pack fills every slot. Files are his MP3s as supplied, except four very quiet clips
+(sfx.back, sfx.poslose, sfx.engine_start, sfx.garage_door) which were given a clean gain boost (no clipping).
+Licence ceremony clips live in resources/licences/sfx/{reveal,firework,celebrate}.mp3 (celebrate gained -2 dB to avoid clipping).
+All sound effects are credited to Liam.

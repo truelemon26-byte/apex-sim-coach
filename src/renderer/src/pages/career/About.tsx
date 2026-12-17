@@ -31,9 +31,9 @@ export function About() {
       <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="audio-credits">
         <CardHead icon={<Music size={16} />} title="Music, voice and sound effects" right={<span className="dim" style={{ fontSize: 11 }}>Personal use</span>} />
         <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, lineHeight: 1.6 }}>
-          <li data-testid="credit-music"><b>Music: {SOUNDTRACK_ARTIST}</b> — supplied by Liam Gate: {SOUNDTRACK.filter((t) => t.art === 'webm').map((t) => `“${t.title}” (${t.album}, ${t.genre})`).join('; ')}. Artwork for those three is a short silent loop. Fifteen more tracks, also supplied by Liam, use the artist and album printed on each cover: {SOUNDTRACK.filter((t) => t.art === 'cover').map((t) => `“${t.title}” — ${t.artist}, ${t.album}`).join('; ')}. Those covers are still pictures.</li>
+          <li data-testid="credit-music"><b>Music: {SOUNDTRACK_ARTIST}</b> — supplied by Liam Gate: {SOUNDTRACK.filter((t) => t.art === 'webm').map((t) => `“${t.title}” (${t.album}, ${t.genre})`).join('; ')}. Artwork for those is a short silent loop. Twenty-three more tracks, also supplied by Liam, use the artist and album printed on each cover: {SOUNDTRACK.filter((t) => t.art === 'cover').map((t) => `“${t.title}” — ${t.artist}, ${t.album}`).join('; ')}. Those covers are still pictures.</li>
           <li>Narration: recorded once with ElevenLabs text-to-speech (voice “George”, British English) under Liam Gate’s ElevenLabs subscription, for personal use.</li>
-          <li>Sound effects: win, podium and purchase supplied by Liam Gate; other cues are Apex’s own synthesised sounds.</li>
+          <li>Sound effects: all 22 career and interface effects, plus the licence ceremony sounds (reveal, fireworks, celebration), supplied by Liam Gate and made with ElevenLabs. A few older synthesised cues remain only for moments without an effect slot.</li>
         </ul>
         <div className="dim" style={{ fontSize: 11, marginTop: 6 }}>{SOUNDTRACK_CREDIT}.</div>
       </Card>

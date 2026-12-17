@@ -106,7 +106,7 @@ describe('SFX slots', () => {
     const { DEFAULT_SETTINGS } = await import('../src/shared/types')
     useApp.setState({ settings: { ...DEFAULT_SETTINGS, voiceover: {} } })
     for (const ev of Object.keys(V.SFX_EVENTS)) expect(() => real.playSfxEvent(ev as never)).not.toThrow()
-    expect(real.playSfxEvent('garage.door')).toBe(false) // no sfx.garage_door file shipped yet
+    expect(real.playSfxEvent('garage.door')).toBe(true) // v1.5.37: Liam's garage door file
     useApp.setState({ settings: { ...DEFAULT_SETTINGS, voiceover: { sfx: false } } })
     expect(real.playSfx('sfx.purchase')).toBe(false)
   })

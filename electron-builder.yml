@@ -16,6 +16,10 @@ files:
   - "!node_modules/kokoro-js/dist/kokoro.web.js"
   - "!node_modules/@huggingface/transformers/dist/ort-wasm*"
   - "!node_modules/@huggingface/transformers/dist/*.min.*"
+extraResources:
+  # v1.5.37: Liam's full-detail 3D licence models, served by the apexlicence:// protocol (main/index.ts).
+  - from: resources/licences/models
+    to: licences/models
 asarUnpack:
   - "**/node_modules/koffi/**"
   - "**/node_modules/@koromix/**"
@@ -59,7 +63,7 @@ nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
-  artifactName: Apex-Career-Sim-1.5.36.${ext}
+  artifactName: Apex-Career-Sim-1.5.37.${ext}
 linux:
   target: [AppImage]
   category: Game

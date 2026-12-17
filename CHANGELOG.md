@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.37 (17 Dec 2026)
+The full notes are in [RELEASE-NOTES-1.5.37.md](RELEASE-NOTES-1.5.37.md).
+
+- Sound effects: all 22 slots now play Liam's files, and the licence ceremony clips (reveal, fireworks, celebration) play when a licence is granted (they never played before).
+- Music: three new Dj Ap3Xxx tracks, Empire of One, Gravity Left Behind and Titanium Bones, with animated artwork (29 tracks).
+- 3D licence models: Liam's six full-detail Meshy models. Rookie, Class D, Class C and Pro map to Novice, Club, National and International; Class B and Class A are previewable. Career → Licences has a 3D preview of all six.
+
 ## 1.5.36 (17 Dec 2026)
 The full notes are in [RELEASE-NOTES-1.5.36.md](RELEASE-NOTES-1.5.36.md).
 

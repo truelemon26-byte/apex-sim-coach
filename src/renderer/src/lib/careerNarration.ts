@@ -3,7 +3,7 @@
 // Read-only subscriptions, so the career code itself barely changes (merge-friendly).
 import { useCareer, type Celebration } from './career'
 import { useApp } from './store'
-import { announce, duck, narrateEvent, noteFrame, playSfx, setLaunchProbe } from './voiceover'
+import { announce, duck, narrateEvent, noteFrame, playSfx, setLaunchProbe, playLicenceCeremony } from './voiceover'
 import { stopSpeaking } from './voice'
 import { useTutorial } from '../components/career/CareerTutorial'
 import { TUTORIAL_STEPS } from '../components/career/tutorialSteps'
@@ -64,6 +64,8 @@ export function celebrationClips(c: Celebration): string[] {
 /** Effect for the celebration overlay (components/career/parts.tsx): Liam's file for the slot, else the earlier synth cue. */
 export function celebrationSfx(c: Celebration) {
   const a = celebrationAnnouncement(c, { grid: c.kind === 'result' ? gridOfLastRound() : null })
+  // v1.5.37: licence ceremony clips (reveal, firework, celebrate) from resources/licences/sfx, when Liam supplied them
+  if (c.kind === 'licence' && playLicenceCeremony()) return
   if (a.sfx && playSfx(a.sfx)) return // Liam's own file for this slot
   if (a.sfxFallback && playSfx(a.sfxFallback)) return // v1.5.36: new slot not recorded yet → the older slot's file
   // no file in the slot: the earlier synthesised cue, exactly as before (playCue respects the effects switch and AC)
