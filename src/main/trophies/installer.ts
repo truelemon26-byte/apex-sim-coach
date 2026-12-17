@@ -228,7 +228,9 @@ export async function verifyInstalled(destDir: string, o: { signal?: AbortSignal
 }
 
 /** Folders to look in: the one Liam last chose, Desktop\\Asseto\\trophy, and the "Meshy" folder next to it (the figure collectibles live there). */
+export const COLLECTABLES_FOLDER = ['Asseto', '3D Models', 'Trophies and Collectables', 'Collectables'] as const
 export function trophyFolderCandidates(desktop: string, saved?: string): string[] {
   const base = [saved, join(desktop, 'Asseto', 'trophy')].filter((x): x is string => !!x)
-  return [...new Set([...base, ...base.map((b) => join(dirname(b), 'Meshy'))])]
+  // v1.5.40: Desktop\Asseto\3D Models\Trophies and Collectables\Collectables (the rare collectible figures)
+  return [...new Set([...base, ...base.map((b) => join(dirname(b), 'Meshy')), join(desktop, ...COLLECTABLES_FOLDER)])]
 }

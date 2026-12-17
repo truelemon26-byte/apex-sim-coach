@@ -210,14 +210,8 @@ export function roomTrophies(st: CareerState, facts: CareerFacts): RoomTrophy[] 
   })
 }
 
-// ───────────────────────────── collectibles (shelf figures, not awards)
-
-export interface CollectibleDef { id: string; name: string; file: string; still: string; meshy: string; credit: string }
-const FIGURE = (who: string) => `Figure made by Liam Gate in Meshy (Funko Pop style${who ? `, likeness of ${who}` : ''}). Funko, team and sponsor marks${who ? ' and the driver’s likeness' : ''} belong to their owners. Personal use only.`
-export const COLLECTIBLES: CollectibleDef[] = [
-  { id: 'co-senna', name: 'Ayrton Senna figure', file: 'collectible_funko-senna.glb', still: 'collectible_funko-senna.webp', meshy: 'Meshy_AI_Ayrton_Senna_Funko_Pop_20261114', credit: FIGURE('Ayrton Senna') },
-  { id: 'co-verstappen', name: 'Max Verstappen figure', file: 'collectible_funko-verstappen.glb', still: 'collectible_funko-verstappen.webp', meshy: 'Meshy_AI_Max_Verstappen_Funko_Pop_20261116', credit: FIGURE('Max Verstappen') },
-  { id: 'co-red-driver', name: 'Red racing driver figure', file: 'collectible_funko-red-driver.glb', still: 'collectible_funko-red-driver.webp', meshy: 'Meshy_AI_Red_Racing_Driver_Funko_Pop_with_Yellow_20260619', credit: FIGURE('') }
-]
+// ───────────────────────────── collectibles
+// v1.5.40: the figures are rare career achievements with their own Collectibles Room (collectibles.ts).
+export { COLLECTIBLES, COLLECTIBLES_PERSONAL_USE, RARITY_COLOUR, RARITY_LABEL, RARITY_ORDER, collectibleById, collectibleModelUrl, collectibleStatus, isCollectibleId, rareFacts, type CollectibleDef, type CollectibleRarity, type CollectibleStatus, type RareFacts } from './collectibles'
 
 export const REGION_IDS = REGIONS.map((r) => r.id)

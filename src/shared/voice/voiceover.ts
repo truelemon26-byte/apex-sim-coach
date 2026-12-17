@@ -90,6 +90,8 @@ export function careerScreenClip(o: { entry: boolean; gated: boolean; tryoutPend
   if (o.tab === 'saves') return 'career.tab.saves'
   if (o.gated) return o.tryoutPending ? 'tryout.intro' : o.tab === 'tryout' ? 'career.tab.tryout' : 'career.start'
   if (o.tab === 'weekend' && o.activeRound) return 'weekend.prerace'
+  // v1.5.40: the Collectibles Room has no recording of its own yet, so it uses the Trophy Room line
+  if (o.tab === 'collectibles') return 'career.tab.trophyroom'
   return `career.tab.${o.tab}`
 }
 

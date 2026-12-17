@@ -95,12 +95,13 @@ function HallCard({ e }: { e: HallEntry }) {
       <CardHead icon={<Award size={16} />} title={`${e.driverName}${e.nationality ? ` · ${e.nationality}` : ''}`} right={span ? <span className="chip">{span}</span> : undefined} />
       <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 10 }}>
         <Stat label="Seasons" value={e.seasons.length} /><Stat label="Races" value={e.races} /><Stat label="Wins" value={e.wins} /><Stat label="Podiums" value={e.podiums} />
-        <Stat label="Poles" value={e.poles} /><Stat label="Championships" value={e.championships} /><Stat label="Trophies" value={e.trophies.total} /><Stat label="Total earnings" value={fmtCr(e.totalEarnings)} />
+        <Stat label="Poles" value={e.poles} /><Stat label="Championships" value={e.championships} /><Stat label="Trophies" value={e.trophies.total} />{e.collectibles && <Stat label="Rare collectibles" value={`${e.collectibles.earned.length} / ${e.collectibles.total}`} />}<Stat label="Total earnings" value={fmtCr(e.totalEarnings)} />
       </div>
       {champ.length > 0 && <p style={{ marginBottom: 0 }}><Medal size={14} /> Champion: {champ.map((s) => `${s.seriesName} (season ${s.number})`).join(', ')}</p>}
       <p style={{ marginBottom: 0, fontSize: 13 }}><Flag size={13} /> Licences: {e.licences.length ? e.licences.join(', ') : 'none'} · Academy: {e.academy.graduated ? 'graduated' : `${e.academy.examsPassed} module exam${e.academy.examsPassed === 1 ? '' : 's'} passed`}</p>
       {e.nemesis && <p style={{ marginBottom: 0, fontSize: 13 }}>Nemesis: {e.nemesis.name} · won {e.nemesis.won}, lost {e.nemesis.lost}{e.nemesis.bet ? ` · private bet ${e.nemesis.bet === 'off' ? 'called off' : e.nemesis.bet}` : ''}</p>}
       {e.story.milestones.length > 0 && <p style={{ marginBottom: 0, fontSize: 13 }}>Story: Act {e.story.act} · {e.story.actTitle} · {e.story.milestones.join(' · ')}</p>}
+      {e.collectibles && e.collectibles.earned.length > 0 && <p className="dim" style={{ marginBottom: 0, fontSize: 13 }} data-testid="hall-collectibles">Rare collectibles: {e.collectibles.earned.join(', ')}</p>}
       {e.trophies.highlights.length > 0 && <p className="dim" style={{ marginBottom: 0, fontSize: 13 }}>Highlights: {e.trophies.highlights.join(', ')}</p>}
     </Card>
   )

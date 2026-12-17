@@ -6,7 +6,7 @@
 import { motion } from 'framer-motion'
 import { useCalm } from '../../lib/motion'
 import type { ReactNode } from 'react'
-import { TROPHY_TIER_LABEL, UNLOCK_KIND_LABEL, helmetById, wearById, type TrophyTier, type UnlockDef, type WearSlot } from '@shared/career'
+import { TROPHY_TIER_LABEL, UNLOCK_KIND_LABEL, collectibleById, helmetById, wearById, type TrophyTier, type UnlockDef, type WearSlot } from '@shared/career'
 import credits from '../../assets/career-photos/credits.json'
 import { imgUrl } from './media'
 import { HelmetBadge, HelmetImage } from './helmet'
@@ -139,6 +139,9 @@ export function GaragePhoto({ height = 260, tier, door, children }: { height?: n
 export function UnlockVisual({ def, size = 90, locked = false }: { def: UnlockDef; size?: number; locked?: boolean }) {
   let v: ReactNode
   const tm = def.kind === 'trophy' ? trophyModelFor(def.id) : undefined
+  // v1.5.40 rare collectibles: the figure's studio still (silhouette while locked)
+  const co = def.kind === 'collectible' ? collectibleById(def.id) : undefined
+  if (co && trophyStillUrl(co.still)) return <div style={{ display: 'grid', placeItems: 'center', minHeight: size }} data-testid="collectible-unlock-visual"><TrophyStill still={co.still} alt={co.name} size={size * 0.85} locked={locked} /></div>
   if (tm && trophyStillUrl(tm.still)) return <div style={{ display: 'grid', placeItems: 'center', minHeight: size }}><TrophyStill still={tm.still} alt={tm.replicaOf ? `${def.name} — replica of ${tm.replicaOf}` : def.name} size={size * 0.85} locked={locked} /></div>
   if (def.kind === 'trophy') v = <TrophyPhoto tier={def.tier!} seed={def.id} size={size * 0.85} />
   else if (def.kind === 'racewear' && def.grants) v = <KitPhoto wearId={def.grants} size={size} />

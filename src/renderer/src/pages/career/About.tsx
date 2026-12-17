@@ -4,7 +4,7 @@ import { Box, Camera, CarFront, Music, PackagePlus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { SOUNDTRACK, SOUNDTRACK_ARTIST, SOUNDTRACK_CREDIT } from '@shared/soundtrack'
 import { api } from '../../lib/api'
-import { ACHIEVEMENT_TROPHY_MODELS, AWARD_MODELS, COLLECTIBLES, FREE_ROAM_REGISTRY, HELMET_LIVERIES, HRL_ADDON, HRL_SUPPORT_MOD, RACEWEAR, S_CLASS_CARS, TROPHY_PERSONAL_USE, TWO_REAL, TWO_REAL_CREDITS, UNLOCKS } from '@shared/career'
+import { ACHIEVEMENT_TROPHY_MODELS, AWARD_MODELS, COLLECTIBLES, COLLECTIBLES_PERSONAL_USE, RARITY_LABEL, FREE_ROAM_REGISTRY, HELMET_LIVERIES, HRL_ADDON, HRL_SUPPORT_MOD, RACEWEAR, S_CLASS_CARS, TROPHY_PERSONAL_USE, TWO_REAL, TWO_REAL_CREDITS, UNLOCKS } from '@shared/career'
 import { EXTRACTOR_CREDITS, TRACK_PACK_CREDITS } from '@shared/tracklib/trackCredits'
 import { APP_VERSION } from '@shared/appVersion'
 import { Card, CardHead } from '../../components/ui'
@@ -63,7 +63,13 @@ export function About() {
         <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, lineHeight: 1.6 }}>
           {ACHIEVEMENT_TROPHY_MODELS.map((m) => <li key={m.id} data-testid={`trophy-credit-${m.id}`}><b>{UNLOCKS.find((u) => u.id === m.id)?.name ?? m.id}</b> — replica of {m.replicaOf}. {m.meshy ? <>Meshy model “{m.meshy}”.</> : <>No Meshy model yet; shown with the replica reference image.</>} Reference photo: {m.refAuthor}, {m.refLicence} (<span className="mono">{m.refPage}</span>).</li>)}
           {Object.values(AWARD_MODELS).map((m) => <li key={m.key} data-testid={`trophy-credit-${m.key}`}><b>{m.name}</b> (award) — {m.credit}</li>)}
-          {COLLECTIBLES.map((c) => <li key={c.id} data-testid={`trophy-credit-${c.id}`}><b>{c.name}</b> (collectible) — {c.credit}</li>)}
+        </ul>
+      </Card>
+      <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="collectible-credits">
+        <CardHead icon={<Box size={16} />} title="Collectibles Room · 3D figures" right={<span className="dim" style={{ fontSize: 11 }}>Made by Liam Gate in Meshy · personal use only</span>} />
+        <div className="dim" style={{ fontSize: 11.5, marginBottom: 8 }}>{COLLECTIBLES_PERSONAL_USE} Converted at full detail with Blender and glTF-Transform (every triangle kept, lossless meshopt, 2048² maps); bundled with the app.</div>
+        <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, lineHeight: 1.6 }}>
+          {COLLECTIBLES.map((c) => <li key={c.id} data-testid={`trophy-credit-${c.id}`}><b>{c.name}</b> ({RARITY_LABEL[c.rarity]} collectible) — {c.credit} Meshy model “{c.meshy}”. Unlock: {c.rule}</li>)}
         </ul>
       </Card>
       <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="sclass-credits">

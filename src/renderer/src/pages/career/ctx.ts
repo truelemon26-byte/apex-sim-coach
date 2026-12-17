@@ -8,7 +8,7 @@ import { examPassedMonths } from '@shared/programme/academy'
 import type { Progress } from '@shared/types'
 import type { ConfirmReq } from '../../components/career/parts'
 
-export type CareerTab = 'hub' | 'dealer' | 'garage' | 'driver' | 'helmets' | 'licences' | 'season' | 'weekend' | 'team' | 'ledger' | 'trophies' | 'trophyroom' | 'rivals' | 'about' | 'tryout' | 'saves' | 'cup' | 'freeroam' | 'press' | 'feed' | 'calendar' | 'story' | 'halloffame' | 'mods'
+export type CareerTab = 'hub' | 'dealer' | 'garage' | 'driver' | 'helmets' | 'licences' | 'season' | 'weekend' | 'team' | 'ledger' | 'trophies' | 'trophyroom' | 'collectibles' | 'rivals' | 'about' | 'tryout' | 'saves' | 'cup' | 'freeroam' | 'press' | 'feed' | 'calendar' | 'story' | 'halloffame' | 'mods'
 export const Ctx = createContext<{ ask: (r: ConfirmReq) => void; go: (t: CareerTab, sel?: string) => void; sel: string | null }>({ ask: () => {}, go: () => {}, sel: null })
 export const useCtx = () => useContext(Ctx)
 

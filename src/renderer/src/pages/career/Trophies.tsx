@@ -15,7 +15,7 @@ import { useCareer } from '../../lib/career'
 import { useCtx } from './ctx'
 import { useCalm } from '../../lib/motion'
 
-const KINDS: UnlockKind[] = ['livery', 'racewear', 'decor', 'badge', 'title', 'theme']
+const KINDS: UnlockKind[] = ['livery', 'racewear', 'decor', 'badge', 'title', 'theme', 'collectible']
 
 export function Trophies() {
   const { st, act } = useCareer()
@@ -61,6 +61,7 @@ export function Trophies() {
           </button>
         )}
         {got && (u.kind === 'livery' || u.kind === 'racewear') && <button className="btn sm" style={{ marginTop: 8 }} onClick={() => go(u.kind === 'livery' ? 'garage' : 'driver')}>{u.kind === 'livery' ? 'Apply in garage' : 'Wear it'}</button>}
+        {u.kind === 'collectible' && <button className="btn sm" style={{ marginTop: 8 }} data-testid={`unlock-to-collectibles-${u.id}`} onClick={() => go('collectibles')}>{got ? 'View in 3D' : 'Collectibles Room'}</button>}
       </motion.div>
     )
   }
