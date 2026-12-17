@@ -5,13 +5,14 @@
 // nothing autoplays. Modular attire: the model's own kit is split into Slot_<slot> meshes; a livery helmet mounts on the
 // HelmetMount node (Head bone), racewear recolours a slot through a mask, and attire GLBs on the same skeleton bind by bone name.
 import { useEffect, useRef, useState } from 'react'
-import { useReducedMotion } from 'framer-motion'
+import { useCalm } from '../../lib/motion'
+import { disposeObject3D, disposeRenderer } from '../../lib/threeDispose'
+import { slotScale } from '@shared/attire/attireFit'
 import {
   ATTIRE_RECOLOUR, DRIVER_CAMERA, DRIVER_CLIPS, EMOTE_CROSSFADE, HELMET_FIT, HELMET_HEAD_SHRINK, HELMET_MOUNT_NODE, IDLE_CLIPS, IDLE_CROSSFADE, helmetShown, idleHold, nextIdle, attireMaskFile, WEBGL_FALLBACK_NOTE, boneKey, clipFor, driverModelById, driverMotion, kitColours, modelFor, slotMeshName, slotVisibility, viewerMode,
   type AttireSlot, type DriverModelDef, type DriverMoment, type WearSlot
 } from '@shared/career'
 import { glbUrl as helmetGlbUrl, studioEnvironment, webglAvailable } from './HelmetViewer'
-import { useApp } from '../../lib/store'
 
 const assets = import.meta.glob('../../assets/drivers3d/*', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
 export const driverAsset = (file: string) => assets[`../../assets/drivers3d/${file}`]
@@ -51,8 +52,8 @@ export function DriverViewer({ look: lookIn, moment, momentKey = 0, locked = fal
   const helmetOn = helmetOnProp ?? helmetOnOwn
   const toggleHelmet = () => { const v = !helmetOn; setHelmetOnOwn(v); onHelmetToggle?.(v) }
   const look: DriverLook = { ...lookIn, helmet: helmetShown(lookIn.helmet, helmetOn) ? lookIn.helmet : null }
-  const appReduce = useApp((s) => s.settings?.reducedMotion ?? false)
-  const reduce = !!useReducedMotion() || appReduce
+  // Phase 2 (B5): the app-wide reduced-motion rule (OS setting or Settings → Reduce motion)
+  const reduce = useCalm()
   const host = useRef<HTMLDivElement>(null)
   const rig = useRef<Rig | null>(null)
   const [webgl] = useState(() => webglAvailable())
@@ -134,7 +135,7 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
   const camera = new T.PerspectiveCamera(C.fov, 3 / 4, 0.05, 40)
   const pmrem = new T.PMREMGenerator(renderer); const env = studioEnvironment(T); const envRT = pmrem.fromScene(env, 0.02)
   scene.environment = envRT.texture
-  env.traverse((o) => { const m = o as import('three').Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as import('three').Material).dispose() } }); pmrem.dispose()
+  disposeObject3D(env as unknown as Parameters<typeof disposeObject3D>[0]); pmrem.dispose()
   const key = new T.DirectionalLight(0xfff3e8, 1.05); key.position.set(-3, 5, 4); key.castShadow = false; scene.add(key)
   const fill = new T.DirectionalLight(0xc8d4e8, 0.35); fill.position.set(3, 2, -2); scene.add(fill)
   const sh = document.createElement('canvas'); sh.width = sh.height = 128
@@ -166,11 +167,8 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
   let base: { def: DriverModelDef; root: O3; mixer: import('three').AnimationMixer; clips: import('three').AnimationClip[]; bones: import('three').Bone[]; mask: import('three').Texture; mats: Partial<Record<WearSlot, { mat: import('three').MeshStandardMaterial; u: Record<string, { value: unknown }> }>>; neckU: { uNeckOnly: { value: number } } } | null = null
   type RC = { mat: import('three').MeshStandardMaterial; u: Record<string, { value: unknown }> }
   const extras: { helmet: O3 | null; attire: Partial<Record<WearSlot, { file: string; meshes: O3[]; rc: RC[]; mask?: import('three').Texture }>>; helmetId: string | null; kit: DriverLook['kit'] } = { helmet: null, attire: {}, helmetId: null, kit: {} }
-  const disposeTree = (o: O3) => o.traverse((x) => {
-    const m = x as import('three').Mesh; if (!m.isMesh) return
-    m.geometry.dispose(); const mats = Array.isArray(m.material) ? m.material : [m.material]
-    for (const mat of mats) { for (const v of Object.values(mat)) if (v && (v as import('three').Texture).isTexture) (v as import('three').Texture).dispose(); mat.dispose() }
-  })
+  // Phase 2 (B5): one shared disposer for geometry, materials and textures (src/renderer/src/lib/threeDispose.ts)
+  const disposeTree = (o: O3) => { disposeObject3D(o as unknown as Parameters<typeof disposeObject3D>[0]) }
 
   /** Recolour shader: per slot, mix the texel toward main/panel/accent colours where the model's mask says so, keeping shading (luminance). */
   const recolourMaterial = (src: import('three').MeshStandardMaterial, mask: import('three').Texture, refs: [number, number, number]) => {
@@ -371,8 +369,8 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
           mat.roughness = slot === 'suit' ? 0.55 : 0.7
           mat.metalness = 0.02
         }
-        if (slot === 'boots') m.scale.setScalar(1.04)
-        if (slot === 'gloves') m.scale.setScalar(1.03)
+        const k = slotScale(slot) // ATTIRE_SLOT_SCALE: boots 1.04, gloves 1.03, suit 1 (src/shared/attire/attireFit.ts)
+        if (k !== 1) m.scale.setScalar(k)
         meshes.push(m)
       }
       for (const m of meshes) parent.add(m)
@@ -458,7 +456,7 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
       disposed = true; cancelAnimationFrame(raf); ro.disconnect(); io?.disconnect(); canvas.removeEventListener('dblclick', reset)
       controls.stopListenToKeyEvents(); controls.dispose()
       if (base) { base.mixer.stopAllAction(); disposeTree(base.root); base.mask.dispose() }
-      shadow.geometry.dispose(); (shadow.material as import('three').Material).dispose(); shadowTex.dispose(); envRT.dispose(); renderer.dispose(); renderer.forceContextLoss(); canvas.remove()
+      shadow.geometry.dispose(); (shadow.material as import('three').Material).dispose(); shadowTex.dispose(); envRT.dispose(); disposeRenderer(renderer); canvas.remove()
     }
   }
   const loop = (now: number) => {

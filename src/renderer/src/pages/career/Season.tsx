@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
 import { CalendarDays, Check, ExternalLink, Flag, Lock, MapPin, Package, PackagePlus, Ruler, Trophy, Truck, Users } from 'lucide-react'
+import { SeriesDepBadge } from '../../components/career/DepBadge'
 import { TrackPackInstaller } from '../../components/tracks/TrackPackInstaller'
 import { useMemo, useState } from 'react'
 import {
@@ -88,6 +89,7 @@ function SeasonSetup() {
       <div className="grid" style={{ gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
         <label className="field">Car<select className="input" value={carUid} onChange={(e) => setCarUid(e.target.value)}>{st.cars.map((c) => <option key={c.uid} value={c.uid}>{catalog.find((x) => x.id === c.carId)?.name ?? c.carId}</option>)}</select></label>
         <label className="field">Series<select className="input" data-testid="season-series" value={series.id} onChange={(e) => setSeriesPick(e.target.value)} disabled={seriesChoices.length < 2}>{(seriesChoices.length ? seriesChoices : [series.id]).map((id) => { const x = SERIES.find((s) => s.id === id)!; return <option key={id} value={id}>{st.seriesNames[id as SeriesId] ?? x.name}{isMakerClub(id) ? ' (manufacturer club)' : ''}</option> })}</select></label>
+        <div className="field" style={{ alignSelf: 'end' }} aria-label="Mods installed for this series"><span className="dim" style={{ fontSize: 11 }}>AC mods</span> <SeriesDepBadge series={series.id} /></div>
         <label className="field">Event tier (max {max})<select className="input" value={Math.min(tier, max)} onChange={(e) => setTier(Number(e.target.value))}>{EVENT_TIERS.filter((t) => t.tier <= max).map((t) => <option key={t.tier} value={t.tier}>{t.name} · entry {fmtCr(t.entry)} · win {fmtCr(t.prize[0])}</option>)}</select></label>
       </div>
       <div className="dim" style={{ fontSize: 12.5, marginTop: 10 }} data-testid="season-length-note">
@@ -192,7 +194,7 @@ function MakerClubs({ catalog, current, onEnter }: { catalog: CareerCar[]; curre
           const prize = catalog.find((c) => c.id === r.prizeCar)
           return (
             <div key={r.id} data-testid={`club-${r.id}`} data-eligible={accepted ? '1' : '0'} style={{ padding: 10, borderRadius: 10, border: `1px solid ${current === r.id ? r.colour : 'var(--line)'}`, background: `${r.colour}10` }}>
-              <div className="row" style={{ gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: 4, background: r.colour }} /><b style={{ fontSize: 12.5 }}>{r.name}</b></div>
+              <div className="row" style={{ gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: 4, background: r.colour }} /><b style={{ fontSize: 12.5 }}>{r.name}</b><SeriesDepBadge series={r.id} /></div>
               <div className="dim" style={{ fontSize: 11, marginTop: 4 }} data-testid={`club-req-${r.id}`}>{accepted ? <><Check size={10} /> Invitation accepted</> : <><Lock size={10} /> {prog.text}</>}</div>
               <div style={{ fontSize: 11, marginTop: 4 }} data-testid={`club-prize-${r.id}`}><Trophy size={10} /> Champion's prize: <b>{prize?.name ?? name(r.prizeCar)}</b>{prize ? <span className="dim mono"> · {fmtCr(prize.price)}</span> : null}</div>
               {accepted && owned.length > 0 && current !== r.id && <button className="btn sm" style={{ marginTop: 6 }} onClick={() => onEnter(owned[0].uid, r.id)} data-testid={`club-enter-${r.id}`}>Plan with my {name(owned[0].carId)}</button>}

@@ -220,3 +220,16 @@ Licence ceremony: resources/licences/sfx/reveal.mp3 (Reveal), firework.mp3 (Fire
 (Cheers, studio applause, -2 dB to keep true peak below 0 dB). They play on a licence celebration: reveal, firework at
 0.9 s, celebrate at 1.6 s, through playLicenceCeremony() in src/renderer/src/lib/voiceover.ts. The files are bundled
 by Vite, so they work in the packaged app (the old apex-sfx:// URL was never served).
+
+
+## Ambient paddock bed (Phase 2)
+
+| Slot id | Plays when | Until a file arrives |
+|---|---|---|
+| `sfx.paddock_ambient` | loops quietly under menus and career screens once the start-up intro has finished | silent (no error) |
+
+- File: `resources/voiceover/sfx/sfx.paddock_ambient.<ext>` (any supported format; 30–120 s, loop-clean).
+- Settings → Career → Audio: **Paddock ambience** toggle (default on) and **Ambience volume** slider (default 25%), saved as `settings.paddockAmbient`.
+- Pauses while Assetto Corsa runs (live telemetry or a career launch) and during the start-up splash/intro; resumes afterwards.
+- Exactly one looping player for the whole app (`src/renderer/src/lib/paddockAmbient.ts`); it is never stacked and is released when the race tray stops audio or the app unmounts.
+- No in-race audio of any kind (Crew Chief handles race calls). Sound credited to Liam.

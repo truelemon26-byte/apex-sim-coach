@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { BookOpen, Check, CheckCircle2, Circle, Flag, Lock, Medal, Target, Volume2, XCircle } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Bar, Card, CardHead, Page, PageHeader, rise, stagger, swap } from '../components/ui'
 import { useApp } from '../lib/store'
 import { grantProgrammeCoins } from '../lib/programmeCoins'
@@ -34,8 +34,16 @@ export default function Programme() {
   const chSt = useChallenges((s) => s.st)
   const openTo = unlockedMonth(chSt)
   const current = weekForDate(new Date(settings.programmeStart))
-  const [month, setMonth] = useState(current.month)
-  const [weekId, setWeekId] = useState(current.id)
+  // Phase 2 (B4): the coaching loop can ask for a particular drill week
+  const focus = useApp((x) => x.academyFocus)
+  const [month, setMonth] = useState(focus?.month ?? current.month)
+  const [weekId, setWeekId] = useState(focus?.weekId ?? current.id)
+  useEffect(() => {
+    if (!focus) return
+    setMonth(focus.month); setWeekId(focus.weekId)
+    useApp.setState({ academyFocus: null })
+    requestAnimationFrame(() => document.getElementById(`week-${focus.weekId}`)?.scrollIntoView({ block: 'start' }))
+  }, [focus])
   const m = PROGRAMME[month - 1]
   const week = ALL_WEEKS.find((w) => w.id === weekId) ?? m.weeks[0]
   const curIdx = ALL_WEEKS.indexOf(current)
@@ -139,7 +147,7 @@ export default function Programme() {
             </div>
 
             <AnimatePresence mode="wait">
-              <motion.div key={week.id} variants={stagger} initial="hidden" animate="show" exit={{ opacity: 0 }} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+              <motion.div key={week.id} id={`week-${week.id}`} variants={stagger} initial="hidden" animate="show" exit={{ opacity: 0 }} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
                 <Card hover={false}>
                   <div className="spread">
                     <div>

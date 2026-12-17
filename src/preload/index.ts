@@ -6,6 +6,7 @@ const on = (channel: string) => (cb: (payload: unknown) => void) => {
   return () => ipcRenderer.removeListener(channel, fn)
 }
 
+type P23<T> = { ok: true; value: T } | { ok: false; error: string }
 const api = {
   log: { write: (entry: unknown) => ipcRenderer.invoke('log:renderer', entry) },
   /** v1.5.38 cold-start intro hand-off: report the dashboard ready, and learn when it has been revealed. */
@@ -15,8 +16,28 @@ const api = {
     onRevealed: on('startup:revealed')
   },
   settings: { get: () => ipcRenderer.invoke('settings:get'), set: (s: unknown) => ipcRenderer.invoke('settings:set', s) },
+  // Phase 2 & 3 (src/main/phase23Ipc.ts). Every call answers { ok, value } or { ok: false, error }.
+  setup: {
+    check: () => ipcRenderer.invoke('setup:check') as Promise<P23<import('../shared/setup/wizard').SetupReport>>,
+    pickAcFolder: () => ipcRenderer.invoke('setup:pickAcFolder') as Promise<string | null>
+  },
+  mods: { scan: () => ipcRenderer.invoke('mods:scan') as Promise<P23<import('../shared/career/modDeps').AcContentScan>> },
+  saves: {
+    exportCareer: (driverName?: string) => ipcRenderer.invoke('career:export', driverName) as Promise<P23<{ file: string; summary: import('../shared/career/saveBundle').BundleSummary; checksum: string } | null>>,
+    importCareer: () => ipcRenderer.invoke('career:import') as Promise<P23<{ career: import('../shared/career/engine').CareerState; summary: import('../shared/career/saveBundle').BundleSummary; meta: import('../shared/career/saveBundle').ImportMeta; safety: string | null; file: string } | null>>,
+    backups: () => ipcRenderer.invoke('career:backups:list') as Promise<P23<import('../shared/career/saveBundle').BackupInfo[]>>,
+    restoreBackup: (file: string) => ipcRenderer.invoke('career:backups:restore', file) as Promise<P23<{ career: import('../shared/career/engine').CareerState; safety: string | null }>>,
+    openBackups: () => ipcRenderer.invoke('career:backups:open') as Promise<boolean>,
+    /** Make this the current career (import / restore / retire): career.json and the trophy sidecar both replaced. */
+    adopt: (c: import('../shared/career/engine').CareerState) => ipcRenderer.invoke('career:adopt', c) as Promise<P23<boolean>>
+  },
+  hall: {
+    get: () => ipcRenderer.invoke('hall:get') as Promise<P23<import('../shared/career/hallOfFame').HallState>>,
+    add: (entry: import('../shared/career/hallOfFame').HallEntry) => ipcRenderer.invoke('hall:add', entry) as Promise<P23<import('../shared/career/hallOfFame').HallState>>
+  },
   sessions: {
     list: () => ipcRenderer.invoke('sessions:list'),
+    index: () => ipcRenderer.invoke('sessions:index') as Promise<import('../main/lapStore').IndexedSession[]>,
     get: (id: string) => ipcRenderer.invoke('sessions:get', id),
     all: () => ipcRenderer.invoke('sessions:all'),
     remove: (id: string) => ipcRenderer.invoke('sessions:delete', id),

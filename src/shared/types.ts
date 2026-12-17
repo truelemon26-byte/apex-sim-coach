@@ -427,6 +427,10 @@ export interface Settings {
   crewChief?: { game?: string; exe?: string; calibrated?: boolean }
   /** Garage → Wheel: T300 internal fans. Missing = off (automatic). */
   t300Fans?: 'on' | 'off'
+  /** Phase 2 (B2): optional looping ambient paddock bed (Settings → Career → Audio). Missing = on at 25%, silent until Liam's file is installed. */
+  paddockAmbient?: Partial<import('./voice/paddockAmbient').PaddockAmbientSettings>
+  /** Phase 3 (C1): setup wizard state (completed / skipped, the Assetto Corsa folder chosen by hand, last check). */
+  setup?: Partial<import('./setup/wizard').SetupState>
 }
 
 export const DEFAULT_SETTINGS: Settings = {

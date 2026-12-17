@@ -44,13 +44,15 @@ import { tryoutPending, SLOT_COUNT } from '@shared/career'
 import { careerScreenClip } from '@shared/voice/voiceover'
 import { narrateScreen } from '../lib/voiceover'
 import { useTutorial } from '../components/career/CareerTutorial'
+import { HallLink, HallOfFame } from './career/HallOfFame'
+import { ModDependencies } from './career/ModDependencies'
 
 // screen transition: slide + de-blur; variant names match the children's (rise/stagger) so they cascade
 const PAGE: Variants = { hidden: { opacity: 0, x: 40, filter: 'blur(6px)' }, show: { opacity: 1, x: 0, filter: 'blur(0px)', transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] as const, staggerChildren: 0.05 } }, exit: { opacity: 0, x: -30, filter: 'blur(4px)', transition: { duration: 0.18 } } }
 
 const TABS: { id: CareerTab; label: string }[] = [
   { id: 'hub', label: 'Hub' }, { id: 'story', label: 'Storyline' }, { id: 'dealer', label: 'Dealership' }, { id: 'garage', label: 'Garage' }, { id: 'driver', label: 'Driver & kit' }, { id: 'helmets', label: 'Helmets' }, { id: 'licences', label: 'Licence centre' },
-  { id: 'calendar', label: 'Calendar' }, { id: 'season', label: 'Season planner & logistics' }, { id: 'weekend', label: 'Race weekend' }, { id: 'freeroam', label: 'Free Roam' }, { id: 'rivals', label: 'Rivals' }, { id: 'feed', label: 'Paddock Feed' }, { id: 'press', label: 'Press Room' }, { id: 'cup', label: 'Clubman Cup' }, { id: 'trophyroom', label: 'Trophy Room' }, { id: 'trophies', label: 'Trophies & unlocks' }, { id: 'team', label: 'Sponsors & teams' }, { id: 'ledger', label: 'Ledger' }, { id: 'saves', label: 'Saves' }, { id: 'tryout', label: 'Try-out & benchmark' }, { id: 'about', label: 'About & credits' }
+  { id: 'calendar', label: 'Calendar' }, { id: 'season', label: 'Season planner & logistics' }, { id: 'weekend', label: 'Race weekend' }, { id: 'freeroam', label: 'Free Roam' }, { id: 'rivals', label: 'Rivals' }, { id: 'feed', label: 'Paddock Feed' }, { id: 'press', label: 'Press Room' }, { id: 'cup', label: 'Clubman Cup' }, { id: 'trophyroom', label: 'Trophy Room' }, { id: 'trophies', label: 'Trophies & unlocks' }, { id: 'team', label: 'Sponsors & teams' }, { id: 'ledger', label: 'Ledger' }, { id: 'mods', label: 'Mod dependencies' }, { id: 'halloffame', label: 'Hall of Fame' }, { id: 'saves', label: 'Saves' }, { id: 'tryout', label: 'Try-out & benchmark' }, { id: 'about', label: 'About & credits' }
 ]
 
 export default function Career() {
@@ -88,8 +90,9 @@ export default function Career() {
   const newCareer = async () => { const empty = (slots.list?.slots ?? []).findIndex((x) => !x); if (await slots.newCareer(empty >= 0 && empty < SLOT_COUNT ? `slot-${empty + 1}` : null)) { slots.setEntered(true); setTab('hub') } }
   const body = showEntry ? <CareerEntry onContinue={() => { slots.setEntered(true); setTab('hub') }} onNew={newCareer} />
     : tab === 'saves' ? <SavesPanel onLoaded={() => setTab('hub')} />
+    : tab === 'halloffame' ? <HallOfFame />
     : gated ? (pending || (st.started && tab === 'tryout') ? <Tryout /> : <Start />)
-    : tab === 'tryout' ? <Tryout /> : tab === 'hub' ? <Hub /> : tab === 'dealer' ? <Dealer /> : tab === 'garage' ? <GarageTab /> : tab === 'driver' ? <Driver /> : tab === 'helmets' ? <Helmets /> : tab === 'licences' ? <Licences /> : tab === 'season' ? <Season /> : tab === 'calendar' ? <CalendarPage /> : tab === 'weekend' ? <Weekend /> : tab === 'freeroam' ? <FreeRoam /> : tab === 'team' ? <Team /> : tab === 'story' ? <Storyline /> : tab === 'trophies' ? <Trophies /> : tab === 'trophyroom' ? <TrophyRoom /> : tab === 'cup' ? <CupPage /> : tab === 'rivals' ? <Rivals /> : tab === 'feed' ? <PaddockFeed /> : tab === 'press' ? <PressRoom /> : tab === 'about' ? <About /> : <Ledger />
+    : tab === 'tryout' ? <Tryout /> : tab === 'hub' ? <Hub /> : tab === 'mods' ? <ModDependencies /> : tab === 'dealer' ? <Dealer /> : tab === 'garage' ? <GarageTab /> : tab === 'driver' ? <Driver /> : tab === 'helmets' ? <Helmets /> : tab === 'licences' ? <Licences /> : tab === 'season' ? <Season /> : tab === 'calendar' ? <CalendarPage /> : tab === 'weekend' ? <Weekend /> : tab === 'freeroam' ? <FreeRoam /> : tab === 'team' ? <Team /> : tab === 'story' ? <Storyline /> : tab === 'trophies' ? <Trophies /> : tab === 'trophyroom' ? <TrophyRoom /> : tab === 'cup' ? <CupPage /> : tab === 'rivals' ? <Rivals /> : tab === 'feed' ? <PaddockFeed /> : tab === 'press' ? <PressRoom /> : tab === 'about' ? <About /> : <Ledger />
   return (
     <Ctx.Provider value={{ ask, go, sel }}>
       <MotionConfig reducedMotion={reduce ? 'always' : 'user'}>
@@ -104,8 +107,10 @@ export default function Career() {
             <button className="btn sm career-tab" data-tab={pending ? 'tryout' : 'hub'} onClick={() => go(pending ? 'tryout' : 'hub')} style={{ borderColor: tab !== 'saves' ? 'var(--accent)' : undefined }}>{pending ? 'Sponsor try-out' : st.tryout?.result && tab === 'tryout' ? 'Try-out result' : 'Garage'}</button>
             {!pending && st.tryout?.result && <button className="btn sm career-tab" onClick={() => go('tryout')} style={{ borderColor: tab === 'tryout' ? 'var(--accent)' : undefined }}>Try-out & benchmark</button>}
             <button className="btn sm career-tab" data-tab="saves" onClick={() => go('saves')} style={{ borderColor: tab === 'saves' ? 'var(--accent)' : undefined }}>Saves</button>
+            <button className="btn sm career-tab" data-tab="halloffame" onClick={() => go('halloffame')} style={{ borderColor: tab === 'halloffame' ? 'var(--accent)' : undefined }}>Hall of Fame</button>
           </div>
         )}
+        {!showEntry && gated && !st.started && <HallLink active={tab === 'halloffame'} onOpen={() => go('halloffame')} />}
         {!showEntry && !gated && (
           <div className="row" data-tour="career-tabs" style={{ gap: 6, flexWrap: 'wrap', marginBottom: 16 }}>
             {TABS.map((t) => (

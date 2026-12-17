@@ -11,6 +11,7 @@ import { existsSync, readdirSync } from 'fs'
 import { pathToFileURL } from 'url'
 import { readFileSync } from 'fs'
 import { dataDir, setTrackResolver, store } from './storage'
+import { registerPhase23Ipc } from './phase23Ipc'
 import { SlotStore, atomicWrite } from './careerSlots'
 import { applyGraphics, detectHardware, listGraphicsBackups, readGraphics, revertGraphics, startBench, type BenchHandle } from './bench'
 import { steamLibraries } from './tracks/scanner'
@@ -613,6 +614,7 @@ app.whenReady().then(async () => {
     if (!harness && Array.isArray((c as { cars?: unknown }).cars)) await syncCspDamageAfterSave(join(app.getPath('documents'), 'Assetto Corsa'), c as never).catch(() => 'none')
     return true
   })
+  registerPhase23Ipc({ win: () => win, cars: async () => (await cars.load()).cars, trophyDir })
   ipcMain.handle('career:skins', async (_e, carId: string) => (typeof carId === 'string' ? listAcSkins(carId, (await cars.load()).cars) : []))
   ipcMain.handle('career:carMedia', async (_e, carId: string, skin?: string | null) => (typeof carId === 'string' ? carMedia(carId, (await cars.load()).cars, typeof skin === 'string' ? skin : null) : { skins: [] }))
   ipcMain.handle('career:carBio', async (_e, carId: string) => (typeof carId === 'string' ? carBio(carId, (await cars.load()).cars) : { tags: [], specs: {}, torqueCurve: [], powerCurve: [] }))

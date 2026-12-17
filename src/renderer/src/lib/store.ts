@@ -48,6 +48,9 @@ interface State {
   /** v1.4.9: Legends card to open when the Legends page mounts (from a driver unlock hint). */
   legendFocus: string | null
   openLegend: (cardId: string) => void
+  /** Phase 2 (B4): Academy month/week to open when the Programme page mounts (from the coaching loop). */
+  academyFocus: { month: number; weekId: string } | null
+  openAcademy: (month: number, weekId: string) => void
   refreshCars: (rescan?: boolean) => Promise<void>
   openMechanics: (systemId: string) => void
   /** Accepts the retired 'garage' route too and redirects it to Settings → Wheel & Hardware (no dead ends). */
@@ -97,6 +100,8 @@ export const useApp = create<State>((set, get) => ({
   mechanicsFocus: null,
   legendFocus: null,
   openLegend: (cardId) => set({ legendFocus: cardId, route: 'legends' }),
+  academyFocus: null,
+  openAcademy: (month, weekId) => set({ academyFocus: { month, weekId }, route: 'programme' }),
   openMechanics: (id) => set({ mechanicsFocus: id, route: 'mechanics' }),
   refreshCars: async (rescan = false) => {
     if (rescan) set({ carScanning: true })

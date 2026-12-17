@@ -4,6 +4,7 @@
 // frame. Full-detail files from the user's install are loaded whole (loadTrophyModel never decimates).
 // If WebGL or the model fails, the studio still stays up.
 import { useEffect, useRef, useState } from 'react'
+import { disposeRenderer } from '../../lib/threeDispose'
 import { clampTrophyOrbit, lerpOrbit, motionFor, trophyPresetOrbit, TROPHY_ORBIT, WEBGL_FALLBACK_NOTE, type Orbit, type TrophyView } from '@shared/career'
 import { TrophyStill, trophyGlbUrl } from './trophies'
 import { disposeObject, loadTrophyModel, type LoaderLibs } from './trophyLoad'
@@ -176,7 +177,7 @@ async function createRig(L: LoaderLibs & { OrbitControls: typeof import('three/e
     show, goTo, startIdle: () => { if (motionFor(get().reduce).autoRotate) controls.autoRotate = true },
     dispose: () => {
       disposed = true; cancelAnimationFrame(raf); ro.disconnect(); canvas.removeEventListener('dblclick', reset)
-      controls.dispose(); drop(); envRT.dispose(); renderer.dispose(); renderer.forceContextLoss(); canvas.remove()
+      controls.dispose(); drop(); envRT.dispose(); disposeRenderer(renderer); canvas.remove()
     }
   }
 }

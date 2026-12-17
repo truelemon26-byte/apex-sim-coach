@@ -12,7 +12,7 @@ describe('Settings → Career navigation', () => {
   it('lists the nine groups in order and opens Settings at a card', async () => {
     const nav = await import('../src/renderer/src/lib/careerSettingsNav')
     const { useApp } = await import('../src/renderer/src/lib/store')
-    expect(nav.CAREER_SETTINGS_SECTIONS.map((s) => s.label)).toEqual(['General & saves', 'Tracks', 'Grid & benchmark', 'Grid balance', 'Clubman Cup', 'Weather & time (Pure)', '2REAL traffic', 'Free roam', 'Trophies', 'Audio', 'Performance'])
+    expect(nav.CAREER_SETTINGS_SECTIONS.map((s) => s.label)).toEqual(['General & saves', 'Backups & transfer', 'Tracks', 'Grid & benchmark', 'Grid balance', 'Clubman Cup', 'Weather & time (Pure)', '2REAL traffic', 'Free roam', 'Trophies', 'Audio', 'Performance'])
     useApp.setState({ route: 'career' } as never)
     nav.openCareerSettings('cup')
     expect(useApp.getState().route).toBe('settings')
