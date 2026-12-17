@@ -4,12 +4,18 @@
 // trade-off; nothing marks the "right" one. Scoring reads the situation (blaming the car after your own crash backfires, a natural
 // sponsor mention while their objective is live pays extra, composure under a rival's jab earns top marks, contradicting the stewards
 // costs you). Each interview pays once (CareerState.interviews), through the ledger.
+// v1.5.34: the bank is 85+ templates (interviewBank.ts), sessions are 4 questions picked by context (outcome, story, people,
+// paddock), and a question asked in any of the previous INTERVIEW_COOLDOWN_ROUNDS press sessions is never asked again until it
+// has rested (chronological plan over every settled round + the persisted CareerState.interviews.recent history).
 import { CAREER_CARS, SPONSORS, TEAMS } from './catalog'
 import { news, rng, tx, type CareerState, type Round, type Season } from './engine'
-import { damageOf, performanceImpact } from './damage'
+import { performanceImpact } from './damage'
+import { nightPlanFor } from './conditions'
+import { EXTRA_BANK, P, rf, rv, sp, type Tpl } from './interviewBank'
 
 export type InterviewTone = 'own-it' | 'blame-car' | 'blame-crew' | 'sponsor-plug' | 'technical' | 'mind-games' | 'trash-talk' | 'deflect' | 'contradict-stewards' | 'humble' | 'bold' | 'diplomatic'
 export type InterviewContext = 'post-race' | 'win' | 'podium' | 'incident' | 'damage' | 'post-quali' | 'rival' | 'sponsor' | 'team' | 'championship' | 'paddock'
+  | 'points' | 'midfield' | 'backmarker' | 'comeback' | 'dropped' | 'weather' | 'milestone' | 'streak' | 'contract' | 'cup' | 'strategy'
 export interface InterviewFacts {
   track: string; series: string; car: string; round: number
   position?: number; grid?: number; field?: number; dnf?: boolean; dnfReason?: string
@@ -18,13 +24,28 @@ export interface InterviewFacts {
   sponsor?: { name: string; objective: string | null }
   team?: string
   champPos?: number; champGap?: number
+  /** v1.5.34: grid minus finish (positive = places gained) */
+  gained?: number
+  /** v1.5.34: conditions the race really ran in (recorded at launch; time of day falls back to the round's night plan) */
+  wet?: boolean; timeOfDay?: 'day' | 'dusk' | 'night'
+  /** v1.5.34: career milestones from real settled rounds */
+  firstWin?: boolean; firstPodium?: boolean; races?: number; winStreak?: number; podiumStreak?: number
+  /** v1.5.34: rounds still to run in this season, and whether a Clubman Cup season is live */
+  roundsLeft?: number; cupActive?: boolean
 }
 export interface InterviewAnswer { id: string; tone: InterviewTone; text: string }
 export interface InterviewQuestion { id: string; context: InterviewContext; journalist: string; outlet: string; tag: string; text: string; answers: InterviewAnswer[] }
 export interface Interview { id: string; at: string; title: string; tag: string; facts: InterviewFacts; questions: InterviewQuestion[] }
 export interface InterviewScore { points: number; credits: number; sponsorBonus: number; fanBonus: number; fine: number; rep: number; reaction: string }
 export interface InterviewResult { at: string; title: string; answers: Record<string, string>; scores: Record<string, InterviewScore>; credits: number; fine: number; rep: number; breakdown: { label: string; amount: number }[]; headline: string; quote: string }
-export interface InterviewState { done: Record<string, InterviewResult> }
+export interface InterviewRecent { id: string; roundAt: string; interview: string }
+export interface InterviewState { done: Record<string, InterviewResult>; /** v1.5.34: question ids asked in recent press sessions (newest last, capped) */ recent?: InterviewRecent[] }
+/** Questions in a press session. */
+export const INTERVIEW_QUESTIONS = 4
+/** A question rests for this many press sessions before it can be asked again. */
+export const INTERVIEW_COOLDOWN_ROUNDS = 8
+/** How many asked questions the save remembers. */
+export const INTERVIEW_RECENT_KEEP = 40
 
 export const MEDIA_BONUS: Record<number, number> = { 3: 200, 2: 130, 1: 60, 0: 0, [-1]: 0, [-2]: 0, [-3]: 0 }
 export const INTERVIEW_CAP = 650
@@ -35,9 +56,11 @@ export function scoreAnswer(tone: InterviewTone, ctx: InterviewContext, f: Inter
   let p = 0, reaction = '', sponsorBonus = 0, fanBonus = 0
   const bad = !!f.dnf || f.damagePct >= 20
   const behindRival = !!f.rival && f.rival.ahead
+  const glory = ctx === 'win' || ctx === 'podium' || ctx === 'milestone' || ctx === 'streak'
+  const techy = ctx === 'post-quali' || ctx === 'damage' || ctx === 'post-race' || ctx === 'strategy' || ctx === 'weather' || ctx === 'dropped' || ctx === 'midfield' || ctx === 'backmarker' || ctx === 'points' || ctx === 'comeback'
   switch (tone) {
     case 'own-it':
-      p = f.fault === 'self' ? 3 : bad ? 2 : ctx === 'win' || ctx === 'podium' ? 0 : 1
+      p = f.fault === 'self' ? 3 : bad ? 2 : glory ? 0 : 1
       reaction = f.fault === 'self' ? 'Owning a mistake the replay already showed earned instant respect in the paddock.' : bad ? 'Taking the hit for the team reads well, even if it was not all on you.' : ctx === 'win' || ctx === 'podium' ? 'Self-criticism on a good day sounded oddly flat; the fans wanted a bit of joy.' : 'Honest and measured. Nobody will quote it, nobody will hold it against you.'
       break
     case 'blame-car':
@@ -53,7 +76,7 @@ export function scoreAnswer(tone: InterviewTone, ctx: InterviewContext, f: Inter
       reaction = f.sponsor ? (f.sponsor.objective ? `${f.sponsor.name} loved hearing their campaign woven in naturally while the objective is live.` : `A tidy mention for ${f.sponsor.name}; it pleased the partner without sounding scripted.`) : 'Name-dropping partners you do not have sounded like an audition for an advert.'
       break
     case 'technical':
-      p = ctx === 'post-quali' || ctx === 'damage' || ctx === 'post-race' ? 2 : 1
+      p = techy ? 2 : 1
       reaction = 'Specific and credible: engineers nodded along and the specialist press ran the detail.'
       break
     case 'mind-games':
@@ -74,8 +97,8 @@ export function scoreAnswer(tone: InterviewTone, ctx: InterviewContext, f: Inter
       p = -3; reaction = 'Publicly contradicting the stewards and the telemetry is a PR own goal and invites a closer look next time.'
       break
     case 'humble':
-      p = ctx === 'win' || ctx === 'podium' ? 2 : 1
-      reaction = ctx === 'win' || ctx === 'podium' ? 'Gracious in victory: the quote people share is the one that thanks the crew.' : 'Grounded and likeable.'
+      p = glory || ctx === 'backmarker' ? 2 : 1
+      reaction = glory ? 'Gracious in victory: the quote people share is the one that thanks the crew.' : 'Grounded and likeable.'
       break
     case 'bold':
       p = f.champPos && f.champPos <= 2 ? 3 : f.champPos && f.champPos > 5 ? -1 : ctx === 'win' ? 2 : 0
@@ -83,8 +106,8 @@ export function scoreAnswer(tone: InterviewTone, ctx: InterviewContext, f: Inter
       reaction = p >= 2 ? 'Confident, backed by the results, and it set the narrative for the next round.' : p < 0 ? 'Big talk from deep in the standings. The odds compilers chuckled.' : 'Bold, but the numbers do not back it up yet.'
       break
     case 'diplomatic':
-      p = ctx === 'team' || ctx === 'sponsor' ? 2 : 1
-      reaction = ctx === 'team' || ctx === 'sponsor' ? 'Diplomatic and smart: doors stay open and nobody inside the team feels slighted.' : 'Careful words. Nobody upset, nobody inspired.'
+      p = ctx === 'team' || ctx === 'sponsor' || ctx === 'contract' ? 2 : 1
+      reaction = ctx === 'team' || ctx === 'sponsor' || ctx === 'contract' ? 'Diplomatic and smart: doors stay open and nobody inside the team feels slighted.' : 'Careful words. Nobody upset, nobody inspired.'
       break
   }
   p = clampPts(p)
@@ -95,14 +118,10 @@ export function scoreAnswer(tone: InterviewTone, ctx: InterviewContext, f: Inter
 
 // ───────────────────────── question bank (every answer: 2–4 sentences, no labels)
 
-const JOURNALISTS: [string, string][] = [['Hollie Brannigan', 'Paddock Wire'], ['Marcus Thewlis', 'Apex Autosport'], ['Daniela Ferro', 'Circuit Chronicle'], ['Ravi Mistry', 'Grid Talk Radio'], ['Siobhan Kerr', 'StageSide Rally'], ['Tom Ashby', 'Clubman Weekly']]
-type Tpl = { id: string; ctx: InterviewContext; tag: string; when: (f: InterviewFacts) => boolean; q: (f: InterviewFacts) => string; a: Partial<Record<InterviewTone, (f: InterviewFacts) => string>> }
-const P = (n?: number) => (n ? `P${n}` : 'that result')
-const rv = (f: InterviewFacts) => f.rival?.name ?? 'the driver ahead'
-const rf = (f: InterviewFacts) => (f.rival?.name ?? 'them').split(' ')[0]
-const sp = (f: InterviewFacts) => f.sponsor?.name ?? 'our partners'
+const JOURNALISTS: [string, string][] = [['Hollie Brannigan', 'Paddock Wire'], ['Marcus Thewlis', 'Apex Autosport'], ['Daniela Ferro', 'Circuit Chronicle'], ['Ravi Mistry', 'Grid Talk Radio'], ['Siobhan Kerr', 'StageSide Rally'], ['Tom Ashby', 'Clubman Weekly'],
+  ['Priya Lennox', 'The Pit Straight'], ['Callum Ferris', 'BBC Radio Motorsport'], ['Ingrid Halvorsen', 'Racecraft Monthly'], ['Jamal Okafor', 'Trackside Live'], ['Fiona McAllister', 'The Chequered Post'], ['Dominic Rourke', 'Late Braking Podcast'], ['Elena Vasquez', 'Grid Insider'], ['Gareth Pryce', 'Motorsport Gazette']]
 
-const BANK: Tpl[] = [
+const LEGACY_BANK: Tpl[] = [
   { id: 'race-pace', ctx: 'post-race', tag: 'Post-Race Parc Fermé', when: (f) => !!f.position && !f.dnf,
     q: (f) => `${P(f.position)} at ${f.track}. From the outside the gap to the front seemed to open up in the second half of the race, just as the tyres went off. Was that pace, a tyre call, or something you would rather keep inside the garage?`,
     a: {
@@ -193,11 +212,19 @@ const BANK: Tpl[] = [
     } }
 ]
 
+/** Every press question template (v1.5.7 originals + the v1.5.34 expansion). */
+export const BANK: Tpl[] = [...LEGACY_BANK, ...EXTRA_BANK]
+export const INTERVIEW_BANK_SIZE = BANK.length
+
 // ───────────────────────── building sessions from the career
 
-function shuffle<T>(xs: T[], r: () => number): T[] { const a = [...xs]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
 
-export function factsFor(st: CareerState, season: Season, r: Round): InterviewFacts {
+/** Running career history before a round (real settled rounds only), for milestones and streaks. */
+export interface InterviewHistory { races: number; wins: number; podiums: number; winStreak: number; podiumStreak: number }
+const EMPTY_HIST: InterviewHistory = { races: 0, wins: 0, podiums: 0, winStreak: 0, podiumStreak: 0 }
+const WET = new Set(['drizzle', 'light_rain', 'rain'])
+
+export function factsFor(st: CareerState, season: Season, r: Round, hist: InterviewHistory = EMPTY_HIST): InterviewFacts {
   const res = r.result
   const car = st.cars.find((c) => c.uid === season.carUid)
   const zones = r.sessionDamage?.at(-1)?.zones ?? null
@@ -209,14 +236,28 @@ export function factsFor(st: CareerState, season: Season, r: Round): InterviewFa
   const open = spDef?.d?.objectives.find((o) => !spDef.s.met.includes(o.id))
   const tbl = standingsLite(season)
   const mePos = tbl.findIndex((x) => x.id === 'me') + 1
+  const position = res?.dnf ? undefined : res?.position
+  const grid = r.qualifying?.position
+  const win = position === 1, podium = !!position && position <= 3
+  let timeOfDay: InterviewFacts['timeOfDay']
+  try { timeOfDay = r.raceConditions?.timeOfDay ?? nightPlanFor(season, r).timeOfDay } catch { timeOfDay = undefined }
+  const idx = season.rounds.findIndex((x) => x.id === r.id)
   return {
     track: r.track.name, series: st.seriesNames[season.series] ?? season.series, car: (car && CAREER_CARS.find((c) => c.id === car.carId)?.name) || 'the car', round: r.index,
-    position: res?.dnf ? undefined : res?.position, grid: r.qualifying?.position, field: season.rivals.length + 1, dnf: !!res?.dnf, dnfReason: res?.dnf?.reason,
+    position, grid, field: season.rivals.length + 1, dnf: !!res?.dnf, dnfReason: res?.dnf?.reason,
     damagePct, fault, clean: res?.clean,
     rival: rr?.p ? { name: rr.p.name, position: rr.x.position, ahead: rr.x.position < me } : undefined,
     sponsor: spDef?.d ? { name: spDef.d.name, objective: open?.label ?? null } : undefined,
     team: st.team ? TEAMS.find((t) => t.id === st.team!.id)?.name : undefined,
-    champPos: mePos || undefined, champGap: mePos > 1 ? tbl[0].points - (tbl[mePos - 1]?.points ?? 0) : undefined
+    champPos: mePos || undefined, champGap: mePos > 1 ? tbl[0].points - (tbl[mePos - 1]?.points ?? 0) : undefined,
+    gained: position && grid ? grid - position : undefined,
+    wet: r.raceConditions ? WET.has(r.raceConditions.weather) : undefined,
+    timeOfDay,
+    firstWin: win && hist.wins === 0, firstPodium: podium && hist.podiums === 0,
+    races: hist.races + 1,
+    winStreak: win ? hist.winStreak + 1 : 0, podiumStreak: podium ? hist.podiumStreak + 1 : 0,
+    roundsLeft: idx >= 0 ? season.rounds.length - idx - 1 : undefined,
+    cupActive: (st.cup?.seasons ?? []).some((c) => c.rounds.some((x) => x.status !== 'done'))
   }
 }
 function standingsLite(season: Season): { id: string; points: number }[] {
@@ -225,26 +266,101 @@ function standingsLite(season: Season): { id: string; points: number }[] {
   return [...pts].map(([id, points]) => ({ id, points })).sort((a, b) => b.points - a.points)
 }
 
-const CTX_ORDER = (f: InterviewFacts): InterviewContext[] => [f.position === 1 ? 'win' : f.position && f.position <= 3 ? 'podium' : 'post-race', ...(f.dnf || f.damagePct >= 20 ? ['incident' as const] : []), 'rival', 'championship', 'sponsor', 'damage', 'post-quali', 'team', 'paddock']
+/** Context priority for a session: outcome first, then the story of the race, then the people, then the paddock. */
+export function contextOrder(f: InterviewFacts): InterviewContext[] {
+  const field = f.field ?? 20
+  const outcome: InterviewContext = f.dnf ? 'incident' : f.position === 1 ? 'win' : f.position && f.position <= 3 ? 'podium' : f.position && f.position <= 10 ? 'points' : f.position && f.position > Math.ceil(field * 0.7) ? 'backmarker' : f.position ? 'midfield' : 'post-race'
+  const story: InterviewContext[] = []
+  if (f.firstWin || f.firstPodium || (f.races && [1, 5, 10, 25, 50, 75, 100].includes(f.races))) story.push('milestone')
+  if ((f.winStreak ?? 0) >= 2 || (f.podiumStreak ?? 0) >= 3) story.push('streak')
+  if ((f.gained ?? 0) >= 4) story.push('comeback')
+  if ((f.gained ?? 0) <= -3) story.push('dropped')
+  if (f.wet || (f.timeOfDay && f.timeOfDay !== 'day')) story.push('weather')
+  if (!f.dnf && f.damagePct >= 20) story.push('incident')
+  if (f.damagePct >= 8) story.push('damage')
+  const people: InterviewContext[] = ['rival', 'championship', 'sponsor', ...(f.cupActive ? ['cup' as const] : []), 'team', 'contract']
+  return [...new Set<InterviewContext>([outcome, 'post-race', ...story, 'post-quali', ...people, 'strategy', 'paddock'])]
+}
 
-/** A press session (3 questions) for a settled real round. */
-export function interviewFor(st: CareerState, season: Season, r: Round): Interview | null {
-  if (r.status !== 'done' || !r.result || r.result.fixture) return null
-  const f = factsFor(st, season, r)
-  const rnd = rng(`interview|${season.id}|${r.id}`)
+function shuffle<T>(xs: T[], r: () => number): T[] { const a = [...xs]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
+
+/**
+ * Pick the questions for one session. Candidates already asked in the cooldown window are excluded; one question per context in
+ * priority order (outcome first, at most one "post-race" generic), then any eligible rested question, and only if every eligible
+ * question is resting does the least recently asked one come back.
+ */
+export function pickQuestions(f: InterviewFacts, recentIds: readonly string[], rnd: () => number, n = INTERVIEW_QUESTIONS): Tpl[] {
+  const resting = new Set(recentIds)
+  const eligible = BANK.filter((t) => { try { return t.when(f) } catch { return false } })
   const picked: Tpl[] = []
-  for (const ctx of CTX_ORDER(f)) {
-    const opts = BANK.filter((t) => t.ctx === ctx && t.when(f) && !picked.includes(t))
-    if (opts.length) picked.push(opts[Math.floor(rnd() * opts.length)])
-    if (picked.length >= 3) break
+  const take = (pool: Tpl[]) => { const opts = pool.filter((t) => !picked.includes(t) && !resting.has(t.id)); if (opts.length) picked.push(opts[Math.floor(rnd() * opts.length)]); return opts.length > 0 }
+  const order = contextOrder(f)
+  // the first question is always about the result itself
+  take(eligible.filter((t) => t.ctx === order[0])) || take(eligible.filter((t) => t.ctx === 'post-race'))
+  for (const ctx of order.slice(1)) {
+    if (picked.length >= n) break
+    if (ctx === 'post-race' && picked.some((t) => t.ctx === order[0])) continue
+    take(eligible.filter((t) => t.ctx === ctx))
   }
-  const journalists = shuffle(JOURNALISTS, rnd)
-  const questions: InterviewQuestion[] = picked.map((t, i) => ({
-    id: t.id, context: t.ctx, tag: t.tag, journalist: journalists[i % journalists.length][0], outlet: journalists[i % journalists.length][1], text: t.q(f),
-    answers: shuffle(Object.entries(t.a).map(([tone, fn]) => ({ id: `${t.id}:${tone}`, tone: tone as InterviewTone, text: fn!(f) })), rnd)
-  }))
-  const tag = questions[0]?.tag ?? 'Paddock Mic'
-  return { id: `iv:${season.id}:${r.id}`, at: r.date, title: `${f.position ? `P${f.position}` : f.dnf ? 'DNF' : 'Result'} · R${r.index} ${f.track}`, tag, facts: f, questions }
+  while (picked.length < n && take(eligible)) { /* any rested eligible question */ }
+  if (picked.length < n) {
+    // everything eligible is resting: bring back the ones asked longest ago
+    const age = (id: string) => { const i = recentIds.lastIndexOf(id); return i < 0 ? -1 : i }
+    const back = eligible.filter((t) => !picked.includes(t)).sort((a, b) => age(a.id) - age(b.id))
+    picked.push(...back.slice(0, n - picked.length))
+  }
+  return picked
+}
+
+const realRound = (r: Round) => r.status === 'done' && !!r.result && !r.result.fixture
+interface Plan { byRound: Map<string, Interview>; order: string[] }
+const PLAN_CACHE = new WeakMap<CareerState, Plan>()
+
+/** Every settled real round in race order, each with its press session; each excludes the questions of the sessions before it. */
+export function interviewPlan(st: CareerState): Plan {
+  const hit = PLAN_CACHE.get(st)
+  if (hit) return hit
+  const rounds: { season: Season; r: Round; si: number }[] = []
+  st.seasons.forEach((season, si) => { for (const r of season.rounds) if (realRound(r)) rounds.push({ season, r, si }) })
+  rounds.sort((a, b) => a.r.date.localeCompare(b.r.date) || a.si - b.si || a.r.index - b.r.index)
+  const saved = st.interviews?.recent ?? []
+  const byRound = new Map<string, Interview>()
+  const order: string[] = []
+  const asked: string[][] = []
+  let hist: InterviewHistory = { ...EMPTY_HIST }
+  for (const { season, r } of rounds) {
+    const f = factsFor(st, season, r, hist)
+    const id = 'iv:' + season.id + ':' + r.id
+    const done = st.interviews?.done?.[id]
+    // questions asked in the previous sessions of this plan + those the save remembers from earlier rounds
+    const window = asked.slice(-INTERVIEW_COOLDOWN_ROUNDS).flat()
+    const remembered = saved.filter((x) => x.roundAt < r.date && x.interview !== id).slice(-INTERVIEW_RECENT_KEEP).map((x) => x.id)
+    const recentIds = [...remembered, ...window]
+    const rnd = rng('interview|' + season.id + '|' + r.id)
+    // an interview already given keeps the questions it was given with (answer keys are question ids)
+    const givenIds = done ? Object.keys(done.answers) : null
+    const picked = givenIds && givenIds.every((q) => BANK.some((t) => t.id === q)) ? givenIds.map((q) => BANK.find((t) => t.id === q)!) : pickQuestions(f, recentIds, rnd)
+    const journalists = shuffle(JOURNALISTS, rnd)
+    const questions: InterviewQuestion[] = picked.map((t, i) => ({
+      id: t.id, context: t.ctx, tag: t.tag, journalist: journalists[i % journalists.length][0], outlet: journalists[i % journalists.length][1], text: t.q(f),
+      answers: shuffle(Object.entries(t.a).map(([tone, fn]) => ({ id: t.id + ':' + tone, tone: tone as InterviewTone, text: fn!(f) })), rnd)
+    }))
+    const tag = questions[0]?.tag ?? 'Paddock Mic'
+    byRound.set(r.id + '|' + season.id, { id, at: r.date, title: (f.position ? 'P' + f.position : f.dnf ? 'DNF' : 'Result') + ' · R' + r.index + ' ' + f.track, tag, facts: f, questions })
+    order.push(r.id + '|' + season.id)
+    asked.push(givenIds ?? picked.map((t) => t.id))
+    const pos = r.result!.dnf ? 0 : r.result!.position
+    hist = { races: hist.races + 1, wins: hist.wins + (pos === 1 ? 1 : 0), podiums: hist.podiums + (pos >= 1 && pos <= 3 ? 1 : 0), winStreak: pos === 1 ? hist.winStreak + 1 : 0, podiumStreak: pos >= 1 && pos <= 3 ? hist.podiumStreak + 1 : 0 }
+  }
+  const plan = { byRound, order }
+  PLAN_CACHE.set(st, plan)
+  return plan
+}
+
+/** A press session (4 questions) for a settled real round. */
+export function interviewFor(st: CareerState, season: Season, r: Round): Interview | null {
+  if (!realRound(r)) return null
+  return interviewPlan(st).byRound.get(r.id + '|' + season.id) ?? null
 }
 
 /** Every interview that can still be given: settled real rounds of the current and previous season, newest first. */
@@ -256,7 +372,7 @@ export function pendingInterviews(st: CareerState): Interview[] {
   return out.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 4)
 }
 export function findInterview(st: CareerState, id: string): Interview | null {
-  for (const s of st.seasons) for (const r of s.rounds) { const iv = interviewFor(st, s, r); if (iv?.id === id) return iv }
+  for (const iv of interviewPlan(st).byRound.values()) if (iv.id === id) return iv
   return null
 }
 
@@ -295,6 +411,8 @@ export function answerInterview(st: CareerState, id: string, answers: Record<str
   const spiky = Object.entries(answers).some(([, aid]) => /:(trash-talk|mind-games)$/.test(aid))
   s = { ...s, reputation: Math.max(0, (s.reputation ?? 0) + rep), rivalRoster: spiky && rivalName ? s.rivalRoster.map((p) => (p.name === rivalName ? { ...p, rivalry: Math.min(100, p.rivalry + 8) } : p)) : s.rivalRoster }
   const result: InterviewResult = { at, title: iv.title, answers, scores, credits, fine: fineApplied, rep, breakdown, headline, quote: lead.text.split('. ')[0].replace(/\.$/, '') + '.' }
-  s = { ...s, interviews: { done: { ...(s.interviews?.done ?? {}), [id]: result } } }
+  // v1.5.34: remember what was asked so the next sessions rest these questions (persisted in the career save)
+  const recent = [...(s.interviews?.recent ?? []).filter((x) => x.interview !== id), ...iv.questions.map((q) => ({ id: q.id, roundAt: iv.at, interview: id }))].slice(-INTERVIEW_RECENT_KEEP)
+  s = { ...s, interviews: { done: { ...(s.interviews?.done ?? {}), [id]: result }, recent } }
   return news(s, 'info', `Press: "${headline}". ${credits ? `+${credits} cr in media bonuses.` : 'No media bonus.'}${fineApplied ? ` Fined ${fineApplied} cr.` : ''}`, undefined, at)
 }

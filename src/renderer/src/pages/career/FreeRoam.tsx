@@ -13,6 +13,7 @@ import { CarBioPanel } from '../../components/career/CarBio'
 import { acEnv, twoRealEnabled, twoRealStatus, type AcEnvInfo } from '../../lib/acCareer'
 import { api } from '../../lib/api'
 import { useCareer } from '../../lib/career'
+import { announceFreeRoamStart } from '../../lib/careerNarration'
 import { useApp } from '../../lib/store'
 import { useCtx } from './ctx'
 
@@ -71,7 +72,7 @@ export function FreeRoam() {
   const next = nextMilestone(fr.stats.metres)
   const helmet = HELMET_LIVERIES.find((h) => h.id === st.helmets.equipped)
   const wear = (id: string) => RACEWEAR.find((w) => w.id === id)?.name
-  const go2 = async () => { setBusy(true); await launchFreeRoam(opts); setBusy(false) }
+  const go2 = async () => { setBusy(true); announceFreeRoamStart(); await launchFreeRoam(opts); setBusy(false) }
 
   // ── no dead ends: every empty state says what to do and gives the button
   if (!st.cars.length) return <Empty title="Free Roam needs a car of yours" text="Free Roam uses the cars you own in your career, with their upgrades. Buy one in the Dealership and it appears here." action="Open the Dealership" onGo={() => go('dealer')} />

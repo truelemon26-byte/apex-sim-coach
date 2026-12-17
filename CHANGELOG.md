@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.5.34 (17 Dec 2026)
+The full notes are in [RELEASE-NOTES-1.5.34.md](RELEASE-NOTES-1.5.34.md).
+
+- Press conferences: 87 questions (76 new), 4 per session, matched to the race, with an 8-session cooldown saved with the career.
+- Narrator: 221 new pre-recorded lines across 29 moments, several versions of each, never the same line twice in a row. No downloads while playing.
+- Garage upgrades fixed: every tier listed with cost after trade-in, bays, repair discount (5 / 10 / 15%) and the reason a move is unavailable.
+- One bay count everywhere: an extra bay holds its car, and broken bay counts in saves are repaired on load.
+- Damaged-car warning before a session: Repair & Launch, Launch Damaged or Cancel, with the bill and any shortfall.
+- 8 unlockable animated garage door styles, chosen in the Garage tab, with a replay button. Respects Reduce motion.
+
 ## 1.5.33 (17 Dec 2026)
 The full notes are in [RELEASE-NOTES-1.5.33.md](RELEASE-NOTES-1.5.33.md).
 

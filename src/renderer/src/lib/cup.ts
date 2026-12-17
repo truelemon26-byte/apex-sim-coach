@@ -7,7 +7,7 @@ import {
 } from '@shared/career'
 import { api } from './api'
 import { useApp } from './store'
-import { useCareer } from './career'
+import { guardDamagedLaunch, useCareer } from './career'
 import { acEnv, installedAcCars, pinSkinFor, poolWithSkins } from './acCareer'
 import { speak } from './voice'
 
@@ -61,6 +61,9 @@ export const useCup = create<CupUI>((set, get) => ({
     if (found.round.status === 'upcoming') {
       try { const next = enterCupRound(st, roundId, car, new Date()); await C.save(next); st = next } catch (e) { C.setToast(err(e), 'err'); return }
     }
+    // v1.5.34: Liam's own car in the cup gets the same pre-session damage check (a loaned cup car arrives clean)
+    if (found.cup.car.ownedUid && !(await guardDamagedLaunch(found.cup.car.ownedUid, `${found.round.track?.name ?? 'the'} Clubman Cup round`))) return
+    st = useCareer.getState().st
     const f = findCupRound(st, roundId)!
     const env = await acEnv(true)
     if (env.method === 'unavailable') { C.setToast(`${env.notes.join(' ')} The round is entered; launch it again once Assetto Corsa is available. No second fee.`, 'err'); return }

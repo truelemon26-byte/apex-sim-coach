@@ -5,7 +5,8 @@ import { sayName } from '@shared/voice/engineerSpeech'
 import { elevenSettings } from '@shared/voice/eleven'
 import { create } from 'zustand'
 import * as careerEngine from '@shared/career'
-import { hasDamage, damageOf, performanceImpact } from '@shared/career'
+import { gateDamagedLaunch } from '@shared/career'
+import { askDamage } from './damagePrompt'
 import {
   CareerError, balanceOptionsFrom, EVENT_TIERS, allCareerCars, autoLinks, careerCarById, classify, claimTraining, emptyCareer, enterRound, findRound, fmtCr, lapAccepted, mapRound, swapRoundTrack, replaceTrackInCalendar, unblockTrack, blockTrack,
   applyUnlocks, outcomeFromRace, referenceFor, referenceFromSession, settleRound, stageTarget, summarise, tx, unlockById,
@@ -88,6 +89,17 @@ interface CareerUI {
   simulateTime: (mode: SimMode, o?: { pauseOnMajor?: boolean }) => SimReport | null
 }
 
+const SESSION_WORD: Record<string, string> = { practice: 'Practice', qualifying: 'Qualifying', race: 'Race', stage: 'Rally stage' }
+/** v1.5.34 the pre-session damage gate for launches outside this store (Clubman Cup in Liam's own car). True = go ahead. */
+export async function guardDamagedLaunch(carUid: string | null | undefined, session: string): Promise<boolean> {
+  const C = useCareer.getState()
+  const st = C.st
+  if (!carUid) return true
+  const gate = await gateDamagedLaunch(st, carUid, carFor(st, carUid), askDamage, session)
+  if (gate.state !== st) await C.save(gate.state)
+  if (gate.message) C.setToast(gate.message, gate.proceed ? 'ok' : 'err')
+  return gate.proceed
+}
 const carFor = (st: CareerState, uid: string) => { const o = st.cars.find((c) => c.uid === uid); return o ? allCareerCars(st.modList).find((c) => c.id === o.carId) ?? careerCarById(o.carId) : undefined }
 const driverName = () => useApp.getState().profile.name || 'Driver'
 /** v1.5.7: how the engineer addresses the player (Driver Profile name + pronunciation database / override). */
@@ -485,11 +497,11 @@ export const useCareer = create<CareerUI>((set, get) => ({
     const car = carFor(st, f.season.carUid)
     if (!own || !car) return
     if (st.pendingCrash) { set({ toast: { text: 'Settle the crash prompt first: appeal it or accept the DNF.', tone: 'err' } }); return }
-    const dmg = damageOf(own)
-    if (hasDamage(dmg)) {
-      const pct = Math.round(performanceImpact(dmg).conditionPct)
-      set({ toast: { text: `${car.name} is damaged (${pct}% condition). Repair it in the garage or it will run slower and may not finish.`, tone: 'err' } })
-    }
+    // v1.5.34: a damaged car stops here (before AC launches) until the player picks Repair & Launch, Launch Damaged or Cancel
+    const gate = await gateDamagedLaunch(st, own.uid, car, askDamage, `${f.round.track.name} — ${SESSION_WORD[kind] ?? kind}`)
+    if (gate.state !== st) { await get().save(gate.state); st = gate.state }
+    if (gate.message) set({ toast: { text: gate.message, tone: gate.proceed ? 'ok' : 'err' } })
+    if (!gate.proceed) return
     const model = acModelFor(car, st.links[car.id], f.round.stage ?? own.stage)
     if (!model) { set({ toast: { text: `${car.name} has no Assetto Corsa version linked — link the installed mod in the garage first.`, tone: 'err' } }); return }
     const env = await acEnv(true)
@@ -505,6 +517,12 @@ export const useCareer = create<CareerUI>((set, get) => ({
     const careerSettings = useApp.getState().settings
     try { built = specForRound(st, f.season, f.round, kind, { driverName: driverName(), installed, weathers: env.weathers, pool, model, skin: pin.skin, stageIndex, balance: balanceOptionsFrom(careerSettings?.careerBalance), twoReal, practiceMin: sessionMinutes(careerSettings?.careerPracticeMin, DEFAULT_PRACTICE_MIN), qualifyingMin: sessionMinutes(careerSettings?.careerQualifyingMin, DEFAULT_QUALIFYING_MIN) }) }
     catch (e) { set({ toast: { text: (e as Error).message, tone: 'err' } }); return }
+    // v1.5.34: remember the conditions the race really runs in (the press asks about night / wet races only when they happened)
+    if (kind === 'race' && built.spec.conditions) {
+      const c = built.spec.conditions
+      st = mapRound(st, roundId, (r) => ({ ...r, raceConditions: { weather: c.weather.kind, timeOfDay: c.timeOfDay, at: new Date().toISOString() } }))
+      await get().save(st)
+    }
     if (!st.active || st.active.roundId !== roundId || st.active.kind !== kind || st.active.stageIndex !== stageIndex) get().startSession(roundId, kind, stageIndex)
     set((s) => ({ gridPlans: { ...s.gridPlans, [roundId]: built.grid } }))
     const r = await api.ac.launch(built.spec)
@@ -515,6 +533,12 @@ export const useCareer = create<CareerUI>((set, get) => ({
     let st = get().st
     const fail = (error: string) => { set({ toast: { text: error, tone: 'err' } }); return { ok: false, error } }
     if (!st.started) return fail('Start your career first.')
+    {
+      const gate = await gateDamagedLaunch(st, o.carUid, carFor(st, o.carUid), askDamage, 'a Free Roam drive')
+      if (gate.state !== st) { await get().save(gate.state); st = gate.state }
+      if (gate.message) set({ toast: { text: gate.message, tone: gate.proceed ? 'ok' : 'err' } })
+      if (!gate.proceed) return { ok: false, error: gate.message ?? 'Launch cancelled.' }
+    }
     const env = await acEnv(true)
     if (env.method === 'unavailable') return fail(env.notes.join(' '))
     const entries = useApp.getState().library.entries
@@ -549,6 +573,12 @@ export const useCareer = create<CareerUI>((set, get) => ({
     if (ch.status !== 'accepted') { set({ toast: { text: 'Accept the challenge first.', tone: 'err' } }); return }
     const own = st.cars.find((c) => c.uid === ch.carUid)
     if (!own) { set({ toast: { text: 'You no longer own the car this challenge needs.', tone: 'err' } }); return }
+    {
+      const gate = await gateDamagedLaunch(st, own.uid, carFor(st, own.uid), askDamage, 'a rival challenge')
+      if (gate.state !== st) { await get().save(gate.state); st = gate.state }
+      if (gate.message) set({ toast: { text: gate.message, tone: gate.proceed ? 'ok' : 'err' } })
+      if (!gate.proceed) return
+    }
     const env = await acEnv(true)
     if (env.method === 'unavailable') { set({ toast: { text: env.notes.join(' '), tone: 'err' } }); return }
     const { pool, installed } = await poolWithSkins(st, ch.series, [ch.carModel, ch.rivalCar.model], carFor(st, ch.carUid)?.grade)

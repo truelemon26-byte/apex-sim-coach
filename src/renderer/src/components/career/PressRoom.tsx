@@ -1,10 +1,11 @@
 // v1.5.7 Press Room: driver interviews from the real career. Answers carry no hints; the reaction and the credits come after.
 import { AnimatePresence, motion } from 'framer-motion'
 import { Mic } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { answerInterview, fmtCr, pendingInterviews, scoreAnswer, type Interview } from '@shared/career'
 import { useCareer } from '../../lib/career'
 import { useApp } from '../../lib/store'
+import { announcePressRoom } from '../../lib/careerNarration'
 
 export function usePendingInterviews() { const { st } = useCareer(); return useMemo(() => pendingInterviews(st), [st]) }
 
@@ -56,6 +57,8 @@ export function PressRoom() {
   const pending = usePendingInterviews()
   const { st } = useCareer()
   const [open, setOpen] = useState<string | null>(null)
+  // v1.5.34 a pre-recorded press-room intro (non-repeating variant) when a session with journalists waiting opens
+  useEffect(() => { if (open && pending.some((x) => x.id === open)) announcePressRoom() }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
   const iv = pending.find((x) => x.id === open) ?? (open ? Object.keys(st.interviews?.done ?? {}).includes(open) ? { id: open } as Interview : null : null)
   const history = Object.entries(st.interviews?.done ?? {}).sort((a, b) => b[1].at.localeCompare(a[1].at)).slice(0, 6)
   return (

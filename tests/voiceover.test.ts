@@ -19,8 +19,11 @@ const CAREER_TABS = ['hub', 'dealer', 'garage', 'driver', 'helmets', 'licences',
 
 describe('narration script', () => {
   it('stays well inside the budget and is written in British English', () => {
-    const chars = lines.lines.reduce((n: number, l: { text: string }) => n + l.text.length, 0)
-    expect(chars).toBeLessThan(60000)
+    // v1.5.34: the narrator variants are a separate budget (≤ 28,000 characters); the rest stays under the original 60,000
+    const len = (g: boolean) => lines.lines.filter((l: { group?: string }) => (l.group === 'narrator') === g).reduce((n: number, l: { text: string }) => n + l.text.length, 0)
+    expect(len(false)).toBeLessThan(60000)
+    expect(len(true)).toBeGreaterThan(0)
+    expect(len(true)).toBeLessThanOrEqual(28000)
     const all = lines.lines.map((l: { text: string }) => l.text).join(' ')
     for (const us of [/\bcolor\b/i, /\bfavorite\b/i, /\bcheckered\b/i, /\btire\b/i, /\bcenter\b/i]) expect(all).not.toMatch(us)
     expect(all).toMatch(/Chequered/)
