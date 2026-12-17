@@ -165,7 +165,7 @@ export function RivalRoster() {
   const reduce = useCalm() // v1.5.38 audit: OS setting OR Settings → Reduce motion
   const season = st.seasons.find((s) => !s.done) ?? st.seasons[st.seasons.length - 1]
   const series = season?.series
-  const suggested = suggestedAiLevel(season?.tier ?? 1, st.cars.find((c) => c.uid === season?.carUid)?.stage ?? 'street')
+  const suggested = suggestedAiLevel(season?.tier ?? 1, st.cars.find((c) => c.uid === season?.carUid)?.stage ?? 'street', season?.region)
   const lvl = playerLevel(st, suggested)
   const roster = st.rivalRoster.filter((p) => !series || p.series === series)
   return (

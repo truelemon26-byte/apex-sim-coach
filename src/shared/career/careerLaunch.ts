@@ -9,6 +9,7 @@ import { idForStage } from './mapping'
 import type { PoolTrack } from './tracks'
 import type { BalanceOptions } from './balance'
 import { buildGrid, type GridEntry, type GridPlan, type InstalledAcCar } from './grid'
+import { activeRivalName, isAwayRegion } from './fieldSetup'
 import { aiLevelFor, careerAggressionOffset, careerAiLevel, rosterFor, type RivalChallenge, profileByName } from './rivals'
 import { stageNoteFor } from './stageNote'
 import { careerLapsFrom, rankByBest, type AcSessionKind, type LaunchSpec, type ParsedResult } from './acLaunch'
@@ -93,9 +94,18 @@ export function twoRealPlanFor(st: CareerState, season: Season, round: Round, ki
   const eventId = `${season.id}-${round.id}`
   const cars = fitToPitboxes(season.rivals.length + 1, round.track.pitboxes, !!season.teams)
   return planTwoReal({
-    enabled: o.enabled, status: o.status, kind, trackType: round.track.type, tier: season.tier, aiLevel: careerAiLevel(st, season.tier, stage),
+    enabled: o.enabled, status: o.status, kind, trackType: round.track.type, tier: season.tier, aiLevel: careerAiLevel(st, season.tier, stage, season.region),
     aiCars: kind === 'stage' ? 0 : Math.max(0, cars - 1), maxAi: st.gridSize?.maxAi, hardcore: !!st.hardcore, timeMin: roundConditions(season, round, kind).startMin
   })
+}
+
+/**
+ * v1.5.42 field set-up for a career grid: style-matched cars in European / International seasons, the player's current
+ * rival (storyline nemesis) on boosted aggression, and the field's upgrade parity from the player's power parts.
+ */
+export function fieldSetupFor(st: CareerState, season: Pick<Season, 'region' | 'carUid'>, stageRestrictorPct: number, fixture?: boolean): { styleCars: boolean; rivalName: string | null; playerReliefPct: number } {
+  const own = st.cars.find((c) => c.uid === season.carUid)
+  return { styleCars: isAwayRegion(season.region), rivalName: activeRivalName(st.rivalRoster), playerReliefPct: fixture ? 0 : partsReliefPct(own, stageRestrictorPct) }
 }
 
 /** Launch spec for a weekend session or rally stage of a career round. */
@@ -104,7 +114,8 @@ export function specForRound(st: CareerState, season: Season, round: Round, kind
   const ev = EVENT_TIERS[season.tier - 1]
   const stage = round.stage ?? 'street'
   // v1.5.1: the try-out AI profile (adapted from real results) when the career has one, else the tier suggestion
-  const suggested = careerAiLevel(st, season.tier, stage)
+  // v1.5.42: + the region step (European +2, International +4); upgrades never move it
+  const suggested = careerAiLevel(st, season.tier, stage, season.region)
   const eventId = `${season.id}-${round.id}`
   // v1.5.1 grid: the season's field (sized from the try-out benchmark), clamped to the layout's pit boxes.
   // Team leagues keep whole teams (Liam's team-mate first, then teams in order); Clubman = independents.
@@ -118,7 +129,7 @@ export function specForRound(st: CareerState, season: Season, round: Round, kind
   const solo = kind === 'stage'
   // v1.5.5: the whole field runs the player's upgrade-stage spec (stageSpec.ts); AI strength does not move with the stage
   const ss = stageSpecFor(st, stage, o.model)
-  const grid = solo ? { entries: [], distinctModels: 0, duplicated: false, poolSize: o.pool.length } : buildGrid({ series: season.series, playerModel: o.model, playerSkin: o.skin, pool: o.pool, installed: o.installed, rivals, size: Math.min(maxAi, rivals.length), suggested, eventId, aggressionOffset: careerAggressionOffset(st), trackType: round.track.type, balance: o.balance, teamIds: season.teams ? paired.map((x) => x.teamId) : undefined, playerTeam: season.playerTeam, stageNote: stageNoteFor(st, season, stage, o.model), stageModel: ss.stageModel })
+  const grid = solo ? { entries: [], distinctModels: 0, duplicated: false, poolSize: o.pool.length } : buildGrid({ series: season.series, playerModel: o.model, playerSkin: o.skin, pool: o.pool, installed: o.installed, rivals, size: Math.min(maxAi, rivals.length), suggested, eventId, aggressionOffset: careerAggressionOffset(st), trackType: round.track.type, balance: o.balance, teamIds: season.teams ? paired.map((x) => x.teamId) : undefined, playerTeam: season.playerTeam, stageNote: stageNoteFor(st, season, stage, o.model), stageModel: ss.stageModel, ...fieldSetupFor(st, season, ss.stageRestrictorPct, o.fixture) })
   // v1.5.11: the round's calendar date sets the season; Pure renders the season's weather (CSP weather type), lit for day / dusk / night.
   const cond = roundConditions(season, round, kind, o.weathers)
   const weather = cond.weather.preset ?? pickWeather(o.weathers, eventId, season.series === 'rally')

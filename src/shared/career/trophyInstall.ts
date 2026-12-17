@@ -8,7 +8,7 @@ export interface TrophySourceDef { id: string; name: string; /** app model, with
 
 const noExt = (f: string) => f.replace(/\.glb$/i, '')
 export const TROPHY_SOURCES: TrophySourceDef[] = [
-  ...ACHIEVEMENT_TROPHY_MODELS.filter((m) => m.file && m.meshy).map((m) => ({ id: m.id, name: m.replicaOf, file: noExt(m.file!), meshy: m.meshy!, kind: 'achievement' as const })),
+  ...ACHIEVEMENT_TROPHY_MODELS.filter((m) => m.file && m.meshy && !m.bundled).map((m) => ({ id: m.id, name: m.replicaOf ?? m.id, file: noExt(m.file!), meshy: m.meshy!, kind: 'achievement' as const })),
   ...Object.values(AWARD_MODELS).map((m) => ({ id: m.key, name: m.name, file: noExt(m.file), meshy: m.meshy, kind: 'award' as const })),
   ...COLLECTIBLES.map((c) => ({ id: c.id, name: c.name, file: noExt(c.file), meshy: c.meshy, kind: 'collectible' as const, ...(c.aliases ? { aliases: c.aliases } : {}) }))
 ]

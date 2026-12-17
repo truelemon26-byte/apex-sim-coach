@@ -490,6 +490,14 @@ export const TEAMS: TeamDef[] = [
 export const RIVAL_NAMES = ['Tommy Vance', 'Priya Halden', 'Jonah Krell', 'Ana Ruiz', 'Callum Reid', 'Niamh Doyle', 'Felix Brandt', 'Sofia Marchetti', 'Owen Pryce', 'Kenji Arai', 'Lena Vos', 'Marcus Hale', 'Isla Fenwick', 'Dario Conti', 'Freya Lund']
 /** v1.5.1 extra fictional names for grids bigger than 16 cars (dealt from their own random stream so 12-car grids are unchanged). */
 export const RIVAL_NAMES_EXTRA = ['Rory Calder', 'Mateo Silva', 'Hannah Okafor', 'Luca Bianchi', 'Elise Moreau', 'Ben Ashworth', 'Yuki Tanabe', 'Sam Whitlock', 'Clara Jensen', 'Aiden Brooks', 'Maya Patel', 'Viktor Novak', 'Grace Lindqvist', 'Theo Castell', 'Ruby Hargreaves']
+/** v1.5.42: European and International seasons race their own fresh fields (fictional names, none shared with the British pool or each other); drivers promoted with the player still join first. */
+export const RIVAL_NAMES_EUROPEAN = ['Henrik Aalto', 'Matteo Ferraro', 'Camille Durand', 'Jonas Weber', 'Lucía Navarro', 'Pieter de Graaf', 'Anouk Visser', 'Tomasz Kowal', 'Giulia Rinaldi', 'Sven Halvorsen', 'Marta Oliveira', 'Lukas Steiner', 'Inès Lambert', 'Nikolai Petrov', 'Eva Novotná', 'Adrien Faure', 'Katarina Horvat', 'Bruno Esteves', 'Ingrid Solberg', 'Florian Kessler', 'Chiara Lombardi', 'Mikkel Thorsen', 'Zofia Wiśniewska', 'Raphaël Girard', 'Jana Kraus', 'Diego Marín', 'Leonie Fischer', 'Oskar Lindgren', 'Alessio Moretti', 'Margot Leclerc']
+export const RIVAL_NAMES_INTERNATIONAL = ['Kai Nakamura', 'Rafael Costa', 'Aisha Rahman', 'Jack Thornton', 'Mei Lin Zhao', 'Diego Alvarado', 'Priyanka Rao', 'Tane Walker', 'Omar Haddad', 'Sakura Ito', 'Lucas Fernandes', 'Zanele Dlamini', 'Ethan Cole', 'Valentina Ruiz', 'Arjun Mehta', 'Hiro Takeda', 'Isabela Souza', 'Malik Johnson', 'Chloe Martin', 'Ji-ho Park', 'Santiago Morales', 'Amara Nwosu', 'Declan O’Connell', 'Noor Al-Sayed', 'Kenta Mori', 'Gabriela Duarte', 'Tyler Brooks', 'Ayumi Kato', 'Mateus Lima', 'Nadia Karim']
+/** The driver pool for a region: European / International have their own, every other region uses the home pool. */
+export function rivalNamePool(region?: string | null): { main: string[]; extra: string[] } {
+  const pool = region === 'european' ? RIVAL_NAMES_EUROPEAN : region === 'international' ? RIVAL_NAMES_INTERNATIONAL : null
+  return pool ? { main: pool.slice(0, 15), extra: pool.slice(15) } : { main: RIVAL_NAMES, extra: RIVAL_NAMES_EXTRA }
+}
 
 // ───────────────────────────── events
 

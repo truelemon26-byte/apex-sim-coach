@@ -177,13 +177,16 @@ export const profileByName = (st: CareerState, series: SeriesId, name: string) =
 // ───────────────────────────── AI level
 
 /** The career's suggested AI level for an event tier and car upgrade stage. */
-export const suggestedAiLevel = (tier: number, stage: Stage = 'street') => clamp(TIER_AI_BASE[clamp(tier, 1, 4) - 1] + STAGE_AI_BONUS[stage], AI_MIN, AI_MAX)
+export const suggestedAiLevel = (tier: number, stage: Stage = 'street', region?: string | null) => clamp(TIER_AI_BASE[clamp(tier, 1, 4) - 1] + STAGE_AI_BONUS[stage] + regionAiStep(region), AI_MIN, AI_MAX)
+/** v1.5.42: AI skill steps up with the championship level, on top of the event tier: European +2, International +4 (every other region 0). Never tied to the player's car upgrades. */
+export const REGION_AI_STEP: Readonly<Record<string, number>> = { european: 2, international: 4 }
+export const regionAiStep = (region?: string | null) => (region ? REGION_AI_STEP[region] ?? 0 : 0)
 
 /** AI level for a career event: the try-out profile (+1 per event tier above 1, + the car's upgrade-stage bonus), else the tier suggestion. */
-export function careerAiLevel(st: Pick<CareerState, 'aiProfile'>, tier: number, stage: Stage = 'street'): number {
+export function careerAiLevel(st: Pick<CareerState, 'aiProfile'>, tier: number, stage: Stage = 'street', region?: string | null): number {
   const p = st.aiProfile
-  if (!p) return suggestedAiLevel(tier, stage)
-  return clamp(Math.round(p.level + (clamp(tier, 1, 4) - 1) + STAGE_AI_BONUS[stage]), AI_MIN, AI_MAX)
+  if (!p) return suggestedAiLevel(tier, stage, region)
+  return clamp(Math.round(p.level + (clamp(tier, 1, 4) - 1) + STAGE_AI_BONUS[stage] + regionAiStep(region)), AI_MIN, AI_MAX)
 }
 /** Offset added to each rival's own AI_AGGRESSION (rivals average ~30). */
 export const careerAggressionOffset = (st: Pick<CareerState, 'aiProfile'>) => (st.aiProfile ? st.aiProfile.aggression - 30 : 0)

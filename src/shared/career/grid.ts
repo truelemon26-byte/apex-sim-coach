@@ -13,6 +13,8 @@ import { SERIES, type CarGrade, type CareerCar, type SeriesId } from './catalog'
 import type { CarLink } from './mapping'
 import { aiLevelFor, racecraftAggression, BAND_LABEL, type RivalBand, type RivalProfile } from './rivals'
 import { safeAiAggression } from './aiBraking'
+import { assignStyleCars, carBiasOf, fieldReliefPct, rivalAggressionRaw, styleOf, type CarBias } from './fieldSetup'
+import type { DrivingStyle } from './driverPersona'
 import type { TrackType } from './catalog'
 
 /** An installed AC car. The optional fields feed the performance index (src/shared/career/perf.ts). */
@@ -50,6 +52,12 @@ export interface GridEntry {
   teamId?: string; index?: number | null;
   /** v1.5.4: the rival's own aggression before the AI-braking ceiling (aiBraking.ts); aiAggression is what race.ini gets */
   aiAggressionRaw?: number; indexAfter?: number | null; indexQuality?: 'measured' | 'estimate' | 'unrated'; ballastKg?: number; restrictorPct?: number
+  /** v1.5.42: the driver's style and the kind of car it was matched to (European / International grids) */
+  style?: DrivingStyle; carBias?: CarBias
+  /** v1.5.42 upgrade parity: RESTRICTOR % taken off this car's stage restrictor because the player fitted power parts (car only, never AI_LEVEL) */
+  fieldReliefPct?: number
+  /** v1.5.42: the player's current rival, running a boosted AI_AGGRESSION */
+  rival?: boolean
 }
 export interface GridBalance {
   /** 'one-make' = identical cars, ballast 0, restrictor 0 for everybody */
@@ -88,6 +96,12 @@ export interface BuildGridOptions {
   trackType?: TrackType | null
   /** v1.5.5 same spec as the player: maps an AI car folder to its folder for the player's upgrade stage (a Kunos stage variant), when installed */
   stageModel?: (model: string) => string
+  /** v1.5.42: match each driver's car to their driving style (European / International seasons) */
+  styleCars?: boolean
+  /** v1.5.42: the player's current rival (by name): AI_AGGRESSION boosted above the rest of the field while he is the rival */
+  rivalName?: string | null
+  /** v1.5.42 upgrade parity: the player's engine-bay RESTRICTOR relief; the field gets close to it per style (fieldSetup.ts). Never changes AI_LEVEL. */
+  playerReliefPct?: number
 }
 
 /**
@@ -110,6 +124,11 @@ export function buildGrid(o: BuildGridOptions): GridPlan {
   const teamModel = new Map<string, string>()
   if (o.playerTeam) teamModel.set(o.playerTeam, playerId)
   let nextTeam = 0
+  // v1.5.42: European / International: each independent driver gets the pool car that suits their style (cars spread before any repeats)
+  const biasOf = (i: number) => carBiasOf(o.rivals[i])
+  const styled = o.styleCars && !o.oneMake && !o.teamIds?.some(Boolean)
+    ? assignStyleCars(Array.from({ length: n }, (_, i) => biasOf(i)), pool.map((m) => { const c = o.installed.find((x) => x.id.toLowerCase() === m); return { model: m, bhp: c?.bhp ?? c?.specs?.ui?.bhp, weightKg: c?.weightKg ?? c?.specs?.ui?.weightKg } }))
+    : null
   const modelFor = (i: number): string => {
     if (o.oneMake) return playerId
     const t = o.teamIds?.[i]
@@ -117,7 +136,7 @@ export function buildGrid(o: BuildGridOptions): GridPlan {
       if (!teamModel.has(t)) teamModel.set(t, pool[nextTeam++ % pool.length])
       return teamModel.get(t)!
     }
-    return pool[i % pool.length]
+    return styled ? styled[i] : pool[i % pool.length]
   }
   const installedIds = new Set(o.installed.map((c) => c.id.toLowerCase()))
   const atStage = (m: string) => { const v = o.stageModel?.(m)?.toLowerCase(); return v && installedIds.has(v) ? v : m }
@@ -134,7 +153,21 @@ export function buildGrid(o: BuildGridOptions): GridPlan {
     const rawAgg = Math.round(Math.max(0, Math.min(100, p.aggression + racecraftAggression(p) + (o.aggressionOffset ?? 0))))
     // v1.5.4: AI_AGGRESSION ceiling per car and track type, so the AI brakes progressively (no nose-dive lifting the rear wheels)
     const aiAggression = safeAiAggression(rawAgg, { trackType: o.trackType, series: o.series, car: o.installed.find((c) => c.id === model) ?? null, model })
-    entries.push({ model, skin, driverName: p.name, aiLevel: aiLevelFor(p, o.suggested, o.eventId), aiAggression, aiAggressionRaw: rawAgg, rivalId: p.id, band: p.band, duplicate: !o.oneMake && entries.some((e) => e.model === model && (!o.teamIds?.[i] || e.teamId !== o.teamIds[i])), ...(o.teamIds?.[i] ? { teamId: o.teamIds[i] } : {}) })
+    const bias = biasOf(i)
+    const relief = fieldReliefPct(o.playerReliefPct ?? 0, bias)
+    entries.push({ model, skin, driverName: p.name, aiLevel: aiLevelFor(p, o.suggested, o.eventId), aiAggression, aiAggressionRaw: rawAgg, style: styleOf(p), carBias: bias, ...(relief ? { fieldReliefPct: relief } : {}), rivalId: p.id, band: p.band, duplicate: !o.oneMake && entries.some((e) => e.model === model && (!o.teamIds?.[i] || e.teamId !== o.teamIds[i])), ...(o.teamIds?.[i] ? { teamId: o.teamIds[i] } : {}) })
+  }
+  // v1.5.42: the player's current rival races harder than everyone else on the grid while he is the rival (same AI_LEVEL)
+  const ri = o.rivalName ? entries.findIndex((e) => e.driverName === o.rivalName) : -1
+  if (ri >= 0) {
+    const e = entries[ri]
+    const othersMax = Math.max(0, ...entries.filter((_, j) => j !== ri).map((x) => x.aiAggressionRaw ?? 0))
+    const raw = rivalAggressionRaw(e.aiAggressionRaw ?? 0, othersMax)
+    const ctx = { trackType: o.trackType, series: o.series, car: o.installed.find((c) => c.id === e.model) ?? null, model: e.model }
+    const othersMaxSafe = Math.max(0, ...entries.filter((_, j) => j !== ri).map((x) => x.aiAggression))
+    e.aiAggressionRaw = raw
+    e.aiAggression = Math.max(safeAiAggression(raw, ctx), Math.min(safeAiAggression(100, ctx), othersMaxSafe + 1))
+    e.rival = true
   }
   // evening out: ballast/restrictor on cars above the target; the player is the reference unless equalise-all is on
   const playerR = ratings.get(playerId)

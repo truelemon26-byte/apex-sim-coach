@@ -147,7 +147,7 @@ export function buildRaceIni(s: LaunchSpec): string {
   sec.push(['CAR_0', { SETUP: '', SKIN: s.car.skin ?? '', MODEL: '-', MODEL_CONFIG: '', ...safeBalance(s.player?.ballastKg, s.player?.restrictorPct, s.oneMake, null, Math.max(0, (s.stageRestrictorPct ?? 0) - Math.max(0, s.playerPartsReliefPct ?? 0))), DRIVER_NAME: s.driverName, NATIONALITY: s.nationality ?? '' }])
   grid.forEach((g, i) => sec.push([`CAR_${i + 1}`, {
     MODEL: g.model, SKIN: g.skin ?? '', SETUP: '', MODEL_CONFIG: '', AI_LEVEL: Math.round(g.aiLevel), AI_AGGRESSION: safeAiAggression(g.aiAggression, { trackType: s.trackType, model: g.model }),
-    DRIVER_NAME: g.driverName, NATIONALITY: '', ...safeBalance(g.ballastKg, g.restrictorPct, s.oneMake, null, s.stageRestrictorPct)
+    DRIVER_NAME: g.driverName, NATIONALITY: '', ...safeBalance(g.ballastKg, g.restrictorPct, s.oneMake, null, Math.max(0, (s.stageRestrictorPct ?? 0) - Math.max(0, g.fieldReliefPct ?? 0)))
   }]))
   const name = { practice: 'Practice', qualifying: 'Qualifying', race: 'Race', hotlap: 'Hotlap', timeattack: 'Time Attack', stage: 'Stage', freeroam: 'Free Roam' }[s.session]
   const session: Record<string, string | number> = { NAME: s.sessionName || name, TYPE: AC_SESSION_TYPE[s.session] }

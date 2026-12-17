@@ -5,7 +5,7 @@ import { HARDCORE_BANNER, hardcoreRules, roundBadges, CIRCUIT_ONLY_LABEL, restri
 import { isRetiredTrack } from '@shared/tracklib/retired'
 import { Car, Flag, Gamepad2, Headphones, Play, Rocket, Square, Timer, Users, Volume2 } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { BAND_LABEL, ENGINEER, EVENT_TIERS, NO_TWO_REAL, SERIES, TWO_REAL, twoRealPlanFor, acModelFor, briefing, buildGrid, classify, debrief, ensureRoster, findRound, fmtCr, suggestedAiLevel, careerAiLevel, fitToPitboxes, balanceOptionsFrom, stageNoteFor, stageSpecFor, sessionMinutes, DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, EVENT_FORMAT_LABEL, SPRINT_LAPS, eventFormatFor, raceLapsForRound, raceSessionLabel, stageLabel, type GridPlan, type SessionKind } from '@shared/career'
+import { BAND_LABEL, ENGINEER, EVENT_TIERS, NO_TWO_REAL, SERIES, TWO_REAL, twoRealPlanFor, acModelFor, briefing, buildGrid, classify, debrief, ensureRoster, findRound, fmtCr, suggestedAiLevel, careerAiLevel, fitToPitboxes, balanceOptionsFrom, stageNoteFor, stageSpecFor, sessionMinutes, fieldSetupFor, DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, EVENT_FORMAT_LABEL, SPRINT_LAPS, eventFormatFor, raceLapsForRound, raceSessionLabel, stageLabel, type GridPlan, type SessionKind } from '@shared/career'
 import { Card, CardHead } from '../../components/ui'
 import { DriverPhoto } from '../../components/career/photos'
 import { HowLaunching } from '../../components/career/launch'
@@ -59,7 +59,7 @@ export function Weekend() {
       const sorted = [...f.season.rivals].sort((a, b) => (a.teamId === f.season.playerTeam ? -1 : 0) - (b.teamId === f.season.playerTeam ? -1 : 0) || (Number(a.teamId?.slice(2)) || 0) - (Number(b.teamId?.slice(2)) || 0))
       const paired = sorted.map((r) => ({ p: rs.rivalRoster.find((p) => p.series === f.season.series && p.name === r.name)!, teamId: r.teamId })).filter((x) => !!x.p)
       const rivals = paired.map((x) => x.p)
-      setGridPrev(buildGrid({ series: f.season.series, playerModel: model, playerSkin: own.activeSkin, pool, installed, rivals, size: Math.min(rivals.length, fitToPitboxes(f.season.rivals.length + 1, f.round.track.pitboxes, !!f.season.teams) - 1), suggested: careerAiLevel(st, f.season.tier, f.round.stage ?? own.stage), eventId: `${f.season.id}-${f.round.id}`, trackType: f.round.track.type, balance: balanceOptionsFrom(settings?.careerBalance), teamIds: f.season.teams ? paired.map((x) => x.teamId) : undefined, playerTeam: f.season.playerTeam, stageNote: stageNoteFor(st, f.season, f.round.stage ?? own.stage, model), stageModel: stageSpecFor(st, f.round.stage ?? own.stage, model).stageModel }))
+      setGridPrev(buildGrid({ series: f.season.series, playerModel: model, playerSkin: own.activeSkin, pool, installed, rivals, size: Math.min(rivals.length, fitToPitboxes(f.season.rivals.length + 1, f.round.track.pitboxes, !!f.season.teams) - 1), suggested: careerAiLevel(st, f.season.tier, f.round.stage ?? own.stage, f.season.region), eventId: `${f.season.id}-${f.round.id}`, trackType: f.round.track.type, balance: balanceOptionsFrom(settings?.careerBalance), teamIds: f.season.teams ? paired.map((x) => x.teamId) : undefined, playerTeam: f.season.playerTeam, stageNote: stageNoteFor(st, f.season, f.round.stage ?? own.stage, model), stageModel: stageSpecFor(st, f.round.stage ?? own.stage, model).stageModel, ...fieldSetupFor(st, f.season, stageSpecFor(st, f.round.stage ?? own.stage, model).stageRestrictorPct) }))
     }).catch(() => {})
     return () => { live = false }
   }, [round?.id, own?.uid, own?.activeSkin, settings?.careerBalance?.enabled, settings?.careerBalance?.tolerancePct, settings?.careerBalance?.ballast, settings?.careerBalance?.restrictor, settings?.careerBalance?.equalisePlayer])
@@ -225,7 +225,7 @@ export function Weekend() {
                 ))}
               </div>
             )}
-            {plan.active && <div className="dim" style={{ fontSize: 11.5, marginTop: 8, lineHeight: 1.45 }}>Hover a row for why. Practice and qualifying run traffic-free. Racing AI strength and aggression are not 2REAL settings: they stay with your try-out level (AI level {careerAiLevel(st, f.season.tier, stage)}). Your own 2REAL mode settings are backed up and put back when AC closes. Built against 2REAL {TWO_REAL.testedVersion}; not yet run end-to-end in AC.</div>}
+            {plan.active && <div className="dim" style={{ fontSize: 11.5, marginTop: 8, lineHeight: 1.45 }}>Hover a row for why. Practice and qualifying run traffic-free. Racing AI strength and aggression are not 2REAL settings: they stay with your try-out level (AI level {careerAiLevel(st, f.season.tier, stage, f.season.region)}). Your own 2REAL mode settings are backed up and put back when AC closes. Built against 2REAL {TWO_REAL.testedVersion}; not yet run end-to-end in AC.</div>}
           </Card>
         )
       })()}

@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.5.42 (17 Dec 2026)
+The full notes are in [RELEASE-NOTES-1.5.42.md](RELEASE-NOTES-1.5.42.md).
+
+- **Collectibles Room 3D viewer fix:** full-detail models no longer leave the viewer empty and stuck on "Loading full detail…"; a model that fails to load falls back to its studio still.
+- **Four new full-detail 3D trophies** made by Liam in Meshy, bundled with the app: the 1st, 2nd and 3rd place podium trophies and the Lights Out trophy.
+- A podium finish shows that place's trophy in 3D beside the podium steps, and the Trophy Room's awards get a **Podium trophies** shelf.
+- **Lights Out** now uses its own 3D trophy instead of the old 2D replica image.
+- **European and International** seasons get fresh AI rosters of their own, keeping the drivers promoted with you. In those grids each driver gets a car matched to their driving style, varied but still fair.
+- AI skill steps up by 2 in the European Championship and by 4 in the International Series.
+- Your current rival races with boosted aggression while they are your rival.
+- When your engine-bay power parts improve your car, the AI cars get similar but not identical car performance, so races stay even. Upgrades never change AI skill levels.
+
 ## 1.5.41 (17 Dec 2026)
 The full notes are in [RELEASE-NOTES-1.5.41.md](RELEASE-NOTES-1.5.41.md).
 

@@ -11,6 +11,7 @@ import type { CareerState, Round, Season } from './engine'
 import { REGIONS, inferRegion, regionById, type RegionId } from './regions'
 import { TROPHY_TIERS, UNLOCKS, isUnlocked, type CareerFacts, type Progress, type TrophyTier, type UnlockDef } from './unlocks'
 import { ACHIEVEMENT_TROPHY_MODELS } from './trophyModels'
+import { PODIUM_PLACES, PODIUM_TROPHIES, isPodiumPlace, type PodiumPlace } from './bundledTrophies'
 
 export interface TrophyModelDef {
   /** trophy UNLOCKS id */
@@ -22,10 +23,12 @@ export interface TrophyModelDef {
   /** Liam's Meshy model name */
   meshy: string | null
   /** the real trophy the replica copies */
-  replicaOf: string
+  replicaOf: string | null
   look: string
   /** Wikimedia Commons reference photo the replica image was made from */
-  refPage: string; refAuthor: string; refLicence: string
+  refPage: string | null; refAuthor: string | null; refLicence: string | null
+  /** v1.5.42: Liam's own full-detail model bundled in resources/trophies (apexaward://), not part of the Trophy Pack install; no real-trophy reference (replicaOf/ref* null) */
+  bundled?: boolean
 }
 
 export const TROPHY_PERSONAL_USE = 'Personal use only. A replica of a real motorsport trophy: 3D model made by Liam Gate in Meshy from a reference image of the real trophy. The design belongs to its owners; not affiliated with or endorsed by them.'
@@ -33,9 +36,10 @@ export const trophyModelFor = (id: string): TrophyModelDef | undefined => ACHIEV
 
 // ───────────────────────────── extra award models
 
-export type AwardKind = 'region' | 'circuit' | 'month' | 'cup'
+export type AwardKind = 'region' | 'circuit' | 'month' | 'cup' | 'podium'
+export type PodiumModelKey = 'podium-1st' | 'podium-2nd' | 'podium-3rd'
 export type AwardModelKey = 'region-british' | 'region-european' | 'region-international' | 'circuit' | 'month'
-export interface AwardModelDef { key: AwardModelKey; file: string; still: string; meshy: string; name: string; look: string; credit: string }
+export interface AwardModelDef { key: AwardModelKey | PodiumModelKey; file: string; still: string; meshy: string; name: string; look: string; credit: string }
 const MESHY_AWARD = (model: string, extra = '') => `3D model made by Liam Gate in Meshy (${model}).${extra} Personal use only.`
 export const AWARD_MODELS: Record<AwardModelKey, AwardModelDef> = {
   'region-british': { key: 'region-british', file: 'award_british-lion.glb', still: 'award_british-lion.webp', meshy: 'Meshy_AI_Lion_Shield_Globe_Trophy_20261203', name: 'British Championship trophy', look: 'Gold globe over a Union Flag shield held by a lion', credit: MESHY_AWARD('Lion Shield Globe Trophy') },
@@ -60,6 +64,7 @@ export const AWARD_RULES: Record<AwardKind, { title: string; rule: string }> = {
   region: { title: 'Regional championships', rule: 'Win a season (P1 in the final standings). Your home region keeps the regional trophy, Europe keeps the European trophy, and the International Series keeps its own. One trophy per title, from real, settled rounds only.' },
   circuit: { title: 'Circuit winners', rule: 'Win a career round at a circuit or stage road (real results only, never FIXTURE). One cup per venue; more wins there are counted on the plinth.' },
   cup: { title: 'Clubman Cup awards', rule: 'Earned in the invite-only Clubman Cup (one-make, beside a Clubman season): champion, runner-up or third in the cup standings, a cup round win, or a perfect cup season. Real Assetto Corsa results only; repeat awards are counted on the plinth.' },
+  podium: { title: 'Podium trophies', rule: 'Finish a career race or rally round in the top three (real, settled results only, never FIXTURE). 1st, 2nd and 3rd place each have their own trophy; more finishes in that place are counted on the plinth.' },
   month: { title: 'Car of the Month', rule: 'At the end of each calendar month, the car you drove that beat its own personal best on a track by the biggest margin that month wins. It needs a previous best on that car and track, so a first visit can’t win; simulated sessions never count.' }
 }
 
@@ -93,6 +98,28 @@ export function circuitAwards(st: CareerState): Award[] {
     map.set(key, { id: `aw-circuit-${key}`, kind: 'circuit', name: `${r.track.name} — winner`, detail: `${seriesName(st, s.series)} · ${r.result!.basis === 'ac-result' ? 'Assetto Corsa result' : 'vs pace targets'}`, event: `Season ${s.number}, round ${r.index}`, at, model: AWARD_MODELS.circuit, trackKey: key, count: 1 })
   }
   return [...map.values()]
+}
+
+// ───────────────────────────── podium trophies (v1.5.42)
+
+/** Liam's bundled 1st / 2nd / 3rd place trophies as award models (full detail in resources/trophies). */
+export const PODIUM_MODELS: Record<PodiumPlace, AwardModelDef> = Object.fromEntries(PODIUM_PLACES.map((p) => {
+  const t = PODIUM_TROPHIES[p]
+  return [p, { key: t.id as PodiumModelKey, file: t.file, still: t.still, meshy: t.meshy, name: t.name, look: t.look, credit: t.credit }]
+})) as unknown as Record<PodiumPlace, AwardModelDef>
+const PLACE_LABEL: Record<PodiumPlace, string> = { 1: '1st place', 2: '2nd place', 3: '3rd place' }
+/** One podium trophy per place (1st, 2nd, 3rd) reached in a real, settled round; more finishes there add to its count. */
+export function podiumAwards(st: CareerState): Award[] {
+  const hits = st.seasons.flatMap((s) => realRounds(s).filter((r) => isPodiumPlace(r.result!.position)).map((r) => ({ s, r, at: settledAt(r) }))).sort(byAt)
+  const map = new Map<PodiumPlace, Award>()
+  for (const { s, r, at } of hits) {
+    const p = r.result!.position as PodiumPlace
+    const ev = `Season ${s.number}, round ${r.index} at ${r.track.name}`
+    const have = map.get(p)
+    if (have) { have.count = (have.count ?? 1) + 1; have.at = at; have.event = ev; continue }
+    map.set(p, { id: `aw-podium-${p}`, kind: 'podium', name: `${PLACE_LABEL[p]} trophy`, detail: `${seriesName(st, s.series)} · ${r.result!.basis === 'ac-result' ? 'Assetto Corsa result' : 'vs pace targets'}`, event: ev, at, model: PODIUM_MODELS[p], count: 1 })
+  }
+  return PODIUM_PLACES.flatMap((p) => (map.has(p) ? [map.get(p)!] : []))
 }
 
 // ───────────────────────────── Clubman Cup awards (release-demo integration)
@@ -183,9 +210,9 @@ export function monthLeader(sessions: SessionLike[], now = new Date()): Award | 
   return w ? toAward(cur, w, true) : null
 }
 
-export interface AwardSummary { region: Award[]; circuit: Award[]; month: Award[]; monthSoFar: Award | null; cup: Award[] }
+export interface AwardSummary { region: Award[]; circuit: Award[]; month: Award[]; monthSoFar: Award | null; cup: Award[]; podium: Award[] }
 export function awardSummary(st: CareerState, sessions: SessionLike[], now = new Date()): AwardSummary {
-  return { region: regionalAwards(st), circuit: circuitAwards(st), month: monthlyAwards(sessions, now), monthSoFar: monthLeader(sessions, now), cup: cupAwards(st) }
+  return { region: regionalAwards(st), circuit: circuitAwards(st), month: monthlyAwards(sessions, now), monthSoFar: monthLeader(sessions, now), cup: cupAwards(st), podium: podiumAwards(st) }
 }
 
 // ───────────────────────────── achievements in the room

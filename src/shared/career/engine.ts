@@ -11,7 +11,7 @@ import { roundsFor } from './seasonLength'
 import type { SimId } from '../types'
 import {
   CLEAN_LAP_BONUS, CONSISTENCY_BONUS, CONSUMABLES, EVENT_TIERS, FACILITIES, GARAGES, LICENCES, LIVERIES, MAINTENANCE_RATE, POINTS, RACEWEAR, REPAIR_PER_INCIDENT,
-  HELMET_DEFAULT_OWNED, HELMET_LIVERIES, RESALE, RETIRED_PHOTO_HELMETS, RETIRED_PHOTO_HELMET_IDS, RIVAL_NAMES, RIVAL_NAMES_EXTRA, ROOKIE_LOAN, SERIES, SERIES_TRAVEL, SKIN_UNLOCK_PRICE, SPONSORS, SPONSOR_BAILOUT, STAFF, STAGES, STAGE_COST, STAGE_EVENT_TIER, STAGE_LABEL, STAGE_RIVAL_PACE,
+  HELMET_DEFAULT_OWNED, HELMET_LIVERIES, RESALE, RETIRED_PHOTO_HELMETS, RETIRED_PHOTO_HELMET_IDS, RIVAL_NAMES, RIVAL_NAMES_EXTRA, rivalNamePool, ROOKIE_LOAN, SERIES, SERIES_TRAVEL, SKIN_UNLOCK_PRICE, SPONSORS, SPONSOR_BAILOUT, STAFF, STAGES, STAGE_COST, STAGE_EVENT_TIER, STAGE_LABEL, STAGE_RIVAL_PACE,
   STARTING_CREDITS, TEAMS, TRANSPORT, TRAVEL, WEAR_LICENCE_NAME, fmtCr, garageById, licenceById,
   type CareerCar, type FacilityId, type GarageTier, type LicenceDef, type LicenceId, type SeriesId, type Stage, type StaffId, type TransportId, type WearSlot, type WearItem,
   REPAIR_COST_CAP, RETIRED_FLAT_ATTIRE, RETIRED_FLAT_ATTIRE_IDS, STARTER_KIT
@@ -802,10 +802,12 @@ export function newSeason(st: CareerState, o: { series: SeriesId; car: CareerCar
   // v1.5.1 field size from the accepted grid (try-out benchmark): drivers include Liam
   const field = gridFor(st, o.series, o.tier)
   const nRivals = Math.max(1, field.drivers - 1)
-  let names = [...RIVAL_NAMES].map((x) => ({ x, k: r() })).sort((a, b) => a.k - b.k).map((x) => x.x).slice(0, Math.min(11, nRivals))
+  // v1.5.42: European / International seasons draw a fresh field from their own pool (rivalNamePool); British and the rest keep the home pool
+  const namePool = rivalNamePool(o.region)
+  let names = [...namePool.main].map((x) => ({ x, k: r() })).sort((a, b) => a.k - b.k).map((x) => x.x).slice(0, Math.min(11, nRivals))
   if (nRivals > 11) {
-    const left = [...RIVAL_NAMES].filter((x) => !names.includes(x)), xr = rng(`${seed}|grid`)
-    names = [...names, ...[...left, ...RIVAL_NAMES_EXTRA].map((x) => ({ x, k: xr() })).sort((a, b) => a.k - b.k).map((x) => x.x).slice(0, nRivals - 11)]
+    const left = [...namePool.main].filter((x) => !names.includes(x)), xr = rng(`${seed}|grid`)
+    names = [...names, ...[...left, ...namePool.extra].map((x) => ({ x, k: xr() })).sort((a, b) => a.k - b.k).map((x) => x.x).slice(0, nRivals - 11)]
   }
   // v1.5.7: AI drivers promoted with the player join this grid as its front-runners (driverPersona.ts)
   const fol = followersFor(st, o.tier).map((d) => d.name)

@@ -3,7 +3,8 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useCalm } from '../../lib/motion'
 import { CheckCircle2, Coins, Gamepad2, Sparkles, X, XCircle, Info } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { LICENCES, SPONSORS, SPONSOR_TIER_LABEL, SPONSOR_ARCHETYPE_LABEL, activeDoor, fmtCr, sponsorArchetype, sponsorTier } from '@shared/career'
+import { LICENCES, PODIUM_TROPHIES, SPONSORS, SPONSOR_TIER_LABEL, SPONSOR_ARCHETYPE_LABEL, activeDoor, bundledTrophyUrl, fmtCr, isPodiumPlace, sponsorArchetype, sponsorTier, type PodiumPlace } from '@shared/career'
+import { TrophyViewer } from './TrophyViewer'
 import { BayReveal, LicenceStamp, SponsorReveal } from './ceremonies'
 import { CarPhoto } from './media'
 import { celebrationSfx } from '../../lib/careerNarration'
@@ -101,7 +102,7 @@ export function CelebrationLayer() {
           )}
           {/* v1.5.38 audit: the card itself no longer springs in (or the sparkle wobbles) under reduced motion */}
           <motion.div initial={reduce ? false : { scale: 0.6, y: 40 }} animate={reduce ? undefined : { scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 160, damping: 14 }} style={{ textAlign: 'center', position: 'relative' }}>
-            {c.kind === 'podium' && <Podium position={c.position ?? 1} />}
+            {c.kind === 'podium' && <div data-testid="podium-display" style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 22 }}><Podium position={c.position ?? 1} />{isPodiumPlace(c.position ?? 1) && <PodiumTrophy place={(c.position ?? 1) as PodiumPlace} />}</div>}
             {c.kind === 'season' && <div style={{ display: 'flex', justifyContent: 'center' }}><DriverPhoto name={driverName || 'Driver'} photo={st.driverPhoto} size={170} /></div>}
             {c.kind === 'licence' && (lic ? <div style={{ position: 'relative' }}><Fireworks colour={['#9aa3b5', '#35f29a', '#3b82f6', '#ffd23f'][Math.min(3, lic.grade - 1)] ?? '#ffd23f'} /><LicenceReveal l={lic} /><div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}><LicenceCard l={lic} name={driverName || 'Driver'} number={st.avatar.number} issued={new Date().toISOString()} animate /></div></div> : <div style={{ display: 'flex', justifyContent: 'center' }}><DriverPhoto name={driverName || 'Driver'} photo={st.driverPhoto} size={170} /></div>)}
             {c.kind === 'licence' && lic && <div><LicenceStamp label={lic.name} calm={reduce} sound={false} /></div>}
@@ -138,6 +139,26 @@ function Podium({ position }: { position: number }) {
         </div>
       ))}
     </div>
+  )
+}
+
+/** v1.5.42: Liam's full-detail podium trophy for your place, in 3D on its own plinth beside the steps (bundled, apexaward://).
+ * TrophyViewer handles reduced motion (useCalm: no idle turn) and frees the model and renderer (disposeObject3D / disposeRenderer).
+ * Dragging the trophy does not dismiss the celebration. */
+function PodiumTrophy({ place }: { place: PodiumPlace }) {
+  const t = PODIUM_TROPHIES[place]
+  const reduce = useCalm()
+  const col = place === 1 ? '#ffd23f' : place === 2 ? '#e5e7eb' : '#e0a36a'
+  return (
+    <motion.div data-testid="podium-trophy" data-place={place} data-model={bundledTrophyUrl(t.file)}
+      onClick={(ev) => ev.stopPropagation()} onPointerDown={(ev) => ev.stopPropagation()}
+      initial={reduce ? false : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduce ? 0 : 0.5, delay: reduce ? 0 : 0.9 }}
+      style={{ width: 210, height: 300, display: 'flex', flexDirection: 'column', borderRadius: 14, overflow: 'hidden', cursor: 'grab', border: `1px solid ${col}66`, background: `radial-gradient(ellipse at 50% 40%, ${col}2e 0%, rgba(12,16,24,0.9) 70%)`, boxShadow: `0 0 28px ${col}22` }}>
+      <div style={{ position: 'relative', flex: 1, minHeight: 0 }}>
+        <TrophyViewer file={t.file} full={{ url: bundledTrophyUrl(t.file) }} earned still={t.still} name={t.name} reduce={reduce} view="hero" compact />
+      </div>
+      <div style={{ padding: '6px 8px 8px', fontSize: 12, fontWeight: 800, color: col, letterSpacing: '0.04em' }} data-testid="podium-trophy-name">{t.name}</div>
+    </motion.div>
   )
 }
 

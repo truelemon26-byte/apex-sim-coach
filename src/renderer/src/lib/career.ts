@@ -710,7 +710,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
         acModelFor: (uid) => { const o = next.cars.find((c) => c.uid === uid); const c = carFor(next, uid); return o && c ? acModelFor(c, next.links[c.id], o.stage) ?? undefined : undefined },
         seriesFor: (uid) => carFor(next, uid)?.series,
         classPool: (series, uid) => classPool(series, allCareerCars(next.modList), next.links, installed, uid ? carFor(next, uid)?.grade : undefined),
-        suggested: careerAiLevel(st, cur?.tier ?? 1, (st.cars.find((c) => c.uid === cur?.carUid)?.stage) ?? 'street')
+        suggested: careerAiLevel(st, cur?.tier ?? 1, (st.cars.find((c) => c.uid === cur?.carUid)?.stage) ?? 'street', cur?.region)
       })
     }
     if (next !== st) { await get().save(next); const fresh = next.challenges.filter((c) => !st.challenges.some((x) => x.id === c.id)); if (fresh.length) { set({ toast: { text: `New challenge from ${fresh[0].rivalName}: “${fresh[0].message}”`, tone: 'info' } }); speak(`${fresh[0].rivalName} has sent you a challenge.`, { priority: 'coach' }) } }

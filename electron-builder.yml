@@ -24,6 +24,10 @@ extraResources:
   - from: resources/collectibles
     to: collectibles
     filter: ["*.glb", "manifest.json"]
+  # v1.5.42: Liam's four full-detail bundled trophies (podium 1st/2nd/3rd + Lights Out), served by apexaward:// (main/index.ts).
+  - from: resources/trophies
+    to: trophies
+    filter: ["*.glb", "manifest.json"]
   # v1.5.38: Liam's cold-start intro video (VP9/Opus WebM), served by the apexmedia:// protocol (main/index.ts).
   - from: resources/startup
     to: startup
@@ -71,7 +75,7 @@ nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
-  artifactName: Apex-Career-Sim-1.5.41.${ext}
+  artifactName: Apex-Career-Sim-1.5.42.${ext}
 linux:
   target: [AppImage]
   category: Game
