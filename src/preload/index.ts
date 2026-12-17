@@ -8,6 +8,12 @@ const on = (channel: string) => (cb: (payload: unknown) => void) => {
 
 const api = {
   log: { write: (entry: unknown) => ipcRenderer.invoke('log:renderer', entry) },
+  /** v1.5.38 cold-start intro hand-off: report the dashboard ready, and learn when it has been revealed. */
+  startup: {
+    rendererReady: () => ipcRenderer.invoke('startup:rendererReady') as Promise<{ revealed: boolean }>,
+    state: () => ipcRenderer.invoke('startup:state') as Promise<{ revealed: boolean }>,
+    onRevealed: on('startup:revealed')
+  },
   settings: { get: () => ipcRenderer.invoke('settings:get'), set: (s: unknown) => ipcRenderer.invoke('settings:set', s) },
   sessions: {
     list: () => ipcRenderer.invoke('sessions:list'),

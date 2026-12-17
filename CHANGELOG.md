@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.38 (17 Dec 2026)
+The full notes are in [RELEASE-NOTES-1.5.38.md](RELEASE-NOTES-1.5.38.md).
+
+- Startup intro: Liam's 10.5-second intro video (converted from HEVC to VP9/Opus WebM) plays in a centred, borderless splash on every cold start. Saves, telemetry, companion apps and the hidden dashboard load behind it, and a status line shows progress. Press Esc or click to skip.
+- Hand-off: the splash closes once the video has finished and the app is ready. The dashboard then opens in windowed fullscreen, and the soundtrack and greeting start only after that. Safety timers mean start-up can never hang.
+- Never plays on a tray reopen after a race. Settings → General → "Play startup intro video" (on by default) turns it off, and Reduce motion shows a still launch card instead.
+
 ## 1.5.37 (17 Dec 2026)
 The full notes are in [RELEASE-NOTES-1.5.37.md](RELEASE-NOTES-1.5.37.md).
 

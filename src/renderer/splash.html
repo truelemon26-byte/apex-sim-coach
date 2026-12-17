@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; media-src 'self' apexmedia:; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'" />
+    <title>Apex Career Sim</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #05060a; overflow: hidden; color: #cfd3dc; font-family: 'Segoe UI', Inter, system-ui, sans-serif; user-select: none; cursor: pointer; }
+      #stage { position: fixed; inset: 0; display: grid; place-items: center; background: #05060a; }
+      video { width: 100%; height: 100%; object-fit: contain; background: #05060a; transition: opacity 0.35s ease; }
+      video.done { opacity: 0; }
+      #card { position: absolute; inset: 0; display: none; place-items: center; text-align: center; }
+      #card.on { display: grid; }
+      .brand { font-weight: 800; font-size: 34px; letter-spacing: 0.24em; text-transform: uppercase; color: #fff; }
+      .brand b { color: #ff3b30; }
+      .sub { margin-top: 8px; font-size: 12px; letter-spacing: 0.3em; text-transform: uppercase; color: #7d8494; }
+      #bar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 10px 18px; font-size: 12px; background: linear-gradient(to top, rgba(5,6,10,0.85), rgba(5,6,10,0)); }
+      #status { color: #aab0bf; letter-spacing: 0.02em; }
+      #status.ready { color: #8ee0a4; }
+      #hint { color: #6b7180; }
+      body.card #hint { display: none; }
+    </style>
+  </head>
+  <body>
+    <div id="stage">
+      <video id="intro" autoplay playsinline preload="auto" disablepictureinpicture></video>
+      <div id="card"><div><div class="brand">Apex <b>/</b> Career Sim</div><div class="sub">Zero to Pro</div></div></div>
+    </div>
+    <div id="bar"><span id="status" role="status" aria-live="polite">Starting Apex Career Sim &amp; configuring telemetry…</span><span id="hint">Press Esc or click to skip</span></div>
+    <script type="module" src="/splash/splash.ts"></script>
+  </body>
+</html>

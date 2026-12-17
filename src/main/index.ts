@@ -54,6 +54,8 @@ import { isCmInstallUri } from '../shared/career/cmInstall'
 import { recoverRaceIni } from './ac/launcher'
 import { applyTwoReal, detectTwoReal, recoverTwoReal, restoreTwoReal } from './ac/twoReal'
 import { disableCspDamageState, prepareCspDamage, syncCspDamageAfterSave } from './ac/cspDamageApp'
+import { openSplash, type SplashHandle } from './splash'
+import { INTRO_FILE, INTRO_RESOURCE_DIR, STARTUP_STATUS, StartupCoordinator, introMode, parseRange, type RevealReason } from '../shared/startup'
 import { preparePureWeather, pureStatus } from './ac/pureWeather'
 import { NO_TWO_REAL } from '../shared/career/twoReal'
 import { newOdo, stepOdo, type OdoState } from '../shared/career/freeRoam'
@@ -87,7 +89,7 @@ function installYouTubeReferer() {
   })
 }
 
-protocol.registerSchemesAsPrivileged([{ scheme: 'apexaudio', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apeximg', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true } }, { scheme: 'apextrophy', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apexwardrobe', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apexlicence', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }])
+protocol.registerSchemesAsPrivileged([{ scheme: 'apexaudio', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apeximg', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true } }, { scheme: 'apextrophy', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apexwardrobe', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apexlicence', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apexmedia', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: true, corsEnabled: true } }])
 
 /** Where the full-detail trophy models live: <userData>\\trophies (APEX_TROPHY_DIR overrides it for screenshots and tests). */
 const trophyDir = () => process.env.APEX_TROPHY_DIR || join(app.getPath('userData'), 'trophies')
@@ -95,6 +97,43 @@ const trophyDir = () => process.env.APEX_TROPHY_DIR || join(app.getPath('userDat
 const wardrobeDir = () => process.env.APEX_WARDROBE_DIR || join(app.getPath('userData'), 'wardrobe')
 
 let win: BrowserWindow | null = null
+// ── v1.5.38 cold-start intro: the splash plays while start-up runs; the dashboard waits hidden until both are done ──
+let startup: StartupCoordinator | null = null
+let splash: SplashHandle | null = null
+/** True while the hidden main window is waiting for the intro hand-off (cold start only; never on a tray reopen). */
+let startupHeld = false
+/** False until the dashboard has been revealed; the renderer keeps the soundtrack and greeting gated until then. */
+let startupRevealed = true
+let mainWindowRendered = false
+let mainInitDone = false
+const startupStatus = (text: string) => splash?.setStatus(text)
+function maybeAppReady() {
+  if (!mainWindowRendered || !mainInitDone || !startup || startup.appIsReady) return
+  if (!startup.revealed) startupStatus(STARTUP_STATUS.ready) // the intro keeps playing; the dashboard is ready behind it
+  startup.appReady()
+}
+/** Close the splash and show the dashboard in borderless windowed fullscreen, then let the renderer start its audio. */
+function revealMainWindow(reason: RevealReason) {
+  startupHeld = false
+  startupRevealed = true
+  log.info('startup', { reveal: reason, video: startup?.videoEnd ?? null, appReady: startup?.appIsReady ?? null })
+  startupStatus(STARTUP_STATUS.ready)
+  const w = win
+  if (w && !w.isDestroyed()) revealWindowed(w)
+  const s = splash
+  splash = null
+  setTimeout(() => s?.close(), w ? 120 : 0) // the dashboard paints first, then the splash goes: no flash of desktop
+  send('startup:revealed', { reason })
+}
+/** Windowed fullscreen on the cold-start reveal: a normal (non-kiosk) window filling the display, focused, on top. */
+function revealWindowed(w: BrowserWindow) {
+  if (w.isDestroyed()) return
+  if (w.isMinimized()) w.restore()
+  w.show()
+  pinWindowed(w)
+  w.focus()
+  app.focus({ steal: true })
+}
 let manager: TelemetryManager | null = null
 let settings: Settings
 let slotStore: SlotStore
@@ -236,7 +275,7 @@ let raceTray: RaceTray | null = null
 const snapWaiters = new Map<string, (s: unknown) => void>()
 
 /** Full window, or (peek) the light mid-race window. A full window is remembered in `win`; the peek window never receives app events. */
-async function createWindow(o: { bounds?: Rect | null; maximised?: boolean; peek?: boolean; reopen?: boolean; onClosed?: () => void } = {}): Promise<BrowserWindow> {
+async function createWindow(o: { bounds?: Rect | null; maximised?: boolean; peek?: boolean; reopen?: boolean; holdForIntro?: boolean; onClosed?: () => void } = {}): Promise<BrowserWindow> {
   const peek = !!o.peek
   const fit = peek ? null : fitBounds(o.bounds, screen.getAllDisplays().map((d) => d.workArea))
   const w = new BrowserWindow({
@@ -258,7 +297,8 @@ async function createWindow(o: { bounds?: Rect | null; maximised?: boolean; peek
   w.on('closed', () => { if (win === w) win = null; o.onClosed?.() })
   if (!peek) {
     const pin = () => pinWindowed(w)
-    w.once('ready-to-show', () => { w.show(); pin() })
+    // v1.5.38: on a cold start with the intro playing, stay hidden until the hand-off (revealMainWindow) shows it
+    w.once('ready-to-show', () => { if (o.holdForIntro && startupHeld) return; w.show(); pin() })
     w.on('unmaximize', pin)
     w.on('restore', pin)
   } else {
@@ -270,7 +310,7 @@ async function createWindow(o: { bounds?: Rect | null; maximised?: boolean; peek
   w.webContents.on('render-process-gone', (_e, d) => { console.error('[apex] renderer gone:', d.reason); if (d.reason !== 'clean-exit' && !w.isDestroyed()) w.reload() })
   const dev = process.env.ELECTRON_RENDERER_URL
   // release-demo: the window recreated after a tray race carries ?reopen=tray so narration doesn't re-announce the screen
-  const query: Record<string, string> | null = peek ? { mode: 'peek' } : o.reopen ? { reopen: 'tray' } : null
+  const query: Record<string, string> | null = peek ? { mode: 'peek' } : o.reopen ? { reopen: 'tray' } : o.holdForIntro && startupHeld ? { intro: '1' } : null
   if (dev) await w.loadURL(query ? `${dev}?${new URLSearchParams(query)}` : dev)
   else await w.loadFile(join(__dirname, '../renderer/index.html'), query ? { query } : undefined)
   return w
@@ -332,7 +372,7 @@ function importOldSaves() {
 
 const gotLock = app.requestSingleInstanceLock()
 if (!gotLock) app.quit()
-app.on('second-instance', () => { if (win) bringToFront(win) })
+app.on('second-instance', () => { if (splash && startupHeld) { splash.focus(); return } if (win) bringToFront(win) })
 
 const shotsDir = () => join(homedir(), 'Images', 'ApexCareerScreenshots')
 
@@ -388,10 +428,42 @@ app.whenReady().then(async () => {
     const h = new Headers(r.headers); h.set('Access-Control-Allow-Origin', '*'); h.set('Content-Type', 'model/gltf-binary')
     return new Response(r.body, { status: r.status, headers: h })
   })
+  // v1.5.38: the cold-start intro video, shipped as extraResources in <resources>/startup (Range requests supported).
+  let introBytes: Buffer | null = null
+  protocol.handle('apexmedia', async (req) => {
+    const u = new URL(req.url)
+    const name = decodeURIComponent(u.pathname.replace(/^\//, ''))
+    if (u.hostname !== INTRO_RESOURCE_DIR || name !== INTRO_FILE) return new Response('not found', { status: 404 })
+    const roots = app.isPackaged ? [join(process.resourcesPath, INTRO_RESOURCE_DIR)] : [join(app.getAppPath(), 'resources', INTRO_RESOURCE_DIR), join(process.cwd(), 'resources', INTRO_RESOURCE_DIR)]
+    const file = roots.map((d) => join(d, name)).find((f) => fexists(f))
+    if (!file) return new Response('not found', { status: 404 })
+    if (!introBytes) introBytes = await fsp.readFile(file)
+    const all = introBytes
+    const range = parseRange(req.headers.get('range'), all.length)
+    const base = { 'Content-Type': 'video/webm', 'Accept-Ranges': 'bytes', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' }
+    if (range === 'invalid') return new Response(null, { status: 416, headers: { ...base, 'Content-Range': 'bytes */' + all.length } })
+    if (!range) return new Response(new Uint8Array(all), { status: 200, headers: { ...base, 'Content-Length': String(all.length) } })
+    const part = all.subarray(range.start, range.end + 1)
+    return new Response(new Uint8Array(part), { status: 206, headers: { ...base, 'Content-Length': String(part.length), 'Content-Range': 'bytes ' + range.start + '-' + range.end + '/' + all.length } })
+  })
+  // v1.5.38: cold start → open the intro splash at once; everything below (saves, telemetry, companion apps, the hidden
+  // dashboard) runs while it plays. A tray reopen never comes through here (raceTray recreates the window directly).
+  {
+    const early = await store.settings().catch(() => null)
+    const mode = introMode({ coldStart: true, settings: early, env: process.env })
+    if (mode !== 'none') {
+      startupHeld = true
+      startupRevealed = false
+      startup = new StartupCoordinator({ mode, onReveal: (reason) => { revealMainWindow(reason); introBytes = null }, onPhase: (p) => { if (p === 'waiting-ready') startupStatus(STARTUP_STATUS.finishing) } })
+      try { splash = openSplash({ mode, onEnded: (why) => { log.info('startup', { intro: why }); startup?.videoEnded(why) } }) } catch (err) { log.warn('startup splash failed', { message: (err as Error).message }); startup.videoEnded('error') }
+      startupStatus(STARTUP_STATUS.start)
+    }
+  }
   installYouTubeReferer()
   installCrashHandlers()
   setTrackResolver((s) => tracks.resolve(s))
   await tracks.load()
+  startupStatus(STARTUP_STATUS.saves)
   await store.ensureSeeded() // v1.4.8: only with APEX_SEED_DEMO=1 (dev / screenshots); a normal install is never seeded
   ensureContentManager().then((r) => log.info('content manager', { result: r })).catch(() => {})
   await store.cleanSeededData().then((r) => { if (r && (r.sessionsRemoved.length || r.programmeStartReset || r.progress)) console.log('[apex] removed data seeded by older versions:', JSON.stringify(r)) }).catch((e) => console.error('[apex] seed clean-up failed:', e))
@@ -412,8 +484,10 @@ app.whenReady().then(async () => {
   ensureCrewChief(settings.crewChief ?? {}).then((r) => log.info('crew chief', { result: r })).catch(() => {})
   slotStore = new SlotStore(dataDir())
   await slotStore.migrate((await store.profile()).name || settings.driverName || 'Driver').then((r) => { if (r.migrated) console.log('[apex] career.json moved into save slot 1; backup at', r.backup) }).catch((e) => console.error('[apex] save-slot migration failed:', e))
+  startupStatus(STARTUP_STATUS.telemetry)
   manager = new TelemetryManager(settings, captureEvents({ saveSession: (x) => store.saveSession(x), send, fixtureAllowed: () => fixtureDataAllowed(process.env), watch: onRawFrame }))
   manager.start()
+  startupStatus(STARTUP_STATUS.companions)
   // UI-only: nobody is listening while the race tray has no window (paused there). Capture is NOT paused.
   let statusTimer: NodeJS.Timeout | null = setInterval(() => send('telemetry:status', manager?.statuses()), 1000)
   // connected/driving time -> attendance, flushed to progress.json every few seconds (capture: keeps running in tray mode)
@@ -829,7 +903,11 @@ app.whenReady().then(async () => {
     return { ...info, jump: sessionWatch?.jump?.current ?? null }
   })
   ipcMain.handle('tray:closePeek', () => { raceTray?.closePeek(); return true })
-  await createWindow()
+  // v1.5.38: the dashboard renderer reports in once its data has loaded; it keeps music/greeting gated until revealed
+  ipcMain.handle('startup:rendererReady', (e) => { if (win && e.sender === win.webContents) { mainWindowRendered = true; maybeAppReady() } return { revealed: startupRevealed } })
+  ipcMain.handle('startup:state', () => ({ revealed: startupRevealed }))
+  startupStatus(STARTUP_STATUS.dashboard)
+  await createWindow({ holdForIntro: startupHeld })
   warmKokoro()
   // v1.4.4: rescan AC/CM cars and tracks at every start-up (background), then tell the renderer so Career can
   // diff against what it last saw ("New content detected"); then watch content/cars + content/tracks.
@@ -930,6 +1008,10 @@ app.whenReady().then(async () => {
   // release-demo: recorded narration/effects stop at once before the window goes (the renderer also ducks on acLaunch);
   // nothing to resume here: the reopened window (?reopen=tray) starts quiet and doesn't re-announce its screen
   raceTray.registerHook({ name: 'voiceover narration', pause: () => { if (win && !win.isDestroyed()) win.webContents.send('voiceover:stop') }, resume: () => {} })
+
+  // v1.5.38: main-process start-up finished (saves, telemetry, companion apps); the intro can hand over once it ends
+  mainInitDone = true
+  maybeAppReady()
 })
 
 let flushing: Promise<void> | null = null
@@ -946,7 +1028,7 @@ async function flushDriving() {
   return flushing
 }
 
-app.on('window-all-closed', () => { if (raceTray?.keepAlive()) return; manager?.stop(); stopKokoro(); app.quit() })
+app.on('window-all-closed', () => { if (startupHeld) return; /* v1.5.38: the splash closed before the dashboard was created */ if (raceTray?.keepAlive()) return; manager?.stop(); stopKokoro(); app.quit() })
 let quitFlushed = false
 let quitAutosaved = false
 app.on('before-quit', (e) => {
