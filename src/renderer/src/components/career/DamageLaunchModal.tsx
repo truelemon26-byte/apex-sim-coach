@@ -7,6 +7,7 @@ import { useEffect } from 'react'
 import { SEVERITY_COLOUR, fmtCr, type DamageChoice, type DamageLaunchInfo } from '@shared/career'
 import { useDamagePrompt } from '../../lib/damagePrompt'
 import { useApp } from '../../lib/store'
+import { playSfxEvent } from '../../lib/voiceover'
 
 export function DamageLaunchCard({ info, onChoose, reduce = false }: { info: DamageLaunchInfo; onChoose: (c: DamageChoice) => void; reduce?: boolean }) {
   const q = info.quote
@@ -49,6 +50,7 @@ export function DamageLaunchModal() {
   const reduce = !!useReducedMotion() || appReduce
   useEffect(() => {
     if (!req) return
+    playSfxEvent('damage.warning') // v1.5.36 cockpit caution chime (silent until Liam's file is in the slot)
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') req.answer('cancel') }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -58,7 +60,7 @@ export function DamageLaunchModal() {
       {req && (
         <motion.div key="damage-launch" initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={reduce ? undefined : { opacity: 0 }} onClick={() => req.answer('cancel')}
           style={{ position: 'fixed', inset: 0, zIndex: 95, background: 'rgba(5,6,10,0.72)', backdropFilter: 'blur(8px)', display: 'grid', placeItems: 'center' }}>
-          <DamageLaunchCard info={req.info} onChoose={req.answer} reduce={reduce} />
+          <DamageLaunchCard info={req.info} onChoose={(c) => { if (c === 'repair') playSfxEvent('garage.repair'); req.answer(c) }} reduce={reduce} />
         </motion.div>
       )}
     </AnimatePresence>

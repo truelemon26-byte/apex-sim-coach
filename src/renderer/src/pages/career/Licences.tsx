@@ -13,7 +13,8 @@ export function Licences() {
   const { ask } = useCtx()
   const driverName = useApp((s) => s.profile.name)
   const ch = useChallenges((s) => s.st)
-  const ctx = licenceCtx(ch)
+  const progress = useApp((s) => s.progress)
+  const ctx = licenceCtx(ch, progress)
   const held = LICENCES.filter((l) => st.licences.includes(l.id)).length
   return (
     <div>
@@ -65,7 +66,7 @@ export function Licences() {
           })}
         </Card>
       ))}
-      <div className="dim" style={{ fontSize: 11.5, gridColumn: '1 / -1' }}>Progress counts your real Challenge ladder: {ctx.programmeTests} programme tests and {ctx.challenges} stages passed. Clean races and rally stages count career events. Touring and Formula need the Club licence; GT3/GT4 need National; Endurance needs International.</div>
+      <div className="dim" style={{ fontSize: 11.5, gridColumn: '1 / -1' }}>Progress counts your real Challenge ladder: {ctx.programmeTests} programme tests (gate tests or Academy module exams) and {ctx.challenges} stages passed. Clean races and rally stages count career events. Touring and Formula need the Club licence; GT3/GT4 need National; Endurance needs International.</div>
     </div>
     </div>
   )

@@ -21,6 +21,7 @@ import { stageSetup, useCtx } from './ctx'
 import { CarDiagnostics } from '../../components/career/diagnostics'
 import { EngineBay, PaddleConversion } from '../../components/career/EngineBay'
 import { activeDoor, damageOf, doorStyles, garageCapacity, garageOffers, hasDamage, performanceImpact, setGarageDoor } from '@shared/career'
+import { playSfxEvent } from '../../lib/voiceover'
 
 export function GarageTab() {
   const { st, act, cars } = useCareer()
@@ -279,7 +280,7 @@ function GarageDoorPicker({ onReplay }: { onReplay: () => void }) {
             <b style={{ fontSize: 12.5 }}>{d.name}</b>
             <div className="dim" style={{ fontSize: 11 }}>{d.unlocked ? d.blurb : `Locked · ${d.hint}`}</div>
             {d.active ? <span className="chip green"><Check size={11} /> On your garage</span>
-              : <button className="btn sm" disabled={!d.unlocked} title={d.unlocked ? undefined : d.hint} data-testid={`door-pick-${d.id}`} onClick={() => { if (act((s) => setGarageDoor(s, d.id), { ok: `${d.name} fitted to your garage.` })) onReplay() }}>{d.unlocked ? 'Fit this door' : 'Locked'}</button>}
+              : <button className="btn sm" disabled={!d.unlocked} title={d.unlocked ? undefined : d.hint} data-testid={`door-pick-${d.id}`} onClick={() => { if (act((s) => setGarageDoor(s, d.id), { ok: `${d.name} fitted to your garage.` })) { playSfxEvent('garage.door'); onReplay() } }}>{d.unlocked ? 'Fit this door' : 'Locked'}</button>}
           </div>
         ))}
       </div>

@@ -118,13 +118,29 @@ directly. Then rebuild (`npx electron-vite build`).
 | `sfx.sponsor` | sponsor signed; team contract | earlier sign synth cue |
 | `sfx.purchase` | garage, car, helmet, facility, livery or attire bought | **Liam's file:** `sfx.purchase.wav` ("Ui alert.wav", 2 s) |
 | `sfx.levelup` | licence granted; season complete | earlier unlock or trophy synth cue |
-| `sfx.posgain` | race finished ahead of the grid slot | silent |
-| `sfx.poslose` | race finished behind the grid slot | silent |
+| `sfx.posgain` | race finished ahead of the grid slot; championship position gained (Hub standings jump) | silent |
+| `sfx.poslose` | race finished behind the grid slot; championship position lost (Hub standings jump) | silent |
 | `sfx.tryout` | try-out result | silent |
 | `sfx.invite` | Clubman Cup invite (after the clubman-cup merge) | silent |
 | `sfx.confirm` | confirm in the purchase dialog | silent |
 | `sfx.back` | cancel in the purchase dialog | silent |
 | `sfx.lightsout` | lights out in the race weekend intro | earlier "go" synth cue |
+
+**New in 1.5.36** (8 slots, all silent until Liam's file arrives; each falls back as listed, missing files fail silently):
+
+| Slot id | Plays when | Until a file arrives |
+|---|---|---|
+| `sfx.garage_door` | garage bought (door reveal); garage door style fitted | `sfx.purchase` for a garage purchase, otherwise silent |
+| `sfx.repair` | repair paid (diagnostics, or Repair & Launch in the damaged-car warning) | silent |
+| `sfx.engine_start` | car delivered to your bay; race weekend intro before AC launches | `sfx.purchase` for a car delivery, otherwise silent |
+| `sfx.press_camera` | Press Room interview opened; an answer given | silent |
+| `sfx.damage_warn` | damaged-car warning before a session | silent |
+| `sfx.rival_alert` | rival showdown face-off (Rivals tab); a story chapter beat card | silent |
+| `sfx.drill_pass` | programme drill passed on telemetry; Academy module exam passed | silent |
+| `sfx.mail_in` | new email arrives in simulated time; new story email (subtle volume) | silent |
+
+Suggested lengths: garage door 2–2.5 s, repair 1.5–2 s, engine start 2–3 s, press camera 1 s, damage warning 1 s,
+rival alert 1.5 s, drill pass 1–1.5 s, mail in under 1 s. No in-race callouts: none of these play while AC is running.
 
 The five red-light beeps and the upgrade-install sound in the intro are the earlier synthesised cues, unchanged. They
 never had a slot.

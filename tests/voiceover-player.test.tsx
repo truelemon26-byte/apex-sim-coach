@@ -4,6 +4,7 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+vi.setConfig({ testTimeout: 30000 }) // v1.5.36: renderer modules import cold under a full parallel run
 ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 const played: string[] = []
@@ -130,7 +131,10 @@ describe('effect slots: Liam\'s own files (win, podium, purchase), the rest fall
     expect(celebrationAnnouncement({ kind: 'podium', position: 1 }).sfx).toBe('sfx.win')
     expect(celebrationAnnouncement({ kind: 'podium', position: 2 }).sfx).toBe('sfx.podium')
     expect(celebrationAnnouncement({ kind: 'podium', position: 3 }).sfx).toBe('sfx.podium')
-    for (const k of ['garage', 'car', 'purchase', 'livery']) expect(celebrationAnnouncement({ kind: k }).sfx).toBe('sfx.purchase')
+    for (const k of ['purchase', 'livery']) expect(celebrationAnnouncement({ kind: k }).sfx).toBe('sfx.purchase')
+    // v1.5.36: garage → garage door, car → engine start; Liam's purchase file plays until those slots have files
+    expect(celebrationAnnouncement({ kind: 'garage' })).toMatchObject({ sfx: 'sfx.garage_door', sfxFallback: 'sfx.purchase' })
+    expect(celebrationAnnouncement({ kind: 'car' })).toMatchObject({ sfx: 'sfx.engine_start', sfxFallback: 'sfx.purchase' })
     setVo({ sfxVolume: 0.4 })
     for (const id of ['sfx.win', 'sfx.podium', 'sfx.purchase'] as const) {
       clock += 5000; played.length = 0

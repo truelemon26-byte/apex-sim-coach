@@ -17,7 +17,8 @@ import {
   sessionMinutes, DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, eventFormatFor, raceLapsForRound, raceSessionLabel, stageLabel,
   manualEndIsDnf, blindCompleted,
   type UnlockDef, type CareerCar, type CareerLap, type CareerState, type SessionKind, type GridPlan, type ParsedResult, type Season, type Round,
-  syncCalendar, simulateCalendar, advanceCalendarTo, type SimMode, type SimReport
+  syncCalendar, simulateCalendar, advanceCalendarTo, type SimMode, type SimReport,
+  advanceStory
 } from '@shared/career'
 import { acEnv, installedAcCars, pinSkinFor, poolWithSkins, skinsFor, twoRealEnabled, twoRealStatus } from './acCareer'
 import { ALL_CHALLENGES, type ChallengeState } from '@shared/challenges'
@@ -26,6 +27,7 @@ import type { Lap, Progress, Session, SimId } from '@shared/types'
 import { api } from './api'
 import { useApp } from './store'
 import { speak, speakSequence } from './voice'
+import { playSfxEvent } from './voiceover'
 import type { BenchResult } from '@shared/bench'
 
 interface LapEvent { lap: Lap; sessionId: string; sim: SimId; track: string; trackKey?: string; car: string; demo?: boolean }
@@ -144,7 +146,8 @@ export const useCareer = create<CareerUI>((set, get) => ({
     if (rep) {
       set({ toast: { text: rep.message, tone: rep.reason === 'race' || rep.reason === 'email' || rep.reason === 'news' ? 'ok' : 'info' } })
       if (rep.reason === 'race' && rep.stoppedOn) speak(`Race day. ${rep.stoppedOn.title.replace(/·/g, ',')}.`, { priority: 'coach' })
-      else if (rep.reason === 'email' && rep.stoppedOn) speak(`New email: ${rep.stoppedOn.title.replace(/·/g, ',')}.`, { priority: 'coach' })
+      if (rep.reason === 'email') playSfxEvent('inbox.mail') // v1.5.36 paddock inbox ping
+      if (rep.reason === 'email' && rep.stoppedOn) speak(`New email: ${rep.stoppedOn.title.replace(/·/g, ',')}.`, { priority: 'coach' })
     }
     return rep
   },
@@ -152,7 +155,8 @@ export const useCareer = create<CareerUI>((set, get) => ({
   load: async () => {
     const raw = (await api.career.get()) as CareerState
     // v1.5.11: old saves get a career calendar (in-game date + the running season's emails / news) on load
-    const synced = syncCalendar(raw)
+    // v1.5.36: the storyline catches up quietly (earlier beats recorded, only the latest shown)
+    const synced = advanceStory(syncCalendar(raw))
     // unlocks already earned by an older save are recorded quietly (listed in the cabinet, not replayed)
     const { state: st, fresh } = applyUnlocks(synced)
     set({ st, loaded: true })
@@ -161,7 +165,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
   },
   save: async (st0) => {
     const prev = get().st
-    const { state: st, fresh } = applyUnlocks(syncCalendar(st0))
+    const { state: st, fresh } = applyUnlocks(advanceStory(syncCalendar(st0)))
     set({ st })
     if (fresh.length) {
       const show = fresh.slice(0, 4)

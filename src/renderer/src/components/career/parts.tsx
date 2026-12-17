@@ -2,7 +2,9 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { CheckCircle2, Coins, Gamepad2, Sparkles, X, XCircle, Info } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { LICENCES, activeDoor, fmtCr } from '@shared/career'
+import { LICENCES, SPONSORS, SPONSOR_TIER_LABEL, SPONSOR_ARCHETYPE_LABEL, activeDoor, fmtCr, sponsorArchetype, sponsorTier } from '@shared/career'
+import { BayReveal, LicenceStamp, SponsorReveal } from './ceremonies'
+import { CarPhoto } from './media'
 import { celebrationSfx } from '../../lib/careerNarration'
 import { playSfx } from '../../lib/voiceover'
 import { useApp } from '../../lib/store'
@@ -77,6 +79,7 @@ export function CelebrationLayer() {
   }, [c])
   const colours = ['#ff2d55', '#ffb020', '#35f29a', '#22d3ee', '#a78bfa', '#ffffff']
   const lic = c?.licenceId ? LICENCES.find((l) => l.id === c.licenceId) : undefined
+  const carDef = c?.kind === 'car' && c.carId ? useCareer.getState().cars().find((x) => x.id === c.carId) : undefined
   const confetti = useMemo(() => Array.from({ length: 70 }).map((_, i) => ({ x: (((i * 7919) % 1000) / 1000 - 0.5) * 1200, y: (((i * 104729) % 1000) / 1000 - 0.3) * 900, r: (i * 37) % 720, d: 2.4 + ((i * 13) % 10) / 10 })), [c?.title])
   return (
     <AnimatePresence>
@@ -99,8 +102,11 @@ export function CelebrationLayer() {
             {c.kind === 'podium' && <Podium position={c.position ?? 1} />}
             {c.kind === 'season' && <div style={{ display: 'flex', justifyContent: 'center' }}><DriverPhoto name={driverName || 'Driver'} photo={st.driverPhoto} size={170} /></div>}
             {c.kind === 'licence' && (lic ? <div style={{ position: 'relative' }}><Fireworks colour={['#9aa3b5', '#35f29a', '#3b82f6', '#ffd23f'][Math.min(3, lic.grade - 1)] ?? '#ffd23f'} /><LicenceReveal l={lic} /><div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}><LicenceCard l={lic} name={driverName || 'Driver'} number={st.avatar.number} issued={new Date().toISOString()} animate /></div></div> : <div style={{ display: 'flex', justifyContent: 'center' }}><DriverPhoto name={driverName || 'Driver'} photo={st.driverPhoto} size={170} /></div>)}
-            {c.kind === 'sponsor' && <Contract who={c.who ?? c.title} colour={c.colour ?? '#ffb020'} />}
-            {c.kind === 'purchase' || c.kind === 'garage' || c.kind === 'car' ? <motion.div animate={{ rotate: [0, -10, 10, 0] }} transition={{ duration: 0.6 }}><Sparkles size={64} color="var(--amber)" /></motion.div> : null}
+            {c.kind === 'licence' && lic && <div><LicenceStamp label={lic.name} calm={reduce} sound={false} /></div>}
+            {c.kind === 'sponsor' && <Contract who={c.who ?? c.title} colour={c.colour ?? '#ffb020'} calm={reduce} />}
+            {c.kind === 'sponsor' && (() => { const sp = SPONSORS.find((x) => x.name === (c.who ?? c.title)); return <SponsorReveal name={c.who ?? c.title} colour={c.colour ?? sp?.colour ?? '#ffb020'} tier={sp ? SPONSOR_TIER_LABEL[sponsorTier(sp)] : undefined} archetype={sp ? SPONSOR_ARCHETYPE_LABEL[sponsorArchetype(sp)] : undefined} calm={reduce} /> })()}
+            {c.kind === 'car' && carDef ? <BayReveal title={carDef.name} calm={reduce}><CarPhoto car={carDef} width={400} height={224} label={false} /></BayReveal> : null}
+            {c.kind === 'purchase' || c.kind === 'garage' || (c.kind === 'car' && !carDef) ? <motion.div animate={{ rotate: [0, -10, 10, 0] }} transition={{ duration: 0.6 }}><Sparkles size={64} color="var(--amber)" /></motion.div> : null}
             <div className="eyebrow" style={{ marginTop: 10 }}>{c.kind === 'podium' ? 'Podium' : c.kind === 'result' ? 'Round result' : c.kind === 'season' ? 'Season complete' : c.kind === 'licence' ? 'Licence issued' : c.kind === 'sponsor' ? 'Contract signed' : c.kind === 'garage' ? 'Keys collected' : 'Purchased'}</div>
             <div style={{ fontSize: 44, fontWeight: 900, letterSpacing: '-0.02em' }}>{c.title}</div>
             {c.sub && <div className="dim" style={{ fontSize: 15 }}>{c.sub}</div>}
@@ -134,10 +140,11 @@ function Podium({ position }: { position: number }) {
 }
 
 /** Contract sheet slides in, signature draws itself, stamp lands. */
-function Contract({ who, colour }: { who: string; colour: string }) {
+function Contract({ who, colour, calm }: { who: string; colour: string; calm?: boolean }) {
   const { st } = useCareer()
   const driverName = useApp((x) => x.profile.name) || 'Driver'
-  const reduce = useReducedMotion()
+  const os = useReducedMotion()
+  const reduce = calm ?? os
   return (
     <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 18, marginBottom: 8 }}>
       <DriverPhoto name={driverName} photo={st.driverPhoto} size={150} />

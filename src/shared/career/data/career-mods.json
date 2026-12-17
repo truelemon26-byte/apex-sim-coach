@@ -1788,5 +1788,25 @@
   "free": false,
   "acFolderGuess": null,
   "notes": "STOCK Kunos content: Red Pack (paid DLC). Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "car",
+  "name": "Hyundai i30 N TCR",
+  "url": "https://www.assettoworld.com/car/hyundai-i30-n-tcr-4",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: TCR touring car (Assetto World class WTCR, 2018), added in 1.5.36 so the Hyundai club has three cars. Signals (Assetto World, as of 17 Dec 2026): author: NuggiesBBQ; 360 bhp, 1265 kg, front-wheel drive; rating from 2 votes; not encrypted; no DLC required; CSP not flagged. Folder name suggested by AW thumbnail path: an_hyundai_i30n_tcr (not stated on the page)."
+ },
+ {
+  "series": "Rally",
+  "tier": "Rally - R2 / starter",
+  "kind": "car",
+  "name": "Opel Astra GSi 16v Gr.A",
+  "url": "https://www.assettoworld.com/car/opel-astra-gsi-16v-gra",
+  "free": true,
+  "acFolderGuess": null,
+  "notes": "Why: 1992 Group A Astra (Assetto World class Gr.A7), added in 1.5.36 so the Opel club has three cars. Signals (Assetto World, as of 17 Dec 2026): author: Kronos Simracing; 230 bhp, 980 kg, front-wheel drive; encrypted; updated Nov 12, 2026; requires DLC: Tripl3 Pack. Folder name suggested by AW thumbnail path: rfc_opel_astra_gsi_gra (not stated on the page)."
  }
 ]

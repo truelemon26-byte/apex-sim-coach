@@ -15,6 +15,7 @@ import { useCtx } from './ctx'
 import { roundsFor } from '@shared/career/seasonLength'
 import { roundConditions, seasonStartDay } from '@shared/career'
 import { SeasonChip, TimeBadge } from '../../components/career/conditions'
+import { TierLadderCard } from '../../components/career/TierProfileCard'
 
 const TYPES = Object.keys(TRACK_TYPE_LABEL) as TrackType[]
 
@@ -24,6 +25,7 @@ export function Season() {
   return (
     <div data-tour="season">
       {season ? <Calendar /> : <SeasonSetup />}
+      <TierLadderCard series={season?.series} />
       <Logistics />
     </div>
   )
