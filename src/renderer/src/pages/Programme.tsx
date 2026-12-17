@@ -11,7 +11,9 @@ import type { Session } from '@shared/types'
 import { say, speak } from '../lib/voice'
 import { scaleDrill, LEVELS } from '@shared/profile/levels'
 import { VideoList, videosForWeek } from '../components/YouTube'
-import { LessonQuiz } from '../components/LessonQuiz'
+import { AcademyModuleCard, AcademyQuiz, GraduationPanel, ModuleExam, PreDriveChecklist } from '../components/academy/Academy'
+import { markGraduation } from '@shared/programme/academy'
+import { playSfxEvent } from '../lib/voiceover'
 import { systemsForWeek } from '@shared/mechanics/systems'
 import { GateTestCard } from '../components/challenges'
 import { useChallenges } from '../lib/challenges'
@@ -53,10 +55,11 @@ export default function Programme() {
   const recordDrill = () => {
     if (!evaluation || !evalSession) return
     const first = evaluation.results[0]
-    saveProgress(grantProgrammeCoins({ ...progress, drillResults: [...progress.drillResults.filter((d) => !(d.drillId === week.drill.id && d.sessionId === evalSession.id)), {
+    saveProgress(grantProgrammeCoins(markGraduation({ ...progress, drillResults: [...progress.drillResults.filter((d) => !(d.drillId === week.drill.id && d.sessionId === evalSession.id)), {
       drillId: week.drill.id, sessionId: evalSession.id, date: new Date().toISOString(), passed: evaluation.passed, value: first?.value ?? 0, target: first?.target.value ?? 0,
       detail: evaluation.results.map((r) => `${r.target.label}: ${fmtV(r.value, r.target.unit)}`).join('; ')
-    }] }))
+    }] })))
+    if (evaluation.passed) playSfxEvent('academy.drill')
     say(evaluation.passed ? 'drill.pass' : 'drill.fail', { drill: week.drill.title })
   }
   const overall = (lessonsDone.size + drillsPassed.size) / (ALL_WEEKS.length * 2)
@@ -102,7 +105,9 @@ export default function Programme() {
                 <div className="row" style={{ gap: 8, alignItems: 'flex-start', fontSize: 12.5 }}><Target size={14} color={m.colour} style={{ marginTop: 2, flex: 'none' }} /><span><b>Goal:</b> {m.goal}</span></div>
                 <div className="row" style={{ gap: 8, alignItems: 'flex-start', fontSize: 12.5, marginTop: 8 }}><Flag size={14} color={m.colour} style={{ marginTop: 2, flex: 'none' }} /><span><b>Milestone:</b> {m.milestone}</span></div>
               </Card>
+              <Card hover={false}><AcademyModuleCard month={m.month} /></Card>
               <GateTestCard month={m.month} />
+              <Card hover={false}><ModuleExam month={m.month} /></Card>
               <Card hover={false} style={{ padding: 10 }}>
                 {m.weeks.map((w) => {
                   const active = w.id === week.id
@@ -169,12 +174,13 @@ export default function Programme() {
                   )}
                   {videosForWeek(week.title).length > 0 && <><div className="glow-line" /><VideoList videos={videosForWeek(week.title)} title="Watch · hand-picked for this lesson" /></>}
                   <div className="glow-line" />
-                  <LessonQuiz week={week} />
+                  <AcademyQuiz week={week} />
                 </Card>
 
                 <Card hover={false} glow="rgba(53,242,154,0.08)">
                   <CardHead icon={<Target size={16} />} title={`Drill · ${week.drill.title}`} right={<span className="row" style={{ gap: 6 }}><span className="chip" style={{ color: LEVELS[profile.level].colour, borderColor: LEVELS[profile.level].colour }}>Scaled · {LEVELS[profile.level].name}</span>{drillsPassed.has(week.drill.id) ? <span className="chip green"><CheckCircle2 size={12} /> Passed</span> : <span className="chip">{drill.laps} laps</span>}</span>} />
                   <p className="muted" style={{ lineHeight: 1.6, marginTop: 0 }}>{week.drill.brief}</p>
+                  <PreDriveChecklist week={week} />
                   <div className="spread" style={{ marginBottom: 12 }}>
                     <span className="stat-label">Auto-check against session</span>
                     <select className="input" style={{ width: 300 }} value={evalSession?.id ?? ''} onChange={(e) => setEvalId(e.target.value)}>
@@ -204,6 +210,7 @@ export default function Programme() {
                   )}
                   {!sortedSessions.length && <div className="empty">Drive this drill, then it's checked here automatically.</div>}
                 </Card>
+                {m.month === 12 && <Card hover={false}><GraduationPanel /></Card>}
               </motion.div>
             </AnimatePresence>
           </div>

@@ -8,6 +8,7 @@ import { createPortal } from 'react-dom'
 import { TROPHY_COLOUR, TROPHY_TIER_LABEL, UNLOCK_KIND_LABEL, type LicenceDef, type PoolTrack } from '@shared/career'
 import { useCareer } from '../../lib/career'
 import { playCue } from '../../lib/sfx'
+import { playSfxEvent } from '../../lib/voiceover'
 import { TrackPhoto } from './media'
 import { UnlockVisual } from './photos'
 
@@ -92,6 +93,7 @@ export function RaceIntro({ track, title, sub, onDone }: { track: PoolTrack; tit
   const reduce = useReducedMotion()
   const [lights, setLights] = useState(0) // 0..5 on, 6 = out/go
   useEffect(() => {
+    playSfxEvent('race.launch') // v1.5.36 engine-start stinger before AC launches (silent without Liam's file; quiet once AC runs)
     if (reduce) { const t = setTimeout(onDone, 1200); return () => clearTimeout(t) }
     const hold = (window as unknown as { __apexHold?: boolean }).__apexHold
     const ts: ReturnType<typeof setTimeout>[] = []

@@ -23,6 +23,9 @@ import { CIRCUIT_ONLY_LABEL, SERIES_GROUP, CLASS_GROUP_LABEL, CLASS_GROUP_RULE, 
 import { inRegion, inferRegion, regionById, regionStatus, homeRegionFor, CLASS_LADDER, promoteRegion, relegateRegion, type RegionId } from './regions'
 import { isParisRaceRoute } from '../tracklib/retired'
 import { fullLengthOnly } from './eventFormat'
+import { hasStoryFlag, moraleRetainerBonus } from './storyline'
+import { contractSalary, podiumBonusFor } from './teamLife'
+import { tierPrizeScale, tierReputation } from './tierProfiles'
 
 import { ensureRoster, type RivalChallenge, type RivalProfile } from './rivals'
 import { carryFollowers, followersFor, promoteDrivers } from './driverPersona'
@@ -169,6 +172,12 @@ export interface CareerState {
   social?: import('./socialFeed').SocialState
   /** v1.5.11 in-game calendar: date, published emails / news, what has arrived, simulation reports (calendar.ts). Missing = migrated on load. */
   calendar?: import('./calendar').CalendarState
+  /** v1.5.36 career storyline: act, beats seen, story flags, meters and dilemmas (storyline.ts). Missing = caught up on load. */
+  story?: import('./storyline').StoryState
+  /** v1.5.36 end-of-season seat offers and negotiations (teamLife.ts) */
+  seatTalks?: import('./teamLife').SeatTalks
+  /** v1.5.36 negotiated team contract (salary per round + podium bonus); missing = the team's standard terms */
+  contract?: import('./teamLife').Contract
 }
 
 // ───────────────────────────── v1.5.1 sponsor try-out (types + gate; the logic lives in tryout.ts)
@@ -606,6 +615,7 @@ export function signSponsor(st: CareerState, id: string): CareerState {
   if (st.sponsors.some((x) => x.id === id)) fail('Already sponsored.')
   if (st.sponsors.length >= 2) fail('Two sponsors maximum — drop one first.')
   if (licenceGrade(st) < sp.minLicenceGrade) fail(`${sp.name} wants a grade ${sp.minLicenceGrade} licence.`)
+  if (!hasStoryFlag(st, sp.requiresFlag)) fail(`${sp.name} is a storyline deal: it opens after the right story choice (Career → Storyline).`)
   // Cooldown: cannot sign straight back with the same company
   const last = (st as any).lastDroppedSponsor
   if (last && last.id === id) {
@@ -849,8 +859,14 @@ export function enterRound(st: CareerState, roundId: string, car: CareerCar, lev
   const at = now.toISOString()
   for (const l of lines) if (l.amount) s = tx(s, -l.amount, l.kind, `R${round.index} ${round.track.name}: ${l.label}`, round.id, at)
   if (st.tyreStock > 0) s = { ...s, tyreStock: s.tyreStock - 1 }
-  for (const sp of s.sponsors) { const d = SPONSORS.find((x) => x.id === sp.id)!; s = tx(s, d.retainer, 'sponsor', `${d.name} retainer (R${round.index})`, round.id, at) }
-  if (s.team) { const t = TEAMS.find((x) => x.id === s.team!.id)!; s = tx(s, t.salary, 'salary', `${t.name} salary (R${round.index})`, round.id, at) }
+  for (const sp of s.sponsors) {
+    const d = SPONSORS.find((x) => x.id === sp.id)!
+    s = tx(s, d.retainer, 'sponsor', `${d.name} retainer (R${round.index})`, round.id, at)
+    // v1.5.36 storyline: high sponsor morale (≥ 75) adds 10% to every retainer
+    const extra = moraleRetainerBonus(s, d.retainer)
+    if (extra) s = tx(s, extra, 'sponsor', `${d.name} morale bonus (R${round.index})`, round.id, at)
+  }
+  if (s.team) { const t = TEAMS.find((x) => x.id === s.team!.id)!; s = tx(s, contractSalary(s), 'salary', `${t.name} salary (R${round.index})`, round.id, at) }
   const c = s.cars.find((x) => x.uid === season.carUid)!
   return mapRound({ ...s, cars: s.cars.map((x) => (x.uid === c.uid ? { ...x, events: x.events + 1 } : x)) }, roundId, (r) => ({ ...r, status: 'entered', enteredAt: at, stage: c.stage }))
 }
@@ -902,7 +918,8 @@ export function settleRound(st: CareerState, roundId: string, o: Outcome, car: C
   const rally = season.series === 'rally'
   // v1.5.1 bigger grids: beyond P12 the prize tapers from the P12 prize (5% a place, at least half)
   const basePrize = ev.prize[pos - 1] ?? Math.round(ev.prize[ev.prize.length - 1] * Math.max(0.5, 1 - 0.05 * (pos - ev.prize.length)))
-  let prize = basePrize * (rally ? RALLY_PRIZE_FACTOR : 1) * (1 + (st.staff.includes('engineer') ? 0.05 : 0) + (rally && st.staff.includes('codriver') ? 0.03 : 0))
+  // v1.5.36 (A1): GT4 / GT3 / Endurance / Formula prizes scale with the tier profile (tierProfiles.ts); 1 elsewhere
+  let prize = basePrize * (rally ? RALLY_PRIZE_FACTOR : 1) * tierPrizeScale(season.series) * (1 + (st.staff.includes('engineer') ? 0.05 : 0) + (rally && st.staff.includes('codriver') ? 0.03 : 0))
   const bonuses: { label: string; amount: number }[] = []
   // v1.4.4: restarts with Hardcore off are allowed but cost 10% of the prize each (max 30%)
   const restarts = round.restarts ?? 0
@@ -935,10 +952,16 @@ export function settleRound(st: CareerState, roundId: string, o: Outcome, car: C
   for (const sp of s.sponsors) {
     const d = SPONSORS.find((x) => x.id === sp.id)!
     for (const ob of d.objectives) {
-      const met = ob.kind === 'clean-run' ? o.cleanRun >= ob.n : ob.kind === 'top-n' ? pos <= ob.n : ob.kind === 'spread' ? (o.spread ?? 99) <= ob.n : ob.kind === 'stage-target' ? !!o.stagesTotal && o.stageTargetsMet === o.stagesTotal : false
+      const met = ob.kind === 'clean-run' ? o.cleanRun >= ob.n : ob.kind === 'top-n' ? pos <= ob.n : ob.kind === 'spread' ? (o.spread ?? 99) <= ob.n : ob.kind === 'stage-target' ? !!o.stagesTotal && o.stageTargetsMet === o.stagesTotal : ob.kind === 'clean-race' ? o.incidents === 0 : false
       if (met) s = tx(s, ob.pay, 'sponsor', `${d.name}: ${ob.label}`, roundId, at)
     }
   }
+  // v1.5.36 (A3): negotiated podium bonus from the team contract
+  const podiumBonus = podiumBonusFor(s, pos)
+  if (podiumBonus) s = tx(s, podiumBonus, 'salary', `${TEAMS.find((t) => t.id === s.team?.id)?.name ?? 'Team'} podium bonus (R${round.index})`, roundId, at)
+  // v1.5.36 (A1): podiums in the later tiers build reputation
+  const rep = tierReputation(season.series, pos)
+  if (rep) s = { ...s, reputation: (s.reputation ?? 0) + rep }
   const clean = o.incidents === 0
   s = { ...s, stats: { ...s.stats, races: s.stats.races + 1, cleanRaces: s.stats.cleanRaces + (clean ? 1 : 0), podiums: s.stats.podiums + (pos <= 3 ? 1 : 0), wins: s.stats.wins + (pos === 1 ? 1 : 0), rallyStages: s.stats.rallyStages + (rally ? o.stagesTotal ?? 0 : 0) } }
   if (pos === 1) s = { ...s, carWins: { ...(s.carWins ?? {}), [car.id]: ((s.carWins ?? {})[car.id] ?? 0) + 1 } }

@@ -4,6 +4,7 @@ import { elevenSettings, elevenUsable, type ElevenKind } from '../shared/voice/e
 import { ContentWatcher } from './contentWatch'
 import { crashHint } from './ac/crash'
 import { installCrashHandlers, log } from './log'
+import { installGlobalFetchGuard, installSessionGuard } from './netGuard'
 import { join } from 'path'
 import { homedir } from 'os'
 import { existsSync, readdirSync } from 'fs'
@@ -336,6 +337,10 @@ app.on('second-instance', () => { if (win) bringToFront(win) })
 const shotsDir = () => join(homedir(), 'Images', 'ApexCareerScreenshots')
 
 app.whenReady().then(async () => {
+  // v1.5.36: no runtime ElevenLabs requests, from any process, under any setting (netGuard.ts)
+  const blocked = (url: string) => log.warn('Blocked a runtime ElevenLabs request (narration is pre-recorded)', { url: url.replace(/[?#].*$/, '') })
+  installGlobalFetchGuard(globalThis as never, blocked)
+  try { installSessionGuard(eSession.defaultSession, blocked) } catch (e) { log.warn('session network guard failed', { message: (e as Error).message }) }
   await fsp.mkdir(shotsDir(), { recursive: true }).catch(() => {})
   importOldSaves()
   protocol.handle('apexaudio', (req) => {
@@ -711,7 +716,8 @@ app.whenReady().then(async () => {
     if (!eleven) {
       const base = join(app.getPath('userData'), 'voice')
       const keys = new ElevenKeyStore(join(base, 'eleven-key.bin'), safeStorage)
-      eleven = { keys, cache: new ElevenVoiceCache({ dir: join(base, 'elevenlabs'), getKey: () => keys.get(), fetch: ((u: string, i: RequestInit) => net.fetch(u, i)) as unknown as ConstructorParameters<typeof ElevenVoiceCache>[0]['fetch'] }) }
+      // v1.5.36: no fetch is handed to the cache: it can only read clips already on disk (zero runtime ElevenLabs calls)
+      eleven = { keys, cache: new ElevenVoiceCache({ dir: join(base, 'elevenlabs'), getKey: () => keys.get() }) }
     }
     return eleven
   }
@@ -722,7 +728,7 @@ app.whenReady().then(async () => {
     if (typeof key !== 'string') return { ok: false, error: 'No key given.' }
     const r = el().keys.set(key)
     if (!r.ok) return r
-    const q = await elevenQuota(key.trim(), ((u: string, i: RequestInit) => net.fetch(u, i)) as unknown as Parameters<typeof elevenQuota>[1])
+    const q = await elevenQuota(key.trim()) // v1.5.36: offline answer only, no request is made
     return q.ok ? { ok: true, tier: q.tier, used: q.used, limit: q.limit } : { ok: true, warning: q.error }
   })
   ipcMain.handle('eleven:clearKey', () => { el().keys.clear(); return true })

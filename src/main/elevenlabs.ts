@@ -22,6 +22,7 @@ type FetchLike = (url: string, init: { method: string; headers: Record<string, s
 export class ElevenVoiceCache {
   private idx: ElevenIndex
   private inflight = new Map<string, Promise<ElevenResult>>()
+  /** v1.5.36: `fetch` is accepted for older callers/tests but is never called. Nothing in this class makes a network request. */
   constructor(private o: { dir: string; fetch?: FetchLike; getKey: () => string | null; now?: () => Date; timeoutMs?: number }) {
     mkdirSync(o.dir, { recursive: true })
     this.idx = this.load()

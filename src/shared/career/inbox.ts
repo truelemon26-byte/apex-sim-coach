@@ -19,13 +19,14 @@ import { allCareerCars } from './mapping'
 import { ENGINEER } from './weekend'
 import { arrivedItems, EMAIL_CAT_LABEL, type EmailCat } from './calendar'
 import { fmtDay } from './conditions'
+import { storySummary } from './storyline'
 
 export type InboxCategory = 'team' | 'sponsor' | 'rival' | 'offer' | 'league'
 export type InboxFilter = 'all' | 'unread' | 'team' | 'sponsors' | 'rivals' | 'offers' | 'workshop' | 'starred' | 'archived'
 export const INBOX_FILTERS: { id: InboxFilter; label: string }[] = [
   { id: 'all', label: 'All' }, { id: 'unread', label: 'Unread' }, { id: 'team', label: 'Team' }, { id: 'sponsors', label: 'Sponsors' }, { id: 'rivals', label: 'Rivals' }, { id: 'offers', label: 'Offers' }, { id: 'workshop', label: 'Workshop' }, { id: 'starred', label: 'Starred' }, { id: 'archived', label: 'Archived' }
 ]
-export type CareerJump = 'garage' | 'weekend' | 'dealer' | 'season' | 'rivals' | 'team' | 'ledger' | 'licences' | 'calendar'
+export type CareerJump = 'garage' | 'weekend' | 'dealer' | 'season' | 'rivals' | 'team' | 'ledger' | 'licences' | 'calendar' | 'story'
 export type Tone = 'good' | 'bad' | 'warn' | 'info'
 export type EmailSection =
   | { kind: 'text'; text: string }
@@ -142,6 +143,7 @@ function practiceEmail(st: CareerState, season: Season, r: Round): Email | null 
 
 function sponsorOffer(st: CareerState, d: SponsorDef, ib: InboxState): Email | null {
   if (st.sponsors.some((s) => s.id === d.id) || licenceGrade(st) < d.minLicenceGrade) return null
+  if (d.requiresFlag && !st.story?.flags[d.requiresFlag]) return null // v1.5.36 storyline deals stay hidden until the story choice
   const id = `offer:sponsor:${d.id}`
   const dec = ib.offers[id]
   if (dec?.status === 'declined' || dec?.status === 'accepted') return null
@@ -296,6 +298,10 @@ export function buildInbox(st: CareerState): Email[] {
   }
   for (const d of SPONSORS) { const e = sponsorOffer(st, d, ib); if (e) out.push(e) }
   for (const t of teamOffers(st)) { const e = teamOfferEmail(st, t, ib); if (e) out.push(e) }
+  // v1.5.36 story emails (dilemmas): answered in the Storyline tab, where each choice shows its consequences
+  if (st.started) for (const d of [...storySummary(st).open, ...storySummary(st).answered]) out.push({ id: `story:${d.id}`, at: d.at, from: { name: d.from.name, role: d.from.role }, category: d.from.id === 'sponsor' ? 'sponsor' : d.from.id === 'nemesis' ? 'rival' : 'team', filters: [d.from.id === 'sponsor' ? 'sponsors' : d.from.id === 'nemesis' ? 'rivals' : 'team'], subject: `Story · ${d.subject}`, preview: d.body, priority: d.choice ? 'normal' : 'high',
+    sections: [{ kind: 'text', text: d.body }, { kind: 'text', text: d.choice ? `You chose: ${d.choices.find((c) => c.id === d.choice)?.label ?? d.choice}.` : `Your options: ${d.choices.map((c) => c.label).join(' · ')}. Answer in the Storyline tab.` }],
+    actions: [{ kind: 'jump', tab: 'story', label: d.choice ? 'Open the Storyline' : 'Answer in the Storyline' }] })
   for (const c of st.challenges ?? []) if (c.status === 'open' || c.status === 'accepted') out.push(challengeEmail(st, c))
   out.push(...promotionEmails(st), ...workshopEmails(st), ...inviteEmails(st))
   for (const n of st.news) {

@@ -468,6 +468,8 @@ export interface Progress {
   drivingMigrated?: boolean
   /** Quiz answers: lesson id -> correct? */
   quizzes?: Record<string, boolean>
+  /** v1.5.36 Apex Motorsport Academy: module exam results (by month), pre-drive checklist ticks (by week id), graduation date */
+  academy?: import('./programme/academy').AcademyProgress
   /** Car Mechanics explainers marked as learned (system ids). */
   mechanicsLearned?: string[]
   /** Programme videos marked watched (YouTube ids). */

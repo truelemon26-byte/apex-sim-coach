@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.5.36 (17 Dec 2026)
+The full notes are in [RELEASE-NOTES-1.5.36.md](RELEASE-NOTES-1.5.36.md).
+
+- Storyline: five acts driven by the real career. Cast includes Sam Hollis, Diane Mercer, Rhys Calloway and a real-roster nemesis. 20 chapter beat cards, and 7 story emails with 2–3 choices that carry real consequences (ledger credits, reputation, rivalry, sponsor morale, team trust, flags that unlock storyline sponsors). New Storyline tab and Hub card. Older saves catch up quietly.
+- Apex Motorsport Academy: 12 modules (incl. Wet Weather) with objectives, interactive diagrams that stay safe under reduced motion, pre-drive checklists, 96 authored questions with explanations, 10-question Module Exams that count as licence programme tests, a Graduation Certificate and a Skill Radar.
+- Animation Pack: sponsor reveal, car delivery bay reveal, licence promotion stamp, standings position jumps with delta badges, rival showdown face-off, story chapter beat card. All have static reduced-motion layouts.
+- SFX: 22 slots (8 new: garage_door, repair, engine_start, press_camera, damage_warn, rival_alert, drill_pass, mail_in), wired to UI moments. They respect the effects switch and volume, stay silent while AC runs, and a missing file is silent.
+- Career depth: Audi/Hyundai/Opel/Lotus clubs with 3 cars each. 17 sponsors across 4 tiers with archetypes and unlock rules. Team-mates with real points and head-to-head, team objectives, end-of-season seat offers and negotiation. GT4/GT3/Endurance/Formula tier profiles with prize and reputation scaling.
+- Zero runtime ElevenLabs calls: requests to elevenlabs.io are blocked in the main process (fetch and session), with a unit test asserting no calls.
+
 ## 1.5.35 (17 Dec 2026)
 The full notes are in [RELEASE-NOTES-1.5.35.md](RELEASE-NOTES-1.5.35.md).
 

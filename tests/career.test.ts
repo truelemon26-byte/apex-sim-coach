@@ -291,7 +291,7 @@ describe('recommended list', () => {
   it('loads all 179 entries, none flagged, every series covered', () => {
     const r = loadRecommended()
     expect(r.errors).toEqual([])
-    expect(r.recs.length).toBe(179)
+    expect(r.recs.length).toBe(181) // v1.5.36: + Hyundai i30 N TCR and Opel Astra GSi Gr.A (maker clubs)
     expect(RECS.some((x) => isFlagged(x))).toBe(false)
     for (const s of SERIES.filter((x) => !x.id.startsWith('club-'))) { // club rows are not stored under the club id; seriesBoard resolves them
       expect(RECS.filter((x) => x.seriesId === s.id && x.kind === 'car').length).toBeGreaterThan(0)

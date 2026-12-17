@@ -6,7 +6,7 @@
 // Never calls ElevenLabs: the files come from resources/voiceover via Vite.
 import { create } from 'zustand'
 import { useApp } from './store'
-import { CUE_TO_SFX, enqueueAnnouncement, simBusy, voiceoverSettings, type SfxId } from '@shared/voice/voiceover'
+import { CUE_TO_SFX, SFX_EVENTS, SUBTLE_SFX, enqueueAnnouncement, simBusy, voiceoverSettings, type SfxEvent, type SfxId } from '@shared/voice/voiceover'
 
 const FILES = import.meta.glob(['../../../../resources/voiceover/**/*.mp3', '../../../../resources/voiceover/sfx/*.{wav,ogg,oga,flac,m4a,aac,webm,opus}'], { eager: true, query: '?url', import: 'default' }) as Record<string, string>
 export const SFX_EXTENSIONS = ['mp3', 'wav', 'ogg', 'oga', 'flac', 'm4a', 'aac', 'webm', 'opus']
@@ -199,7 +199,7 @@ export function duck() {
 export function stopVoiceover() { queue = []; stopAudio(); useSubtitle.setState({ text: null }); emit() }
 
 // ── sound effects
-const SUBTLE = new Set<SfxId>(['sfx.confirm', 'sfx.back', 'sfx.posgain', 'sfx.poslose'])
+const SUBTLE: ReadonlySet<SfxId> = SUBTLE_SFX // v1.5.36: confirm, back, position ticks and the inbox ping (shared/voice/voiceover.ts SFX_SLOTS)
 const sfxPlaying = new Set<HTMLAudioElement>()
 let lastBigAt = 0
 /** Play the file in an effect slot (Liam's own audio). Never while the sim runs; big effects don't stack within 1.5 s. Returns false if nothing played. */
@@ -228,6 +228,13 @@ export function cueViaSlot(cue: string): boolean {
   const id = CUE_TO_SFX[cue]
   return id ? playSfx(id) : false
 }
+/** v1.5.36: the first slot in the list that has one of Liam's files plays (e.g. engine start, else the purchase chime). */
+export function playFirstSfx(ids: (SfxId | undefined)[]): boolean {
+  for (const id of ids) if (id && playSfx(id)) return true
+  return false
+}
+/** v1.5.36: play the slot wired to an app moment (garage door, repair, press cameras, mail, drill pass…). Missing file = silent. */
+export const playSfxEvent = (ev: SfxEvent): boolean => playSfx(SFX_EVENTS[ev])
 /** Effects switched on and AC not running (used when deciding whether a fallback sound may play). */
 export const sfxAllowed = () => settings().sfx && !simRunning()
 

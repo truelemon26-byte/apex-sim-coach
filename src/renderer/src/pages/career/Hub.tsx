@@ -15,6 +15,9 @@ import { useApp } from '../../lib/store'
 import { UNLOCKS, careerFacts, isUnlocked, unlockById, unlockDone } from '@shared/career'
 import { useCareer } from '../../lib/career'
 import { useCtx } from './ctx'
+import { StoryHubCard } from '../../components/career/Storyline'
+import { StandingsJump } from '../../components/career/ceremonies'
+import { standingsJumps } from '@shared/career'
 import { LegendLink, useDriverModels } from '../../components/career/drivers'
 import { DriverStill } from '../../components/career/DriverViewer'
 import { activeDriverModel, calendarDate, fmtDay, nightPlanFor, TIME_OF_DAY_LABEL } from '@shared/career'
@@ -34,8 +37,11 @@ export function Hub() {
   const driver3d = activeDriverModel(st.driverModel, (d) => !!driverRows.find((r) => r.def.id === d.id)?.status.unlocked)
   const lockedDrivers = driverRows.filter((r) => !r.status.unlocked)
   const seriesName = (id: string) => st.seriesNames[id as keyof typeof st.seriesNames] ?? seriesById(id)?.name ?? id
+  const jumps = standingsJumps(season)
   return (
     <motion.div variants={stagger} initial="hidden" animate="show">
+      <StoryHubCard onOpen={() => go('story')} />
+      {jumps && <Card hover={false} style={{ padding: 16, marginBottom: 16 }} data-testid="hub-standings-jump"><CardHead icon={<Trophy size={16} />} title="Championship after the last round" /><StandingsJump rows={jumps} limit={6} /></Card>}
       {/* full-bleed hero: the next event's real AC track preview (or the real pit-garage photo) */}
       <Card hover={false} style={{ padding: 0, overflow: 'hidden' }} data-tour="hub-hero">
         {(() => {
