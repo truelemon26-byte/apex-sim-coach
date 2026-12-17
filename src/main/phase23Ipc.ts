@@ -21,7 +21,11 @@ import { isPlainObject } from '../shared/safety'
 import { setupState } from '../shared/setup/wizard'
 import type { CarEntry } from '../shared/cars'
 
-export interface Phase23Deps { win: () => BrowserWindow | null; cars: () => Promise<CarEntry[]>; trophyDir: () => string }
+export interface Phase23Deps {
+  win: () => BrowserWindow | null; cars: () => Promise<CarEntry[]>; trophyDir: () => string
+  /** v1.5.39 full audit: called after a career is adopted (import, backup restore, retirement) so the save slots detach it. */
+  onAdopt?: () => Promise<unknown>
+}
 
 const ok = <T>(value: T) => ({ ok: true as const, value })
 const err = (e: unknown) => ({ ok: false as const, error: e instanceof Error ? e.message : String(e) })
@@ -95,6 +99,7 @@ export function registerPhase23Ipc(d: Phase23Deps) {
       const problems = careerShapeProblems(c)
       if (problems.length) throw new Error(problems.join('; '))
       await store.adoptCareer(migrateCareer(c as Record<string, unknown>))
+      await d.onAdopt?.()
       return ok(true)
     } catch (e) { return err(e) }
   })

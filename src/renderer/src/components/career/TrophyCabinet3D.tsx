@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { trophyGlbUrl, trophyStillUrl } from './trophies'
 import { disposeObject, loadTrophyModel, silhouetteMaterial } from './trophyLoad'
 import { disposeObject3D, disposeRenderer } from '../../lib/threeDispose'
+import { useCalm } from '../../lib/motion'
 import { CABINET_GPU_BUDGET, fmtCount, planFullDetail } from '@shared/career/trophyInstall'
 
 type THREE = typeof import('three')
@@ -49,7 +50,10 @@ export function fitTrophy(T: THREE, obj: import('three').Object3D, h: number, w:
 
 const SILHOUETTE = silhouetteMaterial
 
-export function TrophyCabinet3D({ items, reduce, onPick, onReady, onFail, onDetail, paused = false, height = 460, label }: { items: CabinetItem[]; reduce: boolean; onPick: (id: string) => void; onReady?: () => void; onFail?: (e: unknown) => void; onDetail?: (d: CabinetDetail) => void; /** the inspector is open on top: stop drawing the cabinet behind it */ paused?: boolean; height?: number; label: string }) {
+export function TrophyCabinet3D({ items, reduce: reduceProp, onPick, onReady, onFail, onDetail, paused = false, height = 460, label }: { items: CabinetItem[]; reduce: boolean; onPick: (id: string) => void; onReady?: () => void; onFail?: (e: unknown) => void; onDetail?: (d: CabinetDetail) => void; /** the inspector is open on top: stop drawing the cabinet behind it */ paused?: boolean; height?: number; label: string }) {
+  // v1.5.39 full audit: the cabinet checks useCalm() itself (OS + Settings → Reduce motion), not only its parent's prop
+  const calm = useCalm()
+  const reduce = reduceProp || calm
   const host = useRef<HTMLDivElement>(null)
   const latest = useRef({ reduce, onPick, onDetail, paused }); latest.current = { reduce, onPick, onDetail, paused }
   const [hover, setHover] = useState<string | null>(null)

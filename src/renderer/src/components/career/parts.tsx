@@ -1,5 +1,6 @@
 // Shared career UI bits: credit counter, purchase confirmation, celebration overlay, toasts, labels.
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { AnimatePresence, motion } from 'framer-motion'
+import { useCalm } from '../../lib/motion'
 import { CheckCircle2, Coins, Gamepad2, Sparkles, X, XCircle, Info } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { LICENCES, SPONSORS, SPONSOR_TIER_LABEL, SPONSOR_ARCHETYPE_LABEL, activeDoor, fmtCr, sponsorArchetype, sponsorTier } from '@shared/career'
@@ -70,7 +71,7 @@ export function useConfirm() {
 export function CelebrationLayer() {
   const { celebration: c, dismiss, st } = useCareer()
   const driverName = useApp((x) => x.profile.name)
-  const reduce = !!useReducedMotion() || !!useApp((x) => x.settings?.reducedMotion)
+  const reduce = useCalm()
   useEffect(() => {
     if (!c) return
     celebrationSfx(c) // v1.5.2 recorded effect (falls back to the synth cue)
@@ -144,8 +145,9 @@ function Podium({ position }: { position: number }) {
 function Contract({ who, colour, calm }: { who: string; colour: string; calm?: boolean }) {
   const { st } = useCareer()
   const driverName = useApp((x) => x.profile.name) || 'Driver'
-  const os = useReducedMotion()
-  const reduce = calm ?? os
+  // v1.5.39 full audit: without a calm prop this used the OS setting only and ignored Settings → Reduce motion
+  const appCalm = useCalm()
+  const reduce = calm ?? appCalm
   return (
     <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 18, marginBottom: 8 }}>
       <DriverPhoto name={driverName} photo={st.driverPhoto} size={150} />

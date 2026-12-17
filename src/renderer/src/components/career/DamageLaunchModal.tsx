@@ -1,12 +1,12 @@
 // v1.5.34 pre-session damaged-car warning (Liam: "if i start a session with a damaged car i'm warned before launching ... would i
 // like to repair"). Shown before Assetto Corsa launches: damage per zone, condition, the repair bill after sponsor cover and three
 // choices. Reduced motion: no scale / slide, just the dialog.
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { AnimatePresence, motion } from 'framer-motion'
+import { useCalm } from '../../lib/motion'
 import { AlertTriangle, Rocket, Wrench, X } from 'lucide-react'
 import { useEffect } from 'react'
 import { SEVERITY_COLOUR, fmtCr, type DamageChoice, type DamageLaunchInfo } from '@shared/career'
 import { useDamagePrompt } from '../../lib/damagePrompt'
-import { useApp } from '../../lib/store'
 import { playSfxEvent } from '../../lib/voiceover'
 
 export function DamageLaunchCard({ info, onChoose, reduce = false }: { info: DamageLaunchInfo; onChoose: (c: DamageChoice) => void; reduce?: boolean }) {
@@ -46,8 +46,7 @@ export function DamageLaunchCard({ info, onChoose, reduce = false }: { info: Dam
 
 export function DamageLaunchModal() {
   const req = useDamagePrompt((s) => s.req)
-  const appReduce = !!useApp((s) => s.settings?.reducedMotion)
-  const reduce = !!useReducedMotion() || appReduce
+  const reduce = useCalm()
   useEffect(() => {
     if (!req) return
     playSfxEvent('damage.warning') // v1.5.36 cockpit caution chime (silent until Liam's file is in the slot)

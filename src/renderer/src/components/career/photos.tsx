@@ -3,7 +3,8 @@
 // (PD / CC0 / CC BY / CC BY-SA, licence verified on its file page) listed with source, author and
 // licence in assets/career-photos/credits.json and shown on Career → Credits. No illustrations: a
 // category without a suitable photo is shown as text only.
-import { motion, useReducedMotion } from 'framer-motion'
+import { motion } from 'framer-motion'
+import { useCalm } from '../../lib/motion'
 import type { ReactNode } from 'react'
 import { TROPHY_TIER_LABEL, UNLOCK_KIND_LABEL, helmetById, wearById, type TrophyTier, type UnlockDef, type WearSlot } from '@shared/career'
 import credits from '../../assets/career-photos/credits.json'
@@ -12,7 +13,6 @@ import { HelmetBadge, HelmetImage } from './helmet'
 import { useCareer } from '../../lib/career'
 import { TrophyStill, trophyStillUrl } from './trophies'
 import { trophyModelFor, DEFAULT_DOOR, doorById, type DoorStyle } from '@shared/career'
-import { useApp } from '../../lib/store'
 
 export interface PhotoCredit { id: string; file: string; category: string; use: string; title: string; source: string; author: string; credit: string; licence: string; licenceUrl: string; width: number; height: number; verified: string; flags: string[] }
 export const PHOTO_CREDITS = credits as PhotoCredit[]
@@ -120,7 +120,7 @@ export function GarageDoorFace({ door, rail = 18 }: { door: DoorStyle; rail?: nu
 
 /** A real garage photo (Commons) for the garage hero, with a shutter-up reveal in the chosen door style (v1.5.34). `tier` picks the tier's own photo. */
 export function GaragePhoto({ height = 260, tier, door, children }: { height?: number; tier?: string; door?: DoorStyle; children?: ReactNode }) {
-  const reduce = !!useReducedMotion() || !!useApp((s) => s.settings?.reducedMotion)
+  const reduce = useCalm()
   const c = garagePhotoFor(tier)
   const d = door ?? doorById(DEFAULT_DOOR)!
   const what = (tier && TIER_ALT[tier] && c?.use === tier) ? TIER_ALT[tier] : 'Pit garage'
