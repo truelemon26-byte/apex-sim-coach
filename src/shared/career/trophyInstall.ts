@@ -4,13 +4,13 @@ import { ACHIEVEMENT_TROPHY_MODELS } from './trophyModels'
 import { AWARD_MODELS, COLLECTIBLES } from './trophyRoom'
 
 export type TrophySourceKind = 'achievement' | 'award' | 'collectible'
-export interface TrophySourceDef { id: string; name: string; /** app model, without .glb (also the installed file name) */ file: string; /** Meshy download name, e.g. Meshy_AI_RibbedSilverTrophy_20261211 */ meshy: string; kind: TrophySourceKind }
+export interface TrophySourceDef { id: string; name: string; /** app model, without .glb (also the installed file name) */ file: string; /** Meshy download name, e.g. Meshy_AI_RibbedSilverTrophy_20261211 */ meshy: string; kind: TrophySourceKind; /** v1.5.40: other names the same download can carry (e.g. a loose renamed FBX) */ aliases?: string[] }
 
 const noExt = (f: string) => f.replace(/\.glb$/i, '')
 export const TROPHY_SOURCES: TrophySourceDef[] = [
   ...ACHIEVEMENT_TROPHY_MODELS.filter((m) => m.file && m.meshy).map((m) => ({ id: m.id, name: m.replicaOf, file: noExt(m.file!), meshy: m.meshy!, kind: 'achievement' as const })),
   ...Object.values(AWARD_MODELS).map((m) => ({ id: m.key, name: m.name, file: noExt(m.file), meshy: m.meshy, kind: 'award' as const })),
-  ...COLLECTIBLES.map((c) => ({ id: c.id, name: c.name, file: noExt(c.file), meshy: c.meshy, kind: 'collectible' as const }))
+  ...COLLECTIBLES.map((c) => ({ id: c.id, name: c.name, file: noExt(c.file), meshy: c.meshy, kind: 'collectible' as const, ...(c.aliases ? { aliases: c.aliases } : {}) }))
 ]
 export const trophySourceByFile = (file: string) => TROPHY_SOURCES.find((s) => s.file === noExt(file))
 
@@ -30,6 +30,8 @@ function matchCanonicalTrophy(fileName: string): TrophySourceDef | null {
   const stem = canonicalTrophyName(fileName).replace(/\.(zip|glb)$/i, '')
   let best: TrophySourceDef | null = null
   for (const s of TROPHY_SOURCES) if ((stem === s.meshy || stem.startsWith(`${s.meshy}_`)) && (!best || s.meshy.length > best.meshy.length)) best = s
+  // v1.5.40: renamed downloads (f1_funko_pop_model_20261217.fbx / _tex.zip) match their alias
+  if (!best) for (const s of TROPHY_SOURCES) if (s.aliases?.some((a) => stem === a || stem.startsWith(`${a}_`))) { best = s; break }
   return best
 }
 

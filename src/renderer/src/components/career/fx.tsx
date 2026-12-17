@@ -5,7 +5,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { TROPHY_COLOUR, TROPHY_TIER_LABEL, UNLOCK_KIND_LABEL, type LicenceDef, type PoolTrack } from '@shared/career'
+import { RARITY_LABEL, TROPHY_COLOUR, TROPHY_TIER_LABEL, UNLOCK_KIND_LABEL, type LicenceDef, type PoolTrack } from '@shared/career'
 import { useCareer } from '../../lib/career'
 import { playCue } from '../../lib/sfx'
 import { playSfxEvent } from '../../lib/voiceover'
@@ -53,7 +53,7 @@ export function UnlockRevealLayer() {
   const next = () => useCareer.setState((s) => ({ unlockQueue: s.unlockQueue.slice(1) }))
   useEffect(() => {
     if (!cur) return
-    playCue(cur.def.kind === 'trophy' ? (cur.def.tier === 'championship' ? 'championship' : 'trophy') : 'unlock')
+    playCue(cur.def.kind === 'trophy' ? (cur.def.tier === 'championship' ? 'championship' : 'trophy') : cur.def.kind === 'collectible' ? (cur.def.rarity === 'legendary' ? 'championship' : 'trophy') : 'unlock')
     if ((window as unknown as { __apexHold?: boolean }).__apexHold) return
     const t = setTimeout(next, 5200); return () => clearTimeout(t)
   }, [cur?.def.id, cur?.preview])
@@ -69,7 +69,7 @@ export function UnlockRevealLayer() {
           <Sparkles n={60} colours={[colour, '#ffffff', '#ffe08a']} spread={380} seed={cur.def.id.length} />
           <div style={{ position: 'relative', textAlign: 'center' }}>
             <motion.div className="eyebrow" initial={{ opacity: 0, y: -10, letterSpacing: '0.6em' }} animate={{ opacity: 1, y: 0, letterSpacing: '0.24em' }} transition={{ delay: 0.15, duration: 0.6 }} style={{ color: colour }}>
-              {cur.def.kind === 'trophy' ? `${TROPHY_TIER_LABEL[cur.def.tier!]} trophy unlocked` : `${UNLOCK_KIND_LABEL[cur.def.kind]} unlocked`}
+              {cur.def.kind === 'trophy' ? `${TROPHY_TIER_LABEL[cur.def.tier!]} trophy unlocked` : cur.def.kind === 'collectible' && cur.def.rarity ? `${RARITY_LABEL[cur.def.rarity]} collectible unlocked · Collectibles Room` : `${UNLOCK_KIND_LABEL[cur.def.kind]} unlocked`}
             </motion.div>
             <motion.div initial={{ rotateY: reduce ? 0 : 540, scale: 0.2, y: 40 }} animate={{ rotateY: 0, scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 60, damping: 11, delay: 0.25 }}
               style={{ position: 'relative', margin: '18px auto', width: 'fit-content', padding: 20, overflow: 'hidden', borderRadius: 20 }}>

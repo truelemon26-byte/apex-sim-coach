@@ -20,6 +20,10 @@ extraResources:
   # v1.5.37: Liam's full-detail 3D licence models, served by the apexlicence:// protocol (main/index.ts).
   - from: resources/licences/models
     to: licences/models
+  # v1.5.40: Liam's ten full-detail rare collectible figures, served by the apexcollectible:// protocol (main/index.ts).
+  - from: resources/collectibles
+    to: collectibles
+    filter: ["*.glb", "manifest.json"]
   # v1.5.38: Liam's cold-start intro video (VP9/Opus WebM), served by the apexmedia:// protocol (main/index.ts).
   - from: resources/startup
     to: startup
@@ -67,7 +71,7 @@ nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
-  artifactName: Apex-Career-Sim-1.5.39.${ext}
+  artifactName: Apex-Career-Sim-1.5.40.${ext}
 linux:
   target: [AppImage]
   category: Game

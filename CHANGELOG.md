@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.40 (17 Dec 2026)
+The full notes are in [RELEASE-NOTES-1.5.40.md](RELEASE-NOTES-1.5.40.md).
+
+- New **Collectibles Room** tab in Career, right beside the Trophy Room. It has an earned-of-total counter and rarity filters. Earned figures are lit; locked ones are silhouettes with their unlock rule and real progress. Each figure opens in a full-detail 3D viewer, and the room carries a personal-use notice.
+- All ten of Liam's Meshy figures are now rare career achievements (3 Legendary, 4 Epic, 3 Rare), unlocked only from real career records. Seven are new: Niki Lauda, Mercedes-AMG Petronas F1 driver, Neon Mini Racer, ’76 Title Rival, Mercedes black livery, Red Bull Racing F1 and Scuderia Ferrari F1. The rules cover wet wins, a title streak, seven titles, a comeback title, a five-win streak, a Formula title, a Ferrari Club title, a Grand Slam, night wins and nemesis triumph.
+- Unlocks use the existing celebration, narration and news, and are stored per career only. They are listed in the Hall of Fame and in About & credits.
+- Full-detail GLBs: every source triangle kept, lossless meshopt, 2048² maps. They are bundled in resources/collectibles and served by apexcollectible://. The Windows build check verifies all ten.
+- The Trophy Pack scanner also looks in Desktop\Asseto\3D Models\Trophies and Collectables\Collectables.
+
 ## 1.5.39 (17 Dec 2026)
 The full notes are in [RELEASE-NOTES-1.5.39.md](RELEASE-NOTES-1.5.39.md). This build ships the Phase 1 audit fixes, Phase 2 and Phase 3 below, plus these full-project audit fixes:
 

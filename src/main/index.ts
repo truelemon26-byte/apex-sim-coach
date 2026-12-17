@@ -17,6 +17,7 @@ import { applyGraphics, detectHardware, listGraphicsBackups, readGraphics, rever
 import { steamLibraries } from './tracks/scanner'
 import { recommendGraphics, type BenchResult } from '../shared/bench'
 import { emptyCareer } from '../shared/career/engine'
+import { COLLECTIBLE_FILES } from '../shared/career/collectibles'
 import { chat, ChatMessage } from './llm'
 import { TelemetryManager } from './telemetry/manager'
 import { captureEvents } from './telemetry/wiring'
@@ -90,7 +91,7 @@ function installYouTubeReferer() {
   })
 }
 
-protocol.registerSchemesAsPrivileged([{ scheme: 'apexaudio', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apeximg', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true } }, { scheme: 'apextrophy', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apexwardrobe', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apexlicence', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apexmedia', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: true, corsEnabled: true } }])
+protocol.registerSchemesAsPrivileged([{ scheme: 'apexaudio', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apeximg', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true } }, { scheme: 'apextrophy', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apexwardrobe', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apexlicence', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apexcollectible', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apexmedia', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: true, corsEnabled: true } }])
 
 /** Where the full-detail trophy models live: <userData>\\trophies (APEX_TROPHY_DIR overrides it for screenshots and tests). */
 const trophyDir = () => process.env.APEX_TROPHY_DIR || join(app.getPath('userData'), 'trophies')
@@ -429,6 +430,19 @@ app.whenReady().then(async () => {
     const name = decodeURIComponent(u.pathname.replace(/^\//, ''))
     if (u.hostname !== 'models' || !/^(rookie|class-d|class-c|class-b|class-a|pro)\.glb$/.test(name)) return new Response('not found', { status: 404 })
     const roots = app.isPackaged ? [join(process.resourcesPath, 'licences', 'models')] : [join(app.getAppPath(), 'resources', 'licences', 'models'), join(process.cwd(), 'resources', 'licences', 'models')]
+    const file = roots.map((d) => join(d, name)).find((f) => fexists(f))
+    if (!file) return new Response('not found', { status: 404 })
+    const r = await net.fetch(pathToFileURL(file).toString())
+    const h = new Headers(r.headers); h.set('Access-Control-Allow-Origin', '*'); h.set('Content-Type', 'model/gltf-binary')
+    return new Response(r.body, { status: r.status, headers: h })
+  })
+  // v1.5.40: Liam's ten full-detail rare collectible figures (meshopt GLB), shipped as extraResources in <resources>/collectibles,
+  // so the Collectibles Room works in 3D out of the box (no Trophy Pack install needed). Only the ten known names are served.
+  protocol.handle('apexcollectible', async (req) => {
+    const u = new URL(req.url)
+    const name = decodeURIComponent(u.pathname.replace(/^\//, ''))
+    if (u.hostname !== 'models' || !COLLECTIBLE_FILES.includes(name)) return new Response('not found', { status: 404 })
+    const roots = app.isPackaged ? [join(process.resourcesPath, 'collectibles')] : [join(app.getAppPath(), 'resources', 'collectibles'), join(process.cwd(), 'resources', 'collectibles')]
     const file = roots.map((d) => join(d, name)).find((f) => fexists(f))
     if (!file) return new Response('not found', { status: 404 })
     const r = await net.fetch(pathToFileURL(file).toString())

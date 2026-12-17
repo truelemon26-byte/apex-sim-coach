@@ -33,7 +33,7 @@ describe('trophy models: every achievement trophy is mapped, every asset exists'
   })
   it('the cut-down trophy GLBs are not bundled; every still still exists', () => {
     const files = [...E.ACHIEVEMENT_TROPHY_MODELS.flatMap((m) => (m.file ? [m.file] : [])), ...Object.values(E.AWARD_MODELS).map((m) => m.file), ...E.COLLECTIBLES.map((c) => c.file)]
-    expect(new Set(files).size).toBe(30)
+    expect(new Set(files).size).toBe(37) // v1.5.40: ten collectibles (full detail, bundled in resources/collectibles, not the renderer)
     for (const f of files) expect(existsSync(join(A, 'trophies3d', f)), f).toBe(false)
     const stills = [...E.ACHIEVEMENT_TROPHY_MODELS.map((m) => m.still), ...Object.values(E.AWARD_MODELS).map((m) => m.still), ...E.COLLECTIBLES.map((c) => c.still)]
     for (const s of stills) expect(existsSync(join(A, 'trophies', s)), s).toBe(true)

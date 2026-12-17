@@ -4,6 +4,7 @@
 // persistent Hall of Fame (hall-of-fame.json in the app's data folder, separate from career.json and the save slots) and
 // starts a fresh career. Retired entries are never touched by a new career, a save-slot load or an import.
 // Every number is counted from the career's REAL results: FIXTURE rounds and laps are ignored.
+import { COLLECTIBLES } from './collectibles'
 import { emptyCareer, type CareerState, type LedgerKind } from './engine'
 import { LICENCES, SERIES } from './catalog'
 import { BEATS, storyFacts, storyOf, actDef } from './storyline'
@@ -31,6 +32,8 @@ export interface HallEntry {
   trophies: { total: number; gold: number; silver: number; bronze: number; championship: number; special: number; highlights: string[] }
   licences: string[]
   academy: { graduated: boolean; examsPassed: number }
+  /** v1.5.40 rare collectibles earned in this career (names); missing on entries retired before 1.5.40 */
+  collectibles?: { earned: string[]; total: number }
   nemesis: { name: string; won: number; lost: number; rivalry: number; bet?: 'won' | 'lost' | 'off' } | null
   story: { act: number; actTitle: string; chapters: number; milestones: string[]; flags: string[] }
   totalEarnings: number
@@ -84,6 +87,7 @@ export function buildHallEntry(st: CareerState, o: { driverName: string; nationa
     trophies: { total: tr.length, gold: by('gold'), silver: by('silver'), bronze: by('bronze'), championship: by('championship'), special: by('special'), highlights: tr.filter((x) => x.tier === 'championship' || x.tier === 'gold').slice(-6).map((x) => x.title) },
     licences: LICENCES.filter((l) => st.licences.includes(l.id)).map((l) => l.name),
     academy: o.academy ?? { graduated: false, examsPassed: 0 },
+    collectibles: { earned: COLLECTIBLES.filter((c) => (st.unlocked ?? []).some((u) => u.id === c.id)).map((c) => c.name), total: COLLECTIBLES.length },
     nemesis: f.nemesis ? { name: f.nemesis.name, won: f.nemesis.won, lost: f.nemesis.lost, rivalry: f.nemesis.rivalry, ...(s.bet?.outcome ? { bet: s.bet.outcome } : {}) } : null,
     story: { act: s.act, actTitle: actDef(s.act).title, chapters: s.seen.length, milestones, flags: Object.keys(s.flags) },
     totalEarnings: Math.round(earnings),

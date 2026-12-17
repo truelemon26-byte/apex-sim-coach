@@ -1,0 +1,235 @@
+{
+ "note": "Full-detail collectible figures (v1.5.40). Every source triangle kept (no decimation, no simplification, no quantisation); vertices = every source vertex plus the copies glTF needs along UV seams. EXT_meshopt_compression (FILTER, float attributes). 2048x2048 maps. Models made by Liam Gate in Meshy. Personal use only.",
+ "models": {
+  "collectible_funko-senna.glb": {
+   "source": "Meshy_AI_Ayrton_Senna_Funko_Pop_20261114_texture.zip",
+   "sourceTriangles": 625288,
+   "sourceVertices": 312638,
+   "triangles": 625288,
+   "vertices": 334239,
+   "bytes": 10515296,
+   "sha256": "bbfaa0f2be82e2f359b5973bf139db4fc98aa0b0709b4e03e4862a56d90dd9d7",
+   "textures": [
+    [
+     2048,
+     2048
+    ],
+    [
+     2048,
+     2048
+    ],
+    [
+     2048,
+     2048
+    ]
+   ]
+  },
+  "collectible_funko-verstappen.glb": {
+   "source": "Meshy_AI_Max_Verstappen_Funko_Pop_20261116_texture.zip",
+   "sourceTriangles": 439744,
+   "sourceVertices": 219870,
+   "triangles": 439744,
+   "vertices": 236971,
+   "bytes": 8907916,
+   "sha256": "1114e2b423a5aef52a246bd2ab1c315ce6843a62a8bb9d207188fb36ab4bb6cf",
+   "textures": [
+    [
+     2048,
+     2048
+    ],
+    [
+     2048,
+     2048
+    ],
+    [
+     2048,
+     2048
+    ]
+   ]
+  },
+  "collectible_funko-red-driver.glb": {
+   "source": "Meshy_AI_Red_Racing_Driver_Funko_Pop_with_Yellow_20260619_texture.zip",
+   "sourceTriangles": 459514,
+   "sourceVertices": 229751,
+   "triangles": 459514,
+   "vertices": 253243,
+   "bytes": 12670868,
+   "sha256": "91ee3534e9d3445fb83243a14ec766a5327e91e6e3cd5ee1cc60d150bbb44ee9",
+   "textures": [
+    [
+     2048,
+     2048
+    ],
+    [
+     2048,
+     2048
+    ],
+    [
+     2048,
+     2048
+    ]
+   ]
+  },
+  "collectible_funko-lauda.glb": {
+   "source": "Meshy_AI_Niki_Lauda_Funko_Pop_20261216_image-to-3d-texture.zip",
+   "sourceTriangles": 1107820,
+   "sourceVertices": 553832,
+   "triangles": 1107820,
+   "vertices": 633158,
+   "bytes": 16552344,
+   "sha256": "eba284115fd4f6e7c0816a08fdf5dc1b6778efce92d52e3edfa554e4c123ac3b",
+   "textures": [
+    [
+     2048,
+     2048
+    ],
+    [
+     2048,
+     2048
+    ],
+    [
+     2048,
+     2048
+    ]
+   ]
+  },
+  "collectible_mercedes-amg-driver.glb": {
+   "source": "Meshy_AI_Mercedes_Amg_Petronas_F1_Driver_20261202_texture.zip",
+   "sourceTriangles": 1952966,
+   "sourceVertices": 976479,
+   "triangles": 1952966,
+   "vertices": 1033471,
+   "bytes": 20037520,
+   "sha256": "5539277bb9a64d0275cce0a8adaaa95b2af9b3e62af0ca09eaf1f2cc249b31b6",
+   "textures": [
+    [
+     2048,
+     2048
+    ],
+    [
+     2048,
+     2048
+    ],
+    [
+     2048,
+     2048
+    ]
+   ]
+  },
+  "collectible_neon-mini-racer.glb": {
+   "source": "Meshy_AI_Neon_Mini_Racer_20261115_texture.zip",
+   "sourceTriangles": 467648,
+   "sourceVertices": 233826,
+   "triangles": 467648,
+   "vertices": 249711,
+   "bytes": 11564068,
+   "sha256": "a3c127e712717c6f6e9e0188e2badb355aced7e4a4daf95a16ceb0dc1ffe06c2",
+   "textures": [
+    [
+     2048,
+     2048
+    ],
+    [
+     2048,
+     2048
+    ],
+    [
+     2048,
+     2048
+    ]
+   ]
+  },
+  "collectible_seventies-rival.glb": {
+   "source": "Meshy_AI_Racer_Funko_Figure_20261202_image-to-3d-texture.zip",
+   "sourceTriangles": 1199728,
+   "sourceVertices": 599808,
+   "triangles": 1199728,
+   "vertices": 690155,
+   "bytes": 17942692,
+   "sha256": "00d2dc7fe949e5d973dc80f86503d2fc4cb81483c3e2d8113f2a52021cd31014",
+   "textures": [
+    [
+     2048,
+     2048
+    ],
+    [
+     2048,
+     2048
+    ],
+    [
+     2048,
+     2048
+    ]
+   ]
+  },
+  "collectible_mercedes-black-livery.glb": {
+   "source": "Meshy_AI_Funko_Pop_vinyl_collectible_figure_of_20260604_texture.zip",
+   "sourceTriangles": 462185,
+   "sourceVertices": 231066,
+   "triangles": 462185,
+   "vertices": 262494,
+   "bytes": 13587816,
+   "sha256": "0b69b55c3a77a67cab15ee87041e291f9a674a26b1a6928086018221ba2732d5",
+   "textures": [
+    [
+     2048,
+     2048
+    ],
+    [
+     2048,
+     2048
+    ],
+    [
+     2048,
+     2048
+    ]
+   ]
+  },
+  "collectible_f1-red-bull.glb": {
+   "source": "f1_funko_pop_model_20261217.fbx + f1_funko_pop_model_20261217_tex.zip",
+   "sourceTriangles": 1754602,
+   "sourceVertices": 877299,
+   "triangles": 1754602,
+   "vertices": 940060,
+   "bytes": 20205064,
+   "sha256": "c4a75867c0c58b016ec2e166d2e12799ef1dcecf05b18fb6ed1a27ebe82cf522",
+   "textures": [
+    [
+     2048,
+     2048
+    ],
+    [
+     2048,
+     2048
+    ],
+    [
+     2048,
+     2048
+    ]
+   ]
+  },
+  "collectible_f1-ferrari.glb": {
+   "source": "ferrari_f1_funko_model_20261217.fbx + ferrari_f1_funko_model_20261217_tex.zip",
+   "sourceTriangles": 1682388,
+   "sourceVertices": 841194,
+   "triangles": 1682388,
+   "vertices": 903124,
+   "bytes": 19968268,
+   "sha256": "a6a53878c53f1cd7d5c560bd59953e24409d67adf9c2e40ea3919b8bfd224064",
+   "textures": [
+    [
+     2048,
+     2048
+    ],
+    [
+     2048,
+     2048
+    ],
+    [
+     2048,
+     2048
+    ]
+   ]
+  }
+ }
+}

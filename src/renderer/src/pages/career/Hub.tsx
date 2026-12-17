@@ -111,7 +111,7 @@ export function Hub() {
       </Card>
 
       <Card style={{ padding: 18, marginTop: 16 }}>
-        <CardHead icon={<Trophy size={16} />} title="Trophy cabinet" right={<span className="row" style={{ gap: 6 }}><button className="btn sm primary" data-testid="hub-trophy-room" onClick={() => go('trophyroom')}>Trophy Room</button><button className="btn sm" onClick={() => go('trophies')}>Unlocks</button></span>} />
+        <CardHead icon={<Trophy size={16} />} title="Trophy cabinet" right={<span className="row" style={{ gap: 6 }}><button className="btn sm primary" data-testid="hub-trophy-room" onClick={() => go('trophyroom')}>Trophy Room</button><button className="btn sm" data-testid="hub-collectibles-room" onClick={() => go('collectibles')}>Collectibles Room</button><button className="btn sm" onClick={() => go('trophies')}>Unlocks</button></span>} />
         <div className="row" style={{ gap: 14, alignItems: 'flex-end', overflowX: 'auto' }}>
           {UNLOCKS.filter((u) => u.kind === 'trophy').slice(0, 10).map((u, i) => {
             const got = isUnlocked(st, u.id)
