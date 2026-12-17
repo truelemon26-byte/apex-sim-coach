@@ -9,6 +9,7 @@ import type { PoolTrack } from './tracks'
 import { withClubs } from './makerClubs'
 import type { SeriesId } from './catalog'
 import { isNorthTynesideTrack, isParisRaceRoute, isRetiredTrack } from '../tracklib/retired'
+import { isCompleteCircuit } from './completeCircuit'
 
 export type RestrictedClass = 'gt' | 'formula' | 'junior-formula' | 'kart' | 'lemans'
 export const RESTRICTED_LABEL: Record<RestrictedClass, string> = {
@@ -43,7 +44,7 @@ const NOT_CIRCUIT = new RegExp(`\\b(${NOT_CIRCUIT_WORDS.map((w) => w.replace(/ /
 export const KNOWN_CIRCUITS = ['spa', 'monza', 'silverstone', 'nurburgring', 'nürburgring', 'brands hatch', 'brands', 'imola', 'mugello', 'red bull ring', 'redbullring', 'laguna seca', 'laguna', 'zandvoort', 'vallelunga', 'magione', 'barcelona', 'catalunya', 'suzuka', 'hungaroring', 'bathurst', 'mount panorama', 'kyalami', 'zolder', 'donington', 'oulton', 'snetterton', 'thruxton', 'knockhill', 'croft', 'cadwell', 'castle combe', 'goodwood', 'watkins glen', 'watkins', 'cota', 'circuit of the americas', 'misano', 'le mans', 'sarthe', 'daytona', 'sebring', 'road atlanta', 'road america', 'interlagos', 'paul ricard', 'portimao', 'portimão', 'estoril', 'jerez', 'valencia', 'aragon', 'motorland', 'hockenheim', 'sachsenring', 'lausitz', 'oschersleben', 'assen', 'fuji', 'sepang', 'shanghai', 'bahrain', 'yas marina', 'losail', 'abu dhabi', 'mosport', 'canadian tire motorsport park', 'gilles villeneuve', 'montreal', 'indianapolis', 'phillip island', 'sandown', 'zhuhai', 'okayama', 'tsukuba', 'autopolis', 'motegi', 'brno', 'slovakiaring', 'autodrom most', 'anderstorp', 'mantorp', 'kinnekulle', 'rudskogen', 'ahvenisto', 'keimola', 'imatra circuit', 'nogaro', 'magny cours', 'magny-cours', 'dijon', 'ledenon', 'pau arnos', 'charade', 'monteblanco', 'navarra', 'algarve', 'vir', 'virginia international', 'lime rock', 'mid ohio', 'mid-ohio', 'sonoma', 'thunderhill', 'buttonwillow', 'willow springs', 'barber', 'spielberg', 'salzburgring', 'zeltweg', 'pukekohe', 'hampton downs', 'highlands', 'black cat county']
 
 export type CircuitVerdict = { circuit: boolean; kart: boolean; street?: string; reason: string }
-export type TrackLike = Pick<PoolTrack, 'key' | 'name' | 'type' | 'origin' | 'folder'> & { layout?: string; tags?: string[]; description?: string; pitboxes?: number; lengthM?: number; lengthSuspect?: string; ai?: boolean }
+export type TrackLike = Pick<PoolTrack, 'key' | 'name' | 'type' | 'origin' | 'folder'> & { layout?: string; tags?: string[]; description?: string; pitboxes?: number; lengthM?: number; lengthSuspect?: string; ai?: boolean; run?: string }
 
 /**
  * Is this a proper race circuit? Order: deny-words (road/street/touge/drift/rally/…) → kart → stock circuit
@@ -88,10 +89,12 @@ export function trackSuitable(t: TrackLike, cls: RestrictedClass | null): { ok: 
   return v.circuit ? { ok: true, reason: v.reason } : { ok: false, reason: `${CIRCUIT_ONLY_LABEL} (${RESTRICTED_LABEL[cls]}): race circuits only (recognised street circuits such as Monaco included). ${v.reason}` }
 }
 /** Series restriction (circuit-only classes) plus the v1.5 class / length / AI-line rules. */
-export function suitableForSeries(t: TrackLike, series: SeriesId): { ok: boolean; reason: string } {
+/** v1.5.44: timed = a solo run against the clock (hotlap duel, stage time-off): those may use point-to-point roads. */
+export interface EventKind { timed?: boolean }
+export function suitableForSeries(t: TrackLike, series: SeriesId, opts: EventKind = {}): { ok: boolean; reason: string } {
   const r = trackSuitable(t, restrictedForSeries(series))
   if (!r.ok) return r
-  const c = classRule(t, SERIES_GROUP[series])
+  const c = classRule(t, SERIES_GROUP[series], opts)
   return c.ok ? { ok: true, reason: r.reason || c.reason } : c
 }
 /** Series restriction first; otherwise the car's own class (a GT3/LMP/F3 car entered in an unrestricted series is still circuit-only). */
@@ -150,7 +153,7 @@ export const SERIES_GROUP: Record<SeriesId, ClassGroup> = withClubs<ClassGroup>(
 export const CLASS_GROUP_LABEL: Record<ClassGroup, string> = { rally: 'Rally', clubman: 'Clubman', kart: 'Karting', highpower: 'High power' }
 export const CLASS_GROUP_RULE: Record<ClassGroup, string> = {
   rally: 'Street and rally roads only — no circuits.',
-  clubman: 'A mix of street, rally and hillclimb roads (run as full-length sprints) and circuits of any length (mid-length circuits are Clubman only).',
+  clubman: 'A mix of closed street circuits and road loops (run as full-length sprints) and circuits of any length (mid-length circuits are Clubman only). Point-to-point roads and hillclimbs are timed stages only.',
   kart: 'Kart tracks and short circuits up to 2,700 m.',
   highpower: 'Long circuits of 3,800 m or more (plus recognised street circuits such as Monaco).'
 }
@@ -174,9 +177,11 @@ export function trackKind(t: TrackLike): 'road' | 'circuit' | 'kart' {
 }
 
 /** Does the track fit the class group's rules? Applied to stock and modded tracks alike. */
-export function classRule(t: TrackLike, group: ClassGroup): { ok: boolean; reason: string } {
+export function classRule(t: TrackLike, group: ClassGroup, opts: EventKind = {}): { ok: boolean; reason: string } {
   if (isRetiredTrack(t)) return { ok: false, reason: `${t.name} is not used in Apex.` }
   if (isNorthTynesideTrack(t)) return { ok: false, reason: `${t.name} is a North Tyneside route, which is too bugged for racing.` }
+  // v1.5.44 (Smokey): unless it is a timed event or a rally stage, a race only ever runs on a complete circuit
+  if (group !== 'rally' && !opts.timed) { const cc = isCompleteCircuit(t); if (!cc.complete) return { ok: false, reason: cc.reason } }
   if (group !== 'rally' && t.ai === false && !isParisRaceRoute(t)) return { ok: false, reason: `${t.name} ${NO_AI_REASON}.` }
   const kind = trackKind(t)
   if (group === 'rally') {

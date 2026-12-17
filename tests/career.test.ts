@@ -146,13 +146,13 @@ describe('car ↔ sim mapping', () => {
 })
 
 describe('track pools', () => {
-  it('series race on their track types (v1.5 class rules: Clubman mixes roads and circuits, karts get short circuits, rally gets roads; v1.5.3 Clubman sprints on rally / hillclimb roads)', () => {
+  it('series race on their track types (v1.5 class rules: Clubman mixes roads and circuits, karts get short circuits, rally gets roads; v1.5.44 Clubman sprints only on complete circuits, never hillclimbs)', () => {
     const pool = buildPool([])
     const hh = poolForSeries(seriesById('hothatch')!, pool, ['ac'])
     expect(hh.usingFallback).toBe(false)
     expect(hh.tracks.some((t) => t.type === 'club') && hh.tracks.some((t) => t.type === 'gp')).toBe(true)
-    // v1.5.3: rally / hillclimb roads are Clubman sprint venues; rallycross and karts never are
-    expect(hh.tracks.some((t) => t.type === 'hillclimb')).toBe(true)
+    // v1.5.44: a Clubman sprint is a race, so hillclimbs (point to point) are timed stages only; rallycross and karts never are
+    expect(hh.tracks.some((t) => t.type === 'hillclimb')).toBe(false)
     expect(hh.tracks.some((t) => t.type === 'rallycross' || t.type === 'kart')).toBe(false)
     expect(poolForSeries(seriesById('hothatch')!, pool, ['ams2']).tracks.some((t) => t.type === 'street')).toBe(true)
     expect(poolForSeries(seriesById('kart')!, pool, ['ams2']).tracks.every((t) => t.type === 'kart')).toBe(true)
@@ -212,9 +212,9 @@ describe('race weekends', () => {
     st = { ...st, credits: st.credits + 5000, ledger: [...st.ledger, { id: 'g', at: '', amount: 5000, kind: 'bonus', label: 't', balanceAfter: st.credits + 5000 }] }
     st = enterRound(st, s.rounds[0].id, car('hh-abarth500'), 'casual', new Date('2027-01-05T10:00:00Z'))
     const round = st.seasons[0].rounds[0]
-    const fast = summarise('race', Array.from({ length: 8 }, (_, i) => ({ n: i + 1, time: 60 * 0.95, valid: true, timing: 'official' as const, sessionId: 'x', car: 'abarth500', sim: 'ac' as const })))
+    const fast = summarise('race', Array.from({ length: 20 }, (_, i) => ({ n: i + 1, time: 60 * 0.95, valid: true, timing: 'official' as const, sessionId: 'x', car: 'abarth500', sim: 'ac' as const })))
     expect(classify(st.seasons[0], round, 60, fast, 'race').position).toBe(1)
-    const slow = summarise('race', Array.from({ length: 8 }, (_, i) => ({ n: i + 1, time: 60 * 1.1, valid: true, timing: 'official' as const, sessionId: 'x', car: 'abarth500', sim: 'ac' as const })))
+    const slow = summarise('race', Array.from({ length: 20 }, (_, i) => ({ n: i + 1, time: 60 * 1.1, valid: true, timing: 'official' as const, sessionId: 'x', car: 'abarth500', sim: 'ac' as const })))
     expect(classify(st.seasons[0], round, 60, slow, 'race').position).toBe(12)
     const before = st.credits
     const fx = settleRound(st, round.id, { position: 1, cleanLaps: 8, spreadOk: true, incidents: 0, cleanRun: 8, spread: 0.2, fixture: true }, car('hh-abarth500'))

@@ -8,7 +8,7 @@ import { trackKey, type TrackEntry } from '../src/shared/tracklib/library'
 import { isNorthTynesideTrack, isParisRaceRoute, isRetiredTrack, PARIS_RACE_FOLDER, PARIS_RACE_LAYOUTS } from '../src/shared/tracklib/retired'
 import { purgeBadEntries } from '../src/shared/tracklib/validate'
 import {
-  SERIES, buildPool, buyCar, buyGarage, careerCarById, emptyCareer, newSeason, poolForSeries, repairLockedRounds, startCareer, type SeriesId
+  SERIES, buildPool, buyCar, isCompleteCircuit, buyGarage, careerCarById, emptyCareer, newSeason, poolForSeries, repairLockedRounds, startCareer, type SeriesId
 } from '../src/shared/career'
 
 const laptopEntries: TrackEntry[] = laptop.tracks.map((t) => {
@@ -50,12 +50,12 @@ describe('British calendars before and after', () => {
   const seriesOf = (id: SeriesId) => SERIES.find((s) => s.id === id)!
   const after = buildPool([...laptopEntries, ...parisEntries])
   const cases: SeriesId[] = ['hothatch', 'vwclub', 'touring', 'rally']
-  it.each(cases)('%s drops the removed roads and can use the six Paris layouts', (id) => {
+  it.each(cases)('%s drops the removed roads; v1.5.44: only rally (timed stages) uses the six Paris highway layouts', (id) => {
     const tracks = poolForSeries(seriesOf(id), after, ['ac'], 'british').tracks
     expect(tracks.some((t) => banned(t)), tracks.filter((t) => banned(t)).map((t) => t.name).join()).toBe(false)
-    expect(tracks.filter(isParisRaceRoute).map((t) => t.layout).sort()).toEqual([...PARIS_RACE_LAYOUTS].sort())
+    expect(tracks.filter(isParisRaceRoute).map((t) => t.layout).sort()).toEqual(id === 'rally' ? [...PARIS_RACE_LAYOUTS].sort() : [])
   })
-  it('an in-progress hot-hatch round at Redhall moves to a Paris layout and keeps its date', () => {
+  it('an in-progress hot-hatch round at Redhall moves to a complete circuit (v1.5.44: not a Paris highway layout) and keeps its date', () => {
     let st = buyGarage({ ...startCareer(emptyCareer(), '2027-01-04T10:00:00Z'), credits: 10_000_000, licences: ['club', 'national', 'international'] as never }, 'workshop')
     const car = careerCarById('hh-abarth500')!
     st = buyCar(st, car)
@@ -67,10 +67,11 @@ describe('British calendars before and after', () => {
     const keys = new Set(tracks.map((t) => t.key))
     const rep = repairLockedRounds(st, { installedTrackKeys: keys, pool: tracks, now: new Date('2027-02-02') })
     expect(rep.swaps[0]).toMatchObject({ from: 'redhall 2', round: 1 })
-    expect(rep.swaps[0].to).toMatch(/Paris/)
+    expect(rep.swaps[0].to).not.toMatch(/Paris/)
     expect(rep.state.seasons[0].rounds[0].date).toBe(date)
     expect(rep.state.seasons[0].rounds).toHaveLength(season.rounds.length)
-    expect(isParisRaceRoute(rep.state.seasons[0].rounds[0].track)).toBe(true)
+    expect(isParisRaceRoute(rep.state.seasons[0].rounds[0].track)).toBe(false)
+    expect(isCompleteCircuit(rep.state.seasons[0].rounds[0].track).complete).toBe(true)
     expect(season.rounds.map((r) => r.track.name)).not.toEqual(rep.state.seasons[0].rounds.map((r) => r.track.name))
   })
 })

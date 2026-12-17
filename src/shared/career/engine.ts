@@ -24,6 +24,7 @@ import { CIRCUIT_ONLY_LABEL, SERIES_GROUP, CLASS_GROUP_LABEL, CLASS_GROUP_RULE, 
 import { inRegion, inferRegion, regionById, regionStatus, homeRegionFor, CLASS_LADDER, promoteRegion, relegateRegion, type RegionId } from './regions'
 import { isParisRaceRoute } from '../tracklib/retired'
 import { fullLengthOnly } from './eventFormat'
+import { isCompleteCircuit } from './completeCircuit'
 import { hasStoryFlag, moraleRetainerBonus } from './storyline'
 import { contractSalary, podiumBonusFor } from './teamLife'
 import { tierPrizeScale, tierReputation } from './tierProfiles'
@@ -693,6 +694,8 @@ export function swapRoundTrack(st: CareerState, roundId: string, next: PoolTrack
   const found = f
   if (found.round.status === 'done') fail('That round is already finished.')
   if (found.round.track.key === next.key) fail('That is the same track.')
+  // v1.5.44: a race round only moves to a complete circuit; rally rounds (timed stages) may use any stage road
+  if (SERIES_GROUP[found.season.series] !== 'rally') { const cc = isCompleteCircuit(next); if (!cc.complete) fail(cc.reason) }
   const prev = found.round.track.name
   const updated: Round = {
     ...found.round,
@@ -707,6 +710,10 @@ export function swapRoundTrack(st: CareerState, roundId: string, next: PoolTrack
 /** Slot `next` into every unfinished round (career and Clubman Cup) that still uses `oldKey`, and keep the old track off future calendars. */
 export function replaceTrackInCalendar(st: CareerState, oldKey: string, next: PoolTrack): CareerState {
   if (!oldKey || oldKey === next.key) fail('Pick a different track.')
+  // v1.5.44: if any unfinished race round (career non-rally or Clubman Cup) uses the old track, the new one must be a complete circuit
+  const racesIt = st.seasons.some((s) => SERIES_GROUP[s.series] !== 'rally' && s.rounds.some((r) => r.status !== 'done' && r.track?.key === oldKey))
+    || (st.cup?.seasons ?? []).some((c) => c.rounds.some((r) => r.status !== 'done' && r.track?.key === oldKey))
+  if (racesIt) { const cc = isCompleteCircuit(next); if (!cc.complete) fail(cc.reason) }
   const changed = new Set<string>()
   const at = new Date().toISOString()
   const mapRound = (r: Round): Round => {

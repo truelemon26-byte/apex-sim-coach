@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { BriefingExtras } from '../../components/career/BriefingExtras'
 import { Skull } from 'lucide-react'
-import { HARDCORE_BANNER, hardcoreRules, roundBadges, CIRCUIT_ONLY_LABEL, restrictionFor, CSP_DAMAGE_NOTE, buildPool } from '@shared/career'
+import { HARDCORE_BANNER, hardcoreRules, roundBadges, CIRCUIT_ONLY_LABEL, restrictionFor, CSP_DAMAGE_NOTE, buildPool, SERIES_GROUP, isCompleteCircuit } from '@shared/career'
 import { isRetiredTrack } from '@shared/tracklib/retired'
 import { Car, Flag, Gamepad2, Headphones, Play, Rocket, Square, Timer, Users, Volume2 } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useState } from 'react'
@@ -159,6 +159,8 @@ export function Weekend() {
                 <option value="">Replace with…</option>
                 {buildPool(library.entries, st.trackTypes, st.lengthOverrides ?? {}, st.freeRoam?.marks)
                   .filter((t) => t.sim === 'ac' && !isRetiredTrack(t) && t.key !== round.track.key)
+                  // v1.5.44: race rounds only offer complete circuits; rally rounds (timed stages) keep every stage road
+                  .filter((t) => SERIES_GROUP[f.season.series] === 'rally' || isCompleteCircuit(t).complete)
                   .slice(0, 40)
                   .map((t) => <option key={t.key} value={t.key}>{t.name} · {t.type}</option>)}
               </select>

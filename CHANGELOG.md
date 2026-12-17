@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.44 (17 Dec 2026)
+The full notes are in [RELEASE-NOTES-1.5.44.md](RELEASE-NOTES-1.5.44.md).
+
+- **Complete circuits only for races:** unless an event is timed or a rally stage, every race now runs on a complete, closed circuit. Point-to-point and A2B roads, hillclimbs (Trento-Bondone), Nordschleife Touristenfahrten, BTG and tourist layouts, Horizon Life, highway and traffic maps (including Paris), drag strips, drift layouts and skidpads are timed stages only.
+- This applies to career seasons, Clubman sprints, Clubman Cup, sprint, best-of-3 and small-grid rival challenges, saves in progress (unfinished rounds and open challenges move to a complete circuit) and the manual track-swap lists.
+- Rally stages, hotlap duels, stage time-offs and time attack keep using every stage road. The track scanner now reads the ui_track.json `run` field.
+
 ## 1.5.43 (17 Dec 2026)
 The full notes are in [RELEASE-NOTES-1.5.43.md](RELEASE-NOTES-1.5.43.md).
 

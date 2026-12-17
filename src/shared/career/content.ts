@@ -7,7 +7,8 @@ import { SERIES, TRACK_TYPE_LABEL, type SeriesId } from './catalog'
 import type { CareerState, Round, Season } from './engine'
 import { rng } from './engine'
 import type { PoolTrack } from './tracks'
-import { circuitVerdict, seriesTypeFits, suitableForSeries } from './suitability'
+import { SERIES_GROUP, circuitVerdict, seriesTypeFits, suitableForSeries } from './suitability'
+import { isCompleteCircuit } from './completeCircuit'
 import { inRegion } from './regions'
 import { isNorthTynesideTrack, isParisRaceRoute, isRetiredTrack } from '../tracklib/retired'
 import { activeCup } from './cup'
@@ -73,8 +74,10 @@ export function repairLockedRounds(st: CareerState, o: { installedTrackKeys: Set
     const verdict = suitableForSeries(cur, season.series)
     const pulled = isRetiredTrack(r.track) || isNorthTynesideTrack(r.track) || isRetiredTrack(cur) || isNorthTynesideTrack(cur)
     const unsuitable = !verdict.ok || pulled
-    // A round already entered is only moved when the venue is retired, broken or gone — not for a soft suitability miss.
-    if (r.status === 'entered' ? !(pulled || missing) : !missing && !unsuitable) return r
+    // v1.5.44: a race on a layout that is not a complete circuit (point-to-point, hillclimb, tourist, open map) always moves, even once entered
+    const notCircuit = SERIES_GROUP[season.series] !== 'rally' && !isCompleteCircuit(cur).complete
+    // A round already entered is only moved when the venue is retired, broken, gone or not a complete circuit — not for a soft suitability miss.
+    if (r.status === 'entered' ? !(pulled || missing || notCircuit) : !missing && !unsuitable) return r
     const reason = pulled ? `${r.track.name} is no longer used for racing.` : missing ? `${r.track.name} is no longer installed.` : verdict.reason
     const list = cands(r).filter((t) => t.key !== r.track.key)
     const pickR = rng(`swap-${season.id}-${r.id}`)

@@ -132,7 +132,8 @@ const installed = [{ id: 'abarth500', skins: ['red_white'] }]
 function season() {
   let st = buyGarage(startCareer(emptyCareer(), '2027-01-04T10:00:00Z'), 'lockup')
   st = buyCar(st, careerCarById('hh-abarth500')!)
-  const tracks = STOCK_TRACKS.filter((t) => t.sim === 'ac' && t.type === 'street').slice(0, 6)
+  // v1.5.44: Clubman races need a complete circuit; the stock AC street layouts (Touristenfahrten, Highlands Drift) are not, so a closed street circuit is used
+  const tracks = [{ key: 'ac:tamworth_uk_streets', sim: 'ac', name: 'Tamworth UK Streets', type: 'street', country: 'GB', lengthM: 1800, origin: 'mod', folder: 'Tamworth_Uk_Streets', ai: true }] as never
   st = newSeason(st, { series: 'hothatch', car: careerCarById('hh-abarth500')!, carUid: st.cars[0].uid, tier: 1, tracks, fallback: false, level: 'semipro', startDate: '2027-01-05T10:00:00Z' })
   st = { ...st, gridSize: { teams: 6, drivers: 12, clubman: 12, source: 'manual', at: 'x', maxAi: 20 } }
   return { st }
