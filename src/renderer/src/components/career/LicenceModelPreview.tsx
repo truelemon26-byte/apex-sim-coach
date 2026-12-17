@@ -1,15 +1,15 @@
 // v1.5.37: 3D preview of all six of Liam's full-detail licence models on Career → Licences.
 // One WebGL viewer shows the selected model; it turns slowly, or shows a still frame under reduced motion.
 import { useEffect, useRef, useState } from 'react'
-import { useReducedMotion } from 'framer-motion'
+import { useCalm } from '../../lib/motion'
+import { disposeObject3D, disposeRenderer } from '../../lib/threeDispose'
 import { LICENCES } from '@shared/career'
 import { LICENCE_MODELS, licenceModelUrl, type LicenceModelId } from '@shared/career/licenceModels'
-import { useApp } from '../../lib/store'
 
 export function LicenceModelPreview() {
   const [sel, setSel] = useState<LicenceModelId>('rookie')
   const ref = useRef<HTMLDivElement>(null)
-  const reduce = !!useReducedMotion() || !!useApp((s) => s.settings?.reducedMotion)
+  const reduce = useCalm()
   const [failed, setFailed] = useState(false)
   const def = LICENCE_MODELS.find((m) => m.model === sel)!
   const lic = def.licenceId ? LICENCES.find((l) => l.id === def.licenceId) : undefined
@@ -42,8 +42,9 @@ export function LicenceModelPreview() {
         const key = new T.DirectionalLight(0xffffff, 1.8); key.position.set(2, 3, 2); scene.add(key)
         const fill = new T.DirectionalLight(0xbfd4ff, 0.6); fill.position.set(-2, 1, -1); scene.add(fill)
         const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder)
+        dispose = () => disposeRenderer(renderer)
         const gltf = await loader.loadAsync(licenceModelUrl(sel))
-        if (dead) { renderer.dispose(); return }
+        if (dead) { disposeObject3D(gltf.scene); return }
         const root = gltf.scene
         const box = new T.Box3().setFromObject(root)
         const size = box.getSize(new T.Vector3()); const centre = box.getCenter(new T.Vector3())
@@ -58,7 +59,9 @@ export function LicenceModelPreview() {
           if (!reduce) raf = requestAnimationFrame(loop)
         }
         loop()
-        dispose = () => { renderer.dispose() }
+        // v1.5.38 audit: switching models (or leaving the tab) frees the old model's geometry, materials and textures
+        // and the WebGL context; before, only the renderer was disposed and every model viewed stayed in GPU memory
+        dispose = () => { disposeObject3D(root); disposeRenderer(renderer) }
       } catch {
         if (!dead) setFailed(true)
       }

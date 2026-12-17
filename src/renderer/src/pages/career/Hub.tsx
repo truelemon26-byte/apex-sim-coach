@@ -41,7 +41,7 @@ export function Hub() {
   return (
     <motion.div variants={stagger} initial="hidden" animate="show">
       <StoryHubCard onOpen={() => go('story')} />
-      {jumps && <Card hover={false} style={{ padding: 16, marginBottom: 16 }} data-testid="hub-standings-jump"><CardHead icon={<Trophy size={16} />} title="Championship after the last round" /><StandingsJump rows={jumps} limit={6} /></Card>}
+      {jumps && <Card hover={false} style={{ padding: 16, marginBottom: 16 }} data-testid="hub-standings-jump"><CardHead icon={<Trophy size={16} />} title="Championship after the last round" /><StandingsJump rows={jumps} limit={6} soundKey={season ? season.id + ':' + season.rounds.filter((r) => r.status === 'done' && r.result).length : undefined} /></Card>}
       {/* full-bleed hero: the next event's real AC track preview (or the real pit-garage photo) */}
       <Card hover={false} style={{ padding: 0, overflow: 'hidden' }} data-tour="hub-hero">
         {(() => {

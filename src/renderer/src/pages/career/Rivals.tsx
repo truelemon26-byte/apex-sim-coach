@@ -20,7 +20,7 @@ export function Rivals() {
   return (
     <div>
       {top && <Card hover={false} style={{ padding: 18, marginBottom: 16 }} data-testid="rivals-faceoff"><CardHead icon={<Swords size={16} />} title="Showdown" right={<span className="dim" style={{ fontSize: 11 }}>{top.track.name}</span>} />
-        <RivalFaceOff key={top.id} me={{ name, colour: '#ffffff', sub: 'Reputation ' + st.reputation }} rival={{ name: top.rivalName, colour: '#ff2d55', ...(foe ? { rivalry: foe.rivalry } : {}) }} line={top.rivalName + ' has thrown down the gauntlet at ' + top.track.name + '.'} /></Card>}
+        <RivalFaceOff key={top.id} soundKey={top.id} me={{ name, colour: '#ffffff', sub: 'Reputation ' + st.reputation }} rival={{ name: top.rivalName, colour: '#ff2d55', ...(foe ? { rivalry: foe.rivalry } : {}) }} line={top.rivalName + ' has thrown down the gauntlet at ' + top.track.name + '.'} /></Card>}
       <Card hover={false} style={{ padding: 18 }}>
         <CardHead icon={<Mail size={16} />} title="Challenges" right={<span className="dim" style={{ fontSize: 11 }}>Reputation {st.reputation} · declined or expired challenges cost 1 · a FIXTURE result never pays</span>} />
         <div style={{ display: 'grid', gap: 8 }}>{live.map((c) => <ChallengeCard key={c.id} c={c} />)}</div>

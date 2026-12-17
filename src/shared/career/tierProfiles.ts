@@ -6,6 +6,7 @@
 // well-known mods); whether Liam has a venue installed is still decided by the track scanner, never by this list.
 import type { SeriesId } from './catalog'
 import type { RegionId } from './regions'
+import { makerClubById } from './makerClubs'
 
 export type TierKey = 'clubman' | 'touring' | 'gt4' | 'gt3' | 'endurance' | 'formula'
 export interface WeekendFormat {
@@ -63,17 +64,23 @@ export const TIER_PROFILES: Record<TierKey, TierProfile> = {
 
 const KEY_FOR: Partial<Record<string, TierKey>> = { gt4: 'gt4', gt3: 'gt3', endurance: 'endurance', formula: 'formula', touring: 'touring' }
 /** Profile for a series: GT4 / GT3 / Endurance / Formula have their own; touring its own; everything else is Clubman. Clubs follow their parent. */
+// v1.5.38 audit: manufacturer clubs follow their parent series by default (Lotus / McLaren / Porsche clubs → GT4, Ferrari
+// club → GT3). Before, callers had to pass parentOf and none did, so those clubs showed the Clubman card and paid no tier
+// prize scaling or podium reputation.
+const clubParent = (s: string) => makerClubById(s)?.parent
+export function tierKeyFor(series: SeriesId | string, parentOf: (s: string) => string | undefined = clubParent): TierKey {
+  return KEY_FOR[series] ?? KEY_FOR[parentOf(series) ?? ''] ?? 'clubman'
+}
 export function tierProfileFor(series: SeriesId | string, parentOf?: (s: string) => string | undefined): TierProfile {
-  const k = KEY_FOR[series] ?? (parentOf ? KEY_FOR[parentOf(series) ?? ''] : undefined) ?? 'clubman'
-  return TIER_PROFILES[k]
+  return TIER_PROFILES[tierKeyFor(series, parentOf)]
 }
 /** Later tiers (the four with a distinct identity). */
 export const LATER_TIERS: TierKey[] = ['gt4', 'gt3', 'endurance', 'formula']
-export const isLaterTier = (series: string) => (LATER_TIERS as string[]).includes(series)
-/** Prize multiplier for a series (1 outside the later tiers). */
-export const tierPrizeScale = (series: string) => (isLaterTier(series) ? TIER_PROFILES[series as TierKey].prizeScale : 1)
+export const isLaterTier = (series: string) => (LATER_TIERS as string[]).includes(tierKeyFor(series))
+/** Prize multiplier for a series (1 outside the later tiers; a club uses its parent's). */
+export const tierPrizeScale = (series: string) => (isLaterTier(series) ? TIER_PROFILES[tierKeyFor(series)].prizeScale : 1)
 /** Reputation for a finishing position in a series (later tiers only). */
 export function tierReputation(series: string, position: number): number {
-  if (!isLaterTier(series) || position > 3) return 0
-  return TIER_PROFILES[series as TierKey].repPerPodium + (position === 1 ? 1 : 0)
+  if (!isLaterTier(series) || position < 1 || position > 3) return 0
+  return TIER_PROFILES[tierKeyFor(series)].repPerPodium + (position === 1 ? 1 : 0)
 }

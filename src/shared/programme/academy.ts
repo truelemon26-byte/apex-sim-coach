@@ -260,12 +260,13 @@ export function scoreExam(month: number, answers: Record<string, number>): { sco
   const score = qs.filter((q) => answers[q.id] === q.correct).length
   return { score, total: qs.length, passed: score >= MODULE_EXAM_PASS }
 }
-/** Record an exam attempt; a pass is never overwritten by a later fail. */
+/** Record an exam attempt: the best attempt is kept (a pass is never overwritten by a fail, and a worse fail never replaces a better one). */
 export function recordExam(p: Progress, month: number, answers: Record<string, number>, at = new Date().toISOString()): Progress {
   const a = academyOf(p)
   const r = scoreExam(month, answers)
   const prev = a.exams[String(month)]
-  const keep = prev?.passed && (!r.passed || prev.score >= r.score)
+  // v1.5.38 audit: a failed retake used to overwrite a better failed score (the Skill Radar and "Best" chip went down)
+  const keep = !!prev && (prev.passed ? !r.passed || prev.score >= r.score : !r.passed && prev.score >= r.score)
   const exams = { ...a.exams, [String(month)]: keep ? prev : { ...r, at } }
   const next: Progress = { ...p, academy: { ...a, exams } }
   return graduationStatus(next).graduated && !a.graduatedAt ? { ...next, academy: { ...next.academy!, graduatedAt: at } } : next

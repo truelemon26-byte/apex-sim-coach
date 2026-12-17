@@ -115,19 +115,23 @@ export function Storyline() {
 
 /** Shows the next pending chapter as a beat card (never over a celebration or a running AC session) and pings new story mail. */
 export function StoryBeatLayer() {
-  const { st, act, celebration, acLaunch } = useCareer()
+  const { st, act, celebration, acLaunch, loaded } = useCareer()
   const s = useStory()
   const name = useApp((x) => x.profile?.name) || 'You'
   const beat = s.pending[0]
   const show = !!beat && !celebration && !acLaunch && !st.active
   const played = useRef<string | null>(null)
   const openCount = useRef<number | null>(null)
-  useEffect(() => { if (show && beat && played.current !== beat.id) { played.current = beat.id; playSfxEvent('story.beat') } }, [show, beat?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  // v1.5.38 audit: the rival alert is for rival-flavoured chapters only; every other chapter card plays the chapter chime
+  useEffect(() => { if (show && beat && played.current !== beat.id) { played.current = beat.id; playSfxEvent(beat.rival ? 'story.beat' : 'story.chapter') } }, [show, beat?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
+    // v1.5.38 audit: start counting only once the save has loaded. Counting from the empty pre-load state made every app
+    // launch announce "New story email" (toast + mail ping) for dilemmas that were already waiting.
+    if (!loaded) return
     const n = s.open.length
     if (openCount.current != null && n > openCount.current) { playSfxEvent('inbox.mail'); useCareer.setState({ toast: { text: 'New story email: ' + s.open[s.open.length - 1].subject + ' (Storyline tab).', tone: 'info' } }) }
     openCount.current = n
-  }, [s.open.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [s.open.length, loaded]) // eslint-disable-line react-hooks/exhaustive-deps
   const f = useMemo(() => storyFacts(st), [st])
   const close = () => { if (beat) act((x) => dismissStoryBeat(x, beat.id)) }
   return (

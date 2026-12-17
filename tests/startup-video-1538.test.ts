@@ -87,12 +87,12 @@ describe('v1.5.38 when the intro plays', () => {
   })
   it('the main process only opens the splash from the cold-start path; tray reopens recreate the window without it', () => {
     const main = src('src/main/index.ts')
-    expect(main).toMatch(/introMode\(\{ coldStart: true, settings: early, env: process\.env \}\)/)
+    expect(main).toMatch(/introMode\(\{ coldStart: true, settings: early, env: process\.env, osReducedMotion \}\)/) // audit: OS reduced motion too
     expect(main).toContain("createWindow: (o) => createWindow({ ...o, reopen: !o.peek })")
     expect(main).not.toMatch(/createWindow\(\{[^}]*reopen[^}]*holdForIntro/)
     expect(main).toContain('await createWindow({ holdForIntro: startupHeld })')
     expect(main).toContain("if (o.holdForIntro && startupHeld) return; w.show(); pin()")
-    expect(main).toContain('if (startupHeld) return;') // window-all-closed while only the splash exists
+    expect(main).toContain('if (startupHeld || splashAwaitingWindow) return;') // window-all-closed while only the splash exists
   })
 })
 

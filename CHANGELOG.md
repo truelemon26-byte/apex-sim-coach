@@ -1,5 +1,17 @@
 # Changelog
 
+## Phase 1 audit (17 Dec 2026, on top of 1.5.38; ships in the next installer)
+Audit of everything added in 1.5.36–1.5.38. Fixes:
+
+- 3D licences: the licence ceremony never released its WebGL renderer or the full-detail model, so every licence leaked a WebGL context and 10–17 MB of GPU memory. Career → Licences freed only the renderer when you switched models. Both viewers now free geometry, materials, textures and the context.
+- Start-up: if start-up took longer than the 30-second ready timeout, the splash closed before the dashboard window existed and the app quit. The splash now stays up until the window is created. Windows' own "Show animations" off now shows the still launch card too.
+- Reduced motion: the licence 3D turntable, fireworks, licence card flip, race intro lights, celebration card spring and several career animations followed only the Windows setting. They now follow Settings → Reduce motion too.
+- Storyline: no more "New story email" toast and ping on every launch for emails that were already waiting. Story emails now have reply buttons in the inbox, sponsor story emails carry the sponsor's name, Escape closes a chapter card, and a loaded save catches its story up at once. Only rival chapters play the rival alert. Other chapters play the invitation chime.
+- Sounds: the Hub standings tick and the Rivals face-off alert play once per round or challenge, not on every visit. A seat renewal now plays the team-contract line, not the sponsor-signing line.
+- Career depth: the Lotus, McLaren and Porsche clubs (GT4) and the Ferrari club (GT3) now use their parent tier's profile, prize scaling and podium reputation. Before, they showed as Clubman. Seat renewals now stay between 0.85× and 2× the team's standard salary. Before, they compounded every season with no ceiling.
+- Academy: a worse failed retake no longer replaces a better score. Exam and quiz state no longer carries over when you switch month or week, and you can now highlight diagram labels from the keyboard.
+- Packaging: the Windows build check now also verifies the six licence GLBs. The audio credit now says Liam supplied all 22 sound effects and the licence ceremony sounds.
+
 ## 1.5.38 (17 Dec 2026)
 The full notes are in [RELEASE-NOTES-1.5.38.md](RELEASE-NOTES-1.5.38.md).
 

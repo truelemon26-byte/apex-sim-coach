@@ -93,7 +93,10 @@ export function seatOffers(st: CareerState): SeatOffer[] {
   const out: SeatOffer[] = []
   const cur = teamDef(st.team?.id)
   if (cur) {
-    const base = Math.round((st.contract?.teamId === cur.id ? st.contract.salary : cur.salary) * perf / 50) * 50
+    // v1.5.38 audit: the renewal is rated on your current pay but kept within 0.85×–2× the team's standard salary. It used
+    // to compound (up to ×1.35 per season, plus +15% per negotiation) with no ceiling, so long careers inflated without limit.
+    const prev = st.contract?.teamId === cur.id ? st.contract.salary : cur.salary
+    const base = Math.round(clampSalary(cur, prev * perf) / 50) * 50
     const tk = talks[cur.id]
     out.push({ id: cur.id, teamId: cur.id, teamName: cur.name, colour: cur.colour, kind: 'renewal', salary: tk?.salary ?? base, podiumBonus: tk?.podiumBonus ?? Math.round(cur.salary * 0.5 / 50) * 50, status: tk?.status ?? 'open', note: `Renewal after P${pos} in Season ${se.number}` })
   }
@@ -109,6 +112,9 @@ function withTalk(st: CareerState, seasonId: string, teamId: string, v: SeatTalk
   const prev = st.seatTalks?.seasonId === seasonId ? st.seatTalks.offers : {}
   return { ...st, seatTalks: { seasonId, offers: { ...prev, [teamId]: v } } }
 }
+/** Salary band for a team: 0.85× to 2× its standard salary (SALARY_BAND). */
+export const SALARY_BAND = { min: 0.85, max: 2 } as const
+export const clampSalary = (t: Pick<TeamDef, 'salary'>, salary: number) => Math.max(t.salary * SALARY_BAND.min, Math.min(t.salary * SALARY_BAND.max, salary))
 /** Chance an ask succeeds: finish, team trust (storyline) and reputation. Deterministic per offer, so reloading cannot re-roll it. */
 export function negotiationChance(st: CareerState, offer: SeatOffer): number {
   const se = lastDone(st)

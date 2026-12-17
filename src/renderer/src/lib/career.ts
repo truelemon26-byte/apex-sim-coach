@@ -189,7 +189,8 @@ export const useCareer = create<CareerUI>((set, get) => ({
     }
   },
   replace: async (st0) => {
-    const { state: st } = applyUnlocks(syncCalendar(st0))
+    // v1.5.38 audit: a loaded slot / new career catches its storyline up at once (it used to wait for the next save)
+    const { state: st } = applyUnlocks(advanceStory(syncCalendar(st0)))
     set({ st, loaded: true, acLaunch: null, lastTable: null, celebration: null, unlockQueue: [] })
     await api.career.set(st)
   },

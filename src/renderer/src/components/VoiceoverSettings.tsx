@@ -65,7 +65,7 @@ export function VoiceoverCard({ settings, save }: { settings: Settings; save: (s
         <input className="input mono" style={{ width: 230 }} value={vo.voiceId} onChange={(e) => set({ voiceId: e.target.value.trim() || DEFAULT_VOICE_ID })} aria-label="Voice ID" spellCheck={false} />
         {vo.voiceId !== DEFAULT_VOICE_ID && <button className="btn sm ghost" onClick={() => set({ voiceId: DEFAULT_VOICE_ID })}>Default</button>}
       </Row>
-      <div className="dim" style={{ fontSize: 11.5, marginTop: 8, lineHeight: 1.5 }}>Voice generated with ElevenLabs. Win, podium and purchase sound effects supplied by Liam. {SOUNDTRACK_CREDIT}. The generated voice (Voice · Profile Settings) still covers anything that isn’t recorded, such as names and lap times.</div>
+      <div className="dim" style={{ fontSize: 11.5, marginTop: 8, lineHeight: 1.5 }}>Voice generated with ElevenLabs. All 22 sound effects and the licence ceremony sounds supplied by Liam. {SOUNDTRACK_CREDIT}. The generated voice (Voice · Profile Settings) still covers anything that isn’t recorded, such as names and lap times.</div>
     </Card>
   )
 }

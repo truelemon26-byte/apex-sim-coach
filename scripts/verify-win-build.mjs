@@ -12,3 +12,11 @@ if (!existsSync(intro)) { console.error('[verify-win] missing ' + intro); proces
 const ib = readFileSync(intro)
 if (ib.length < 1_000_000 || ib.readUInt32BE(0) !== 0x1a45dfa3 || !ib.subarray(0, 65536).toString('latin1').includes('V_VP9')) { console.error('[verify-win] intro.webm is not a VP9 WebM'); process.exit(1) }
 console.log('[verify-win] intro.webm OK (' + ib.length + ' bytes)')
+// v1.5.38 audit: the six full-detail licence models must be packaged too (apexlicence:// serves them from resources/licences/models)
+for (const m of ['rookie', 'class-d', 'class-c', 'class-b', 'class-a', 'pro']) {
+  const f = 'release-artifacts/win-unpacked/resources/licences/models/' + m + '.glb'
+  if (!existsSync(f)) { console.error('[verify-win] missing ' + f); process.exit(1) }
+  const g = readFileSync(f)
+  if (g.length < 1_000_000 || g.subarray(0, 4).toString('latin1') !== 'glTF') { console.error('[verify-win] ' + f + ' is not a full-detail GLB'); process.exit(1) }
+}
+console.log('[verify-win] 6 licence models OK')
