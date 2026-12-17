@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useCalm } from '../../lib/motion'
 import { CheckCircle2, Coins, Gamepad2, Sparkles, X, XCircle, Info } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { LICENCES, PODIUM_TROPHIES, SPONSORS, SPONSOR_TIER_LABEL, SPONSOR_ARCHETYPE_LABEL, activeDoor, bundledTrophyUrl, fmtCr, isPodiumPlace, sponsorArchetype, sponsorTier, type PodiumPlace } from '@shared/career'
+import { LICENCES, PODIUM_TROPHIES, SPONSORS, SPONSOR_TIER_LABEL, SPONSOR_ARCHETYPE_LABEL, activeDoor, bundledTrophyUrl, fmtCr, isPodiumPlace, sponsorArchetype, sponsorTier, podiumTierCountFor, podiumCountBadge, type PodiumPlace } from '@shared/career'
 import { TrophyViewer } from './TrophyViewer'
 import { BayReveal, LicenceStamp, SponsorReveal } from './ceremonies'
 import { CarPhoto } from './media'
@@ -102,7 +102,7 @@ export function CelebrationLayer() {
           )}
           {/* v1.5.38 audit: the card itself no longer springs in (or the sparkle wobbles) under reduced motion */}
           <motion.div initial={reduce ? false : { scale: 0.6, y: 40 }} animate={reduce ? undefined : { scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 160, damping: 14 }} style={{ textAlign: 'center', position: 'relative' }}>
-            {c.kind === 'podium' && <div data-testid="podium-display" style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 22 }}><Podium position={c.position ?? 1} />{isPodiumPlace(c.position ?? 1) && <PodiumTrophy place={(c.position ?? 1) as PodiumPlace} />}</div>}
+            {c.kind === 'podium' && <div data-testid="podium-display" style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 22 }}><Podium position={c.position ?? 1} />{isPodiumPlace(c.position ?? 1) && <PodiumTrophy place={(c.position ?? 1) as PodiumPlace} roundId={c.roundId} />}</div>}
             {c.kind === 'season' && <div style={{ display: 'flex', justifyContent: 'center' }}><DriverPhoto name={driverName || 'Driver'} photo={st.driverPhoto} size={170} /></div>}
             {c.kind === 'licence' && (lic ? <div style={{ position: 'relative' }}><Fireworks colour={['#9aa3b5', '#35f29a', '#3b82f6', '#ffd23f'][Math.min(3, lic.grade - 1)] ?? '#ffd23f'} /><LicenceReveal l={lic} /><div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}><LicenceCard l={lic} name={driverName || 'Driver'} number={st.avatar.number} issued={new Date().toISOString()} animate /></div></div> : <div style={{ display: 'flex', justifyContent: 'center' }}><DriverPhoto name={driverName || 'Driver'} photo={st.driverPhoto} size={170} /></div>)}
             {c.kind === 'licence' && lic && <div><LicenceStamp label={lic.name} calm={reduce} sound={false} /></div>}
@@ -145,7 +145,11 @@ function Podium({ position }: { position: number }) {
 /** v1.5.42: Liam's full-detail podium trophy for your place, in 3D on its own plinth beside the steps (bundled, apexaward://).
  * TrophyViewer handles reduced motion (useCalm: no idle turn) and frees the model and renderer (disposeObject3D / disposeRenderer).
  * Dragging the trophy does not dismiss the celebration. */
-function PodiumTrophy({ place }: { place: PodiumPlace }) {
+function PodiumTrophy({ place, roundId }: { place: PodiumPlace; roundId?: string }) {
+  const { st } = useCareer()
+  // v1.5.43 (t571u): ×2, ×3, … when this place has been won more than once in this event tier (nothing for a first win)
+  const tierCount = podiumTierCountFor(st, place, roundId)
+  const badge = podiumCountBadge(tierCount.count)
   const t = PODIUM_TROPHIES[place]
   const reduce = useCalm()
   const col = place === 1 ? '#ffd23f' : place === 2 ? '#e5e7eb' : '#e0a36a'
@@ -157,7 +161,8 @@ function PodiumTrophy({ place }: { place: PodiumPlace }) {
       <div style={{ position: 'relative', flex: 1, minHeight: 0 }}>
         <TrophyViewer file={t.file} full={{ url: bundledTrophyUrl(t.file) }} earned still={t.still} name={t.name} reduce={reduce} view="hero" compact />
       </div>
-      <div style={{ padding: '6px 8px 8px', fontSize: 12, fontWeight: 800, color: col, letterSpacing: '0.04em' }} data-testid="podium-trophy-name">{t.name}</div>
+      <div style={{ padding: '6px 8px 8px', fontSize: 12, fontWeight: 800, color: col, letterSpacing: '0.04em', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, flexWrap: 'wrap' }} data-testid="podium-trophy-name"><span>{t.name}</span>{badge && <span data-testid="podium-trophy-count" title={tierCount.count + ' × ' + t.name + (tierCount.tier ? ' in ' + tierCount.tier : '')} style={{ padding: '0 7px', borderRadius: 999, border: '1px solid ' + col, background: col + '26', fontSize: 12, lineHeight: '18px', fontWeight: 900 }}>{badge}</span>}</div>
+      {badge && tierCount.tier && <div data-testid="podium-trophy-tier" style={{ padding: '0 8px 7px', fontSize: 10.5, textAlign: 'center', color: 'rgba(255,255,255,0.7)' }}>{tierCount.tier}</div>}
     </motion.div>
   )
 }

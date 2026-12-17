@@ -4,6 +4,7 @@
 // sponsor and team offers, rival challenges, promotions, paddock news). Nothing is invented: a section only appears when the data
 // for it exists, and FIXTURE data is labelled. Interactive actions (accept / negotiate / decline offers, accept a challenge, quick
 // replies, star / archive / read) are pure state transitions here; "jump" actions are navigation done by the UI.
+import { rdPackageText } from './upgradeSystem'
 import { SERIES, SPONSORS, STAGE_LABEL, TEAMS, fmtCr, type SponsorDef } from './catalog'
 import { MAKER_CLUBS, clubProgress, makerClubById } from './makerClubs'
 import { calendarDate } from './calendar'
@@ -319,8 +320,14 @@ export function buildInbox(st: CareerState): Email[] {
   }
   for (const c of st.challenges ?? []) if (c.status === 'open' || c.status === 'accepted') out.push(challengeEmail(st, c))
   out.push(...promotionEmails(st), ...workshopEmails(st), ...inviteEmails(st))
+  // v1.5.43 mid-season R&D packages of the AI field (car performance only, AI skill unchanged)
+  if (cur) for (const p of cur.rdPackages ?? []) out.push({ id: `rd:${cur.id}:${p.n}`, at: p.at, from: LEAGUE, category: 'league', filters: ['team'], subject: `Mid-season R&D · package ${p.n} for the field after round ${p.afterRound}`, preview: rdPackageText(p),
+    sections: [{ kind: 'text', text: rdPackageText(p) }, { kind: 'stats', title: 'Package ' + p.n, rows: [{ label: 'AI RESTRICTOR', value: p.reliefPct ? `−${p.reliefPct}%` : 'unchanged', tone: p.reliefPct ? 'warn' : 'info' }, { label: 'Field R&D this season', value: `−${(cur.rdPackages ?? []).filter((x) => x.n <= p.n).reduce((a, x) => a + x.reliefPct, 0)}%` }, { label: 'Your PI at the time', value: String(p.playerPi) }, { label: 'AI skill (AI_LEVEL)', value: 'unchanged', tone: 'good' }] },
+      { kind: 'text', text: 'Packages follow your PI gain over a stock car (1% per 40 PI, at most 1% a package and 2% a season). Keep your build inside the class cap and use the track-type synergy of your build philosophy.' }],
+    actions: [{ kind: 'jump', tab: 'garage', label: 'Open the engine bay' }, { kind: 'jump', tab: 'weekend', label: 'Race weekend' }], priority: 'normal' })
   for (const n of st.news) {
     if (n.kind === 'result') continue // covered by the engineer's debrief with the real numbers
+    if (n.kind === 'season' && n.text.startsWith('Mid-season R&D package')) continue // v1.5.43: its own R&D email above
     const m = NEWS_FROM[n.kind] ?? NEWS_FROM.info
     const subject = n.text.length > 70 ? `${n.text.slice(0, 67).replace(/\s+\S*$/, '')}…` : n.text
     out.push({ id: `news:${n.id}`, at: n.at, from: m.from, category: m.cat, filters: m.filters, subject, preview: n.text, sections: [{ kind: 'text', text: n.text }], actions: m.jump ? [{ kind: 'jump', tab: m.jump, label: 'Open' }] : [], priority: 'normal' })

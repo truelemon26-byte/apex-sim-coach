@@ -85,6 +85,8 @@ export interface LaunchSpec {
   carDamage?: { carUid: string; zones: import('./damage').Zones }
   /** v1.5.7 engine-bay power parts (engineParts.ts): RESTRICTOR % taken off the player's car only, below the field's stage spec */
   playerPartsReliefPct?: number
+  /** v1.5.43 upgrade system (upgradeSystem.ts): PI vs class cap and the BoP / wear / engine-map share of player.ballastKg / restrictorPct, plus the field's R&D relief. For the briefing; race.ini gets the totals. */
+  upgrade?: { pi: number; cap: number; overPi: number; bopBallastKg: number; bopRestrictorPct: number; philosophy: import('./upgradeSystem').BuildPhilosophy; wearPct: number; wearPenaltyPct: number; mapRestrictorPct: number; rdReliefPct: number; notes: string[] }
   /** v1.5.7 paddle-shift conversion fitted on the player's car (briefing note; AC shifts any car on paddles) */
   paddleShift?: boolean
   /** v1.5.11 calendar conditions (conditions.ts): date + season, night / dusk lighting, Pure weather type, climate. Career launches only. */

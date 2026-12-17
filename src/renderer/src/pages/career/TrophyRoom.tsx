@@ -8,8 +8,8 @@ import { Award as AwardIcon, Box, Gem, Lock, Medal, Trophy as TrophyIcon, X } fr
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
-  AWARD_MODELS, AWARD_RULES, COLLECTIBLES, PODIUM_MODELS, PODIUM_PLACES, bundledTrophyUrl, isBundledTrophy, TROPHY_COLOUR, collectibleStatus, TROPHY_PERSONAL_USE, TROPHY_TIER_LABEL, TROPHY_VIEW_LABEL, TROPHY_VIEWS, awardSummary, careerFacts, regionById, regionModel, roomTrophies,
-  type Award, type AwardModelDef, type RegionId, type RoomTrophy, type TrophyTier, type TrophyView
+  AWARD_MODELS, AWARD_RULES, COLLECTIBLES, PODIUM_MODELS, PODIUM_PLACES, podiumTierCounts, bundledTrophyUrl, isBundledTrophy, TROPHY_COLOUR, collectibleStatus, TROPHY_PERSONAL_USE, TROPHY_TIER_LABEL, TROPHY_VIEW_LABEL, TROPHY_VIEWS, awardSummary, careerFacts, regionById, regionModel, roomTrophies,
+  type Award, type AwardModelDef, type PodiumPlace, type RegionId, type RoomTrophy, type TrophyTier, type TrophyView
 } from '@shared/career'
 import { webglOk } from '../../components/career/TrophyCabinet3D'
 import { TrophyViewer } from '../../components/career/TrophyViewer'
@@ -177,6 +177,7 @@ function Inspector({ e, reduce, onClose, goTrophies }: { e: Entry; reduce: boole
   useEffect(() => { closeBtn.current?.focus(); const k = (ev: KeyboardEvent) => { if (ev.key === 'Escape') onClose() }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k) }, [])
   const t = e.trophy; const m = t?.model
   const { info } = useTrophyModels(); const inst = info(e.file)
+  const { st } = useCareer()
   return createPortal(
     <motion.div role="dialog" aria-modal="true" aria-label={`${e.name} — trophy details`} data-testid="trophy-inspector" onClick={onClose}
       initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={reduce ? undefined : { opacity: 0 }}
@@ -197,6 +198,18 @@ function Inspector({ e, reduce, onClose, goTrophies }: { e: Entry; reduce: boole
         <div style={{ padding: 20, maxHeight: '80vh', overflow: 'auto' }}>
           <div className="row spread"><span className="eyebrow" style={{ color: e.colour }}>{e.sub}</span><button ref={closeBtn} className="btn sm ghost" onClick={onClose} aria-label="Close" data-testid="inspector-close"><X size={14} /></button></div>
           <div style={{ fontWeight: 900, fontSize: 26, letterSpacing: '-0.02em', margin: '2px 0 8px' }} data-testid="inspector-name">{e.name}</div>
+          {e.id.startsWith('aw-podium-') && e.earned && (() => {
+            // v1.5.43 (t571u): podium trophy count per event tier, next to the overall count in the title
+            const place = Number(e.id.slice('aw-podium-'.length)) as PodiumPlace
+            const tiers = podiumTierCounts(st, place)
+            const total = tiers.reduce((a, t) => a + t.count, 0)
+            return (
+              <div data-testid="inspector-podium-tiers" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, margin: '0 0 10px', fontSize: 12 }}>
+                <span className="chip" style={{ fontSize: 11 }}>All tiers{total > 1 ? ' ×' + total : ''}</span>
+                {tiers.map((t) => <span key={t.key} className="chip" data-testid={'inspector-podium-' + t.key} style={{ fontSize: 11 }}>{t.label}{t.count > 1 ? ' ×' + t.count : ' · 1'}</span>)}
+              </div>
+            )
+          })()}
           {t && (
             <div className="kv" style={{ fontSize: 13 }}>
               <span>Achievement</span><span>{t.def.detail}</span>

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.43 (17 Dec 2026)
+The full notes are in [RELEASE-NOTES-1.5.43.md](RELEASE-NOTES-1.5.43.md).
+
+- **Performance Index and class BoP cap:** every car gets a PI from its build, and each class has a PI cap. A build over the cap gets clear BoP ballast and restrictor on your car in Assetto Corsa. The Engine Bay shows the PI chip and headroom or an over-cap warning. One-make cups stay 0/0.
+- **Build philosophies:** Straight-Line / Power, Corner-Speed / Grip, Endurance / Tyre-Kind or Balanced, with a track-type synergy. AI field cars get complementary philosophies inside your PI band, shown with their PI on the weekend grid. AI skill is unchanged.
+- **Power vs reliability:** the 3D Engine Bay shows thermal load, engine wear and reliability, with engine maps, cooling packages, service and rebuild. Wear from 40% costs a little power until serviced. Older saves start at 0% wear.
+- **Mid-season R&D and practice calibration:** the AI field brings R&D packages at about 40% and 70% of a season, announced in the Paddock Feed and Inbox (car only, AI skill unchanged). Newly fitted parts start uncalibrated and calibrate over clean practice laps; a paid dyno session calibrates everything.
+- **Podium trophy counts per tier:** the podium celebration plinth shows ×2, ×3, ×4, ×5… when you have won that place more than once in that event tier, and nothing for a first win. The Trophy Room podium trophy inspector shows the count for each tier.
+
 ## 1.5.42 (17 Dec 2026)
 The full notes are in [RELEASE-NOTES-1.5.42.md](RELEASE-NOTES-1.5.42.md).
 

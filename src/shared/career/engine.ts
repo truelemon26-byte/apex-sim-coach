@@ -31,6 +31,7 @@ import { tierPrizeScale, tierReputation } from './tierProfiles'
 import { ensureRoster, type RivalChallenge, type RivalProfile } from './rivals'
 import { carryFollowers, followersFor, promoteDrivers } from './driverPersona'
 import type { CupState } from './cup'
+import { deliverRdPackages } from './upgradeSystem'
 /** v3 (v1.5): seasons carry a region; the driver can set track lengths (lengthOverrides). */
 export const CAREER_VERSION = 3
 
@@ -38,7 +39,7 @@ export type LedgerKind = 'start' | 'garage' | 'car' | 'upgrade' | 'livery' | 'ra
   | 'wages' | 'staff' | 'transport' | 'facility' | 'prize' | 'bonus' | 'sponsor' | 'salary' | 'challenge' | 'loan' | 'repayment' | 'bailout' | 'sale' | 'migration' | 'wager' | 'session'
 export interface LedgerEntry { id: string; at: string; amount: number; kind: LedgerKind; label: string; balanceAfter: number; ref?: string }
 
-export interface OwnedCar { uid: string; carId: string; stage: Stage; livery: string | null; skins: string[]; activeSkin: string | null; boughtAt: string; spent: number; events: number; /** v1.5.4 damage carried from earlier sessions until repaired (damage.ts) */ damage?: import('./damage').CarDamage; /** v1.5.7 engine-bay part upgrade levels 0..3 (engineParts.ts) */ parts?: Partial<Record<import('./engineParts').EnginePartId, number>>; /** v1.5.7 paddle-shift conversion fitted (stick-shift-only cars) */ paddleShiftConverted?: boolean }
+export interface OwnedCar { uid: string; carId: string; stage: Stage; livery: string | null; skins: string[]; activeSkin: string | null; boughtAt: string; spent: number; events: number; /** v1.5.4 damage carried from earlier sessions until repaired (damage.ts) */ damage?: import('./damage').CarDamage; /** v1.5.7 engine-bay part upgrade levels 0..3 (engineParts.ts) */ parts?: Partial<Record<import('./engineParts').EnginePartId, number>>; /** v1.5.7 paddle-shift conversion fitted (stick-shift-only cars) */ paddleShiftConverted?: boolean; /** v1.5.43 calibration % (0..100) of newly fitted engine parts; missing = fully calibrated (upgradeSystem.ts) */ calibration?: Partial<Record<import('./engineParts').EnginePartId, number>>; /** v1.5.43 engine wear % (0..100); missing = fresh */ wear?: number; /** v1.5.43 engine map; missing = standard */ engineMap?: import('./upgradeSystem').EngineMap; /** v1.5.43 cooling & reliability package level 0..3; missing = stock */ cooling?: number; /** v1.5.43 engine rebuilds done */ rebuilds?: number }
 export interface Avatar { skin: string; suit: string; gloves: string; boots: string; number: number }
 export interface CareerLap { n: number; time: number; valid: boolean; timing: 'official' | 'estimated' | 'unreliable'; sessionId: string; car: string; sim: SimId; fixture?: boolean; /** v1.5.4 sector splits (s) when AC's result file has them */ sectors?: number[]; /** v1.5.4 track-limit cuts AC counted on the lap */ cuts?: number }
 export type SessionKind = 'practice' | 'qualifying' | 'race' | 'stage'
@@ -69,7 +70,7 @@ export interface Round {
   /** v1.5.34 the conditions the race was launched in (Pure weather kind + time of day), for the press and the narrator */
   raceConditions?: { weather: string; timeOfDay: 'day' | 'dusk' | 'night'; at: string }
 }
-export interface Season { id: string; number: number; series: SeriesId; carUid: string; tier: 1 | 2 | 3 | 4; startDate: string; rounds: Round[]; rivals: Rival[]; done: boolean; points: number; finalPosition?: number; /** v1.5 regional tier. */ region?: RegionId; /** v1.5.1 team league: teams of 2 (Liam's team = playerTeam); absent = all independents */ teams?: Team[]; playerTeam?: string }
+export interface Season { id: string; number: number; series: SeriesId; carUid: string; tier: 1 | 2 | 3 | 4; startDate: string; rounds: Round[]; rivals: Rival[]; done: boolean; points: number; finalPosition?: number; /** v1.5 regional tier. */ region?: RegionId; /** v1.5.1 team league: teams of 2 (Liam's team = playerTeam); absent = all independents */ teams?: Team[]; playerTeam?: string; /** v1.5.43 mid-season R&D packages the AI field brought (upgradeSystem.ts); absent = none yet */ rdPackages?: import('./upgradeSystem').RdPackage[] }
 export interface NewsItem { id: string; at: string; kind: 'result' | 'purchase' | 'contract' | 'sponsor' | 'licence' | 'season' | 'pb' | 'info'; text: string; sessionId?: string }
 export interface Trophy { id: string; at: string; title: string; detail: string; tier: 'gold' | 'silver' | 'bronze' | 'championship' | 'special'; seasonId?: string; /** v1.4.4: earned in a hardcore career */ hardcore?: boolean; /** v1.5.2: award id for the Trophy Room (Clubman Cup awards: clubman-cup/<series>/<kind>, see cup.ts) */ award?: string }
 export interface ActiveSession { seasonId: string; roundId: string; kind: SessionKind; stageIndex?: number; laps: CareerLap[]; startedAt: string; target: number; fixture?: boolean }
@@ -988,7 +989,8 @@ export function settleRound(st: CareerState, roundId: string, o: Outcome, car: C
     const [id, seq] = nextId(s, 'tr')
     s = { ...s, seq, trophies: [...s.trophies, { id, at, hardcore: s.hardcore === true && !s.hardcoreBroken, title: `${pos === 1 ? 'Win' : pos === 2 ? '2nd place' : '3rd place'} — ${round.track.name}`, detail: `Season ${season.number}, round ${round.index} ${o.basis === 'ac-result' ? '(Assetto Corsa result)' : '(vs pace targets)'}`, tier: pos === 1 ? 'gold' : pos === 2 ? 'silver' : 'bronze', seasonId: season.id }] }
   }
-  return news(s, 'result', `${pos <= 3 ? 'Podium! ' : ''}P${pos} ${o.basis === 'ac-result' ? 'in Assetto Corsa' : 'vs the pace targets'} at ${round.track.name}${clean ? ', clean race' : ` with ${o.incidents} incident${o.incidents > 1 ? 's' : ''}`}. +${fmtCr(Math.round(prize))}.`, o.sessionId, at)
+  // v1.5.43 mid-season R&D: the AI field's upgrade packages fall due as rounds are settled (upgradeSystem.ts)
+  return deliverRdPackages(news(s, 'result', `${pos <= 3 ? 'Podium! ' : ''}P${pos} ${o.basis === 'ac-result' ? 'in Assetto Corsa' : 'vs the pace targets'} at ${round.track.name}${clean ? ', clean race' : ` with ${o.incidents} incident${o.incidents > 1 ? 's' : ''}`}. +${fmtCr(Math.round(prize))}.`, o.sessionId, at), season.id, at)
 }
 
 export function standings(season: Season): { id: string; name: string; points: number; colour: string; team?: string }[] {

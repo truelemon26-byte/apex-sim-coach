@@ -32,7 +32,7 @@ import { playSfxEvent } from './voiceover'
 import type { BenchResult } from '@shared/bench'
 
 interface LapEvent { lap: Lap; sessionId: string; sim: SimId; track: string; trackKey?: string; car: string; demo?: boolean }
-export interface Celebration { kind: 'purchase' | 'podium' | 'result' | 'garage' | 'licence' | 'season' | 'car' | 'sponsor' | 'livery'; title: string; sub?: string; amount?: number; fixture?: boolean; carId?: string; position?: number; licenceId?: string; who?: string; colour?: string }
+export interface Celebration { kind: 'purchase' | 'podium' | 'result' | 'garage' | 'licence' | 'season' | 'car' | 'sponsor' | 'livery'; title: string; sub?: string; amount?: number; fixture?: boolean; carId?: string; position?: number; /** v1.5.43: the settled round of a podium celebration, for the per-tier ×2, ×3 … trophy count */ roundId?: string; licenceId?: string; who?: string; colour?: string }
 
 interface CareerUI {
   st: CareerState
@@ -295,6 +295,8 @@ export const useCareer = create<CareerUI>((set, get) => ({
       next = careerEngine.recordCarDamage(next, f.season.carUid, a.fixture ? null : dmg, sessionLabel)
       next = mapRound(next, a.roundId, (r) => ({ ...r, sessionDamage: [...(r.sessionDamage ?? []).filter((x) => x.key !== key), { key, zones: dmg }] }))
     }
+    // v1.5.43 engine wear from the laps driven (thermal load) and practice calibration of newly fitted parts (FIXTURE: unchanged)
+    next = careerEngine.recordEngineRun(next, f.season.carUid, a.kind, a.laps, { fixture: !!a.fixture })
     const prevBest = [f.round.practice, f.round.qualifying, f.round.race, ...(f.round.stages ?? [])].filter((x) => x?.best).map((x) => x!.best!)
     const refBefore = f.round.reference?.lap ?? null
     let acView = o.ac
@@ -409,7 +411,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
       // the race / sprint is a session of its own (stages were paid one by one above)
       if (settledOk && kind === 'race') next = recordSession(next, out.outcome.position)
       const pos = out.outcome.position
-      set({ lastTable: { roundId: a.roundId, kind, rows: out.table }, celebration: { kind: pos <= 3 ? 'podium' : 'result', position: pos, title: pos <= 3 ? `P${pos} — podium!` : `P${pos}`, sub: `${rd.round.track.name} · ${acPos ? 'Assetto Corsa result' : 'vs pace targets'}${o.jumpStart ? ` · ${o.jumpStart}` : ''}${a.fixture ? ` · would pay ${fmtCr(findRound(next, a.roundId)!.round.result?.prize ?? 0)}` : ''}`, amount: a.fixture ? undefined : findRound(next, a.roundId)!.round.result?.prize, fixture: a.fixture } })
+      set({ lastTable: { roundId: a.roundId, kind, rows: out.table }, celebration: { kind: pos <= 3 ? 'podium' : 'result', position: pos, roundId: a.roundId, title: pos <= 3 ? `P${pos} — podium!` : `P${pos}`, sub: `${rd.round.track.name} · ${acPos ? 'Assetto Corsa result' : 'vs pace targets'}${o.jumpStart ? ` · ${o.jumpStart}` : ''}${a.fixture ? ` · would pay ${fmtCr(findRound(next, a.roundId)!.round.result?.prize ?? 0)}` : ''}`, amount: a.fixture ? undefined : findRound(next, a.roundId)!.round.result?.prize, fixture: a.fixture } })
       if (o.jumpStart) speak('Jump start. Held in the pits.', { priority: 'coach' })
       const raced = spokenLine('race.end', { name: engName(), pos, where: acPos ? 'ac' : 'targets' })
       if (raced) speakSequence(raced.parts, 'coach')

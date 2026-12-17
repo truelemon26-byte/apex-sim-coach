@@ -22,6 +22,8 @@ import { speak } from '../../lib/voice'
 import { stageSetup, useCtx } from './ctx'
 import { roundConditions } from '@shared/career'
 import { ConditionsCard } from '../../components/career/conditions'
+import { WeekendUpgradeStrip } from '../../components/career/UpgradeSystem'
+import { PHILOSOPHY_SHORT } from '@shared/career'
 import { acEnv } from '../../lib/acCareer'
 
 const fmtLap = (t: number | null | undefined) => (t == null ? '—' : `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, '0')}`)
@@ -130,6 +132,9 @@ export function Weekend() {
 
       <ConditionsCard c={roundConditions(f.season, round, rally ? 'stage' : 'race', weathers)} practice={rally ? undefined : roundConditions(f.season, round, 'practice', weathers)} qualifying={rally ? undefined : roundConditions(f.season, round, 'qualifying', weathers)} sessionLabel={rally ? 'Stages' : raceSessionLabel(format)} pureOn={settings?.pureWeather !== false} />
 
+      {/* v1.5.43 upgrade system preview: PI vs class cap / BoP, build philosophy synergy, calibration, engine health, field R&D */}
+      <div style={{ marginTop: 16 }}><WeekendUpgradeStrip st={st} own={own} def={def} season={f.season} round={round} /></div>
+
       <div className="grid" style={{ gridTemplateColumns: '1.1fr 1fr', gap: 16, marginTop: 16 }}>
         <Card hover={false} style={{ padding: 18 }}>
           <CardHead icon={<Headphones size={16} />} title={`Briefing · ${ENGINEER.name}${rally && st.staff.includes('codriver') ? ' & co-driver' : ''}`} right={<button className="btn sm" onClick={() => speak(b.speech, { priority: 'coach' })}><Volume2 size={13} /> Play</button>} />
@@ -237,11 +242,11 @@ export function Weekend() {
           <Card hover={false} style={{ padding: 18, marginTop: 16 }}>
             <CardHead icon={<Users size={16} />} title="The grid" right={<span className="dim" style={{ fontSize: 11 }}>Same class only · AI level per driver from their rating ± form · {g.distinctModels} car model{g.distinctModels === 1 ? '' : 's'}</span>} />
             {g.hint && <div className="chip amber" style={{ marginBottom: 10, whiteSpace: 'normal' }}>{g.hint} <button className="btn sm" style={{ marginLeft: 8 }} onClick={() => go('dealer')}>Mod list</button></div>}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 6 }} data-testid="grid-briefing">
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: 6 }} data-testid="grid-briefing">
               {g.entries.map((e) => (
-                <div key={e.rivalId} className="row spread" style={{ fontSize: 12.5, padding: '6px 8px', borderRadius: 8, background: 'rgba(255,255,255,0.02)', borderLeft: `3px solid ${bandColour[e.band]}` }}>
-                  <span><b>{e.driverName}</b> <span className="dim" style={{ fontSize: 11 }}>· {e.model}{e.skin ? ` / ${e.skin}` : ''}{e.duplicate ? ' (dup.)' : ''}</span></span>
-                  <span className="mono" title={`AI_LEVEL ${e.aiLevel} · AI_AGGRESSION ${e.aiAggression}`}>{BAND_LABEL[e.band]} · {e.aiLevel}</span>
+                <div key={e.rivalId} className="row spread" style={{ fontSize: 12.5, padding: '6px 8px', borderRadius: 8, background: 'rgba(255,255,255,0.02)', borderLeft: `3px solid ${bandColour[e.band]}`, gap: 8, alignItems: 'center' }}>
+                  <span style={{ minWidth: 0, flex: 1, display: 'grid', gap: 3 }}><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><b>{e.driverName}</b> <span className="dim" style={{ fontSize: 11 }}>· {e.model}{e.skin ? ` / ${e.skin}` : ''}{e.duplicate ? ' (dup.)' : ''}</span></span>{e.philosophy && <span data-testid="grid-philosophy" className="chip" style={{ fontSize: 10, padding: '0 6px', justifySelf: 'start' }}>{PHILOSOPHY_SHORT[e.philosophy]}{e.pi != null ? ` · PI ${e.pi}` : ''}</span>}</span>
+                  <span className="mono" style={{ whiteSpace: 'nowrap', flex: 'none' }} title={`AI_LEVEL ${e.aiLevel} · AI_AGGRESSION ${e.aiAggression}`}>{BAND_LABEL[e.band]} · {e.aiLevel}</span>
                 </div>
               ))}
             </div>

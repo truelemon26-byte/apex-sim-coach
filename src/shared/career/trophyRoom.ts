@@ -122,6 +122,46 @@ export function podiumAwards(st: CareerState): Award[] {
   return PODIUM_PLACES.flatMap((p) => (map.has(p) ? [map.get(p)!] : []))
 }
 
+// v1.5.43 (t571u): podium trophy counts per event tier (Clubman, Intermediate, …), for the ×2, ×3, … badge on the podium celebration.
+export interface PodiumTierCount { key: string; label: string; count: number }
+const tierKeyOf = (tier: number) => 'tier-' + tier
+const tierLabelOf = (tier: number) => { const t = EVENT_TIERS[tier - 1]; return t ? 'Tier ' + tier + ' · ' + t.name : 'Tier ' + tier }
+/** Real, settled finishes in `place`, per event tier: career seasons by their tier, Clubman Cup rounds as their own "Clubman Cup" tier. */
+export function podiumTierCounts(st: CareerState, place: PodiumPlace): PodiumTierCount[] {
+  const map = new Map<string, PodiumTierCount>()
+  const bump = (key: string, label: string) => { const h = map.get(key); if (h) h.count++; else map.set(key, { key, label, count: 1 }) }
+  for (const s of st.seasons) for (const r of realRounds(s)) if (r.result!.position === place) bump(tierKeyOf(s.tier), tierLabelOf(s.tier))
+  for (const c of st.cup?.seasons ?? []) for (const r of realRounds(c as unknown as Season)) if (r.result!.position === place) bump('cup', 'Clubman Cup')
+  return [...map.values()].sort((a, b) => a.key.localeCompare(b.key))
+}
+/** The tier of a round (season round or Clubman Cup round), or null when the round is unknown. */
+export function podiumRoundTier(st: CareerState, roundId: string | null | undefined): { key: string; label: string } | null {
+  if (!roundId) return null
+  for (const s of st.seasons) if (s.rounds.some((r) => r.id === roundId)) return { key: tierKeyOf(s.tier), label: tierLabelOf(s.tier) }
+  for (const c of st.cup?.seasons ?? []) if (c.rounds.some((r) => r.id === roundId)) return { key: 'cup', label: 'Clubman Cup' }
+  return null
+}
+/**
+ * How many times `place` was reached in the tier of `roundId` (the round just celebrated). Without a known round, the tier of the
+ * latest real finish in that place. Also returns the tier label and the overall count across all tiers.
+ */
+export function podiumTierCountFor(st: CareerState, place: PodiumPlace, roundId?: string | null): { count: number; tier: string | null; total: number } {
+  const counts = podiumTierCounts(st, place)
+  const total = counts.reduce((a, c) => a + c.count, 0)
+  let tier = podiumRoundTier(st, roundId)
+  if (!tier) {
+    const hits: { key: string; label: string; at: string }[] = []
+    for (const s of st.seasons) for (const r of realRounds(s)) if (r.result!.position === place) hits.push({ key: tierKeyOf(s.tier), label: tierLabelOf(s.tier), at: settledAt(r) })
+    for (const c of st.cup?.seasons ?? []) for (const r of realRounds(c as unknown as Season)) if (r.result!.position === place) hits.push({ key: 'cup', label: 'Clubman Cup', at: settledAt(r) })
+    hits.sort((a, b) => a.at.localeCompare(b.at))
+    tier = hits.at(-1) ?? null
+  }
+  if (!tier) return { count: 0, tier: null, total }
+  return { count: counts.find((c) => c.key === tier!.key)?.count ?? 0, tier: tier.label, total }
+}
+/** "×2", "×3", … only from 2 upwards; null for a first (or no) win. */
+export const podiumCountBadge = (count: number): string | null => (count >= 2 ? '×' + count : null)
+
 // ───────────────────────────── Clubman Cup awards (release-demo integration)
 
 /** Clubman Cup series and award kinds as stored on Trophy.award by cup.ts (clubman-cup/<series>/<kind>). */

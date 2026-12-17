@@ -5,6 +5,7 @@
 //      prompt with one appeal per season.
 // OFF: restarts allowed; the result carries a "restarted" badge and a modest penalty (−10% prize per
 //      restart, max −30%, and −1 reputation). Turning Hardcore off mid-career marks the career non-hardcore for good.
+import { deliverRdPackages } from './upgradeSystem'
 import { EVENT_TIERS, POINTS } from './catalog'
 import type { CareerState, Round, RoundResult, SessionKind } from './engine'
 import { CareerError, findRound, mapRound, news } from './engine'
@@ -157,7 +158,8 @@ export function settleDnf(st: CareerState, roundId: string, reason: DnfReason, o
   }
   s = updateRivalry(s, season.series, field, order.map((x) => ({ name: season.rivals.find((r) => r.id === x.id)?.name ?? x.id, position: x.position })))
   void EVENT_TIERS
-  return news(s, 'result', `DNF at ${round.track.name} (R${round.index}): ${o.detail ?? DNF_TEXT[reason]}. 0 points, no prize money.`, undefined, at)
+  // v1.5.43 mid-season R&D packages fall due on DNF rounds too
+  return deliverRdPackages(news(s, 'result', `DNF at ${round.track.name} (R${round.index}): ${o.detail ?? DNF_TEXT[reason]}. 0 points, no prize money.`, undefined, at), season.id, at)
 }
 
 // ───────────────────────── crash appeals

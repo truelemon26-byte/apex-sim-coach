@@ -13,6 +13,7 @@ import { SERIES, type CarGrade, type CareerCar, type SeriesId } from './catalog'
 import type { CarLink } from './mapping'
 import { aiLevelFor, racecraftAggression, BAND_LABEL, type RivalBand, type RivalProfile } from './rivals'
 import { safeAiAggression } from './aiBraking'
+import { aiPhilosophyFor, aiPiInBand, type BuildPhilosophy } from './upgradeSystem'
 import { assignStyleCars, carBiasOf, fieldReliefPct, rivalAggressionRaw, styleOf, type CarBias } from './fieldSetup'
 import type { DrivingStyle } from './driverPersona'
 import type { TrackType } from './catalog'
@@ -58,6 +59,10 @@ export interface GridEntry {
   fieldReliefPct?: number
   /** v1.5.42: the player's current rival, running a boosted AI_AGGRESSION */
   rival?: boolean
+  /** v1.5.43: the AI car's build philosophy (complementary to the player's) and its PI inside the player's band. Car only: AI_LEVEL is never changed. */
+  philosophy?: BuildPhilosophy; pi?: number
+  /** v1.5.43: part of fieldReliefPct that comes from the field's mid-season R&D packages */
+  rdReliefPct?: number
 }
 export interface GridBalance {
   /** 'one-make' = identical cars, ballast 0, restrictor 0 for everybody */
@@ -102,6 +107,12 @@ export interface BuildGridOptions {
   rivalName?: string | null
   /** v1.5.42 upgrade parity: the player's engine-bay RESTRICTOR relief; the field gets close to it per style (fieldSetup.ts). Never changes AI_LEVEL. */
   playerReliefPct?: number
+  /** v1.5.43 mid-season R&D: extra RESTRICTOR % off every AI car (car only, never AI_LEVEL) */
+  rdReliefPct?: number
+  /** v1.5.43: the player's build philosophy and PI / class cap: AI cars get complementary philosophies inside the player's PI band */
+  playerPhilosophy?: BuildPhilosophy
+  playerPi?: number
+  piCap?: number
 }
 
 /**
@@ -154,8 +165,12 @@ export function buildGrid(o: BuildGridOptions): GridPlan {
     // v1.5.4: AI_AGGRESSION ceiling per car and track type, so the AI brakes progressively (no nose-dive lifting the rear wheels)
     const aiAggression = safeAiAggression(rawAgg, { trackType: o.trackType, series: o.series, car: o.installed.find((c) => c.id === model) ?? null, model })
     const bias = biasOf(i)
-    const relief = fieldReliefPct(o.playerReliefPct ?? 0, bias)
-    entries.push({ model, skin, driverName: p.name, aiLevel: aiLevelFor(p, o.suggested, o.eventId), aiAggression, aiAggressionRaw: rawAgg, style: styleOf(p), carBias: bias, ...(relief ? { fieldReliefPct: relief } : {}), rivalId: p.id, band: p.band, duplicate: !o.oneMake && entries.some((e) => e.model === model && (!o.teamIds?.[i] || e.teamId !== o.teamIds[i])), ...(o.teamIds?.[i] ? { teamId: o.teamIds[i] } : {}) })
+    // v1.5.43: + the field's mid-season R&D packages (car only; AI_LEVEL below is untouched)
+    const rd = o.oneMake ? 0 : Math.max(0, Math.round(o.rdReliefPct ?? 0))
+    const relief = fieldReliefPct(o.playerReliefPct ?? 0, bias) + rd
+    const philosophy = o.playerPhilosophy ? aiPhilosophyFor(i, bias, o.playerPhilosophy, !!styled) : undefined
+    const aiPi = o.playerPi != null && o.piCap != null && !o.oneMake ? aiPiInBand(o.playerPi, o.piCap, `${o.eventId}|${p.name}`) : undefined
+    entries.push({ model, skin, driverName: p.name, aiLevel: aiLevelFor(p, o.suggested, o.eventId), aiAggression, aiAggressionRaw: rawAgg, style: styleOf(p), carBias: bias, ...(relief ? { fieldReliefPct: relief } : {}), ...(rd ? { rdReliefPct: rd } : {}), ...(philosophy ? { philosophy } : {}), ...(aiPi != null ? { pi: aiPi } : {}), rivalId: p.id, band: p.band, duplicate: !o.oneMake && entries.some((e) => e.model === model && (!o.teamIds?.[i] || e.teamId !== o.teamIds[i])), ...(o.teamIds?.[i] ? { teamId: o.teamIds[i] } : {}) })
   }
   // v1.5.42: the player's current rival races harder than everyone else on the grid while he is the rival (same AI_LEVEL)
   const ri = o.rivalName ? entries.findIndex((e) => e.driverName === o.rivalName) : -1
