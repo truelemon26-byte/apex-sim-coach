@@ -17,7 +17,7 @@ export const G_CHORDS: Readonly<Record<string, Shortcut>> = {
   s: { keys: 'g then s', route: 'sessions', label: 'Sessions' },
   c: { keys: 'g then c', route: 'coach', label: 'Coach & debrief' },
   r: { keys: 'g then r', route: 'career', label: 'Career' },
-  a: { keys: 'g then a', route: 'programme', label: 'Academy' },
+  a: { keys: 'g then a', route: 'programme', label: '12-Month Programme & Academy' },
   t: { keys: 'g then t', route: 'tracks', label: 'Tracks' },
   p: { keys: 'g then p', route: 'profile', label: 'Driver profile' },
   y: { keys: 'g then y', route: 'analysis', label: 'Lap analysis' },

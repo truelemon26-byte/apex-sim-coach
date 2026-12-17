@@ -1,6 +1,8 @@
 // v1.5.38: also fail if the cold-start intro video is missing from the packaged resources.
 // v1.5.5: fail the Windows build if the unpacked app lacks koffi's Windows native module.
 import { existsSync, readFileSync } from 'node:fs'
+import { readdirSync, statSync } from 'node:fs'
+import { createRequire } from 'node:module'
 const f = 'release-artifacts/win-unpacked/resources/app.asar.unpacked/node_modules/@koromix/koffi-win32-x64/win32_x64/koffi.node'
 if (!existsSync(f)) { console.error('[verify-win] missing ' + f); process.exit(1) }
 const b = readFileSync(f)
@@ -20,3 +22,27 @@ for (const m of ['rookie', 'class-d', 'class-c', 'class-b', 'class-a', 'pro']) {
   if (g.length < 1_000_000 || g.subarray(0, 4).toString('latin1') !== 'glTF') { console.error('[verify-win] ' + f + ' is not a full-detail GLB'); process.exit(1) }
 }
 console.log('[verify-win] 6 licence models OK')
+
+// v1.5.39 full audit: the renderer-bundled assets must all be inside app.asar too: the 17 full-detail driver attire GLBs,
+// every SFX slot file, the 3 licence ceremony clips and the whole soundtrack (Vite names them <stem>-<hash>.<ext>), plus
+// kokoro-js's phonemizer (the offline narrator voice needs it). A missing one used to surface only at run time.
+const asarPath = 'release-artifacts/win-unpacked/resources/app.asar'
+if (!existsSync(asarPath)) { console.error('[verify-win] missing ' + asarPath); process.exit(1) }
+const asar = createRequire(import.meta.url)('@electron/asar')
+const packed = asar.listPackage(asarPath).map((p) => p.replace(/\\/g, '/'))
+const assetNames = new Set(packed.filter((p) => p.startsWith('/out/renderer/assets/')).map((p) => p.slice('/out/renderer/assets/'.length)))
+const esc = (s) => s.replace(/[.*+?^$\{\}()|[\]\\]/g, '\\$&')
+const bundled = (file) => { const dot = file.lastIndexOf('.'); const re = new RegExp('^' + esc(file.slice(0, dot)) + '-[A-Za-z0-9_-]{8}' + esc(file.slice(dot)) + '$'); return [...assetNames].some((a) => re.test(a)) }
+const expectDir = (dir, re, want, label) => {
+  const files = readdirSync(dir).filter((f) => re.test(f) && statSync(dir + '/' + f).isFile())
+  if (want != null && files.length !== want) { console.error('[verify-win] expected ' + want + ' ' + label + ' in ' + dir + ', found ' + files.length); process.exit(1) }
+  const missing = files.filter((f) => !bundled(f))
+  if (missing.length) { console.error('[verify-win] ' + label + ' missing from app.asar: ' + missing.join(', ')); process.exit(1) }
+  console.log('[verify-win] ' + files.length + ' ' + label + ' OK')
+}
+expectDir('src/renderer/src/assets/attire3d', /\.glb$/, 17, 'driver attire GLBs')
+expectDir('resources/voiceover/sfx', /^sfx\..+\.(mp3|wav|ogg|oga|flac|m4a|aac|webm|opus)$/, 22, 'SFX clips')
+expectDir('resources/licences/sfx', /\.(mp3|wav|ogg)$/, 3, 'licence ceremony clips')
+expectDir('resources/soundtrack', /\.mp3$/, 29, 'soundtrack tracks')
+if (!packed.some((p) => p.startsWith('/node_modules/phonemizer/'))) { console.error('[verify-win] phonemizer is missing from app.asar'); process.exit(1) }
+console.log('[verify-win] phonemizer OK')

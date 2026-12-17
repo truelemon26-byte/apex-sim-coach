@@ -199,7 +199,9 @@ table.data tr.sel td { background: rgba(255,45,85,0.08); }
 .prose p { line-height: 1.7; color: var(--text-2); margin: 0 0 12px; }
 .shimmer-text { background: linear-gradient(90deg, var(--text) 0%, #fff 40%, var(--text-2) 60%, var(--text) 100%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 6s linear infinite; }
 @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-.reduced * { animation: none !important; transition: none !important; }
+/* v1.5.39 full audit: pseudo-elements too (the brand-mark shine kept running), and the OS setting covers every CSS animation */
+.reduced *, .reduced *::before, .reduced *::after { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 /* ---------- Onboarding ---------- */
 .onboard-backdrop { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: radial-gradient(ellipse at 30% 20%, rgba(255,45,85,0.14), transparent 60%), rgba(3,4,7,0.82); backdrop-filter: blur(16px); }

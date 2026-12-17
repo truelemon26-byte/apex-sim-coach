@@ -36,6 +36,14 @@ export class SlotStore {
   get dir() { return join(this.root, 'careers') }
   private file(key: string) { return join(this.dir, `${key}.json`) }
   private get workingFile() { return join(this.root, 'career.json') }
+  /** The trophy sidecar storage.ts merges into career.json on every load (main/storage.ts). */
+  private get trophySidecar() { return join(this.root, 'trophies.json') }
+  /**
+   * v1.5.39 full audit: a different career became the working one (slot load or new career). The sidecar is reset to
+   * that career's own trophies, exactly like an import, backup restore or retirement (store.adoptCareer); otherwise the
+   * previous career's trophies were merged back in on the next load and carried over into a brand-new career.
+   */
+  private async resetTrophySidecar(st: CareerState) { await atomicWrite(this.trophySidecar, JSON.stringify(Array.isArray(st.trophies) ? st.trophies : [])) }
   private ensure() { for (const d of [this.dir, join(this.dir, 'deleted'), join(this.dir, 'backups')]) if (!existsSync(d)) mkdirSync(d, { recursive: true }) }
   async index(): Promise<SlotIndex> { return (await readJson<SlotIndex>(join(this.dir, 'index.json'))) ?? { activeKey: null, playTimeSec: 0 } }
   private async setIndex(i: SlotIndex) { this.ensure(); await atomicWrite(join(this.dir, 'index.json'), JSON.stringify(i)) }
@@ -126,6 +134,7 @@ export class SlotStore {
     if (!f) throw new Error('That save slot is empty.')
     const st = migrateCareer(f.career)
     await atomicWrite(this.workingFile, JSON.stringify(st))
+    await this.resetTrophySidecar(st)
     const idx = await this.index()
     this.since = this.now().getTime()
     // loading an autosave keeps it attached to the manual slot it came from, if any
@@ -136,8 +145,19 @@ export class SlotStore {
   /** New career: an empty working career, attached to `key` (an empty slot) once it is first saved. */
   async startNew(key: string | null, fresh: CareerState): Promise<void> {
     await atomicWrite(this.workingFile, JSON.stringify(fresh))
+    await this.resetTrophySidecar(fresh)
     this.since = this.now().getTime()
     await this.setIndex({ ...(await this.index()), activeKey: key && isSlotKey(key) && !key.startsWith('autosave') ? key : null, playTimeSec: 0 })
+  }
+
+  /**
+   * v1.5.39 full audit: the working career was replaced from outside the slots (import, backup restore, retirement).
+   * It is no longer the career in the active manual slot, so it is detached: the next save must never overwrite the
+   * slot that still holds the previous (or retired) career. Autosaves keep rotating as normal.
+   */
+  async detach(): Promise<void> {
+    this.since = this.now().getTime()
+    await this.setIndex({ ...(await this.index()), activeKey: null, playTimeSec: 0 })
   }
 
   async rename(key: string, name: string): Promise<SlotMeta> {

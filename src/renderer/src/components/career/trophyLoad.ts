@@ -2,6 +2,7 @@
 // so the UI stays responsive: textures are uploaded to the GPU one per frame, the CPU copies of geometry and the decoded
 // bitmaps are released afterwards, picking uses a simple proxy instead of ray-testing a million triangles, and nothing is
 // decimated or down-scaled. Dark silhouettes skip the textures entirely (they would never be seen).
+import { disposeObject3D } from '../../lib/threeDispose'
 import type { Material, Mesh, Object3D, Texture, WebGLRenderer } from 'three'
 
 type THREE = typeof import('three')
@@ -45,11 +46,7 @@ export async function loadTrophyModel(L: LoaderLibs, renderer: WebGLRenderer, ur
   return root
 }
 
+/** v1.5.39 full audit: the trophy viewers free models through the shared disposeObject3D (lib/threeDispose) like every other viewer. */
 export function disposeObject(root: Object3D) {
-  root.traverse((o) => {
-    const m = o as Mesh; if (!m.isMesh) return
-    m.geometry.dispose()
-    const mats = (Array.isArray(m.material) ? m.material : [m.material]) as (Material & Record<string, unknown>)[]
-    for (const mat of mats) { for (const v of Object.values(mat)) if (v && (v as Texture).isTexture) (v as Texture).dispose(); mat.dispose() }
-  })
+  disposeObject3D(root as unknown as Parameters<typeof disposeObject3D>[0])
 }

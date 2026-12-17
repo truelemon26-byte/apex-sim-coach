@@ -77,9 +77,11 @@ export class LapStore {
     const lt = await readText(join(this.root(), LEGACY_INDEX_FILE))
     if (lt != null) { try { const v = JSON.parse(lt.replace(/^\uFEFF/, '')); if (Array.isArray(v)) legacy = v } catch { legacy = [] } }
     let list: IndexedSession[] = legacy.map((x) => ({ ...x }))
-    // a damaged sessions-index.json with no usable index.json: rebuilt from the session files themselves (slow, rare)
-    if (text != null && !legacy.length) list = await this.rebuildFromDisk()
-    if (lt != null || text != null) await this.writeIndex(list, lt != null ? LEGACY_INDEX_FILE : undefined)
+    // a damaged sessions-index.json with no usable index.json: rebuilt from the session files themselves (slow, rare).
+    // v1.5.39 full audit: also when index.json is missing or damaged but session files exist (an interrupted write or a
+    // copied data folder). Before, those sessions vanished from history for good and the empty index was written over it.
+    if (!legacy.length) list = await this.rebuildFromDisk()
+    if (lt != null || text != null || list.length) await this.writeIndex(list, lt != null && legacy.length ? LEGACY_INDEX_FILE : undefined)
     return (this.indexCache = list)
   }
   private async rebuildFromDisk(): Promise<IndexedSession[]> {

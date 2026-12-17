@@ -67,7 +67,7 @@ nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
-  artifactName: Apex-Career-Sim-1.5.38.${ext}
+  artifactName: Apex-Career-Sim-1.5.39.${ext}
 linux:
   target: [AppImage]
   category: Game

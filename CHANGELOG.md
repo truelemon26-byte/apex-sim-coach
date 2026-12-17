@@ -1,6 +1,37 @@
 # Changelog
 
-## Phase 1 audit (17 Dec 2026, on top of 1.5.38; ships in the next installer)
+## 1.5.39 (17 Dec 2026)
+The full notes are in [RELEASE-NOTES-1.5.39.md](RELEASE-NOTES-1.5.39.md). This build ships the Phase 1 audit fixes, Phase 2 and Phase 3 below, plus these full-project audit fixes:
+
+- Trophies: starting a new career from a save slot no longer carries the old career's trophies over. Loading a different slot no longer merges in the trophies of the career you left. The trophy record is reset to the new or loaded career's own trophies, just as import, restore and retirement already did.
+- Save slots: after an import, a backup restore or a retirement, the new career is unlinked from the save slot of the career it replaced, so the next settled race can't overwrite that slot.
+- Sessions: a missing or damaged `index.json` no longer drops sessions from history. The index is rebuilt from the session files on disk.
+- Reduced motion:
+  - Settings → Reduce motion now also stops animated pseudo-elements.
+  - Windows' "Show animations" setting now stops every CSS animation.
+  - The racing line's ghost car and draw-in respect `useCalm()`.
+  - The trophy cabinet and viewer call `useCalm()` themselves.
+  - Every component uses the single `useCalm()` source, and the contract animation now follows the in-app setting.
+- 3D: the trophy viewers free models through the shared `disposeObject3D` helper.
+- Packaging: the Windows build check now verifies the 17 attire GLBs, 22 SFX, 3 licence ceremony clips, 29 soundtrack tracks and the phonemizer inside `app.asar`.
+- Shortcuts: "g then a" is labelled "12-Month Programme & Academy", matching the sidebar.
+
+## Phase 2 & Phase 3 (17 Dec 2026, on top of the Phase 1 audit; ships in 1.5.39)
+- Phase 2:
+  - Corner replay on the Coach debrief.
+  - `sfx.paddock_ambient` slot in Settings → Career → Audio.
+  - Economy and reliability balance for 12–24 round seasons, and nemesis private bet settlement.
+  - Debrief-to-Academy coaching loop.
+  - 17 full-detail attire GLBs with fit polish (and an engine bay WebGL leak fixed).
+  - Retirement & Hall of Fame.
+- Phase 3:
+  - Fresh-PC setup wizard (it can be run again from Settings → General).
+  - Mod dependency scan with badges.
+  - Rolling backups (newest 10, plus safety copies) and checksummed Career Export/Import in Settings → Career → Backups & transfer.
+  - Append-only lap storage with `sessions-index.json` and lossless migration.
+  - Accessibility: skip link, focus rings, Alt+1…6 and "g" shortcuts, `?` help, ARIA landmarks.
+
+## Phase 1 audit (17 Dec 2026, on top of 1.5.38; ships in 1.5.39)
 Audit of everything added in 1.5.36–1.5.38. Fixes:
 
 - 3D licences: the licence ceremony never released its WebGL renderer or the full-detail model, so every licence leaked a WebGL context and 10–17 MB of GPU memory. Career → Licences freed only the renderer when you switched models. Both viewers now free geometry, materials, textures and the context.
