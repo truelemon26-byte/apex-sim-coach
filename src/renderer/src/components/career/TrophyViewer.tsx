@@ -175,7 +175,13 @@ async function createRig(L: LoaderLibs & { OrbitControls: typeof import('three/e
       if (disposed || mine !== token) { disposeObject(hi); return }
       drop(); centre(hi); model = hi; scene.add(hi); dirty = true
       onDetail('full')
-    } catch { if (!disposed && mine !== token) onDetail('none' as 'lower') }
+    } catch (e) {
+      // v1.5.42: the condition was inverted (mine !== token), so a failed load of the CURRENT model was swallowed: the
+      // viewer switched to "3D" with an empty scene and "Loading full detail…" forever. Now the current request's
+      // failure is re-thrown, and TrophyViewer falls back to the studio still (a superseded request stays silent).
+      if (disposed || mine !== token) return
+      throw e
+    }
   }
   return {
     show, goTo, startIdle: () => { if (motionFor(get().reduce).autoRotate) controls.autoRotate = true },
