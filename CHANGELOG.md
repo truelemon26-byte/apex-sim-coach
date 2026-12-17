@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.5.33 (17 Dec 2026)
+The full notes are in [RELEASE-NOTES-1.5.33.md](RELEASE-NOTES-1.5.33.md).
+
+- Telemetry hardening: every frame is sanitised (NaN, infinite and out-of-range values), shared-memory reads are bounds-checked, and listener and IPC errors are contained, so tray-mode capture never stops. The app reconnects with a backoff and detects a stale AC page after AC exits. A failing tasklist is no longer read as "AC exited". Traces are capped at 40,000 samples.
+- Durable finish latch: a race seen finished (laps, timed and extra lap, try-out, Cup) is written to disk and settles as FINISHED after a manual quit, or a late, partial, empty or missing race_out.json. A genuine quit before the flag is still a DNF. No Hardcore restart can fire after the flag. Fixed a crash that lost practice, qualifying and stage results.
+- Coaching channels: tyre pressures, inner, middle and outer tyre temperatures, brake temperatures, loads, suspension, slip, vertical G, turbo, ABS and TC, brake bias, position, compound and grip, plus per-lap stats and measured car findings.
+- Corner-by-corner debrief on the Coach page: your best lap against your other valid laps, with braking, apex speed, throttle pickup, lock-up and wheelspin per corner, and the time available.
+- Free Roam mileage is checkpointed every 30 s and on quit or tray exit, and recovered once on the next start.
+- Telemetry logs roll at 5 MB (3 kept) with a health line every 30 s.
+
 ## 1.5.8 (12 Dec 2026)
 The full notes are in [RELEASE-NOTES-1.5.8.md](RELEASE-NOTES-1.5.8.md).
 

@@ -23,6 +23,8 @@ const api = {
   progress: { get: () => ipcRenderer.invoke('progress:get'), set: (p: unknown) => ipcRenderer.invoke('progress:set', p), onChanged: on('progress:changed') },
   telemetry: {
     status: () => ipcRenderer.invoke('telemetry:status'),
+    /** v1.5.33 capture health: rate, repaired/rejected frames, errors, reconnects, log folder */
+    health: () => ipcRenderer.invoke('telemetry:health') as Promise<Record<string, unknown> | null>,
     startDemo: (trackId: string) => ipcRenderer.invoke('telemetry:startDemo', trackId),
     stopDemo: () => ipcRenderer.invoke('telemetry:stopDemo'),
     detected: () => ipcRenderer.invoke('telemetry:detected'),
@@ -112,6 +114,8 @@ const api = {
     cancelWatch: () => ipcRenderer.invoke('ac:cancelWatch'),
     sessionState: () => ipcRenderer.invoke('ac:sessionState') as Promise<{ watching: boolean; finished: boolean; finishedReason: string | null; frames: number; waiting: string | null }>,
     hrlApp: () => ipcRenderer.invoke('freeRoam:hrlApp') as Promise<{ installed: boolean; version: string | null; id: string }>,
+    /** v1.5.33: miles checkpointed from a Free Roam drive whose result never arrived (claimed once). */
+    claimFreeRoamOrphan: () => ipcRenderer.invoke('freeRoam:claimOrphan') as Promise<{ tagId: string; mapKey: string | null; carUid: string | null; metres: number } | null>,
     twoRealStatus: (track?: { folder?: string; layout?: string | null }) => ipcRenderer.invoke('twoReal:status', track) as Promise<import('../shared/career/twoReal').TwoRealStatus>,
     pureStatus: () => ipcRenderer.invoke('ac:pureStatus') as Promise<import('../shared/career/conditions').PureStatus | null>,
     onResult: (cb: (r: { tag: { kind: string; id: string; label: string; fixture?: boolean }; method: 'cm' | 'direct'; result: unknown; file: string | null; crash?: string | null; damage?: Record<'front' | 'rear' | 'left' | 'right' | 'centre', number> | null; autoEnded?: string | null; telemetry?: { frames: number; damageFrames: number; resets: number; sharedMemory: boolean }; jumpStart?: string | null }) => void) => { const h = (_e: unknown, r: Parameters<typeof cb>[0]) => cb(r); ipcRenderer.on('ac:result', h); return () => { ipcRenderer.removeListener('ac:result', h) } },

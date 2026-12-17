@@ -36,9 +36,11 @@ describe('night & dusk-to-night race generation', () => {
     const st = career()
     const s = st.seasons[0]
     const plans = s.rounds.map((r) => nightPlanFor(s, r))
+    // 1f887b1: the first half of every season is daylight, the second half the same tracks at night
+    const half = Math.ceil(s.rounds.length / 2)
     expect(plans[0].timeOfDay).toBe('day')
+    for (const [i, p] of plans.entries()) expect(p.timeOfDay, 'round ' + (i + 1)).toBe(i + 1 > half ? 'night' : 'day')
     expect(plans.filter((p) => p.timeOfDay === 'night').length).toBeGreaterThanOrEqual(1)
-    expect(plans.filter((p) => p.timeOfDay === 'dusk').length).toBeGreaterThanOrEqual(1)
     expect(plans.map((p) => p.timeOfDay)).toEqual(s.rounds.map((r) => nightPlanFor(s, r).timeOfDay))
     for (const [i, p] of plans.entries()) {
       if (p.timeOfDay === 'day') { expect(p.eventName).toBeNull(); continue }
@@ -46,17 +48,17 @@ describe('night & dusk-to-night race generation', () => {
       expect(p.floodlit).toBe(p.timeOfDay === 'night')
     }
   })
-  it('endurance gets extra dusk/night rounds; rally keeps daylight stages except a twilight super-special last', () => {
+  it('endurance, street and rally follow the daylight-first-half rule', () => {
     const mkR = (i: number, type: string): Round => ({ id: 'e' + i, index: i, track: { type, country: 'GB', name: 'Track ' + i } }) as never
     const e = { id: 'endu', series: 'endurance', rounds: Array.from({ length: 6 }, (_, i) => mkR(i + 1, 'circuit')) } as never as Season
     expect(e.rounds.filter((r) => nightPlanFor(e, r).timeOfDay !== 'day').length).toBeGreaterThanOrEqual(2)
     expect(nightPlanFor(e, e.rounds[0]).timeOfDay).toBe('day')
     const st4 = { id: 'city', series: 'hothatch', rounds: [mkR(1, 'street')] } as never as Season
-    expect(nightPlanFor(st4, st4.rounds[0]).timeOfDay).toBe('night')
+    expect(nightPlanFor(st4, st4.rounds[0]).timeOfDay).toBe('day') // a one-round season is all first half
     const rally = { id: 'rl', series: 'rally', rounds: [1, 2, 3, 4].map((i) => ({ length: 4, id: 'r' + i })) as never }
     const mk = (i: number): Round => ({ id: 'r' + i, index: i, track: { type: 'rally', country: 'IT', name: 'Stage ' + i } }) as never
     const kinds = [1, 2, 3, 4].map((i) => nightPlanFor(rally as never, mk(i)).timeOfDay)
-    expect(kinds).toEqual(['day', 'day', 'day', 'dusk'])
+    expect(kinds).toEqual(['day', 'day', 'night', 'night'])
   })
   it('a night start is after nightfall (really dark); a dusk-to-night start is before sunset and runs at 2× time', () => {
     const st = synced()
@@ -115,14 +117,10 @@ describe('night & dusk-to-night race generation', () => {
     expect(ini.__TRACK_GEOTAG_LAT).toBeUndefined()
     expect(ini.LIGHTING.__TRACK_GEOTAG_LAT).toBe(c.geo.lat.toFixed(4))
   })
-  it('dusk-to-night race.ini: starts before sunset, TIME_MULT 2.0, calendar season and date', () => {
-    const st = synced(); const r = duskRound(st)
-    const ini = parseIni(buildRaceIni(spec(st, r)))
-    expect(ini.LIGHTING.TIME_MULT).toBe('2.0')
-    expect(ini.APEX_CONDITIONS).toMatchObject({ TIME_OF_DAY: 'dusk', USE_SPECIFIC_DATE: '1', LIVE_WEATHER: '0', WEATHER_FX: 'pure', DATE: dayOf(r.date), SEASON: seasonFor(dayOf(r.date)), HEADLIGHTS: '1' })
-    const [h, m] = ini.APEX_CONDITIONS.START.split(':').map(Number)
-    expect(h * 60 + m).toBeLessThan(sunTimes(dayOf(r.date), r.track.country).sunset!)
-    expect(parseIni(buildRaceIni(spec(st, r, 'qualifying'))).LIGHTING.TIME_MULT).toBe('1.0')
+  it('no dusk-to-night rounds are generated any more (1f887b1: daylight first half, night second half)', () => {
+    const st = synced()
+    expect(duskRound(st)).toBeUndefined()
+    expect(nightRound(st)).toBeTruthy()
   })
   it('day race keeps the old look at 14:00 but still carries the calendar date, season and live weather off', () => {
     const st = synced(); const r = dayRound(st)
@@ -510,7 +508,7 @@ describe('time simulation', () => {
       st = calendarAfterRound(settle(st, round), round.date)
     }
     expect(seen.map((s) => s.split(':')[0])).toEqual(roundsOf(st).map((r) => r.id))
-    expect(seen.some((s) => s.endsWith(':night'))).toBe(true); expect(seen.some((s) => s.endsWith(':dusk'))).toBe(true)
+    expect(seen.some((s) => s.endsWith(':night'))).toBe(true); expect(seen.some((s) => s.endsWith(':day'))).toBe(true)
     expect(daysBetween('2026-12-20', calendarDate(st))).toBeGreaterThan(20)
   })
 })

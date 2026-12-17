@@ -30,16 +30,20 @@ describe('narration player', () => {
     vo.finishCurrent()
     expect(vo.voBusy()).toBe(false)
   })
-  it('screen lines replace each other; events queue behind events and cut short a screen line', () => {
-    vo.narrateScreen('career.tab.hub'); vo.narrateScreen('career.tab.dealer')
-    expect(vo.useSubtitle.getState().text).toMatch(/dealership/)
+  // 67e6a0a / cdcbebf: a screen line never stacks on another (no overlap), and a screen is explained once
+  it('a screen line never interrupts another; events queue behind events and cut short a screen line', () => {
+    try { localStorage.removeItem('apex.explainedScreens') } catch { /* jsdom */ }
+    vo.narrateScreen('career.tab.hub')
+    const hub = vo.useSubtitle.getState().text
+    expect(hub).toMatch(/Hub/)
+    expect(vo.narrateScreen('career.tab.dealer')).toBe(false)
+    expect(vo.useSubtitle.getState().text).toBe(hub)
     vo.narrateEvent('event.car')
     expect(vo.useSubtitle.getState().text).toMatch(/Delivered/)
     vo.narrateEvent('save.done'); vo.narrateEvent('save.done')
-    vo.narrateScreen('career.tab.garage') // waits: never interrupts an event
+    expect(vo.narrateScreen('career.tab.garage')).toBe(false) // never interrupts or stacks on an event
     expect(vo.useSubtitle.getState().text).toMatch(/Delivered/)
     vo.finishCurrent(); expect(vo.useSubtitle.getState().text).toBe('Career saved.')
-    vo.finishCurrent(); expect(vo.useSubtitle.getState().text).toMatch(/Your garage/)
     vo.finishCurrent(); expect(vo.voBusy()).toBe(false)
   })
   it('ducks and clears the queue when a race launches, and stays silent while AC runs', () => {
@@ -94,7 +98,7 @@ describe('Settings → Career · Audio card', () => {
     const root = createRoot(host)
     await act(async () => { root.render(<VoiceoverCard settings={DEFAULT_SETTINGS} save={(s) => { saved = s.voiceover as Record<string, unknown> }} />) })
     const text = host.textContent ?? ''
-    for (const t of ['Narration', 'Narrator volume · 100%', 'Subtitles', 'Sound effects', 'Effects volume · 60%', 'Music volume · 35%', 'Music while the narrator speaks · 25%', 'Voice ID', 're-recorded at build time', 'ElevenLabs']) expect(text).toContain(t)
+    for (const t of ['Narration', 'Narrator volume · 100%', 'Subtitles', 'Sound effects', 'Effects volume · 60%', 'Music volume · 65%', 'Music while the narrator speaks · 5%', 'Voice ID', 're-recorded at build time', 'ElevenLabs']) expect(text).toContain(t)
     const input = host.querySelector('input[aria-label="Voice ID"]') as HTMLInputElement
     expect(input.value).toBe('WrjxnKxK0m1uiaH0uteU')
     const toggles = host.querySelectorAll('button.toggle')

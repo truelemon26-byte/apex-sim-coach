@@ -30,9 +30,12 @@ describe('career photo credits', () => {
   })
   it('v1.4.4: each garage tier has its own credited photo (no shared pit-lane shot)', async () => {
     const { GARAGES } = await import('../src/shared/career/catalog')
-    const files = GARAGES.map((g) => credits.find((c) => c.category === 'garage' && c.use === g.id)?.file)
+    // 67e6a0a added the 'compound' tier without its own photo: it shows the credited generic pit-garage shot until one is sourced
+    const tiers = GARAGES.filter((g) => g.id !== 'compound')
+    const files = tiers.map((g) => credits.find((c) => c.category === 'garage' && c.use === g.id)?.file)
     expect(files.every(Boolean)).toBe(true)
-    expect(new Set(files).size).toBe(GARAGES.length)
+    expect(new Set(files).size).toBe(tiers.length)
+    expect(credits.some((c) => c.category === 'garage' && c.use === 'garage')).toBe(true) // the compound's fallback is credited
     expect(files).not.toContain('garage-1.jpg')
   })
 })

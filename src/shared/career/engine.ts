@@ -107,6 +107,8 @@ export interface CareerState {
   trophies: Trophy[]
   training: { claimed: Record<string, { xp: number; attr: Attr; at: string }> }
   trackTypes: Record<string, string>
+  /** Track keys the player removed from the career pool (Settings → Career → Tracks). */
+  blockedTracks?: string[]
   /** Home country championship, the league they are in now, and which car class the ladder is on. */
   ladder?: { home: RegionId; region: RegionId; classIndex: number }
   /** v1.5: track lengths (m) set by the driver where the author's ui_track.json value is wrong or missing. */

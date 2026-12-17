@@ -13,7 +13,7 @@ export const UNLOCK_KIND_LABEL: Record<UnlockKind, string> = { trophy: 'Trophy',
 export interface CareerFacts {
   started: boolean; races: number; wins: number; podiums: number; cleanRaces: number; bestCleanStreak: number; rallyStages: number; rallyWins: number
   seasonsFinished: number; titles: number; rallyTitles: number; topTierTitles: number; perfectSeasons: number; cleanSeasons: number; seriesRaced: number
-  licences: LicenceId[]; garageTier: 'none' | 'lockup' | 'unit' | 'workshop'; carsOwned: number; maxStage: number; prizeMoney: number; highForceRaces: number
+  licences: LicenceId[]; garageTier: 'none' | 'lockup' | 'unit' | 'workshop' | 'compound'; carsOwned: number; maxStage: number; prizeMoney: number; highForceRaces: number
   /** v1.4.2 rival challenges (real results only) */
   challengesWon?: number; rivalsBeaten?: number; bestVsOneRival?: number; cosmeticStakesWon?: number
 }
@@ -63,7 +63,7 @@ export interface UnlockDef {
 const n = (have: number, need: number): Progress => ({ have: Math.min(have, need), need })
 const has = (ok: boolean): Progress => ({ have: ok ? 1 : 0, need: 1 })
 const lic = (f: CareerFacts, id: LicenceId) => has(f.licences.includes(id))
-const GT = { none: 0, lockup: 1, unit: 2, workshop: 3 }
+const GT = { none: 0, lockup: 1, unit: 2, workshop: 3, compound: 4 }
 
 export const UNLOCKS: UnlockDef[] = [
   // ── trophies

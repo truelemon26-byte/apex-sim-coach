@@ -36,7 +36,7 @@ export const PIT_HOLD_S = 2
 export const TIMED_END_TAIL_S = 15
 
 export interface SessionEndSpec { kind: EndKind; laps?: number; track?: string; car?: string }
-export type EndFrame = Pick<TelemetryFrame, 'sim' | 'time' | 'lap' | 'speed' | 'inPit' | 'track' | 'car' | 'paused' | 'sessionTimeLeft'> & Partial<Pick<TelemetryFrame, 'inPitLane' | 'numberOfLaps' | 'flag' | 'simStatus' | 'lapPct'>>
+export type EndFrame = Pick<TelemetryFrame, 'sim' | 'time' | 'lap' | 'speed' | 'inPit' | 'track' | 'car' | 'paused' | 'sessionTimeLeft'> & Partial<Pick<TelemetryFrame, 'inPitLane' | 'numberOfLaps' | 'flag' | 'simStatus' | 'lapPct' | 'hasExtraLap' | 'isTimedRace'>>
 export interface SessionEndState { finished: boolean; finishedReason: string | null; inPitSince: number | null; ended: boolean; endReason: string | null }
 
 export interface TelemetrySeen { frames: number; sharedMemory: boolean }
@@ -107,6 +107,10 @@ export class SessionEndMonitor {
   private crossedUnderFlag = false
   /** Last session clock seen while live or paused (seconds). AC zeroes the clock when it leaves live. */
   private lastLiveLeft: number | null = null
+  /** v1.5.33 timed race: the race clock was seen running, and the player's completed laps when it ran out. */
+  private raceClockSeen = false
+  private lapsAtExpiry: number | null = null
+  private extraLap = false
   private changes: string[] = []
   private wait = ''
   constructor(private spec: SessionEndSpec) {}
@@ -170,9 +174,19 @@ export class SessionEndMonitor {
       // Results screen on the completing lap: the flag was out, then AC left live.
       // A flag while that lap is still being driven is not the finish.
       const sessionOver = this.sawCheckered && onFinalLap && leftLive
+      // v1.5.33 timed race (no lap count): once the clock has run out, the next line crossing ends it
+      // (two when AC adds an extra lap). Being the leader means no flag is out before that crossing.
+      if (this.spec.kind === 'race' && target === 0 && !leftLive && !paused) {
+        const left = typeof f.sessionTimeLeft === 'number' && Number.isFinite(f.sessionTimeLeft) ? f.sessionTimeLeft : null
+        if (f.hasExtraLap === true) this.extraLap = true
+        if (left != null && left > 1) this.raceClockSeen = true
+        if (this.raceClockSeen && left != null && left <= 0 && this.lapsAtExpiry == null) { this.lapsAtExpiry = before; this.note(`race clock expired on ${before} laps`) }
+      }
+      const timedDone = this.spec.kind === 'race' && target === 0 && this.lapsAtExpiry != null && this.maxCompleted >= this.lapsAtExpiry + 1 + (this.extraLap ? 1 : 0)
       if (this.spec.kind === 'race' && lapsDone) this.finish(`race distance done (${Math.max(completed, this.maxCompleted)}/${target} laps)`)
       else if (this.spec.kind === 'race' && this.crossedUnderFlag) this.finish('chequered flag')
       else if (this.spec.kind === 'race' && sessionOver) this.finish('chequered flag')
+      else if (timedDone) this.finish(`timed race done (${this.maxCompleted} laps, clock expired)`)
       else if (this.spec.kind !== 'race') {
         const left = typeof f.sessionTimeLeft === 'number' && Number.isFinite(f.sessionTimeLeft) ? f.sessionTimeLeft : null
         if (!leftLive && left != null) {

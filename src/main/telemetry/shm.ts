@@ -48,16 +48,27 @@ export class SharedMemory {
   private view: any = null
   constructor(public name: string, public size: number) {}
   static supported() { return init() }
+  /** Successful opens since construction (a re-open after a drop counts). */
+  opens = 0
   open(): boolean {
     if (!init()) return false
     if (this.view) return true
-    const h = fns.open(FILE_MAP_READ, 0, this.name)
-    if (!h) return false
-    const v = fns.map(h, FILE_MAP_READ, 0, 0, this.size)
-    if (!v) { fns.close(h); return false }
-    this.handle = h; this.view = v
-    return true
+    // v1.5.33: an FFI error while opening must never escape into the 60 Hz poll
+    try {
+      const h = fns.open(FILE_MAP_READ, 0, this.name)
+      if (!h) return false
+      const v = fns.map(h, FILE_MAP_READ, 0, 0, this.size)
+      if (!v) { try { fns.close(h) } catch { /* already gone */ } return false }
+      this.handle = h; this.view = v
+      this.opens++
+      return true
+    } catch (e) {
+      shmErrors.note(this.name, `open failed: ${(e as Error).message}`)
+      this.view = null; this.handle = null
+      return false
+    }
   }
+  get isOpen() { return !!this.view }
   /**
    * Copies [offset, offset+len) of the mapped view into a fresh Buffer (snapshot).
    * Honours offset/len; never uses koffi.view (unsupported inside Electron).
@@ -81,13 +92,15 @@ export class SharedMemory {
         return Buffer.from(u8.buffer, u8.byteOffset, u8.byteLength)
       } catch (e2) {
         shmErrors.note(this.name, `${(e as Error).message}; fallback: ${(e2 as Error).message}`)
+        // v1.5.33: a view that cannot be copied is dropped; the next read re-opens the mapping
+        this.close()
         return null
       }
     }
   }
   close() {
-    if (this.view) fns.unmap(this.view)
-    if (this.handle) fns.close(this.handle)
+    try { if (this.view) fns.unmap(this.view) } catch { /* already unmapped */ }
+    try { if (this.handle) fns.close(this.handle) } catch { /* already closed */ }
     this.view = null; this.handle = null
   }
 }

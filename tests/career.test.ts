@@ -186,13 +186,13 @@ function seasonState(level: 'casual' | 'semipro' | 'pro' = 'casual') {
 }
 
 describe('race weekends', () => {
-  it('weekly frequency: casual = one race weekend per week', () => {
+  it('weekly plan is a minimum, never a cap (c63b1a8): a casual driver may race again inside the week', () => {
     let st = seasonState('casual')
     const s = st.seasons[0]
     st = { ...st, credits: st.credits + 5000, ledger: [...st.ledger, { id: 'g', at: '', amount: 5000, kind: 'bonus', label: 't', balanceAfter: st.credits + 5000 }] }
     st = enterRound(st, s.rounds[0].id, car('hh-abarth500'), 'casual', new Date('2027-01-05T10:00:00Z'))
     st = settleRound(st, s.rounds[0].id, { position: 5, cleanLaps: 8, spreadOk: false, incidents: 0, cleanRun: 8, spread: 1.4 }, car('hh-abarth500'))
-    expect(() => enterRound(st, s.rounds[1].id, car('hh-abarth500'), 'casual', new Date('2027-01-07T10:00:00Z'))).toThrow(/a week/)
+    expect(() => enterRound(st, s.rounds[1].id, car('hh-abarth500'), 'casual', new Date('2027-01-07T10:00:00Z'))).not.toThrow()
     expect(() => enterRound(st, s.rounds[1].id, car('hh-abarth500'), 'casual', new Date('2027-01-11T10:00:00Z'))).not.toThrow()
     expect(verifyLedger(st).ok).toBe(true)
   })

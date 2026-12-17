@@ -20,7 +20,7 @@ import { TelemetryManager } from './telemetry/manager'
 import { captureEvents } from './telemetry/wiring'
 import { parseIbt } from './telemetry/decoders/iracing'
 import { LapRecorder } from '../shared/recorder'
-import type { DriverProfile, Session, Settings, SimId } from '../shared/types'
+import type { DriverProfile, Session, Settings, SimId, TelemetryFrame } from '../shared/types'
 import { clearVoiceCache, installKokoro, installPiper, KOKORO_VOICES, KokoroVoice, kokoroSpeak, kokoroStatus, listPacks, packClip, packsDir, PIPER_VOICES, piperSpeak, piperStatus, PiperVoiceId, stopKokoro, warmKokoro, writeExamplePack } from './voice'
 import { ensurePiperVoice, synthesizeSpeech } from './tts'
 import { TrackLibraryService } from './tracks/service'
@@ -31,7 +31,10 @@ import { crewChiefGame } from '../shared/crewchief'
 import { testSimHub } from './telemetry/simhub'
 import { applyAc, previewAc } from './wheel'
 import { allowUserImage, carBio, carMedia, isAllowedImage, trackMedia } from './cars/media'
-import { closeAcGracefully, detectEnv, ensureContentManager, launchAc, processRunning, readRaceOut, waitForResult, type AcEnv, type LaunchHandle } from './ac/launcher'
+import { closeAcGracefully, detectEnv, ensureContentManager, launchAc, processRunning, processState, readRaceOut, readRaceOutSettled, waitForResult, type AcEnv, type LaunchHandle } from './ac/launcher'
+import { LiveRaceTracker, buildLatch, parseLatch, type FinishLatch } from '../shared/career/finishLatch'
+import { OdoCheckpointer, parseCheckpoint, settleMetres, type OdoCheckpoint } from '../shared/career/freeRoamCheckpoint'
+import { writeFileSync, rmSync, mkdirSync } from 'fs'
 import { JumpStartWatch, SessionEndMonitor, endKindFor, sessionFrameLog, type JumpBanner } from '../shared/career/sessionEnd'
 import { DamageTracker, type Zones } from '../shared/career/damage'
 import { SharedMemory } from './telemetry/shm'
@@ -112,22 +115,70 @@ async function finishBench(h: BenchHandle, docs: string, fixture: boolean): Prom
 // release-demo: Free Roam miles are integrated here too (main process), so a drive counts even while the window is in the tray
 // and its renderer (which normally counts from the same frames) is gone. The result carries freeRoamMetres.
 let freeRoamOdo: { tagId: string; odo: OdoState } | null = null
+// v1.5.33: the live odometer is checkpointed to disk every 30 s and on quit (freeRoamCheckpoint.ts)
+const odoFile = () => join(dataDir(), 'telemetry', 'freeroam-odometer.json')
+const writeOdo = (cp: OdoCheckpoint | null) => {
+  try {
+    if (!cp) { rmSync(odoFile(), { force: true }); return }
+    mkdirSync(join(dataDir(), 'telemetry'), { recursive: true })
+    writeFileSync(odoFile() + '.tmp', JSON.stringify(cp)); rmSync(odoFile(), { force: true }); writeFileSync(odoFile(), JSON.stringify(cp)); rmSync(odoFile() + '.tmp', { force: true })
+  } catch (e) { log.telem('free roam checkpoint write failed', { message: (e as Error).message }) }
+}
+const readOdo = async (): Promise<OdoCheckpoint | null> => { try { return parseCheckpoint(JSON.parse(await fsp.readFile(odoFile(), 'utf8'))) } catch { return null } }
+const odoCheckpoint = new OdoCheckpointer({ write: writeOdo })
+/** A checkpoint from a drive whose result can never arrive (app quit or crashed mid-drive): claimed once by the renderer. */
+let orphanOdo: OdoCheckpoint | null = null
 // v1.5.4: during a career launch the main process records the car's damage (peak carDamage per zone) and ends the session
 // once the player is back in the pits after the last lap (sessionEnd.ts) — tray or not, window or not.
 // v1.5.5: `frames` counts every AC frame seen for the session, so the career can say when no telemetry arrived at all
-let sessionWatch: { tagId: string; track: string; monitor: SessionEndMonitor | null; damage: DamageTracker; autoEnded: string | null; finishedReason: string | null; closing: boolean; frames: number; loggedAt: number; jump: JumpStartWatch | null; jumpPhase: JumpBanner['phase'] | null; jumpShown: string | null } | null = null
+// v1.5.33: tracker follows laps, times and position from every frame; latch is the finish record written to disk
+// the moment the session is finished, so a later hang, crash or manual quit can never turn it into a DNF.
+let sessionWatch: { tagId: string; kind: string; track: string; car: string; targetLaps: number | null; monitor: SessionEndMonitor | null; damage: DamageTracker; autoEnded: string | null; finishedReason: string | null; closing: boolean; frames: number; loggedAt: number; jump: JumpStartWatch | null; jumpPhase: JumpBanner['phase'] | null; jumpShown: string | null; tracker: LiveRaceTracker; latch: FinishLatch | null; latchVersion: number; latchSavedAt: number } | null = null
+const latchFile = () => join(dataDir(), 'telemetry', 'finish-latch.json')
+async function writeLatch(l: FinishLatch | null) {
+  try {
+    if (!l) { await fsp.rm(latchFile(), { force: true }); return }
+    await fsp.mkdir(join(dataDir(), 'telemetry'), { recursive: true })
+    await atomicWrite(latchFile(), JSON.stringify(l))
+  } catch (e) { log.telem('finish latch write failed', { message: (e as Error).message }) }
+}
+async function readLatch(tagId: string): Promise<FinishLatch | null> {
+  try { return parseLatch(JSON.parse(await fsp.readFile(latchFile(), 'utf8')), tagId) } catch { return null }
+}
+/** Every validated frame (unthrottled), main process, window or not. Never throws. */
+function onRawFrame(f: TelemetryFrame) {
+  try {
+    if (freeRoamOdo && f.sim === 'ac') { freeRoamOdo.odo = stepOdo(freeRoamOdo.odo, f as { time: number; speed: number }); odoCheckpoint.update(freeRoamOdo.odo.metres) }
+  } catch (e) { log.telem('free roam odometer failed', { message: (e as Error).message }) }
+  try { if (sessionWatch) watchFrame(f as unknown as Record<string, unknown>) } catch (e) { log.telem('session watch failed', { message: (e as Error).message, stack: (e as Error).stack?.split('\n').slice(0, 4).join(' | ') }) }
+}
 function watchFrame(f: Record<string, unknown>) {
   const w = sessionWatch
   if (!w || f.sim !== 'ac') return
   if (typeof f.track === 'string' && f.track && !f.track.toLowerCase().startsWith(w.track.toLowerCase())) return
   w.frames++
   if (Array.isArray(f.carDamage)) w.damage.push(f.carDamage as number[])
+  w.tracker.push(f as never)
   const why = w.monitor?.push(f as never)
   for (const note of w.monitor?.drainChanges() ?? []) log.telem('session end check', { note, tag: w.tagId, ...sessionFrameLog(f as never, w.monitor?.waiting() ?? null) })
   // Remember the finish as soon as the flag, the laps or the clock says so. A quit
   // after that is a finish, not a Hardcore DNF, even if the car has not reached the pits yet.
   const fin = w.monitor?.state.finishedReason
-  if (fin && !w.finishedReason) { w.finishedReason = fin; log.telem('session finished', { reason: fin, tag: w.tagId, ...sessionFrameLog(f as never, w.monitor?.waiting() ?? null) }) }
+  if (fin && !w.finishedReason) {
+    w.finishedReason = fin
+    manager?.markFinished() // the results screen and the cool-down lap are not a Hardcore restart
+    w.latch = buildLatch({ tagId: w.tagId, kind: w.kind, reason: fin, track: w.track, car: w.car, targetLaps: w.targetLaps }, w.tracker)
+    w.latchVersion = w.tracker.version
+    w.latchSavedAt = Date.now()
+    writeLatch(w.latch).catch(() => {})
+    log.telem('session finished', { reason: fin, tag: w.tagId, latch: { laps: w.latch.completedLaps, position: w.latch.position, total: w.latch.totalTime, best: w.latch.bestLap }, ...sessionFrameLog(f as never, w.monitor?.waiting() ?? null) })
+  } else if (w.latch && w.tracker.version !== w.latchVersion && Date.now() - w.latchSavedAt > 1000) {
+    // the final lap's official time arrives a few frames after the line: keep the record up to date
+    w.latch = { ...w.latch, ...w.tracker.snapshot() }
+    w.latchVersion = w.tracker.version
+    w.latchSavedAt = Date.now()
+    writeLatch(w.latch).catch(() => {})
+  }
   const now = Date.now()
   if (now - w.loggedAt > 5000) {
     w.loggedAt = now
@@ -163,11 +214,21 @@ function watchFrame(f: Record<string, unknown>) {
     closeAcGracefully().catch(() => false)
   }
 }
+/**
+ * Renderer-bound events. v1.5.33: never throws. A window destroyed by tray mode, a renderer that crashed, or a
+ * webContents torn down mid-send ("Object has been destroyed") is skipped. Capture never goes through here.
+ */
 function send(channel: string, payload: unknown) {
-  if (freeRoamOdo && channel === 'telemetry:frame' && isPlainObject(payload) && payload.sim === 'ac') freeRoamOdo.odo = stepOdo(freeRoamOdo.odo, payload as { time: number; speed: number })
-  if (sessionWatch && channel === 'telemetry:frame' && isPlainObject(payload)) watchFrame(payload as Record<string, unknown>)
-  if (raceTray?.route(channel, payload)) return
-  if (win && !win.isDestroyed()) win.webContents.send(channel, payload)
+  // a restart signal after the session is finished is the results screen or the cool-down lap, not a restart
+  if (channel === 'telemetry:restart' && sessionWatch?.finishedReason) { log.telem('restart signal ignored: session already finished', { tag: sessionWatch.tagId }); return }
+  try { if (raceTray?.route(channel, payload)) return } catch (e) { log.telem('tray route failed', { channel, message: (e as Error).message }); return }
+  const w = win
+  if (!w || w.isDestroyed()) return
+  try {
+    const wc = w.webContents
+    if (!wc || wc.isDestroyed() || wc.isCrashed()) return
+    wc.send(channel, payload)
+  } catch { /* the window went away between the check and the send */ }
 }
 
 let raceTray: RaceTray | null = null
@@ -327,18 +388,20 @@ app.whenReady().then(async () => {
   settings = await store.settings()
   if (settings.t300Fans === 'on' || settings.t300Fans === 'off') rememberT300Fans(settings.t300Fans)
   if (settings.t300Fans === 'on') setT300Fans(true).catch(() => {})
-  const careerNames = await store.career().then((c) => (c.currentSeason?.rivals ?? []).map((r) => r.name)).catch(() => [] as string[])
+  const careerNames = await store.career().then((c) => (c.seasons.find((s) => s.id === c.currentSeason)?.rivals ?? []).map((r) => r.name)).catch(() => [] as string[])
   const profileName = await store.profile().then((p) => p.name).catch(() => settings.driverName)
   syncCrewChiefNames([...careerNames, profileName || settings.driverName])
   ensureCrewChief(settings.crewChief ?? {}).then((r) => log.info('crew chief', { result: r })).catch(() => {})
   slotStore = new SlotStore(dataDir())
   await slotStore.migrate((await store.profile()).name || settings.driverName || 'Driver').then((r) => { if (r.migrated) console.log('[apex] career.json moved into save slot 1; backup at', r.backup) }).catch((e) => console.error('[apex] save-slot migration failed:', e))
-  manager = new TelemetryManager(settings, captureEvents({ saveSession: (x) => store.saveSession(x), send, fixtureAllowed: () => fixtureDataAllowed(process.env) }))
+  manager = new TelemetryManager(settings, captureEvents({ saveSession: (x) => store.saveSession(x), send, fixtureAllowed: () => fixtureDataAllowed(process.env), watch: onRawFrame }))
   manager.start()
   // UI-only: nobody is listening while the race tray has no window (paused there). Capture is NOT paused.
   let statusTimer: NodeJS.Timeout | null = setInterval(() => send('telemetry:status', manager?.statuses()), 1000)
   // connected/driving time -> attendance, flushed to progress.json every few seconds (capture: keeps running in tray mode)
   setInterval(() => { flushDriving().catch(() => {}) }, 5000)
+  // v1.5.33: checkpoint the Free Roam odometer even when frames stop (AC paused, hung or closed)
+  setInterval(() => { if (freeRoamOdo) odoCheckpoint.update(freeRoamOdo.odo.metres) }, 30000)
 
   
   ipcMain.handle('log:renderer', (_e, entry: { level?: string; where?: string; message?: string; extra?: unknown }) => {
@@ -474,16 +537,31 @@ app.whenReady().then(async () => {
     // v1.5.6: the session is over: the CSP damage app goes idle until Apex starts the next career session
     if (!harness) await disableCspDamageState(env.docs).catch(() => false)
     const benchResult = bench ? await finishBench(bench, env.docs, !!spec.tag.fixture).catch(() => null) : null
-    const freeRoamMetres = freeRoamOdo?.tagId === spec.tag.id ? Math.round(freeRoamOdo.odo.metres) : undefined
+    // v1.5.33: the larger of the live odometer and its checkpoint (an app restart mid-drive resets the live one)
+    const odoCp = spec.tag.kind === 'freeroam' ? (odoCheckpoint.current?.tagId === spec.tag.id ? odoCheckpoint.current : await readOdo()) : null
+    const freeRoamMetres = spec.tag.kind === 'freeroam' ? settleMetres(freeRoamOdo?.tagId === spec.tag.id ? freeRoamOdo.odo.metres : undefined, odoCp, spec.tag.id) : undefined
     if (freeRoamOdo?.tagId === spec.tag.id) freeRoamOdo = null
     const sw = sessionWatch?.tagId === spec.tag.id ? sessionWatch : null
     if (sw) sessionWatch = null
     const damage: Zones | null = sw?.damage.result() ?? null
-    const autoEnded = sw?.autoEnded ?? sw?.finishedReason ?? null
+    // v1.5.33: the finish latch (in memory, or on disk after an app restart mid-race) is evidence the session finished
+    if (sw?.latch) { sw.tracker.flushPending(); sw.latch = { ...sw.latch, ...sw.tracker.snapshot() } }
+    const finishLatch = sw?.latch ?? await readLatch(spec.tag.id)
+    const autoEnded = sw?.autoEnded ?? sw?.finishedReason ?? finishLatch?.reason ?? null
+    if (finishLatch) log.telem('settling with finish latch', { tag: spec.tag.id, reason: finishLatch.reason, laps: finishLatch.completedLaps, position: finishLatch.position, resultFile: !!r?.parsed, resultLaps: r?.parsed?.playerLaps.length ?? null })
+    else if (sw) log.telem('settling without a finish', { tag: spec.tag.id, frames: sw.frames, laps: sw.tracker.completedLaps, resultFile: !!r?.parsed, resultLaps: r?.parsed?.playerLaps.length ?? null })
     // v1.5.5: tell the career whether AC telemetry reached Apex (shared memory loads only when koffi's Windows module is bundled)
     const telemetry = sw ? { frames: sw.frames, damageFrames: sw.damage.frames, resets: sw.damage.resets, sharedMemory: SharedMemory.supported() } : undefined
-    const jumpStart = sw?.jump.note ?? null
-    if (watching === h) { watching = null; const crash = await crashHint(env.docs, h.startedAt); send('ac:result', { tag: spec.tag, method: h.method, result: r?.parsed ?? null, file: r?.file ?? null, crash: r || autoEnded ? null : crash, bench: benchResult, ...(freeRoamMetres != null ? { freeRoamMetres } : {}), ...(damage ? { damage } : {}), ...(autoEnded ? { autoEnded } : {}), ...(telemetry ? { telemetry } : {}), ...(jumpStart ? { jumpStart } : {}) }) }
+    // v1.5.33: was `sw?.jump.note`, which threw for every practice, qualifying and stage session (no jump watch),
+    // so their result was never sent and a finished session could only be ended by hand, as a DNF.
+    const jumpStart = sw?.jump?.note ?? null
+    if (watching === h) {
+      watching = null
+      const crash = await crashHint(env.docs, h.startedAt).catch(() => null)
+      send('ac:result', { tag: spec.tag, method: h.method, result: r?.parsed ?? null, file: r?.file ?? null, crash: r || autoEnded ? null : crash, bench: benchResult, ...(freeRoamMetres != null ? { freeRoamMetres } : {}), ...(damage ? { damage } : {}), ...(autoEnded ? { autoEnded } : {}), ...(finishLatch ? { finishLatch } : {}), ...(telemetry ? { telemetry } : {}), ...(jumpStart ? { jumpStart } : {}) })
+      await writeLatch(null)
+      if (spec.tag.kind === 'freeroam') odoCheckpoint.clear() // the miles are in this result now: never counted again
+    }
   }
   ipcMain.handle('ac:launch', async (_e, spec: LaunchSpec, preferDirect?: boolean) => {
     if (!isPlainObject(spec) || !isPlainObject(spec.car) || !isPlainObject(spec.track) || !isPlainObject(spec.tag) || typeof spec.car.model !== 'string' || typeof spec.track.folder !== 'string') return { ok: false, error: 'Invalid launch request.' }
@@ -511,8 +589,12 @@ app.whenReady().then(async () => {
     try {
       const h = harness ? await harness.launch(spec, env) : await launchAc(spec, env, { dataDir: app.getPath('userData'), openExternal: (u) => shell.openExternal(u), preferDirect })
       freeRoamOdo = spec.tag.kind === 'freeroam' ? { tagId: spec.tag.id, odo: newOdo() } : null
-      const endKind = endKindFor(spec)
-      sessionWatch = ['weekend', 'stage', 'cup', 'rival'].includes(spec.tag.kind) ? { tagId: spec.tag.id, track: spec.track.folder, monitor: endKind ? new SessionEndMonitor({ kind: endKind, laps: spec.laps, track: spec.track.folder, car: spec.car.model }) : null, damage: new DamageTracker(), autoEnded: null, finishedReason: null, closing: false, frames: 0, loggedAt: 0, jump: endKind === 'race' ? new JumpStartWatch() : null, jumpPhase: null, jumpShown: null } : null
+      if (spec.tag.kind === 'freeroam') { odoCheckpoint.start(spec.tag.id, { mapKey: spec.freeRoamKey?.mapKey ?? null, carUid: spec.freeRoamKey?.carUid ?? null }); odoCheckpoint.flush() }
+      // v1.5.33: the try-out is a 5-lap race too; it gets the same finish detection and latch
+      const endKind = endKindFor(spec) ?? (spec.tag.kind === 'tryout' && spec.session === 'race' ? 'race' : null)
+      await writeLatch(null) // a latch left by an earlier session never applies to this one
+      sessionWatch = ['weekend', 'stage', 'cup', 'rival', 'tryout'].includes(spec.tag.kind) ? { tagId: spec.tag.id, kind: spec.tag.kind === 'tryout' ? 'tryout' : spec.session, track: spec.track.folder, car: spec.car.model, targetLaps: spec.laps ?? null, monitor: endKind ? new SessionEndMonitor({ kind: endKind, laps: spec.laps, track: spec.track.folder, car: spec.car.model }) : null, damage: new DamageTracker(), autoEnded: null, finishedReason: null, closing: false, frames: 0, loggedAt: 0, jump: endKind === 'race' && spec.tag.kind !== 'tryout' ? new JumpStartWatch() : null, jumpPhase: null, jumpShown: null, tracker: new LiveRaceTracker(), latch: null, latchVersion: 0, latchSavedAt: 0 } : null
+      log.telem('session watch started', { tag: spec.tag.id, kind: spec.tag.kind, session: spec.session, laps: spec.laps ?? null, track: spec.track.folder, endCheck: endKind })
       watching = h
       // v1.5.1: the sponsor try-out (and "Re-run benchmark") also benchmarks the PC while AC runs
       const bench = spec.tag.kind === 'tryout' || spec.tag.kind === 'bench' ? await startBench({ id: spec.tag.id, dir: join(dataDir(), 'bench', 'raw'), presentMonPath: settings.presentMonPath, dataDir: dataDir() }).catch(() => null) : null
@@ -545,6 +627,8 @@ app.whenReady().then(async () => {
     const reason = w.finishedReason ?? w.monitor?.state.finishedReason ?? null
     return { watching: true, finished: !!reason, finishedReason: reason, frames: w.frames, waiting: w.monitor?.waiting() ?? null }
   })
+  // v1.5.33 telemetry health (Settings → Diagnostics and the status line)
+  ipcMain.handle('telemetry:health', () => ({ ...(manager?.healthSnapshot() ?? null), logs: log.dir() }))
   // v1.5.1 benchmark + graphics (bench.ts): nothing is written to AC's cfg until Apply is clicked
   const acDocs = () => join(app.getPath('documents'), 'Assetto Corsa')
   const benchBackups = () => join(dataDir(), 'bench', 'graphics-backups')
@@ -607,13 +691,13 @@ app.whenReady().then(async () => {
   })
   // SimHub
   ipcMain.handle('simhub:test', (_e, host: string, port: number) => (typeof host === 'string' && Number.isInteger(+port) && +port > 0 && +port < 65536 ? testSimHub(host, +port) : { ok: false, status: 'error', error: 'Invalid host or port.' }))
-  ipcMain.handle('crewchief:status', () => crewChiefStatus(store.settings().crewChief?.exe))
+  ipcMain.handle('crewchief:status', () => crewChiefStatus(settings.crewChief?.exe))
   ipcMain.handle('crewchief:calibrate', async (_e, game: string) => {
     const id = typeof game === 'string' ? game : ''
     const picked = crewChiefGame(id)
     const env = harness?.env() ?? await detectEnv((await cars.load()).cars, app.getPath('documents')).catch(() => null)
     const installPath = picked?.pathKey === 'acs_install_path' ? env?.acRoot ?? null : null
-    const r = calibrateCrewChief(id, { exe: store.settings().crewChief?.exe, installPath })
+    const r = calibrateCrewChief(id, { exe: settings.crewChief?.exe, installPath })
     if (r.ok && r.game) {
       settings = { ...settings, crewChief: { ...(settings.crewChief ?? {}), game: r.game, calibrated: true } }
       await store.saveSettings(settings).catch(() => {})
@@ -689,16 +773,34 @@ app.whenReady().then(async () => {
       write: async (p) => { if (!p) { await fsp.rm(persistFile(), { force: true }); return } await atomicWrite(persistFile(), JSON.stringify(p)) }
     },
     quit: () => app.quit(),
-    isAcRunning: async () => (harness ? harness.acRunning() : (await processRunning('acs.exe')) || (await processRunning('acs_pro.exe'))),
+    // v1.5.33: a tasklist hiccup is "maybe running", never "AC has gone"
+    isAcRunning: async () => (harness ? harness.acRunning() : (await processState('acs.exe')) !== 'absent' || (await processState('acs_pro.exe')) === 'running'),
     readResult: async (race) => {
-      const r = await (harness ? harness.readResult(race) : readRaceOut(race, race.docs))
-      return { tag: race.spec.tag, method: race.method, result: r?.parsed ?? null, file: r?.file ?? null, crash: r ? null : await crashHint(race.docs, race.startedAt), bench: null }
+      const r = await (harness ? harness.readResult(race) : readRaceOutSettled(race, race.docs, { attempts: 3 }))
+      const finishLatch = await readLatch(race.spec.tag.id)
+      if (finishLatch) await writeLatch(null)
+      // v1.5.33: a Free Roam drive settled after an app restart takes its miles from the checkpoint
+      const cp = race.spec.tag.kind === 'freeroam' ? await readOdo() : null
+      const freeRoamMetres = cp ? settleMetres(undefined, cp, race.spec.tag.id) : undefined
+      if (cp && cp.tagId === race.spec.tag.id) writeOdo(null)
+      return { tag: race.spec.tag, method: race.method, result: r?.parsed ?? null, file: r?.file ?? null, crash: r || finishLatch ? null : await crashHint(race.docs, race.startedAt), bench: null, ...(finishLatch ? { autoEnded: finishLatch.reason, finishLatch } : {}), ...(freeRoamMetres != null ? { freeRoamMetres } : {}) }
     },
     resumeWatch: (race) => { watchRace({ method: race.method, iniPath: race.iniPath, startedAt: race.startedAt, spec: race.spec }, { acRoot: null, docs: race.docs, cmExe: null, steamRunning: false, weathers: [], method: race.method, notes: [] }, null).catch(() => {}) },
     log: (m) => console.log(m)
   })
   if (harness) (globalThis as unknown as Record<string, unknown>).__apexRaceTray = raceTray // harness only
   await raceTray.recover().catch((e) => console.error('[apex] tray recovery failed:', e))
+  // v1.5.33: a Free Roam checkpoint whose drive is not being resumed by the tray is an orphan: the renderer claims it once
+  {
+    const cp = await readOdo()
+    if (cp && raceTray.race?.spec.tag.id !== cp.tagId) { orphanOdo = cp; log.telem('free roam checkpoint recovered', { tag: cp.tagId, metres: Math.round(cp.metres) }) }
+  }
+  ipcMain.handle('freeRoam:claimOrphan', () => {
+    const cp = orphanOdo
+    orphanOdo = null
+    if (cp) writeOdo(null)
+    return cp
+  })
   ipcMain.on('tray:snapshot', (_e, id: string, snap: unknown) => { snapWaiters.get(String(id))?.(isPlainObject(snap) ? snap : null) })
   ipcMain.handle('tray:restore', (e) => (win && e.sender === win.webContents ? raceTray?.takeRestore() ?? null : null))
   ipcMain.handle('tray:ready', async (e) => { if (win && e.sender === win.webContents) await raceTray?.rendererReady(win as WinLike); return true })
@@ -829,6 +931,7 @@ app.on('window-all-closed', () => { if (raceTray?.keepAlive()) return; manager?.
 let quitFlushed = false
 let quitAutosaved = false
 app.on('before-quit', (e) => {
+  try { odoCheckpoint.flush() } catch { /* best effort */ } // v1.5.33: a tray quit mid-drive keeps the miles
   raceTray?.flushForQuit().catch(() => {}) // a race still running keeps its hand-off record so the next start can settle it
   // v1.5.1: autosave the career on quit (Settings → Career autosave)
   if (!quitAutosaved && slotStore && settings?.careerAutosave !== false) {

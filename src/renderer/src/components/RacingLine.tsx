@@ -4,6 +4,7 @@ import { motion } from 'framer-motion'
 import { useEffect, useMemo, useRef } from 'react'
 import type { CornerBreakdown } from '@shared/tracklib/breakdown'
 import { useWidth } from './charts'
+import { extent } from '@shared/analysis/interp'
 import { ease } from './ui'
 
 export interface LineData { x: number[]; y: number[]; speed: number[]; d: number[] }
@@ -15,7 +16,7 @@ export function RacingLine({ line, corners = [], height = 460, selected, onSelec
   const uid = useRef(`rl${Math.random().toString(36).slice(2, 8)}`).current
   const geo = useMemo(() => {
     const xs = line.x, ys = line.y
-    const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys)
+    const [minX, maxX] = extent(xs), [minY, maxY] = extent(ys)
     const pad = 40
     const sc = Math.min((w - pad * 2) / (maxX - minX || 1), (height - pad * 2) / (maxY - minY || 1))
     const ox = (w - (maxX - minX) * sc) / 2, oy = (height - (maxY - minY) * sc) / 2

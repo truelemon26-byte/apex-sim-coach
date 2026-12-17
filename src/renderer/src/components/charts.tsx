@@ -2,7 +2,7 @@ import { motion } from 'framer-motion'
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import type { LapTrace } from '@shared/types'
 import type { CornerZone } from '@shared/analysis/corners'
-import { idxAt } from '@shared/analysis/interp'
+import { extent, idxAt } from '@shared/analysis/interp'
 import { ease } from './ui'
 import { useCalm } from '../lib/motion'
 
@@ -132,12 +132,15 @@ export function TrackMap({ trace, mode = 'speed', zones, cursor, height = 340, l
   const [ref, w] = useWidth<HTMLDivElement>()
   const { segs, proj, minS, maxS } = useMemo(() => {
     const xs = trace.x, ys = trace.y
-    const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys)
+    const [minX, maxX] = extent(xs), [minY, maxY] = extent(ys)
     const pad = 34
     const sc = Math.min((w - pad * 2) / (maxX - minX || 1), (height - pad * 2) / (maxY - minY || 1))
     const ox = (w - (maxX - minX) * sc) / 2, oy = (height - (maxY - minY) * sc) / 2
     const proj = (x: number, y: number) => [ox + (x - minX) * sc, height - (oy + (y - minY) * sc)] as const
-    const minS = Math.min(...trace.speed), maxS = Math.max(...trace.speed)
+    // v1.5.33: loop, not spread (a long lap has more samples than a call can take as arguments)
+    let minS = Infinity, maxS = -Infinity
+    for (const v of trace.speed) { if (Number.isFinite(v)) { if (v < minS) minS = v; if (v > maxS) maxS = v } }
+    if (!Number.isFinite(minS)) { minS = 0; maxS = 1 }
     const step = Math.max(1, Math.floor(xs.length / 500))
     const segs: { d: string; c: string }[] = []
     for (let i = 0; i + step < xs.length; i += step) {

@@ -71,6 +71,8 @@ describe('v1.5.9 manufacturer clubs', () => {
     let st = buyGarage(startCareer(emptyCareer(), AT), 'lockup')
     st = buyCar(st, careerCarById('hh-abarth500')!)
     const o = { tier: 1 as const, tracks, fallback: true, level: 'semipro' as const, startDate: '2027-01-05T10:00:00Z' }
+    // b3b32e5: manufacturer clubs are invitation only, so these checks run with the invite accepted
+    st = { ...st, inbox: { read: [], starred: [], archived: [], replies: {}, offers: { 'invite:club-alfa-romeo': { status: 'accepted', at: AT } } } }
     expect(() => newSeason(st, { ...o, series: 'club-alfa-romeo', car: careerCarById('hh-abarth500')!, carUid: st.cars[0].uid })).toThrow(CareerError)
     expect(() => newSeason(st, { ...o, series: 'club-alfa-romeo', car: careerCarById('hh-mito')!, carUid: st.cars[0].uid })).toThrow(/isn.t the car/)
     st = { ...st, credits: st.credits + 100000, garage: { ...st.garage!, slots: 3 } }

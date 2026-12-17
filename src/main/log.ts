@@ -2,7 +2,7 @@
 // Files land in <userData>/apex-data/logs/ and are kept for 14 days.
 import { app } from 'electron'
 import { APP_VERSION } from '../shared/appVersion'
-import { appendFileSync, existsSync, mkdirSync, readdirSync, statSync, unlinkSync } from 'fs'
+import { appendFileSync, existsSync, mkdirSync, readdirSync, renameSync, statSync, unlinkSync } from 'fs'
 import { join } from 'path'
 
 type Level = 'INFO' | 'WARN' | 'ERROR' | 'CRASH'
@@ -41,12 +41,42 @@ function safe(v: unknown): string {
   try { return JSON.stringify(v) } catch { return String(v) }
 }
 
+/** v1.5.33: one log file never grows past this; it rolls to .1, .2, .3 (oldest dropped). */
+export const LOG_MAX_BYTES = 5 * 1024 * 1024
+export const LOG_KEEP_ROLLED = 3
+const sizes = new Map<string, number>()
+
+/** Exposed for tests. Rolls file → file.1 → file.2 … when the next write would pass the cap. */
+export function rollIfNeeded(file: string, adding: number, max = LOG_MAX_BYTES, keep = LOG_KEEP_ROLLED) {
+  let size = sizes.get(file)
+  if (size === undefined) { try { size = statSync(file).size } catch { size = 0 } }
+  if (size + adding > max) {
+    try {
+      for (let i = keep; i >= 1; i--) {
+        const from = i === 1 ? file : `${file}.${i - 1}`
+        const to = `${file}.${i}`
+        if (existsSync(from)) { if (existsSync(to)) unlinkSync(to); renameSync(from, to) }
+      }
+    } catch { /* a locked file: keep appending rather than lose the line */ }
+    size = 0
+  }
+  sizes.set(file, size + adding)
+}
+
+/** Console output can throw (EPIPE / EBADF when the app has no console attached). Logging must never crash the app. */
+function consoleSafe(fn: (t: string) => void, text: string) { try { fn(text) } catch { /* no console */ } }
+
 function write(channel: string, level: Level, msg: string, extra?: unknown) {
   const text = line(level, channel, msg, extra)
-  if (level === 'ERROR' || level === 'CRASH') console.error(text)
-  else if (level === 'WARN') console.warn(text)
-  else console.log(text)
-  try { appendFileSync(join(logsDir(), `${channel}-${day()}.log`), text + '\n') } catch { /* disk full / early boot */ }
+  if (level === 'ERROR' || level === 'CRASH') consoleSafe(console.error, text)
+  else if (level === 'WARN') consoleSafe(console.warn, text)
+  else consoleSafe(console.log, text)
+  try {
+    const file = join(logsDir(), `${channel}-${day()}.log`)
+    const out = text + '\n'
+    rollIfNeeded(file, Buffer.byteLength(out))
+    appendFileSync(file, out)
+  } catch { /* disk full / early boot */ }
 }
 
 export const log = {
