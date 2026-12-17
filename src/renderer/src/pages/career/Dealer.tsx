@@ -3,7 +3,7 @@ import { AlertTriangle, ExternalLink, Flag, Link2, Lock, Pencil, RefreshCw, Shop
 import { useMemo, useState } from 'react'
 import {
   sellBlocker, sellCar, sellValue, STAGE_LABEL, standings,
-  SERIES, GRADE_LABEL, CIRCUIT_ONLY_LABEL, RESTRICTED_LABEL, restrictedClassOf, buildPool, buyCar, flaggedFor, fmtCr, licenceById, makerClubById, mappingRows, seriesBoard, validateModList,
+  SERIES, GRADE_LABEL, CIRCUIT_ONLY_LABEL, RESTRICTED_LABEL, restrictedClassOf, buildPool, buyCar, carBayCheck, flaggedFor, fmtCr, licenceById, makerClubById, mappingRows, seriesBoard, validateModList,
   type CareerCar, type MapStatus, type SeriesId
 } from '@shared/career'
 import { Card, CardHead, swap } from '../../components/ui'
@@ -44,7 +44,9 @@ export function Dealer() {
   const seriesSeasons = st.seasons.filter((s) => s.series === series)
   const tableSeason = seriesSeasons.find((s) => !s.done) ?? seriesSeasons[seriesSeasons.length - 1]
   const openSeason = seriesSeasons.find((s) => !s.done)
-  const slotsFree = st.garage ? st.garage.slots - st.cars.length : 0
+  // v1.5.34: the same bay check buyCar() runs (garageCapacity.ts), so a bought extra bay is usable here immediately
+  const bay = carBayCheck(st)
+  const slotsFree = bay.cap?.free ?? 0
   const locked = sDef.minLicence && !st.licences.includes(sDef.minLicence)
   const entryWhy = !st.garage ? 'Buy a garage first. Dealers will not sell you a car, and a season needs a bay.'
     : locked ? `Needs the ${licenceById(sDef.minLicence!).name} before you can enter.`
@@ -82,6 +84,7 @@ export function Dealer() {
         </div>
         <div className="dim" style={{ fontSize: 13, marginTop: 6 }}>{sDef.blurb} Series names are fictional fan names you can edit.</div>
         {!st.garage && <div className="chip red" style={{ marginTop: 10 }}>Buy a garage first — dealers won't sell to you without a bay.</div>}
+        {bay.cap && <div className={`chip ${bay.cap.free ? 'green' : 'amber'}`} data-testid="dealer-bays" style={{ marginTop: 10 }}>{bay.cap.name}: {bay.cap.used}/{bay.cap.capacity} bays used · {bay.cap.free ? `${bay.cap.free} free bay${bay.cap.free === 1 ? '' : 's'} ready for a car` : bay.cap.canAddBay ? 'no free bay — buy an extra bay in the Garage' : 'no free bay — move up a garage tier in the Garage'}</div>}
       </Card>
 
       <AnimatePresence mode="wait">
@@ -143,7 +146,7 @@ export function Dealer() {
                   </select>
                 )}
                 <div className="row" style={{ gap: 8, marginTop: 12 }}>
-                  <button className="btn primary sm" disabled={!st.garage || slotsFree <= 0 || !afford} onClick={() => buy(c)}><ShoppingCart size={13} /> {!st.garage ? 'Need a garage' : slotsFree <= 0 ? 'No free bay' : !afford ? 'Not enough' : 'Buy'}</button>
+                  <button className="btn primary sm" data-testid={`dealer-buy-${c.id}`} disabled={!st.garage || slotsFree <= 0 || !afford} title={!bay.ok ? bay.reason ?? undefined : !afford ? `You need ${fmtCr(c.price - st.credits)} more.` : undefined} onClick={() => buy(c)}><ShoppingCart size={13} /> {!st.garage ? 'Need a garage' : slotsFree <= 0 ? 'No free bay' : !afford ? `Need ${fmtCr(c.price - st.credits)} more` : 'Buy'}</button>
                   <button className="btn sm" onClick={() => setLinking(linking === c.id ? null : c.id)} disabled={!acScanned.length} title={acScanned.length ? '' : 'Scan your AC cars first (Cars page)'}><Link2 size={13} /> {st.links[c.id] ? 'Relink' : 'Link car'}</button>
                   {owned > 0 && <span className="chip green" style={{ fontSize: 10 }}>Owned ×{owned}</span>}
                 </div>

@@ -8,7 +8,7 @@ import {
 } from '@shared/career'
 import { Card, CardHead, Tabs, swap } from '../../components/ui'
 import { GarageCollection } from '../../components/career/garage'
-import { GaragePhoto, garagePhotoFor, photoUrl } from '../../components/career/photos'
+import { GarageDoorFace, GaragePhoto, garagePhotoFor, photoUrl } from '../../components/career/photos'
 import { Credits, Effect } from '../../components/career/parts'
 import { useCareer } from '../../lib/career'
 import { CarPhoto, imgUrl, useCarMedia } from '../../components/career/media'
@@ -20,46 +20,65 @@ import { api } from '../../lib/api'
 import { stageSetup, useCtx } from './ctx'
 import { CarDiagnostics } from '../../components/career/diagnostics'
 import { EngineBay, PaddleConversion } from '../../components/career/EngineBay'
-import { damageOf, hasDamage, performanceImpact } from '@shared/career'
+import { activeDoor, damageOf, doorStyles, garageCapacity, garageOffers, hasDamage, performanceImpact, setGarageDoor } from '@shared/career'
 
 export function GarageTab() {
   const { st, act, cars } = useCareer()
   const { ask, sel, go } = useCtx()
   const catalog = cars()
   const [selected, setSelected] = useState<string | null>(sel ?? st.cars[0]?.uid ?? null)
+  const [doorReplay, setDoorReplay] = useState(0)
   useEffect(() => { if (sel) setSelected(sel) }, [sel])
   if (!st.garage) return <Card style={{ padding: 22 }}><div className="dim">No garage yet.</div><button className="btn primary" style={{ marginTop: 10 }} onClick={() => go('hub')}>Buy a garage</button></Card>
-  const g = garageById(st.garage.tier)
-  const nextG = GARAGES[GARAGES.indexOf(g) + 1]
+  // v1.5.34: every bay number on this screen comes from garageCapacity() (the same helper the Dealership and buyCar use)
+  const cap = garageCapacity(st)!
+  const g = garageById(cap.tier)
+  const offers = garageOffers(st)
   const own = st.cars.find((c) => c.uid === selected)
   const def = own ? catalog.find((c) => c.id === own.carId) : undefined
   return (
     <div data-tour="garage">
       <Card hover={false} style={{ padding: 0, overflow: 'hidden' }}>
-        <GaragePhoto height={200} tier={g.id}>
+        <GaragePhoto key={`door-${doorReplay}-${activeDoor(st).id}`} height={200} tier={g.id} door={activeDoor(st)}>
           <div style={{ position: 'absolute', left: 22, bottom: 16 }}>
             <div className="eyebrow" style={{ color: '#fff', opacity: 0.85 }}>{g.name}</div>
             <div style={{ fontSize: 40, fontWeight: 900, letterSpacing: '-0.03em', lineHeight: 1 }}>Garage</div>
-            <div style={{ fontSize: 13, marginTop: 4 }}>{st.cars.length}/{st.garage.slots} bays used{st.garage.facilities.length ? ` · ${st.garage.facilities.length} facilit${st.garage.facilities.length > 1 ? 'ies' : 'y'}` : ''}</div>
+            <div style={{ fontSize: 13, marginTop: 4 }} data-testid="garage-bays">{cap.used}/{cap.capacity} bays used · {cap.free} free{st.garage.facilities.length ? ` · ${st.garage.facilities.length} facilit${st.garage.facilities.length > 1 ? 'ies' : 'y'}` : ''}</div>
           </div>
           <div style={{ position: 'absolute', right: 18, bottom: 16 }}><Credits value={st.credits} /></div>
         </GaragePhoto>
-        <div style={{ padding: 14 }}><GarageCollection slots={st.garage.slots} cars={st.cars} catalog={catalog} links={st.links} selected={selected} onSelect={setSelected} /></div>
+        <div style={{ padding: 14 }}><GarageCollection slots={cap.capacity} cars={st.cars} catalog={catalog} links={st.links} selected={selected} onSelect={setSelected} /></div>
       </Card>
 
       <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 16, marginTop: 16 }}>
         <Card style={{ padding: 18 }}>
           <CardHead icon={<Plus size={16} />} title="Garage upgrades" />
-          <div className="row spread" style={{ fontSize: 13, padding: '6px 0' }}>
-            <span>Extra bay ({st.garage.slots}/{g.maxSlots})</span>
-            <button className="btn sm" disabled={st.garage.slots >= g.maxSlots || st.credits < g.slotPrice} onClick={() => ask({ title: 'Extra car bay', price: g.slotPrice, balance: st.credits, onConfirm: () => act((s) => buySlot(s), { ok: 'New bay marked out.' }) })}>{fmtCr(g.slotPrice)}</button>
+          <div className="row spread" style={{ fontSize: 13, padding: '6px 0' }} data-testid="garage-extra-bay">
+            <span>Extra bay · {cap.capacity} of {cap.max} bays marked out{cap.purchased ? ` (${cap.purchased} bought)` : ''}</span>
+            <button className="btn sm" disabled={!cap.canAddBay || st.credits < cap.bayPrice}
+              title={!cap.canAddBay ? `The ${g.name} holds at most ${cap.max} bays. Move up a tier below for more.` : st.credits < cap.bayPrice ? `You need ${fmtCr(cap.bayPrice - st.credits)} more.` : undefined}
+              onClick={() => ask({ title: 'Extra car bay', price: cap.bayPrice, balance: st.credits, detail: `Your ${g.name} goes from ${cap.capacity} to ${cap.capacity + 1} bays, so you can buy another car straight away.`, onConfirm: () => act((s) => buySlot(s), { ok: `New bay marked out: ${cap.capacity + 1} bays, ${cap.free + 1} free. The Dealership can sell you a car for it now.` }) })}>
+              {!cap.canAddBay ? 'All bays built' : fmtCr(cap.bayPrice)}</button>
           </div>
-          {nextG && (
-            <div className="row spread" style={{ fontSize: 13, padding: '6px 0' }}>
-              <span className="row" style={{ gap: 10 }}>{(() => { const c = garagePhotoFor(nextG.id); return c && c.use === nextG.id ? <img data-testid="garage-upgrade-photo" src={photoUrl(c)} alt={`${nextG.name} — photo: ${c.author}, ${c.licence}`} title={`Photo: ${c.author} · ${c.licence} · Wikimedia Commons`} style={{ width: 72, height: 44, objectFit: 'cover', borderRadius: 8, flex: 'none' }} /> : null })()}<span>Move to a {nextG.name} ({nextG.slots} bays, up to {nextG.maxSlots})</span></span>
-              <button className="btn sm" disabled={st.credits < nextG.price - g.price * 0.5} onClick={() => ask({ title: nextG.name, price: nextG.price - Math.round(g.price * 0.5), balance: st.credits, detail: `Price after ${fmtCr(Math.round(g.price * 0.5))} trade-in on your ${g.name}.`, onConfirm: () => act((s) => buyGarage(s, nextG.id), { celebrate: { kind: 'garage', title: nextG.name, sub: 'Bigger premises' } }) })}>{fmtCr(nextG.price - Math.round(g.price * 0.5))}</button>
-            </div>
-          )}
+          <div className="eyebrow" style={{ marginTop: 10 }}>Move to a bigger garage</div>
+          <div data-testid="garage-tiers" style={{ display: 'grid', gap: 8, marginTop: 6 }}>
+            {offers.map((o) => (
+              <div key={o.def.id} data-testid={`garage-tier-${o.def.id}`} data-status={o.status} className="row spread" style={{ fontSize: 12.5, padding: '8px 10px', borderRadius: 10, border: `1px solid ${o.status === 'current' ? 'var(--accent)' : 'var(--line)'}`, opacity: o.status === 'below' ? 0.55 : 1, gap: 10 }}>
+                <span className="row" style={{ gap: 10 }}>
+                  {(() => { const c = garagePhotoFor(o.def.id); return c && c.use === o.def.id ? <img data-testid="garage-upgrade-photo" src={photoUrl(c)} alt={`${o.def.name} — photo: ${c.author}, ${c.licence}`} title={`Photo: ${c.author} · ${c.licence} · Wikimedia Commons`} style={{ width: 64, height: 40, objectFit: 'cover', borderRadius: 8, flex: 'none' }} /> : null })()}
+                  <span><b>{o.def.name}</b>
+                    <span className="dim" style={{ display: 'block', fontSize: 11.5 }}>{o.def.slots} bays (up to {o.def.maxSlots > 100 ? 'unlimited' : o.def.maxSlots}){o.repairDiscount ? ` · ${Math.round(o.repairDiscount * 100)}% off repairs` : ''} · {o.facilitiesAllowed.length} of {FACILITIES.length} facilities</span>
+                    {o.status !== 'current' && o.status !== 'below' && <span className="dim" style={{ display: 'block', fontSize: 11.5 }}>You would have {o.baysAfter} bays{o.tradeIn ? ` · ${fmtCr(o.tradeIn)} trade-in on your ${g.name}` : ''}</span>}
+                  </span>
+                </span>
+                {o.status === 'current' ? <span className="chip green"><Check size={11} /> Your garage</span>
+                  : o.status === 'below' ? <span className="chip">Smaller</span>
+                  : <button className="btn sm" data-testid={`garage-buy-${o.def.id}`} disabled={o.status === 'short'} title={o.status === 'short' ? `You need ${fmtCr(o.shortfall)} more.` : undefined}
+                      onClick={() => ask({ title: o.def.name, price: o.cost, balance: st.credits, cta: 'Move', detail: `Price after the ${fmtCr(o.tradeIn)} trade-in on your ${g.name}. Your cars and facilities move with you, and you get ${o.baysAfter} bays.`, onConfirm: () => act((s) => buyGarage(s, o.def.id), { celebrate: { kind: 'garage', title: o.def.name, sub: `Bigger premises · ${o.baysAfter} bays` } }) })}>
+                      <ArrowUpCircle size={13} /> {o.status === 'short' ? `Need ${fmtCr(o.shortfall)} more` : `Move · ${fmtCr(o.cost)}`}</button>}
+              </div>
+            ))}
+          </div>
           <div style={{ marginTop: 8 }}>
             {FACILITIES.map((f) => {
               const has = st.garage!.facilities.includes(f.id)
@@ -87,6 +106,7 @@ export function GarageTab() {
           {!st.cars.length && <div className="dim" style={{ fontSize: 13 }}>No cars yet. <button className="btn sm" onClick={() => go('dealer')}>Dealership</button></div>}
         </Card>
       </div>
+      <GarageDoorPicker onReplay={() => setDoorReplay((n) => n + 1)} />
       {own && def && <CarDetail own={own} def={def} />}
     </div>
   )
@@ -242,4 +262,27 @@ function Livery({ own, def }: { own: OwnedCar; def: CareerCar }) {
 
 function acIdOf(st: { links: Record<string, { sim: string; carId: string }> }, def: CareerCar, own: OwnedCar) {
   return st.links[def.id]?.sim === 'ac' ? st.links[def.id].carId : def.sims.find((m) => m.sim === 'ac') ? idForStage(def.sims.find((m) => m.sim === 'ac')!, own.stage) : null
+}
+
+/** v1.5.34 garage door styles: pick the animated door, see what unlocks the rest, replay the shutter. */
+function GarageDoorPicker({ onReplay }: { onReplay: () => void }) {
+  const { st, act } = useCareer()
+  const styles = doorStyles(st)
+  return (
+    <Card style={{ padding: 18, marginTop: 16 }} data-testid="garage-door-picker">
+      <CardHead icon={<ArrowUpCircle size={16} />} title="Garage door" right={<button className="btn sm" data-testid="garage-door-replay" onClick={onReplay}>Replay door</button>} />
+      <div className="dim" style={{ fontSize: 12.5, marginBottom: 10 }}>The door that rolls up on your garage and when you move premises. Win races, earn titles and move up a tier to unlock more.</div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: 10 }}>
+        {styles.map((d) => (
+          <div key={d.id} data-testid={`door-${d.id}`} data-locked={!d.unlocked} data-active={d.active} style={{ border: `1px solid ${d.active ? 'var(--accent)' : 'var(--line)'}`, borderRadius: 12, padding: 10, display: 'grid', gap: 6 }}>
+            <div aria-hidden style={{ position: 'relative', height: 62, borderRadius: 8, overflow: 'hidden', background: d.face, filter: d.unlocked ? undefined : 'grayscale(1) brightness(0.5)' }}><GarageDoorFace door={d} rail={8} /></div>
+            <b style={{ fontSize: 12.5 }}>{d.name}</b>
+            <div className="dim" style={{ fontSize: 11 }}>{d.unlocked ? d.blurb : `Locked · ${d.hint}`}</div>
+            {d.active ? <span className="chip green"><Check size={11} /> On your garage</span>
+              : <button className="btn sm" disabled={!d.unlocked} title={d.unlocked ? undefined : d.hint} data-testid={`door-pick-${d.id}`} onClick={() => { if (act((s) => setGarageDoor(s, d.id), { ok: `${d.name} fitted to your garage.` })) onReplay() }}>{d.unlocked ? 'Fit this door' : 'Locked'}</button>}
+          </div>
+        ))}
+      </div>
+    </Card>
+  )
 }

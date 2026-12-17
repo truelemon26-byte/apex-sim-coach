@@ -137,11 +137,11 @@ describe('#3 inbox: real data, offers, negotiation', () => {
 
 describe('#4 driver interviews', () => {
   const facts = (o: Partial<InterviewFacts> = {}): InterviewFacts => ({ track: 'Brands Hatch', series: 'Hot Hatch', car: 'Abarth', round: 1, damagePct: 0, fault: 'none', ...o })
-  it('builds a 3-question session from a real round; every answer is a detailed multi-sentence quote', () => {
+  it('builds a 4-question session (v1.5.34, was 3) from a real round; every answer is a detailed multi-sentence quote', () => {
     let st = withSeason(); st = settle(st, 0, 4)
     const iv = pendingInterviews(st)[0]
     expect(iv).toBeTruthy()
-    expect(iv.questions.length).toBe(3)
+    expect(iv.questions.length).toBe(4)
     for (const q of iv.questions) {
       expect(q.answers.length).toBeGreaterThanOrEqual(3)
       expect(q.text).toMatch(/Brands|P4|Hatch|R1|\w+ /)

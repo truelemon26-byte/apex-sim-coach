@@ -9,6 +9,7 @@
 // Career persistence: each session's damage is added to the owned car (OwnedCar.damage), capped at 100% per zone, and
 // stays until it is repaired in the Garage for Apex Credits. Unrepaired damage costs performance on the next launch: the
 // player's car gets a power restrictor sized from the damage (aero drag, misalignment, cooling), written to race.ini.
+import { GARAGE_REPAIR_DISCOUNT } from './garageCapacity'
 import type { CareerCar } from './catalog'
 import { fmtCr, SPONSORS, licenceById, LOWEST_RACE_WIN, REPAIR_COST_CAP } from './catalog'
 import { CareerError, news, tx, type CareerState, type OwnedCar } from './engine'
@@ -255,7 +256,9 @@ export interface RepairQuote { items: { zone: DamageZone; label: string; pct: nu
 export function repairQuote(st: Pick<CareerState, 'garage' | 'staff'> & Partial<Pick<CareerState, 'sponsors' | 'team' | 'licences'>>, car: Pick<OwnedCar, 'damage'>, def: Pick<CareerCar, 'price'>, zones: readonly DamageZone[] = DAMAGE_ZONES): RepairQuote {
   const z = damageOf(car)
   const parts = st.garage?.facilities.includes('partsstore'), mech = st.staff.includes('mechanic')
-  const red = (parts ? 0.8 : 1) * (mech ? 0.85 : 1)
+  // v1.5.34: a bigger garage tier takes a further cut (GARAGE_REPAIR_DISCOUNT: unit 5%, workshop 10%, compound 15%)
+  const tierCut = st.garage ? GARAGE_REPAIR_DISCOUNT[st.garage.tier] ?? 0 : 0
+  const red = (parts ? 0.8 : 1) * (mech ? 0.85 : 1) * (1 - tierCut)
   // v1.5.6 repair cap: the gross bill for the whole car never reaches REPAIR_COST_CAP (below the lowest race win); every zone is
   // scaled by the same factor so a zone-by-zone repair can never add up to more than the full repair
   const gross = zoneRepairCosts(z, def.price)
@@ -264,7 +267,7 @@ export function repairQuote(st: Pick<CareerState, 'garage' | 'staff'> & Partial<
   const total = items.reduce((a, i) => a + i.cost, 0)
   const cover = sponsorRepairCover({ sponsors: st.sponsors ?? [], team: st.team ?? null, licences: st.licences ?? [] })
   const sponsorCovered = Math.round((total * cover.pct) / 100)
-  return { items, total, discount: Math.max(0, full - total), discountLabel: parts || mech ? [parts && 'parts store −20%', mech && 'mechanic −15%'].filter(Boolean).join(', ') : null, sponsorPct: cover.pct, sponsorCovered, net: total - sponsorCovered, sponsorReasons: cover.reasons, sponsors: cover.sponsors }
+  return { items, total, discount: Math.max(0, full - total), discountLabel: parts || mech || tierCut ? [tierCut && `garage tier −${Math.round(tierCut * 100)}%`, parts && 'parts store −20%', mech && 'mechanic −15%'].filter(Boolean).join(', ') : null, sponsorPct: cover.pct, sponsorCovered, net: total - sponsorCovered, sponsorReasons: cover.reasons, sponsors: cover.sponsors }
 }
 
 /** Repair some zones (or all) for Apex Credits: the cost is deducted and those zones go back to 0%. */

@@ -4,6 +4,7 @@
 import { gridFor, TEAM_NAMES, type GridSetting, type Team } from './gridSize'
 import { carEligibleFor, isMakerClub, makerClubById, seriesPrizeCar } from './makerClubs'
 import { allCareerCars } from './mapping'
+import { GARAGE_REPAIR_DISCOUNT, carBayCheck, garageCapacity, garageOffers, normaliseGarage } from './garageCapacity'
 import type { LearningLevel } from '../types'
 import { roundsFor } from './seasonLength'
 import type { SimId } from '../types'
@@ -61,6 +62,8 @@ export interface Round {
   rewards?: import('./payout').SessionReward[]
   /** v1.5.4 damage recorded in each session (damage.ts, % per zone) */
   sessionDamage?: { key: string; zones: import('./damage').Zones }[]
+  /** v1.5.34 the conditions the race was launched in (Pure weather kind + time of day), for the press and the narrator */
+  raceConditions?: { weather: string; timeOfDay: 'day' | 'dusk' | 'night'; at: string }
 }
 export interface Season { id: string; number: number; series: SeriesId; carUid: string; tier: 1 | 2 | 3 | 4; startDate: string; rounds: Round[]; rivals: Rival[]; done: boolean; points: number; finalPosition?: number; /** v1.5 regional tier. */ region?: RegionId; /** v1.5.1 team league: teams of 2 (Liam's team = playerTeam); absent = all independents */ teams?: Team[]; playerTeam?: string }
 export interface NewsItem { id: string; at: string; kind: 'result' | 'purchase' | 'contract' | 'sponsor' | 'licence' | 'season' | 'pb' | 'info'; text: string; sessionId?: string }
@@ -160,6 +163,8 @@ export interface CareerState {
   inbox?: import('./inbox').InboxState
   /** v1.5.7 driver interviews given (each pays once) */
   interviews?: import('./interviews').InterviewState
+  /** v1.5.34 chosen animated garage door style (garageDoors.ts); missing / locked = the starter door */
+  garageDoor?: string | null
   /** v1.5.7 paddock feed likes / reposts / bookmarks / follows */
   social?: import('./socialFeed').SocialState
   /** v1.5.11 in-game calendar: date, published emails / news, what has arrived, simulation reports (calendar.ts). Missing = migrated on load. */
@@ -246,6 +251,9 @@ export function migrateCareer(raw: unknown): CareerState {
     merged.stats = { ...base.stats, ...(merged.stats ?? {}) }
     merged.training = { claimed: { ...(merged.training?.claimed ?? {}) } }
     merged.avatar = { ...DEFAULT_AVATAR, ...(merged.avatar ?? {}) }
+    if (typeof merged.garageDoor !== 'string') merged.garageDoor = null // v1.5.34 garage door choice (garageDoors.ts)
+    // v1.5.34: one consistent bay count on load (garageCapacity.ts): unknown tier, missing / stale / out-of-range slots repaired
+    merged.garage = normaliseGarage(merged.garage)
     merged.unlocked = Array.isArray(merged.unlocked) ? merged.unlocked.filter((u) => u && typeof u.id === 'string') : []
     merged.cosmetics = { ...base.cosmetics, ...(merged.cosmetics ?? {}), decor: Array.isArray(merged.cosmetics?.decor) ? merged.cosmetics.decor : [] }
     merged.rivalRoster = Array.isArray(merged.rivalRoster) ? merged.rivalRoster : []
@@ -396,28 +404,34 @@ const facilityOk = (tier: GarageTier, min: GarageTier) => GARAGES.findIndex((g) 
 export function buyGarage(st: CareerState, tier: GarageTier): CareerState {
   if (!st.started) fail('Start your career first.')
   if (tryoutPending(st)) fail(TRYOUT_LOCK_MESSAGE)
-  const g = garageById(tier)
-  const cur = st.garage ? garageById(st.garage.tier) : null
-  if (cur && GARAGES.indexOf(g) <= GARAGES.indexOf(cur)) fail(`You already have a ${cur.name}.`)
-  const tradeIn = cur ? Math.round(cur.price * 0.5) : 0
-  let s = tx(st, -(g.price - tradeIn), 'garage', cur ? `${g.name} (minus ${fmtCr(tradeIn)} trade-in on the ${cur.name})` : g.name)
-  const extra = st.garage ? Math.max(0, st.garage.slots - (cur?.slots ?? 0)) : 0
-  s = { ...s, garage: { tier, slots: Math.min(g.maxSlots, g.slots + extra), facilities: st.garage?.facilities ?? [] } }
+  const g = GARAGES.find((x) => x.id === tier)
+  if (!g) fail('That garage is not on the market.')
+  // v1.5.34: one capacity source (garageCapacity.ts): the current tier, its trade-in and bought bays come from the normalised save
+  const cap = garageCapacity(st)
+  const cur = cap ? garageById(cap.tier) : null
+  if (cur && GARAGES.indexOf(g!) <= GARAGES.indexOf(cur)) fail(`You already have a ${cur.name}${GARAGES.indexOf(g!) < GARAGES.indexOf(cur) ? ', which is bigger' : ''}.`)
+  const offer = garageOffers(st).find((o) => o.def.id === tier)!
+  if (st.credits < offer.cost) fail(`The ${g!.name} costs ${fmtCr(offer.cost)}${cur ? ` after the ${fmtCr(offer.tradeIn)} trade-in` : ''}. You need ${fmtCr(offer.cost - st.credits)} more.`)
+  let s = tx(st, -offer.cost, 'garage', cur ? `${g!.name} (minus ${fmtCr(offer.tradeIn)} trade-in on the ${cur.name})` : g!.name)
+  s = { ...s, garage: { tier, slots: offer.baysAfter, facilities: normaliseGarage(st.garage)?.facilities ?? [] } }
   if (!cur) s = { ...s, licences: [...new Set([...s.licences, 'novice' as LicenceId, 'rally-novice' as LicenceId])], tyreStock: s.tyreStock + 1 }
-  return news(s, 'purchase', cur ? `Moved up to a ${g.name}.` : `Signed the lease on a ${g.name}. Novice permits issued.`)
+  return news(s, 'purchase', cur ? `Moved up to a ${g!.name}: ${offer.baysAfter} bays${GARAGE_REPAIR_DISCOUNT[tier] ? `, ${Math.round(GARAGE_REPAIR_DISCOUNT[tier] * 100)}% off repairs` : ''}.` : `Signed the lease on a ${g!.name}. Novice permits issued.`)
 }
 
 export function buySlot(st: CareerState): CareerState {
-  if (!st.garage) fail('Buy a garage first.')
-  const g = garageById(st.garage!.tier)
-  if (st.garage!.slots >= g.maxSlots) fail(`The ${g.name} is full — upgrade the garage for more space.`)
-  const s = tx(st, -g.slotPrice, 'garage', `Extra car bay (${g.name})`)
-  return { ...s, garage: { ...s.garage!, slots: s.garage!.slots + 1 } }
+  const cap = garageCapacity(st)
+  if (!cap) fail('Buy a garage first.')
+  if (!cap!.canAddBay) fail(`The ${cap!.name} is full: it already has all ${cap!.max} bays it can hold. Move up a garage tier for more space.`)
+  if (st.credits < cap!.bayPrice) fail(`An extra bay costs ${fmtCr(cap!.bayPrice)}. You need ${fmtCr(cap!.bayPrice - st.credits)} more.`)
+  const s = tx(st, -cap!.bayPrice, 'garage', `Extra car bay (${cap!.name})`)
+  const g = normaliseGarage(s.garage)!
+  return news({ ...s, garage: { ...g, slots: cap!.capacity + 1 } }, 'purchase', `Extra bay marked out: your ${cap!.name} now holds ${cap!.capacity + 1} cars (${cap!.used} parked, ${cap!.capacity + 1 - cap!.used} free).`)
 }
 
 export function buyFacility(st: CareerState, id: FacilityId): CareerState {
   const f = FACILITIES.find((x) => x.id === id)!
   if (!st.garage) fail('Buy a garage first.')
+  st = { ...st, garage: normaliseGarage(st.garage) }
   if (st.garage!.facilities.includes(id)) fail(`You already have a ${f.name}.`)
   if (!facilityOk(st.garage!.tier, f.minGarage)) fail(`A ${f.name} needs at least a ${garageById(f.minGarage).name}.`)
   const s = tx(st, -f.price, 'facility', f.name)
@@ -426,8 +440,9 @@ export function buyFacility(st: CareerState, id: FacilityId): CareerState {
 
 export function buyCar(st: CareerState, car: CareerCar, at?: string): CareerState {
   if (tryoutPending(st)) fail(TRYOUT_LOCK_MESSAGE)
-  if (!st.garage) fail('You need a garage before you can buy a car.')
-  if (st.cars.length >= st.garage!.slots) fail(`No free bay: your ${garageById(st.garage!.tier).name} holds ${st.garage!.slots} car${st.garage!.slots > 1 ? 's' : ''}.`)
+  // v1.5.34: the same check the Dealership button uses (garageCapacity.ts)
+  const bay = carBayCheck(st)
+  if (!bay.ok) fail(bay.reason!)
   let s = tx(st, -car.price, 'car', car.name, car.id, at)
   const [uid, seq] = nextId(s, 'car')
   s = { ...s, seq, cars: [...s.cars, { uid, carId: car.id, stage: 'street', livery: null, skins: [], activeSkin: null, boughtAt: at ?? new Date().toISOString(), spent: car.price, events: 0 }], activeCar: s.activeCar ?? uid }
@@ -1011,7 +1026,7 @@ export function awardPrizeCar(st: CareerState, season: Pick<Season, 'id' | 'numb
   if (!car) return st
   const label = SERIES.find((x) => x.id === season.series)?.name ?? season.series
   const owned = st.cars.some((c) => c.carId === car.id)
-  const full = !st.garage || st.cars.length >= st.garage.slots
+  const full = (garageCapacity(st)?.free ?? 0) <= 0
   if (owned || full) {
     const cash = Math.round(car.price * RESALE.car)
     const s = tx(st, cash, 'prize', `${label} champion: ${car.name} prize paid as cash (${owned ? 'already in your garage' : 'no free bay'})`, season.id, at)

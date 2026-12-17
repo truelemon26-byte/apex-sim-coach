@@ -2,7 +2,7 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { CheckCircle2, Coins, Gamepad2, Sparkles, X, XCircle, Info } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { LICENCES, fmtCr } from '@shared/career'
+import { LICENCES, activeDoor, fmtCr } from '@shared/career'
 import { celebrationSfx } from '../../lib/careerNarration'
 import { playSfx } from '../../lib/voiceover'
 import { useApp } from '../../lib/store'
@@ -10,7 +10,7 @@ import { LicenceCard } from './fx'
 import { Fireworks, LicenceReveal } from './LicenceReveal'
 import { AnimatedNumber } from '../ui'
 import { useCareer } from '../../lib/career'
-import { DriverPhoto } from './photos'
+import { DriverPhoto, GarageDoorFace } from './photos'
 
 export function Credits({ value, big }: { value: number; big?: boolean }) {
   const prev = useRef(value)
@@ -68,7 +68,7 @@ export function useConfirm() {
 export function CelebrationLayer() {
   const { celebration: c, dismiss, st } = useCareer()
   const driverName = useApp((x) => x.profile.name)
-  const reduce = useReducedMotion()
+  const reduce = !!useReducedMotion() || !!useApp((x) => x.settings?.reducedMotion)
   useEffect(() => {
     if (!c) return
     celebrationSfx(c) // v1.5.2 recorded effect (falls back to the synth cue)
@@ -89,9 +89,10 @@ export function CelebrationLayer() {
           ))}
           {c.kind === 'garage' && !reduce && (
             // roller door lifting to reveal the new garage
-            <motion.div aria-hidden initial={{ y: 0 }} animate={{ y: '-105%' }} transition={{ duration: 1.6, delay: 0.3, ease: [0.6, 0, 0.3, 1] }}
-              style={{ position: 'absolute', inset: 0, zIndex: 2, background: 'repeating-linear-gradient(180deg, #4a5160 0 22px, #2f3541 22px 26px)', boxShadow: '0 20px 40px #000' }}>
-              <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 18, background: '#ffb020' }} />
+            // v1.5.34: in the garage door style the player picked (garageDoors.ts)
+            <motion.div aria-hidden data-testid="celebration-door" data-door={activeDoor(st).id} initial={{ y: 0 }} animate={{ y: '-105%' }} transition={{ duration: 1.6, delay: 0.3, ease: [0.6, 0, 0.3, 1] }}
+              style={{ position: 'absolute', inset: 0, zIndex: 2, background: activeDoor(st).face, boxShadow: '0 20px 40px #000' }}>
+              <GarageDoorFace door={activeDoor(st)} />
             </motion.div>
           )}
           <motion.div initial={{ scale: 0.6, y: 40 }} animate={{ scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 160, damping: 14 }} style={{ textAlign: 'center', position: 'relative' }}>

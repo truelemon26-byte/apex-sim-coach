@@ -38,6 +38,7 @@ import { installCareer } from './lib/career'
 import { installCup } from './lib/cup'
 import { installTray } from './lib/tray'
 import { CareerToast, CelebrationLayer } from './components/career/parts'
+import { DamageLaunchModal } from './components/career/DamageLaunchModal'
 import { UnlockRevealLayer } from './components/career/fx'
 import { CareerTutorial } from './components/career/CareerTutorial'
 import { Subtitles } from './components/Subtitles'
@@ -195,6 +196,7 @@ export default function App() {
       {ready && <CelebrationLayer />}
       {ready && <UnlockRevealLayer />}
       {ready && <CareerToast />}
+      {ready && <DamageLaunchModal />}
       {ready && !onboarding && <CareerTutorial />}
       {ready && !onboarding && <BreakReminder />}
       <Subtitles />

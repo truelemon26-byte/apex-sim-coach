@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
 import { CalendarDays, Car, Flag, HandCoins, Mail, ShieldCheck, Swords, Trophy, Users } from 'lucide-react'
-import { CAREER_CARS, EVENT_TIERS, ROOKIE_LOAN, SERIES, bailout, canBailout, currentSeasonNo, fmtCr, garageById, licenceById, licenceGrade, seriesById, standings, takeLoan, TEAMS } from '@shared/career'
+import { CAREER_CARS, EVENT_TIERS, ROOKIE_LOAN, SERIES, bailout, canBailout, garageCapacity, currentSeasonNo, fmtCr, garageById, licenceById, licenceGrade, seriesById, standings, takeLoan, TEAMS } from '@shared/career'
 import { Card, CardHead, stagger } from '../../components/ui'
 import { Credits } from '../../components/career/parts'
 import { TrackPhoto } from '../../components/career/media'
@@ -21,6 +21,7 @@ import { activeDriverModel, calendarDate, fmtDay, nightPlanFor, TIME_OF_DAY_LABE
 
 export function Hub() {
   const { st, act, cars } = useCareer()
+  const cap = garageCapacity(st)
   const { go } = useCtx()
   const catalog = cars()
   const season = st.seasons.find((s) => !s.done)
@@ -63,7 +64,7 @@ export function Hub() {
         })()}
         <div className="row" style={{ gap: 8, flexWrap: 'wrap', padding: '10px 18px' }}>
           <span className="chip cyan"><ShieldCheck size={12} /> {topLicence?.name ?? 'No licence'}</span>
-          {st.garage && <span className="chip amber">{garageById(st.garage.tier).name} · {st.cars.length}/{st.garage.slots} bays</span>}
+          {cap && <span className="chip amber" data-testid="hub-bays">{cap.name} · {cap.used}/{cap.capacity} bays</span>}
           <span className="chip">{st.stats.races} races · {st.stats.podiums} podiums · {st.stats.wins} wins</span>
           <span className="chip violet">Reputation {st.reputation}</span>
           <button className="chip cyan" data-testid="hub-calendar-date" onClick={() => go('calendar')} style={{ cursor: 'pointer' }}><CalendarDays size={12} /> {fmtDay(calendarDate(st), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}{next && season ? ` · R${next.index} ${TIME_OF_DAY_LABEL[nightPlanFor(season, next).timeOfDay]}` : ''}</button>
@@ -93,8 +94,8 @@ export function Hub() {
 
       {st.garage && (
         <Card hover={false} style={{ padding: 14, marginTop: 16 }}>
-          <CardHead icon={<Car size={16} />} title="Garage" right={<button className="btn sm" onClick={() => go('garage')}>Open garage</button>} />
-          <GarageCollection compact slots={st.garage.slots} cars={st.cars} catalog={catalog.length ? catalog : CAREER_CARS} links={st.links} onSelect={(uid: string) => go('garage', uid)} />
+          <CardHead icon={<Car size={16} />} title="Garage" right={<span className="row" style={{ gap: 6 }}>{cap && cap.tier !== 'compound' && <button className="btn sm" data-testid="hub-upgrade-garage" onClick={() => go('garage')}>Upgrade garage</button>}<button className="btn sm" onClick={() => go('garage')}>Open garage</button></span>} />
+          <GarageCollection compact slots={cap?.capacity ?? st.garage.slots} cars={st.cars} catalog={catalog.length ? catalog : CAREER_CARS} links={st.links} onSelect={(uid: string) => go('garage', uid)} />
         </Card>
       )}
 

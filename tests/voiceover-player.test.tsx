@@ -79,7 +79,11 @@ describe('career events → narration', () => {
     expect(vo.useSubtitle.getState().text).toBe('New kit. Looking the part.')
     vo.stopVoiceover()
     useCareer.setState({ celebration: { kind: 'podium', position: 1, title: 'P1 — podium!' } })
-    expect(vo.useSubtitle.getState().text).toBe('You finished P1. Chequered flag. That’s a win!')
+    // v1.5.34: the result is followed by one of the pre-recorded race.win variants (non-repeating) instead of the single legacy line
+    const sub = vo.useSubtitle.getState().text ?? ''
+    expect(sub.startsWith('You finished P1.')).toBe(true)
+    const { NARRATOR_LINES } = await import('../src/shared/voice/narratorLines')
+    expect(NARRATOR_LINES['race.win'].some((l) => sub.includes(l))).toBe(true)
     useCareer.setState({ toast: { text: 'Saved to slot 1: Liam', tone: 'ok' } })
     useCareer.setState({ acLaunch: { tagId: 'r1', label: 'Race', at: '' } })
     expect(vo.voBusy()).toBe(false)

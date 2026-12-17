@@ -16947,8 +16947,1997 @@
       "hash": "2a08e871e492e80f",
       "model": "eleven_multilingual_v2",
       "bytes": 74021
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.career.intro.02.mp3": {
+      "id": "nar.career.intro.02",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "There you are. The garage lights are on and the mechanics have been waiting. Shall we go racing?",
+      "hash": "0149769ed6af35b4",
+      "model": "eleven_multilingual_v2",
+      "bytes": 79037
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.career.intro.01.mp3": {
+      "id": "nar.career.intro.01",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Welcome back to the paddock. The coffee is on, the car is warm, and the season will not win itself.",
+      "hash": "2684fe3be071870a",
+      "model": "eleven_multilingual_v2",
+      "bytes": 113310
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.career.intro.04.mp3": {
+      "id": "nar.career.intro.04",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Back in the hot seat. Every great career is built one weekend at a time, and this is the next one.",
+      "hash": "64c8e1b54e9ba726",
+      "model": "eleven_multilingual_v2",
+      "bytes": 97845
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.career.intro.03.mp3": {
+      "id": "nar.career.intro.03",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Good to have you back. Somewhere out there a rival is studying your lap times. Let us give them something to worry about.",
+      "hash": "48f6aa4ea124b853",
+      "model": "eleven_multilingual_v2",
+      "bytes": 101189
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.career.intro.05.mp3": {
+      "id": "nar.career.intro.05",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The paddock never really sleeps. Pick up where you left off, and let us find some lap time.",
+      "hash": "c243a34ccd31e388",
+      "model": "eleven_multilingual_v2",
+      "bytes": 75275
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.career.intro.06.mp3": {
+      "id": "nar.career.intro.06",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Welcome back. The tyres are stacked, the fuel is in, and the grid is waiting for you.",
+      "hash": "260d79661ab32233",
+      "model": "eleven_multilingual_v2",
+      "bytes": 76111
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.career.intro.07.mp3": {
+      "id": "nar.career.intro.07",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Ah, the sound of a career in progress. Let us see what today brings.",
+      "hash": "ef7e3db3999bb44b",
+      "model": "eleven_multilingual_v2",
+      "bytes": 56049
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.career.intro.08.mp3": {
+      "id": "nar.career.intro.08",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Kettle on, helmet ready. Your racing life continues right here.",
+      "hash": "cee223f2a5ec3bf6",
+      "model": "eleven_multilingual_v2",
+      "bytes": 58139
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.season.start.01.mp3": {
+      "id": "nar.season.start.01",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A brand new season. Clean slate, fresh calendar, and every rival thinks this is their year. Prove them wrong.",
+      "hash": "cf3f589e5a268625",
+      "model": "eleven_multilingual_v2",
+      "bytes": 127520
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.season.start.02.mp3": {
+      "id": "nar.season.start.02",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The calendar is printed and the transporters are loaded. Here we go again, from round one.",
+      "hash": "be0a252ad22d4356",
+      "model": "eleven_multilingual_v2",
+      "bytes": 76111
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.season.start.03.mp3": {
+      "id": "nar.season.start.03",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "New season, new story. Nobody has a point yet, and nobody has an excuse.",
+      "hash": "f9698f56010106c0",
+      "model": "eleven_multilingual_v2",
+      "bytes": 65662
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.season.start.04.mp3": {
+      "id": "nar.season.start.04",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The championship resets tonight. Whatever happened last year is history. This one is yours to write.",
+      "hash": "73dce9a547c19d40",
+      "model": "eleven_multilingual_v2",
+      "bytes": 99935
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.season.start.05.mp3": {
+      "id": "nar.season.start.05",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Round one is on the horizon. Butterflies are normal. They mean you care.",
+      "hash": "ee2ff0155db4bcef",
+      "model": "eleven_multilingual_v2",
+      "bytes": 77783
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.season.start.06.mp3": {
+      "id": "nar.season.start.06",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A fresh season begins, and the paddock is buzzing. Time to make some noise.",
+      "hash": "0c8510074a50c0f7",
+      "model": "eleven_multilingual_v2",
+      "bytes": 79037
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.season.start.07.mp3": {
+      "id": "nar.season.start.07",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The first test is behind you. Now it counts for real.",
+      "hash": "75a2160f173d9c80",
+      "model": "eleven_multilingual_v2",
+      "bytes": 54377
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.season.start.08.mp3": {
+      "id": "nar.season.start.08",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Pens poised, stopwatches ready. Season begins.",
+      "hash": "22dedba3e1f539ba",
+      "model": "eleven_multilingual_v2",
+      "bytes": 46436
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.weekend.buildup.01.mp3": {
+      "id": "nar.weekend.buildup.01",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Race weekend. The circuit is quiet now, but by Sunday afternoon it will be roaring.",
+      "hash": "9748b2a27b2a8b03",
+      "model": "eleven_multilingual_v2",
+      "bytes": 83634
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.weekend.buildup.02.mp3": {
+      "id": "nar.weekend.buildup.02",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Here we go. Practice to learn it, qualifying to earn your place, and the race to settle it.",
+      "hash": "f107242d87ca6ff0",
+      "model": "eleven_multilingual_v2",
+      "bytes": 93247
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.weekend.buildup.03.mp3": {
+      "id": "nar.weekend.buildup.03",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The kerbs are painted, the grandstands are filling, and the stewards are sharpening their pencils. It is race week.",
+      "hash": "d0b66025ccb28e5d",
+      "model": "eleven_multilingual_v2",
+      "bytes": 102861
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.weekend.buildup.04.mp3": {
+      "id": "nar.weekend.buildup.04",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Another weekend, another chance. Get your laps in early and build the confidence from there.",
+      "hash": "84c12bc1c0ee46d3",
+      "model": "eleven_multilingual_v2",
+      "bytes": 85724
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.weekend.buildup.05.mp3": {
+      "id": "nar.weekend.buildup.05",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The entry list is out and your name is on it. Time to find out what this weekend holds.",
+      "hash": "aa30557dc4689b92",
+      "model": "eleven_multilingual_v2",
+      "bytes": 68588
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.weekend.buildup.06.mp3": {
+      "id": "nar.weekend.buildup.06",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Every corner here has a story. Make sure this weekend adds a good one.",
+      "hash": "6dca2d7826dfa46d",
+      "model": "eleven_multilingual_v2",
+      "bytes": 67752
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.weekend.buildup.07.mp3": {
+      "id": "nar.weekend.buildup.07",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Track walk done, set-up sheet ready. All that is left is to drive it.",
+      "hash": "b082517f9e5d7e09",
+      "model": "eleven_multilingual_v2",
+      "bytes": 77783
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.weekend.buildup.08.mp3": {
+      "id": "nar.weekend.buildup.08",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A new circuit on the calendar, and a fresh chance to make your mark.",
+      "hash": "07c244578fd1c2f2",
+      "model": "eleven_multilingual_v2",
+      "bytes": 67752
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.weekend.buildup.10.mp3": {
+      "id": "nar.weekend.buildup.10",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Feel that? That is race-weekend tension. Use it.",
+      "hash": "a96a77615bad2487",
+      "model": "eleven_multilingual_v2",
+      "bytes": 53123
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.weekend.buildup.09.mp3": {
+      "id": "nar.weekend.buildup.09",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The engineers have done their homework. Now it is your turn to do yours, one lap at a time.",
+      "hash": "0e544db9920301ed",
+      "model": "eleven_multilingual_v2",
+      "bytes": 86560
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.weekend.buildup.12.mp3": {
+      "id": "nar.weekend.buildup.12",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "You have done the miles. Now go and enjoy the circuit.",
+      "hash": "3bc8c645e67b4d1c",
+      "model": "eleven_multilingual_v2",
+      "bytes": 53959
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.weekend.buildup.11.mp3": {
+      "id": "nar.weekend.buildup.11",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The paddock is filling up, the hospitality units are open, and the smell of hot brakes is in the air. Race weekend.",
+      "hash": "6e89ad23b27003ba",
+      "model": "eleven_multilingual_v2",
+      "bytes": 103696
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.weekend.buildup.13.mp3": {
+      "id": "nar.weekend.buildup.13",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Grid walk later, but for now the job is simple. Learn the track and find the limit.",
+      "hash": "e088500b6a3016f9",
+      "model": "eleven_multilingual_v2",
+      "bytes": 85724
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.weekend.buildup.14.mp3": {
+      "id": "nar.weekend.buildup.14",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A quick reminder: tidy laps first, fast laps second. The speed will come.",
+      "hash": "b301cd52318d19f9",
+      "model": "eleven_multilingual_v2",
+      "bytes": 84470
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.weekend.buildup.15.mp3": {
+      "id": "nar.weekend.buildup.15",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "It is a long weekend. Pace yourself, and peak on Sunday.",
+      "hash": "2355697fc3e313b5",
+      "model": "eleven_multilingual_v2",
+      "bytes": 53123
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.weekend.buildup.16.mp3": {
+      "id": "nar.weekend.buildup.16",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Somewhere in that timing screen is a lap with your name on it. Go and find it.",
+      "hash": "d7febbba60cf870a",
+      "model": "eleven_multilingual_v2",
+      "bytes": 74439
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.weekend.night.01.mp3": {
+      "id": "nar.weekend.night.01",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A night race. The floodlights are humming, the track is cooling, and the braking markers are harder to see. Trust your references.",
+      "hash": "74ca8ee5e2dad800",
+      "model": "eleven_multilingual_v2",
+      "bytes": 132536
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.weekend.night.02.mp3": {
+      "id": "nar.weekend.night.02",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Racing under the lights tonight. It is magical from the grandstand and a proper test from the cockpit.",
+      "hash": "1bde27060acbaee5",
+      "model": "eleven_multilingual_v2",
+      "bytes": 107458
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.weekend.night.04.mp3": {
+      "id": "nar.weekend.night.04",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Dusk is falling over the circuit. The shadows play tricks, so pick your markers and stick to them.",
+      "hash": "b67b397d968ec652",
+      "model": "eleven_multilingual_v2",
+      "bytes": 84888
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.weekend.night.03.mp3": {
+      "id": "nar.weekend.night.03",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "As the sun goes down, the grip changes. Stay sharp in the first few laps, the track is still finding its feet.",
+      "hash": "aa38d786bc2d825d",
+      "model": "eleven_multilingual_v2",
+      "bytes": 107458
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.win.01.mp3": {
+      "id": "nar.race.win.01",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Chequered flag, and you have won it! Absolutely superb. Soak it in.",
+      "hash": "5e2f5ed8ad274436",
+      "model": "eleven_multilingual_v2",
+      "bytes": 67334
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.weekend.night.05.mp3": {
+      "id": "nar.weekend.night.05",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Lights on, visors clear. Night racing rewards the brave and punishes the careless.",
+      "hash": "7e5dfcd0f6bad95c",
+      "model": "eleven_multilingual_v2",
+      "bytes": 85724
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.win.03.mp3": {
+      "id": "nar.race.win.03",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Winner! The top step is yours. That is the kind of drive people remember.",
+      "hash": "1ef2ea9f18149543",
+      "model": "eleven_multilingual_v2",
+      "bytes": 81963
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.win.02.mp3": {
+      "id": "nar.race.win.02",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "That is a victory! Head down, perfect execution, and a crew going wild on the pit wall.",
+      "hash": "93f078d81177b16b",
+      "model": "eleven_multilingual_v2",
+      "bytes": 91576
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.win.04.mp3": {
+      "id": "nar.race.win.04",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "And there it is. A race win, earned the hard way. Brilliant driving.",
+      "hash": "e369042a186692eb",
+      "model": "eleven_multilingual_v2",
+      "bytes": 72350
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.win.05.mp3": {
+      "id": "nar.race.win.05",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "First across the line! Every lap, every corner, every decision. It all came together.",
+      "hash": "1666029138596480",
+      "model": "eleven_multilingual_v2",
+      "bytes": 90322
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.win.06.mp3": {
+      "id": "nar.race.win.06",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "You have done it. A win, and nobody can take it away from you.",
+      "hash": "f6749139857b6881",
+      "model": "eleven_multilingual_v2",
+      "bytes": 53123
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.win.07.mp3": {
+      "id": "nar.race.win.07",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Victory! That will look rather good in the trophy cabinet.",
+      "hash": "b7fb6c18ce773197",
+      "model": "eleven_multilingual_v2",
+      "bytes": 46436
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.win.08.mp3": {
+      "id": "nar.race.win.08",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The flag falls and you are the winner. The paddock will be talking about that one tonight.",
+      "hash": "0a7855c06030b25a",
+      "model": "eleven_multilingual_v2",
+      "bytes": 89486
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.win.09.mp3": {
+      "id": "nar.race.win.09",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Magnificent. Controlled, fast, and not a wheel out of place. That is a winning drive.",
+      "hash": "3cec62711cf35a95",
+      "model": "eleven_multilingual_v2",
+      "bytes": 82798
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.win.10.mp3": {
+      "id": "nar.race.win.10",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Lights to flag, you were the class of the field today. Enjoy every second of this.",
+      "hash": "f61a143d1dd7492f",
+      "model": "eleven_multilingual_v2",
+      "bytes": 77783
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.win.11.mp3": {
+      "id": "nar.race.win.11",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Race win! Get yourself up onto that podium and let them hear you.",
+      "hash": "ec6253517a107520",
+      "model": "eleven_multilingual_v2",
+      "bytes": 60647
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.win.12.mp3": {
+      "id": "nar.race.win.12",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Fantastic stuff. That is what all the hard work was for. A win!",
+      "hash": "c1d2a4ec30a4ea15",
+      "model": "eleven_multilingual_v2",
+      "bytes": 56885
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.win.13.mp3": {
+      "id": "nar.race.win.13",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The crowd is on its feet and the team are climbing the pit wall fence. That is a win!",
+      "hash": "3b1689af6883fd97",
+      "model": "eleven_multilingual_v2",
+      "bytes": 81963
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.win.14.mp3": {
+      "id": "nar.race.win.14",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Sensational. You made the hard bits look easy and the easy bits look perfect. Race winner.",
+      "hash": "487813efc02f854a",
+      "model": "eleven_multilingual_v2",
+      "bytes": 74021
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.win.15.mp3": {
+      "id": "nar.race.win.15",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Nobody could live with you today. A well deserved victory.",
+      "hash": "7dc572ffcfe9b8f3",
+      "model": "eleven_multilingual_v2",
+      "bytes": 54377
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.win.16.mp3": {
+      "id": "nar.race.win.16",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Take a bow. That was a masterclass from start to finish.",
+      "hash": "9aaf82c738adb6e6",
+      "model": "eleven_multilingual_v2",
+      "bytes": 47272
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.firstwin.01.mp3": {
+      "id": "nar.race.firstwin.01",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Your first ever win! Remember this moment. Every great career has a day like today.",
+      "hash": "d0839d0ea58b8265",
+      "model": "eleven_multilingual_v2",
+      "bytes": 77783
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.firstwin.02.mp3": {
+      "id": "nar.race.firstwin.02",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A maiden victory! The first one is always the sweetest. You will never forget this.",
+      "hash": "fe979e04430e63d2",
+      "model": "eleven_multilingual_v2",
+      "bytes": 70260
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.firstwin.03.mp3": {
+      "id": "nar.race.firstwin.03",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "There it is, the first win of your career. The waiting is over. Welcome to the winners club.",
+      "hash": "bd27de0981331ab2",
+      "model": "eleven_multilingual_v2",
+      "bytes": 82798
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.podium.01.mp3": {
+      "id": "nar.race.podium.01",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A podium finish! Champagne and silverware. Brilliant result.",
+      "hash": "4bba3166252c2341",
+      "model": "eleven_multilingual_v2",
+      "bytes": 52287
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.firstwin.04.mp3": {
+      "id": "nar.race.firstwin.04",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Your first race win! All those laps, all that practice. It has paid off in the best possible way.",
+      "hash": "a0ca36d45782bab7",
+      "model": "eleven_multilingual_v2",
+      "bytes": 93247
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.podium.02.mp3": {
+      "id": "nar.race.podium.02",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "That is a trophy! You were right there in the fight at the front.",
+      "hash": "6aa678bc3707b18c",
+      "model": "eleven_multilingual_v2",
+      "bytes": 63572
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.podium.03.mp3": {
+      "id": "nar.race.podium.03",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "On the podium, and thoroughly deserved. Points in the bag and a big smile in the garage.",
+      "hash": "a9486a0a67ca89e5",
+      "model": "eleven_multilingual_v2",
+      "bytes": 85724
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.podium.04.mp3": {
+      "id": "nar.race.podium.04",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Top three! That is a result to be proud of. Now, about that top step.",
+      "hash": "9123a034dba8a7cf",
+      "model": "eleven_multilingual_v2",
+      "bytes": 59811
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.podium.05.mp3": {
+      "id": "nar.race.podium.05",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A podium! Strong pace, smart racing, and a trophy for the cabinet.",
+      "hash": "2981945e842f835b",
+      "model": "eleven_multilingual_v2",
+      "bytes": 69424
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.podium.06.mp3": {
+      "id": "nar.race.podium.06",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "You are on the rostrum. That is the reward for a tidy, determined drive.",
+      "hash": "ce625d8bb2bb17b7",
+      "model": "eleven_multilingual_v2",
+      "bytes": 83634
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.podium.07.mp3": {
+      "id": "nar.race.podium.07",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Silverware! The crew will be thrilled with that one.",
+      "hash": "bbab9d6994970eb7",
+      "model": "eleven_multilingual_v2",
+      "bytes": 44346
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.podium.08.mp3": {
+      "id": "nar.race.podium.08",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Podium! Close enough to the win to taste it. Next time.",
+      "hash": "aadbdefc94f36e4f",
+      "model": "eleven_multilingual_v2",
+      "bytes": 53123
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.podium.09.mp3": {
+      "id": "nar.race.podium.09",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A trip to the podium. Not bad at all. Not bad at all.",
+      "hash": "506ddea8605864c0",
+      "model": "eleven_multilingual_v2",
+      "bytes": 53123
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.podium.10.mp3": {
+      "id": "nar.race.podium.10",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Up on the rostrum with the best of them. That is where you belong.",
+      "hash": "433aa25541be927f",
+      "model": "eleven_multilingual_v2",
+      "bytes": 60647
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.podium.11.mp3": {
+      "id": "nar.race.podium.11",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A podium, and the spray is flying. That is what Sundays are for.",
+      "hash": "e85ad236c8e09a03",
+      "model": "eleven_multilingual_v2",
+      "bytes": 70260
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.podium.13.mp3": {
+      "id": "nar.race.podium.13",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Up there with the front runners. The pace is real, and now everybody knows it.",
+      "hash": "63f584d44f1d3a6b",
+      "model": "eleven_multilingual_v2",
+      "bytes": 76947
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.podium.12.mp3": {
+      "id": "nar.race.podium.12",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Silver or bronze, it is still a trophy, and it still counts. Well driven.",
+      "hash": "925e04956c07e154",
+      "model": "eleven_multilingual_v2",
+      "bytes": 68588
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.podium.14.mp3": {
+      "id": "nar.race.podium.14",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Podium secured. That is a big haul of points and a very happy garage.",
+      "hash": "a61049df0d8b72c6",
+      "model": "eleven_multilingual_v2",
+      "bytes": 74439
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.points.01.mp3": {
+      "id": "nar.race.points.01",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Points on the board. A solid, sensible race. Those add up over a season.",
+      "hash": "d24201c482b73fb7",
+      "model": "eleven_multilingual_v2",
+      "bytes": 76111
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.points.02.mp3": {
+      "id": "nar.race.points.02",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A good haul of points. Not the headline, but exactly what championships are built on.",
+      "hash": "9cd7a94d94ffb970",
+      "model": "eleven_multilingual_v2",
+      "bytes": 75275
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.points.03.mp3": {
+      "id": "nar.race.points.03",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Into the points. Tidy work. Let us look at where the next few places are hiding.",
+      "hash": "f2c2a68799fef456",
+      "model": "eleven_multilingual_v2",
+      "bytes": 76111
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.points.05.mp3": {
+      "id": "nar.race.points.05",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Points scored. You kept your nose clean and the team will be pleased.",
+      "hash": "0b6c309cc475126f",
+      "model": "eleven_multilingual_v2",
+      "bytes": 67752
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.points.04.mp3": {
+      "id": "nar.race.points.04",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A points finish. Clean, consistent, and the car comes home in one piece.",
+      "hash": "8a45e85724f61ca1",
+      "model": "eleven_multilingual_v2",
+      "bytes": 78201
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.points.06.mp3": {
+      "id": "nar.race.points.06",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Solid. Points in the bag, and a few lessons for next time.",
+      "hash": "8c557c5dd5004293",
+      "model": "eleven_multilingual_v2",
+      "bytes": 53123
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.points.07.mp3": {
+      "id": "nar.race.points.07",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "That is a decent result. Points matter, and you have collected them.",
+      "hash": "eb4dafcedf95d257",
+      "model": "eleven_multilingual_v2",
+      "bytes": 74021
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.points.08.mp3": {
+      "id": "nar.race.points.08",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "In the points. Not flashy, but proper racing.",
+      "hash": "95cfe184f54dc85b",
+      "model": "eleven_multilingual_v2",
+      "bytes": 41003
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.points.09.mp3": {
+      "id": "nar.race.points.09",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A good day at the office. Points earned, car intact, debrief ready.",
+      "hash": "7c21825821d81848",
+      "model": "eleven_multilingual_v2",
+      "bytes": 64826
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.points.10.mp3": {
+      "id": "nar.race.points.10",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Points for the championship. Every single one of them will count at the end.",
+      "hash": "07cbcd7674a94910",
+      "model": "eleven_multilingual_v2",
+      "bytes": 84888
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.points.11.mp3": {
+      "id": "nar.race.points.11",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Points in the bag, and the car is coming home without a scratch. Sensible stuff.",
+      "hash": "242a3f53b35a063a",
+      "model": "eleven_multilingual_v2",
+      "bytes": 74439
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.points.12.mp3": {
+      "id": "nar.race.points.12",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A measured drive. The kind of result that quietly wins championships.",
+      "hash": "27aa7c13c6b089c1",
+      "model": "eleven_multilingual_v2",
+      "bytes": 81963
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.points.13.mp3": {
+      "id": "nar.race.points.13",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Into the points again. Consistency like that gets noticed.",
+      "hash": "55e6052a0b53c6b5",
+      "model": "eleven_multilingual_v2",
+      "bytes": 53123
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.points.14.mp3": {
+      "id": "nar.race.points.14",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Steady progress. Points scored, lessons learned, and more to come.",
+      "hash": "cf07126b1f8bd7d6",
+      "model": "eleven_multilingual_v2",
+      "bytes": 59811
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.result.01.mp3": {
+      "id": "nar.race.result.01",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Chequered flag. Not the result we wanted, but there is plenty to learn from that one.",
+      "hash": "b3069feca33e4309",
+      "model": "eleven_multilingual_v2",
+      "bytes": 71514
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.result.02.mp3": {
+      "id": "nar.race.result.02",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The race is done. Let us dig into the data and find where the time went.",
+      "hash": "e74cbab7155c8423",
+      "model": "eleven_multilingual_v2",
+      "bytes": 71514
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.result.03.mp3": {
+      "id": "nar.race.result.03",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "That one did not quite come together. Shake it off, the next round is a fresh start.",
+      "hash": "110a43c1d8178033",
+      "model": "eleven_multilingual_v2",
+      "bytes": 62736
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.result.04.mp3": {
+      "id": "nar.race.result.04",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A tough afternoon. But you finished, and finishing is the first step to winning.",
+      "hash": "7da46250dc70fc47",
+      "model": "eleven_multilingual_v2",
+      "bytes": 76947
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.result.05.mp3": {
+      "id": "nar.race.result.05",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Outside the points today. The pace is in there somewhere. Let us find it.",
+      "hash": "97983fcd05b1b58e",
+      "model": "eleven_multilingual_v2",
+      "bytes": 61901
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.result.06.mp3": {
+      "id": "nar.race.result.06",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Race over. Not every weekend is a podium weekend. Learn from it and move on.",
+      "hash": "e5cd04abb8a1989e",
+      "model": "eleven_multilingual_v2",
+      "bytes": 84470
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.result.07.mp3": {
+      "id": "nar.race.result.07",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A frustrating one. Take a breath, have a look at the debrief, and we go again.",
+      "hash": "ba4c9e87342b8794",
+      "model": "eleven_multilingual_v2",
+      "bytes": 64826
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.result.09.mp3": {
+      "id": "nar.race.result.09",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The flag is out. A quiet one, but quiet days build experience too.",
+      "hash": "b9d672200dfb4add",
+      "model": "eleven_multilingual_v2",
+      "bytes": 70260
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.result.08.mp3": {
+      "id": "nar.race.result.08",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "It was not our day. The best drivers bounce back. Let us see you bounce.",
+      "hash": "05ad95bf980a3bbf",
+      "model": "eleven_multilingual_v2",
+      "bytes": 78201
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.result.10.mp3": {
+      "id": "nar.race.result.10",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Race complete. Not the result, but the laps are logged and the data does not lie.",
+      "hash": "f14aff9e2a74ddcc",
+      "model": "eleven_multilingual_v2",
+      "bytes": 69424
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.result.11.mp3": {
+      "id": "nar.race.result.11",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "That is the race done. Plenty to chew over in the debrief tonight.",
+      "hash": "2567270d93e85202",
+      "model": "eleven_multilingual_v2",
+      "bytes": 53959
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.result.12.mp3": {
+      "id": "nar.race.result.12",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The result does not tell the whole story. Let us look at the lap times together.",
+      "hash": "afbb7a76e22c172f",
+      "model": "eleven_multilingual_v2",
+      "bytes": 65662
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.comeback.01.mp3": {
+      "id": "nar.race.comeback.01",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "What a recovery! Places gained all the way through the field. That was a proper fight back.",
+      "hash": "f2aad3f311a33a47",
+      "model": "eleven_multilingual_v2",
+      "bytes": 81963
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.comeback.03.mp3": {
+      "id": "nar.race.comeback.03",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Overtake after overtake. You made every one of those places count.",
+      "hash": "4a48571c99eccca0",
+      "model": "eleven_multilingual_v2",
+      "bytes": 58139
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.comeback.02.mp3": {
+      "id": "nar.race.comeback.02",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "From way down the order to that. Now that is how you race through a field.",
+      "hash": "aa19e2dbdc548da6",
+      "model": "eleven_multilingual_v2",
+      "bytes": 87396
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.comeback.04.mp3": {
+      "id": "nar.race.comeback.04",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A charge through the field! Nobody expected that from where you started.",
+      "hash": "99ff9205781d3823",
+      "model": "eleven_multilingual_v2",
+      "bytes": 66498
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.comeback.05.mp3": {
+      "id": "nar.race.comeback.05",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Brilliant comeback. You picked them off one by one, cleanly and decisively.",
+      "hash": "9952cfdb86306a64",
+      "model": "eleven_multilingual_v2",
+      "bytes": 69424
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.comeback.06.mp3": {
+      "id": "nar.race.comeback.06",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "That was a drive full of grit. Starting back there and finishing here takes real racecraft.",
+      "hash": "fe94202557070cd3",
+      "model": "eleven_multilingual_v2",
+      "bytes": 87396
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.comeback.07.mp3": {
+      "id": "nar.race.comeback.07",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Places gained, rivals passed, and a crew grinning from ear to ear. Lovely recovery drive.",
+      "hash": "cb7062b3353e7778",
+      "model": "eleven_multilingual_v2",
+      "bytes": 102861
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.comeback.08.mp3": {
+      "id": "nar.race.comeback.08",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "You came through like a train today. The team will love watching that onboard back.",
+      "hash": "9995615f2892446d",
+      "model": "eleven_multilingual_v2",
+      "bytes": 78201
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.tough.01.mp3": {
+      "id": "nar.race.tough.01",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Ouch. That one slipped away. Do not let it define the weekend, let it teach you something.",
+      "hash": "4fa5b21817262780",
+      "model": "eleven_multilingual_v2",
+      "bytes": 88650
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.tough.02.mp3": {
+      "id": "nar.race.tough.02",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A difficult race. Places lost, but the season is long and there is plenty of time to bounce back.",
+      "hash": "54bcc2c79b87f293",
+      "model": "eleven_multilingual_v2",
+      "bytes": 94501
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.tough.03.mp3": {
+      "id": "nar.race.tough.03",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Not the afternoon we wanted. Sometimes racing just bites back. We regroup.",
+      "hash": "b850def7e8e5daff",
+      "model": "eleven_multilingual_v2",
+      "bytes": 67334
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.tough.04.mp3": {
+      "id": "nar.race.tough.04",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Hard day. The car was a handful and the field did not give an inch. On to the next one.",
+      "hash": "de34e5115f999081",
+      "model": "eleven_multilingual_v2",
+      "bytes": 80709
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.tough.05.mp3": {
+      "id": "nar.race.tough.05",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "That stung. But every driver who ever won a title had days exactly like this.",
+      "hash": "22464557d823481f",
+      "model": "eleven_multilingual_v2",
+      "bytes": 76947
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.tough.06.mp3": {
+      "id": "nar.race.tough.06",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A painful one. Heads up. The debrief will show us where to start.",
+      "hash": "e9bd390e8e15a177",
+      "model": "eleven_multilingual_v2",
+      "bytes": 64408
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.tough.07.mp3": {
+      "id": "nar.race.tough.07",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Going backwards is never fun. Let us understand why before the next round.",
+      "hash": "408a3b9a28085d99",
+      "model": "eleven_multilingual_v2",
+      "bytes": 85724
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.tough.08.mp3": {
+      "id": "nar.race.tough.08",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Rough race. Take the lessons, leave the frustration, and come back stronger.",
+      "hash": "576a612c73096ba6",
+      "model": "eleven_multilingual_v2",
+      "bytes": 74021
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.tough.09.mp3": {
+      "id": "nar.race.tough.09",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A day to forget, but not before we learn from it.",
+      "hash": "e0763e10ea7281c9",
+      "model": "eleven_multilingual_v2",
+      "bytes": 42674
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.tough.10.mp3": {
+      "id": "nar.race.tough.10",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Bruised, not beaten. There is always another race.",
+      "hash": "4b80753b400e8bc0",
+      "model": "eleven_multilingual_v2",
+      "bytes": 56885
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.dnf.01.mp3": {
+      "id": "nar.race.dnf.01",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "That is the end of the race, sadly. A DNF hurts, but the car can be fixed and so can the result.",
+      "hash": "d1d7236e715ff77c",
+      "model": "eleven_multilingual_v2",
+      "bytes": 100771
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.dnf.02.mp3": {
+      "id": "nar.race.dnf.02",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Retirement. A bitter pill. Let the mechanics do their work, and we will be back.",
+      "hash": "34075401a540375d",
+      "model": "eleven_multilingual_v2",
+      "bytes": 82798
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.dnf.03.mp3": {
+      "id": "nar.race.dnf.03",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Race over early. It happens to the very best. Next weekend is your chance to answer.",
+      "hash": "f72d10168259d31f",
+      "model": "eleven_multilingual_v2",
+      "bytes": 83634
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.dnf.04.mp3": {
+      "id": "nar.race.dnf.04",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Did not finish. Gutting. But one bad Sunday does not make a bad season.",
+      "hash": "7befac0d4a9738ca",
+      "model": "eleven_multilingual_v2",
+      "bytes": 90322
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.dnf.05.mp3": {
+      "id": "nar.race.dnf.05",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "That is a DNF. Take a moment, then take the lesson. There is always another race.",
+      "hash": "3a74d5c2fc4ee3f9",
+      "model": "eleven_multilingual_v2",
+      "bytes": 79037
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.dnf.06.mp3": {
+      "id": "nar.race.dnf.06",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Out of the race. The mechanics have a long night ahead. Make it worth their while next time.",
+      "hash": "63b510a830b542f2",
+      "model": "eleven_multilingual_v2",
+      "bytes": 81963
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.dnf.07.mp3": {
+      "id": "nar.race.dnf.07",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Heartbreak. A retirement is part of racing, but it never gets easier. Chin up.",
+      "hash": "c433bcc9b4d706e9",
+      "model": "eleven_multilingual_v2",
+      "bytes": 79873
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.dnf.08.mp3": {
+      "id": "nar.race.dnf.08",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "An early bath today. Regroup, repair, and come back with a vengeance.",
+      "hash": "f6bb7999429408eb",
+      "model": "eleven_multilingual_v2",
+      "bytes": 74021
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.night.01.mp3": {
+      "id": "nar.race.night.01",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "And all of that under the floodlights. Night racing at its very best.",
+      "hash": "7af918ad09134419",
+      "model": "eleven_multilingual_v2",
+      "bytes": 65662
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.night.02.mp3": {
+      "id": "nar.race.night.02",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Brilliant work in the dark. Picking braking points by floodlight is no small skill.",
+      "hash": "3077846bbcdc8002",
+      "model": "eleven_multilingual_v2",
+      "bytes": 75275
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.night.03.mp3": {
+      "id": "nar.race.night.03",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A night race to remember. The lights, the sparks, the noise. Lovely stuff.",
+      "hash": "d41f9c6dfcc1e2d9",
+      "model": "eleven_multilingual_v2",
+      "bytes": 80709
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.night.04.mp3": {
+      "id": "nar.race.night.04",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Under the lights, the track came alive. So did you.",
+      "hash": "820668177726ab9c",
+      "model": "eleven_multilingual_v2",
+      "bytes": 44346
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.night.05.mp3": {
+      "id": "nar.race.night.05",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Racing at night is a different art. You handled it beautifully.",
+      "hash": "aa84cd82e1490bc9",
+      "model": "eleven_multilingual_v2",
+      "bytes": 47690
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.wet.01.mp3": {
+      "id": "nar.race.wet.01",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "And in the wet, too. That takes feel, patience and nerves of steel.",
+      "hash": "cdd33dc3c7923bca",
+      "model": "eleven_multilingual_v2",
+      "bytes": 64408
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.wet.02.mp3": {
+      "id": "nar.race.wet.02",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Rain racing is the great equaliser, and you made it look natural.",
+      "hash": "cb8b54773c5b409d",
+      "model": "eleven_multilingual_v2",
+      "bytes": 61901
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.wet.03.mp3": {
+      "id": "nar.race.wet.03",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A wet race survived. Smooth hands, clever lines. That is proper car control.",
+      "hash": "db6b25f4e56cc055",
+      "model": "eleven_multilingual_v2",
+      "bytes": 69424
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.wet.04.mp3": {
+      "id": "nar.race.wet.04",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Spray everywhere, grip nowhere, and you kept it on the black stuff. Well driven.",
+      "hash": "7590b01a6b3853d9",
+      "model": "eleven_multilingual_v2",
+      "bytes": 67334
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.race.wet.05.mp3": {
+      "id": "nar.race.wet.05",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "In those conditions every corner was a gamble. You played your hand well.",
+      "hash": "448a21580f27a022",
+      "model": "eleven_multilingual_v2",
+      "bytes": 73185
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.season.titlefight.01.mp3": {
+      "id": "nar.season.titlefight.01",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The championship is on a knife edge. Every point from here could decide it.",
+      "hash": "18c1f3fa420f953a",
+      "model": "eleven_multilingual_v2",
+      "bytes": 66498
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.season.titlefight.02.mp3": {
+      "id": "nar.season.titlefight.02",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A proper title fight! The table is tight, and the pressure is rising.",
+      "hash": "45217e6fb1234787",
+      "model": "eleven_multilingual_v2",
+      "bytes": 76947
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.season.titlefight.03.mp3": {
+      "id": "nar.season.titlefight.03",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "This championship is going down to the wire. Keep your nerve.",
+      "hash": "59f8a276267652fd",
+      "model": "eleven_multilingual_v2",
+      "bytes": 50198
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.season.titlefight.05.mp3": {
+      "id": "nar.season.titlefight.05",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Every round matters now. The championship is within reach.",
+      "hash": "259dd69c6ed2eebd",
+      "model": "eleven_multilingual_v2",
+      "bytes": 53123
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.season.titlefight.04.mp3": {
+      "id": "nar.season.titlefight.04",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Title race alert. The maths is getting interesting, and you are right in it.",
+      "hash": "248e262db5cd974a",
+      "model": "eleven_multilingual_v2",
+      "bytes": 74021
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.season.titlefight.06.mp3": {
+      "id": "nar.season.titlefight.06",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The run-in has begun. Stay calm, stay clean, and the title might just be yours.",
+      "hash": "fe4999af4bee919d",
+      "model": "eleven_multilingual_v2",
+      "bytes": 83634
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.season.champion.01.mp3": {
+      "id": "nar.season.champion.01",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Champion! The title is yours! A whole season of graft, rewarded in style.",
+      "hash": "6536e09ada7a11f6",
+      "model": "eleven_multilingual_v2",
+      "bytes": 84888
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.season.champion.02.mp3": {
+      "id": "nar.season.champion.02",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "You are the champion! Get the champagne out, this one is going in the history books.",
+      "hash": "987db8762a2386ec",
+      "model": "eleven_multilingual_v2",
+      "bytes": 73185
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.season.champion.03.mp3": {
+      "id": "nar.season.champion.03",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Championship won! From round one to the final flag, you earned every point.",
+      "hash": "f10f4cf968a603b4",
+      "model": "eleven_multilingual_v2",
+      "bytes": 76111
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.season.champion.05.mp3": {
+      "id": "nar.season.champion.05",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Title secured! What a season. What a driver.",
+      "hash": "ac6ced2fc3044892",
+      "model": "eleven_multilingual_v2",
+      "bytes": 42674
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.season.champion.04.mp3": {
+      "id": "nar.season.champion.04",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Crowned champion! The best driver in the series, and now it is official.",
+      "hash": "1173642f62c0872b",
+      "model": "eleven_multilingual_v2",
+      "bytes": 81963
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.trophy.award.01.mp3": {
+      "id": "nar.trophy.award.01",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A new trophy for the cabinet. Polish it up, it has been well earned.",
+      "hash": "c68118b5f2ade30a",
+      "model": "eleven_multilingual_v2",
+      "bytes": 61065
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.trophy.award.02.mp3": {
+      "id": "nar.trophy.award.02",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Another piece of silverware. The shelf is getting crowded, and that is a good problem to have.",
+      "hash": "236bd62566e2b93e",
+      "model": "eleven_multilingual_v2",
+      "bytes": 78201
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.trophy.award.03.mp3": {
+      "id": "nar.trophy.award.03",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Trophy unlocked. That is a reward you cannot buy, only earn.",
+      "hash": "92be555164a37a04",
+      "model": "eleven_multilingual_v2",
+      "bytes": 57721
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.trophy.award.04.mp3": {
+      "id": "nar.trophy.award.04",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A fresh addition to the trophy room. Take a moment, you deserve it.",
+      "hash": "9827daa1edc560b7",
+      "model": "eleven_multilingual_v2",
+      "bytes": 64408
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.trophy.award.05.mp3": {
+      "id": "nar.trophy.award.05",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Silverware! Every trophy tells a story, and this one is yours.",
+      "hash": "1c22ac3df41a98a6",
+      "model": "eleven_multilingual_v2",
+      "bytes": 57721
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.trophy.award.06.mp3": {
+      "id": "nar.trophy.award.06",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Into the cabinet it goes. A proper reminder of what you have achieved.",
+      "hash": "263e6c5a6f5200c5",
+      "model": "eleven_multilingual_v2",
+      "bytes": 69424
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.trophy.award.07.mp3": {
+      "id": "nar.trophy.award.07",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Another one for the collection. You are making a habit of this.",
+      "hash": "20d18e6965a1843f",
+      "model": "eleven_multilingual_v2",
+      "bytes": 55213
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.trophy.award.08.mp3": {
+      "id": "nar.trophy.award.08",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A trophy earned, not bought. That is the best kind.",
+      "hash": "4a83785ca32d9c99",
+      "model": "eleven_multilingual_v2",
+      "bytes": 53123
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.garage.upgrade.01.mp3": {
+      "id": "nar.garage.upgrade.01",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "New premises! More bays, better tools, and a lot more room to grow. This is serious now.",
+      "hash": "8bad90cc791a5d15",
+      "model": "eleven_multilingual_v2",
+      "bytes": 78201
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.garage.upgrade.02.mp3": {
+      "id": "nar.garage.upgrade.02",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Welcome to the bigger garage. The mechanics are already arguing about who gets which bay.",
+      "hash": "56712c74abc4d310",
+      "model": "eleven_multilingual_v2",
+      "bytes": 69424
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.garage.upgrade.03.mp3": {
+      "id": "nar.garage.upgrade.03",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "You have moved up in the world. Bigger workshop, cheaper repairs, and space for the collection.",
+      "hash": "27027c70ad8645ee",
+      "model": "eleven_multilingual_v2",
+      "bytes": 107458
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.garage.upgrade.04.mp3": {
+      "id": "nar.garage.upgrade.04",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A garage upgrade! The racing operation just took a big step forward.",
+      "hash": "435da3d22fbfd81e",
+      "model": "eleven_multilingual_v2",
+      "bytes": 73185
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.garage.upgrade.05.mp3": {
+      "id": "nar.garage.upgrade.05",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The keys to bigger premises. This is what progress looks like.",
+      "hash": "290a6c1a6bcb5b51",
+      "model": "eleven_multilingual_v2",
+      "bytes": 51452
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.garage.upgrade.06.mp3": {
+      "id": "nar.garage.upgrade.06",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Out with the old lock-up feeling, in with a proper race workshop. Lovely.",
+      "hash": "da1cf2e4a4cd10e1",
+      "model": "eleven_multilingual_v2",
+      "bytes": 70260
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.garage.bay.01.mp3": {
+      "id": "nar.garage.bay.01",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A new bay marked out. There is room for another car now. The dealership awaits.",
+      "hash": "bbd21bc7ce75b5be",
+      "model": "eleven_multilingual_v2",
+      "bytes": 74021
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.garage.bay.02.mp3": {
+      "id": "nar.garage.bay.02",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Extra space in the garage. Time to go shopping for something special.",
+      "hash": "56c78eb5f9b899a7",
+      "model": "eleven_multilingual_v2",
+      "bytes": 70260
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.garage.bay.03.mp3": {
+      "id": "nar.garage.bay.03",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "One more bay ready and waiting. What are we putting in it?",
+      "hash": "92e38f121b59ca56",
+      "model": "eleven_multilingual_v2",
+      "bytes": 46436
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.garage.bay.04.mp3": {
+      "id": "nar.garage.bay.04",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The garage just got bigger. Another car fits in nicely now.",
+      "hash": "76639995752137ce",
+      "model": "eleven_multilingual_v2",
+      "bytes": 53959
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.car.delivered.01.mp3": {
+      "id": "nar.car.delivered.01",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Delivered to your garage. She is a beauty. Treat her well and she will look after you.",
+      "hash": "fae7db54acd4e11a",
+      "model": "eleven_multilingual_v2",
+      "bytes": 80709
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.car.delivered.02.mp3": {
+      "id": "nar.car.delivered.02",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A new car in the garage! Fresh tyres, a full tank, and a new set of lap records to chase.",
+      "hash": "c0488d041423fb4d",
+      "model": "eleven_multilingual_v2",
+      "bytes": 84888
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.car.delivered.03.mp3": {
+      "id": "nar.car.delivered.03",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Keys in hand. A new machine, ready to race. Take it easy for the first few laps.",
+      "hash": "72f29d3e16187122",
+      "model": "eleven_multilingual_v2",
+      "bytes": 78201
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.car.delivered.04.mp3": {
+      "id": "nar.car.delivered.04",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "That is a lovely bit of kit. The mechanics are already giving it the once over.",
+      "hash": "787d133bfde37b47",
+      "model": "eleven_multilingual_v2",
+      "bytes": 72350
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.car.delivered.05.mp3": {
+      "id": "nar.car.delivered.05",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "New wheels! The garage looks better already.",
+      "hash": "93d0322aad74785f",
+      "model": "eleven_multilingual_v2",
+      "bytes": 44346
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.car.delivered.06.mp3": {
+      "id": "nar.car.delivered.06",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The transporter has dropped it off. Your new race car is ready when you are.",
+      "hash": "741b4525254b6d22",
+      "model": "eleven_multilingual_v2",
+      "bytes": 64408
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.car.delivered.07.mp3": {
+      "id": "nar.car.delivered.07",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Fresh off the truck and smelling of new tyres. Your latest race car has arrived.",
+      "hash": "784c9ba1067dafcd",
+      "model": "eleven_multilingual_v2",
+      "bytes": 81963
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.car.delivered.08.mp3": {
+      "id": "nar.car.delivered.08",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A new addition to the garage. Get some laps in and learn its little quirks.",
+      "hash": "2ccecaa21d90c8cf",
+      "model": "eleven_multilingual_v2",
+      "bytes": 66498
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.sponsor.signed.01.mp3": {
+      "id": "nar.sponsor.signed.01",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A new sponsor on board! Their colours, your talent. A partnership with real potential.",
+      "hash": "a29ad527024a0422",
+      "model": "eleven_multilingual_v2",
+      "bytes": 93247
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.sponsor.signed.02.mp3": {
+      "id": "nar.sponsor.signed.02",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Contract signed. A sponsor who believes in you. Make sure they never regret it.",
+      "hash": "4ae8ef3b8dd9413c",
+      "model": "eleven_multilingual_v2",
+      "bytes": 77783
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.sponsor.signed.03.mp3": {
+      "id": "nar.sponsor.signed.03",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "More backing for the team. That means better parts, better preparation, better results.",
+      "hash": "72db5f2d1cf4a7eb",
+      "model": "eleven_multilingual_v2",
+      "bytes": 85724
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.sponsor.signed.04.mp3": {
+      "id": "nar.sponsor.signed.04",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A sponsorship deal is done. The money is welcome, the faith even more so.",
+      "hash": "c9228a5e8f6b95f8",
+      "model": "eleven_multilingual_v2",
+      "bytes": 71096
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.sponsor.signed.05.mp3": {
+      "id": "nar.sponsor.signed.05",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "New partners, new opportunities. Their logo looks rather good on the car.",
+      "hash": "0c30a1c1444df683",
+      "model": "eleven_multilingual_v2",
+      "bytes": 67334
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.sponsor.signed.06.mp3": {
+      "id": "nar.sponsor.signed.06",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Signed and sealed. A sponsor in your corner makes a long season a lot easier.",
+      "hash": "0cb6311b80a20de0",
+      "model": "eleven_multilingual_v2",
+      "bytes": 76111
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.rival.challenge.02.mp3": {
+      "id": "nar.rival.challenge.02",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Someone in the paddock fancies their chances against you. Shall we show them?",
+      "hash": "9395d8f7a3661594",
+      "model": "eleven_multilingual_v2",
+      "bytes": 70260
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.rival.challenge.01.mp3": {
+      "id": "nar.rival.challenge.01",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A rival has thrown down the gauntlet. Pride is on the line now.",
+      "hash": "4d74a2bef39f708a",
+      "model": "eleven_multilingual_v2",
+      "bytes": 56049
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.rival.challenge.03.mp3": {
+      "id": "nar.rival.challenge.03",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A challenge from a rival. Accept it, and make it count.",
+      "hash": "be6facc7def432fd",
+      "model": "eleven_multilingual_v2",
+      "bytes": 51452
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.rival.challenge.04.mp3": {
+      "id": "nar.rival.challenge.04",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "One of your rivals wants a word, on track. Time to settle it.",
+      "hash": "5ccf89d451fe7fd2",
+      "model": "eleven_multilingual_v2",
+      "bytes": 58139
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.rival.challenge.05.mp3": {
+      "id": "nar.rival.challenge.05",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The rivalry heats up. A challenge is waiting, and the whole paddock is watching.",
+      "hash": "61ce78f66719d390",
+      "model": "eleven_multilingual_v2",
+      "bytes": 74439
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.rival.challenge.06.mp3": {
+      "id": "nar.rival.challenge.06",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A direct challenge. No points, just bragging rights. The best kind of race.",
+      "hash": "c2298e6cc2e40bc1",
+      "model": "eleven_multilingual_v2",
+      "bytes": 80709
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.cup.invite.01.mp3": {
+      "id": "nar.cup.invite.01",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "An invitation to the Clubman Cup! One make, identical cars, and nowhere to hide.",
+      "hash": "a02c3ee419647212",
+      "model": "eleven_multilingual_v2",
+      "bytes": 79037
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.cup.invite.02.mp3": {
+      "id": "nar.cup.invite.02",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The Clubman Cup wants you. Same cars for everyone, so it comes down to pure driving.",
+      "hash": "5606403192260e0d",
+      "model": "eleven_multilingual_v2",
+      "bytes": 74021
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.cup.invite.03.mp3": {
+      "id": "nar.cup.invite.03",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A Cup invitation has landed. This is where reputations are made.",
+      "hash": "ccb979f150736dfa",
+      "model": "eleven_multilingual_v2",
+      "bytes": 61901
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.cup.invite.04.mp3": {
+      "id": "nar.cup.invite.04",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "You have been invited to the Clubman Cup. Identical machinery. The best driver wins.",
+      "hash": "f5a5f6929a972c4c",
+      "model": "eleven_multilingual_v2",
+      "bytes": 81127
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.cup.result.01.mp3": {
+      "id": "nar.cup.result.01",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Clubman Cup round done. In identical cars, that result is all about the driver.",
+      "hash": "1da739ffd3f6acb0",
+      "model": "eleven_multilingual_v2",
+      "bytes": 72350
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.cup.result.02.mp3": {
+      "id": "nar.cup.result.02",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Another Cup round in the books. One make, one result, one lesson.",
+      "hash": "13c2e8cd358b0920",
+      "model": "eleven_multilingual_v2",
+      "bytes": 67334
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.cup.result.03.mp3": {
+      "id": "nar.cup.result.03",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "That is a Cup race finished. Every position in that series is fought for tooth and nail.",
+      "hash": "62b837cbcab1c7fb",
+      "model": "eleven_multilingual_v2",
+      "bytes": 76111
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.cup.result.04.mp3": {
+      "id": "nar.cup.result.04",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The Cup round is over. No car advantage to hide behind, just your driving.",
+      "hash": "cc21d8c8949026d4",
+      "model": "eleven_multilingual_v2",
+      "bytes": 75275
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.cup.result.05.mp3": {
+      "id": "nar.cup.result.05",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Clubman Cup complete for this round. The standings are taking shape.",
+      "hash": "f36b6fa332c6ea0d",
+      "model": "eleven_multilingual_v2",
+      "bytes": 58139
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.freeroam.start.01.mp3": {
+      "id": "nar.freeroam.start.01",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Free roam. No clock, no grid, no pressure. Just you, the car and the open road.",
+      "hash": "6d8a15c6f9800b23",
+      "model": "eleven_multilingual_v2",
+      "bytes": 82798
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.freeroam.start.02.mp3": {
+      "id": "nar.freeroam.start.02",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Time for a drive. Take it easy, enjoy the scenery, and let the miles roll by.",
+      "hash": "f73c12c96a3eb970",
+      "model": "eleven_multilingual_v2",
+      "bytes": 63572
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.freeroam.start.03.mp3": {
+      "id": "nar.freeroam.start.03",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Open road ahead. Sometimes the best way to learn a car is to simply drive it.",
+      "hash": "7cd2810cb2000346",
+      "model": "eleven_multilingual_v2",
+      "bytes": 74439
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.freeroam.start.04.mp3": {
+      "id": "nar.freeroam.start.04",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A free roam session. Windows down, mind clear. Enjoy it.",
+      "hash": "528dcff40c13af49",
+      "model": "eleven_multilingual_v2",
+      "bytes": 55213
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.freeroam.milestone.01.mp3": {
+      "id": "nar.freeroam.milestone.01",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A free roam milestone! All those miles are adding up nicely.",
+      "hash": "ab86b0bffee9134f",
+      "model": "eleven_multilingual_v2",
+      "bytes": 54377
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.freeroam.milestone.02.mp3": {
+      "id": "nar.freeroam.milestone.02",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Another mileage milestone reached. The odometer is your trophy today.",
+      "hash": "f320464bbd736cea",
+      "model": "eleven_multilingual_v2",
+      "bytes": 75275
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.freeroam.milestone.03.mp3": {
+      "id": "nar.freeroam.milestone.03",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Free roam milestone! Every mile behind the wheel makes you a better driver.",
+      "hash": "f78d3dec2904a1c5",
+      "model": "eleven_multilingual_v2",
+      "bytes": 94501
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.freeroam.milestone.04.mp3": {
+      "id": "nar.freeroam.milestone.04",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "That is a big number on the odometer. Well done, road warrior.",
+      "hash": "2f0026efecead6ac",
+      "model": "eleven_multilingual_v2",
+      "bytes": 56049
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.freeroam.milestone.05.mp3": {
+      "id": "nar.freeroam.milestone.05",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Mileage milestone unlocked. The open road rewards the patient.",
+      "hash": "63dce0aa33b8ee71",
+      "model": "eleven_multilingual_v2",
+      "bytes": 57721
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.press.intro.01.mp3": {
+      "id": "nar.press.intro.01",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The press pen is open. Choose your words carefully, the journalists certainly will.",
+      "hash": "7ba21a36740c168a",
+      "model": "eleven_multilingual_v2",
+      "bytes": 71096
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.press.intro.02.mp3": {
+      "id": "nar.press.intro.02",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Microphones are ready and the journalists are hungry. Time to face the media.",
+      "hash": "ef8eea66806fab6f",
+      "model": "eleven_multilingual_v2",
+      "bytes": 71514
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.press.intro.03.mp3": {
+      "id": "nar.press.intro.03",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Press conference time. Every answer becomes tomorrow's headline.",
+      "hash": "c2cf7c9056f34787",
+      "model": "eleven_multilingual_v2",
+      "bytes": 51034
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.press.intro.04.mp3": {
+      "id": "nar.press.intro.04",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The media want a word. Be honest, be sharp, and maybe keep your sponsor happy.",
+      "hash": "7a3354e309517eb0",
+      "model": "eleven_multilingual_v2",
+      "bytes": 66498
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.press.intro.05.mp3": {
+      "id": "nar.press.intro.05",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Into the press room. A good answer can earn credits. A bad one can cost you.",
+      "hash": "153a0b9fe234966d",
+      "model": "eleven_multilingual_v2",
+      "bytes": 78201
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.press.intro.06.mp3": {
+      "id": "nar.press.intro.06",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The journalists are waiting with their notebooks out. Here we go.",
+      "hash": "e9920785f907d3df",
+      "model": "eleven_multilingual_v2",
+      "bytes": 53959
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.press.intro.07.mp3": {
+      "id": "nar.press.intro.07",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Media duties. Not as fun as driving, but just as important for your career.",
+      "hash": "73dc160f9e154832",
+      "model": "eleven_multilingual_v2",
+      "bytes": 70260
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.press.intro.08.mp3": {
+      "id": "nar.press.intro.08",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Press call. Your reputation is on the line, one question at a time.",
+      "hash": "e22f666119fdec2e",
+      "model": "eleven_multilingual_v2",
+      "bytes": 76111
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.press.intro.09.mp3": {
+      "id": "nar.press.intro.09",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The cameras are rolling. Think before you speak, and speak with confidence.",
+      "hash": "2acafaa889b2c76a",
+      "model": "eleven_multilingual_v2",
+      "bytes": 61901
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.press.intro.10.mp3": {
+      "id": "nar.press.intro.10",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Notebooks out, recorders on. The press pack is ready for you.",
+      "hash": "5862544a93406663",
+      "model": "eleven_multilingual_v2",
+      "bytes": 56049
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.licence.granted.01.mp3": {
+      "id": "nar.licence.granted.01",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Licence granted! A whole new tier of racing has just opened up.",
+      "hash": "0c0d819b4de51dfe",
+      "model": "eleven_multilingual_v2",
+      "bytes": 56049
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.licence.granted.02.mp3": {
+      "id": "nar.licence.granted.02",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The paperwork is done and the licence is yours. Faster cars and stronger fields await.",
+      "hash": "22a71fceca8d8aa9",
+      "model": "eleven_multilingual_v2",
+      "bytes": 82798
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.licence.granted.03.mp3": {
+      "id": "nar.licence.granted.03",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "A new licence in your pocket. The ladder keeps going up, and so do you.",
+      "hash": "b947d6d28943496c",
+      "model": "eleven_multilingual_v2",
+      "bytes": 72350
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.licence.granted.04.mp3": {
+      "id": "nar.licence.granted.04",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Promoted! That licence means you are ready for bigger things.",
+      "hash": "2be218868f964b1d",
+      "model": "eleven_multilingual_v2",
+      "bytes": 53959
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.licence.granted.05.mp3": {
+      "id": "nar.licence.granted.05",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Licence earned. The organisers have seen enough to trust you with more.",
+      "hash": "8700ddb8a05e8c61",
+      "model": "eleven_multilingual_v2",
+      "bytes": 70260
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.licence.granted.06.mp3": {
+      "id": "nar.licence.granted.06",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "New licence, new opportunities. Time to see what the next level is like.",
+      "hash": "d5babd8836113b6e",
+      "model": "eleven_multilingual_v2",
+      "bytes": 79037
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.season.end.01.mp3": {
+      "id": "nar.season.end.01",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The season is over. Time to look back at what we achieved, and what comes next.",
+      "hash": "d53de5c6cde39808",
+      "model": "eleven_multilingual_v2",
+      "bytes": 65662
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.season.end.02.mp3": {
+      "id": "nar.season.end.02",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "And that is the final round done. A season of lessons, battles and memories.",
+      "hash": "eeaf9ffba4ad96dc",
+      "model": "eleven_multilingual_v2",
+      "bytes": 71514
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.season.end.03.mp3": {
+      "id": "nar.season.end.03",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "The championship is complete. Let us see where you finished in the final standings.",
+      "hash": "b794fbf8c7a24e12",
+      "model": "eleven_multilingual_v2",
+      "bytes": 72350
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.season.end.04.mp3": {
+      "id": "nar.season.end.04",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "Season wrapped up. The transporters head home, and the planning for next year begins.",
+      "hash": "504bc445ac57be75",
+      "model": "eleven_multilingual_v2",
+      "bytes": 75275
+    },
+    "WrjxnKxK0m1uiaH0uteU/nar.season.end.05.mp3": {
+      "id": "nar.season.end.05",
+      "kind": "tts",
+      "voice": "WrjxnKxK0m1uiaH0uteU",
+      "text": "That is a full season in the books. Proud of the work you put in.",
+      "hash": "bbe8208bd24bc9a5",
+      "model": "eleven_multilingual_v2",
+      "bytes": 61065
     }
   },
-  "generatedAt": "2026-12-13T10:22:03.314Z",
+  "generatedAt": "2026-12-17T05:03:28.500Z",
   "credit": "Voice generated with ElevenLabs (elevenlabs.io)."
 }
