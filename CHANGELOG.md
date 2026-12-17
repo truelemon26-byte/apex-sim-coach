@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.41 (17 Dec 2026)
+The full notes are in [RELEASE-NOTES-1.5.41.md](RELEASE-NOTES-1.5.41.md).
+
+- The cold-start startup intro now plays **full-screen**. The splash window is borderless and covers the whole primary display, taskbar included, using the same windowed-fullscreen method as the dashboard, so the handover to the dashboard is seamless.
+- The video fills the whole screen on black. It uses `contain`, so a 16:9 screen is filled edge to edge and the logo is never cropped on ultrawide screens. The reduced-motion still card is full-screen too.
+- The status line, Esc/click to skip, the timeout guards, the Settings → General toggle and no replay on a tray reopen are unchanged.
+
 ## 1.5.40 (17 Dec 2026)
 The full notes are in [RELEASE-NOTES-1.5.40.md](RELEASE-NOTES-1.5.40.md).
 
