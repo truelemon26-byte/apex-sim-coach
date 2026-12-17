@@ -28,7 +28,7 @@ const NO_PROGRESS: Progress = { completedLessons: [], drillResults: [], goals: [
 const Z = '—'
 
 export default function Dashboard() {
-  const { settings, sessions: stored, progress, go, selectSession, profile, openGarage, detected } = useApp()
+  const { settings, sessions: stored, progress, go, selectSession, profile, openHardware, detected } = useApp()
   const calm = useCalm()
   const pd = useProfileData()
   const [tab, setTab] = useState<SimTabId>('all')
@@ -141,7 +141,7 @@ export default function Dashboard() {
           </motion.div>
 
           {empty ? (
-            <NeedMoreData tab={tab} label={label} calm={calm} detected={detected} go={go} openGarage={openGarage} guideSteps={tab === 'all' ? [] : (simGuides(settings).find((g) => g.id === tabDef(tab)?.guide)?.steps ?? [])} />
+            <NeedMoreData tab={tab} label={label} calm={calm} detected={detected} go={go} openHardware={openHardware} guideSteps={tab === 'all' ? [] : (simGuides(settings).find((g) => g.id === tabDef(tab)?.guide)?.steps ?? [])} />
           ) : (
             <>
               <motion.div className="grid" style={{ gridTemplateColumns: '1.45fr 1fr', marginTop: 18 }} variants={stagger}>
@@ -275,7 +275,7 @@ export default function Dashboard() {
 const panelVariants = (dur: number) => ({ hidden: { opacity: 0, x: 22 }, show: { opacity: 1, x: 0, transition: { duration: dur, ease, staggerChildren: 0.06, delayChildren: 0.04 } }, exit: { opacity: 0, x: -18, transition: { duration: 0.16 } } })
 const cell = { padding: '9px 0', borderTop: '1px solid var(--line)', whiteSpace: 'nowrap' as const, overflow: 'hidden', textOverflow: 'ellipsis' }
 
-function NeedMoreData({ tab, label, calm, detected, go, openGarage, guideSteps }: { tab: SimTabId; label: string; calm: boolean; detected: string | null; go: (r: 'live' | 'career') => void; openGarage: (t: string) => void; guideSteps: string[] }) {
+function NeedMoreData({ tab, label, calm, detected, go, openHardware, guideSteps }: { tab: SimTabId; label: string; calm: boolean; detected: string | null; go: (r: 'live' | 'career') => void; openHardware: (t: string) => void; guideSteps: string[] }) {
   const isAc = tab === 'ac' || tab === 'all'
   const running = detected && (tab === 'all' || tabDef(tab)?.sims.includes(detected as never))
   const pulse = calm ? undefined : { opacity: [1, 0.72, 1] }
@@ -301,14 +301,14 @@ function NeedMoreData({ tab, label, calm, detected, go, openGarage, guideSteps }
           <div style={{ marginTop: 14 }}>
             {guideSteps.length > 0 && <ol className="dim" style={{ textAlign: 'left', maxWidth: 560, margin: '0 auto 14px', fontSize: 12.5, lineHeight: 1.6, paddingLeft: 20 }} data-testid="dashboard-empty-steps">{guideSteps.slice(0, 3).map((s, i) => <li key={i}>{s}</li>)}</ol>}
             <motion.div animate={calm ? undefined : { scale: [1, 1.04, 1] }} transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }} style={{ display: 'inline-block' }}>
-              <button className="btn primary" onClick={() => openGarage('sims')} data-testid="dashboard-empty-setup" data-narrate={`Open ${label} setup`}><Settings2 size={15} /> Set up {label}</button>
+              <button className="btn primary" onClick={() => openHardware('sims')} data-testid="dashboard-empty-setup" data-narrate={`Open ${label} setup`}><Settings2 size={15} /> Set up {label}</button>
             </motion.div>
           </div>
         )}
         <div className="row" style={{ gap: 8, justifyContent: 'center', marginTop: 16, flexWrap: 'wrap' }}>
           {isAc && <button className="btn" onClick={() => go('career')} data-testid="dashboard-empty-career"><Rocket size={14} /> Open Career mode</button>}
           <button className="btn" onClick={() => go('live')} data-testid="dashboard-empty-live"><Play size={14} /> Live telemetry</button>
-          {isAc && <button className="btn" onClick={() => openGarage('sims')} data-testid="dashboard-empty-setup-ac"><Settings2 size={14} /> Sim setup</button>}
+          {isAc && <button className="btn" onClick={() => openHardware('sims')} data-testid="dashboard-empty-setup-ac"><Settings2 size={14} /> Sim setup</button>}
         </div>
       </Card>
     </motion.div>

@@ -1,5 +1,5 @@
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
-import { Activity, BarChart3, BookOpen, Brain, Gauge, GraduationCap, History, LayoutDashboard, Map as MapIcon, Settings as Cog, Target, Trophy, UserRound, Volume2, VolumeX, Wrench, Cog as Gears, Medal, Briefcase } from 'lucide-react'
+import { Activity, BarChart3, BookOpen, Brain, Gauge, GraduationCap, History, LayoutDashboard, Map as MapIcon, Settings as Cog, Target, Trophy, UserRound, Volume2, VolumeX, Cog as Gears, Medal, Briefcase } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Background, ease } from './components/ui'
 import { Route, useApp } from './lib/store'
@@ -25,7 +25,6 @@ import Analysis from './pages/Analysis'
 import Coach from './pages/Coach'
 import Programme from './pages/Programme'
 import Tips from './pages/Tips'
-import Garage from './pages/Garage'
 import Goals from './pages/Goals'
 import SettingsPage from './pages/Settings'
 import Legends from './pages/Legends'
@@ -65,12 +64,11 @@ const NAV: { section: string; items: { id: Route; label: string; icon: typeof Ga
     { id: 'programme', label: '12-Month Programme', icon: GraduationCap },
     { id: 'tips', label: 'Tips Library', icon: BookOpen },
     { id: 'goals', label: 'Goals & Planner', icon: Target },
-    { id: 'mechanics', label: 'Car Mechanics', icon: Gears },
-    { id: 'garage', label: 'Garage & Setup', icon: Wrench }
+    { id: 'mechanics', label: 'Car Mechanics', icon: Gears }
   ] }
 ]
 
-const PAGES: Record<Route, React.ComponentType> = { profile: Profile, tracks: Tracks, track: TrackBreakdown, dashboard: Dashboard, live: Live, sessions: Sessions, analysis: Analysis, coach: Coach, programme: Programme, tips: Tips, garage: Garage, goals: Goals, settings: SettingsPage, legends: Legends, mechanics: Mechanics, challenges: Challenges, career: Career }
+const PAGES: Record<Route, React.ComponentType> = { profile: Profile, tracks: Tracks, track: TrackBreakdown, dashboard: Dashboard, live: Live, sessions: Sessions, analysis: Analysis, coach: Coach, programme: Programme, tips: Tips, goals: Goals, settings: SettingsPage, legends: Legends, mechanics: Mechanics, challenges: Challenges, career: Career }
 
 export default function App() {
   const { route, go, init, ready, settings, saveSettings, detected, statuses, callout, onboarding, profile, sessions, progress } = useApp()

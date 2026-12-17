@@ -69,9 +69,11 @@ export class EventQueue {
  * AC crashed / closed early → the screen the user came from (Career: the same tab, where the live session and
  * the crash prompt are). Never an empty or unknown route.
  */
-const ROUTES = new Set(['dashboard', 'profile', 'live', 'sessions', 'analysis', 'coach', 'programme', 'tracks', 'track', 'tips', 'garage', 'goals', 'settings', 'legends', 'mechanics', 'challenges', 'career'])
+const ROUTES = new Set(['dashboard', 'profile', 'live', 'sessions', 'analysis', 'coach', 'programme', 'tracks', 'track', 'tips', 'goals', 'settings', 'legends', 'mechanics', 'challenges', 'career'])
 export interface Landing { route: string; careerTab: string | null; careerSel: string | null }
 export function landingFor(snap: RendererSnapshot | null, kind: string, outcome: RaceOutcome): Landing {
+  // v1.5.35: the retired 'garage' (rig/hardware) route now lives in Settings → Wheel & Hardware.
+  if (snap && snap.route === 'garage') snap = { ...snap, route: 'settings' }
   const from: Landing = snap && ROUTES.has(snap.route) ? { route: snap.route, careerTab: snap.careerTab, careerSel: snap.careerSel } : { route: kind === 'tryout' || kind === 'bench' || kind === 'weekend' || kind === 'stage' || kind === 'rival' || kind === 'cup' || kind === 'freeroam' ? 'career' : 'dashboard', careerTab: null, careerSel: null }
   const L = snap?.acLaunch
   if (outcome === 'finished' && L) {
