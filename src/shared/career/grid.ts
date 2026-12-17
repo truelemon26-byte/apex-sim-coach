@@ -22,7 +22,7 @@ import type { TrackType } from './catalog'
 export interface InstalledAcCar { id: string; skins: string[]; cls?: CarClass; name?: string; year?: number; tags?: string[]; bhp?: number; weightKg?: number; drivetrain?: 'FWD' | 'RWD' | 'AWD'; specs?: AcCarSpecs }
 
 /** Scanner classes that unambiguously belong to a series (used for loose matching of installed content). */
-export const LOOSE_CLASS: Partial<Record<SeriesId, CarClass[]>> = { kart: ['kart'], gt3: ['gt3'], gt4: ['gt4'], formula: ['formula', 'formula-junior'], endurance: ['lmp2', 'lmp3', 'hypercar'], touring: ['touring', 'tcr'] }
+export const LOOSE_CLASS: Partial<Record<SeriesId, CarClass[]>> = { kart: ['kart'], gt3: ['gt3'], gt4: ['gt4'], supercar: ['road-sport', 'gt4', 'gt3'], hypercar: ['hypercar', 'lmp2'], formula: ['formula', 'formula-junior'], f3: ['formula-junior', 'formula'], f2: ['formula'], f1: ['formula'], endurance: ['lmp2', 'lmp3', 'hypercar'], touring: ['touring', 'tcr'] }
 
 /**
  * Every installed AC car folder that belongs to `series`. `grade` is the player's car grade: an S-class hot hatch is gridded

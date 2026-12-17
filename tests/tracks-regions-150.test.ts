@@ -152,7 +152,7 @@ describe('regions and travel', () => {
 
 describe('calendars mix vanilla and modded tracks', () => {
   function career(carId: string): { st: CareerState; carUid: string } {
-    let st = buyGarage({ ...startCareer(emptyCareer(), '2027-01-04T10:00:00Z'), credits: 10_000_000, licences: ['club', 'national', 'international'] as never }, 'workshop')
+    let st = buyGarage({ ...startCareer(emptyCareer(), '2027-01-04T10:00:00Z'), credits: 10_000_000, licences: ['club', 'national', 'international'] as never, inbox: { read: [], starred: [], archived: [], replies: {}, offers: { 'branch:hothatch-pro': { status: 'accepted', at: '2027-01-04T10:00:00Z' } } } }, 'workshop')
     st = buyCar(st, careerCarById(carId) ?? allCareerCars([]).find((c) => c.id === carId)!)
     return { st, carUid: st.cars[0].uid }
   }

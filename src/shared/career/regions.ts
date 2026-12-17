@@ -23,9 +23,9 @@ export interface RegionDef {
 export const MIN_TRACKS_FOR_REGION = 2
 
 export const REGIONS: RegionDef[] = [
-  { id: 'british', name: 'British Championship', short: 'British', blurb: 'Home rounds in Great Britain. Finish in the top 3 for an invite to Europe.', areas: ['british'] },
-  { id: 'european', name: 'European Championship', short: 'European', blurb: 'Rounds across Europe. Top 3 here earns an International invite.', areas: ['european'], after: 'british' },
-  { id: 'international', name: 'International Series', short: 'International', blurb: 'A world tour. Win it to unlock the next class. Bottom two are relegated.', areas: ['british', 'european', 'americas', 'middleeast', 'fareast', 'africa', 'oceania'], after: 'european' },
+  { id: 'british', name: 'British Championship', short: 'British', blurb: 'National home rounds in Great Britain. Win the championship (P1) to advance to Europe.', areas: ['british'] },
+  { id: 'european', name: 'European Championship', short: 'European', blurb: 'Rounds across Europe. Win the championship (P1) to earn an International berth.', areas: ['european'], after: 'british' },
+  { id: 'international', name: 'International Series', short: 'International', blurb: 'A world tour. Win P1 across National, European and International to receive a Team Offer for the next tier.', areas: ['british', 'european', 'americas', 'middleeast', 'fareast', 'africa', 'oceania'], after: 'european' },
   { id: 'americas', name: 'Americas Championship', short: 'Americas', blurb: 'Home rounds in the Americas. Top 3 invites you to Europe.', areas: ['americas'] },
   { id: 'middleeast', name: 'Middle East Championship', short: 'Middle East', blurb: 'Home rounds in the Middle East. Top 3 invites you to Europe.', areas: ['middleeast'] },
   { id: 'fareast', name: 'Far East Series', short: 'Far East', blurb: 'Japan, China, South-East Asia and neighbours. Top 3 invites you to Europe.', areas: ['fareast'], contentGated: true },
@@ -96,7 +96,7 @@ export interface RegionStatus { region: RegionDef; unlocked: boolean; reason: st
 export function regionStatus(done: Set<RegionId>, installed: { country?: string }[], ladder?: { home: RegionId; region: RegionId }): RegionStatus[] {
   return REGIONS.map((r) => {
     if (ladder && (r.id === ladder.home || r.id === ladder.region)) return { region: r, unlocked: true, reason: r.id === ladder.region ? 'Your current championship.' : 'Your home region.' }
-    if (ladder) return { region: r, unlocked: false, reason: r.id === 'international' ? 'Win promotion through Europe. Top 3 in Europe invites you here.' : `Finish in the top 3 of the ${regionById(ladder.region)?.short ?? 'current'} championship to move up.` }
+    if (ladder) return { region: r, unlocked: false, reason: r.id === 'international' ? 'Win P1 in the European Championship to unlock International.' : `Win P1 in the ${regionById(ladder.region)?.short ?? 'current'} championship to move up.` }
     if (r.contentGated) {
       const count = installed.filter((t) => r.areas.includes(areaOf(t) as Area)).length
       return count >= MIN_TRACKS_FOR_REGION

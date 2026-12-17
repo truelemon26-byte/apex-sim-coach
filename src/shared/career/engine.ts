@@ -21,7 +21,8 @@ import type { CarLink, ModListEntry } from './mapping'
 import { mixCalendar, travelBand, type PoolTrack } from './tracks'
 import type { ContentNotice, ContentSnapshot } from './content'
 import { CIRCUIT_ONLY_LABEL, SERIES_GROUP, CLASS_GROUP_LABEL, CLASS_GROUP_RULE, restrictionFor, suitableForSeries, trackSuitable } from './suitability'
-import { inRegion, inferRegion, regionById, regionStatus, homeRegionFor, CLASS_LADDER, promoteRegion, relegateRegion, type RegionId } from './regions'
+import { inRegion, inferRegion, regionById, regionStatus, homeRegionFor, promoteRegion, relegateRegion, type RegionId } from './regions'
+import { BRANCH_OFFERS, branchOfferStatus, hasAllThreeLevelWins, ladderRegionForSeries, seriesGate, seriesWinsByLevel } from './branches'
 import { isParisRaceRoute } from '../tracklib/retired'
 import { fullLengthOnly } from './eventFormat'
 import { isCompleteCircuit } from './completeCircuit'
@@ -118,8 +119,8 @@ export interface CareerState {
   trackTypes: Record<string, string>
   /** Track keys the player removed from the career pool (Settings → Career → Tracks). */
   blockedTracks?: string[]
-  /** Home country championship, the league they are in now, and which car class the ladder is on. */
-  ladder?: { home: RegionId; region: RegionId; classIndex: number }
+  /** Home country championship, the league they are in now, per-series regional progression, and legacy classIndex. */
+  ladder?: { home: RegionId; region: RegionId; classIndex: number; bySeries?: Partial<Record<SeriesId, RegionId>> }
   /** v1.5: track lengths (m) set by the driver where the author's ui_track.json value is wrong or missing. */
   lengthOverrides: Record<string, number>
   links: Record<string, CarLink>
@@ -757,6 +758,9 @@ export function newSeason(st: CareerState, o: { series: SeriesId; car: CareerCar
   }
   const ser = SERIES.find((x) => x.id === o.series)
   if (ser?.minLicence && !st.licences.includes(ser.minLicence)) fail(`${ser.name} needs the ${licenceById(ser.minLicence).name} first.`)
+  // v1.5.45: Two-branch career progression gate (Hot Hatch → Supercar/Hypercar/GT; Karting → F3 → F2 → F1)
+  const gate = seriesGate(st, o.series)
+  if (!gate.open) fail(gate.reason ?? `${ser?.name ?? o.series} is locked until you win National, European and International championships and accept the team offer.`)
   const max = maxEventTier(st, o.carUid, o.series)
   if (o.tier > max) fail(`Tier ${o.tier} needs ${STAGE_EVENT_TIER.race >= o.tier ? 'a higher upgrade stage and/or licence' : ''} — your car + licence allow tier ${max}.`)
   if (!o.tracks.length) fail('No tracks of the right type are available for this series in your sims.')
@@ -773,9 +777,10 @@ export function newSeason(st: CareerState, o: { series: SeriesId; car: CareerCar
   const classOk0 = circuitOk.filter((t) => suitableForSeries(t, o.series).ok)
   const classOk = group === 'clubman' ? fullLengthOnly(classOk0) : classOk0
   if (!classOk.length) fail(`${CLASS_GROUP_LABEL[group]} rules: ${CLASS_GROUP_RULE[group]} None of your installed tracks for this series fits.`)
-  if (o.region && st.ladder && o.region !== st.ladder.region && o.region !== st.ladder.home) fail(`${regionById(o.region)?.name ?? 'That region'} is locked. You race the ${regionById(st.ladder.region)?.short ?? 'current'} championship.`)
+  const seriesLadder = st.ladder ? { home: st.ladder.home, region: ladderRegionForSeries(st, o.series) } : undefined
+  if (o.region && seriesLadder && o.region !== seriesLadder.region && o.region !== seriesLadder.home) fail(`${regionById(o.region)?.name ?? 'That region'} is locked. You race the ${regionById(seriesLadder.region)?.short ?? 'current'} championship in ${ser?.short ?? o.series}.`)
   if (o.region) {
-    const status = regionStatus(regionsDone(st), o.tracks, st.ladder).find((x) => x.region.id === o.region)
+    const status = regionStatus(regionsDone(st), o.tracks, seriesLadder).find((x) => x.region.id === o.region)
     if (!status) fail('Unknown region.')
     if (!status!.unlocked) fail(`${status!.region.name} is locked. ${status!.reason}`)
   }
@@ -1017,30 +1022,36 @@ export function teamStandings(season: Season): { id: string; name: string; point
 /** Top 3 promotes a league. An International win opens the next class and licence. Bottom two in International drop a league. */
 function applyLadder(st: CareerState, season: Season, pos: number, field: number, at: string): CareerState {
   const ladder = st.ladder ?? { home: (season.region ?? 'british') as RegionId, region: (season.region ?? 'british') as RegionId, classIndex: 0 }
-  const region = (season.region ?? ladder.region) as RegionId
+  const bySeries: Partial<Record<SeriesId, RegionId>> = { ...(ladder.bySeries ?? {}) }
+  const region = (season.region ?? ladderRegionForSeries(st, season.series)) as RegionId
   const base = `Season ${season.number} over: P${pos} in the championship with ${season.points} points.`
+  const withRegion = (nextReg: RegionId): CareerState => ({ ...st, ladder: { ...ladder, region: nextReg, bySeries: { ...bySeries, [season.series]: nextReg } } })
+  const branchOffer = BRANCH_OFFERS.find((o) => o.sourceSeries === season.series)
   if (region === 'international') {
     if (pos === 1) {
-      const next = Math.min(CLASS_LADDER.length - 1, ladder.classIndex + 1)
-      const seriesId = CLASS_LADDER[next]
-      const series = SERIES.find((x) => x.id === seriesId)
-      const lic = series?.minLicence
-      let s: CareerState = { ...st, ladder: { ...ladder, region: ladder.home, classIndex: next } }
-      if (lic && !s.licences.includes(lic)) s = { ...s, licences: [...s.licences, lic] }
-      const opened = next > ladder.classIndex ? `${series?.name ?? 'The next class'} is open${lic ? ` — ${licenceById(lic).name} issued` : ''}.` : 'You are already at the top class.'
-      return news(s, 'season', `${base} International champion. ${opened} Next season starts at home.`, undefined, at)
+      const s = withRegion('international')
+      if (branchOffer && hasAllThreeLevelWins(seriesWinsByLevel(s, season.series)) && branchOfferStatus(s, branchOffer.id) === 'pending') {
+        return news(s, 'contract', `${base} International champion! You have won National, European and International — ${branchOffer.teamName} have sent a ${branchOffer.title} to your inbox.`, undefined, at)
+      }
+      return news(s, 'season', `${base} International champion! Win all 3 levels (National, European & International) to receive a Team Offer for the next tier.`, undefined, at)
     }
     if (field >= 3 && pos >= field - 1) {
       const down = relegateRegion(ladder.home)
-      return news({ ...st, ladder: { ...ladder, region: down } }, 'season', `${base} Bottom two in the International Series. Relegated to the ${regionById(down)?.name}.`, undefined, at)
+      return news(withRegion(down), 'season', `${base} Bottom two in the International Series. Relegated to the ${regionById(down)?.name}.`, undefined, at)
     }
-    return news({ ...st, ladder: { ...ladder, region: 'international' } }, 'season', `${base} You stay in the International Series. Win it to move up a class.`, undefined, at)
+    return news(withRegion('international'), 'season', `${base} You stay in the International Series. Win P1 to complete the International level.`, undefined, at)
   }
-  if (pos <= 3) {
+  if (pos === 1) {
     const up = promoteRegion(ladder.home, region)
-    if (up) return news({ ...st, ladder: { ...ladder, region: up } }, 'season', `${base} Top 3. Invited to the ${regionById(up)?.name} next season.`, undefined, at)
+    if (up) {
+      const s = withRegion(up)
+      if (branchOffer && hasAllThreeLevelWins(seriesWinsByLevel(s, season.series)) && branchOfferStatus(s, branchOffer.id) === 'pending') {
+        return news(s, 'contract', `${base} Champion! You have won National, European and International — ${branchOffer.teamName} have sent a ${branchOffer.title} to your inbox.`, undefined, at)
+      }
+      return news(s, 'season', `${base} Champion (P1)! Promoted to the ${regionById(up)?.name} next season.`, undefined, at)
+    }
   }
-  return news({ ...st, ladder: { ...ladder, region } }, 'season', `${base} Outside the top 3, so you stay in the ${regionById(region)?.short} championship.`, undefined, at)
+  return news(withRegion(region), 'season', `${base} Only P1 advances — you stay in the ${regionById(region)?.short} championship.`, undefined, at)
 }
 
 export function endSeason(st: CareerState, seasonId: string, at = new Date().toISOString()): CareerState {

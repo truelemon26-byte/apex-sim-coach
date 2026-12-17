@@ -6,7 +6,8 @@ import { useMemo, useState } from 'react'
 import {
   EVENT_TIERS, SERIES, STAFF, TRACK_TYPE_LABEL, TRANSPORT, EVENT_FORMAT_LABEL, eventFormatFor, buildPool, buyTransport, buyTyres, costTotal, drivable, endSeason, eventCosts, fireStaff, fmtCr, hireStaff,
   CIRCUIT_ONLY_LABEL, RESTRICTED_LABEL, roundBadges, restrictionFor, trackSuitable, installedState, REGIONS, regionStatus, regionsDone, regionById, inRegion, suitableForSeries, seriesTypeFits, missingRecTracksForRegion, countryLabel,
-  SERIES_GROUP, MAKER_CLUBS, VW_CLUB_PRIZE_CAR, clubsForCar, eligibleCarsFor, isMakerClub, clubProgress, inboxOf, type CareerCar, CLASS_GROUP_LABEL, CLASS_GROUP_RULE, fmtLen, type RegionId, type PoolTrack, licenceById, maxEventTier, newSeason, seasonPool, travelBand, tyreCapacity, tyreSetPrice, type SeriesId, type TrackType
+  SERIES_GROUP, MAKER_CLUBS, VW_CLUB_PRIZE_CAR, clubsForCar, eligibleCarsFor, isMakerClub, clubProgress, inboxOf, type CareerCar, CLASS_GROUP_LABEL, CLASS_GROUP_RULE, fmtLen, type RegionId, type PoolTrack, licenceById, maxEventTier, newSeason, seasonPool, travelBand, tyreCapacity, tyreSetPrice, type SeriesId, type TrackType,
+  seriesGate, ladderRegionForSeries
 } from '@shared/career'
 import { Card, CardHead } from '../../components/ui'
 import { TrackPhoto } from '../../components/career/media'
@@ -17,6 +18,7 @@ import { roundsFor } from '@shared/career/seasonLength'
 import { roundConditions, seasonStartDay } from '@shared/career'
 import { SeasonChip, TimeBadge } from '../../components/career/conditions'
 import { TierLadderCard } from '../../components/career/TierProfileCard'
+import { CareerLadderCard } from '../../components/career/CareerLadderCard'
 
 const TYPES = Object.keys(TRACK_TYPE_LABEL) as TrackType[]
 
@@ -26,6 +28,7 @@ export function Season() {
   return (
     <div data-tour="season">
       {season ? <Calendar /> : <SeasonSetup />}
+      <CareerLadderCard />
       <TierLadderCard series={season?.series} />
       <Logistics />
     </div>
@@ -60,9 +63,10 @@ function SeasonSetup() {
   }, [library.entries, st.trackTypes, st.lengthOverrides, st.blockedTracks, st.freeRoam?.marks])
   // v1.5 regional series: British → European → International; Far East / Africa / Oceania open when their tracks are installed
   const installedPool = useMemo(() => pool.filter((t) => installedState(t, library.entries) === 'installed'), [pool, library.entries])
-  const regions = useMemo(() => regionStatus(regionsDone(st), installedPool, st.ladder), [st.seasons, installedPool, st.ladder])
-  const [regionPick, setRegion] = useState<RegionId>(st.ladder?.region ?? 'british')
-  const region: RegionId = regions.find((r) => r.region.id === regionPick)?.unlocked ? regionPick : (st.ladder?.region ?? 'british')
+  const seriesLadder = useMemo(() => (st.ladder ? { home: st.ladder.home, region: ladderRegionForSeries(st, series.id as SeriesId) } : undefined), [st, series.id])
+  const regions = useMemo(() => regionStatus(regionsDone(st), installedPool, seriesLadder), [st.seasons, installedPool, seriesLadder])
+  const [regionPick, setRegion] = useState<RegionId>(seriesLadder?.region ?? 'british')
+  const region: RegionId = regions.find((r) => r.region.id === regionPick)?.unlocked ? regionPick : (seriesLadder?.region ?? 'british')
   const [packsOpen, setPacksOpen] = useState(false)
   const [showAllRecs, setShowAllRecs] = useState(false)
   const sp = useMemo(() => seasonPool(series.id as SeriesId, pool, ownedSims as never, st.trackTypes, region), [series.id, pool, d?.sims.join(), st.trackTypes, region])
@@ -82,6 +86,7 @@ function SeasonSetup() {
   const notInstalled = sp.tracks.filter((t) => !raceable.includes(t))
   const n = roundsFor(series.id, Math.min(tier, max), profile.level) // v1.5: by tier and discipline
   const locked = series.minLicence && !st.licences.includes(series.minLicence)
+  const gate = seriesGate(st, series.id as SeriesId)
   const missingSplit = useMemo(() => missingRecTracksForRegion(sp.recommended, region), [sp.recommended, region])
   const missingRecs = showAllRecs ? missingSplit.all : (missingSplit.inRegion.length ? missingSplit.inRegion : missingSplit.all).slice(0, 6)
   if (!st.cars.length) return <Card style={{ padding: 22 }}><div className="dim">Buy a car first.</div></Card>
@@ -99,6 +104,7 @@ function SeasonSetup() {
         <div style={{ fontSize: 11, marginTop: 3 }} data-testid="season-length-why">Season length grows with the tier: club seasons run 6–8 rounds, national 8–10 and international 10–12 (endurance two fewer; rally 5–8 stage events). Seasons you've already started keep their length.</div>
       </div>
       {locked && <div className="chip amber" style={{ marginTop: 8 }}>Needs the {licenceById(series.minLicence!).name}</div>}
+      {!gate.open && <div className="chip amber" data-testid="season-branch-lock" style={{ marginTop: 8 }}><Lock size={11} /> {gate.reason}</div>}
       <MakerClubs catalog={catalog} current={series.id} onEnter={(uid, id) => { setCarUid(uid); setSeriesPick(id) }} />
       <TrackPackInstaller open={packsOpen} onClose={() => setPacksOpen(false)} />
       <div style={{ marginTop: 14 }} data-testid="season-regions">
@@ -185,8 +191,8 @@ function SeasonSetup() {
         )}
         <div className="dim" style={{ fontSize: 11, marginTop: 6 }}>Change a track's type to move it into or out of a series. Installed recommended tracks are typed for the series automatically; anything not matched by name stays unknown.</div>
       </div>
-      <button className="btn primary" style={{ marginTop: 14 }} disabled={!def || !d?.ok || !!locked || !raceable.length}
-        title={!def ? 'Choose a car from your garage first.' : locked ? 'This event tier needs a higher licence (Licence centre).' : !raceable.length ? 'No installed AC tracks match this series yet — scan your AC folder in Settings or see the Dealership for free mods.' : !d?.ok ? 'This car isn’t ready to race (see the notes above).' : undefined}
+      <button className="btn primary" style={{ marginTop: 14 }} disabled={!def || !d?.ok || !!locked || !gate.open || !raceable.length}
+        title={!def ? 'Choose a car from your garage first.' : locked ? 'This event tier needs a higher licence (Licence centre).' : !gate.open ? (gate.reason ?? 'Locked by career progression branch.') : !raceable.length ? 'No installed AC tracks match this series yet — scan your AC folder in Settings or see the Dealership for free mods.' : !d?.ok ? 'This car isn’t ready to race (see the notes above).' : undefined}
         onClick={() => def && own && act((s) => newSeason(s, { series: series.id, car: def, carUid: own.uid, tier: Math.min(tier, max) as 1, tracks: raceable, fallback: sp.usingFallback, level: profile.level, startDate: seasonStartDay(s), region }), { ok: `${regionById(region)!.short} season calendar published.`, say: `Calendar's out. ${n} rounds. Let's get the first one entered.` })}>
         <Flag size={14} /> Start season
       </button>

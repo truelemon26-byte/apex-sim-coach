@@ -38,7 +38,7 @@ function tierFor(seriesId: SeriesId, tier: string, name: string): 1 | 2 | 3 {
 export const REC_PRICE: Record<SeriesId, Record<1 | 2 | 3, number>> = withClubs({
   kart: { 1: 6400, 2: 14500, 3: 30000 }, hothatch: { 1: 6800, 2: 15000, 3: 26000 }, vwclub: { 1: 6600, 2: 13000, 3: 19500 },
   rally: { 1: 7200, 2: 22000, 3: 42000 }, touring: { 1: 28000, 2: 34000, 3: 42000 }, gt4: { 1: 52000, 2: 60000, 3: 68000 },
-  gt3: { 1: 125000, 2: 140000, 3: 155000 }, endurance: { 1: 190000, 2: 220000, 3: 250000 }, formula: { 1: 30000, 2: 65000, 3: 160000 }
+  gt3: { 1: 125000, 2: 140000, 3: 155000 }, supercar: { 1: 75000, 2: 92000, 3: 115000 }, hypercar: { 1: 175000, 2: 195000, 3: 225000 }, endurance: { 1: 190000, 2: 220000, 3: 250000 }, formula: { 1: 30000, 2: 65000, 3: 160000 }, f3: { 1: 38000, 2: 48000, 3: 58000 }, f2: { 1: 85000, 2: 95000, 3: 110000 }, f1: { 1: 165000, 2: 185000, 3: 210000 }
 })
 
 export function loadRecommended(raw: unknown = recRaw): { recs: Rec[]; excluded: number; errors: string[] } {
@@ -68,7 +68,9 @@ export const RECS = loadRecommended().recs
 export const REC_ALIASES: Record<string, string> = {
   'Abarth 500 EsseEsse / 595 EsseEsse': 'hh-abarth500', 'Abarth 500 Assetto Corse': 'hh-abarth500', 'Audi S1': 'hh-audi-s1', 'Alfa Romeo Giulietta QV': 'hh-giulietta',
   'VOLKSWAGEN GOLF GTI MK1': 'vw-golf-mk1', 'Volkswagen Golf Mk2 GTI': 'vw-golf-mk2', 'Volkswagen Scirocco MK1 Street': 'vw-scirocco', 'Volkswagen Polo 6N': 'vw-polo-classic',
-  'Audi Sport quattro S1 E2': 'rally-quattro', 'Ford Escort RS1600': 'rally-escort'
+  'Audi Sport quattro S1 E2': 'rally-quattro', 'Ford Escort RS1600': 'rally-escort',
+  'Tatuus FA01': 'f3-tatuus-fa01', 'Lotus Exos T125': 'f3-lotus-exos-125',
+  'Ferrari SF15-T': 'f1-ferrari-sf15t', 'Ferrari F2004': 'f1-ferrari-f2004', 'Ferrari SF70H': 'f1-ferrari-sf70h'
 }
 
 const slug = (s: string) => norm(s).replace(/ /g, '-')
@@ -76,7 +78,7 @@ const recInfo = (r: Rec): RecInfo => ({ url: r.url, free: r.free, stock: r.stock
 function drivetrainFor(series: SeriesId, name: string): CareerCar['drivetrain'] {
   const d = drivetrainOf(name)
   if (d) return d
-  if (series === 'kart' || series === 'formula' || series === 'gt3' || series === 'gt4') return 'RWD' // true of every car in these classes
+  if (series === 'kart' || series === 'formula' || series === 'f3' || series === 'f2' || series === 'f1' || series === 'gt3' || series === 'gt4') return 'RWD' // true of every car in these classes
   if (/quattro|wrc|\br5\b|rally2|rally1|rally3|impreza|celica/i.test(name)) return 'AWD'
   return undefined
 }
@@ -180,7 +182,10 @@ const opts = (lay: string) => lay.split('/').map((x) => norm(x.replace(/layout/i
  * they race the parent series' researched tracks (GT3 tracks for Ferrari Club, hot-hatch tracks for Peugeot Club, …).
  */
 export function recSourceId(seriesId: SeriesId): SeriesId {
-  return (makerClubById(seriesId)?.parent ?? seriesId) as SeriesId
+  const base = (makerClubById(seriesId)?.parent ?? seriesId) as SeriesId
+  if (base === 'supercar' || base === 'hypercar') return 'gt3'
+  if (base === 'f3' || base === 'f2' || base === 'f1') return 'formula'
+  return base
 }
 
 /** Cars the series page lists. A club lists its eligible models, which are catalogued under the parent series. */

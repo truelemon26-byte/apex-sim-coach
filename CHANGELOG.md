@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.45 (17 Dec 2026)
+The full notes are in [RELEASE-NOTES-1.5.45.md](RELEASE-NOTES-1.5.45.md).
+
+- **119 new verified Assetto World complete circuits across 41 countries:** added curated closed racing circuits across all 7 career regions (UK, Europe, Americas, Middle East, Far East, Oceania and Africa) with region & country filters in the Season planner and Dealership.
+- **Two-Branch Career Progression Ladder:** split career progression into two independent branches — **Hot Hatch → Clubman/Manufacturer Supercar & Hypercar + GT (GT4, GT3)**, and **Karting → F3 → F2 → F1**.
+- **3-Level Championship Win Gate + Team Offers:** advancing within a branch requires winning P1 (championship winner, real settled rounds) at **National** (Home), **European**, and **International** levels and accepting the resulting **Team Offer** in your Inbox or Sponsors & Teams tab. Winning Karting unlocks F3 only and never bypasses Hot Hatch's 3-level gate for Supercar/Hypercar/GT (and vice versa). Rally and VW Club remain playable independently.
+- **New Series & Manufacturer Clubs:** added **Clubman Supercar Series**, **Clubman Hypercar Series**, **Formula 3 Championship**, **Formula 2 Championship**, **Formula 1 World Championship**, plus **Lamborghini**, **Pagani** and **Nissan** manufacturer clubs (all using verified Kunos Assetto Corsa stock/DLC cars).
+- **Career Progression UI:** added the Career Progression Branches card in Season planner showing National ✓/✗, European ✓/✗, International ✓/✗ per branch step, pending Team Offer actions, and clear lock reasons in Season planner and Dealership.
+
 ## 1.5.44 (17 Dec 2026)
 The full notes are in [RELEASE-NOTES-1.5.44.md](RELEASE-NOTES-1.5.44.md).
 

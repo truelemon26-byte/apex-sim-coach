@@ -7,6 +7,7 @@
 import { rdPackageText } from './upgradeSystem'
 import { SERIES, SPONSORS, STAGE_LABEL, TEAMS, fmtCr, type SponsorDef } from './catalog'
 import { MAKER_CLUBS, clubProgress, makerClubById } from './makerClubs'
+import { BRANCH_OFFERS, branchOfferStatus, type BranchOfferId } from './branches'
 import { calendarDate } from './calendar'
 import { daysBetween } from './conditions'
 import { CareerError, licenceGrade, news, nextStage, rng, signSponsor, signTeam, standings, teamOffers, tx, upgradeCost, type CareerState, type NewsItem, type Round, type Season } from './engine'
@@ -46,6 +47,8 @@ export type EmailAction =
   | { kind: 'decline-challenge'; id: string; label: string }
   | { kind: 'accept-invite'; id: string; label: string }
   | { kind: 'decline-invite'; id: string; label: string }
+  | { kind: 'accept-branch-offer'; id: BranchOfferId; label: string }
+  | { kind: 'decline-branch-offer'; id: BranchOfferId; label: string }
   | { kind: 'reply'; options: string[] }
   /** v1.5.38 audit: answer a story email (dilemma) straight from the inbox */
   | { kind: 'story-choice'; dilemma: string; choice: string; label: string }
@@ -302,6 +305,31 @@ export function buildInbox(st: CareerState): Email[] {
   }
   for (const d of SPONSORS) { const e = sponsorOffer(st, d, ib); if (e) out.push(e) }
   for (const t of teamOffers(st)) { const e = teamOfferEmail(st, t, ib); if (e) out.push(e) }
+  // v1.5.45: Two-branch progression Team Offers (earned by winning P1 at National, European & International)
+  for (const bo of BRANCH_OFFERS) {
+    if (branchOfferStatus(st, bo.id) !== 'pending') continue
+    const srcShort = SERIES.find((s) => s.id === bo.sourceSeries)?.short ?? bo.sourceSeries
+    const today = calendarDate(st)
+    out.push({
+      id: `branch-offer:${bo.id}`,
+      at: `${today}T09:30:00.000Z`,
+      from: { name: bo.teamName, role: bo.teamRole },
+      category: 'offer',
+      filters: ['team', 'offers'],
+      subject: `Team Offer · ${bo.title}`,
+      preview: `You swept National, European & International in ${srcShort}. Accept to unlock: ${bo.unlockSummary}.`,
+      sections: [
+        { kind: 'text', text: `Congratulations on winning National, European and International championships in ${srcShort}. ${bo.teamName} are offering you a seat to step up.` },
+        { kind: 'terms', title: 'Progression Offer', rows: [{ label: 'Team', value: bo.teamName }, { label: 'Unlocks', value: bo.unlockSummary }, { label: 'Requirement met', value: `${srcShort}: National ✓ · European ✓ · International ✓` }] }
+      ],
+      actions: [
+        { kind: 'accept-branch-offer', id: bo.id, label: 'Accept Team Offer' },
+        { kind: 'decline-branch-offer', id: bo.id, label: 'Decline' },
+        { kind: 'jump', tab: 'season', label: 'Season planner' }
+      ],
+      priority: 'high'
+    })
+  }
   // v1.5.36 story emails (dilemmas): answered in the Storyline tab, where each choice shows its consequences
   // v1.5.38 audit: the choices are reply buttons here too (same consequences as the Storyline tab), the sponsor emails carry
   // the real sponsor's name, and the summary is built once instead of twice per inbox build

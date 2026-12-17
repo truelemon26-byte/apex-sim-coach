@@ -293,7 +293,8 @@ describe('recommended list', () => {
     expect(r.errors).toEqual([])
     expect(r.recs.length).toBe(300) // v1.5.36: 181 (+2 maker club cars); v1.5.45: +119 verified Assetto World complete circuits across 41 countries
     expect(RECS.some((x) => isFlagged(x))).toBe(false)
-    for (const s of SERIES.filter((x) => !x.id.startsWith('club-'))) { // club rows are not stored under the club id; seriesBoard resolves them
+    const virtualRecs = new Set(['supercar', 'hypercar', 'f3', 'f2', 'f1'])
+    for (const s of SERIES.filter((x) => !x.id.startsWith('club-') && !virtualRecs.has(x.id))) { // club & stock branch rows resolve via recSourceId / seriesBoard
       expect(RECS.filter((x) => x.seriesId === s.id && x.kind === 'car').length).toBeGreaterThan(0)
       expect(RECS.filter((x) => x.seriesId === s.id && x.kind === 'track').length).toBeGreaterThan(0)
     }

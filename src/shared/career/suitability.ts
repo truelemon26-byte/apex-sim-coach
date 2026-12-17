@@ -19,7 +19,7 @@ export const RESTRICTED_LABEL: Record<RestrictedClass, string> = {
 export const CIRCUIT_ONLY_LABEL = 'Circuit-only class'
 
 /** Career series whose cars are all circuit-only. GT4, touring, hot hatch, VW club and rally are not restricted. */
-export const CIRCUIT_ONLY_SERIES: Partial<Record<SeriesId, RestrictedClass>> = { gt3: 'gt', formula: 'formula', kart: 'kart', endurance: 'lemans' }
+export const CIRCUIT_ONLY_SERIES: Partial<Record<SeriesId, RestrictedClass>> = { gt3: 'gt', supercar: 'gt', hypercar: 'lemans', formula: 'formula', f3: 'formula', f2: 'formula', f1: 'formula', kart: 'kart', endurance: 'lemans' }
 
 const norm = (s: string) => ` ${s.toLowerCase().replace(/[_\-./]+/g, ' ').replace(/\s+/g, ' ').replace(/\broad course\b/g, 'circuit')} `
 
@@ -149,7 +149,7 @@ export function seriesTypeFits(t: TrackLike, series: { id: SeriesId; trackTypes:
 // (v1.5.3: full-length sprints) and circuits of any length. Karts: short circuits ≤ 2,700 m. High power (GT4, GT3, formula, Le Mans): long open circuits ≥ 3,800 m.
 // Mid-length circuits (2,700–3,800 m) are Clubman only. Tracks with no AI line: rally stages / time trials only.
 export type ClassGroup = 'rally' | 'clubman' | 'kart' | 'highpower'
-export const SERIES_GROUP: Record<SeriesId, ClassGroup> = withClubs<ClassGroup>({ rally: 'rally', hothatch: 'clubman', vwclub: 'clubman', touring: 'clubman', kart: 'kart', gt4: 'highpower', gt3: 'highpower', endurance: 'highpower', formula: 'highpower' })
+export const SERIES_GROUP: Record<SeriesId, ClassGroup> = withClubs<ClassGroup>({ rally: 'rally', hothatch: 'clubman', vwclub: 'clubman', touring: 'clubman', kart: 'kart', gt4: 'highpower', gt3: 'highpower', supercar: 'highpower', hypercar: 'highpower', endurance: 'highpower', formula: 'highpower', f3: 'highpower', f2: 'highpower', f1: 'highpower' })
 export const CLASS_GROUP_LABEL: Record<ClassGroup, string> = { rally: 'Rally', clubman: 'Clubman', kart: 'Karting', highpower: 'High power' }
 export const CLASS_GROUP_RULE: Record<ClassGroup, string> = {
   rally: 'Street and rally roads only — no circuits.',

@@ -3,7 +3,7 @@ import { AlertTriangle, ExternalLink, Flag, Link2, Lock, Pencil, RefreshCw, Shop
 import { useMemo, useState } from 'react'
 import {
   sellBlocker, sellCar, sellValue, STAGE_LABEL, standings,
-  SERIES, GRADE_LABEL, CIRCUIT_ONLY_LABEL, RESTRICTED_LABEL, restrictedClassOf, buildPool, buyCar, carBayCheck, flaggedFor, fmtCr, licenceById, makerClubById, mappingRows, seriesBoard, validateModList,
+  SERIES, GRADE_LABEL, CIRCUIT_ONLY_LABEL, RESTRICTED_LABEL, restrictedClassOf, buildPool, buyCar, carBayCheck, flaggedFor, fmtCr, licenceById, makerClubById, mappingRows, seriesBoard, seriesGate, validateModList,
   type CareerCar, type MapStatus, type SeriesId, AREA_LABEL, countryLabel, recTrackCountries, type Area } from '@shared/career'
 import { Card, CardHead, swap } from '../../components/ui'
 import { CarPhoto, NoImageTile, TrackPhoto } from '../../components/career/media'
@@ -52,7 +52,9 @@ export function Dealer() {
   const bay = carBayCheck(st)
   const slotsFree = bay.cap?.free ?? 0
   const locked = sDef.minLicence && !st.licences.includes(sDef.minLicence)
+  const gate = seriesGate(st, series)
   const entryWhy = !st.garage ? 'Buy a garage first. Dealers will not sell you a car, and a season needs a bay.'
+    : !gate.open ? (gate.reason ?? 'Locked by career progression branch.')
     : locked ? `Needs the ${licenceById(sDef.minLicence!).name} before you can enter.`
     : !ownedEligible.length ? (club ? `Entry needs a ${club.brand} you own. Buy one of the cars below, then come back.` : 'Buy one of the cars below. You enter this series in a car from that list.')
     : null
@@ -68,7 +70,7 @@ export function Dealer() {
         <div className="row spread">
           <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
             {SERIES.map((s) => {
-              const lock = s.minLicence && !st.licences.includes(s.minLicence)
+              const lock = (s.minLicence && !st.licences.includes(s.minLicence)) || !seriesGate(st, s.id).open
               return (
                 <motion.button key={s.id} className="btn sm" whileTap={{ scale: 0.95 }} onClick={() => { setSeries(s.id); setTrackRegion('all'); setTrackCountry('all') }} data-narrate={st.seriesNames[s.id] ?? s.name}
                   style={{ borderColor: series === s.id ? s.colour : undefined, background: series === s.id ? `${s.colour}22` : undefined }}>
@@ -85,6 +87,7 @@ export function Dealer() {
           ) : <h2 style={{ margin: 0, fontSize: 24, color: sDef.colour }}>{name}</h2>}
           <button className="btn ghost sm" onClick={() => setEditing(true)} aria-label="Rename series"><Pencil size={13} /> Rename</button>
           {locked && <span className="chip amber"><Lock size={11} /> Needs {licenceById(sDef.minLicence!).name} to race</span>}
+          {!gate.open && <span className="chip amber" data-testid="dealer-branch-lock"><Lock size={11} /> {gate.reason}</span>}
         </div>
         <div className="dim" style={{ fontSize: 13, marginTop: 6 }}>{sDef.blurb} Series names are fictional fan names you can edit.</div>
         {!st.garage && <div className="chip red" style={{ marginTop: 10 }}>Buy a garage first — dealers won't sell to you without a bay.</div>}

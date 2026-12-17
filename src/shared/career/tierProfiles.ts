@@ -62,7 +62,7 @@ export const TIER_PROFILES: Record<TierKey, TierProfile> = {
     prizeScale: 1.25, repPerPodium: 2, press: ['Junior-formula journalists rank the rookies after every round.', 'Team bosses talk about you as a future star (or not).'], teamFlavour: 'Single-seater teams with engineers per car and a strict team principal.' }
 }
 
-const KEY_FOR: Partial<Record<string, TierKey>> = { gt4: 'gt4', gt3: 'gt3', endurance: 'endurance', formula: 'formula', touring: 'touring' }
+const KEY_FOR: Partial<Record<string, TierKey>> = { gt4: 'gt4', gt3: 'gt3', supercar: 'gt4', hypercar: 'endurance', endurance: 'endurance', formula: 'formula', f3: 'formula', f2: 'formula', f1: 'formula', touring: 'touring' }
 /** Profile for a series: GT4 / GT3 / Endurance / Formula have their own; touring its own; everything else is Clubman. Clubs follow their parent. */
 // v1.5.38 audit: manufacturer clubs follow their parent series by default (Lotus / McLaren / Porsche clubs → GT4, Ferrari
 // club → GT3). Before, callers had to pass parentOf and none did, so those clubs showed the Clubman card and paid no tier
