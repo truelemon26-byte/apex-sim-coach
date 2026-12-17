@@ -1,5 +1,5 @@
 <#
-  Trust-Apex-Career-Sim-Cert.ps1  (Apex Career Sim v1.5.37)
+  Trust-Apex-Career-Sim-Cert.ps1  (Apex Career Sim v1.5.38)
 
   One-time step: tells Windows on THIS PC to trust installers and apps signed with the
   self-signed "Apex Career Sim" code-signing certificate.
@@ -13,7 +13,7 @@
        printed below and in the release notes, then click Yes.
     3. If you run it as Administrator, it also adds it for the whole PC
        (Cert:\LocalMachine\Root and Cert:\LocalMachine\TrustedPublisher).
-    4. Prints the certificate thumbprint and, if Apex-Career-Sim-1.5.37.exe is in the same folder,
+    4. Prints the certificate thumbprint and, if Apex-Career-Sim-1.5.38.exe is in the same folder,
        checks its signature with Get-AuthenticodeSignature.
 
   How to run
@@ -30,7 +30,7 @@ param()
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $cerPath = Join-Path $here 'Apex-Career-Sim-CodeSign.cer'
-$exePath = Join-Path $here 'Apex-Career-Sim-1.5.37.exe'
+$exePath = Join-Path $here 'Apex-Career-Sim-1.5.38.exe'
 $expectedSubject = 'CN=Apex Career Sim, O=Apex Career Sim, C=GB'
 
 Write-Host ''

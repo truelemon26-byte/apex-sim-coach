@@ -44,6 +44,7 @@ import { Subtitles } from './components/Subtitles'
 import { installCareerNarration } from './lib/careerNarration'
 import { api } from './lib/api'
 import { installSoundtrack, useSoundtrack } from './lib/soundtrack'
+import { installStartupGate, useStartupRevealed } from './lib/startupGate'
 
 const NAV: { section: string; items: { id: Route; label: string; icon: typeof Gauge }[] }[] = [
   { section: 'Drive', items: [
@@ -73,23 +74,27 @@ const PAGES: Record<Route, React.ComponentType> = { profile: Profile, tracks: Tr
 export default function App() {
   const { route, go, init, ready, settings, saveSettings, detected, statuses, callout, onboarding, profile, sessions, progress } = useApp()
   const [speaking, setSpeaking] = useState(false)
+  // v1.5.38: music, greeting and screen narration wait for the cold-start intro to hand over (lib/startupGate.ts)
+  const revealed = useStartupRevealed()
+  useEffect(() => installStartupGate(api.startup), [])
+  useEffect(() => { if (ready) api.startup?.rendererReady().catch(() => {}) }, [ready])
   useEffect(() => { init(); const off = installNarration(); const off2 = onSpeaking(setSpeaking); const off3 = installA11y(); const off4 = installPerfLog(); return () => { off(); off2(); off3(); off4() } }, [])
   useEffect(() => { if (ready) return installChallenges() }, [ready])
   useEffect(() => { if (ready) { const a = installCareer(), b = installCup(); return () => { a(); b() } } }, [ready])
   useEffect(() => { if (ready) return installCareerNarration() }, [ready]) // v1.5.2 recorded narration + effects
   useEffect(() => { if (ready) return installTray() }, [ready]) // v1.5.2 tray during races
   useEffect(() => {
-    if (!ready) return
+    if (!ready || !revealed) return
     // Screenshot runs show the widget from a FIXTURE track without starting audio. Tray mode still
     // silences the real player via the audio-stop hook before the window is destroyed.
     if (api.screenshotMode) { (window as unknown as { __apexSoundtrack?: typeof useSoundtrack }).__apexSoundtrack = useSoundtrack; return }
     return installSoundtrack()
-  }, [ready])
-  useEffect(() => { if (ready && route !== 'track' && !onboarding) narrateRoute(route) }, [route, ready])
+  }, [ready, revealed])
+  useEffect(() => { if (ready && revealed && route !== 'track' && !onboarding) narrateRoute(route) }, [route, ready, revealed])
   // greeting + weekly attendance nudge, once per launch (after onboarding)
   const [greeted, setGreeted] = useState(false)
   useEffect(() => {
-    if (!ready || onboarding || greeted || !profile.onboarded) return
+    if (!ready || !revealed || onboarding || greeted || !profile.onboarded) return
     setGreeted(true)
     const name = profile.nickname || profile.name.split(' ')[0] || settings.driverName || 'driver'
     const t = setTimeout(() => {
@@ -109,7 +114,7 @@ export default function App() {
       }
     }, 1400)
     return () => clearTimeout(t)
-  }, [ready, onboarding])
+  }, [ready, onboarding, revealed])
   useEffect(() => {
     if (!callout || !settings.liveCallouts) return
     if (callout.segments?.length) speakSequence(callout.segments, 'callout')

@@ -385,6 +385,8 @@ export interface Settings {
   driverName: string
   programmeStart: string // ISO date
   reducedMotion: boolean
+  /** v1.5.38: play Liam's intro video on a cold start (Settings → General). Missing = on. Reduce motion shows a static card instead. */
+  startupIntro?: boolean
   /** v1.4.3: minutes of connected driving before a break reminder (0 = off) */
   breakReminderMin?: number
   /** Career tutorial outcome: set when the guided tour is finished or skipped, so it only auto-starts once. */
