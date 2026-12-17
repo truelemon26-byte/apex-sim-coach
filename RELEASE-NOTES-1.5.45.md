@@ -10,7 +10,7 @@
 
 Career progression is now split into **two independent branches**, each requiring **P1 championship wins at National (Home), European, and International level** followed by accepting a **Team Offer**:
 
-- **Hot Hatch Branch:** `Hot Hatch` → **Clubman Supercar Series**, **Clubman Hypercar Series**, **Manufacturer Supercar / Hypercar / GT clubs** (including new **Lamborghini**, **Pagani** and **Nissan** clubs plus Supercar/Hypercar entries in Ferrari, McLaren, Porsche, Audi and Mercedes-AMG clubs), and **GT series** (`GT4`, `GT3`, `Touring`, `Endurance`).
+- **Hot Hatch Branch:** `Hot Hatch` → **Clubman Supercar Series**, **Clubman Hypercar Series**, **Manufacturer Supercar / Hypercar / GT clubs** (**Lamborghini**, **Pagani**, **Nissan**, **Lotus**, **McLaren**, **Porsche**, and **Ferrari** clubs), and **GT series** (`GT4`, `GT3`). Touring, Endurance, and Mercedes-AMG Club Cup keep their previous entry rules.
 - **Karting Branch:** `Karting` → **Formula 3** → **Formula 2** → **Formula 1** (each step requires National, European and International P1 wins + accepting the Team Offer for the next rung).
 - **Strict Branch Independence:** sweeping Karting unlocks F3 via Team Offer, but starting Hot Hatch still requires winning National, European and International in Hot Hatch before stepping up to Supercars, Hypercars or GT (and vice versa). Each series tracks its own National → European → International region progression.
 - **Standalone Series:** **Rally** and **VW Club** remain outside both branch locks so they stay playable at any time.

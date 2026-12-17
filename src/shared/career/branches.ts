@@ -1,5 +1,5 @@
 // v1.5.45 Two-Branch Career Progression Ladder (Smokey t578u):
-//   • Hot Hatch branch: hothatch → Clubman Supercar, Clubman Hypercar, Manufacturer Supercar/Hypercar/GT clubs & GT (gt4, gt3, touring, endurance)
+//   • Hot Hatch branch: hothatch → Clubman Supercar, Clubman Hypercar, Manufacturer Supercar/Hypercar/GT clubs & GT (gt4, gt3)
 //   • Karting branch:   kart → F3 → F2 → F1 (distinct gated steps)
 //   • Rally & VW Club stay outside both branch locks so they remain playable independently.
 //
@@ -45,15 +45,15 @@ export const BRANCH_OFFERS: readonly BranchOfferDef[] = [
     branch: 'hothatch',
     sourceSeries: 'hothatch',
     unlocks: [
-      'supercar', 'hypercar', 'gt4', 'gt3', 'touring', 'endurance',
+      'supercar', 'hypercar', 'gt4', 'gt3',
       'club-lamborghini', 'club-pagani', 'club-nissan',
-      'club-lotus', 'club-mclaren', 'club-porsche', 'club-ferrari', 'club-mercedes'
+      'club-lotus', 'club-mclaren', 'club-porsche', 'club-ferrari'
     ],
     title: 'Supercar, Hypercar & GT Step-Up Offer',
     teamName: 'Apex Works GT & Supercar Programme',
     teamRole: 'Programme Director',
     grantLicences: ['club', 'national', 'international'],
-    unlockSummary: 'Clubman Supercar, Clubman Hypercar, Manufacturer Supercar/Hypercar/GT clubs & GT series (GT4, GT3, Touring, Endurance)'
+    unlockSummary: 'Clubman Supercar, Clubman Hypercar, Manufacturer Supercar/Hypercar/GT clubs & GT series (GT4, GT3)'
   },
   {
     id: 'kart-f3',

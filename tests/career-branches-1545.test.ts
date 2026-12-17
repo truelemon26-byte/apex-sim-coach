@@ -209,12 +209,15 @@ describe('v1.5.45 Two-Branch Career Progression Ladder', () => {
     expect(() => acceptBranchOffer(st, 'kart-f3')).toThrow(/not earned/i)
   })
 
-  it('Rally and VW Club remain outside both branch locks', () => {
+  it('Rally, VW Club, Touring, Endurance and Mercedes-AMG Club remain outside both branch locks', () => {
     const st = baseCareer()
-    expect(seriesGate(st, 'rally').open).toBe(true)
-    expect(seriesGate(st, 'vwclub').open).toBe(true)
-    expect(seriesGate(st, 'hothatch').open).toBe(true)
-    expect(seriesGate(st, 'kart').open).toBe(true)
+    for (const sid of ['rally', 'vwclub', 'hothatch', 'kart', 'touring', 'endurance', 'club-mercedes'] as SeriesId[]) {
+      expect(seriesGate(st, sid).open, sid).toBe(true)
+    }
+    // Only the requested Hot Hatch targets are gated by hothatch-pro
+    for (const sid of ['supercar', 'hypercar', 'gt4', 'gt3', 'club-lamborghini', 'club-pagani', 'club-nissan', 'club-lotus', 'club-mclaren', 'club-porsche', 'club-ferrari'] as SeriesId[]) {
+      expect(seriesGate(st, sid).open, sid).toBe(false)
+    }
   })
 
   it('Declining and re-opening a Team Offer preserves progress, and legacy saves keep previously raced series open', () => {
