@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.35 (17 Dec 2026)
+The full notes are in [RELEASE-NOTES-1.5.35.md](RELEASE-NOTES-1.5.35.md).
+
+- One Garage only: the wheel and sim-hardware page ("Garage & Setup") moved from the sidebar into Settings → Wheel & Hardware, with sim connections, SimHub, FOV calculator, wheel & pedals and car setup basics unchanged.
+- Old links and saved tray snapshots that pointed at the old page open Settings → Wheel & Hardware instead; Dashboard "Sim setup" and SimHub "Setup guide" go straight to the right sub-tab.
+- Signed installer: the app, uninstaller and installer carry an Authenticode signature (SHA-256, RFC 3161 timestamp) from the self-signed "Apex Career Sim" certificate. The release includes the public certificate and a one-time PowerShell trust script.
+
 ## 1.5.34 (17 Dec 2026)
 The full notes are in [RELEASE-NOTES-1.5.34.md](RELEASE-NOTES-1.5.34.md).
 

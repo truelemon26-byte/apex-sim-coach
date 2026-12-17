@@ -4,21 +4,34 @@ import { CheckCircle2, CircleDashed, Fan, Monitor, SlidersHorizontal, Wrench } f
 import { useEffect } from 'react'
 import { useMemo, useState } from 'react'
 import { api } from '../lib/api'
-import { Card, CardHead, Page, PageHeader, Tabs, rise, stagger, swap } from '../components/ui'
+import { Card, CardHead, Tabs, rise, stagger, swap } from '../components/ui'
 import { useApp } from '../lib/store'
 import { simGuides, WHEEL_ROTATION } from '../lib/simGuides'
 import { SimHubGuide } from '../components/SimHubGuide'
 import { WheelSetup } from '../components/WheelSetup'
 
-type Tab = 'sims' | 'simhub' | 'fov' | 'wheel' | 'setup'
+/**
+ * v1.5.35: the rig / sim-hardware setup (sim connections, SimHub, FOV, wheel & pedals, setup basics) now lives
+ * in Settings → Wheel & Hardware. It used to be a sidebar page called "Garage & Setup", which clashed with the
+ * one real Garage (Career → Garage: cars, bays, premises and doors).
+ */
+export const HARDWARE_TABS = ['sims', 'simhub', 'fov', 'wheel', 'setup'] as const
+export type HardwareTab = (typeof HARDWARE_TABS)[number]
 
-export default function Garage() {
-  const { garageTab } = useApp()
-  const [tab, setTab] = useState<Tab>((garageTab as Tab) ?? 'sims')
+export function HardwareSetup() {
+  const { hardwareTab } = useApp()
+  const initial: HardwareTab = HARDWARE_TABS.includes(hardwareTab as HardwareTab) ? (hardwareTab as HardwareTab) : 'sims'
+  const [tab, setTab] = useState<HardwareTab>(initial)
+  useEffect(() => { if (HARDWARE_TABS.includes(hardwareTab as HardwareTab)) setTab(hardwareTab as HardwareTab) }, [hardwareTab])
   return (
-    <Page>
-      <PageHeader eyebrow="Garage" title="Rig &" accent="setup" subtitle="Get every sim talking to Apex, dial in a correct field of view, and set your wheel and pedals like the pros."
-        right={<Tabs id="garage" value={tab} onChange={setTab} options={[{ value: 'sims', label: 'Sim connections' }, { value: 'simhub', label: 'SimHub' }, { value: 'fov', label: 'FOV calculator' }, { value: 'wheel', label: 'Wheel & pedals' }, { value: 'setup', label: 'Car setup basics' }]} />} />
+    <div data-testid="settings-hardware" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+        <div>
+          <div style={{ fontWeight: 700, fontSize: 16 }}>Wheel &amp; Hardware</div>
+          <div className="dim" style={{ fontSize: 12.5, lineHeight: 1.5 }}>Get every sim talking to Apex, dial in a correct field of view, and set your wheel and pedals like the pros.</div>
+        </div>
+        <Tabs id="hardware" value={tab} onChange={setTab} options={[{ value: 'sims', label: 'Sim connections' }, { value: 'simhub', label: 'SimHub' }, { value: 'fov', label: 'FOV calculator' }, { value: 'wheel', label: 'Wheel & pedals' }, { value: 'setup', label: 'Car setup basics' }]} />
+      </div>
       <AnimatePresence mode="wait">
         <motion.div key={tab} variants={swap} initial="hidden" animate="show" exit="exit">
           {tab === 'sims' && <Sims />}
@@ -28,7 +41,7 @@ export default function Garage() {
           {tab === 'setup' && <SetupBasics />}
         </motion.div>
       </AnimatePresence>
-    </Page>
+    </div>
   )
 }
 
@@ -161,7 +174,8 @@ function T300Fans() {
   const [st, setSt] = useState<{ detected: boolean; name: string | null; fans: 'on' | 'off' } | null>(null)
   const [note, setNote] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const refresh = () => api.t300.status().then(setSt).catch(() => setSt({ detected: false, name: null, fans: 'off' }))
+  // v1.5.35: never let a missing/failed T300 bridge take down Settings → Wheel & Hardware.
+  const refresh = () => Promise.resolve().then(() => api.t300.status()).then(setSt).catch(() => setSt({ detected: false, name: null, fans: 'off' }))
   useEffect(() => { refresh(); const t = setInterval(refresh, 4000); return () => clearInterval(t) }, [])
   if (!st?.detected) return null
   const on = st.fans === 'on'

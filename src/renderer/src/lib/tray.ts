@@ -4,7 +4,7 @@
 //     the main process then replays the laps / restart signals / AC result it held back, through the normal listeners.
 import type { RendererSnapshot } from '@shared/trayMode'
 import { api } from './api'
-import { useApp, type Route } from './store'
+import { resolveRoute, useApp } from './store'
 import { useCareer, flushCareerSaves } from './career'
 import { useSlots } from './slots'
 import { careerUi } from './trayUi'
@@ -44,7 +44,7 @@ export async function applyRestore(r: NonNullable<Awaited<ReturnType<typeof api.
     useApp.setState({ trackKey: s.trackKey ?? null, ...(s.selectedSessionId ? { selectedSessionId: s.selectedSessionId } : {}) })
   }
   careerUi.initial = r.landing.route === 'career' ? { tab: r.landing.careerTab, sel: r.landing.careerSel } : null
-  useApp.setState({ route: r.landing.route as Route })
+  useApp.setState(resolveRoute(r.landing.route)) // v1.5.35: an old 'garage' snapshot lands on Settings → Wheel & Hardware
 }
 
 export function installTray(): () => void {
