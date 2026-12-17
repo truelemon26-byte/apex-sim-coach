@@ -107,7 +107,7 @@ export default function Programme() {
               </Card>
               <Card hover={false}><AcademyModuleCard month={m.month} /></Card>
               <GateTestCard month={m.month} />
-              <Card hover={false}><ModuleExam month={m.month} /></Card>
+              <Card hover={false}><ModuleExam key={m.month} month={m.month} /></Card>
               <Card hover={false} style={{ padding: 10 }}>
                 {m.weeks.map((w) => {
                   const active = w.id === week.id
@@ -174,7 +174,7 @@ export default function Programme() {
                   )}
                   {videosForWeek(week.title).length > 0 && <><div className="glow-line" /><VideoList videos={videosForWeek(week.title)} title="Watch · hand-picked for this lesson" /></>}
                   <div className="glow-line" />
-                  <AcademyQuiz week={week} />
+                  <AcademyQuiz key={week.id} week={week} />
                 </Card>
 
                 <Card hover={false} glow="rgba(53,242,154,0.08)">

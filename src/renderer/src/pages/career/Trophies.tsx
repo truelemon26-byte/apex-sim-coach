@@ -1,6 +1,6 @@
 // Trophy cabinet and unlockables: earned trophies (real Commons trophy photos) on lit glass shelves,
 // locked ones greyed with a progress hint, and the unlockable liveries, racewear, décor, badges, titles and themes.
-import { motion, useReducedMotion } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { Lock, Sparkles as SparkIcon, Trophy as TrophyIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import {
@@ -13,13 +13,14 @@ import { Shine } from '../../components/career/fx'
 import { TrophyPhoto, UnlockVisual } from '../../components/career/photos'
 import { useCareer } from '../../lib/career'
 import { useCtx } from './ctx'
+import { useCalm } from '../../lib/motion'
 
 const KINDS: UnlockKind[] = ['livery', 'racewear', 'decor', 'badge', 'title', 'theme']
 
 export function Trophies() {
   const { st, act } = useCareer()
   const { go } = useCtx()
-  const reduce = useReducedMotion()
+  const reduce = useCalm() // v1.5.38 audit: OS setting OR Settings → Reduce motion
   const facts = useMemo(() => careerFacts(st), [st])
   const [kind, setKind] = useState<UnlockKind>('livery')
   const [hover, setHover] = useState<string | null>(null)

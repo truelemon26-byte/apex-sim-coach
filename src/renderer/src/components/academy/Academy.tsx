@@ -55,7 +55,7 @@ export function AcademyDiagram({ kind, colour = '#22d3ee', calm }: { kind: Diagr
   const [step, setStep] = useState(-1) // interactive: tap a label to highlight it
   return (
     <figure data-testid={'academy-diagram-' + kind} data-calm={c} style={{ margin: 0 }}>
-      <svg viewBox="0 0 320 185" width="100%" role="img" aria-labelledby={'dg-' + kind} style={{ display: 'block', background: 'rgba(255,255,255,0.02)', borderRadius: 12, border: '1px solid var(--line)' }}>
+      <svg viewBox="0 0 320 185" width="100%" role="group" aria-labelledby={'dg-' + kind} style={{ display: 'block', background: 'rgba(255,255,255,0.02)', borderRadius: 12, border: '1px solid var(--line)' }}>
         <title id={'dg-' + kind}>{DIAGRAM_CAPTION[kind]}</title>
         {d.axes && <g stroke="var(--line-hi, #444)" strokeWidth="1"><line x1="16" y1="166" x2="306" y2="166" /><line x1="16" y1="14" x2="16" y2="166" /></g>}
         {d.axes && <g fill="var(--text-3, #888)" fontSize="8"><text x="300" y="178" textAnchor="end">{d.axes[0]}</text><text x="20" y="12">{d.axes[1]}</text></g>}
@@ -63,7 +63,7 @@ export function AcademyDiagram({ kind, colour = '#22d3ee', calm }: { kind: Diagr
         {c ? <path data-testid="diagram-path" d={d.path} fill="none" stroke={colour} strokeWidth="3" strokeLinecap="round" />
           : <motion.path data-testid="diagram-path" d={d.path} fill="none" stroke={colour} strokeWidth="3" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.6, ease: 'easeInOut' }} />}
         {d.labels.map(([x, y, t], i) => (
-          <g key={t} onClick={() => setStep(i === step ? -1 : i)} style={{ cursor: 'pointer' }} data-testid={'diagram-label-' + i}>
+          <g key={t} onClick={() => setStep(i === step ? -1 : i)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setStep(i === step ? -1 : i) } }} role="button" tabIndex={0} aria-pressed={step === i} aria-label={'Highlight ' + t} style={{ cursor: 'pointer' }} data-testid={'diagram-label-' + i}>
             <circle cx={x} cy={y - 3} r={step === i ? 5 : 3} fill={step === i ? colour : 'var(--text-2, #bbb)'} />
             <text x={x + 7} y={y} fontSize="9" fill={step === i ? colour : 'var(--text-2, #ccc)'} fontWeight={step === i ? 700 : 400}>{t}</text>
           </g>

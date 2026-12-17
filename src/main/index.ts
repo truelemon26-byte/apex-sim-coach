@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, net, Notification, protocol, safeStorage, screen, session as eSession, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, net, Notification, protocol, safeStorage, screen, session as eSession, shell, systemPreferences } from 'electron'
 import { ElevenKeyStore, ElevenVoiceCache, elevenQuota } from './elevenlabs'
 import { elevenSettings, elevenUsable, type ElevenKind } from '../shared/voice/eleven'
 import { ContentWatcher } from './contentWatch'
@@ -55,7 +55,7 @@ import { recoverRaceIni } from './ac/launcher'
 import { applyTwoReal, detectTwoReal, recoverTwoReal, restoreTwoReal } from './ac/twoReal'
 import { disableCspDamageState, prepareCspDamage, syncCspDamageAfterSave } from './ac/cspDamageApp'
 import { openSplash, type SplashHandle } from './splash'
-import { INTRO_FILE, INTRO_RESOURCE_DIR, STARTUP_STATUS, StartupCoordinator, introMode, parseRange, type RevealReason } from '../shared/startup'
+import { INTRO_FILE, INTRO_RESOURCE_DIR, STARTUP_STATUS, StartupCoordinator, introMode, parseRange, splashCloseDelay, type RevealReason } from '../shared/startup'
 import { preparePureWeather, pureStatus } from './ac/pureWeather'
 import { NO_TWO_REAL } from '../shared/career/twoReal'
 import { newOdo, stepOdo, type OdoState } from '../shared/career/freeRoam'
@@ -105,6 +105,8 @@ let startupHeld = false
 /** False until the dashboard has been revealed; the renderer keeps the soundtrack and greeting gated until then. */
 let startupRevealed = true
 let mainWindowRendered = false
+/** v1.5.38 audit: the splash kept open because the reveal came before the dashboard window existed (closed once it does). */
+let splashAwaitingWindow: SplashHandle | null = null
 let mainInitDone = false
 const startupStatus = (text: string) => splash?.setStatus(text)
 function maybeAppReady() {
@@ -118,11 +120,15 @@ function revealMainWindow(reason: RevealReason) {
   startupRevealed = true
   log.info('startup', { reveal: reason, video: startup?.videoEnd ?? null, appReady: startup?.appIsReady ?? null })
   startupStatus(STARTUP_STATUS.ready)
-  const w = win
-  if (w && !w.isDestroyed()) revealWindowed(w)
+  const w = win && !win.isDestroyed() ? win : null
+  if (w) revealWindowed(w)
   const s = splash
   splash = null
-  setTimeout(() => s?.close(), w ? 120 : 0) // the dashboard paints first, then the splash goes: no flash of desktop
+  // the dashboard paints first, then the splash goes: no flash of desktop. With no window yet, the splash stays until
+  // createWindow finishes (closing the only window here used to quit the app via 'window-all-closed').
+  const delay = splashCloseDelay(!!w)
+  if (delay == null) splashAwaitingWindow = s
+  else setTimeout(() => s?.close(), delay)
   send('startup:revealed', { reason })
 }
 /** Windowed fullscreen on the cold-start reveal: a normal (non-kiosk) window filling the display, focused, on top. */
@@ -450,7 +456,9 @@ app.whenReady().then(async () => {
   // dashboard) runs while it plays. A tray reopen never comes through here (raceTray recreates the window directly).
   {
     const early = await store.settings().catch(() => null)
-    const mode = introMode({ coldStart: true, settings: early, env: process.env })
+    let osReducedMotion = false
+    try { osReducedMotion = !!systemPreferences.getAnimationSettings?.().prefersReducedMotion } catch { /* older platform: app setting only */ }
+    const mode = introMode({ coldStart: true, settings: early, env: process.env, osReducedMotion })
     if (mode !== 'none') {
       startupHeld = true
       startupRevealed = false
@@ -908,6 +916,13 @@ app.whenReady().then(async () => {
   ipcMain.handle('startup:state', () => ({ revealed: startupRevealed }))
   startupStatus(STARTUP_STATUS.dashboard)
   await createWindow({ holdForIntro: startupHeld })
+  if (splashAwaitingWindow) {
+    // v1.5.38 audit: the reveal already happened while the window was being created; show it, then drop the splash
+    const s = splashAwaitingWindow
+    splashAwaitingWindow = null
+    if (win && !win.isDestroyed()) revealWindowed(win)
+    setTimeout(() => s.close(), splashCloseDelay(true) ?? 120)
+  }
   warmKokoro()
   // v1.4.4: rescan AC/CM cars and tracks at every start-up (background), then tell the renderer so Career can
   // diff against what it last saw ("New content detected"); then watch content/cars + content/tracks.
@@ -1028,7 +1043,7 @@ async function flushDriving() {
   return flushing
 }
 
-app.on('window-all-closed', () => { if (startupHeld) return; /* v1.5.38: the splash closed before the dashboard was created */ if (raceTray?.keepAlive()) return; manager?.stop(); stopKokoro(); app.quit() })
+app.on('window-all-closed', () => { if (startupHeld || splashAwaitingWindow) return; /* v1.5.38: the splash closed before the dashboard was created */ if (raceTray?.keepAlive()) return; manager?.stop(); stopKokoro(); app.quit() })
 let quitFlushed = false
 let quitAutosaved = false
 app.on('before-quit', (e) => {

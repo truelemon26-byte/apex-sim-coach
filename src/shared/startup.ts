@@ -23,16 +23,25 @@ export type StartupPhase = 'playing' | 'waiting-ready' | 'revealed'
 export interface IntroSettings { startupIntro?: boolean; reducedMotion?: boolean }
 
 /**
+ * v1.5.38 audit: when the dashboard is revealed but its window does not exist yet (the ready timeout fired while a slow
+ * start-up was still loading), the splash must stay up until the window is created. Closing it with no other window open
+ * fired 'window-all-closed' and quit the app. Returns the delay before the splash closes, or null = keep it for now.
+ */
+export function splashCloseDelay(hasWindow: boolean): number | null {
+  return hasWindow ? 120 : null
+}
+
+/**
  * What the cold start shows. The intro only ever plays on a cold start of the full app window: never when the window is
  * recreated after a tray race (reopen), never for the mid-race peek window, never in screenshot/test runs.
  * Reduce motion shows a static launch card instead of the video; Settings → General "Play startup intro video" off = none.
  */
-export function introMode(o: { coldStart: boolean; reopen?: boolean; peek?: boolean; settings?: IntroSettings | null; env?: Record<string, string | undefined> }): IntroMode {
+export function introMode(o: { coldStart: boolean; reopen?: boolean; peek?: boolean; settings?: IntroSettings | null; env?: Record<string, string | undefined>; /** v1.5.38 audit: Windows' own "Show animations" off */ osReducedMotion?: boolean }): IntroMode {
   if (!o.coldStart || o.reopen || o.peek) return 'none'
   const env = o.env ?? {}
   if (env.APEX_NO_INTRO === '1' || env.APEX_SCREENSHOT === '1' || env.APEX_TRAY_HARNESS === '1') return 'none'
   if (o.settings?.startupIntro === false) return 'none'
-  if (o.settings?.reducedMotion) return 'card'
+  if (o.settings?.reducedMotion || o.osReducedMotion) return 'card' // app setting OR the OS reduced-motion preference
   return 'video'
 }
 

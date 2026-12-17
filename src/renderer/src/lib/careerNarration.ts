@@ -57,7 +57,8 @@ export function celebrationClips(c: Celebration): string[] {
     if (/ upgrade$/.test(c.title)) return ['event.upgrade']
     if (c.sub === 'Fresh paint') return ['event.livery']
   }
-  if (c.kind === 'sponsor' && c.title.startsWith('Signed for ')) return ['event.team']
+  // v1.5.38 audit: a seat renewal (Team → Seat offers) is a team contract too, not a sponsor signing
+  if (c.kind === 'sponsor' && (c.title.startsWith('Signed for ') || c.title.startsWith('Renewed with '))) return ['event.team']
   return celebrationAnnouncement(c).clips
 }
 

@@ -52,7 +52,7 @@ export const SFX_SLOTS: readonly SfxSlot[] = [
   { id: 'sfx.posgain', label: 'Position gained', when: 'Standings row climbs after a round', seconds: '0.3–0.5', subtle: true, since: '1.5.2' },
   { id: 'sfx.poslose', label: 'Position lost', when: 'Standings row drops after a round', seconds: '0.3–0.5', subtle: true, since: '1.5.2' },
   { id: 'sfx.tryout', label: 'Try-out passed', when: 'Sponsor try-out result', seconds: '1.5–2', since: '1.5.2' },
-  { id: 'sfx.invite', label: 'Invitation', when: 'Clubman Cup / club invitation card', seconds: '1–1.5', since: '1.5.2' },
+  { id: 'sfx.invite', label: 'Invitation', when: 'Clubman Cup / club invitation card and storyline chapter cards', seconds: '1–1.5', since: '1.5.2' },
   { id: 'sfx.confirm', label: 'Confirm', when: 'Confirm buttons in career dialogs', seconds: '0.15–0.3', subtle: true, since: '1.5.2' },
   { id: 'sfx.back', label: 'Back', when: 'Cancel / back buttons in career dialogs', seconds: '0.15–0.3', subtle: true, since: '1.5.2' },
   { id: 'sfx.lightsout', label: 'Lights out', when: 'Race intro start lights before launching AC', seconds: '2–3', since: '1.5.2' },
@@ -61,7 +61,7 @@ export const SFX_SLOTS: readonly SfxSlot[] = [
   { id: 'sfx.engine_start', label: 'Engine start', when: 'Car delivery bay reveal and the race launch stinger', seconds: '2–2.5', since: '1.5.36' },
   { id: 'sfx.press_camera', label: 'Press cameras', when: 'Press Room opens and each answer given', seconds: '1–1.5', since: '1.5.36' },
   { id: 'sfx.damage_warn', label: 'Damage warning', when: 'Pre-session damaged-car warning modal', seconds: '0.8–1', since: '1.5.36' },
-  { id: 'sfx.rival_alert', label: 'Rival alert', when: 'Rival showdown face-off and storyline beat cards', seconds: '1.5', since: '1.5.36' },
+  { id: 'sfx.rival_alert', label: 'Rival alert', when: 'Rival showdown face-off and rival storyline chapters', seconds: '1.5', since: '1.5.36' },
   { id: 'sfx.drill_pass', label: 'Drill passed', when: 'Academy drill recorded as passed and module exam passed', seconds: '1', since: '1.5.36' },
   { id: 'sfx.mail_in', label: 'Mail in', when: 'New story, team or sponsor email arrives in the inbox', seconds: '0.5', subtle: true, since: '1.5.36' }
 ]
@@ -69,11 +69,11 @@ export const SFX_IDS: readonly SfxId[] = SFX_SLOTS.map((s) => s.id)
 export const SUBTLE_SFX: ReadonlySet<SfxId> = new Set(SFX_SLOTS.filter((s) => s.subtle).map((s) => s.id))
 
 /** App moments → effect slot (the renderer plays these through playSfxEvent; a slot with no file stays silent). */
-export type SfxEvent = 'garage.door' | 'garage.repair' | 'car.delivered' | 'race.launch' | 'press.open' | 'press.answer' | 'damage.warning' | 'rival.showdown' | 'story.beat' | 'academy.drill' | 'academy.exam' | 'inbox.mail' | 'standings.up' | 'standings.down' | 'licence.stamp' | 'sponsor.signed' | 'ui.confirm' | 'ui.back'
+export type SfxEvent = 'garage.door' | 'garage.repair' | 'car.delivered' | 'race.launch' | 'press.open' | 'press.answer' | 'damage.warning' | 'rival.showdown' | 'story.beat' | 'story.chapter' | 'academy.drill' | 'academy.exam' | 'inbox.mail' | 'standings.up' | 'standings.down' | 'licence.stamp' | 'sponsor.signed' | 'ui.confirm' | 'ui.back'
 export const SFX_EVENTS: Record<SfxEvent, SfxId> = {
   'garage.door': 'sfx.garage_door', 'garage.repair': 'sfx.repair', 'car.delivered': 'sfx.engine_start', 'race.launch': 'sfx.engine_start',
   'press.open': 'sfx.press_camera', 'press.answer': 'sfx.press_camera', 'damage.warning': 'sfx.damage_warn', 'rival.showdown': 'sfx.rival_alert',
-  'story.beat': 'sfx.rival_alert', 'academy.drill': 'sfx.drill_pass', 'academy.exam': 'sfx.drill_pass', 'inbox.mail': 'sfx.mail_in',
+  'story.beat': 'sfx.rival_alert', 'story.chapter': 'sfx.invite', 'academy.drill': 'sfx.drill_pass', 'academy.exam': 'sfx.drill_pass', 'inbox.mail': 'sfx.mail_in',
   'standings.up': 'sfx.posgain', 'standings.down': 'sfx.poslose', 'licence.stamp': 'sfx.levelup', 'sponsor.signed': 'sfx.sponsor', 'ui.confirm': 'sfx.confirm', 'ui.back': 'sfx.back'
 }
 /** File name for a slot in resources/voiceover/sfx/ (any supported extension). */

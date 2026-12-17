@@ -12,6 +12,20 @@ import { playSfxEvent } from '../../lib/voiceover'
 export function useCeremonyCalm(calm?: boolean) { const sys = useCalm(); return calm ?? sys }
 /** Fire a sound once per mount (StrictMode-safe). */
 function useOnce(fn: () => void) { const done = useRef(false); useEffect(() => { if (!done.current) { done.current = true; fn() } }, []) } // eslint-disable-line react-hooks/exhaustive-deps
+/**
+ * v1.5.38 audit: sounds tied to an event (a settled round, a challenge) play once per app session for that event, not
+ * every time the tab showing it mounts. Before, opening the Hub replayed the position tick and the Rivals tab replayed the
+ * rival alert on every visit.
+ */
+const playedKeys = new Set<string>()
+export function claimSoundKey(key: string | undefined): boolean {
+  if (!key) return true
+  if (playedKeys.has(key)) return false
+  playedKeys.add(key)
+  return true
+}
+/** Test hook. */
+export function _resetSoundKeys() { playedKeys.clear() }
 
 // ───────────────────────────── sponsor reveal (shown with the contract)
 
@@ -58,9 +72,9 @@ export function LicenceStamp({ label, colour = '#35f29a', calm, sound = true }: 
 
 // ───────────────────────────── standings position jumps
 
-export function StandingsJump({ rows, limit = 8, calm, sound = true }: { rows: StandingsJumpRow[]; limit?: number; calm?: boolean; sound?: boolean }) {
+export function StandingsJump({ rows, limit = 8, calm, sound = true, soundKey }: { rows: StandingsJumpRow[]; limit?: number; calm?: boolean; sound?: boolean; /** play the tick once per key (e.g. the settled round id) */ soundKey?: string }) {
   const c = useCeremonyCalm(calm)
-  useOnce(() => { if (!sound) return; const j = myJump(rows); if (j !== 'same') playSfxEvent(j === 'up' ? 'standings.up' : 'standings.down') })
+  useOnce(() => { if (!sound || !claimSoundKey(soundKey ? 'jump:' + soundKey : undefined)) return; const j = myJump(rows); if (j !== 'same') playSfxEvent(j === 'up' ? 'standings.up' : 'standings.down') })
   const me = rows.find((r) => r.me)
   const shown = rows.slice(0, limit)
   if (me && !shown.includes(me)) shown.push(me)
@@ -83,9 +97,9 @@ export function StandingsJump({ rows, limit = 8, calm, sound = true }: { rows: S
 // ───────────────────────────── rival showdown face-off
 
 export interface FaceOffSide { name: string; colour: string; sub?: string }
-export function RivalFaceOff({ me, rival, line, calm, sound = true }: { me: FaceOffSide; rival: FaceOffSide & { won?: number; lost?: number; rivalry?: number }; line?: string; calm?: boolean; sound?: boolean }) {
+export function RivalFaceOff({ me, rival, line, calm, sound = true, soundKey }: { me: FaceOffSide; rival: FaceOffSide & { won?: number; lost?: number; rivalry?: number }; line?: string; calm?: boolean; sound?: boolean; /** play the alert once per key (e.g. the challenge id) */ soundKey?: string }) {
   const c = useCeremonyCalm(calm)
-  useOnce(() => { if (sound) playSfxEvent('rival.showdown') })
+  useOnce(() => { if (sound && claimSoundKey(soundKey ? 'rival:' + soundKey : undefined)) playSfxEvent('rival.showdown') })
   const side = (s: FaceOffSide, from: number) => (
     <motion.div initial={c ? false : { x: from, opacity: 0 }} animate={c ? undefined : { x: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 120, damping: 16 }}
       style={{ flex: 1, minWidth: 120, padding: 14, borderRadius: 12, background: 'linear-gradient(160deg, ' + s.colour + '33, rgba(10,12,20,0.8))', border: '1px solid ' + s.colour, textAlign: 'center' }}>
@@ -131,6 +145,15 @@ export function StoryBeatCard({ beat, actTitle, actColour = '#ff2d55', onClose, 
 /** Fullscreen backdrop for a beat card (portal-free; the Career page mounts it once). */
 export function BeatBackdrop({ open, onClose, calm, children }: { open: boolean; onClose: () => void; calm?: boolean; children: ReactNode }) {
   const c = useCeremonyCalm(calm)
+  // v1.5.38 audit: the beat card is a modal dialog, so Escape closes it like Continue (keyboard users were stuck behind it)
+  const close = useRef(onClose)
+  close.current = onClose
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close.current() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
   return (
     <AnimatePresence>{open && (
       <motion.div key="beat" initial={c ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={c ? undefined : { opacity: 0 }} onClick={onClose}

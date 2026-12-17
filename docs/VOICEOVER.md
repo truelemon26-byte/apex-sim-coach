@@ -121,7 +121,7 @@ directly. Then rebuild (`npx electron-vite build`).
 | `sfx.posgain` | race finished ahead of the grid slot; championship position gained (Hub standings jump) | silent |
 | `sfx.poslose` | race finished behind the grid slot; championship position lost (Hub standings jump) | silent |
 | `sfx.tryout` | try-out result | silent |
-| `sfx.invite` | Clubman Cup invite (after the clubman-cup merge) | silent |
+| `sfx.invite` | Clubman Cup invite (after the clubman-cup merge); storyline chapter cards that are not rival chapters (1.5.38 audit) | silent |
 | `sfx.confirm` | confirm in the purchase dialog | silent |
 | `sfx.back` | cancel in the purchase dialog | silent |
 | `sfx.lightsout` | lights out in the race weekend intro | earlier "go" synth cue |
@@ -135,7 +135,7 @@ directly. Then rebuild (`npx electron-vite build`).
 | `sfx.engine_start` | car delivered to your bay; race weekend intro before AC launches | `sfx.purchase` for a car delivery, otherwise silent |
 | `sfx.press_camera` | Press Room interview opened; an answer given | silent |
 | `sfx.damage_warn` | damaged-car warning before a session | silent |
-| `sfx.rival_alert` | rival showdown face-off (Rivals tab); a story chapter beat card | silent |
+| `sfx.rival_alert` | rival showdown face-off (Rivals tab, once per challenge); a rival story chapter beat card | silent |
 | `sfx.drill_pass` | programme drill passed on telemetry; Academy module exam passed | silent |
 | `sfx.mail_in` | new email arrives in simulated time; new story email (subtle volume) | silent |
 

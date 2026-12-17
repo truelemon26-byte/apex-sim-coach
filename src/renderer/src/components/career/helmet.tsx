@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 // v1.4.6 helmet livery renders: original Blender renders of the six career helmets (optimised webp, three views each).
-import { useReducedMotion } from 'framer-motion'
 import { helmetById, type HelmetView } from '@shared/career'
+import { useCalm } from '../../lib/motion'
 
 const urls = import.meta.glob('../../assets/helmets/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
 const byFile = new Map(Object.entries(urls).map(([k, v]) => [k.split('/').pop()!, v]))
@@ -25,7 +25,7 @@ export function HelmetImage({ id, view = 'hero', width = 240, locked = false, ro
 /** Small "wearing this" helmet badge for driver photos. Respects reduced motion (no animation either way; transform-free). */
 export function HelmetBadge({ id, size }: { id: string; size: number }) {
   const def = helmetById(id)
-  const reduce = useReducedMotion()
+  const reduce = useCalm() // v1.5.38 audit: OS setting OR Settings → Reduce motion
   if (!def) return null
   return (
     <div data-testid="helmet-badge" data-reduced={reduce ? '1' : '0'} title={`${def.name} (${def.tier} helmet livery)`}

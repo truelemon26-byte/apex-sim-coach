@@ -84,7 +84,7 @@ export function CelebrationLayer() {
   return (
     <AnimatePresence>
       {c && (
-        <motion.div key={c.title} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={dismiss}
+        <motion.div key={c.title} initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={reduce ? undefined : { opacity: 0 }} onClick={dismiss}
           style={{ position: 'fixed', inset: 0, zIndex: 95, display: 'grid', placeItems: 'center', background: 'radial-gradient(circle, rgba(10,12,20,0.75), rgba(5,6,10,0.92))', cursor: 'pointer', overflow: 'hidden' }}>
           {!reduce && c.kind !== 'sponsor' && confetti.slice(0, c.kind === 'purchase' ? 30 : 70).map((p, i) => (
             <motion.span key={i} initial={{ x: 0, y: 0, opacity: 1, rotate: 0 }} animate={{ x: p.x, y: p.y, opacity: 0, rotate: p.r }} transition={{ duration: p.d, ease: 'easeOut' }}
@@ -98,7 +98,8 @@ export function CelebrationLayer() {
               <GarageDoorFace door={activeDoor(st)} />
             </motion.div>
           )}
-          <motion.div initial={{ scale: 0.6, y: 40 }} animate={{ scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 160, damping: 14 }} style={{ textAlign: 'center', position: 'relative' }}>
+          {/* v1.5.38 audit: the card itself no longer springs in (or the sparkle wobbles) under reduced motion */}
+          <motion.div initial={reduce ? false : { scale: 0.6, y: 40 }} animate={reduce ? undefined : { scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 160, damping: 14 }} style={{ textAlign: 'center', position: 'relative' }}>
             {c.kind === 'podium' && <Podium position={c.position ?? 1} />}
             {c.kind === 'season' && <div style={{ display: 'flex', justifyContent: 'center' }}><DriverPhoto name={driverName || 'Driver'} photo={st.driverPhoto} size={170} /></div>}
             {c.kind === 'licence' && (lic ? <div style={{ position: 'relative' }}><Fireworks colour={['#9aa3b5', '#35f29a', '#3b82f6', '#ffd23f'][Math.min(3, lic.grade - 1)] ?? '#ffd23f'} /><LicenceReveal l={lic} /><div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}><LicenceCard l={lic} name={driverName || 'Driver'} number={st.avatar.number} issued={new Date().toISOString()} animate /></div></div> : <div style={{ display: 'flex', justifyContent: 'center' }}><DriverPhoto name={driverName || 'Driver'} photo={st.driverPhoto} size={170} /></div>)}
@@ -106,7 +107,7 @@ export function CelebrationLayer() {
             {c.kind === 'sponsor' && <Contract who={c.who ?? c.title} colour={c.colour ?? '#ffb020'} calm={reduce} />}
             {c.kind === 'sponsor' && (() => { const sp = SPONSORS.find((x) => x.name === (c.who ?? c.title)); return <SponsorReveal name={c.who ?? c.title} colour={c.colour ?? sp?.colour ?? '#ffb020'} tier={sp ? SPONSOR_TIER_LABEL[sponsorTier(sp)] : undefined} archetype={sp ? SPONSOR_ARCHETYPE_LABEL[sponsorArchetype(sp)] : undefined} calm={reduce} /> })()}
             {c.kind === 'car' && carDef ? <BayReveal title={carDef.name} calm={reduce}><CarPhoto car={carDef} width={400} height={224} label={false} /></BayReveal> : null}
-            {c.kind === 'purchase' || c.kind === 'garage' || (c.kind === 'car' && !carDef) ? <motion.div animate={{ rotate: [0, -10, 10, 0] }} transition={{ duration: 0.6 }}><Sparkles size={64} color="var(--amber)" /></motion.div> : null}
+            {c.kind === 'purchase' || c.kind === 'garage' || (c.kind === 'car' && !carDef) ? <motion.div animate={reduce ? undefined : { rotate: [0, -10, 10, 0] }} transition={{ duration: 0.6 }}><Sparkles size={64} color="var(--amber)" /></motion.div> : null}
             <div className="eyebrow" style={{ marginTop: 10 }}>{c.kind === 'podium' ? 'Podium' : c.kind === 'result' ? 'Round result' : c.kind === 'season' ? 'Season complete' : c.kind === 'licence' ? 'Licence issued' : c.kind === 'sponsor' ? 'Contract signed' : c.kind === 'garage' ? 'Keys collected' : 'Purchased'}</div>
             <div style={{ fontSize: 44, fontWeight: 900, letterSpacing: '-0.02em' }}>{c.title}</div>
             {c.sub && <div className="dim" style={{ fontSize: 15 }}>{c.sub}</div>}
