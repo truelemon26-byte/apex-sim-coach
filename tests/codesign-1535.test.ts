@@ -12,7 +12,7 @@ describe('v1.5.35 code signing', () => {
     const yml = read('electron-builder.yml')
     expect(yml).toMatch(/signtoolOptions:\s*\n\s+sign: \.\/scripts\/sign-win\.cjs/)
     expect(yml).toMatch(/signingHashAlgorithms: \[sha256\]/)
-    expect(yml).toContain('artifactName: Apex-Career-Sim-1.5.45.')
+    expect(yml).toContain('artifactName: Apex-Career-Sim-1.5.46.')
     expect(yml).not.toMatch(/certificatePassword|CSC_LINK|\.pfx|\.p12/)
   })
 
@@ -42,7 +42,7 @@ describe('v1.5.35 code signing', () => {
     for (const s of ['Cert:\\CurrentUser\\Root', 'Cert:\\CurrentUser\\TrustedPublisher', 'Cert:\\LocalMachine\\Root', 'Cert:\\LocalMachine\\TrustedPublisher']) expect(ps).toContain(s)
     expect(ps).toContain('Apex-Career-Sim-CodeSign.cer')
     expect(ps).toContain('Get-AuthenticodeSignature')
-    expect(ps).toContain('Apex-Career-Sim-1.5.45.exe')
+    expect(ps).toContain('Apex-Career-Sim-1.5.46.exe')
     expect(ps).toContain('HasPrivateKey')
     expect(ps).toContain('1.3.6.1.5.5.7.3.3')
     expect(ps).not.toMatch(/\.pfx|\.key\b|BEGIN .*PRIVATE/)

@@ -68,7 +68,7 @@ export const SERIES: Series[] = [
     blurb: 'Full GT3 machinery on long Grand Prix circuits (3.8 km+).',
     trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
   { id: 'endurance', name: 'Endurance Prototype Cup', editableName: true, short: 'Endurance', colour: '#c084fc', discipline: 'circuit', minLicence: 'international', recSeries: 'Endurance / prototype',
-    blurb: 'Prototypes and hypercars on the great endurance venues.',
+    blurb: 'End-game 75+ lap endurance races in top-tier LMP1-H, LMH/LMDh and Group C prototypes on the great endurance venues.',
     trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
   { id: 'supercar', name: 'Clubman Supercar Series', editableName: true, short: 'Supercar', colour: '#f97316', discipline: 'circuit', minLicence: 'national', recSeries: 'Clubman Supercar',
     blurb: 'Road-legal and track-bred supercars (Ferrari 458, McLaren MP4-12C, Audi R8, Huracán Performante) on full circuits. Unlocked via the Hot Hatch branch.',
@@ -253,6 +253,19 @@ export const CAREER_CARS: CareerCar[] = [
     sims: [AC(['ks_ferrari_f2004'], 'dlc')] },
   { id: 'f1-ferrari-sf70h', series: 'f1', tier: 3, name: 'Ferrari SF70H', era: 'Kunos stock', price: 210000, drivetrain: 'RWD', class: 'formula', body: 'formula',
     sims: [AC(['ks_ferrari_sf70h'], 'dlc')] },
+  // v1.5.46 End-game Endurance Prototype cars (verified Kunos stock folders from acStock.ts; keeps rec-endurance-* IDs for MAKER_CLUBS & save compatibility)
+  { id: 'rec-endurance-mazda-787b', series: 'endurance', tier: 3, name: 'Mazda 787B', era: 'Kunos stock', price: 210000, drivetrain: 'RWD', class: 'hypercar', body: 'proto',
+    sims: [AC(['ks_mazda_787b'], 'base')] },
+  { id: 'rec-endurance-mercedes-benz-c9', series: 'endurance', tier: 3, name: 'Mercedes-Benz C9', era: 'Kunos stock', price: 220000, drivetrain: 'RWD', class: 'hypercar', body: 'proto',
+    sims: [AC(['ks_mercedes_c9'], 'dlc')] },
+  { id: 'end-porsche-962c-lt', series: 'endurance', tier: 3, name: 'Porsche 962C Long Tail', era: 'Kunos stock', price: 225000, drivetrain: 'RWD', class: 'hypercar', body: 'proto',
+    sims: [AC(['ks_porsche_962c_longtail'], 'dlc')] },
+  { id: 'rec-endurance-audi-r18-e-tron-quattro', series: 'endurance', tier: 3, name: 'Audi R18 e-tron quattro', era: 'Kunos stock', price: 240000, drivetrain: 'AWD', class: 'hypercar', body: 'proto',
+    sims: [AC(['ks_audi_r18_etron_quattro'], 'dlc')] },
+  { id: 'rec-endurance-toyota-ts040-hybrid', series: 'endurance', tier: 3, name: 'Toyota TS040 Hybrid', era: 'Kunos stock', price: 245000, drivetrain: 'AWD', class: 'hypercar', body: 'proto',
+    sims: [AC(['ks_toyota_ts040'], 'dlc')] },
+  { id: 'rec-endurance-porsche-919-hybrid-2015-2016', series: 'endurance', tier: 3, name: 'Porsche 919 Hybrid 2015 / 2016', era: 'Kunos stock', price: 260000, drivetrain: 'AWD', class: 'hypercar', body: 'proto',
+    sims: [AC(['ks_porsche_919_hybrid_2016', 'ks_porsche_919_hybrid_2015'], 'dlc')] },
 
   // Karts
   { id: 'kart-rental', series: 'kart', tier: 1, name: 'Rental 4-stroke kart', era: 'GX390', price: 6000, drivetrain: 'RWD', class: 'kart', body: 'kart',

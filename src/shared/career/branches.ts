@@ -1,7 +1,8 @@
-// v1.5.45 Two-Branch Career Progression Ladder (Smokey t578u):
+// v1.5.45–v1.5.46 Three-Branch Career Progression Ladder (Smokey t578u / t579u):
 //   • Hot Hatch branch: hothatch → Clubman Supercar, Clubman Hypercar, Manufacturer Supercar/Hypercar/GT clubs & GT (gt4, gt3)
 //   • Karting branch:   kart → F3 → F2 → F1 (distinct gated steps)
-//   • Rally & VW Club stay outside both branch locks so they remain playable independently.
+//   • Rally branch:     rally → Touring Car (touring) → Endurance (endurance, 75+ lap end-game prototypes)
+//   • VW Club & Hot Hatch maker clubs (incl. Mercedes-AMG) stay outside branch locks so they remain playable independently.
 //
 // Stepping up within a branch requires:
 //   1. Finishing P1 (championship winner) with real (non-fixture) settled rounds at all 3 championship levels:
@@ -15,11 +16,11 @@ import { SERIES, type LicenceId, type SeriesId } from './catalog'
 import { CareerError, news, standings, type CareerState, type Season } from './engine'
 import { inferRegion, regionById, type RegionId } from './regions'
 
-export type BranchId = 'hothatch' | 'kart'
+export type BranchId = 'hothatch' | 'kart' | 'rally'
 export type ChampionshipLevel = 'national' | 'european' | 'international'
 export const CHAMPIONSHIP_LEVELS: readonly ChampionshipLevel[] = ['national', 'european', 'international']
 
-export type BranchOfferId = 'hothatch-pro' | 'kart-f3' | 'f3-f2' | 'f2-f1'
+export type BranchOfferId = 'hothatch-pro' | 'kart-f3' | 'f3-f2' | 'f2-f1' | 'rally-touring' | 'touring-endurance'
 export type BranchOfferStatus = 'locked' | 'pending' | 'accepted' | 'declined'
 
 export interface BranchOfferDef {
@@ -87,6 +88,28 @@ export const BRANCH_OFFERS: readonly BranchOfferDef[] = [
     teamRole: 'Team Principal',
     grantLicences: ['international'],
     unlockSummary: 'Formula 1 World Championship (pinnacle of single-seaters)'
+  },
+  {
+    id: 'rally-touring',
+    branch: 'rally',
+    sourceSeries: 'rally',
+    unlocks: ['touring'],
+    title: 'Touring Car Seat Offer',
+    teamName: 'Bramley Touring Motorsport',
+    teamRole: 'Team Principal',
+    grantLicences: ['club'],
+    unlockSummary: 'British Touring Saloon Series (Touring Car step 1)'
+  },
+  {
+    id: 'touring-endurance',
+    branch: 'rally',
+    sourceSeries: 'touring',
+    unlocks: ['endurance'],
+    title: 'Endurance Prototype Works Offer',
+    teamName: 'Halcyon Endurance Works',
+    teamRole: 'Programme Director',
+    grantLicences: ['national', 'international'],
+    unlockSummary: 'Endurance Prototype Cup (75+ lap endurance races, top-tier prototypes & hypercars)'
   }
 ]
 
@@ -299,7 +322,7 @@ export interface BranchSummary {
   steps: BranchStepSummary[]
 }
 
-/** Full structured summary of both independent career branches for the Career UI. */
+/** Full structured summary of all three independent career branches for the Career UI. */
 export function branchSummary(st: CareerState): BranchSummary[] {
   const home = st.ladder?.home ?? 'british'
   const buildSteps = (branch: BranchId): BranchStepSummary[] =>
@@ -329,6 +352,13 @@ export function branchSummary(st: CareerState): BranchSummary[] {
       subtitle: 'Win National, European & International at each step and accept your team offer to climb the single-seater ladder.',
       entrySeries: 'kart',
       steps: buildSteps('kart')
+    },
+    {
+      id: 'rally',
+      title: 'Rally → Touring Car → Endurance',
+      subtitle: 'Win National, European & International in Rally to earn a Touring Car seat, then win all 3 in Touring to unlock 75+ lap Endurance end-game prototypes.',
+      entrySeries: 'rally',
+      steps: buildSteps('rally')
     }
   ]
 }

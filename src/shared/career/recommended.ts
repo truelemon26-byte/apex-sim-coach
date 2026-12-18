@@ -32,6 +32,7 @@ function tierFor(seriesId: SeriesId, tier: string, name: string): 1 | 2 | 3 {
   if (TIER_NO[tier]) return TIER_NO[tier]
   if (seriesId === 'kart') return /superkart|250/i.test(name) ? 3 : /shifter|dd2/i.test(name) ? 2 : 1
   if (seriesId === 'vwclub') return /corrado|scirocco|rallye turbo|quattro/i.test(name) ? 3 : /mk2/i.test(name) ? 2 : 1
+  if (seriesId === 'endurance') return /lmp3/i.test(name) ? 1 : /lmp2/i.test(name) ? 2 : 3
   return 1
 }
 /** Career prices (AC¢) for recommended-list cars, by series and tier. */
@@ -70,7 +71,9 @@ export const REC_ALIASES: Record<string, string> = {
   'VOLKSWAGEN GOLF GTI MK1': 'vw-golf-mk1', 'Volkswagen Golf Mk2 GTI': 'vw-golf-mk2', 'Volkswagen Scirocco MK1 Street': 'vw-scirocco', 'Volkswagen Polo 6N': 'vw-polo-classic',
   'Audi Sport quattro S1 E2': 'rally-quattro', 'Ford Escort RS1600': 'rally-escort',
   'Tatuus FA01': 'f3-tatuus-fa01', 'Lotus Exos T125': 'f3-lotus-exos-125',
-  'Ferrari SF15-T': 'f1-ferrari-sf15t', 'Ferrari F2004': 'f1-ferrari-f2004', 'Ferrari SF70H': 'f1-ferrari-sf70h'
+  'Ferrari SF15-T': 'f1-ferrari-sf15t', 'Ferrari F2004': 'f1-ferrari-f2004', 'Ferrari SF70H': 'f1-ferrari-sf70h',
+  'Audi R18 e-tron quattro': 'rec-endurance-audi-r18-e-tron-quattro', 'Toyota TS040 Hybrid': 'rec-endurance-toyota-ts040-hybrid',
+  'Porsche 919 Hybrid 2015 / 2016': 'rec-endurance-porsche-919-hybrid-2015-2016', 'Mazda 787B': 'rec-endurance-mazda-787b', 'Mercedes-Benz C9': 'rec-endurance-mercedes-benz-c9'
 }
 
 const slug = (s: string) => norm(s).replace(/ /g, '-')
@@ -80,6 +83,7 @@ function drivetrainFor(series: SeriesId, name: string): CareerCar['drivetrain'] 
   if (d) return d
   if (series === 'kart' || series === 'formula' || series === 'f3' || series === 'f2' || series === 'f1' || series === 'gt3' || series === 'gt4') return 'RWD' // true of every car in these classes
   if (/quattro|wrc|\br5\b|rally2|rally1|rally3|impreza|celica/i.test(name)) return 'AWD'
+  if (series === 'endurance') return /hybrid|499p|9x8|gr010|919|ts040|r18/i.test(name) ? 'AWD' : 'RWD'
   return undefined
 }
 

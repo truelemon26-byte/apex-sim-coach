@@ -209,13 +209,13 @@ describe('v1.5.45 Two-Branch Career Progression Ladder', () => {
     expect(() => acceptBranchOffer(st, 'kart-f3')).toThrow(/not earned/i)
   })
 
-  it('Rally, VW Club, Touring, Endurance and Mercedes-AMG Club remain outside both branch locks', () => {
+  it('Starter series (Rally, VW Club, Hot Hatch, Karting) and Mercedes-AMG Club remain open; gated targets stay locked', () => {
     const st = baseCareer()
-    for (const sid of ['rally', 'vwclub', 'hothatch', 'kart', 'touring', 'endurance', 'club-mercedes'] as SeriesId[]) {
+    for (const sid of ['rally', 'vwclub', 'hothatch', 'kart', 'club-mercedes'] as SeriesId[]) {
       expect(seriesGate(st, sid).open, sid).toBe(true)
     }
-    // Only the requested Hot Hatch targets are gated by hothatch-pro
-    for (const sid of ['supercar', 'hypercar', 'gt4', 'gt3', 'club-lamborghini', 'club-pagani', 'club-nissan', 'club-lotus', 'club-mclaren', 'club-porsche', 'club-ferrari'] as SeriesId[]) {
+    // Hot Hatch targets + v1.5.46 Rally branch targets (touring, endurance) are gated
+    for (const sid of ['supercar', 'hypercar', 'gt4', 'gt3', 'touring', 'endurance', 'club-lamborghini', 'club-pagani', 'club-nissan', 'club-lotus', 'club-mclaren', 'club-porsche', 'club-ferrari'] as SeriesId[]) {
       expect(seriesGate(st, sid).open, sid).toBe(false)
     }
   })
@@ -236,10 +236,11 @@ describe('v1.5.45 Two-Branch Career Progression Ladder', () => {
     // Legacy save: already has a completed GT3 season without branch:hothatch-pro in inbox
     const legacy = { ...baseCareer(), seasons: [{ id: 's1', number: 1, series: 'gt3' as SeriesId, carUid: 'c1', tier: 1 as const, startDate: AT, rounds: [], rivals: [], done: true, points: 50, region: 'british' as RegionId }] }
     expect(seriesGate(legacy, 'gt3').open).toBe(true)
-    // Summary covers both branches cleanly
+    // Summary covers all three branches cleanly (v1.5.46 added rally → touring → endurance)
     const sum = branchSummary(st)
-    expect(sum.map((b) => b.id)).toEqual(['hothatch', 'kart'])
+    expect(sum.map((b) => b.id)).toEqual(['hothatch', 'kart', 'rally'])
     expect(sum[1].steps.map((s) => s.offer.id)).toEqual(['kart-f3', 'f3-f2', 'f2-f1'])
-    expect(BRANCH_OFFERS.length).toBe(4)
+    expect(sum[2].steps.map((s) => s.offer.id)).toEqual(['rally-touring', 'touring-endurance'])
+    expect(BRANCH_OFFERS.length).toBe(6)
   })
 })

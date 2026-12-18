@@ -1,5 +1,5 @@
-// v1.5.45 Two-Branch Career Progression Ladder card:
-// Shows both independent branches (Hot Hatch → Supercar/Hypercar/GT and Karting → F3 → F2 → F1),
+// v1.5.45–v1.5.46 Career Progression Branches card:
+// Shows all three independent branches (Hot Hatch → Supercar/Hypercar/GT, Karting → F3 → F2 → F1, and Rally → Touring Car → Endurance),
 // with National / European / International P1 win ticks and Team Offer status.
 import { Check, Flag, Lock, Mail, Trophy } from 'lucide-react'
 import { acceptBranchOffer, branchSummary, declineBranchOffer, levelLabel, reopenBranchOffer } from '@shared/career'

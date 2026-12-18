@@ -35,9 +35,13 @@ export function eventFormatFor(series: SeriesId, track: TrackLike): EventFormat 
   return 'race'
 }
 
-/** Novice base for a circuit race: 10 for Clubman and karts, 25 for GT4, 50 for F1 and GT. */
+/** Minimum race distance for Endurance events (v1.5.46: true endurance end-game races). */
+export const ENDURANCE_MIN_LAPS = 75
+
+/** Novice base for a circuit race: 10 for Clubman and karts, 25 for GT4, 50 for F1 and GT, 80 for Endurance (min 75 laps). */
 export function noviceBaseLaps(series: SeriesId): number {
-  if (series === 'formula' || series === 'gt3' || series === 'endurance') return 50
+  if (series === 'endurance') return 80
+  if (series === 'formula' || series === 'gt3') return 50
   if (series === 'gt4') return 25
   return 10
 }
@@ -55,11 +59,13 @@ export function lengthLapAdjust(lengthM?: number): number {
 /** Circuit race laps: novice base + 5 per licence step, then up to 5 fewer on a long circuit.
  * F1 and GT at the international licence are 65 on a short circuit. */
 export function circuitRaceLaps(series: SeriesId, tier: number, lengthM?: number): number {
-  return Math.max(5, noviceBaseLaps(series) + licenceLapBonus(tier) + lengthLapAdjust(lengthM))
+  const minLaps = series === 'endurance' ? ENDURANCE_MIN_LAPS : 5
+  return Math.max(minLaps, noviceBaseLaps(series) + licenceLapBonus(tier) + lengthLapAdjust(lengthM))
 }
 
-/** Laps of the race session of a round: 1 full lap for a sprint, the series ladder for a circuit. */
+/** Laps of the race session of a round: 1 full lap for a sprint, the series ladder for a circuit (Endurance always >= 75 laps). */
 export function raceLapsForRound(season: SeasonLike, round: { track: TrackLike & { lengthM?: number } }, _tierRaceLaps?: number): number {
+  if (season.series === 'endurance') return Math.max(ENDURANCE_MIN_LAPS, circuitRaceLaps(season.series, season.tier, round.track.lengthM))
   return eventFormatFor(season.series, round.track) === 'sprint' ? SPRINT_LAPS : circuitRaceLaps(season.series, season.tier, round.track.lengthM)
 }
 

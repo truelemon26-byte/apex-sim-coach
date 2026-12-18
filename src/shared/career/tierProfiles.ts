@@ -53,7 +53,7 @@ export const TIER_PROFILES: Record<TierKey, TierProfile> = {
   endurance: { key: 'endurance', label: 'Endurance', identity: 'Prototypes and hypercars at the classic endurance venues: long stints, traffic and night running.', regions: ['european', 'international'],
     signatureVenues: ['Spa-Francorchamps', 'Monza', 'Nürburgring Nordschleife', 'Silverstone GP', 'Fuji', 'Sebring'],
     weekend: { name: 'Endurance race', sessions: ['Free practice', 'Qualifying (Hyperpole)', 'Endurance race'], qualifying: 'Hyperpole: the top 10 from qualifying go again for pole',
-      notes: ['Multiclass traffic: lapping slower cars is part of the job', 'Fuel and tyres are managed across stints'], pitWindow: 'Pit every stint: fuel window roughly every 45 minutes of running' },
+      notes: ['Minimum 75-lap endurance race distance', 'Multiclass traffic: lapping slower cars is part of the job', 'Fuel and tyres are managed across stints'], pitWindow: 'Pit every stint: fuel window roughly every 45 minutes of running' },
     prizeScale: 1.45, repPerPodium: 3, press: ['The endurance press corps follow every stint.', 'Your stint times are compared with the factory drivers.'], teamFlavour: 'Factory endurance programmes with driver line-ups, strategists and night crews.' },
   formula: { key: 'formula', label: 'Formula', identity: 'Single-seaters from F4 to F2-style machinery: unforgiving, fast and watched by everyone.', regions: ['british', 'european', 'international'],
     signatureVenues: ['Silverstone GP', 'Monza', 'Red Bull Ring', 'Barcelona', 'Monaco', 'Suzuka'],

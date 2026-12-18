@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.46 (18 Dec 2026)
+The full notes are in [RELEASE-NOTES-1.5.46.md](RELEASE-NOTES-1.5.46.md).
+
+- **Third Career Progression Branch (Rally → Touring Car → Endurance):** Touring Car and Endurance now unlock through the Rally progression tree using the same P1 championship win gate at **National** (Home), **European**, and **International** levels followed by accepting the resulting **Team Offer**. Winning all 3 Rally levels earns the Touring Car offer; winning all 3 Touring levels earns the Endurance Prototype Works offer.
+- **Strict 3-Branch Independence:** Rally → Touring Car → Endurance is completely independent of the Hot Hatch branch (Supercar / Hypercar / Manufacturer clubs / GT4 / GT3) and Karting branch (F3 → F2 → F1). Rally stages remain allowed for Rally, and legacy saves that already raced Touring or Endurance keep those series unlocked.
+- **True Endurance Minimum 75 Laps:** every Endurance race now runs for at least **75 laps** (75–95 laps depending on event tier and circuit length, up from 45–65 laps previously), applied automatically to both new and existing saves without changing any other series' race length.
+- **End-Game Endurance Prototype Roster:** added verified Kunos stock top-tier LMP1-H and Group C prototypes (**Porsche 919 Hybrid 2016**, **Porsche 919 Hybrid 2015**, **Toyota TS040 Hybrid**, **Audi R18 e-tron quattro**, **Porsche 962C Long Tail**, **Mercedes-Benz C9**, **Mazda 787B**) alongside the Assetto World LMH/LMDh hypercars (**Ferrari 499P LMH**, **Toyota GR010 Hybrid**, **Cadillac V-LMDh**, **Peugeot 9X8 LMH**, **Oreca 07 LMP2**, **Adess Nissan 03 LMP3**).
+- **Career Progression UI:** the Career Progression Branches card now displays all three independent branches with National ✓/✗, European ✓/✗, and International ✓/✗ badges and Team Offer status.
+
 ## 1.5.45 (17 Dec 2026)
 The full notes are in [RELEASE-NOTES-1.5.45.md](RELEASE-NOTES-1.5.45.md).
 
