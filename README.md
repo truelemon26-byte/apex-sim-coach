@@ -1,4 +1,4 @@
-# Apex Sim Coach
+# Apex Career Sim Beta 1.0
 
 **Zero to pro sim racing driver in 12 months.** *(v1.1)* A desktop app that reads live telemetry from your sim, records every lap, breaks each session down corner by corner, and coaches you with specific advice based on the data. A 48-week programme with drills that are checked automatically keeps you progressing.
 
@@ -16,10 +16,10 @@ Screenshots come from the real built app (`npm run screenshots` for v1.0's set i
 
 ## Required Software (Not Bundled)
 
-Apex Sim Coach **does not ship** Content Manager or Crew Chief. Both must be installed separately on your Windows PC for Career Mode to work correctly:
+Apex Career Sim **does not ship** Content Manager or Crew Chief. Both must be installed separately on your Windows PC for Career Mode to work correctly:
 
 - **Assetto Corsa** (Steam) — required for all career races, benchmarks, and live telemetry.
-- **Content Manager** — required; Apex Sim Coach launches every career session through Content Manager (including VR when configured there). Download from the official site: <https://acstuff.club/app/>
+- **Content Manager** — required; Apex Career Sim launches every career session through Content Manager (including VR when configured there). Download from the official site: <https://acstuff.club/app/>
 - **Crew Chief** — required for live spotter / race engineer callouts and driver-name calibration. Download from the official site: <https://thecrewchief.org/>
 - **Custom Shaders Patch (CSP)** — required for Pure weather, damage persistence, and optional traffic. Install directly inside Content Manager (`Settings → Custom Shaders Patch`).
 - **Pure (WeatherFX)** — required for calendar-driven career weather and time-of-day lighting.
@@ -755,8 +755,8 @@ npm run screenshots  # builds, launches the app under xvfb with a temp data dir,
 
 ## Installing on Windows
 
-1. Run `release-artifacts/ApexSimCoach-Setup-1.1.0.exe`. The installer is unsigned, so SmartScreen will warn: click **More info → Run anyway**.
-2. Choose an install folder and launch **Apex Sim Coach** from the desktop shortcut.
+1. Run `release-artifacts/Apex-Career-Sim-Beta-1.0.0-Setup.exe`. The installer is unsigned, so SmartScreen will warn: click **More info → Run anyway**.
+2. Choose an install folder and launch **Apex Career Sim** from the desktop shortcut.
 3. When Windows Firewall asks, **allow private networks**. UDP sims (F1, Forza, GT7, BeamNG, DiRT) need this.
 4. Fill in the driver-profile onboarding (or skip it and come back from Driver Profile → Edit profile).
 5. Settings → Voice → Kokoro → **Download** to install the offline British voice (one-off, ~92 MB). Until then the app uses the Windows voice.
@@ -798,7 +798,7 @@ You can change every port in Settings → Telemetry.
 | SimHub (any SimHub game) | Real (`/api/getgamedata` JSON; TimeSpan/percent/gear normalisation) | Unit tests on a sample body; connection test against a closed port | **Untested** against a running SimHub |
 | EA SPORTS WRC | Not specifically supported | — | Only the legacy Codemasters format, or via SimHub |
 
-The Windows installer was cross-built on Linux. Under Wine, the packaged `Apex Sim Coach.exe` started: the main process loaded, including koffi's Windows binary, and created and seeded its data folder. Wine can't render Electron's window, though, so the first real Windows launch is on you.
+The Windows installer was cross-built on Linux. Under Wine, the packaged `Apex Career Sim.exe` started: the main process loaded, including koffi's Windows binary, and created and seeded its data folder. Wine can't render Electron's window, though, so the first real Windows launch is on you.
 
 All of this was developed on Linux without the games. The decoders follow the official SDKs and specs and pass tests on independently built fixtures. Even so, expect to fix the odd field on first contact with a real game. Process auto-detection (`tasklist`) runs on Windows only.
 
@@ -882,4 +882,4 @@ release-artifacts/  installers (git-ignored)
 
 ## Licences
 
-Apex Sim Coach is proprietary software (see `LICENSE`, All Rights Reserved). Full third-party open-source dependency licences are listed in `THIRD-PARTY-NOTICES.txt`. Kokoro-82M: Apache-2.0; kokoro-js, Transformers.js, phonemizer.js: Apache-2.0; ONNX Runtime: MIT; eSpeak NG (inside phonemizer): GPL-3.0. Piper engine: MIT. Voices: see above. Flags: country-flag-icons (MIT). YouTube videos belong to their creators and are embedded, not downloaded. Fonts: Inter, Barlow Condensed and JetBrains Mono (SIL OFL). Icons: Lucide (ISC). rF2 and AMS2 headers in `tools/headers` belong to their respective authors and are used only to verify struct offsets.
+Apex Career Sim is proprietary software (see `LICENSE`, All Rights Reserved). Full third-party open-source dependency licences are listed in `THIRD-PARTY-NOTICES.txt`. Kokoro-82M: Apache-2.0; kokoro-js, Transformers.js, phonemizer.js: Apache-2.0; ONNX Runtime: MIT; eSpeak NG (inside phonemizer): GPL-3.0. Piper engine: MIT. Voices: see above. Flags: country-flag-icons (MIT). YouTube videos belong to their creators and are embedded, not downloaded. Fonts: Inter, Barlow Condensed and JetBrains Mono (SIL OFL). Icons: Lucide (ISC). rF2 and AMS2 headers in `tools/headers` belong to their respective authors and are used only to verify struct offsets.
