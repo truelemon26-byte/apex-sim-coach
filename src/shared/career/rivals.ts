@@ -287,6 +287,8 @@ export interface ChallengeContext {
   seriesFor: (uid: string) => SeriesId | undefined
   /** same-class installed car models for a series (see grid.ts classPool) */
   classPool: (series: SeriesId, carUid?: string) => string[]
+  /** v1.5.47: true when the owned car's own class is still locked (Free Roam only) */
+  freeRoamOnly?: (carUid: string) => boolean
   suggested: number
   /** weather folders installed (content/weather) */
   weathers: string[]
@@ -327,6 +329,7 @@ export function generateChallenges(st: CareerState, ctx: ChallengeContext): Care
     const series = ctx.seriesFor(car.uid)
     const model = ctx.acModelFor(car.uid)
     if (!series || !model || !ctx.installedCars.some((c) => c.id === model)) continue
+    if (ctx.freeRoamOnly?.(car.uid)) continue // v1.5.47: early-obtained higher-class cars are Free Roam only, so rivals do not challenge you in them
     for (const p of eligibleChallengers(rosterFor(st, series), level, ctx.suggested, `ch-${day}`)) {
       cands.push({ p, carUid: car.uid, model, series, w: 1 + p.rivalry / 25 + p.meetings / 10 })
     }

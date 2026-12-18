@@ -12,7 +12,7 @@ import {
   CareerError, balanceOptionsFrom, EVENT_TIERS, allCareerCars, autoLinks, careerCarById, classify, claimTraining, emptyCareer, enterRound, findRound, fmtCr, lapAccepted, mapRound, swapRoundTrack, replaceTrackInCalendar, unblockTrack, blockTrack,
   applyUnlocks, outcomeFromRace, referenceFor, referenceFromSession, settleRound, stageTarget, summarise, tx, unlockById,
   acModelFor, buildPool, challengeResult, ensureRoster, expireChallenges, generateChallenges, installedState, lapsFromAc, lapsToKeep, rankByBest, roundPositionFromAc, settleChallenge, withSimulatedAi,
-  specForChallenge, specForRound, suggestedAiLevel, updateRivalry, classPool, careerAiLevel, autosaveReason, adaptAiAfterRound,
+  freeRoamOnlyReason, specForChallenge, specForRound, suggestedAiLevel, updateRivalry, classPool, careerAiLevel, autosaveReason, adaptAiAfterRound,
   planFreeRoam, recordFreeRoam, stepOdo, newOdo, fmtMiles, emptyFreeRoam, freeRoamOf, type FreeRoamOptions, type OdoState,
   startTryout, cancelTryout, addTryoutLap, completeTryout, tryoutLapAccepted, tryoutLapsDone, specForTryout, TRYOUT,
   sessionMinutes, DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, eventFormatFor, raceLapsForRound, raceSessionLabel, stageLabel,
@@ -592,7 +592,9 @@ export const useCareer = create<CareerUI>((set, get) => ({
     const { pool, installed } = await poolWithSkins(st, ch.series, [ch.carModel, ch.rivalCar.model], carFor(st, ch.carUid)?.grade)
     const pin = pinSkinFor(st, own.uid, installed.find((c) => c.id === ch.carModel.toLowerCase())?.skins ?? [])
     if (pin.changed) { await get().save(pin.st); st = pin.st }
-    const spec = specForChallenge(st, ch, { driverName: driverName(), installed, weathers: env.weathers, pool, balance: balanceOptionsFrom(useApp.getState().settings?.careerBalance), skin: pin.skin, heat: (ch.heats?.length ?? 0) + 1 })
+    let spec
+    try { spec = specForChallenge(st, ch, { driverName: driverName(), installed, weathers: env.weathers, pool, balance: balanceOptionsFrom(useApp.getState().settings?.careerBalance), skin: pin.skin, heat: (ch.heats?.length ?? 0) + 1 }) }
+    catch (e) { set({ toast: { text: (e as Error).message, tone: 'err' } }); return }
     const r = await api.ac.launch(spec)
     if (!r.ok) { set({ toast: { text: `Couldn't launch AC: ${r.error}`, tone: 'err' } }); return }
     set({ acLaunch: { tagId: spec.tag.id, label: spec.tag.label, method: r.method, challengeId: id, at: new Date().toISOString() }, toast: { text: `Launching ${spec.tag.label} in Assetto Corsa${r.method === 'cm' ? ' through Content Manager' : ''}.`, tone: 'ok' } })
@@ -711,6 +713,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
         now, tracks, installedCars: installed, weathers: env.weathers,
         acModelFor: (uid) => { const o = next.cars.find((c) => c.uid === uid); const c = carFor(next, uid); return o && c ? acModelFor(c, next.links[c.id], o.stage) ?? undefined : undefined },
         seriesFor: (uid) => carFor(next, uid)?.series,
+        freeRoamOnly: (uid) => !!freeRoamOnlyReason(next, carFor(next, uid)),
         classPool: (series, uid) => classPool(series, allCareerCars(next.modList), next.links, installed, uid ? carFor(next, uid)?.grade : undefined),
         suggested: careerAiLevel(st, cur?.tier ?? 1, (st.cars.find((c) => c.uid === cur?.carUid)?.stage) ?? 'street', cur?.region)
       })

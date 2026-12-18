@@ -26,6 +26,8 @@ import { checkOneMake } from './balance'
 import { acModelFor, pickWeather, DEFAULT_TIME_MIN, type LaunchContext } from './careerLaunch'
 import { buildRaceIni, oneMakeLaunch, parseIni, type LaunchSpec } from './acLaunch'
 import { careerAggressionOffset, careerAiLevel, profileByName } from './rivals'
+import { freeRoamOnlyReason } from './branches'
+import { allCareerCars } from './mapping'
 import type { CarLink } from './mapping'
 
 export type CupSeriesId = 'hothatch' | 'vwclub' | 'touring'
@@ -309,6 +311,8 @@ export function enterCupRound(st: CareerState, roundId: string, car: CareerCar, 
   const { cup, round } = found
   if (cup.done) fail('This Cup season is over.')
   if (round.status !== 'upcoming') fail('Already entered.')
+  // v1.5.47: an owned cup car whose own class is still locked is Free Roam only
+  { const frOnly = cup.car.ownedUid ? freeRoamOnlyReason(st, car) : null; if (frOnly) fail(frOnly) }
   const block = cupRoundBlock(st, cup, round)
   if (block) fail(block)
   const ws = weekStart(now)
@@ -468,6 +472,12 @@ export function cupFairness(spec: LaunchSpec, stockModel: string, skins: 'varied
 /** AC launch spec for one cup round: a single race, one-make grid, drawn grid slot, fixed default setup, ballast and restrictor 0. */
 export function specForCupRound(st: CareerState, cup: CupSeason, round: CupRound, o: CupLaunchContext): { spec: LaunchSpec; grid: GridPlan; fairness: CupFairness } {
   if (round.track.sim !== 'ac' || !round.track.folder) throw new Error('Cup rounds run in Assetto Corsa — this round has no AC track.')
+  {
+    // v1.5.47: an owned cup car whose own class is still locked is Free Roam only
+    const cupCar = cup.car.ownedUid ? allCareerCars(st.modList).find((c) => c.id === cup.car.carId) : undefined
+    const frOnly = freeRoamOnlyReason(st, cupCar)
+    if (frOnly) throw new Error(frOnly)
+  }
   const model = cup.car.model.toLowerCase()
   const suggested = careerAiLevel(st, 1, 'street')
   const eventId = `${cup.id}-${round.id}`

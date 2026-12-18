@@ -246,6 +246,17 @@ export function requiredOfferForSeries(seriesId: SeriesId): BranchOfferDef | nul
   return BRANCH_OFFERS.find((o) => o.unlocks.includes(seriesId)) ?? null
 }
 
+/**
+ * v1.5.47: a car whose own class is still locked by the career path (e.g. an Endurance prototype won early as a
+ * manufacturer club prize) may only be driven in Free Roam. Returns why it cannot be used outside Free Roam, or null.
+ */
+export function freeRoamOnlyReason(st: CareerState, car: { name: string; series: SeriesId } | null | undefined): string | null {
+  if (!car) return null
+  if (seriesGate(st, car.series).open) return null
+  const name = SERIES.find((x) => x.id === car.series)?.short ?? car.series
+  return `The ${car.name} is a ${name} car and can only be used in Free Roam until ${name} is unlocked through the career progression path.`
+}
+
 export interface SeriesGateResult {
   open: boolean
   reason: string | null

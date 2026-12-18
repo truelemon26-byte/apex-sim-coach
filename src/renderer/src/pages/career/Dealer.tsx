@@ -125,7 +125,7 @@ export function Dealer() {
                   {c.credit && (
                     <div data-testid="car-credit" className="row" style={{ gap: 6, fontSize: 11, flexWrap: 'wrap' }}>
                       <span className="dim">Mod by {c.credit.author}{c.credit.version ? ` · v${c.credit.version}` : ''}</span>
-                      {c.credit.trademark && <span className="chip" style={{ fontSize: 9.5 }} title={`${c.credit.brand} is a trademark of its owner. Shown for personal use only.`}>{c.credit.brand} · personal use only</span>}
+                      {c.credit.trademark && <span className="chip" style={{ fontSize: 9.5 }} title={`${c.credit.brand} is a trademark of its owner.`}>{c.credit.brand}</span>}
                     </div>
                   )}
                   {rc && <div className="row" style={{ gap: 6, fontSize: 11.5 }}><span className="chip violet" data-testid="circuit-only" style={{ fontSize: 10 }} title="Races and challenges for this class only use recognised race circuits, including championship street circuits such as Monaco (karts: kart circuits only). Public roads, point-to-point, touge, drift, freeroam and rally maps are never used.">{CIRCUIT_ONLY_LABEL}</span><span className="dim">{RESTRICTED_LABEL[rc]}: recognised race circuits only{rc === 'kart' ? ' (kart circuits)' : ', including championship street circuits such as Monaco'}</span></div>}

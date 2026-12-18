@@ -439,11 +439,11 @@ The career catalogue uses stock Assetto Corsa content plus **107 mod cars** and 
 ## New in 1.4.9: 3D Meshy driver, unlockable Renault driver, attire, Iridium Charger helmet
 
 - **Your driver in 3D.** Career Hub and Driver & kit now show a skinned, animated 3D racing driver in a white suit (drag to rotate, scroll to zoom). He greets you on reveal, breathes and looks around on an idle loop, and plays a fist pump once after each new win. With reduced motion (the OS setting or Settings → Reduce motion) he holds a still pose and nothing plays on its own.
-- **One driver body.** Driver & kit shows Liam’s finger-rigged Apex driver (`driver_158.glb`) only. Suits, gloves, boots and helmets are worn on that body.
+- **One driver body.** Driver & kit shows the finger-rigged Apex driver (`driver_158.glb`) only. Suits, gloves, boots and helmets are worn on that body.
 - **One-file default.** The default driver is `DEFAULT_DRIVER_MODEL_ID` in `src/shared/career/driver3d.ts`; changing that one line swaps it.
 - **Attire (prototype).** Suit, gloves, boots and helmet are separate pieces on the shared Mixamo skeleton, bound by bone name, so pieces from either driver can be mixed. The equipped livery helmet sits on the driver's head, and racewear bought in the shop recolours his kit. How to make new pieces in Meshy and drop them in: [docs/MESHY-ATTIRE-GUIDE.md](docs/MESHY-ATTIRE-GUIDE.md).
 - **Iridium Charger helmet.** A seventh 3D helmet (Signature tier, 6,500 AC¢, needs the Apex National Licence): gloss white with red and navy flashes and an iridium gold-to-red mirrored visor.
-- **Credits.** Both driver models and the Iridium Charger helmet were made by Liam Gate in Meshy. The Renault suit and the Iridium Charger paint carry real sponsor marks, so they are for personal use only.
+- **Credits.** Both driver models and the Iridium Charger helmet were made by Liam Gate in Meshy. The Renault suit and the Iridium Charger paint carry real sponsor marks.
 
 ## New in 1.4.8: honest Dashboard, per-sim tabs, broadcast-style motion
 
@@ -753,7 +753,7 @@ npm run dist:linux   # Linux x64 AppImage          -> release-artifacts/ApexSimC
 npm run screenshots  # builds, launches the app under xvfb with a temp data dir, saves PNGs to screenshots-final/
 ```
 
-## Installing on Windows (for Liam)
+## Installing on Windows
 
 1. Run `release-artifacts/ApexSimCoach-Setup-1.1.0.exe`. The installer is unsigned, so SmartScreen will warn: click **More info → Run anyway**.
 2. Choose an install folder and launch **Apex Sim Coach** from the desktop shortcut.

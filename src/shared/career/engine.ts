@@ -22,7 +22,7 @@ import { mixCalendar, travelBand, type PoolTrack } from './tracks'
 import type { ContentNotice, ContentSnapshot } from './content'
 import { CIRCUIT_ONLY_LABEL, SERIES_GROUP, CLASS_GROUP_LABEL, CLASS_GROUP_RULE, restrictionFor, suitableForSeries, trackSuitable } from './suitability'
 import { inRegion, inferRegion, regionById, regionStatus, homeRegionFor, promoteRegion, relegateRegion, type RegionId } from './regions'
-import { BRANCH_OFFERS, branchOfferStatus, hasAllThreeLevelWins, ladderRegionForSeries, seriesGate, seriesWinsByLevel } from './branches'
+import { BRANCH_OFFERS, branchOfferStatus, freeRoamOnlyReason, hasAllThreeLevelWins, ladderRegionForSeries, seriesGate, seriesWinsByLevel } from './branches'
 import { isParisRaceRoute } from '../tracklib/retired'
 import { fullLengthOnly } from './eventFormat'
 import { isCompleteCircuit } from './completeCircuit'
@@ -880,6 +880,9 @@ export function enterRound(st: CareerState, roundId: string, car: CareerCar, lev
   const season = st.seasons.find((s) => !s.done && s.rounds.some((r) => r.id === roundId)) ?? fail('Round not found in the current season.')
   const round = season.rounds.find((r) => r.id === roundId)!
   if (round.status !== 'upcoming') fail('Already entered.')
+  // v1.5.47: an early-obtained higher-class car is Free Roam only, also for seasons already in progress
+  const frOnly = freeRoamOnlyReason(st, car)
+  if (frOnly) fail(frOnly)
   const prev = season.rounds.find((r) => r.index === round.index - 1)
   if (prev && prev.status !== 'done') fail(`Finish round ${prev.index} first.`)
   let lines = eventCosts(st, season, round, car)

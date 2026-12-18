@@ -20,6 +20,8 @@ import {
   RACEWEAR,
   seriesById,
   seriesGate,
+  specForChallenge,
+  freeRoamOnlyReason,
   seriesWinsByLevel,
   settleRound,
   specForRound,
@@ -118,6 +120,8 @@ describe('v1.5.47 public-release fixes', () => {
       rounds: [{ id: 'r1', index: 1, track, status: 'pending' }],
       rivals: [], done: false, points: 0, region: 'british'
     }
+    // the season is in the save, so Endurance counts as already raced (legacy open) and only the LMP2/LMP3 rule applies
+    st = { ...st, seasons: [...st.seasons, fakeSeason] }
     expect(() => specForRound(st, fakeSeason, fakeSeason.rounds[0], 'race', {
       driverName: 'Driver',
       installed: [{ id: 'oreca_07_lmp2', name: 'Oreca 07 LMP2', cls: 'lmp2', skins: [] }],
@@ -177,5 +181,46 @@ describe('v1.5.47 public-release fixes', () => {
     const priv = await checkForUpdates('1.5.47', (async () => ({ status: 404, ok: false })) as unknown as typeof fetch)
     expect(priv.status).toBe('error')
     expect(priv.privateRepo).toBe(true)
+  })
+})
+
+describe('v1.5.47 follow-up: remaining labels and other launch paths', () => {
+  it('no user-facing personal-use wording remains in src, README or bundled manifests', () => {
+    const files = ['README.md', 'resources/collectibles/manifest.json', 'resources/trophies/manifest.json',
+      'src/renderer/src/pages/career/Helmets.tsx', 'src/renderer/src/pages/career/FreeRoam.tsx', 'src/renderer/src/pages/career/Driver.tsx',
+      'src/renderer/src/pages/career/About.tsx', 'src/renderer/src/pages/career/Dealer.tsx', 'src/shared/career/freeRoam.ts',
+      'src/shared/career/collectibles.ts', 'src/shared/career/trophyRoom.ts', 'src/shared/career/bundledTrophies.ts', 'src/shared/soundtrack.ts']
+    for (const f of files) expect(readFileSync(resolve(ROOT, f), 'utf8'), f).not.toMatch(/personal use/i)
+  })
+
+  it('named personal texts are neutral', () => {
+    expect(readFileSync(resolve(ROOT, 'src/renderer/src/pages/career/Helmets.tsx'), 'utf8')).not.toMatch(/helmet Liam made/)
+    const readme = readFileSync(resolve(ROOT, 'README.md'), 'utf8')
+    expect(readme).not.toMatch(/Liam’s finger-rigged/)
+    expect(readme).not.toMatch(/Installing on Windows \(for Liam\)/)
+  })
+
+  it('an early Endurance car cannot launch rounds of a season in progress, enter rounds, or launch rival challenges', () => {
+    let st = baseState()
+    const early = allCareerCars([]).find((c) => c.id === 'rec-endurance-toyota-ts040-hybrid')!
+    st = { ...st, cars: [...st.cars, { uid: 'car-early-end', carId: early.id, stage: 'street', livery: null, skins: [], activeSkin: null, boughtAt: AT, spent: early.price, events: 0 }] }
+    expect(seriesGate(st, 'endurance').open).toBe(false)
+    const track = STOCK_TRACKS.find((t) => t.sim === 'ac' && t.folder)!
+    // A season in progress (e.g. saved before this fix) entered with the early Endurance car in the Toyota club
+    const season: any = { id: 's-club', number: 1, series: 'club-toyota', carUid: 'car-early-end', tier: 1, startDate: '2027-03-01', rounds: [{ id: 'rc1', index: 1, track, status: 'upcoming' }], rivals: [], done: false, points: 0, region: 'british' }
+    const inProgress = { ...st, seasons: [...st.seasons, season], currentSeason: season.id }
+    const ctx = { driverName: 'Driver', installed: [], weathers: ['3_clear'], pool: [], model: 'x', skin: null }
+    expect(() => specForRound(inProgress, season, season.rounds[0], 'race', ctx)).toThrow(/Free Roam/)
+    expect(() => enterRound(inProgress, 'rc1', early, 'casual', new Date('2027-03-01T10:00:00Z'))).toThrow(/Free Roam/)
+    const ch: any = { id: 'ch1', rivalId: 'rv1', rivalName: 'Rival', carUid: 'car-early-end', carModel: 'x', series: 'endurance', rivalCar: { model: 'y', skin: null }, track, status: 'accepted', format: 'race', aiLevel: 90, aggression: 50 }
+    expect(() => specForChallenge(inProgress, ch, { ...ctx })).toThrow(/Free Roam/)
+    // A hot hatch season is unaffected
+    const hh = careerCarById('hh-abarth500')!
+    let ok = buyCar(st, hh)
+    const uid = ok.cars.find((c) => c.carId === hh.id)!.uid
+    const tracks = poolForSeries(seriesById('hothatch')!, STOCK_TRACKS, ['ac'], 'british').tracks
+    ok = newSeason(ok, { series: 'hothatch', car: hh, carUid: uid, tier: 1, tracks, fallback: true, level: 'casual', startDate: '2027-02-01', region: 'british' })
+    const s2 = ok.seasons.at(-1)!
+    expect(() => enterRound(ok, s2.rounds[0]!.id, hh, 'casual', new Date('2027-02-01T10:00:00Z'))).not.toThrow()
   })
 })
