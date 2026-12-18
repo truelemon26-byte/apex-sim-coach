@@ -5,7 +5,7 @@
 //  · the Lights Out trophy (the "Lights Out" achievement, finish your first career race), which replaces the 2D replica image.
 // Converted like the v1.5.40 collectibles: every Meshy triangle kept, EXT_meshopt_compression (FILTER, float attributes),
 // 2048² maps (tools/collectibles pipeline). Stills: assets/trophies/<file>.webp (720×960). Manifest: resources/trophies/manifest.json.
-// Models made by Liam Gate in Meshy. Personal use only.
+// Models made by Liam Gate in Meshy.
 
 export type PodiumPlace = 1 | 2 | 3
 export interface BundledTrophyDef {
@@ -20,7 +20,7 @@ export interface BundledTrophyDef {
   look: string
   credit: string
 }
-const CREDIT = (model: string) => `3D model made by Liam Gate in Meshy (${model}). Personal use only.`
+const CREDIT = (model: string) => `3D model made by Liam Gate in Meshy (${model}).`
 
 export const PODIUM_TROPHIES: Record<PodiumPlace, BundledTrophyDef> = {
   1: { id: 'podium-1st', file: 'trophy_podium-1st.glb', still: 'trophy_podium-1st.webp', meshy: 'Meshy_AI_Golden_Victory_Trophy_20261217', name: '1st place trophy', look: 'Gold cup with a band of stars on a twisted gold-and-silver stem, white marble base', credit: CREDIT('Golden Victory Trophy, 1st place') },

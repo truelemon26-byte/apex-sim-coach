@@ -1,4 +1,5 @@
 import { app, BrowserWindow, dialog, ipcMain, net, Notification, protocol, safeStorage, screen, session as eSession, shell, systemPreferences } from 'electron'
+import { checkForUpdates } from './updates'
 import { ElevenKeyStore, ElevenVoiceCache, elevenQuota } from './elevenlabs'
 import { elevenSettings, elevenUsable, type ElevenKind } from '../shared/voice/eleven'
 import { ContentWatcher } from './contentWatch'
@@ -879,6 +880,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('app:info', () => ({ version: app.getVersion(), platform: process.platform, dataDir: dataDir() }))
   ipcMain.handle('app:openData', () => shell.openPath(dataDir()))
   ipcMain.handle('app:openExternal', (_e, url: unknown) => {
+ipcMain.handle('updates:check', async () => checkForUpdates(app.getVersion()))
     if (isSafeExternalUrl(url) || (typeof url === 'string' && isCmInstallUri(url))) { shell.openExternal(url as string).catch(() => {}); return true }
     return false
   })

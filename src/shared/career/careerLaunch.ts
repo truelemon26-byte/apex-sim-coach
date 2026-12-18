@@ -3,6 +3,7 @@
 import { fitToPitboxes } from './gridSize'
 import type { CareerLap, CareerState, Round, Season, SessionKind } from './engine'
 import { EVENT_TIERS, type SeriesId, type Stage } from './catalog'
+import { carEligibleFor, isEnduranceTopCar } from './makerClubs'
 import type { CarLink } from './mapping'
 import type { SimMapping } from './catalog'
 import { idForStage } from './mapping'
@@ -114,6 +115,18 @@ export function fieldSetupFor(st: CareerState, season: Pick<Season, 'region' | '
 /** Launch spec for a weekend session or rally stage of a career round. */
 export function specForRound(st: CareerState, season: Season, round: Round, kind: SessionKind, o: LaunchContext & { model: string; skin: string | null; stageIndex?: number; twoReal?: { enabled: boolean; status: TwoRealStatus } }): { spec: LaunchSpec; grid: GridPlan; twoReal?: TwoRealPlan } {
   if (round.track.sim !== 'ac' || !round.track.folder) throw new Error('Career rounds run in Assetto Corsa — this round has no AC track.')
+  // v1.5.47: enforce Endurance top-prototype eligibility on round launch as well as season start (blocks in-progress LMP2/LMP3 seasons without removing owned cars)
+  if (season.series === 'endurance') {
+    const own = st.cars.find((c) => c.uid === season.carUid)
+    const careerCar = own ? allCareerCars(st.modList).find((c) => c.id === own.carId) : undefined
+    const installedCar = o.installed.find((c) => c.id.toLowerCase() === o.model.toLowerCase())
+    const badCatalog = careerCar && !carEligibleFor('endurance', careerCar)
+    const badInstalled = installedCar && !isEnduranceTopCar({ series: 'endurance', class: installedCar.cls })
+    if (badCatalog || badInstalled) {
+      const carName = careerCar?.name ?? installedCar?.name ?? o.model
+      throw new Error(`Endurance Prototype Cup is restricted to top-tier prototypes and hypercars (LMH, LMDh, LMP1, Group C). The ${carName} cannot be launched in Endurance; start a new Endurance season in an eligible top-tier prototype. Your car remains in your garage.`)
+    }
+  }
   const ev = EVENT_TIERS[season.tier - 1]
   const stage = round.stage ?? 'street'
   // v1.5.1: the try-out AI profile (adapted from real results) when the career has one, else the tier suggestion

@@ -171,6 +171,7 @@ const api = {
     calibrate: (game: string) => ipcRenderer.invoke('crewchief:calibrate', game) as Promise<{ ok: boolean; exe?: string; game?: string; wrote: string[]; note: string }>
   },
   app: { info: () => ipcRenderer.invoke('app:info'), openData: () => ipcRenderer.invoke('app:openData'), openExternal: (url: string) => ipcRenderer.invoke('app:openExternal', url) as Promise<boolean> },
+  updates: { check: () => ipcRenderer.invoke('updates:check') as Promise<import('../shared/updates').UpdateCheckResult> },
   /** grok/apex-sim-coach-FIX: pieces sent from the wardrobe tool, overriding bundled attire of the same name. */
   wardrobe: { list: () => ipcRenderer.invoke('wardrobe:list') as Promise<{ name: string; url: string }[]> }
 }

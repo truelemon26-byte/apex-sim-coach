@@ -152,11 +152,17 @@ export function Dealer() {
                     {acScanned.map((k) => <option key={k.id} value={k.id}>{k.name} ({k.id}){k.isMod ? ' · mod' : ''}</option>)}
                   </select>
                 )}
+                {(() => {
+                  const carGate = seriesGate(st, c.series)
+                  const lockedGate = !gate.open ? gate : !carGate.open ? carGate : null
+                  return (
                 <div className="row" style={{ gap: 8, marginTop: 12 }}>
-                  <button className="btn primary sm" data-testid={`dealer-buy-${c.id}`} disabled={!st.garage || slotsFree <= 0 || !afford} title={!bay.ok ? bay.reason ?? undefined : !afford ? `You need ${fmtCr(c.price - st.credits)} more.` : undefined} onClick={() => buy(c)}><ShoppingCart size={13} /> {!st.garage ? 'Need a garage' : slotsFree <= 0 ? 'No free bay' : !afford ? `Need ${fmtCr(c.price - st.credits)} more` : 'Buy'}</button>
+                  <button className="btn primary sm" data-testid={`dealer-buy-${c.id}`} disabled={!!lockedGate || !st.garage || slotsFree <= 0 || !afford} title={lockedGate ? (lockedGate.reason ?? 'Class locked.') : !bay.ok ? bay.reason ?? undefined : !afford ? `You need ${fmtCr(c.price - st.credits)} more.` : undefined} onClick={() => buy(c)}><ShoppingCart size={13} /> {lockedGate ? 'Locked' : !st.garage ? 'Need a garage' : slotsFree <= 0 ? 'No free bay' : !afford ? `Need ${fmtCr(c.price - st.credits)} more` : 'Buy'}</button>
                   <button className="btn sm" onClick={() => setLinking(linking === c.id ? null : c.id)} disabled={!acScanned.length} title={acScanned.length ? '' : 'Scan your AC cars first (Cars page)'}><Link2 size={13} /> {st.links[c.id] ? 'Relink' : 'Link car'}</button>
                   {owned > 0 && <span className="chip green" style={{ fontSize: 10 }}>Owned ×{owned}</span>}
                 </div>
+                  )
+                })()}
               </Card>
             )
           })}

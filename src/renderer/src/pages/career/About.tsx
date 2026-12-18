@@ -29,10 +29,10 @@ export function About() {
         </ul>
       </Card>
       <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="audio-credits">
-        <CardHead icon={<Music size={16} />} title="Music, voice and sound effects" right={<span className="dim" style={{ fontSize: 11 }}>Personal use</span>} />
+        <CardHead icon={<Music size={16} />} title="Music, voice and sound effects" right={<span className="dim" style={{ fontSize: 11 }}>Bundled audio</span>} />
         <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, lineHeight: 1.6 }}>
           <li data-testid="credit-music"><b>Music: {SOUNDTRACK_ARTIST}</b> — supplied by Liam Gate: {SOUNDTRACK.filter((t) => t.art === 'webm').map((t) => `“${t.title}” (${t.album}, ${t.genre})`).join('; ')}. Artwork for those is a short silent loop. Twenty-three more tracks, also supplied by Liam, use the artist and album printed on each cover: {SOUNDTRACK.filter((t) => t.art === 'cover').map((t) => `“${t.title}” — ${t.artist}, ${t.album}`).join('; ')}. Those covers are still pictures.</li>
-          <li>Narration: recorded once with ElevenLabs text-to-speech (voice “George”, British English) under Liam Gate’s ElevenLabs subscription, for personal use.</li>
+          <li>Narration: pre-recorded with ElevenLabs text-to-speech (voice “George”, British English) for Apex Sim Coach.</li>
           <li>Sound effects: all 22 career and interface effects, plus the licence ceremony sounds (reveal, fireworks, celebration), supplied by Liam Gate and made with ElevenLabs. A few older synthesised cues remain only for moments without an effect slot.</li>
         </ul>
         <div className="dim" style={{ fontSize: 11, marginTop: 6 }}>{SOUNDTRACK_CREDIT}.</div>
@@ -50,15 +50,15 @@ export function About() {
         </ul>
       </Card>
       <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="attire-credits">
-        <CardHead icon={<Box size={16} />} title="Race-attire baseline · 3D models" right={<span className="dim" style={{ fontSize: 11 }}>Made by Liam Gate in Meshy · personal use</span>} />
-        <div className="dim" style={{ fontSize: 12, lineHeight: 1.5, marginBottom: 8 }}>Image-to-3D models Liam made in Meshy, decimated and converted with Blender and glTF-Transform. Unrigged overalls and gloves were fitted to the shared Mixamo skeleton and skinned in Blender. Real team, sponsor and maker marks in the paint (Red Bull, Petronas, Ferrari, SODI, Arai, Monster Energy, Binance and others) stay their owners’ property: personal use only, no affiliation or endorsement.</div>
+        <CardHead icon={<Box size={16} />} title="Race-attire baseline · 3D models" right={<span className="dim" style={{ fontSize: 11 }}>Created in Meshy · bundled</span>} />
+        <div className="dim" style={{ fontSize: 12, lineHeight: 1.5, marginBottom: 8 }}>Image-to-3D models Liam made in Meshy, decimated and converted with Blender and glTF-Transform. Unrigged overalls and gloves were fitted to the shared Mixamo skeleton and skinned in Blender. Real team, sponsor and maker marks in the paint (Red Bull, Petronas, Ferrari, SODI, Arai, Monster Energy, Binance and others) stay their owners’ property, with no affiliation or endorsement.</div>
         <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, lineHeight: 1.6 }}>
           {HELMET_LIVERIES.filter((h) => h.credit).map((h) => <li key={h.id} data-testid={`attire-credit-${h.id}`}><b>{h.name}</b> (helmet) — {h.credit}</li>)}
           {RACEWEAR.filter((w) => w.credit).map((w) => <li key={w.id} data-testid={`attire-credit-${w.id}`}><b>{w.name}</b> ({w.slot}) — {w.credit}</li>)}
         </ul>
       </Card>
       <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="trophy-credits">
-        <CardHead icon={<Box size={16} />} title="Trophy Room · 3D models" right={<span className="dim" style={{ fontSize: 11 }}>Made by Liam Gate in Meshy · personal use</span>} />
+        <CardHead icon={<Box size={16} />} title="Trophy Room · 3D models" right={<span className="dim" style={{ fontSize: 11 }}>Created in Meshy · bundled</span>} />
         <div className="dim" style={{ fontSize: 11.5, marginBottom: 8 }}>{TROPHY_PERSONAL_USE} Converted for the app with Blender and glTF-Transform (meshopt, webp). Reference photos are from Wikimedia Commons; author and licence as listed.</div>
         <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, lineHeight: 1.6 }}>
           {ACHIEVEMENT_TROPHY_MODELS.map((m) => <li key={m.id} data-testid={`trophy-credit-${m.id}`}><b>{UNLOCKS.find((u) => u.id === m.id)?.name ?? m.id}</b> — {m.replicaOf ? <>replica of {m.replicaOf}. {m.meshy ? <>Meshy model “{m.meshy}”.</> : <>No Meshy model yet; shown with the replica reference image.</>} Reference photo: {m.refAuthor}, {m.refLicence} (<span className="mono">{m.refPage}</span>).</> : <>Liam’s own design, Meshy model “{m.meshy}” (full detail, bundled with the app).</>}</li>)}
@@ -67,15 +67,15 @@ export function About() {
         </ul>
       </Card>
       <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="collectible-credits">
-        <CardHead icon={<Box size={16} />} title="Collectibles Room · 3D figures" right={<span className="dim" style={{ fontSize: 11 }}>Made by Liam Gate in Meshy · personal use only</span>} />
+        <CardHead icon={<Box size={16} />} title="Collectibles Room · 3D figures" right={<span className="dim" style={{ fontSize: 11 }}>Created in Meshy · bundled</span>} />
         <div className="dim" style={{ fontSize: 11.5, marginBottom: 8 }}>{COLLECTIBLES_PERSONAL_USE} Converted at full detail with Blender and glTF-Transform (every triangle kept, lossless meshopt, 2048² maps); bundled with the app.</div>
         <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, lineHeight: 1.6 }}>
           {COLLECTIBLES.map((c) => <li key={c.id} data-testid={`trophy-credit-${c.id}`}><b>{c.name}</b> ({RARITY_LABEL[c.rarity]} collectible) — {c.credit} Meshy model “{c.meshy}”. Unlock: {c.rule}</li>)}
         </ul>
       </Card>
       <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="sclass-credits">
-        <CardHead icon={<CarFront size={16} />} title="S-class hot hatches · mod cars" right={<span className="dim" style={{ fontSize: 11 }}>Personal use only</span>} />
-        <div className="dim" style={{ fontSize: 12, lineHeight: 1.5, marginBottom: 8 }}>Mod cars Liam installed in Assetto Corsa. Apex doesn’t ship them; their figures come from each car’s own ui_car.json. Volkswagen, Mercedes-Benz and Toyota are trademarks of their owners and appear for personal use only, with no affiliation or endorsement.</div>
+        <CardHead icon={<CarFront size={16} />} title="S-class hot hatches · mod cars" right={<span className="dim" style={{ fontSize: 11 }}>User-installed mods</span>} />
+        <div className="dim" style={{ fontSize: 12, lineHeight: 1.5, marginBottom: 8 }}>Mod cars installed in Assetto Corsa. Apex doesn’t ship them; their figures come from each car’s own ui_car.json. Volkswagen, Mercedes-Benz and Toyota are trademarks of their owners, with no affiliation or endorsement.</div>
         <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, lineHeight: 1.6 }}>
           {S_CLASS_CARS.map((c) => <li key={c.id} data-testid={`sclass-credit-${c.id}`}><b>{c.name}</b> (<span className="mono">{c.credit!.folder}</span>) — by {c.credit!.author}{c.credit!.version ? `, v${c.credit!.version}` : ''}{c.credit!.authorNote ? <span className="dim"> · {c.credit!.authorNote}</span> : null}</li>)}
           <li data-testid="sclass-credit-hrl"><b>{HRL_SUPPORT_MOD.name}</b> v{HRL_SUPPORT_MOD.version} — by {HRL_SUPPORT_MOD.author} ({HRL_SUPPORT_MOD.description}). <span className="dim">{HRL_SUPPORT_MOD.note}</span></li>
@@ -120,11 +120,38 @@ export function About() {
   )
 }
 
-/** Installed version. Starts at the build version so a slow app:info call cannot flash a stale "1.5.2". */
+/** Installed version + non-blocking GitHub Releases update check. Never auto-installs; lets the user choose to open the release page. */
 function VersionLabel() {
   const [version, setVersion] = useState(APP_VERSION)
-  useEffect(() => { let live = true; api.app?.info?.().then((i: { version?: string }) => { if (live && i?.version) setVersion(i.version) }).catch(() => {}); return () => { live = false } }, [])
+  const [checking, setChecking] = useState(false)
+  const [upd, setUpd] = useState<import('@shared/updates').UpdateCheckResult | null>(null)
+  const runCheck = () => {
+    if (!api.updates?.check) return
+    setChecking(true)
+    api.updates.check().then((r) => setUpd(r)).catch(() => setUpd({ status: 'error', currentVersion: version, error: 'Could not check for updates.' })).finally(() => setChecking(false))
+  }
+  useEffect(() => {
+    let live = true
+    api.app?.info?.().then((i: { version?: string }) => { if (live && i?.version) setVersion(i.version) }).catch(() => {})
+    if (api.updates?.check) {
+      api.updates.check().then((r) => { if (live) setUpd(r) }).catch(() => {})
+    }
+    return () => { live = false }
+  }, [])
   return (
-    <div data-testid="app-version" className="mono dim" style={{ fontSize: 12, marginBottom: 12 }}>Apex Sim Coach v{version}</div>
+    <div style={{ marginBottom: 12 }}>
+      <div className="row" style={{ gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+        <div data-testid="app-version" className="mono dim" style={{ fontSize: 12 }}>Apex Sim Coach v{version}</div>
+        <button type="button" className="btn sm ghost" data-testid="check-updates-btn" disabled={checking} onClick={runCheck}>{checking ? 'Checking…' : 'Check for updates'}</button>
+        {upd?.status === 'up-to-date' && <span className="chip green" style={{ fontSize: 10.5 }} data-testid="update-status">Up to date (v{upd.latestVersion})</span>}
+        {upd?.status === 'update-available' && (
+          <span className="row" style={{ gap: 6, alignItems: 'center' }} data-testid="update-status">
+            <span className="chip cyan" style={{ fontSize: 10.5 }}>Update available: v{upd.latestVersion}</span>
+            <button type="button" className="btn sm primary" onClick={() => { if (upd.releaseUrl) api.app?.openExternal?.(upd.releaseUrl) }}>Download v{upd.latestVersion}</button>
+          </span>
+        )}
+        {upd?.status === 'error' && <span className="dim" style={{ fontSize: 11 }} data-testid="update-status">{upd.error}</span>}
+      </div>
+    </div>
   )
 }

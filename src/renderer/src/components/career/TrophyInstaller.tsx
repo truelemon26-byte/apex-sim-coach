@@ -87,7 +87,7 @@ export function TrophyInstaller({ open, onClose }: { open: boolean; onClose: () 
         {t && (
           <>
             <div className="row" style={{ gap: 8, padding: '12px 20px' }}>
-              <input className="input" readOnly value={scan?.folders.join('   +   ') ?? ''} placeholder="Looking for Desktop\Asseto\trophy…" style={{ flex: 1, fontSize: 12.5 }} aria-label="Trophy download folders" data-testid="trophy-folder" />
+              <input className="input" readOnly value={scan?.folders.join('   +   ') ?? ''} placeholder="Choose a trophy downloads folder…" style={{ flex: 1, fontSize: 12.5 }} aria-label="Trophy download folders" data-testid="trophy-folder" />
               <button className="btn" onClick={choose} disabled={busy}><FolderOpen size={14} /> Choose folder…</button>
               <button className="btn" onClick={() => runScan()} disabled={busy}><RefreshCw size={14} /> Scan again</button>
             </div>
@@ -110,7 +110,7 @@ export function TrophyInstaller({ open, onClose }: { open: boolean; onClose: () 
                     {scan.items.length} download{scan.items.length === 1 ? '' : 's'} found ({fmtBytes(scan.totalBytes)}) · {scan.installedCount} already installed
                     {scan.duplicatesSkipped.length > 0 && <> · skipping {scan.duplicatesSkipped.length} duplicate copy{scan.duplicatesSkipped.length === 1 ? '' : 'ies'}: {scan.duplicatesSkipped.join(', ')}</>}
                   </div>
-                  {!scan.found && <div className="dim" style={{ fontSize: 12.5, padding: '12px 0' }} data-testid="trophy-none">No trophy folder found on your Desktop (Asseto\trophy). Choose the folder that holds your Meshy trophy downloads.</div>}
+                  {!scan.found && <div className="dim" style={{ fontSize: 12.5, padding: '12px 0' }} data-testid="trophy-none">No default trophy folder found. Choose the folder that holds your trophy model downloads.</div>}
                   {scan.items.map((i) => (
                     <label key={i.source} className="row" style={{ gap: 10, padding: '7px 10px', borderRadius: 10, background: 'rgba(255,255,255,0.02)', marginBottom: 6, alignItems: 'center' }} data-testid="trophy-item" data-file={i.file}>
                       <input type="checkbox" checked={picked.has(i.source)} disabled={busy} onChange={() => setPicked((p) => { const n = new Set(p); if (n.has(i.source)) n.delete(i.source); else n.add(i.source); return n })} aria-label={`Install ${i.name}`} />

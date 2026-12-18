@@ -71,12 +71,12 @@ describe('collectible definitions & credits', () => {
     expect(COLLECTIBLE_FILES).toEqual(COLLECTIBLES.map((c) => c.file))
   })
   it('credits every model to Liam Gate (Meshy) and labels each one personal use only', () => {
-    for (const c of COLLECTIBLES) { expect(c.credit).toMatch(/Liam Gate in Meshy/); expect(c.credit).toMatch(/Personal use only\.$/); expect(c.credit).toMatch(/Funko/) }
+    for (const c of COLLECTIBLES) { expect(c.credit).toMatch(/Liam Gate in Meshy/); expect(c.credit).not.toMatch(/personal use/i); expect(c.credit).toMatch(/Funko/) }
     expect(COLLECTIBLES.find((c) => c.id === 'co-lauda')!.credit).toMatch(/likeness of Niki Lauda.*Ferrari/)
     expect(COLLECTIBLES.find((c) => c.id === 'co-ferrari')!.credit).toMatch(/Scuderia Ferrari/)
     expect(COLLECTIBLES.find((c) => c.id === 'co-red-bull')!.credit).toMatch(/Red Bull Racing/)
     expect(COLLECTIBLES.find((c) => c.id === 'co-mercedes-driver')!.credit).toMatch(/Mercedes-AMG Petronas/)
-    expect(COLLECTIBLES_PERSONAL_USE).toMatch(/^Personal use only\./)
+    expect(COLLECTIBLES_PERSONAL_USE).not.toMatch(/personal use/i)
   })
   it('gives each figure a rarity badge, a British-English rule and a distinct unlock', () => {
     const count = (r: string) => COLLECTIBLES.filter((c) => c.rarity === r).length

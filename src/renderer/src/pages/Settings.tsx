@@ -163,7 +163,7 @@ export default function SettingsPage() {
 
           <Card hover={false} data-testid="settings-track-packs">
             <CardHead icon={<PackagePlus size={16} />} title="Assetto Corsa track packs" />
-            <Row label="Install track packs" hint="Reads the .zip, .7z and .rar packs in a folder (Desktop\Asseto\Tracks by default), shows the tracks inside with their lengths, and installs the ones you tick into AC. Stock files are never replaced; anything overwritten is backed up first.">
+            <Row label="Install track packs" hint="Reads the .zip, .7z and .rar packs in a folder you choose, shows the tracks inside with their lengths, and installs the ones you tick into AC. Stock files are never replaced; anything overwritten is backed up first.">
               <button className="btn primary" onClick={() => setPacksOpen(true)} data-narrate="Install track packs"><PackagePlus size={14} /> Install track packs</button>
             </Row>
             {settings.trackPackFolder && <div className="dim" style={{ fontSize: 11.5, paddingTop: 8 }}>Last folder: {settings.trackPackFolder}</div>}
@@ -330,7 +330,7 @@ function TrophyModelsCard() {
   return (
     <Card hover={false} data-testid="settings-trophy-models">
       <CardHead icon={<Box size={16} />} title="Career · Trophies" right={<span className={`chip ${n >= TROPHY_SOURCES.length ? 'green' : n ? 'amber' : ''}`}>{status ? `${n} of ${TROPHY_SOURCES.length} at full detail` : 'Checking…'}</span>} />
-      <Row label="Install trophy models" hint="Builds the full-detail 3D trophies (every triangle, original 4096² maps) from your original Meshy downloads in Desktop\Asseto\trophy, with progress, Cancel and a SHA-256 check. Until a model is installed the Trophy Room shows the lower-detail copy bundled with the app. Your downloads are only read, never changed.">
+      <Row label="Install trophy models" hint="Builds the full-detail 3D trophies (every triangle, original 4096² maps) from your downloaded 3D trophy models folder, with progress, Cancel and a SHA-256 check. Until a model is installed the Trophy Room shows the lower-detail copy bundled with the app. Your downloads are only read, never changed.">
         <button className="btn primary" onClick={() => setOpen(true)} data-testid="settings-trophy-install"><Box size={14} /> Install trophy models</button>
       </Row>
       {status && n > 0 && <div className="dim" style={{ fontSize: 11.5, paddingTop: 8 }}>Installed in {status.dir} · {(triangles / 1e6).toFixed(1)} M triangles in total.</div>}

@@ -42,9 +42,9 @@ describe('trophy models: every achievement trophy is mapped, every asset exists'
   })
   it('each replica names the real trophy and credits its reference photo; trademarked designs say personal use', () => {
     for (const m of E.ACHIEVEMENT_TROPHY_MODELS.filter((x) => !x.bundled)) { expect(m.replicaOf!.length).toBeGreaterThan(5); expect(m.refAuthor).toBeTruthy(); expect(m.refAuthor).not.toMatch(/[<>]/); expect(m.refLicence).toMatch(/CC|Public domain|PD/i) }
-    expect(E.TROPHY_PERSONAL_USE).toMatch(/Personal use only/)
+    expect(E.TROPHY_PERSONAL_USE).not.toMatch(/personal use/i)
     expect(E.AWARD_MODELS['region-international'].credit).toMatch(/Disney\/Pixar/)
-    for (const c of E.COLLECTIBLES) expect(c.credit).toMatch(/Personal use only/)
+    for (const c of E.COLLECTIBLES) expect(c.credit).not.toMatch(/personal use/i)
   })
 })
 

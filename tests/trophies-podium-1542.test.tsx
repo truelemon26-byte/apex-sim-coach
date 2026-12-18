@@ -103,7 +103,7 @@ describe('podium trophies (FIXTURE career)', () => {
     const d = document.querySelector('[data-testid="trophy-inspector"]')!
     expect(d.querySelector('[data-testid="inspector-replica"]')!.textContent).toMatch(/^Liam’s own design/)
     expect(d.querySelector('[data-testid="inspector-credit"]')!.textContent).toMatch(/Meshy_AI_Silver_Victory_Cup_20261217/)
-    expect(d.querySelector('[data-testid="inspector-credit"]')!.textContent).toMatch(/Personal use only/)
+    expect(d.querySelector('[data-testid="inspector-credit"]')!.textContent).not.toMatch(/personal use/i)
     await act(async () => { (d.querySelector('[data-testid="inspector-close"]') as HTMLButtonElement).click(); await wait(30) })
   })
   it('awards: the podium shelf shows 1st and 3rd earned, 2nd still to win', async () => {

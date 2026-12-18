@@ -132,9 +132,10 @@ export function levelLabel(level: ChampionshipLevel, home: RegionId = 'british')
   return level === 'european' ? 'European' : 'International'
 }
 
-/** True only when a finished season has at least one real (non-fixture) settled round AND the player finished P1. */
+/** True only when every scheduled round of a finished season was completed (not closed early), at least one real (non-fixture) round was settled, AND the player finished P1. */
 export function isSeasonChampionshipWin(season: Season): boolean {
-  if (!season.done) return false
+  if (!season.done || season.closedEarly) return false
+  if (!season.rounds.length || !season.rounds.every((r) => r.status === 'done')) return false
   const settled = season.rounds.some((r) => r.status === 'done' && r.result && !r.result.fixture)
   if (!settled) return false
   const pos = season.finalPosition ?? (standings(season).findIndex((x) => x.id === 'me') + 1)
