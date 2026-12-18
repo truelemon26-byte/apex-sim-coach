@@ -22,7 +22,7 @@ import type { TrackType } from './catalog'
 export interface InstalledAcCar { id: string; skins: string[]; cls?: CarClass; name?: string; year?: number; tags?: string[]; bhp?: number; weightKg?: number; drivetrain?: 'FWD' | 'RWD' | 'AWD'; specs?: AcCarSpecs }
 
 /** Scanner classes that unambiguously belong to a series (used for loose matching of installed content). */
-export const LOOSE_CLASS: Partial<Record<SeriesId, CarClass[]>> = { kart: ['kart'], gt3: ['gt3'], gt4: ['gt4'], supercar: ['road-sport', 'gt4', 'gt3'], hypercar: ['hypercar', 'lmp2'], formula: ['formula', 'formula-junior'], f3: ['formula-junior', 'formula'], f2: ['formula'], f1: ['formula'], endurance: ['lmp2', 'lmp3', 'hypercar'], touring: ['touring', 'tcr'] }
+export const LOOSE_CLASS: Partial<Record<SeriesId, CarClass[]>> = { kart: ['kart'], gt3: ['gt3'], gt4: ['gt4'], supercar: ['road-sport', 'gt4', 'gt3'], hypercar: ['hypercar', 'lmp2'], formula: ['formula', 'formula-junior'], f3: ['formula-junior', 'formula'], f2: ['formula'], f1: ['formula'], endurance: ['hypercar'], touring: ['touring', 'tcr'] }
 
 /**
  * Every installed AC car folder that belongs to `series`. `grade` is the player's car grade: an S-class hot hatch is gridded
@@ -39,7 +39,13 @@ export function classPool(series: SeriesId, careerCars: CareerCar[], links: Reco
     if (l?.sim === 'ac' && have.has(l.carId.toLowerCase())) ids.add(l.carId.toLowerCase())
   }
   const loose = isMakerClub(series) ? [] : LOOSE_CLASS[series] ?? []
-  for (const c of installed) if (c.cls && loose.includes(c.cls)) ids.add(c.id.toLowerCase())
+  // v1.5.46: scanned LMP2 / LMP3 cars never join an Endurance grid, even when linked to an Endurance catalogue car
+  const enduranceBlocked = new Set<string>()
+  if (series === 'endurance') {
+    for (const c of installed) if (c.cls === 'lmp2' || c.cls === 'lmp3') enduranceBlocked.add(c.id.toLowerCase())
+  }
+  for (const c of installed) if (c.cls && loose.includes(c.cls) && !enduranceBlocked.has(c.id.toLowerCase())) ids.add(c.id.toLowerCase())
+  for (const id of enduranceBlocked) ids.delete(id)
   return [...ids].sort()
 }
 

@@ -3,7 +3,7 @@
 // acFolderGuess is null for almost every entry, so folder names are never invented — an entry with no
 // confident match stays "not found / unknown".
 import recRaw from './data/career-mods.json'
-import { makerClubById, seriesPrizeCar, withClubs } from './makerClubs'
+import { isEnduranceTopCar, makerClubById, seriesPrizeCar, withClubs } from './makerClubs'
 import flaggedRaw from './data/career-mods-flagged.json'
 import { classifyCar, drivetrainOf, type CarEntry } from '../cars'
 import type { TrackEntry } from '../tracklib/library'
@@ -195,7 +195,8 @@ export function recSourceId(seriesId: SeriesId): SeriesId {
 /** Cars the series page lists. A club lists its eligible models, which are catalogued under the parent series. */
 export function eligibleCarsFor(seriesId: SeriesId, catalog: CareerCar[] = recCars()): CareerCar[] {
   const club = makerClubById(seriesId)
-  if (!club) return catalog.filter((c) => c.series === seriesId)
+  // v1.5.46: Endurance lists only top prototypes / hypercars (LMP2 / LMP3 excluded)
+  if (!club) return catalog.filter((c) => c.series === seriesId && (seriesId !== 'endurance' || isEnduranceTopCar(c)))
   const byId = new Map(catalog.map((c) => [c.id, c]))
   return club.cars.flatMap((id) => { const c = byId.get(id); return c ? [c] : [] })
 }

@@ -54,10 +54,21 @@ export function seriesPrizeCar(series: string): string | null {
   if (series === 'vwclub') return VW_CLUB_PRIZE_CAR
   return makerClubById(series)?.prizeCar ?? null
 }
-/** Can this car be entered in this series? Manufacturer clubs: one of the club's cars; every other series: the car's own series. */
-export function carEligibleFor(series: string, car: { id: string; series: string }): boolean {
+/**
+ * v1.5.46 Endurance is end-game content for the top prototypes / hypercars only: LMP2 and LMP3 cars (scanner class lmp2 / lmp3,
+ * or Endurance catalogue tier below 3) cannot enter Endurance. They stay in the catalogue and in saves that own them.
+ */
+export function isEnduranceTopCar(car: { series?: string; tier?: number; class?: string }): boolean {
+  if (car.class === 'lmp2' || car.class === 'lmp3') return false
+  if (car.series === 'endurance' && typeof car.tier === 'number' && car.tier < 3) return false
+  return true
+}
+/** Can this car be entered in this series? Manufacturer clubs: one of the club's cars; every other series: the car's own series. Endurance: top prototypes / hypercars only. */
+export function carEligibleFor(series: string, car: { id: string; series: string; tier?: number; class?: string }): boolean {
   const club = makerClubById(series)
-  return club ? club.cars.includes(car.id) : car.series === series
+  if (club) return club.cars.includes(car.id)
+  if (car.series !== series) return false
+  return series !== 'endurance' || isEnduranceTopCar(car)
 }
 /** Clubs a given career car can enter (for the season planner). */
 export const clubsForCar = (carId: string): MakerClub[] => (MAKER_CLUBS as readonly MakerClub[]).filter((c) => c.cars.includes(carId))
