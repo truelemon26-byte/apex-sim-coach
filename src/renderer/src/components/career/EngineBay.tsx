@@ -7,11 +7,17 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowUpCircle, Gauge, RotateCw, Wrench, Zap } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import engineUrl from '../../assets/engine3d/race_engine.glb?url'
+import crimsonUrl from '../../assets/engine3d/crimson_v8.glb?url'
+import v842Url from '../../assets/engine3d/v8_42.glb?url'
+import superchargedUrl from '../../assets/engine3d/supercharged_v8.glb?url'
+import redBlockUrl from '../../assets/engine3d/red_block_v8.glb?url'
+import v12Url from '../../assets/engine3d/v12.glb?url'
 import {
   ENGINE_PARTS, GEARBOX_LABEL, ZONE_LABEL, PART_MAX_LEVEL, PERF_STATS, PERF_STAT_LABEL, SHIFT_MS, carStats, upgradePreview, convertToPaddle, enginePart, fmtCr, gearboxOf,
   damageOf, paddleConversionCost, paddleEligible, partCondition, partLevel, partLevelAllowed, partRepairQuote, partUpgradeCost, partsReliefPct, repairEnginePart, stagePower, upgradeEnginePart,
   carPi, PI_CLASS_LETTER, partCalibration,
-  type CareerCar, type EnginePartId, type GearboxKind, type OwnedCar
+  BUYABLE_ENGINES, ENGINE_TYPES, engineSwapCost, fittedEngine, swapEngine,
+  type CareerCar, type EnginePartId, type EngineTypeId, type GearboxKind, type OwnedCar
 } from '@shared/career'
 import { useCareer } from '../../lib/career'
 import { useApp } from '../../lib/store'
@@ -33,6 +39,14 @@ export function useGearbox(def: CareerCar): GearboxKind {
   return gearboxOf(def, inst ? { tags: (inst as { tags?: string[] }).tags, name: inst.name } : null).kind
 }
 
+const ENGINE_MODEL: Record<EngineTypeId, string> = {
+  stock: engineUrl,
+  'crimson-v8': crimsonUrl,
+  'v8-42': v842Url,
+  'supercharged-v8': superchargedUrl,
+  'red-block-v8': redBlockUrl,
+  v12: v12Url,
+}
 const condColor = (c: number) => (c >= 85 ? 'var(--green)' : c >= 60 ? '#f5c451' : 'var(--red, #ff5d5d)')
 
 function usePartActions(own: OwnedCar, def: CareerCar) {
@@ -85,6 +99,7 @@ export function EngineBay({ own, def }: { own: OwnedCar; def: CareerCar }) {
   const { st: careerSt } = useCareer()
   const nextTrack = careerSt.seasons.find((s) => !s.done && s.carUid === own.uid)?.rounds.find((r) => r.status !== 'done')?.track.type ?? null
   const gearbox = useGearbox(def)
+  const fitted = fittedEngine(own)
   const [webgl] = useState(() => webglOk())
   const [sel, setSel] = useState<EnginePartId | null>(null)
   const [hover, setHover] = useState<EnginePartId | null>(null)
@@ -94,7 +109,7 @@ export function EngineBay({ own, def }: { own: OwnedCar; def: CareerCar }) {
     <div data-testid="engine-bay">
       <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1.7fr) minmax(260px, 1fr)', gap: 14 }}>
         <div style={{ position: 'relative' }}>
-          {webgl ? <EngineViewer3D active={active} onHover={setHover} onSelect={(id) => setSel((s) => (s === id ? null : id))} /> : <div data-testid="engine-webgl-fallback" className="dim" style={{ padding: 18, borderRadius: 14, border: '1px solid var(--line)', fontSize: 12.5 }}>3D needs WebGL, which is not available here. Every part, repair and upgrade is in the list.</div>}
+          {webgl ? <EngineViewer3D key={fitted.id} modelUrl={ENGINE_MODEL[fitted.id]} active={active} onHover={setHover} onSelect={(id) => setSel((s) => (s === id ? null : id))} /> : <div data-testid="engine-webgl-fallback" className="dim" style={{ padding: 18, borderRadius: 14, border: '1px solid var(--line)', fontSize: 12.5 }}>3D needs WebGL, which is not available here. Every part, repair and upgrade is in the list.</div>}
           <AnimatePresence>
             {row && webgl && (
               <motion.div key={row.p.id} initial={{ opacity: 0, y: 8, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6 }} transition={{ duration: 0.18 }}
@@ -118,6 +133,7 @@ export function EngineBay({ own, def }: { own: OwnedCar; def: CareerCar }) {
           </motion.div>
         ))}
       </div>
+      <EngineTypeShop own={own} def={def} />
       <EngineUpgradePanel own={own} def={def} track={nextTrack} />
     </div>
   )
@@ -130,7 +146,8 @@ export function StatsCard({ own, def, gearbox, preview }: { own: OwnedCar; def: 
   const pv = upgradePreview(own, def, preview, { gearbox, stageRestrictorPct: restr })
   return (
     <div data-testid="engine-stats" style={{ padding: 14, borderRadius: 14, border: '1px solid var(--line)', background: 'rgba(255,255,255,0.02)', display: 'grid', gap: 10, alignContent: 'start' }}>
-      <div className="row spread" style={{ gap: 6 }}><span className="row" style={{ gap: 6 }}><Gauge size={15} /><b>Performance</b></span><span className="chip mono" data-testid="stats-pi" title="Performance Index (build spec: base + stage + calibrated parts + paddles + engine map)" style={{ fontSize: 10.5 }}>PI {carPi(own, def)} · {PI_CLASS_LETTER(carPi(own, def))}</span></div>
+      <div className="row spread" style={{ gap: 6 }}><span className="row" style={{ gap: 6 }}><Gauge size={15} /><b>Performance</b></span><span className="chip mono" data-testid="stats-pi" title="Performance Index (build spec: base + stage + calibrated parts + paddles + engine map + engine type)" style={{ fontSize: 10.5 }}>PI {carPi(own, def)} · {PI_CLASS_LETTER(carPi(own, def))}</span></div>
+      <div className="dim" data-testid="fitted-engine" style={{ fontSize: 11 }}>Engine: {fittedEngine(own).name} · {fittedEngine(own).style}</div>
       {PERF_STATS.map((k) => (
         <div key={k}>
           <div className="row spread" style={{ fontSize: 12 }}><span>{PERF_STAT_LABEL[k]}</span><span className="row" style={{ gap: 6 }}>{pv && pv.delta[k] > 0 && <b className="mono" data-testid={`stat-preview-delta-${k}`} style={{ color: 'var(--green, #3ddc84)' }}>+{pv.delta[k]}</b>}<b className="mono">{s.total[k]}</b></span></div>
@@ -138,11 +155,57 @@ export function StatsCard({ own, def, gearbox, preview }: { own: OwnedCar; def: 
             <motion.div initial={{ width: 0 }} animate={{ width: `${s.total[k]}%` }} transition={{ duration: 0.7 }} style={{ height: '100%', background: 'linear-gradient(90deg, var(--accent), #ffd27a)' }} />
             {pv && pv.delta[k] > 0 && <motion.div data-testid={`stat-preview-bar-${k}`} initial={{ opacity: 0 }} animate={{ opacity: [0.65, 1, 0.65] }} transition={{ duration: 1.6, repeat: Infinity }} style={{ position: 'absolute', top: 0, bottom: 0, left: `${s.total[k]}%`, width: `${pv.delta[k]}%`, background: 'var(--green, #3ddc84)', boxShadow: '0 0 8px rgba(61,220,132,0.6)' }} />}
           </div>
-          <div className="dim" style={{ fontSize: 10.5 }}>base {s.base[k]} · stage +{s.stage[k]} · parts +{s.parts[k]}{s.paddle[k] ? ` · paddles +${s.paddle[k]}` : ''}{s.damage[k] ? ` · damage ${s.damage[k]}` : ''}</div>
+          <div className="dim" style={{ fontSize: 10.5 }}>base {s.base[k]} · stage +{s.stage[k]} · parts +{s.parts[k]}{s.engine[k] ? ` · engine ${s.engine[k] > 0 ? '+' : ''}${s.engine[k]}` : ''}{s.paddle[k] ? ` · paddles +${s.paddle[k]}` : ''}{s.damage[k] ? ` · damage ${s.damage[k]}` : ''}</div>
         </div>
       ))}
       <div className="dim" style={{ fontSize: 11 }}>Gearbox: {own.paddleShiftConverted ? 'Paddle shift (converted)' : GEARBOX_LABEL[gearbox]}{s.shiftMs ? ` · ~${s.shiftMs} ms shifts` : ''}</div>
       <div className="dim" style={{ fontSize: 11 }}>RESTRICTOR {Math.max(0, restr - partsReliefPct(own, restr))}% on your car{partsReliefPct(own, restr) ? ` (stage ${restr}% − ${partsReliefPct(own, restr)}% from power parts)` : ` (stage spec)`}. AI cars keep the stage spec and their skill.</div>
+    </div>
+  )
+}
+
+const signStat = (n: number) => (n > 0 ? `+${n}` : `${n}`)
+
+/** Buy or refit an engine. Swapping clears the old engine's part upgrades. */
+export function EngineTypeShop({ own, def }: { own: OwnedCar; def: CareerCar }) {
+  const { st, act } = useCareer()
+  const { ask } = useCtx()
+  const fitted = fittedEngine(own)
+  const options = ENGINE_TYPES.filter((e) => e.id === 'stock' || (BUYABLE_ENGINES as readonly string[]).includes(e.id))
+  return (
+    <div data-testid="engine-type-shop" style={{ marginTop: 14, padding: 14, borderRadius: 14, border: '1px solid var(--line)' }}>
+      <div className="row spread"><b>Engine type</b><span className="chip" data-testid="fitted-engine-chip" style={{ color: fitted.accent }}>{fitted.name}</span></div>
+      <div className="dim" style={{ fontSize: 11.5, marginTop: 6, lineHeight: 1.5 }}>
+        No engine here is strictly better. A gain in one rating is paid for in another, and the part upgrades above level out the weak side.
+        Fitting a different engine clears the upgrades bought for the old one: part levels, calibration, wear and the engine map go back to stock. Paddle shift and cooling stay.
+      </div>
+      <div className="grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10, marginTop: 12 }}>
+        {options.map((e) => {
+          const on = e.id === fitted.id
+          const cost = engineSwapCost(def, e.id)
+          const afford = st.credits >= cost
+          return (
+            <div key={e.id} data-testid={`engine-option-${e.id}`} style={{ padding: 12, borderRadius: 12, border: `1px solid ${on ? e.accent : 'var(--line)'}`, background: on ? 'rgba(255,255,255,0.04)' : 'transparent', display: 'grid', alignContent: 'start', gap: 4 }}>
+              <div className="row spread"><b style={{ fontSize: 13 }}>{e.name}</b>{on && <span className="chip" style={{ fontSize: 10 }}>Fitted</span>}</div>
+              <div className="dim" style={{ fontSize: 11 }}>{e.style}</div>
+              <div className="mono" style={{ fontSize: 11 }}>Accel {signStat(e.stats.acceleration)} · Top {signStat(e.stats.topSpeed)} · Handling {signStat(e.stats.handling)}</div>
+              <div className="dim" style={{ fontSize: 10.5 }}>{e.ballastKg ? `${e.ballastKg} kg ballast in AC` : 'No extra ballast'} · {e.restrictorPct < 0 ? `${-e.restrictorPct}% more power` : e.restrictorPct > 0 ? `${e.restrictorPct}% less power` : 'stock power'} · wear ×{e.wearMul}</div>
+              <div className="dim" style={{ fontSize: 10.5, lineHeight: 1.4 }}>{e.blurb}</div>
+              <button className="btn primary sm" style={{ marginTop: 6 }} disabled={on || !afford} data-testid={`fit-engine-${e.id}`}
+                onClick={() => ask({
+                  title: `${e.id === 'stock' ? 'Refit original engine' : `Fit ${e.name}`}: ${def.name}`,
+                  price: cost,
+                  balance: st.credits,
+                  detail: `${e.blurb} Upgrades bought for the ${fitted.name} are cleared: part levels, calibration, wear and the engine map start again. Paddle shift and cooling stay. Assetto Corsa physics files are not edited. Your car only picks up ${e.ballastKg ? `${e.ballastKg} kg of ballast` : 'no extra ballast'} and ${e.restrictorPct < 0 ? `${-e.restrictorPct}% less restrictor` : e.restrictorPct > 0 ? `${e.restrictorPct}% more restrictor` : 'the stage restrictor'}.`,
+                  onConfirm: () => act((x) => swapEngine(x, own.uid, def, e.id), { ok: `${e.name} fitted.`, celebrate: { kind: 'purchase', title: e.name, sub: def.name }, say: `${e.name} is in. The old engine's upgrades are cleared.` }),
+                })}>
+                {on ? 'Fitted' : cost ? `Fit · ${fmtCr(cost)}` : 'Refit original'}
+              </button>
+              {!on && !afford && <div className="dim" style={{ fontSize: 10.5 }}>Not enough credits</div>}
+            </div>
+          )
+        })}
+      </div>
     </div>
   )
 }
@@ -168,7 +231,7 @@ export function PaddleConversion({ own, def }: { own: OwnedCar; def: CareerCar }
 type T3 = typeof import('three')
 const MAX_BOXES = 6
 
-export function EngineViewer3D({ active, onHover, onSelect }: { active: EnginePartId | null; onHover: (id: EnginePartId | null) => void; onSelect: (id: EnginePartId) => void }) {
+export function EngineViewer3D({ modelUrl, active, onHover, onSelect }: { modelUrl: string; active: EnginePartId | null; onHover: (id: EnginePartId | null) => void; onSelect: (id: EnginePartId) => void }) {
   const host = useRef<HTMLDivElement>(null)
   const pins = useRef<Record<string, HTMLButtonElement | null>>({})
   const rig = useRef<{ setActive: (id: EnginePartId | null) => void; setAuto: (b: boolean) => void; dispose: () => void } | null>(null)
@@ -182,7 +245,7 @@ export function EngineViewer3D({ active, onHover, onSelect }: { active: EnginePa
     let dead = false
     ;(async () => {
       try {
-        const r = await createEngineRig(host.current!, pins.current, { hover: (id) => cbs.current.onHover(id), select: (id) => cbs.current.onSelect(id), progress: (p) => !dead && setProgress(p) })
+        const r = await createEngineRig(host.current!, pins.current, modelUrl, { hover: (id) => cbs.current.onHover(id), select: (id) => cbs.current.onSelect(id), progress: (p) => !dead && setProgress(p) })
         if (dead) { r.dispose(); return }
         rig.current = r
         r.setAuto(!reduce)
@@ -190,7 +253,7 @@ export function EngineViewer3D({ active, onHover, onSelect }: { active: EnginePa
       } catch (e) { console.warn('[engine-3d]', e instanceof Error ? e.message : e); if (!dead) setState('failed') }
     })()
     return () => { dead = true; rig.current?.dispose(); rig.current = null }
-  }, [])
+  }, [modelUrl])
   useEffect(() => { rig.current?.setActive(active) }, [active, state])
   useEffect(() => { rig.current?.setAuto(auto && !reduce) }, [auto, reduce, state])
 
@@ -213,7 +276,7 @@ export function EngineViewer3D({ active, onHover, onSelect }: { active: EnginePa
   )
 }
 
-async function createEngineRig(el: HTMLDivElement, pinEls: Record<string, HTMLButtonElement | null>, cb: { hover: (id: EnginePartId | null) => void; select: (id: EnginePartId) => void; progress: (p: number) => void }) {
+async function createEngineRig(el: HTMLDivElement, pinEls: Record<string, HTMLButtonElement | null>, modelUrl: string, cb: { hover: (id: EnginePartId | null) => void; select: (id: EnginePartId) => void; progress: (p: number) => void }) {
   const [T, { OrbitControls }, { GLTFLoader }, { MeshoptDecoder }, { RoomEnvironment }] = await Promise.all([
     import('three'), import('three/examples/jsm/controls/OrbitControls.js'), import('three/examples/jsm/loaders/GLTFLoader.js'), import('three/examples/jsm/libs/meshopt_decoder.module.js'), import('three/examples/jsm/environments/RoomEnvironment.js')
   ]) as [T3, typeof import('three/examples/jsm/controls/OrbitControls.js'), typeof import('three/examples/jsm/loaders/GLTFLoader.js'), typeof import('three/examples/jsm/libs/meshopt_decoder.module.js'), typeof import('three/examples/jsm/environments/RoomEnvironment.js')]
@@ -247,7 +310,7 @@ async function createEngineRig(el: HTMLDivElement, pinEls: Record<string, HTMLBu
   // model: centred and scaled so the longest side is 2 units, the space regions.json / anchors.json were mapped in
   const loader = new GLTFLoader()
   loader.setMeshoptDecoder(MeshoptDecoder)
-  const gltf = await loader.loadAsync(engineUrl, (e) => { if (e.total) cb.progress(e.loaded / e.total) })
+  const gltf = await loader.loadAsync(modelUrl, (e) => { if (e.total) cb.progress(e.loaded / e.total) })
   const root = gltf.scene
   const box = new T.Box3().setFromObject(root)
   const size = box.getSize(new T.Vector3()), centre = box.getCenter(new T.Vector3())

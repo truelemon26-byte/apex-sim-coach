@@ -16,6 +16,7 @@ import type { CareerCar, Stage } from './catalog'
 import { STAGES, fmtCr } from './catalog'
 import { CareerError, news, tx, type CareerState, type OwnedCar } from './engine'
 import { DAMAGE_NOISE, damageOf, performanceImpact, repairCar, repairQuote, type DamageZone, type Zones } from './damage'
+import { engineStatsOf } from './engineTypes'
 import type { InstalledAcCar } from './grid'
 
 export type EnginePartId = 'turbo' | 'head' | 'exhaust' | 'block' | 'gearbox' | 'ancillary'
@@ -180,7 +181,7 @@ export function repairEnginePart(st: CareerState, uid: string, def: Pick<CareerC
 // ───────────────────────── stats
 
 export interface CarStats { acceleration: number; topSpeed: number; handling: number }
-export interface StatBreakdown { base: CarStats; stage: CarStats; parts: CarStats; paddle: CarStats; damage: CarStats; total: CarStats; shiftMs: number | null; reliefPct: number }
+export interface StatBreakdown { base: CarStats; stage: CarStats; parts: CarStats; engine: CarStats; paddle: CarStats; damage: CarStats; total: CarStats; shiftMs: number | null; reliefPct: number }
 const ZERO = (): CarStats => ({ acceleration: 0, topSpeed: 0, handling: 0 })
 export const PERF_STATS: PerfStat[] = ['acceleration', 'topSpeed', 'handling']
 
@@ -214,14 +215,15 @@ export function carStats(own: OwnedCar, def: Pick<CareerCar, 'tier' | 'specs' | 
   const base = baseStats(def)
   const stage = STAGE_GAIN[own.stage] ?? ZERO()
   const parts = partsGains(own)
+  const engine = engineStatsOf(own)
   const paddle = own.paddleShiftConverted ? { acceleration: PADDLE_ACCEL_GAIN, topSpeed: 0, handling: 1 } : ZERO()
   const imp = performanceImpact(damageOf(own))
   const damage = { acceleration: -Math.round(imp.topSpeedPct * 1.5 + imp.coolingPct / 12), topSpeed: -Math.round(imp.topSpeedPct * 3), handling: -Math.round(imp.corneringGripPct * 2.5 + imp.pullDeg * 2) }
   const total = ZERO()
-  for (const k of PERF_STATS) total[k] = clamp(Math.round(base[k] + stage[k] + parts[k] + paddle[k] + damage[k]), 0, 100)
+  for (const k of PERF_STATS) total[k] = clamp(Math.round(base[k] + stage[k] + parts[k] + engine[k] + paddle[k] + damage[k]), 0, 100)
   const kind = o.gearbox ?? 'unknown'
   const shiftMs = kind === 'none' ? null : own.paddleShiftConverted || kind === 'paddle' || kind === 'sequential' ? SHIFT_MS.paddle : kind === 'h-pattern' ? SHIFT_MS['h-pattern'] : null
-  return { base, stage, parts, paddle, damage, total, shiftMs, reliefPct: partsReliefPct(own, o.stageRestrictorPct ?? 12) }
+  return { base, stage, parts, engine, paddle, damage, total, shiftMs, reliefPct: partsReliefPct(own, o.stageRestrictorPct ?? 12) }
 }
 
 /**

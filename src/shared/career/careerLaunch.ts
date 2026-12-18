@@ -22,6 +22,7 @@ import { damageOf, damageRestrictor, emptyZones } from './damage'
 import { allCareerCars } from './mapping'
 import { stageRestrictorFor } from './stageSpec'
 import { partsReliefPct } from './engineParts'
+import { engineBallastKg, engineRestrictor } from './engineTypes'
 import { upgradeLaunchFor, type BuildPhilosophy } from './upgradeSystem'
 import { EVENT_SESSION_NAME, eventFormatFor, raceLapsForRound, raceSessionLabel, stageLabel } from './eventFormat'
 import { calendarDate, roundConditions } from './calendar'
@@ -165,6 +166,10 @@ export function specForRound(st: CareerState, season: Season, round: Round, kind
   const bop = up.pi?.bop ?? { overPi: 0, ballastKg: 0, restrictorPct: 0 }
   const wearPenalty = o.fixture || oneMake ? 0 : up.health?.wearRestrictorPct ?? 0
   const mapAdd = Math.max(0, up.mapRestrictorPct), mapRelief = Math.max(0, -up.mapRestrictorPct)
+  const ownCar = st.cars.find((c) => c.uid === season.carUid)
+  const skipEng = { fixture: o.fixture, oneMake }
+  const eng = engineRestrictor(ownCar, ss.stageRestrictorPct, skipEng)
+  const engBallast = engineBallastKg(ownCar, skipEng)
   // v1.4.4 Hardcore: a restarted qualifying forfeits the time → start from the back
   const startingPosition = kind === 'race' ? (round.qualiForfeit ? grid.entries.length + 1 : round.qualifying?.position ?? grid.entries.length + 1) : undefined
   const tag = { kind: (solo ? 'stage' : 'weekend') as 'stage' | 'weekend', id: `${round.id}:${kind}${solo ? `:${o.stageIndex ?? 0}` : ''}`, label: `${round.track.name} — ${solo ? stageLabel(o.stageIndex ?? 0) : kind === 'race' ? raceSessionLabel(format) : kind}`, fixture: o.fixture }
@@ -175,12 +180,12 @@ export function specForRound(st: CareerState, season: Season, round: Round, kind
     durationMin: kind === 'practice' ? sessionMinutes(o.practiceMin, DEFAULT_PRACTICE_MIN) : kind === 'qualifying' ? sessionMinutes(o.qualifyingMin, DEFAULT_QUALIFYING_MIN) : solo ? 10 : undefined,
     weather, timeMin: cond.startMin, ...(cond.timeMult !== 1 ? { timeMult: cond.timeMult } : {}), ambientC: cond.ambientC, roadC: cond.roadC, conditions: cond,
     penalties: true, jumpStartPenalty: 1, fixedSetup: false, startingPosition, trackType: round.track.type,
-    player: { ballastKg: (grid.balance?.player.applied.ballastKg ?? 0) + bop.ballastKg, restrictorPct: Math.min(12, (grid.balance?.player.applied.restrictorPct ?? 0) + damagePenalty + wearPenalty + bop.restrictorPct + mapAdd) },
+    player: { ballastKg: (grid.balance?.player.applied.ballastKg ?? 0) + bop.ballastKg + engBallast, restrictorPct: Math.min(12, (grid.balance?.player.applied.restrictorPct ?? 0) + damagePenalty + wearPenalty + bop.restrictorPct + mapAdd + eng.add) },
     ...(damagePenalty ? { damagePenaltyPct: damagePenalty } : {}),
     ...(up.pi ? { upgrade: { pi: up.pi.pi, cap: up.pi.cap, overPi: up.pi.bop.overPi, bopBallastKg: bop.ballastKg, bopRestrictorPct: bop.restrictorPct, philosophy: up.philosophy, wearPct: up.health?.wear ?? 0, wearPenaltyPct: wearPenalty, mapRestrictorPct: o.fixture || oneMake ? 0 : up.mapRestrictorPct, rdReliefPct: up.rdReliefPct, notes: up.notes } } : {}),
     stageRestrictorPct: ss.stageRestrictorPct,
-    // v1.5.7 engine-bay power parts: a little RESTRICTOR off the player's car only (never the AI's, never above stock)
-    ...(() => { const own = st.cars.find((c) => c.uid === season.carUid); const relief = o.fixture ? 0 : Math.min(Math.max(0, Math.round(ss.stageRestrictorPct)), partsReliefPct(own, ss.stageRestrictorPct) + mapRelief); return { ...(relief ? { playerPartsReliefPct: relief } : {}), ...(own?.paddleShiftConverted ? { paddleShift: true } : {}) } })(),
+    // v1.5.7 engine-bay power parts, plus a little more or less from the fitted engine type (player only)
+    ...(() => { const relief = o.fixture ? 0 : Math.min(Math.max(0, Math.round(ss.stageRestrictorPct)), partsReliefPct(ownCar, ss.stageRestrictorPct) + mapRelief + eng.relief); return { ...(relief ? { playerPartsReliefPct: relief } : {}), ...(ownCar?.paddleShiftConverted ? { paddleShift: true } : {}) } })(),
     // v1.5.6: the Garage damage the ApexDamagePersist CSP app loads onto the car (a FIXTURE session starts clean)
     ...(season.carUid ? { carDamage: { carUid: season.carUid, zones: o.fixture ? emptyZones() : damageOf(st.cars.find((c) => c.uid === season.carUid)) } } : {})
   }
