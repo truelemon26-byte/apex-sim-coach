@@ -1,5 +1,5 @@
 appId: com.liamgate.apexsimcoach
-productName: Apex Sim Coach
+productName: Apex Career Sim
 directories:
   output: release-artifacts
   buildResources: resources
@@ -32,6 +32,13 @@ extraResources:
   - from: resources/startup
     to: startup
     filter: ["intro.webm"]
+  # v1.5.47: Ship licence, third-party notices and README alongside the app
+  - from: LICENSE
+    to: LICENSE
+  - from: THIRD-PARTY-NOTICES.txt
+    to: THIRD-PARTY-NOTICES.txt
+  - from: README.md
+    to: README.md
 asarUnpack:
   - "**/node_modules/koffi/**"
   - "**/node_modules/@koromix/**"
@@ -75,7 +82,7 @@ nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
-  artifactName: Apex-Career-Sim-1.5.46.${ext}
+  artifactName: Apex-Career-Sim-Beta-${version}-Setup.${ext}
 linux:
   target: [AppImage]
   category: Game

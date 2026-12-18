@@ -51,7 +51,7 @@ describe('Nevada Roads (real data): an open map, not a race route', () => {
       expect(m.needsHrlApp).toBe(false) // no extension/hrl_lods.lua in this map
       expect(m.hrlApp).toBe(true)       // but it is a known Horizon Life folder
       expect(m.credit).toContain('Horizon Life'); expect(m.credit).toContain('patreon.com/Horizon_Life')
-      expect(m.licence).toMatch(/personal use only/)
+      expect(m.licence).not.toMatch(/personal use/i)
     }
     expect(FREE_ROAM_REGISTRY[nevada.folder].addon).toBe('HRL_Lods_Protect_V2')
   })

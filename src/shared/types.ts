@@ -443,7 +443,7 @@ export const DEFAULT_SETTINGS: Settings = {
   autoDetect: true,
   ports: { f1: 20777, forza: 5300, gt7: 33740, outgauge: 4444, dirt: 20778 },
   gt7Ip: '192.168.1.50',
-  driverName: 'Liam',
+  driverName: 'Driver',
   programmeStart: new Date().toISOString(),
   reducedMotion: false,
   breakReminderMin: 60

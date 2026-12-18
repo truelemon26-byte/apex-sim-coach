@@ -5,7 +5,7 @@
 import { SOUNDTRACK_COVERS } from './soundtrackCovers'
 
 export const SOUNDTRACK_ARTIST = 'Dj Ap3Xxx'
-export const SOUNDTRACK_CREDIT = 'Music: Dj Ap3Xxx (supplied by Liam Gate, personal use)'
+export const SOUNDTRACK_CREDIT = 'Music: Dj Ap3Xxx (supplied by Liam Gate)'
 
 export interface SoundtrackTrack {
   id: string

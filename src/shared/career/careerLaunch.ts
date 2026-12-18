@@ -3,6 +3,8 @@
 import { fitToPitboxes } from './gridSize'
 import type { CareerLap, CareerState, Round, Season, SessionKind } from './engine'
 import { EVENT_TIERS, type SeriesId, type Stage } from './catalog'
+import { freeRoamOnlyReason } from './branches'
+import { carEligibleFor, isEnduranceTopCar } from './makerClubs'
 import type { CarLink } from './mapping'
 import type { SimMapping } from './catalog'
 import { idForStage } from './mapping'
@@ -114,6 +116,24 @@ export function fieldSetupFor(st: CareerState, season: Pick<Season, 'region' | '
 /** Launch spec for a weekend session or rally stage of a career round. */
 export function specForRound(st: CareerState, season: Season, round: Round, kind: SessionKind, o: LaunchContext & { model: string; skin: string | null; stageIndex?: number; twoReal?: { enabled: boolean; status: TwoRealStatus } }): { spec: LaunchSpec; grid: GridPlan; twoReal?: TwoRealPlan } {
   if (round.track.sim !== 'ac' || !round.track.folder) throw new Error('Career rounds run in Assetto Corsa — this round has no AC track.')
+  {
+    // v1.5.47: a season in progress entered with an early-obtained higher-class car cannot launch rounds until that class is unlocked
+    const ownCar = st.cars.find((c) => c.uid === season.carUid)
+    const frOnly = freeRoamOnlyReason(st, ownCar ? allCareerCars(st.modList).find((c) => c.id === ownCar.carId) : undefined)
+    if (frOnly) throw new Error(frOnly)
+  }
+  // v1.5.47: enforce Endurance top-prototype eligibility on round launch as well as season start (blocks in-progress LMP2/LMP3 seasons without removing owned cars)
+  if (season.series === 'endurance') {
+    const own = st.cars.find((c) => c.uid === season.carUid)
+    const careerCar = own ? allCareerCars(st.modList).find((c) => c.id === own.carId) : undefined
+    const installedCar = o.installed.find((c) => c.id.toLowerCase() === o.model.toLowerCase())
+    const badCatalog = careerCar && !carEligibleFor('endurance', careerCar)
+    const badInstalled = installedCar && !isEnduranceTopCar({ series: 'endurance', class: installedCar.cls })
+    if (badCatalog || badInstalled) {
+      const carName = careerCar?.name ?? installedCar?.name ?? o.model
+      throw new Error(`Endurance Prototype Cup is restricted to top-tier prototypes and hypercars (LMH, LMDh, LMP1, Group C). The ${carName} cannot be launched in Endurance; start a new Endurance season in an eligible top-tier prototype. Your car remains in your garage.`)
+    }
+  }
   const ev = EVENT_TIERS[season.tier - 1]
   const stage = round.stage ?? 'street'
   // v1.5.1: the try-out AI profile (adapted from real results) when the career has one, else the tier suggestion
@@ -181,6 +201,12 @@ export function specForHotlap(o: { id: string; label: string; kind: 'hotlap' | '
 
 /** Rival challenge → AC session. Sprint/best-of-3/small grid = race; hotlap duel / stage time-off = a practice session with the rival on track (AC records both drivers' laps). */
 export function specForChallenge(st: CareerState, ch: RivalChallenge, o: LaunchContext & { skin: string | null; heat?: number }): LaunchSpec {
+  {
+    // v1.5.47: rival challenges in an early-obtained higher-class car are blocked; that car is Free Roam only until its class is unlocked
+    const ownCar = st.cars.find((c) => c.uid === ch.carUid)
+    const frOnly = freeRoamOnlyReason(st, ownCar ? allCareerCars(st.modList).find((c) => c.id === ownCar.carId) : undefined)
+    if (frOnly) throw new Error(frOnly)
+  }
   const p = (st.rivalRoster ?? []).find((x) => x.id === ch.rivalId)
   // v1.5.5: the rival(s) race the same upgrade-stage spec as the player's car
   const ss = stageSpecFor(st, st.cars.find((c) => c.uid === ch.carUid)?.stage ?? 'street', ch.carModel)

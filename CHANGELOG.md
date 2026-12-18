@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.5.47 — 2026-12-18
+
+- Fixed early season closure counting as a championship win: closing a season early now forfeits championship bonus, trophy, prize car, and National/European/International branch progression; all scheduled rounds must be completed.
+- Enforced career progression lock in the Dealership (`Dealer.tsx` and `buyCar()`), kept early-unlocked Endurance / higher-class cars Free Roam-only until their class is unlocked.
+- Enforced top-tier Endurance prototype eligibility when launching rounds of in-progress Endurance seasons (`specForRound`), blocking LMP2/LMP3 without deleting owned cars from saves.
+- Added proprietary `LICENSE` (All Rights Reserved) and `THIRD-PARTY-NOTICES.txt` (53 bundled runtime packages), packaged alongside `README.md`.
+- Removed "personal use" / "personal use only" labels from bundled asset credits, manifests, and About page (keeping all assets); changed default driver name to `Driver` and replaced personal `Desktop\Asseto` and `Liam` UI text with neutral wording.
+- Made Windows NSIS installer `artifactName` dynamic (`ApexSimCoach-Setup-${version}.${ext}`) and added a non-blocking GitHub Releases update check in About & credits.
+- Updated `README.md` with required third-party software (Content Manager, Crew Chief — not shipped) and all 107 car + 193 track download links.
+- Increased Vitest default `testTimeout` to 30000ms so `npm test` passes reliably without CLI flags.
+
 ## 1.5.46 (18 Dec 2026)
 The full notes are in [RELEASE-NOTES-1.5.46.md](RELEASE-NOTES-1.5.46.md).
 

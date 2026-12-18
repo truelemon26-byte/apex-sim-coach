@@ -1,5 +1,5 @@
 {
- "note": "Full-detail bundled trophies (v1.5.42): the 1st, 2nd and 3rd place podium trophies and the Lights Out trophy. Every source triangle kept (no decimation, no simplification, no quantisation); vertices = every source vertex plus the copies glTF needs along UV seams. EXT_meshopt_compression (FILTER, float attributes). 2048x2048 maps. Sources: Desktop\\Asseto\\3D Models\\Trophies and Collectables. Models made by Liam Gate in Meshy. Personal use only.",
+ "note": "Full-detail bundled trophies (v1.5.42): the 1st, 2nd and 3rd place podium trophies and the Lights Out trophy. Every source triangle kept (no decimation, no simplification, no quantisation); vertices = every source vertex plus the copies glTF needs along UV seams. EXT_meshopt_compression (FILTER, float attributes). 2048x2048 maps. Sources: Desktop\\Asseto\\3D Models\\Trophies and Collectables. Models made by Liam Gate in Meshy.",
  "models": {
   "trophy_podium-1st.glb": {
    "source": "1st Place trophy/Meshy_AI_Golden_Victory_Trophy_20261217_texture (2).zip",

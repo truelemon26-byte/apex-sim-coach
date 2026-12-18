@@ -123,7 +123,7 @@ export function Driver() {
                       <HelmetImage id={h.id} width="100%" locked={r.state === 'locked'} />
                       <div style={{ fontWeight: 700, fontSize: 12.5, marginTop: 8 }}>{r.name}</div>
                       <div className="dim" style={{ fontSize: 11 }}>{r.state === 'locked' ? <><Lock size={10} /> {r.reason} · {fmtCr(r.price)}</> : r.state === 'equipped' ? <><Check size={11} /> Wearing</> : r.state === 'owned' ? 'Owned' : r.price ? fmtCr(r.price) : 'Free'}</div>
-                      {r.personalUse && <span className="chip" style={{ fontSize: 9.5, marginTop: 4 }} title={h.credit}>Personal use only</span>}
+                      
                       <div className="row" style={{ gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
                         {r.state === 'buy' && <button className="btn sm primary" data-testid={`shop-helmet-buy-${r.id}`} onClick={() => ask({ title: `${h.name} · ${h.tier} helmet`, price: h.price, balance: st.credits, detail: 'A helmet livery for your driver. Cosmetic; it doesn’t change your pace.', onConfirm: () => act((x) => buyHelmet(x, h.id), { celebrate: { kind: 'purchase', title: h.name, sub: `${h.tier} helmet livery`, colour: h.accent } }) })}>Buy</button>}
                         {r.state === 'owned' && <button className="btn sm primary" onClick={() => act((x) => equipHelmet(x, h.id), { ok: `${h.name} fitted.` })}>Equip</button>}
@@ -161,7 +161,7 @@ export function Driver() {
                   <KitPhoto wearId={w.id} width="100%" />
                   <div style={{ fontWeight: 700, fontSize: 12.5, marginTop: 8 }}>{w.name}</div>
                   <div className="dim" style={{ fontSize: 11 }}>{on ? <><Check size={11} /> Wearing</> : own ? (w.unlock ? 'Earned' : 'Owned') : fmtCr(w.price)}</div>
-                  {w.credit?.includes('personal use') && <span className="chip" style={{ fontSize: 9.5, marginTop: 4, display: 'inline-block', alignSelf: 'flex-start' }} title={w.credit}>Personal use only</span>}
+                  
                 </motion.button>
               )
             })}

@@ -144,7 +144,7 @@ describe('career tabs render only real images (FIXTURE career)', () => {
     await act(async () => { w.__apexCareerTab('about'); await wait(50) })
     const cr = host.querySelector('[data-testid="attire-credits"]')!
     expect(cr.querySelectorAll("li").length).toBe(5 + (await import("../src/shared/career")).RACEWEAR.filter((w) => w.credit).length) // 5 Meshy helmets + every 3D racewear piece (v1.5.8)
-    expect(cr.textContent).toMatch(/personal use only/); expect(cr.textContent).toMatch(/Red Bull/)
+    expect(cr.textContent).not.toMatch(/personal use only/i); expect(cr.textContent).toMatch(/Red Bull/)
     await act(async () => { w.__apexCareerTab('driver'); await wait(50) })
     await act(async () => { w.__apexCareerTab('garage'); await wait(80) })
     expect(host.querySelector('[data-testid="no-image-tile"]')!.textContent).toMatch(/Install in Content Manager to see preview/)

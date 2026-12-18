@@ -82,7 +82,7 @@ describe('Trophy Room (FIXTURE career)', () => {
     expect(d.querySelector('[data-testid="inspector-replica"]')!.textContent).toMatch(/^1977 Austrian Grand Prix winner/)
     expect(d.querySelector('[data-testid="inspector-earned"]')!.textContent).toBe('10 Jan 2027')
     expect(d.querySelector('[data-testid="inspector-event"]')!.textContent).toMatch(/^Season 1, round 1 at .+ \(P1\)$/)
-    expect(d.querySelector('[data-testid="inspector-credit"]')!.textContent).toMatch(/Personal use only/)
+    expect(d.querySelector('[data-testid="inspector-credit"]')!.textContent).not.toMatch(/personal use/i)
     await act(async () => { (d.querySelector('[data-testid="inspector-close"]') as HTMLButtonElement).click(); await wait(30) })
     expect(document.querySelector('[data-testid="trophy-inspector"]')).toBeNull()
   })
