@@ -1,5 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain, net, Notification, protocol, safeStorage, screen, session as eSession, shell, systemPreferences } from 'electron'
 import { checkForUpdates } from './updates'
+import { APP_TITLE } from '../shared/appVersion'
 import { ElevenKeyStore, ElevenVoiceCache, elevenQuota } from './elevenlabs'
 import { elevenSettings, elevenUsable, type ElevenKind } from '../shared/voice/eleven'
 import { ContentWatcher } from './contentWatch'
@@ -299,7 +300,7 @@ async function createWindow(o: { bounds?: Rect | null; maximised?: boolean; peek
     alwaysOnTop: !peek,
     ...(process.platform === 'win32' ? { titleBarStyle: 'hidden' as const, titleBarOverlay: { color: '#06070b', symbolColor: '#cfd3dc', height: 40 } } : {}),
     autoHideMenuBar: true,
-    title: 'Apex Sim Coach',
+    title: APP_TITLE,
     icon: join(__dirname, '../../resources/icon.png'),
     webPreferences: { preload: join(__dirname, '../preload/index.js'), sandbox: true, contextIsolation: true, nodeIntegration: false, webSecurity: true }
   })
@@ -385,6 +386,10 @@ if (!gotLock) app.quit()
 app.on('second-instance', () => { if (splash && startupHeld) { splash.focus(); return } if (win) bringToFront(win) })
 
 const shotsDir = () => join(homedir(), 'Images', 'ApexCareerScreenshots')
+
+// Beta 1.0: productName changed to "Apex Career Sim". Keep saves, settings, trophies and wardrobe in the existing
+// %APPDATA%\Apex Sim Coach folder (the folder Electron derives from the old productName) so nothing is lost on upgrade.
+app.setPath('userData', join(app.getPath('appData'), 'Apex Sim Coach'))
 
 app.whenReady().then(async () => {
   // v1.5.36: no runtime ElevenLabs requests, from any process, under any setting (netGuard.ts)

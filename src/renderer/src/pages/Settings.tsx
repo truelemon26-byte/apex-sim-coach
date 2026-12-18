@@ -1,3 +1,4 @@
+import { APP_TITLE } from '@shared/appVersion'
 import { DEFAULT_EXPRESSIVENESS, DEFAULT_REVERB, EXPRESSIVENESS_LABEL, REVERB_LABEL, type Expressiveness, type ReverbLevel } from '@shared/voice/expression'
 import { motion } from 'framer-motion'
 import { Skull } from 'lucide-react'
@@ -213,7 +214,7 @@ export default function SettingsPage() {
               <button className="btn sm" onClick={async () => { await api.sessions.removeDemo(); refreshSessions() }} data-narrate="Remove demo data"><Trash2 size={14} /> Remove</button>
               {api.fixtureData && <button className="btn sm" onClick={async () => { await api.sessions.restoreDemo(); refreshSessions() }} data-narrate="Restore demo data"><Sparkles size={14} /> Add FIXTURE demo data (dev)</button>}
             </Row>
-            <div className="dim" style={{ fontSize: 12, marginTop: 12, lineHeight: 1.6 }}>Apex Sim Coach {info?.version} · {info?.platform}<br />Data folder: <span className="mono" style={{ userSelect: 'text' }}>{info?.dataDir}</span></div>
+            <div className="dim" style={{ fontSize: 12, marginTop: 12, lineHeight: 1.6 }}>{APP_TITLE} · {info?.platform}<br />Data folder: <span className="mono" style={{ userSelect: 'text' }}>{info?.dataDir}</span></div>
             <div className="row" style={{ gap: 8, marginTop: 10 }}><button className="btn sm" onClick={() => api.app.openData()} data-narrate="Open data folder"><FolderOpen size={14} /> Open data folder</button><span className="dim" style={{ fontSize: 11.5 }}>Back this folder up to keep your sessions, career and progress.</span></div>
           </Card>
           <div className="row dim" style={{ gap: 8, fontSize: 11.5 }}><Volume2 size={13} />Voices: Kokoro-82M (Apache-2.0, hexgrad) via kokoro-js; Piper voices Cori (public domain), Northern English Male (CC BY-SA 4.0), Alba (CC BY 4.0), Jenny (Dioco) (attribution required, commercial use OK) and Alan (Mycroft AI, all rights reserved — non-commercial). Phonemes by espeak-ng (GPL-3.0).</div>

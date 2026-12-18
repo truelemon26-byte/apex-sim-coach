@@ -53,7 +53,20 @@ export function compareSemver(a: string, b: string): number {
   return 0
 }
 
+/**
+ * Beta 1.0: the public line was renamed from "Apex Sim Coach" 1.5.x to "Apex Career Sim Beta 1.0" (internal version 1.0.0).
+ * The old 1.x releases (1.0.0-demo … 1.5.46) therefore sort ABOVE 1.0.0 numerically but are older builds.
+ * A release counts as newer only if its version is higher AND it is not one of those old 1.x releases (1.x with minor >= 1).
+ * Old releases are recognised by version number; a future Beta 1.0.x patch (1.0.x) still counts as newer.
+ */
+export const isLegacyPreBetaVersion = (v: string): boolean => {
+  const p = parseSemver(v)
+  return !!p && p[0] === 1 && p[1] >= 1
+}
+
 export function isNewerVersion(latest: string, current: string): boolean {
+  if (isLegacyPreBetaVersion(current)) return compareSemver(latest, current) > 0
+  if (isLegacyPreBetaVersion(latest)) return false
   return compareSemver(latest, current) > 0
 }
 

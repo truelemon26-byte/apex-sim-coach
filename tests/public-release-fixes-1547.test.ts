@@ -224,3 +224,28 @@ describe('v1.5.47 follow-up: remaining labels and other launch paths', () => {
     expect(() => enterRound(ok, s2.rounds[0]!.id, hh, 'casual', new Date('2027-02-01T10:00:00Z'))).not.toThrow()
   })
 })
+
+describe('Apex Career Sim Beta 1.0 rename', () => {
+  it('shows Apex Career Sim Beta 1.0 and keeps internal version numeric', async () => {
+    const v = await import('../src/shared/appVersion')
+    expect(v.APP_VERSION).toBe('1.0.0')
+    expect(v.APP_TITLE).toBe('Apex Career Sim Beta 1.0')
+    const pkg = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8'))
+    expect(pkg.productName).toBe('Apex Career Sim')
+    expect(pkg.name).toBe('apex-sim-coach')
+    const yml = readFileSync(resolve(ROOT, 'electron-builder.yml'), 'utf8')
+    expect(yml).toContain('productName: Apex Career Sim')
+    expect(yml).toContain('artifactName: Apex-Career-Sim-Beta-${version}-Setup.')
+    expect(readFileSync(resolve(ROOT, 'src/main/index.ts'), 'utf8')).toContain("app.setPath('userData', join(app.getPath('appData'), 'Apex Sim Coach'))")
+  })
+
+  it('does not treat older 1.5.x releases as newer than Beta 1.0', () => {
+    expect(isNewerVersion('1.5.46', '1.0.0')).toBe(false)
+    expect(isNewerVersion('1.5.47', '1.0.0')).toBe(false)
+    expect(isNewerVersion('1.0.1', '1.0.0')).toBe(true)
+    expect(isNewerVersion('2.0.0', '1.0.0')).toBe(true)
+    expect(isNewerVersion('1.0.0', '1.0.0')).toBe(false)
+    const old = evaluateReleasePayload('1.0.0', { tag_name: 'v1.5.46', name: 'Apex Sim Coach v1.5.46' })
+    expect(old.status).toBe('up-to-date')
+  })
+})

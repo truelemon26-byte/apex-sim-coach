@@ -6,7 +6,7 @@ import { SOUNDTRACK, SOUNDTRACK_ARTIST, SOUNDTRACK_CREDIT } from '@shared/soundt
 import { api } from '../../lib/api'
 import { ACHIEVEMENT_TROPHY_MODELS, AWARD_MODELS, PODIUM_MODELS, PODIUM_PLACES, COLLECTIBLES, COLLECTIBLES_PERSONAL_USE, RARITY_LABEL, FREE_ROAM_REGISTRY, HELMET_LIVERIES, HRL_ADDON, HRL_SUPPORT_MOD, RACEWEAR, S_CLASS_CARS, TROPHY_PERSONAL_USE, TWO_REAL, TWO_REAL_CREDITS, UNLOCKS } from '@shared/career'
 import { EXTRACTOR_CREDITS, TRACK_PACK_CREDITS } from '@shared/tracklib/trackCredits'
-import { APP_VERSION } from '@shared/appVersion'
+import { APP_TITLE, APP_VERSION } from '@shared/appVersion'
 import { Card, CardHead } from '../../components/ui'
 import { HowLaunching } from '../../components/career/launch'
 import { PHOTO_CREDITS, photoUrl } from '../../components/career/photos'
@@ -141,13 +141,13 @@ function VersionLabel() {
   return (
     <div style={{ marginBottom: 12 }}>
       <div className="row" style={{ gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-        <div data-testid="app-version" className="mono dim" style={{ fontSize: 12 }}>Apex Sim Coach v{version}</div>
+        <div data-testid="app-version" className="mono dim" style={{ fontSize: 12 }}>{APP_TITLE}</div>
         <button type="button" className="btn sm ghost" data-testid="check-updates-btn" disabled={checking} onClick={runCheck}>{checking ? 'Checking…' : 'Check for updates'}</button>
-        {upd?.status === 'up-to-date' && <span className="chip green" style={{ fontSize: 10.5 }} data-testid="update-status">Up to date (v{upd.latestVersion})</span>}
+        {upd?.status === 'up-to-date' && <span className="chip green" style={{ fontSize: 10.5 }} data-testid="update-status">Up to date{upd.releaseName ? ` (${upd.releaseName})` : ''}</span>}
         {upd?.status === 'update-available' && (
           <span className="row" style={{ gap: 6, alignItems: 'center' }} data-testid="update-status">
-            <span className="chip cyan" style={{ fontSize: 10.5 }}>Update available: v{upd.latestVersion}</span>
-            <button type="button" className="btn sm primary" onClick={() => { if (upd.releaseUrl) api.app?.openExternal?.(upd.releaseUrl) }}>Download v{upd.latestVersion}</button>
+            <span className="chip cyan" style={{ fontSize: 10.5 }}>Update available: {upd.releaseName ?? `v${upd.latestVersion}`}</span>
+            <button type="button" className="btn sm primary" onClick={() => { if (upd.releaseUrl) api.app?.openExternal?.(upd.releaseUrl) }}>Download {upd.releaseName ?? `v${upd.latestVersion}`}</button>
           </span>
         )}
         {upd?.status === 'error' && <span className="dim" style={{ fontSize: 11 }} data-testid="update-status">{upd.error}</span>}

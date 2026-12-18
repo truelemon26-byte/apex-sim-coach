@@ -1,5 +1,5 @@
 appId: com.liamgate.apexsimcoach
-productName: Apex Sim Coach
+productName: Apex Career Sim
 directories:
   output: release-artifacts
   buildResources: resources
@@ -82,7 +82,7 @@ nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
-  artifactName: ApexSimCoach-Setup-${version}.${ext}
+  artifactName: Apex-Career-Sim-Beta-${version}-Setup.${ext}
 linux:
   target: [AppImage]
   category: Game
