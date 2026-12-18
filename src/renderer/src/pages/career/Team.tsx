@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
 import { Award, Briefcase, Handshake, Trophy } from 'lucide-react'
-import { SPONSORS, SPONSOR_ARCHETYPE_LABEL, SPONSOR_TIER_LABEL, TEAMS, acceptSeat, contractSalary, declineSeat, dropSponsor, fmtCr, hasStoryFlag, licenceGrade, moraleRetainerBonus, negotiateSeat, negotiationChance, seatOffers, signSponsor, signTeam, sponsorArchetype, sponsorTier, sponsorUnlockText, teamObjectives, teamOffers, teammateView } from '@shared/career'
+import { SPONSORS, SPONSOR_ARCHETYPE_LABEL, SPONSOR_TIER_LABEL, TEAMS, acceptBranchOffer, acceptSeat, contractSalary, declineBranchOffer, declineSeat, dropSponsor, fmtCr, hasStoryFlag, licenceGrade, moraleRetainerBonus, negotiateSeat, negotiationChance, pendingBranchOffers, seatOffers, signSponsor, signTeam, sponsorArchetype, sponsorTier, sponsorUnlockText, teamObjectives, teamOffers, teammateView } from '@shared/career'
 import { Users, Target, FileSignature } from 'lucide-react'
 import { Card, CardHead } from '../../components/ui'
 import { DriverPhoto, TrophyPhoto } from '../../components/career/photos'
@@ -13,9 +13,27 @@ export function Team() {
   const { st, act } = useCareer()
   const driverName = useApp((x) => x.profile.name) || 'Driver'
   const offers = teamOffers(st)
+  const branchOffers = pendingBranchOffers(st)
   const team = st.team ? TEAMS.find((t) => t.id === st.team!.id) : null
   return (
     <div>
+      {branchOffers.length > 0 && (
+        <Card hover={false} style={{ padding: 18, marginBottom: 16 }} data-testid="team-branch-offers">
+          <CardHead icon={<Award size={16} />} title="Career Step-Up Team Offers" right={<span className="chip amber" style={{ fontSize: 10.5 }}>Earned by winning National, European & International</span>} />
+          <div style={{ display: 'grid', gap: 10, marginTop: 8 }}>
+            {branchOffers.map((bo) => (
+              <div key={bo.id} style={{ padding: 12, borderRadius: 12, border: '1px solid var(--accent)', background: 'rgba(255,45,85,0.06)' }}>
+                <div className="row spread"><b>{bo.teamName} · {bo.title}</b><span className="chip green" style={{ fontSize: 10 }}>3/3 Championships Won</span></div>
+                <div className="dim" style={{ fontSize: 12, marginTop: 4 }}>Unlocks: {bo.unlockSummary}</div>
+                <div className="row" style={{ gap: 8, marginTop: 8 }}>
+                  <button className="btn primary sm" onClick={() => act((s) => acceptBranchOffer(s, bo.id), { ok: 'Team offer accepted! New series unlocked.', say: 'Signed! The next tier is open.' })}>Accept Team Offer</button>
+                  <button className="btn ghost sm" onClick={() => act((s) => declineBranchOffer(s, bo.id), { ok: 'Offer declined.' })}>Decline</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
       <div className="grid" data-tour="sponsors" style={{ gridTemplateColumns: '1fr 1fr', gap: 16 }}>
         <Card hover={false} style={{ padding: 18 }}>
           <CardHead icon={<Handshake size={16} />} title="Sponsors" right={<span className="dim" style={{ fontSize: 11 }}>Up to 2 at once · retainer paid per round entered</span>} />

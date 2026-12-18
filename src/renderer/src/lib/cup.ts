@@ -123,7 +123,7 @@ export const useCup = create<CupUI>((set, get) => ({
     }
     const r = findCupRound(useCareer.getState().st, L.roundId)?.round.result
     if (r) {
-      useCareer.setState({ celebration: { kind: r.position <= 3 && finished ? 'podium' : 'result', position: r.position, title: finished ? (r.position <= 3 ? `P${r.position} — Cup podium!` : `P${r.position}`) : 'Did not finish', sub: `${found.round.track.name} · Clubman Cup · Assetto Corsa result${msg.tag.fixture ? ` · would pay ${fmtCr(r.prize)}` : ''}`, amount: msg.tag.fixture ? undefined : r.prize, fixture: !!msg.tag.fixture } })
+      useCareer.setState({ celebration: { kind: r.position <= 3 && finished ? 'podium' : 'result', position: r.position, roundId: L.roundId, title: finished ? (r.position <= 3 ? `P${r.position} — Cup podium!` : `P${r.position}`) : 'Did not finish', sub: `${found.round.track.name} · Clubman Cup · Assetto Corsa result${msg.tag.fixture ? ` · would pay ${fmtCr(r.prize)}` : ''}`, amount: msg.tag.fixture ? undefined : r.prize, fixture: !!msg.tag.fixture } })
       speak(finished ? (r.position <= 3 ? `Cup podium. P${r.position}.` : `P${r.position} in the Cup.`) : 'No finish in the Cup this time.', { priority: 'coach' })
     }
   }

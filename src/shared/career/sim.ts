@@ -2,6 +2,7 @@
 // whole seasons with a scripted driver, so tests can check the pacing of the economy.
 import type { LearningLevel } from '../types'
 import { CAREER_CARS, EVENT_TIERS, GARAGES, LICENCES, RESALE, type SeriesId } from './catalog'
+import { ENDURANCE_MIN_LAPS } from './eventFormat'
 import { inboxOf } from './inbox'
 import { bailout, buyCar, buyGarage, canBailout, costTotal, emptyCareer, endSeason, enterRound, eventCosts, newSeason, rng, settleRound, signSponsor, startCareer, takeLoan, verifyLedger, type CareerState } from './engine'
 import { STOCK_TRACKS } from './tracks'
@@ -51,7 +52,7 @@ export function simulate(o: { series: SeriesId; driver: SimDriver; seasons: numb
       st = enterRound(st, round.id, car, level, new Date(t))
       const inc = o.driver.incidents(r)
       const rally = o.series === 'rally'
-      const laps = rally ? EVENT_TIERS[0].stages : EVENT_TIERS[0].raceLaps
+      const laps = rally ? EVENT_TIERS[0].stages : o.series === 'endurance' ? ENDURANCE_MIN_LAPS : EVENT_TIERS[0].raceLaps
       const clean = Math.max(0, laps - inc)
       st = settleRound(st, round.id, { position: o.driver.position(r), cleanLaps: clean, spreadOk: !rally && inc === 0 && o.driver.spreadOk(r), incidents: inc, cleanRun: clean, spread: inc ? 1.8 : 0.9, ...(rally ? { stagesTotal: laps, stageTargetsMet: Math.max(0, Math.min(laps, Math.round((12 - o.driver.position(r)) / 4) - inc + 1)) } : {}) }, car, [], new Date(t + 3600000).toISOString())
       minBalance = Math.min(minBalance, st.credits)

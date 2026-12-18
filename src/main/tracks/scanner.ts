@@ -227,6 +227,7 @@ export async function scanAcTracks(tracksDir: string): Promise<TrackEntry[]> {
         lengthRaw: len.raw, lengthSuspect: len.suspect ? len.note : undefined,
         country: str(meta.country), city: str(meta.city), description: str(meta.description)?.slice(0, 600),
         tags: Array.isArray(meta.tags) ? (meta.tags as unknown[]).filter((t): t is string => typeof t === 'string').slice(0, 8) : undefined,
+        run: str(meta.run), // v1.5.44: point-to-point layouts are timed stages only (completeCircuit.ts)
         pitboxes: (typeof meta.pitboxes === 'number' ? meta.pitboxes : parseInt(String(meta.pitboxes ?? ''), 10) || undefined) ?? (await countAcPits(root, L.layout).catch(() => undefined)),
         aiLine: ai, outline, trafficRoute, hrlLods, routeMarkers, circuit: c?.id, builtinId: builtinFor(name, c?.id),
         aliases: [id, name, ...(L.layout ? [`${id} ${L.layout}`, `${name} ${L.layout}`] : [])]

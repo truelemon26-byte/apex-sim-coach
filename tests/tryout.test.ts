@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   AC_STOCK_BASE, CAREER_CARS, STOCK_TRACKS, TRYOUT, TRYOUT_LOCK_MESSAGE, TRYOUT_SPONSOR_TIERS, adaptAiAfterRound, assessTryout, buildRaceIni, buyCar, buyGarage, careerAiLevel,
-  careerCarById, completeTryout, emptyCareer, newSeason, parseIni, specForRound, specForTryout, startCareer, startTryout, suggestedAiLevel, tryoutLapAccepted, tryoutPending,
+  careerCarById, completeTryout, emptyCareer, newSeason, parseIni, specForRound, specForTryout, startCareer, startTryout, suggestedAiLevel, regionAiStep, tryoutLapAccepted, tryoutPending,
   type CareerLap, type CareerState
 } from '../src/shared/career'
 import { buildGrid } from '../src/shared/career/grid'
@@ -140,9 +140,11 @@ describe('later races use and adapt the AI level', () => {
     expect(careerAiLevel({ aiProfile: undefined }, 2)).toBe(suggestedAiLevel(2))
     const s = st.seasons[0]
     const { spec, grid } = specForRound(st, s, s.rounds[0], 'race', { driverName: 'L', installed: [], weathers: ['3_clear'], pool: ['abarth500'], model: 'abarth500', skin: null })
-    expect(spec.aiLevel).toBe(80)
+    // v1.5.42: plus the season region's step (European +2, International +4)
+    const lvl = 80 + regionAiStep(s.region)
+    expect(spec.aiLevel).toBe(lvl)
     const mean = grid.entries.reduce((a, e) => a + e.aiLevel, 0) / grid.entries.length
-    expect(Math.abs(mean - 80)).toBeLessThan(6)
+    expect(Math.abs(mean - lvl)).toBeLessThan(6)
   })
   it('aggression offset moves every rival from their own aggression, clamped 0–100', () => {
     const st = seasonWith(80, 50)

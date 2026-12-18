@@ -30,6 +30,8 @@ export interface PoolTrack {
   /** v1.4.4: ui_track.json tags / description, used by the circuit-only rules (suitability.ts) */
   tags?: string[]
   description?: string
+  /** v1.5.44 ui_track.json "run" (point-to-point layouts are timed stages only, completeCircuit.ts). */
+  run?: string
   /** v1.5: false when the scan found no AI line (fast_lane.ai) — rally stages / time trials only. Stock = true. */
   ai?: boolean
   /** v1.5: the length as the author wrote it, and why it was not believed (the driver can set the real length). */
@@ -166,7 +168,7 @@ export function buildPool(entries: TrackEntry[], overrides: Record<string, strin
         key: e.key, sim: e.sim, name: poolName(e.name, e.layoutName),
         type: guessTrackType(e), country: e.country, lengthM: e.lengthM, origin: stock ? 'stock' as const : 'mod' as const, folder: e.folder ?? e.key, layout: e.layout,
         tags: stock ? undefined : e.tags, description: stock ? undefined : e.description, author: stock ? undefined : e.author,
-        lengthRaw: e.lengthRaw, lengthSuspect: e.lengthSuspect, ai: e.sim === 'ac' ? !!e.aiLine : undefined,
+        lengthRaw: e.lengthRaw, lengthSuspect: e.lengthSuspect, run: e.run, ai: e.sim === 'ac' ? !!e.aiLine : undefined,
         note: stock ? 'Stock Kunos layout' : e.author ? `Mod by ${e.author}` : 'Mod track'
       }
     })
@@ -175,7 +177,7 @@ export function buildPool(entries: TrackEntry[], overrides: Record<string, strin
     .map((t) => {
       const e = byKey.get(t.key)
       // stock entries: take pit boxes and the AI-line check from the scan when the sim was scanned
-      return t.origin === 'stock' && e ? { ...t, pitboxes: e.pitboxes ?? t.pitboxes, ai: e.sim === 'ac' ? !!e.aiLine || t.ai : t.ai } : e?.pitboxes ? { ...t, pitboxes: e.pitboxes } : t
+      return t.origin === 'stock' && e ? { ...t, pitboxes: e.pitboxes ?? t.pitboxes, ai: e.sim === 'ac' ? !!e.aiLine || t.ai : t.ai, run: e.run ?? t.run } : e?.pitboxes ? { ...t, pitboxes: e.pitboxes } : t
     })
     .map((t) => (overrides[t.key] ? { ...t, type: overrides[t.key] as TrackType, overridden: true } : t))
     .map((t) => (lengthOverrides[t.key] > 0 ? { ...t, lengthM: Math.round(lengthOverrides[t.key]), lengthSuspect: undefined, lengthOverridden: true } : t))

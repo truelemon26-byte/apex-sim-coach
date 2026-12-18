@@ -7,7 +7,7 @@ import { TROPHY_SOURCES } from '@shared/career/trophyInstall'
 import { careerModeLabel, isHardcore, setHardcore } from '@shared/career/hardcore'
 import { useCareer } from '../lib/career'
 import { Flag, Gauge, Save as SaveIcon } from 'lucide-react'
-import { TRYOUT, cupOptions, DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, SESSION_MINUTES, sessionMinutes, buildPool, TRACK_TYPE_LABEL } from '@shared/career'
+import { TRYOUT, cupOptions, DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, SESSION_MINUTES, sessionMinutes, buildPool, TRACK_TYPE_LABEL, SERIES_GROUP, isCompleteCircuit } from '@shared/career'
 import { Car } from 'lucide-react'
 import { NO_TWO_REAL, TWO_REAL, TWO_REAL_CREDITS, TRAFFIC_TRACK_TYPES, classifyLayout, freeRoamOf, fmtMiles, mapTitleFor } from '@shared/career'
 import { twoRealStatus } from '../lib/acCareer'
@@ -559,6 +559,13 @@ function TrackManagerCard() {
     for (const c of st.cup?.seasons ?? []) for (const r of c.rounds) if (r.status !== 'done') keys.set(r.track.key, (keys.get(r.track.key) ?? 0) + 1)
     return keys
   }, [st.seasons, st.cup])
+  // v1.5.44: tracks used by an unfinished race round (career non-rally or Clubman Cup) can only be replaced by a complete circuit
+  const raceKeys = useMemo(() => {
+    const keys = new Set<string>()
+    for (const s of st.seasons) if (SERIES_GROUP[s.series] !== 'rally') for (const r of s.rounds) if (r.status !== 'done') keys.add(r.track.key)
+    for (const c of st.cup?.seasons ?? []) for (const r of c.rounds) if (r.status !== 'done') keys.add(r.track.key)
+    return keys
+  }, [st.seasons, st.cup])
   const tracks = useMemo(() => {
     const pool = buildPool(library.entries, st.trackTypes, st.lengthOverrides ?? {}, st.freeRoam?.marks).filter((t) => t.sim === 'ac')
     const extra = st.seasons.flatMap((s) => s.rounds.map((r) => r.track)).filter((t) => !pool.some((p) => p.key === t.key))
@@ -597,7 +604,7 @@ function TrackManagerCard() {
                     ? (
                       <select className="input" style={{ width: 220 }} defaultValue="" onChange={(e) => { const v = e.target.value; e.target.value = ''; if (v) void replaceCalendarTrack(t.key, v) }} aria-label={`Replace ${t.name}`}>
                         <option value="">Replace in season with…</option>
-                        {choices.filter((x) => x.key !== t.key).map((x) => <option key={x.key} value={x.key}>{x.name}</option>)}
+                        {choices.filter((x) => x.key !== t.key && (!raceKeys.has(t.key) || isCompleteCircuit(x).complete)).map((x) => <option key={x.key} value={x.key}>{x.name}</option>)}
                       </select>
                     )
                     : <button className="btn sm" onClick={() => blockTrack(t.key)}>Remove from calendars</button>}

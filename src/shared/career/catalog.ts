@@ -15,7 +15,7 @@ export const CURRENCY = 'Apex Credits'
 export const CUR = 'AC¢'
 export const fmtCr = (n: number) => `${n < 0 ? '−' : ''}${Math.abs(Math.round(n)).toLocaleString('en-GB')} ${CUR}`
 
-export type BaseSeriesId = 'hothatch' | 'kart' | 'vwclub' | 'rally' | 'touring' | 'gt4' | 'gt3' | 'endurance' | 'formula'
+export type BaseSeriesId = 'hothatch' | 'kart' | 'vwclub' | 'rally' | 'touring' | 'gt4' | 'gt3' | 'supercar' | 'hypercar' | 'endurance' | 'formula' | 'f3' | 'f2' | 'f1'
 /** v1.5.9: the base series plus one manufacturer club per marque (makerClubs.ts). */
 export type SeriesId = BaseSeriesId | MakerClubId
 /** The three starter series plus rally — everything else is a later-career ladder step gated by licence. */
@@ -68,10 +68,25 @@ export const SERIES: Series[] = [
     blurb: 'Full GT3 machinery on long Grand Prix circuits (3.8 km+).',
     trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
   { id: 'endurance', name: 'Endurance Prototype Cup', editableName: true, short: 'Endurance', colour: '#c084fc', discipline: 'circuit', minLicence: 'international', recSeries: 'Endurance / prototype',
-    blurb: 'Prototypes and hypercars on the great endurance venues.',
+    blurb: 'End-game 75+ lap endurance races in top-tier LMP1-H, LMH/LMDh and Group C prototypes on the great endurance venues.',
+    trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
+  { id: 'supercar', name: 'Clubman Supercar Series', editableName: true, short: 'Supercar', colour: '#f97316', discipline: 'circuit', minLicence: 'national', recSeries: 'Clubman Supercar',
+    blurb: 'Road-legal and track-bred supercars (Ferrari 458, McLaren MP4-12C, Audi R8, Huracán Performante) on full circuits. Unlocked via the Hot Hatch branch.',
+    trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
+  { id: 'hypercar', name: 'Clubman Hypercar Series', editableName: true, short: 'Hypercar', colour: '#ec4899', discipline: 'circuit', minLicence: 'international', recSeries: 'Clubman Hypercar',
+    blurb: 'Flagship hypercars (LaFerrari, Pagani Huayra, McLaren P1, Porsche 918, Zonda R) on Grand Prix circuits. Unlocked via the Hot Hatch branch.',
     trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
   { id: 'formula', name: 'Single-Seater Ladder', editableName: true, short: 'Formula', colour: '#facc15', discipline: 'circuit', minLicence: 'club', recSeries: 'Formula ladder',
     blurb: 'F4 → F3 → F2/F1-style single-seaters on long circuits (3.8 km+). Unforgiving and fast.',
+    trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
+  { id: 'f3', name: 'Formula 3 Championship', editableName: true, short: 'F3', colour: '#facc15', discipline: 'circuit', minLicence: 'club', recSeries: 'Formula 3',
+    blurb: 'Step one out of Karting: junior single-seaters on full circuits. Win National, European and International in Karting and accept the F3 team offer.',
+    trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
+  { id: 'f2', name: 'Formula 2 Championship', editableName: true, short: 'F2', colour: '#eab308', discipline: 'circuit', minLicence: 'national', recSeries: 'Formula 2',
+    blurb: 'High-downforce feeder single-seaters on Grand Prix circuits. Win National, European and International in F3 and accept the F2 team offer.',
+    trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
+  { id: 'f1', name: 'Formula 1 World Championship', editableName: true, short: 'F1', colour: '#ef4444', discipline: 'circuit', minLicence: 'international', recSeries: 'Formula 1',
+    blurb: 'The pinnacle of open-wheel racing on Grand Prix circuits. Win National, European and International in F2 and accept the F1 works offer.',
     trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' }
 ]
 // v1.5.9 manufacturer clubs: a full series each, on its parent series' circuit types and season format (makerClubs.ts)
@@ -177,6 +192,80 @@ export const CAREER_CARS: CareerCar[] = [
     sims: [AC(['lotus_exige_v6_cup'], 'base')] },
   { id: 'gt4-lotus-evora-gtc', series: 'gt4', tier: 3, name: 'Lotus Evora GTC', era: 'Kunos stock', price: 48000, drivetrain: 'RWD', class: 'gt4', body: 'coupe',
     sims: [AC(['lotus_evora_gtc'], 'base')] },
+  // v1.5.45 Clubman Supercar series (verified Kunos stock folders from acStock.ts)
+  { id: 'sc-nissan-gtr', series: 'supercar', tier: 2, name: 'Nissan GT-R NISMO', era: 'Kunos stock', price: 72000, drivetrain: 'AWD', class: 'road-sport', body: 'coupe',
+    sims: [AC(['ks_nissan_gtr'], 'base')] },
+  { id: 'sc-mercedes-sls', series: 'supercar', tier: 2, name: 'Mercedes-Benz SLS AMG', era: 'Kunos stock', price: 74000, drivetrain: 'RWD', class: 'road-sport', body: 'coupe',
+    sims: [AC(['mercedes_sls'], 'base')] },
+  { id: 'sc-mclaren-570s', series: 'supercar', tier: 2, name: 'McLaren 570S', era: 'Kunos stock', price: 76000, drivetrain: 'RWD', class: 'road-sport', body: 'coupe',
+    sims: [AC(['ks_mclaren_570s'], 'dlc')] },
+  { id: 'sc-audi-r8-plus', series: 'supercar', tier: 2, name: 'Audi R8 V10 Plus', era: 'Kunos stock', price: 78000, drivetrain: 'AWD', class: 'road-sport', body: 'coupe',
+    sims: [AC(['ks_audi_r8_plus'], 'base')] },
+  { id: 'sc-mclaren-mp412c', series: 'supercar', tier: 2, name: 'McLaren MP4-12C', era: 'Kunos stock', price: 82000, drivetrain: 'RWD', class: 'road-sport', body: 'coupe',
+    sims: [AC(['mclaren_mp412c'], 'base')] },
+  { id: 'sc-ferrari-458', series: 'supercar', tier: 2, name: 'Ferrari 458 Italia', era: 'Kunos stock', price: 85000, drivetrain: 'RWD', class: 'road-sport', body: 'coupe',
+    sims: [AC(['ferrari_458'], 'base')] },
+  { id: 'sc-porsche-911-gt3-rs', series: 'supercar', tier: 3, name: 'Porsche 911 GT3 RS', era: 'Kunos stock', price: 92000, drivetrain: 'RWD', class: 'road-sport', body: 'coupe',
+    sims: [AC(['ks_porsche_911_gt3_rs'], 'dlc')] },
+  { id: 'sc-ferrari-488-gtb', series: 'supercar', tier: 3, name: 'Ferrari 488 GTB', era: 'Kunos stock', price: 94000, drivetrain: 'RWD', class: 'road-sport', body: 'coupe',
+    sims: [AC(['ks_ferrari_488_gtb'], 'dlc')] },
+  { id: 'sc-lamborghini-huracan-perf', series: 'supercar', tier: 3, name: 'Lamborghini Huracan Performante', era: 'Kunos stock', price: 96000, drivetrain: 'AWD', class: 'road-sport', body: 'coupe',
+    sims: [AC(['ks_lamborghini_huracan_performante'], 'base')] },
+  { id: 'sc-lamborghini-aventador-sv', series: 'supercar', tier: 3, name: 'Lamborghini Aventador SV', era: 'Kunos stock', price: 115000, drivetrain: 'AWD', class: 'road-sport', body: 'coupe',
+    sims: [AC(['ks_lamborghini_aventador_sv'], 'dlc')] },
+  // v1.5.45 Clubman Hypercar series (verified Kunos stock folders from acStock.ts)
+  { id: 'hc-pagani-huayra', series: 'hypercar', tier: 3, name: 'Pagani Huayra', era: 'Kunos stock', price: 175000, drivetrain: 'RWD', class: 'hypercar', body: 'coupe',
+    sims: [AC(['pagani_huayra'], 'base')] },
+  { id: 'hc-ferrari-laferrari', series: 'hypercar', tier: 3, name: 'Ferrari LaFerrari', era: 'Kunos stock', price: 185000, drivetrain: 'RWD', class: 'hypercar', body: 'coupe',
+    sims: [AC(['ferrari_laferrari'], 'base')] },
+  { id: 'hc-porsche-918-spyder', series: 'hypercar', tier: 3, name: 'Porsche 918 Spyder', era: 'Kunos stock', price: 185000, drivetrain: 'AWD', class: 'hypercar', body: 'coupe',
+    sims: [AC(['ks_porsche_918_spyder'], 'dlc')] },
+  { id: 'hc-ferrari-599xx-evo', series: 'hypercar', tier: 3, name: 'Ferrari 599XX Evo', era: 'Kunos stock', price: 188000, drivetrain: 'RWD', class: 'hypercar', body: 'coupe',
+    sims: [AC(['ferrari_599xxevo'], 'base')] },
+  { id: 'hc-lamborghini-sesto', series: 'hypercar', tier: 3, name: 'Lamborghini Sesto Elemento', era: 'Kunos stock', price: 190000, drivetrain: 'AWD', class: 'hypercar', body: 'coupe',
+    sims: [AC(['ks_lamborghini_sesto_elemento'], 'base')] },
+  { id: 'hc-pagani-huayra-bc', series: 'hypercar', tier: 3, name: 'Pagani Huayra BC', era: 'Kunos stock', price: 195000, drivetrain: 'RWD', class: 'hypercar', body: 'coupe',
+    sims: [AC(['ks_pagani_huayra_bc'], 'base')] },
+  { id: 'hc-mclaren-p1', series: 'hypercar', tier: 3, name: 'McLaren P1', era: 'Kunos stock', price: 195000, drivetrain: 'RWD', class: 'hypercar', body: 'coupe',
+    sims: [AC(['ks_mclaren_p1'], 'dlc')] },
+  { id: 'hc-pagani-zonda-r', series: 'hypercar', tier: 3, name: 'Pagani Zonda R', era: 'Kunos stock', price: 210000, drivetrain: 'RWD', class: 'hypercar', body: 'coupe',
+    sims: [AC(['pagani_zonda_r'], 'base')] },
+  { id: 'hc-mclaren-p1-gtr', series: 'hypercar', tier: 3, name: 'McLaren P1 GTR', era: 'Kunos stock', price: 225000, drivetrain: 'RWD', class: 'hypercar', body: 'coupe',
+    sims: [AC(['ks_mclaren_p1_gtr'], 'dlc')] },
+  { id: 'hc-ferrari-fxx-k', series: 'hypercar', tier: 3, name: 'Ferrari FXX K', era: 'Kunos stock', price: 230000, drivetrain: 'RWD', class: 'hypercar', body: 'coupe',
+    sims: [AC(['ks_ferrari_fxx_k'], 'dlc')] },
+  // v1.5.45 Single-Seater Karting → F3 → F2 → F1 ladder (verified Kunos stock folders from acStock.ts)
+  { id: 'f3-tatuus-fa01', series: 'f3', tier: 2, name: 'Tatuus FA01', era: 'Kunos stock', price: 38000, drivetrain: 'RWD', class: 'formula-junior', body: 'formula',
+    sims: [AC(['tatuusfa1'], 'base')] },
+  { id: 'f3-lotus-exos-125', series: 'f3', tier: 2, name: 'Lotus Exos T125', era: 'Kunos stock', price: 58000, drivetrain: 'RWD', class: 'formula', body: 'formula',
+    sims: [AC(['lotus_exos_125'], 'base')] },
+  { id: 'f2-lotus-exos-125-s1', series: 'f2', tier: 3, name: 'Lotus Exos T125 S1', era: 'Kunos stock', price: 95000, drivetrain: 'RWD', class: 'formula', body: 'formula',
+    sims: [AC(['lotus_exos_125_s1'], 'base')] },
+  { id: 'f2-lotus-98t', series: 'f2', tier: 3, name: 'Lotus 98T', era: 'Kunos stock', price: 110000, drivetrain: 'RWD', class: 'formula', body: 'formula',
+    sims: [AC(['lotus_98t'], 'base')] },
+  { id: 'f1-ferrari-312t', series: 'f1', tier: 3, name: 'Ferrari 312T', era: 'Kunos stock', price: 160000, drivetrain: 'RWD', class: 'formula', body: 'formula',
+    sims: [AC(['ferrari_312t'], 'base')] },
+  { id: 'f1-ferrari-f138', series: 'f1', tier: 3, name: 'Ferrari F138', era: 'Kunos stock', price: 180000, drivetrain: 'RWD', class: 'formula', body: 'formula',
+    sims: [AC(['ks_ferrari_f138'], 'dlc')] },
+  { id: 'f1-ferrari-sf15t', series: 'f1', tier: 3, name: 'Ferrari SF15-T', era: 'Kunos stock', price: 185000, drivetrain: 'RWD', class: 'formula', body: 'formula',
+    sims: [AC(['ks_ferrari_sf15t'], 'dlc')] },
+  { id: 'f1-ferrari-f2004', series: 'f1', tier: 3, name: 'Ferrari F2004', era: 'Kunos stock', price: 195000, drivetrain: 'RWD', class: 'formula', body: 'formula',
+    sims: [AC(['ks_ferrari_f2004'], 'dlc')] },
+  { id: 'f1-ferrari-sf70h', series: 'f1', tier: 3, name: 'Ferrari SF70H', era: 'Kunos stock', price: 210000, drivetrain: 'RWD', class: 'formula', body: 'formula',
+    sims: [AC(['ks_ferrari_sf70h'], 'dlc')] },
+  // v1.5.46 End-game Endurance Prototype cars (verified Kunos stock folders from acStock.ts; keeps rec-endurance-* IDs for MAKER_CLUBS & save compatibility)
+  { id: 'rec-endurance-mazda-787b', series: 'endurance', tier: 3, name: 'Mazda 787B', era: 'Kunos stock', price: 210000, drivetrain: 'RWD', class: 'hypercar', body: 'proto',
+    sims: [AC(['ks_mazda_787b'], 'base')] },
+  { id: 'rec-endurance-mercedes-benz-c9', series: 'endurance', tier: 3, name: 'Mercedes-Benz C9', era: 'Kunos stock', price: 220000, drivetrain: 'RWD', class: 'hypercar', body: 'proto',
+    sims: [AC(['ks_mercedes_c9'], 'dlc')] },
+  { id: 'end-porsche-962c-lt', series: 'endurance', tier: 3, name: 'Porsche 962C Long Tail', era: 'Kunos stock', price: 225000, drivetrain: 'RWD', class: 'hypercar', body: 'proto',
+    sims: [AC(['ks_porsche_962c_longtail'], 'dlc')] },
+  { id: 'rec-endurance-audi-r18-e-tron-quattro', series: 'endurance', tier: 3, name: 'Audi R18 e-tron quattro', era: 'Kunos stock', price: 240000, drivetrain: 'AWD', class: 'hypercar', body: 'proto',
+    sims: [AC(['ks_audi_r18_etron_quattro'], 'dlc')] },
+  { id: 'rec-endurance-toyota-ts040-hybrid', series: 'endurance', tier: 3, name: 'Toyota TS040 Hybrid', era: 'Kunos stock', price: 245000, drivetrain: 'AWD', class: 'hypercar', body: 'proto',
+    sims: [AC(['ks_toyota_ts040'], 'dlc')] },
+  { id: 'rec-endurance-porsche-919-hybrid-2015-2016', series: 'endurance', tier: 3, name: 'Porsche 919 Hybrid 2015 / 2016', era: 'Kunos stock', price: 260000, drivetrain: 'AWD', class: 'hypercar', body: 'proto',
+    sims: [AC(['ks_porsche_919_hybrid_2016', 'ks_porsche_919_hybrid_2015'], 'dlc')] },
 
   // Karts
   { id: 'kart-rental', series: 'kart', tier: 1, name: 'Rental 4-stroke kart', era: 'GX390', price: 6000, drivetrain: 'RWD', class: 'kart', body: 'kart',
@@ -481,15 +570,23 @@ export const TEAMS: TeamDef[] = [
   { id: 'gravelworks', name: 'Gravelworks Rally Team', colour: '#ffb020', series: ['rally'], minGrade: 2, salary: 650, coversEntry: true, clause: 'Beat the stage target on half the stages.' },
   { id: 'apexworks', name: 'Apex Works', colour: '#a78bfa', series: ['hothatch', 'kart', 'vwclub', 'rally'], minGrade: 3, salary: 1400, coversEntry: true, clause: 'Podium in the championship vs pace targets.' },
   // v1.5.36 (A1/A3) later-tier teams: GT4 / GT3, Formula, Endurance and a factory GT programme
-  { id: 'vortexgt', name: 'Vortex GT Racing', colour: '#f472b6', series: ['gt4', 'gt3', 'touring'], minGrade: 3, salary: 2200, coversEntry: true, clause: 'Average finish P5 or better in GT races.' },
-  { id: 'kestrel', name: 'Kestrel Formula Team', colour: '#facc15', series: ['formula'], minGrade: 3, salary: 2000, coversEntry: true, clause: 'Beat your teammate in the championship.' },
-  { id: 'halcyon', name: 'Halcyon Endurance', colour: '#c084fc', series: ['endurance', 'gt3'], minGrade: 4, salary: 4200, coversEntry: true, clause: 'Finish every race: no DNFs.' },
-  { id: 'apexfactory', name: 'Apex Factory GT', colour: '#0ea5e9', series: ['gt3', 'endurance'], minGrade: 4, salary: 6000, coversEntry: true, clause: 'Podium in the championship.' }
+  { id: 'vortexgt', name: 'Vortex GT Racing', colour: '#f472b6', series: ['gt4', 'gt3', 'supercar', 'touring'], minGrade: 3, salary: 2200, coversEntry: true, clause: 'Average finish P5 or better in GT races.' },
+  { id: 'kestrel', name: 'Kestrel Formula Team', colour: '#facc15', series: ['formula', 'f3', 'f2', 'f1'], minGrade: 3, salary: 2000, coversEntry: true, clause: 'Beat your teammate in the championship.' },
+  { id: 'halcyon', name: 'Halcyon Endurance', colour: '#c084fc', series: ['endurance', 'hypercar', 'gt3'], minGrade: 4, salary: 4200, coversEntry: true, clause: 'Finish every race: no DNFs.' },
+  { id: 'apexfactory', name: 'Apex Factory GT', colour: '#0ea5e9', series: ['gt3', 'supercar', 'hypercar', 'endurance', 'f1'], minGrade: 4, salary: 6000, coversEntry: true, clause: 'Podium in the championship.' }
 ]
 
 export const RIVAL_NAMES = ['Tommy Vance', 'Priya Halden', 'Jonah Krell', 'Ana Ruiz', 'Callum Reid', 'Niamh Doyle', 'Felix Brandt', 'Sofia Marchetti', 'Owen Pryce', 'Kenji Arai', 'Lena Vos', 'Marcus Hale', 'Isla Fenwick', 'Dario Conti', 'Freya Lund']
 /** v1.5.1 extra fictional names for grids bigger than 16 cars (dealt from their own random stream so 12-car grids are unchanged). */
 export const RIVAL_NAMES_EXTRA = ['Rory Calder', 'Mateo Silva', 'Hannah Okafor', 'Luca Bianchi', 'Elise Moreau', 'Ben Ashworth', 'Yuki Tanabe', 'Sam Whitlock', 'Clara Jensen', 'Aiden Brooks', 'Maya Patel', 'Viktor Novak', 'Grace Lindqvist', 'Theo Castell', 'Ruby Hargreaves']
+/** v1.5.42: European and International seasons race their own fresh fields (fictional names, none shared with the British pool or each other); drivers promoted with the player still join first. */
+export const RIVAL_NAMES_EUROPEAN = ['Henrik Aalto', 'Matteo Ferraro', 'Camille Durand', 'Jonas Weber', 'Lucía Navarro', 'Pieter de Graaf', 'Anouk Visser', 'Tomasz Kowal', 'Giulia Rinaldi', 'Sven Halvorsen', 'Marta Oliveira', 'Lukas Steiner', 'Inès Lambert', 'Nikolai Petrov', 'Eva Novotná', 'Adrien Faure', 'Katarina Horvat', 'Bruno Esteves', 'Ingrid Solberg', 'Florian Kessler', 'Chiara Lombardi', 'Mikkel Thorsen', 'Zofia Wiśniewska', 'Raphaël Girard', 'Jana Kraus', 'Diego Marín', 'Leonie Fischer', 'Oskar Lindgren', 'Alessio Moretti', 'Margot Leclerc']
+export const RIVAL_NAMES_INTERNATIONAL = ['Kai Nakamura', 'Rafael Costa', 'Aisha Rahman', 'Jack Thornton', 'Mei Lin Zhao', 'Diego Alvarado', 'Priyanka Rao', 'Tane Walker', 'Omar Haddad', 'Sakura Ito', 'Lucas Fernandes', 'Zanele Dlamini', 'Ethan Cole', 'Valentina Ruiz', 'Arjun Mehta', 'Hiro Takeda', 'Isabela Souza', 'Malik Johnson', 'Chloe Martin', 'Ji-ho Park', 'Santiago Morales', 'Amara Nwosu', 'Declan O’Connell', 'Noor Al-Sayed', 'Kenta Mori', 'Gabriela Duarte', 'Tyler Brooks', 'Ayumi Kato', 'Mateus Lima', 'Nadia Karim']
+/** The driver pool for a region: European / International have their own, every other region uses the home pool. */
+export function rivalNamePool(region?: string | null): { main: string[]; extra: string[] } {
+  const pool = region === 'european' ? RIVAL_NAMES_EUROPEAN : region === 'international' ? RIVAL_NAMES_INTERNATIONAL : null
+  return pool ? { main: pool.slice(0, 15), extra: pool.slice(15) } : { main: RIVAL_NAMES, extra: RIVAL_NAMES_EXTRA }
+}
 
 // ───────────────────────────── events
 
@@ -520,7 +617,7 @@ export const CONSISTENCY_BONUS = 200
 /** Per-event consumables by series: tyres (one set) and fuel. */
 export const CONSUMABLES: Record<SeriesId, { tyreSet: number; fuel: number }> = withClubs({
   hothatch: { tyreSet: 220, fuel: 60 }, kart: { tyreSet: 140, fuel: 20 }, vwclub: { tyreSet: 180, fuel: 50 }, rally: { tyreSet: 260, fuel: 70 },
-  touring: { tyreSet: 420, fuel: 120 }, gt4: { tyreSet: 700, fuel: 180 }, gt3: { tyreSet: 1400, fuel: 300 }, endurance: { tyreSet: 2200, fuel: 520 }, formula: { tyreSet: 900, fuel: 160 }
+  touring: { tyreSet: 420, fuel: 120 }, gt4: { tyreSet: 700, fuel: 180 }, gt3: { tyreSet: 1400, fuel: 300 }, supercar: { tyreSet: 1100, fuel: 240 }, hypercar: { tyreSet: 1900, fuel: 420 }, endurance: { tyreSet: 2200, fuel: 520 }, formula: { tyreSet: 900, fuel: 160 }, f3: { tyreSet: 750, fuel: 140 }, f2: { tyreSet: 1200, fuel: 220 }, f1: { tyreSet: 2400, fuel: 380 }
 })
 /** Wear per event as a fraction of car price (plus repairs per incident). */
 export const MAINTENANCE_RATE = 0.012
@@ -537,10 +634,10 @@ export const SPONSOR_BAILOUT = { amount: 2500, threshold: 400 }
 /** v1.5.5: cars sell for 50% of the purchase price and 50% of upgrades (engine.ts sellValue) */
 export const RESALE = { car: 0.5, upgrades: 0.5 }
 /** Travel multiplier by series: karts fit in a van with no trailer. */
-export const SERIES_TRAVEL: Record<SeriesId, number> = withClubs({ hothatch: 1, kart: 0.5, vwclub: 1, rally: 1.1, touring: 1.2, gt4: 1.5, gt3: 2, endurance: 2.5, formula: 1.8 })
+export const SERIES_TRAVEL: Record<SeriesId, number> = withClubs({ hothatch: 1, kart: 0.5, vwclub: 1, rally: 1.1, touring: 1.2, gt4: 1.5, gt3: 2, supercar: 1.8, hypercar: 2.4, endurance: 2.5, formula: 1.8, f3: 1.5, f2: 2, f1: 2.8 })
 
 /** Setup systems unlocked at a stage (cumulative: a Stage 2 car also gets Street and Stage 1 advice). */
 export const unlockedSystems = (stage: Stage) => STAGES.slice(0, STAGES.indexOf(stage) + 1).flatMap((s) => STAGE_SETUP_FOCUS[s].systems)
 
 export const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
-export const BODY: Record<SeriesId, CareerCar['body']> = withClubs<CareerCar['body']>({ hothatch: 'hatch', kart: 'kart', vwclub: 'hatch', rally: 'rally', touring: 'coupe', gt4: 'coupe', gt3: 'coupe', endurance: 'proto', formula: 'formula' })
+export const BODY: Record<SeriesId, CareerCar['body']> = withClubs<CareerCar['body']>({ hothatch: 'hatch', kart: 'kart', vwclub: 'hatch', rally: 'rally', touring: 'coupe', gt4: 'coupe', gt3: 'coupe', supercar: 'coupe', hypercar: 'coupe', endurance: 'proto', formula: 'formula', f3: 'formula', f2: 'formula', f1: 'formula' })

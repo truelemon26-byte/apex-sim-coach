@@ -1,11 +1,11 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { BriefingExtras } from '../../components/career/BriefingExtras'
 import { Skull } from 'lucide-react'
-import { HARDCORE_BANNER, hardcoreRules, roundBadges, CIRCUIT_ONLY_LABEL, restrictionFor, CSP_DAMAGE_NOTE, buildPool } from '@shared/career'
+import { HARDCORE_BANNER, hardcoreRules, roundBadges, CIRCUIT_ONLY_LABEL, restrictionFor, CSP_DAMAGE_NOTE, buildPool, SERIES_GROUP, isCompleteCircuit } from '@shared/career'
 import { isRetiredTrack } from '@shared/tracklib/retired'
 import { Car, Flag, Gamepad2, Headphones, Play, Rocket, Square, Timer, Users, Volume2 } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { BAND_LABEL, ENGINEER, EVENT_TIERS, NO_TWO_REAL, SERIES, TWO_REAL, twoRealPlanFor, acModelFor, briefing, buildGrid, classify, debrief, ensureRoster, findRound, fmtCr, suggestedAiLevel, careerAiLevel, fitToPitboxes, balanceOptionsFrom, stageNoteFor, stageSpecFor, sessionMinutes, DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, EVENT_FORMAT_LABEL, SPRINT_LAPS, eventFormatFor, raceLapsForRound, raceSessionLabel, stageLabel, type GridPlan, type SessionKind } from '@shared/career'
+import { BAND_LABEL, ENGINEER, EVENT_TIERS, NO_TWO_REAL, SERIES, TWO_REAL, twoRealPlanFor, acModelFor, briefing, buildGrid, classify, debrief, ensureRoster, findRound, fmtCr, suggestedAiLevel, careerAiLevel, fitToPitboxes, balanceOptionsFrom, stageNoteFor, stageSpecFor, sessionMinutes, fieldSetupFor, DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, EVENT_FORMAT_LABEL, SPRINT_LAPS, eventFormatFor, raceLapsForRound, raceSessionLabel, stageLabel, type GridPlan, type SessionKind } from '@shared/career'
 import { Card, CardHead } from '../../components/ui'
 import { DriverPhoto } from '../../components/career/photos'
 import { HowLaunching } from '../../components/career/launch'
@@ -22,6 +22,8 @@ import { speak } from '../../lib/voice'
 import { stageSetup, useCtx } from './ctx'
 import { roundConditions } from '@shared/career'
 import { ConditionsCard } from '../../components/career/conditions'
+import { WeekendUpgradeStrip } from '../../components/career/UpgradeSystem'
+import { PHILOSOPHY_SHORT } from '@shared/career'
 import { acEnv } from '../../lib/acCareer'
 
 const fmtLap = (t: number | null | undefined) => (t == null ? '—' : `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, '0')}`)
@@ -59,7 +61,7 @@ export function Weekend() {
       const sorted = [...f.season.rivals].sort((a, b) => (a.teamId === f.season.playerTeam ? -1 : 0) - (b.teamId === f.season.playerTeam ? -1 : 0) || (Number(a.teamId?.slice(2)) || 0) - (Number(b.teamId?.slice(2)) || 0))
       const paired = sorted.map((r) => ({ p: rs.rivalRoster.find((p) => p.series === f.season.series && p.name === r.name)!, teamId: r.teamId })).filter((x) => !!x.p)
       const rivals = paired.map((x) => x.p)
-      setGridPrev(buildGrid({ series: f.season.series, playerModel: model, playerSkin: own.activeSkin, pool, installed, rivals, size: Math.min(rivals.length, fitToPitboxes(f.season.rivals.length + 1, f.round.track.pitboxes, !!f.season.teams) - 1), suggested: careerAiLevel(st, f.season.tier, f.round.stage ?? own.stage), eventId: `${f.season.id}-${f.round.id}`, trackType: f.round.track.type, balance: balanceOptionsFrom(settings?.careerBalance), teamIds: f.season.teams ? paired.map((x) => x.teamId) : undefined, playerTeam: f.season.playerTeam, stageNote: stageNoteFor(st, f.season, f.round.stage ?? own.stage, model), stageModel: stageSpecFor(st, f.round.stage ?? own.stage, model).stageModel }))
+      setGridPrev(buildGrid({ series: f.season.series, playerModel: model, playerSkin: own.activeSkin, pool, installed, rivals, size: Math.min(rivals.length, fitToPitboxes(f.season.rivals.length + 1, f.round.track.pitboxes, !!f.season.teams) - 1), suggested: careerAiLevel(st, f.season.tier, f.round.stage ?? own.stage, f.season.region), eventId: `${f.season.id}-${f.round.id}`, trackType: f.round.track.type, balance: balanceOptionsFrom(settings?.careerBalance), teamIds: f.season.teams ? paired.map((x) => x.teamId) : undefined, playerTeam: f.season.playerTeam, stageNote: stageNoteFor(st, f.season, f.round.stage ?? own.stage, model), stageModel: stageSpecFor(st, f.round.stage ?? own.stage, model).stageModel, ...fieldSetupFor(st, f.season, stageSpecFor(st, f.round.stage ?? own.stage, model).stageRestrictorPct) }))
     }).catch(() => {})
     return () => { live = false }
   }, [round?.id, own?.uid, own?.activeSkin, settings?.careerBalance?.enabled, settings?.careerBalance?.tolerancePct, settings?.careerBalance?.ballast, settings?.careerBalance?.restrictor, settings?.careerBalance?.equalisePlayer])
@@ -130,6 +132,9 @@ export function Weekend() {
 
       <ConditionsCard c={roundConditions(f.season, round, rally ? 'stage' : 'race', weathers)} practice={rally ? undefined : roundConditions(f.season, round, 'practice', weathers)} qualifying={rally ? undefined : roundConditions(f.season, round, 'qualifying', weathers)} sessionLabel={rally ? 'Stages' : raceSessionLabel(format)} pureOn={settings?.pureWeather !== false} />
 
+      {/* v1.5.43 upgrade system preview: PI vs class cap / BoP, build philosophy synergy, calibration, engine health, field R&D */}
+      <div style={{ marginTop: 16 }}><WeekendUpgradeStrip st={st} own={own} def={def} season={f.season} round={round} /></div>
+
       <div className="grid" style={{ gridTemplateColumns: '1.1fr 1fr', gap: 16, marginTop: 16 }}>
         <Card hover={false} style={{ padding: 18 }}>
           <CardHead icon={<Headphones size={16} />} title={`Briefing · ${ENGINEER.name}${rally && st.staff.includes('codriver') ? ' & co-driver' : ''}`} right={<button className="btn sm" onClick={() => speak(b.speech, { priority: 'coach' })}><Volume2 size={13} /> Play</button>} />
@@ -154,6 +159,8 @@ export function Weekend() {
                 <option value="">Replace with…</option>
                 {buildPool(library.entries, st.trackTypes, st.lengthOverrides ?? {}, st.freeRoam?.marks)
                   .filter((t) => t.sim === 'ac' && !isRetiredTrack(t) && t.key !== round.track.key)
+                  // v1.5.44: race rounds only offer complete circuits; rally rounds (timed stages) keep every stage road
+                  .filter((t) => SERIES_GROUP[f.season.series] === 'rally' || isCompleteCircuit(t).complete)
                   .slice(0, 40)
                   .map((t) => <option key={t.key} value={t.key}>{t.name} · {t.type}</option>)}
               </select>
@@ -225,7 +232,7 @@ export function Weekend() {
                 ))}
               </div>
             )}
-            {plan.active && <div className="dim" style={{ fontSize: 11.5, marginTop: 8, lineHeight: 1.45 }}>Hover a row for why. Practice and qualifying run traffic-free. Racing AI strength and aggression are not 2REAL settings: they stay with your try-out level (AI level {careerAiLevel(st, f.season.tier, stage)}). Your own 2REAL mode settings are backed up and put back when AC closes. Built against 2REAL {TWO_REAL.testedVersion}; not yet run end-to-end in AC.</div>}
+            {plan.active && <div className="dim" style={{ fontSize: 11.5, marginTop: 8, lineHeight: 1.45 }}>Hover a row for why. Practice and qualifying run traffic-free. Racing AI strength and aggression are not 2REAL settings: they stay with your try-out level (AI level {careerAiLevel(st, f.season.tier, stage, f.season.region)}). Your own 2REAL mode settings are backed up and put back when AC closes. Built against 2REAL {TWO_REAL.testedVersion}; not yet run end-to-end in AC.</div>}
           </Card>
         )
       })()}
@@ -237,11 +244,11 @@ export function Weekend() {
           <Card hover={false} style={{ padding: 18, marginTop: 16 }}>
             <CardHead icon={<Users size={16} />} title="The grid" right={<span className="dim" style={{ fontSize: 11 }}>Same class only · AI level per driver from their rating ± form · {g.distinctModels} car model{g.distinctModels === 1 ? '' : 's'}</span>} />
             {g.hint && <div className="chip amber" style={{ marginBottom: 10, whiteSpace: 'normal' }}>{g.hint} <button className="btn sm" style={{ marginLeft: 8 }} onClick={() => go('dealer')}>Mod list</button></div>}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 6 }} data-testid="grid-briefing">
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: 6 }} data-testid="grid-briefing">
               {g.entries.map((e) => (
-                <div key={e.rivalId} className="row spread" style={{ fontSize: 12.5, padding: '6px 8px', borderRadius: 8, background: 'rgba(255,255,255,0.02)', borderLeft: `3px solid ${bandColour[e.band]}` }}>
-                  <span><b>{e.driverName}</b> <span className="dim" style={{ fontSize: 11 }}>· {e.model}{e.skin ? ` / ${e.skin}` : ''}{e.duplicate ? ' (dup.)' : ''}</span></span>
-                  <span className="mono" title={`AI_LEVEL ${e.aiLevel} · AI_AGGRESSION ${e.aiAggression}`}>{BAND_LABEL[e.band]} · {e.aiLevel}</span>
+                <div key={e.rivalId} className="row spread" style={{ fontSize: 12.5, padding: '6px 8px', borderRadius: 8, background: 'rgba(255,255,255,0.02)', borderLeft: `3px solid ${bandColour[e.band]}`, gap: 8, alignItems: 'center' }}>
+                  <span style={{ minWidth: 0, flex: 1, display: 'grid', gap: 3 }}><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><b>{e.driverName}</b> <span className="dim" style={{ fontSize: 11 }}>· {e.model}{e.skin ? ` / ${e.skin}` : ''}{e.duplicate ? ' (dup.)' : ''}</span></span>{e.philosophy && <span data-testid="grid-philosophy" className="chip" style={{ fontSize: 10, padding: '0 6px', justifySelf: 'start' }}>{PHILOSOPHY_SHORT[e.philosophy]}{e.pi != null ? ` · PI ${e.pi}` : ''}</span>}</span>
+                  <span className="mono" style={{ whiteSpace: 'nowrap', flex: 'none' }} title={`AI_LEVEL ${e.aiLevel} · AI_AGGRESSION ${e.aiAggression}`}>{BAND_LABEL[e.band]} · {e.aiLevel}</span>
                 </div>
               ))}
             </div>

@@ -13,7 +13,7 @@ import { loadThree, roomEnvironment, webglOk } from './TrophyCabinet3D'
 
 type THREE = typeof import('three')
 
-export function TrophyViewer({ file, full, earned, still, name, reduce: reduceProp, view, onViewChange }: {
+export function TrophyViewer({ file, full, earned, still, name, reduce: reduceProp, view, onViewChange, compact = false }: {
   file: string | null
   /** Installed full-detail model (userData/trophies). Null until that file is installed. */
   full?: { url: string } | null
@@ -23,6 +23,8 @@ export function TrophyViewer({ file, full, earned, still, name, reduce: reducePr
   reduce: boolean
   view: TrophyView | null
   onViewChange?: (v: TrophyView | null) => void
+  /** v1.5.42: small embedded viewer (podium celebration): transparent, no chips or hints, fills its box */
+  compact?: boolean
 }) {
   // v1.5.39 full audit: the viewer checks useCalm() itself (OS + Settings → Reduce motion), not only its parent's prop
   const calm = useCalm()
@@ -65,20 +67,20 @@ export function TrophyViewer({ file, full, earned, still, name, reduce: reducePr
   useEffect(() => { rigRef.current?.goTo(view, reduce) }, [view, reduce])
 
   return (
-    <div data-testid="trophy-viewer" data-mode={mode} data-detail={detail} data-reduced={reduce ? '1' : '0'} style={{ position: 'relative', width: '100%', height: '100%', minHeight: 360, overflow: 'hidden', background: 'radial-gradient(ellipse at 50% 48%, #2a3548 0%, #121820 55%, #07090d 100%)' }}>
-      {mode !== '3d' && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}><TrophyStill still={still} alt={name} size={220} locked={!earned} /></div>}
-      {mode !== '3d' && !full?.url && <div className="chip amber" data-testid="trophy-install-prompt" style={{ position: 'absolute', left: 12, right: 12, bottom: 12, whiteSpace: 'normal' }}>Full-detail model not installed. Use Install trophy models to add it from your PC.</div>}
+    <div data-testid="trophy-viewer" data-mode={mode} data-detail={detail} data-reduced={reduce ? '1' : '0'} data-compact={compact ? '1' : '0'} style={{ position: 'relative', width: '100%', height: '100%', minHeight: compact ? 0 : 360, overflow: 'hidden', background: compact ? 'transparent' : 'radial-gradient(ellipse at 50% 48%, #2a3548 0%, #121820 55%, #07090d 100%)' }}>
+      {mode !== '3d' && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}><TrophyStill still={still} alt={name} size={compact ? 150 : 220} locked={!earned} /></div>}
+      {mode !== '3d' && !full?.url && !compact && <div className="chip amber" data-testid="trophy-install-prompt" style={{ position: 'absolute', left: 12, right: 12, bottom: 12, whiteSpace: 'normal' }}>Full-detail model not installed. Use Install trophy models to add it from your PC.</div>}
       <div ref={host} role="img" aria-label={`Interactive 3D view of ${name}. Drag to rotate, scroll to zoom, double-click to reset.`} tabIndex={mode === '3d' ? 0 : -1}
         style={{ position: 'absolute', inset: 0, opacity: mode === '3d' ? 1 : 0, transition: motionFor(reduce).fadeMs ? `opacity ${motionFor(reduce).fadeMs}ms ease` : 'none', cursor: mode === '3d' ? 'grab' : 'default', touchAction: 'none', outline: 'none' }} />
-      {mode === 'loading' && <div className="chip" data-testid="trophy-3d-loading" style={{ position: 'absolute', right: 12, top: 12 }}>Loading 3D model…</div>}
-      {mode === '3d' && detail !== 'none' && (
+      {mode === 'loading' && !compact && <div className="chip" data-testid="trophy-3d-loading" style={{ position: 'absolute', right: 12, top: 12 }}>Loading 3D model…</div>}
+      {mode === '3d' && detail !== 'none' && !compact && (
         <div className={`chip ${detail === 'full' ? 'green' : ''}`} data-testid="trophy-detail-chip" data-detail={detail} style={{ position: 'absolute', right: 12, top: 12, fontSize: 10.5, maxWidth: '70%' }}>
           {detail === 'full' ? 'Full detail' : detail === 'loading' ? 'Loading full detail…' : 'Install the full-detail model'}
         </div>
       )}
-      {mode === '3d' && !touched && <div data-testid="trophy-drag-hint" className="chip" style={{ position: 'absolute', left: '50%', bottom: 12, transform: 'translateX(-50%)', background: 'rgba(8,6,6,0.7)', pointerEvents: 'none' }}>Drag to rotate · scroll to zoom · double-click to reset</div>}
-      {mode === '3d' && touched && <div className="dim" style={{ position: 'absolute', left: 12, bottom: 8, fontSize: 11, pointerEvents: 'none' }}>Drag to rotate</div>}
-      {!webgl && <div data-testid="trophy-webgl-note" className="dim" style={{ position: 'absolute', left: 12, bottom: 8, fontSize: 11 }}>{WEBGL_FALLBACK_NOTE}</div>}
+      {mode === '3d' && !touched && !compact && <div data-testid="trophy-drag-hint" className="chip" style={{ position: 'absolute', left: '50%', bottom: 12, transform: 'translateX(-50%)', background: 'rgba(8,6,6,0.7)', pointerEvents: 'none' }}>Drag to rotate · scroll to zoom · double-click to reset</div>}
+      {mode === '3d' && touched && !compact && <div className="dim" style={{ position: 'absolute', left: 12, bottom: 8, fontSize: 11, pointerEvents: 'none' }}>Drag to rotate</div>}
+      {!webgl && !compact && <div data-testid="trophy-webgl-note" className="dim" style={{ position: 'absolute', left: 12, bottom: 8, fontSize: 11 }}>{WEBGL_FALLBACK_NOTE}</div>}
     </div>
   )
 }
@@ -175,7 +177,13 @@ async function createRig(L: LoaderLibs & { OrbitControls: typeof import('three/e
       if (disposed || mine !== token) { disposeObject(hi); return }
       drop(); centre(hi); model = hi; scene.add(hi); dirty = true
       onDetail('full')
-    } catch { if (!disposed && mine !== token) onDetail('none' as 'lower') }
+    } catch (e) {
+      // v1.5.42: the condition was inverted (mine !== token), so a failed load of the CURRENT model was swallowed: the
+      // viewer switched to "3D" with an empty scene and "Loading full detail…" forever. Now the current request's
+      // failure is re-thrown, and TrophyViewer falls back to the studio still (a superseded request stays silent).
+      if (disposed || mine !== token) return
+      throw e
+    }
   }
   return {
     show, goTo, startIdle: () => { if (motionFor(get().reduce).autoRotate) controls.autoRotate = true },

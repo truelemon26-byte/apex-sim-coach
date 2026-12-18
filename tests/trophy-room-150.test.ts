@@ -27,19 +27,21 @@ describe('trophy models: every achievement trophy is mapped, every asset exists'
     expect(trophies.length).toBe(23)
     expect(E.ACHIEVEMENT_TROPHY_MODELS.map((m) => m.id).sort()).toEqual(trophies.map((u) => u.id).sort())
   })
-  it('22 have a Meshy model; tr-first-race uses its reference image until a model exists', () => {
-    expect(E.ACHIEVEMENT_TROPHY_MODELS.filter((m) => m.file).length).toBe(22)
-    expect(E.trophyModelFor('tr-first-race')!.file).toBeNull()
+  it('all 23 have a Meshy model; v1.5.42: tr-first-race (Lights Out) is Liam’s bundled full-detail model, not the replica image', () => {
+    expect(E.ACHIEVEMENT_TROPHY_MODELS.filter((m) => m.file).length).toBe(23)
+    const lo = E.trophyModelFor('tr-first-race')!
+    expect(lo.file).toBe('trophy_lights-out.glb'); expect(lo.still).toBe('trophy_lights-out.webp'); expect(lo.bundled).toBe(true)
+    expect(existsSync(join(A, 'trophies', 'replica_tr-first-race.webp'))).toBe(false)
   })
   it('the cut-down trophy GLBs are not bundled; every still still exists', () => {
     const files = [...E.ACHIEVEMENT_TROPHY_MODELS.flatMap((m) => (m.file ? [m.file] : [])), ...Object.values(E.AWARD_MODELS).map((m) => m.file), ...E.COLLECTIBLES.map((c) => c.file)]
-    expect(new Set(files).size).toBe(37) // v1.5.40: ten collectibles (full detail, bundled in resources/collectibles, not the renderer)
+    expect(new Set(files).size).toBe(38) // v1.5.40: ten collectibles (resources/collectibles); v1.5.42: Lights Out (resources/trophies)
     for (const f of files) expect(existsSync(join(A, 'trophies3d', f)), f).toBe(false)
     const stills = [...E.ACHIEVEMENT_TROPHY_MODELS.map((m) => m.still), ...Object.values(E.AWARD_MODELS).map((m) => m.still), ...E.COLLECTIBLES.map((c) => c.still)]
     for (const s of stills) expect(existsSync(join(A, 'trophies', s)), s).toBe(true)
   })
   it('each replica names the real trophy and credits its reference photo; trademarked designs say personal use', () => {
-    for (const m of E.ACHIEVEMENT_TROPHY_MODELS) { expect(m.replicaOf.length).toBeGreaterThan(5); expect(m.refAuthor).toBeTruthy(); expect(m.refAuthor).not.toMatch(/[<>]/); expect(m.refLicence).toMatch(/CC|Public domain|PD/i) }
+    for (const m of E.ACHIEVEMENT_TROPHY_MODELS.filter((x) => !x.bundled)) { expect(m.replicaOf!.length).toBeGreaterThan(5); expect(m.refAuthor).toBeTruthy(); expect(m.refAuthor).not.toMatch(/[<>]/); expect(m.refLicence).toMatch(/CC|Public domain|PD/i) }
     expect(E.TROPHY_PERSONAL_USE).toMatch(/Personal use only/)
     expect(E.AWARD_MODELS['region-international'].credit).toMatch(/Disney\/Pixar/)
     for (const c of E.COLLECTIBLES) expect(c.credit).toMatch(/Personal use only/)

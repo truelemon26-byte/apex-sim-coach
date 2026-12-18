@@ -53,7 +53,7 @@ export const TIER_PROFILES: Record<TierKey, TierProfile> = {
   endurance: { key: 'endurance', label: 'Endurance', identity: 'Prototypes and hypercars at the classic endurance venues: long stints, traffic and night running.', regions: ['european', 'international'],
     signatureVenues: ['Spa-Francorchamps', 'Monza', 'Nürburgring Nordschleife', 'Silverstone GP', 'Fuji', 'Sebring'],
     weekend: { name: 'Endurance race', sessions: ['Free practice', 'Qualifying (Hyperpole)', 'Endurance race'], qualifying: 'Hyperpole: the top 10 from qualifying go again for pole',
-      notes: ['Multiclass traffic: lapping slower cars is part of the job', 'Fuel and tyres are managed across stints'], pitWindow: 'Pit every stint: fuel window roughly every 45 minutes of running' },
+      notes: ['Minimum 75-lap endurance race distance', 'Multiclass traffic: lapping slower cars is part of the job', 'Fuel and tyres are managed across stints'], pitWindow: 'Pit every stint: fuel window roughly every 45 minutes of running' },
     prizeScale: 1.45, repPerPodium: 3, press: ['The endurance press corps follow every stint.', 'Your stint times are compared with the factory drivers.'], teamFlavour: 'Factory endurance programmes with driver line-ups, strategists and night crews.' },
   formula: { key: 'formula', label: 'Formula', identity: 'Single-seaters from F4 to F2-style machinery: unforgiving, fast and watched by everyone.', regions: ['british', 'european', 'international'],
     signatureVenues: ['Silverstone GP', 'Monza', 'Red Bull Ring', 'Barcelona', 'Monaco', 'Suzuka'],
@@ -62,7 +62,7 @@ export const TIER_PROFILES: Record<TierKey, TierProfile> = {
     prizeScale: 1.25, repPerPodium: 2, press: ['Junior-formula journalists rank the rookies after every round.', 'Team bosses talk about you as a future star (or not).'], teamFlavour: 'Single-seater teams with engineers per car and a strict team principal.' }
 }
 
-const KEY_FOR: Partial<Record<string, TierKey>> = { gt4: 'gt4', gt3: 'gt3', endurance: 'endurance', formula: 'formula', touring: 'touring' }
+const KEY_FOR: Partial<Record<string, TierKey>> = { gt4: 'gt4', gt3: 'gt3', supercar: 'gt4', hypercar: 'endurance', endurance: 'endurance', formula: 'formula', f3: 'formula', f2: 'formula', f1: 'formula', touring: 'touring' }
 /** Profile for a series: GT4 / GT3 / Endurance / Formula have their own; touring its own; everything else is Clubman. Clubs follow their parent. */
 // v1.5.38 audit: manufacturer clubs follow their parent series by default (Lotus / McLaren / Porsche clubs → GT4, Ferrari
 // club → GT3). Before, callers had to pass parentOf and none did, so those clubs showed the Clubman card and paid no tier

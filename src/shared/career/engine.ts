@@ -11,7 +11,7 @@ import { roundsFor } from './seasonLength'
 import type { SimId } from '../types'
 import {
   CLEAN_LAP_BONUS, CONSISTENCY_BONUS, CONSUMABLES, EVENT_TIERS, FACILITIES, GARAGES, LICENCES, LIVERIES, MAINTENANCE_RATE, POINTS, RACEWEAR, REPAIR_PER_INCIDENT,
-  HELMET_DEFAULT_OWNED, HELMET_LIVERIES, RESALE, RETIRED_PHOTO_HELMETS, RETIRED_PHOTO_HELMET_IDS, RIVAL_NAMES, RIVAL_NAMES_EXTRA, ROOKIE_LOAN, SERIES, SERIES_TRAVEL, SKIN_UNLOCK_PRICE, SPONSORS, SPONSOR_BAILOUT, STAFF, STAGES, STAGE_COST, STAGE_EVENT_TIER, STAGE_LABEL, STAGE_RIVAL_PACE,
+  HELMET_DEFAULT_OWNED, HELMET_LIVERIES, RESALE, RETIRED_PHOTO_HELMETS, RETIRED_PHOTO_HELMET_IDS, RIVAL_NAMES, RIVAL_NAMES_EXTRA, rivalNamePool, ROOKIE_LOAN, SERIES, SERIES_TRAVEL, SKIN_UNLOCK_PRICE, SPONSORS, SPONSOR_BAILOUT, STAFF, STAGES, STAGE_COST, STAGE_EVENT_TIER, STAGE_LABEL, STAGE_RIVAL_PACE,
   STARTING_CREDITS, TEAMS, TRANSPORT, TRAVEL, WEAR_LICENCE_NAME, fmtCr, garageById, licenceById,
   type CareerCar, type FacilityId, type GarageTier, type LicenceDef, type LicenceId, type SeriesId, type Stage, type StaffId, type TransportId, type WearSlot, type WearItem,
   REPAIR_COST_CAP, RETIRED_FLAT_ATTIRE, RETIRED_FLAT_ATTIRE_IDS, STARTER_KIT
@@ -21,9 +21,11 @@ import type { CarLink, ModListEntry } from './mapping'
 import { mixCalendar, travelBand, type PoolTrack } from './tracks'
 import type { ContentNotice, ContentSnapshot } from './content'
 import { CIRCUIT_ONLY_LABEL, SERIES_GROUP, CLASS_GROUP_LABEL, CLASS_GROUP_RULE, restrictionFor, suitableForSeries, trackSuitable } from './suitability'
-import { inRegion, inferRegion, regionById, regionStatus, homeRegionFor, CLASS_LADDER, promoteRegion, relegateRegion, type RegionId } from './regions'
+import { inRegion, inferRegion, regionById, regionStatus, homeRegionFor, promoteRegion, relegateRegion, type RegionId } from './regions'
+import { BRANCH_OFFERS, branchOfferStatus, hasAllThreeLevelWins, ladderRegionForSeries, seriesGate, seriesWinsByLevel } from './branches'
 import { isParisRaceRoute } from '../tracklib/retired'
 import { fullLengthOnly } from './eventFormat'
+import { isCompleteCircuit } from './completeCircuit'
 import { hasStoryFlag, moraleRetainerBonus } from './storyline'
 import { contractSalary, podiumBonusFor } from './teamLife'
 import { tierPrizeScale, tierReputation } from './tierProfiles'
@@ -31,6 +33,7 @@ import { tierPrizeScale, tierReputation } from './tierProfiles'
 import { ensureRoster, type RivalChallenge, type RivalProfile } from './rivals'
 import { carryFollowers, followersFor, promoteDrivers } from './driverPersona'
 import type { CupState } from './cup'
+import { deliverRdPackages } from './upgradeSystem'
 /** v3 (v1.5): seasons carry a region; the driver can set track lengths (lengthOverrides). */
 export const CAREER_VERSION = 3
 
@@ -38,7 +41,7 @@ export type LedgerKind = 'start' | 'garage' | 'car' | 'upgrade' | 'livery' | 'ra
   | 'wages' | 'staff' | 'transport' | 'facility' | 'prize' | 'bonus' | 'sponsor' | 'salary' | 'challenge' | 'loan' | 'repayment' | 'bailout' | 'sale' | 'migration' | 'wager' | 'session'
 export interface LedgerEntry { id: string; at: string; amount: number; kind: LedgerKind; label: string; balanceAfter: number; ref?: string }
 
-export interface OwnedCar { uid: string; carId: string; stage: Stage; livery: string | null; skins: string[]; activeSkin: string | null; boughtAt: string; spent: number; events: number; /** v1.5.4 damage carried from earlier sessions until repaired (damage.ts) */ damage?: import('./damage').CarDamage; /** v1.5.7 engine-bay part upgrade levels 0..3 (engineParts.ts) */ parts?: Partial<Record<import('./engineParts').EnginePartId, number>>; /** v1.5.7 paddle-shift conversion fitted (stick-shift-only cars) */ paddleShiftConverted?: boolean }
+export interface OwnedCar { uid: string; carId: string; stage: Stage; livery: string | null; skins: string[]; activeSkin: string | null; boughtAt: string; spent: number; events: number; /** v1.5.4 damage carried from earlier sessions until repaired (damage.ts) */ damage?: import('./damage').CarDamage; /** v1.5.7 engine-bay part upgrade levels 0..3 (engineParts.ts) */ parts?: Partial<Record<import('./engineParts').EnginePartId, number>>; /** v1.5.7 paddle-shift conversion fitted (stick-shift-only cars) */ paddleShiftConverted?: boolean; /** v1.5.43 calibration % (0..100) of newly fitted engine parts; missing = fully calibrated (upgradeSystem.ts) */ calibration?: Partial<Record<import('./engineParts').EnginePartId, number>>; /** v1.5.43 engine wear % (0..100); missing = fresh */ wear?: number; /** v1.5.43 engine map; missing = standard */ engineMap?: import('./upgradeSystem').EngineMap; /** v1.5.43 cooling & reliability package level 0..3; missing = stock */ cooling?: number; /** v1.5.43 engine rebuilds done */ rebuilds?: number }
 export interface Avatar { skin: string; suit: string; gloves: string; boots: string; number: number }
 export interface CareerLap { n: number; time: number; valid: boolean; timing: 'official' | 'estimated' | 'unreliable'; sessionId: string; car: string; sim: SimId; fixture?: boolean; /** v1.5.4 sector splits (s) when AC's result file has them */ sectors?: number[]; /** v1.5.4 track-limit cuts AC counted on the lap */ cuts?: number }
 export type SessionKind = 'practice' | 'qualifying' | 'race' | 'stage'
@@ -69,7 +72,7 @@ export interface Round {
   /** v1.5.34 the conditions the race was launched in (Pure weather kind + time of day), for the press and the narrator */
   raceConditions?: { weather: string; timeOfDay: 'day' | 'dusk' | 'night'; at: string }
 }
-export interface Season { id: string; number: number; series: SeriesId; carUid: string; tier: 1 | 2 | 3 | 4; startDate: string; rounds: Round[]; rivals: Rival[]; done: boolean; points: number; finalPosition?: number; /** v1.5 regional tier. */ region?: RegionId; /** v1.5.1 team league: teams of 2 (Liam's team = playerTeam); absent = all independents */ teams?: Team[]; playerTeam?: string }
+export interface Season { id: string; number: number; series: SeriesId; carUid: string; tier: 1 | 2 | 3 | 4; startDate: string; rounds: Round[]; rivals: Rival[]; done: boolean; points: number; finalPosition?: number; /** v1.5 regional tier. */ region?: RegionId; /** v1.5.1 team league: teams of 2 (Liam's team = playerTeam); absent = all independents */ teams?: Team[]; playerTeam?: string; /** v1.5.43 mid-season R&D packages the AI field brought (upgradeSystem.ts); absent = none yet */ rdPackages?: import('./upgradeSystem').RdPackage[] }
 export interface NewsItem { id: string; at: string; kind: 'result' | 'purchase' | 'contract' | 'sponsor' | 'licence' | 'season' | 'pb' | 'info'; text: string; sessionId?: string }
 export interface Trophy { id: string; at: string; title: string; detail: string; tier: 'gold' | 'silver' | 'bronze' | 'championship' | 'special'; seasonId?: string; /** v1.4.4: earned in a hardcore career */ hardcore?: boolean; /** v1.5.2: award id for the Trophy Room (Clubman Cup awards: clubman-cup/<series>/<kind>, see cup.ts) */ award?: string }
 export interface ActiveSession { seasonId: string; roundId: string; kind: SessionKind; stageIndex?: number; laps: CareerLap[]; startedAt: string; target: number; fixture?: boolean }
@@ -116,8 +119,8 @@ export interface CareerState {
   trackTypes: Record<string, string>
   /** Track keys the player removed from the career pool (Settings → Career → Tracks). */
   blockedTracks?: string[]
-  /** Home country championship, the league they are in now, and which car class the ladder is on. */
-  ladder?: { home: RegionId; region: RegionId; classIndex: number }
+  /** Home country championship, the league they are in now, per-series regional progression, and legacy classIndex. */
+  ladder?: { home: RegionId; region: RegionId; classIndex: number; bySeries?: Partial<Record<SeriesId, RegionId>> }
   /** v1.5: track lengths (m) set by the driver where the author's ui_track.json value is wrong or missing. */
   lengthOverrides: Record<string, number>
   links: Record<string, CarLink>
@@ -692,6 +695,8 @@ export function swapRoundTrack(st: CareerState, roundId: string, next: PoolTrack
   const found = f
   if (found.round.status === 'done') fail('That round is already finished.')
   if (found.round.track.key === next.key) fail('That is the same track.')
+  // v1.5.44: a race round only moves to a complete circuit; rally rounds (timed stages) may use any stage road
+  if (SERIES_GROUP[found.season.series] !== 'rally') { const cc = isCompleteCircuit(next); if (!cc.complete) fail(cc.reason) }
   const prev = found.round.track.name
   const updated: Round = {
     ...found.round,
@@ -706,6 +711,10 @@ export function swapRoundTrack(st: CareerState, roundId: string, next: PoolTrack
 /** Slot `next` into every unfinished round (career and Clubman Cup) that still uses `oldKey`, and keep the old track off future calendars. */
 export function replaceTrackInCalendar(st: CareerState, oldKey: string, next: PoolTrack): CareerState {
   if (!oldKey || oldKey === next.key) fail('Pick a different track.')
+  // v1.5.44: if any unfinished race round (career non-rally or Clubman Cup) uses the old track, the new one must be a complete circuit
+  const racesIt = st.seasons.some((s) => SERIES_GROUP[s.series] !== 'rally' && s.rounds.some((r) => r.status !== 'done' && r.track?.key === oldKey))
+    || (st.cup?.seasons ?? []).some((c) => c.rounds.some((r) => r.status !== 'done' && r.track?.key === oldKey))
+  if (racesIt) { const cc = isCompleteCircuit(next); if (!cc.complete) fail(cc.reason) }
   const changed = new Set<string>()
   const at = new Date().toISOString()
   const mapRound = (r: Round): Round => {
@@ -749,6 +758,9 @@ export function newSeason(st: CareerState, o: { series: SeriesId; car: CareerCar
   }
   const ser = SERIES.find((x) => x.id === o.series)
   if (ser?.minLicence && !st.licences.includes(ser.minLicence)) fail(`${ser.name} needs the ${licenceById(ser.minLicence).name} first.`)
+  // v1.5.45: Two-branch career progression gate (Hot Hatch → Supercar/Hypercar/GT; Karting → F3 → F2 → F1)
+  const gate = seriesGate(st, o.series)
+  if (!gate.open) fail(gate.reason ?? `${ser?.name ?? o.series} is locked until you win National, European and International championships and accept the team offer.`)
   const max = maxEventTier(st, o.carUid, o.series)
   if (o.tier > max) fail(`Tier ${o.tier} needs ${STAGE_EVENT_TIER.race >= o.tier ? 'a higher upgrade stage and/or licence' : ''} — your car + licence allow tier ${max}.`)
   if (!o.tracks.length) fail('No tracks of the right type are available for this series in your sims.')
@@ -765,9 +777,10 @@ export function newSeason(st: CareerState, o: { series: SeriesId; car: CareerCar
   const classOk0 = circuitOk.filter((t) => suitableForSeries(t, o.series).ok)
   const classOk = group === 'clubman' ? fullLengthOnly(classOk0) : classOk0
   if (!classOk.length) fail(`${CLASS_GROUP_LABEL[group]} rules: ${CLASS_GROUP_RULE[group]} None of your installed tracks for this series fits.`)
-  if (o.region && st.ladder && o.region !== st.ladder.region && o.region !== st.ladder.home) fail(`${regionById(o.region)?.name ?? 'That region'} is locked. You race the ${regionById(st.ladder.region)?.short ?? 'current'} championship.`)
+  const seriesLadder = st.ladder ? { home: st.ladder.home, region: ladderRegionForSeries(st, o.series) } : undefined
+  if (o.region && seriesLadder && o.region !== seriesLadder.region && o.region !== seriesLadder.home) fail(`${regionById(o.region)?.name ?? 'That region'} is locked. You race the ${regionById(seriesLadder.region)?.short ?? 'current'} championship in ${ser?.short ?? o.series}.`)
   if (o.region) {
-    const status = regionStatus(regionsDone(st), o.tracks, st.ladder).find((x) => x.region.id === o.region)
+    const status = regionStatus(regionsDone(st), o.tracks, seriesLadder).find((x) => x.region.id === o.region)
     if (!status) fail('Unknown region.')
     if (!status!.unlocked) fail(`${status!.region.name} is locked. ${status!.reason}`)
   }
@@ -802,10 +815,12 @@ export function newSeason(st: CareerState, o: { series: SeriesId; car: CareerCar
   // v1.5.1 field size from the accepted grid (try-out benchmark): drivers include Liam
   const field = gridFor(st, o.series, o.tier)
   const nRivals = Math.max(1, field.drivers - 1)
-  let names = [...RIVAL_NAMES].map((x) => ({ x, k: r() })).sort((a, b) => a.k - b.k).map((x) => x.x).slice(0, Math.min(11, nRivals))
+  // v1.5.42: European / International seasons draw a fresh field from their own pool (rivalNamePool); British and the rest keep the home pool
+  const namePool = rivalNamePool(o.region)
+  let names = [...namePool.main].map((x) => ({ x, k: r() })).sort((a, b) => a.k - b.k).map((x) => x.x).slice(0, Math.min(11, nRivals))
   if (nRivals > 11) {
-    const left = [...RIVAL_NAMES].filter((x) => !names.includes(x)), xr = rng(`${seed}|grid`)
-    names = [...names, ...[...left, ...RIVAL_NAMES_EXTRA].map((x) => ({ x, k: xr() })).sort((a, b) => a.k - b.k).map((x) => x.x).slice(0, nRivals - 11)]
+    const left = [...namePool.main].filter((x) => !names.includes(x)), xr = rng(`${seed}|grid`)
+    names = [...names, ...[...left, ...namePool.extra].map((x) => ({ x, k: xr() })).sort((a, b) => a.k - b.k).map((x) => x.x).slice(0, nRivals - 11)]
   }
   // v1.5.7: AI drivers promoted with the player join this grid as its front-runners (driverPersona.ts)
   const fol = followersFor(st, o.tier).map((d) => d.name)
@@ -986,7 +1001,8 @@ export function settleRound(st: CareerState, roundId: string, o: Outcome, car: C
     const [id, seq] = nextId(s, 'tr')
     s = { ...s, seq, trophies: [...s.trophies, { id, at, hardcore: s.hardcore === true && !s.hardcoreBroken, title: `${pos === 1 ? 'Win' : pos === 2 ? '2nd place' : '3rd place'} — ${round.track.name}`, detail: `Season ${season.number}, round ${round.index} ${o.basis === 'ac-result' ? '(Assetto Corsa result)' : '(vs pace targets)'}`, tier: pos === 1 ? 'gold' : pos === 2 ? 'silver' : 'bronze', seasonId: season.id }] }
   }
-  return news(s, 'result', `${pos <= 3 ? 'Podium! ' : ''}P${pos} ${o.basis === 'ac-result' ? 'in Assetto Corsa' : 'vs the pace targets'} at ${round.track.name}${clean ? ', clean race' : ` with ${o.incidents} incident${o.incidents > 1 ? 's' : ''}`}. +${fmtCr(Math.round(prize))}.`, o.sessionId, at)
+  // v1.5.43 mid-season R&D: the AI field's upgrade packages fall due as rounds are settled (upgradeSystem.ts)
+  return deliverRdPackages(news(s, 'result', `${pos <= 3 ? 'Podium! ' : ''}P${pos} ${o.basis === 'ac-result' ? 'in Assetto Corsa' : 'vs the pace targets'} at ${round.track.name}${clean ? ', clean race' : ` with ${o.incidents} incident${o.incidents > 1 ? 's' : ''}`}. +${fmtCr(Math.round(prize))}.`, o.sessionId, at), season.id, at)
 }
 
 export function standings(season: Season): { id: string; name: string; points: number; colour: string; team?: string }[] {
@@ -1006,30 +1022,36 @@ export function teamStandings(season: Season): { id: string; name: string; point
 /** Top 3 promotes a league. An International win opens the next class and licence. Bottom two in International drop a league. */
 function applyLadder(st: CareerState, season: Season, pos: number, field: number, at: string): CareerState {
   const ladder = st.ladder ?? { home: (season.region ?? 'british') as RegionId, region: (season.region ?? 'british') as RegionId, classIndex: 0 }
-  const region = (season.region ?? ladder.region) as RegionId
+  const bySeries: Partial<Record<SeriesId, RegionId>> = { ...(ladder.bySeries ?? {}) }
+  const region = (season.region ?? ladderRegionForSeries(st, season.series)) as RegionId
   const base = `Season ${season.number} over: P${pos} in the championship with ${season.points} points.`
+  const withRegion = (nextReg: RegionId): CareerState => ({ ...st, ladder: { ...ladder, region: nextReg, bySeries: { ...bySeries, [season.series]: nextReg } } })
+  const branchOffer = BRANCH_OFFERS.find((o) => o.sourceSeries === season.series)
   if (region === 'international') {
     if (pos === 1) {
-      const next = Math.min(CLASS_LADDER.length - 1, ladder.classIndex + 1)
-      const seriesId = CLASS_LADDER[next]
-      const series = SERIES.find((x) => x.id === seriesId)
-      const lic = series?.minLicence
-      let s: CareerState = { ...st, ladder: { ...ladder, region: ladder.home, classIndex: next } }
-      if (lic && !s.licences.includes(lic)) s = { ...s, licences: [...s.licences, lic] }
-      const opened = next > ladder.classIndex ? `${series?.name ?? 'The next class'} is open${lic ? ` — ${licenceById(lic).name} issued` : ''}.` : 'You are already at the top class.'
-      return news(s, 'season', `${base} International champion. ${opened} Next season starts at home.`, undefined, at)
+      const s = withRegion('international')
+      if (branchOffer && hasAllThreeLevelWins(seriesWinsByLevel(s, season.series)) && branchOfferStatus(s, branchOffer.id) === 'pending') {
+        return news(s, 'contract', `${base} International champion! You have won National, European and International — ${branchOffer.teamName} have sent a ${branchOffer.title} to your inbox.`, undefined, at)
+      }
+      return news(s, 'season', `${base} International champion! Win all 3 levels (National, European & International) to receive a Team Offer for the next tier.`, undefined, at)
     }
     if (field >= 3 && pos >= field - 1) {
       const down = relegateRegion(ladder.home)
-      return news({ ...st, ladder: { ...ladder, region: down } }, 'season', `${base} Bottom two in the International Series. Relegated to the ${regionById(down)?.name}.`, undefined, at)
+      return news(withRegion(down), 'season', `${base} Bottom two in the International Series. Relegated to the ${regionById(down)?.name}.`, undefined, at)
     }
-    return news({ ...st, ladder: { ...ladder, region: 'international' } }, 'season', `${base} You stay in the International Series. Win it to move up a class.`, undefined, at)
+    return news(withRegion('international'), 'season', `${base} You stay in the International Series. Win P1 to complete the International level.`, undefined, at)
   }
-  if (pos <= 3) {
+  if (pos === 1) {
     const up = promoteRegion(ladder.home, region)
-    if (up) return news({ ...st, ladder: { ...ladder, region: up } }, 'season', `${base} Top 3. Invited to the ${regionById(up)?.name} next season.`, undefined, at)
+    if (up) {
+      const s = withRegion(up)
+      if (branchOffer && hasAllThreeLevelWins(seriesWinsByLevel(s, season.series)) && branchOfferStatus(s, branchOffer.id) === 'pending') {
+        return news(s, 'contract', `${base} Champion! You have won National, European and International — ${branchOffer.teamName} have sent a ${branchOffer.title} to your inbox.`, undefined, at)
+      }
+      return news(s, 'season', `${base} Champion (P1)! Promoted to the ${regionById(up)?.name} next season.`, undefined, at)
+    }
   }
-  return news({ ...st, ladder: { ...ladder, region } }, 'season', `${base} Outside the top 3, so you stay in the ${regionById(region)?.short} championship.`, undefined, at)
+  return news(withRegion(region), 'season', `${base} Only P1 advances — you stay in the ${regionById(region)?.short} championship.`, undefined, at)
 }
 
 export function endSeason(st: CareerState, seasonId: string, at = new Date().toISOString()): CareerState {

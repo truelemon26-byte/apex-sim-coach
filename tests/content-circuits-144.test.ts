@@ -54,7 +54,7 @@ describe('circuit-only classes', () => {
     const gt3car = allCareerCars([]).find((c) => c.series === 'gt3')!
     expect(restrictionFor('gt3', gt3car)).toBe('gt')
     let st = startCareer(emptyCareer(), '2027-01-04T10:00:00Z')
-    st = buyGarage({ ...st, credits: 10_000_000, licences: ['national', 'international', 'pro'] as never }, 'workshop')
+    st = buyGarage({ ...st, credits: 10_000_000, licences: ['national', 'international', 'pro'] as never, inbox: { read: [], starred: [], archived: [], replies: {}, offers: { 'branch:hothatch-pro': { status: 'accepted', at: '2027-01-04T10:00:00Z' } } } }, 'workshop')
     st = buyCar(st, gt3car)
     expect(() => newSeason(st, { series: 'gt3', car: gt3car, carUid: st.cars[0].uid, tier: 1, tracks: [howdon], fallback: true, level: 'semipro', startDate: '2027-02-01' })).toThrow(/Circuit-only class/)
     const s2 = newSeason(st, { series: 'gt3', car: gt3car, carUid: st.cars[0].uid, tier: 1, tracks: [howdon, ...acStock.filter((t) => t.type === 'gp')], fallback: false, level: 'semipro', startDate: '2027-02-01' })

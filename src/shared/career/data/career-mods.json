@@ -67,7 +67,9 @@
   "url": "https://www.assettoworld.com/track/lutech-karting-arena",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: UK kart circuit, best rated of the kart tracks. Signals (Assetto World, as of 9 Dec 2026): author: Lutech; version 1.6; updated Oct 27, 2024; rating 5 stars (3 votes); 15.9k downloads; needs CSP."
+  "notes": "Why: UK kart circuit, best rated of the kart tracks. Signals (Assetto World, as of 9 Dec 2026): author: Lutech; version 1.6; updated Oct 27, 2024; rating 5 stars (3 votes); 15.9k downloads; needs CSP.",
+  "country": "GB",
+  "region": "british"
  },
  {
   "series": "Karts",
@@ -77,7 +79,9 @@
   "url": "https://www.assettoworld.com/track/kart-green-kart-echirolles",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: Outdoor kart circuit, v1.2. Signals (Assetto World, as of 9 Dec 2026): author: alpadev; version 1.2; updated Mar 17, 2025; rating 5 stars (1 votes); 7.1k downloads; needs CSP."
+  "notes": "Why: Outdoor kart circuit, v1.2. Signals (Assetto World, as of 9 Dec 2026): author: alpadev; version 1.2; updated Mar 17, 2025; rating 5 stars (1 votes); 7.1k downloads; needs CSP.",
+  "country": "FR",
+  "region": "european"
  },
  {
   "series": "Karts",
@@ -87,7 +91,9 @@
   "url": "https://www.assettoworld.com/track/adria-kart",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: Outdoor kart circuit, 5 stars (1 vote). Signals (Assetto World, as of 9 Dec 2026): author: LuisB; updated Jul 7, 2024; rating 5 stars (1 votes); 6.8k downloads; needs CSP."
+  "notes": "Why: Outdoor kart circuit, 5 stars (1 vote). Signals (Assetto World, as of 9 Dec 2026): author: LuisB; updated Jul 7, 2024; rating 5 stars (1 votes); 6.8k downloads; needs CSP.",
+  "country": "IT",
+  "region": "european"
  },
  {
   "series": "Karts",
@@ -97,7 +103,9 @@
   "url": "https://www.assettoworld.com/track/wackersdorf-karting-indoor",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: Indoor kart layout for tight racing. Signals (Assetto World, as of 9 Dec 2026): author: shin956; version 1.0; updated Jan 11, 2025; rating 5 stars (2 votes); 4.0k downloads; needs CSP."
+  "notes": "Why: Indoor kart layout for tight racing. Signals (Assetto World, as of 9 Dec 2026): author: shin956; version 1.0; updated Jan 11, 2025; rating 5 stars (2 votes); 4.0k downloads; needs CSP.",
+  "country": "DE",
+  "region": "european"
  },
  {
   "series": "Karts",
@@ -107,7 +115,9 @@
   "url": "https://www.assettoworld.com/track/karting_genk",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: Extra kart circuit (no CSP needed). Signals (Assetto World, as of 9 Dec 2026): author: not named on page; updated Jul 18, 2024; rating 5 stars (1 votes); 4.1k downloads; CSP not flagged."
+  "notes": "Why: Extra kart circuit (no CSP needed). Signals (Assetto World, as of 9 Dec 2026): author: not named on page; updated Jul 18, 2024; rating 5 stars (1 votes); 4.1k downloads; CSP not flagged.",
+  "country": "BE",
+  "region": "european"
  },
  {
   "series": "Karts",
@@ -117,7 +127,9 @@
   "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
   "free": true,
   "acFolderGuess": null,
-  "notes": "STOCK Kunos content: base game. Short club layout, closest stock thing to a kart circuit. No stock karts exist in AC. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+  "notes": "STOCK Kunos content: base game. Short club layout, closest stock thing to a kart circuit. No stock karts exist in AC. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos.",
+  "country": "IT",
+  "region": "european"
  },
  {
   "series": "Karts",
@@ -127,7 +139,9 @@
   "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
   "free": true,
   "acFolderGuess": null,
-  "notes": "STOCK Kunos content: base game (free update). Fictional Scottish-style venue with a short layout. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+  "notes": "STOCK Kunos content: base game (free update). Fictional Scottish-style venue with a short layout. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos.",
+  "country": "GB",
+  "region": "british"
  },
  {
   "series": "Hot hatch street",
@@ -267,7 +281,9 @@
   "url": "https://www.assettoworld.com/track/high-force-hotel",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: High Force: North Pennines roads around Middleton-in-Teesdale (County Durham), the touge-style road network this career option should use. Hotel start. Signals (Assetto World, as of 9 Dec 2026): author: Brun; updated Mar 5, 2025; no rating yet; 4.8k downloads; needs CSP."
+  "notes": "Why: High Force: North Pennines roads around Middleton-in-Teesdale (County Durham), the touge-style road network this career option should use. Hotel start. Signals (Assetto World, as of 9 Dec 2026): author: Brun; updated Mar 5, 2025; no rating yet; 4.8k downloads; needs CSP.",
+  "country": "GB",
+  "region": "british"
  },
  {
   "series": "Hot hatch street",
@@ -277,7 +293,9 @@
   "url": "https://www.assettoworld.com/track/high-force-langdon-beck",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: Same High Force road network, Langdon Beck start. Signals (Assetto World, as of 9 Dec 2026): author: Brun; updated Oct 27, 2024; no rating yet; 9.9k downloads; needs CSP."
+  "notes": "Why: Same High Force road network, Langdon Beck start. Signals (Assetto World, as of 9 Dec 2026): author: Brun; updated Oct 27, 2024; no rating yet; 9.9k downloads; needs CSP.",
+  "country": "GB",
+  "region": "british"
  },
  {
   "series": "Hot hatch street",
@@ -287,7 +305,9 @@
   "url": "https://www.assettoworld.com/track/winter-high-force-hotel",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: Winter/snow version of High Force, Hotel start. Signals (Assetto World, as of 9 Dec 2026): author: Brun; updated Mar 29, 2025; rating 5 stars (1 votes); 7.2k downloads; needs CSP."
+  "notes": "Why: Winter/snow version of High Force, Hotel start. Signals (Assetto World, as of 9 Dec 2026): author: Brun; updated Mar 29, 2025; rating 5 stars (1 votes); 7.2k downloads; needs CSP.",
+  "country": "GB",
+  "region": "british"
  },
  {
   "series": "Hot hatch street",
@@ -297,7 +317,9 @@
   "url": "https://www.assettoworld.com/track/tamworth-uk-streets-full",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: UK town street circuit (Tamworth). Signals (Assetto World, as of 9 Dec 2026): author: CToretto; version 1.0; updated Apr 7, 2024; rating 4.5 stars (6 votes); 24.2k downloads; needs CSP."
+  "notes": "Why: UK town street circuit (Tamworth). Signals (Assetto World, as of 9 Dec 2026): author: CToretto; version 1.0; updated Apr 7, 2024; rating 4.5 stars (6 votes); 24.2k downloads; needs CSP.",
+  "country": "GB",
+  "region": "british"
  },
  {
   "series": "Hot hatch street",
@@ -307,7 +329,9 @@
   "url": "https://www.assettoworld.com/track/yorkshire-moors",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: UK moorland road; no description or author named on the page. Signals (Assetto World, as of 9 Dec 2026): author: not named on page; updated May 29, 2022; rating 5 stars (4 votes); 9.5k downloads; CSP not flagged."
+  "notes": "Why: UK moorland road; no description or author named on the page. Signals (Assetto World, as of 9 Dec 2026): author: not named on page; updated May 29, 2022; rating 5 stars (4 votes); 9.5k downloads; CSP not flagged.",
+  "country": "GB",
+  "region": "british"
  },
  {
   "series": "Hot hatch street",
@@ -317,7 +341,9 @@
   "url": "https://www.assettoworld.com/track/west-yorkshire-loop",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: UK road loop; early version (0.1). Signals (Assetto World, as of 9 Dec 2026): author: Assaultz; version 0.1; updated Jul 14, 2025; rating 5 stars (4 votes); 4.9k downloads; needs CSP."
+  "notes": "Why: UK road loop; early version (0.1). Signals (Assetto World, as of 9 Dec 2026): author: Assaultz; version 0.1; updated Jul 14, 2025; rating 5 stars (4 votes); 4.9k downloads; needs CSP.",
+  "country": "GB",
+  "region": "british"
  },
  {
   "series": "Hot hatch street",
@@ -327,7 +353,9 @@
   "url": "https://www.assettoworld.com/track/okawa-touge-outbound",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: Japanese touge mountain road, the tight and twisty alternative to the UK roads. Signals (Assetto World, as of 9 Dec 2026): author: Zeeko; updated Mar 14, 2024; rating 4 stars (2 votes); 16.6k downloads; needs CSP."
+  "notes": "Why: Japanese touge mountain road, the tight and twisty alternative to the UK roads. Signals (Assetto World, as of 9 Dec 2026): author: Zeeko; updated Mar 14, 2024; rating 4 stars (2 votes); 16.6k downloads; needs CSP.",
+  "country": "JP",
+  "region": "fareast"
  },
  {
   "series": "Hot hatch street",
@@ -387,7 +415,9 @@
   "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
   "free": true,
   "acFolderGuess": null,
-  "notes": "STOCK Kunos content: base game (free update). Fictional Scottish road venue; the closest stock thing to High Force. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+  "notes": "STOCK Kunos content: base game (free update). Fictional Scottish road venue; the closest stock thing to High Force. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos.",
+  "country": "GB",
+  "region": "british"
  },
  {
   "series": "Hot hatch street",
@@ -397,7 +427,9 @@
   "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
   "free": true,
   "acFolderGuess": null,
-  "notes": "STOCK Kunos content: base game (free update). Fictional desert road course with short/long routes. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+  "notes": "STOCK Kunos content: base game (free update). Fictional desert road course with short/long routes. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos.",
+  "country": "US",
+  "region": "americas"
  },
  {
   "series": "Hot hatch street",
@@ -407,7 +439,9 @@
   "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
   "free": true,
   "acFolderGuess": null,
-  "notes": "STOCK Kunos content: base game. Point-to-point mountain road. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+  "notes": "STOCK Kunos content: base game. Point-to-point mountain road. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos.",
+  "country": "IT",
+  "region": "european"
  },
  {
   "series": "VW Club Classic",
@@ -487,7 +521,9 @@
   "url": "https://www.assettoworld.com/track/cadwell-park-2022",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: Classic UK club circuit, a good home for small classics. Signals (Assetto World, as of 9 Dec 2026): author: Terra21; updated Dec 27, 2024; rating 5 stars (1 votes); 2.5k downloads; needs CSP."
+  "notes": "Why: Classic UK club circuit, a good home for small classics. Signals (Assetto World, as of 9 Dec 2026): author: Terra21; updated Dec 27, 2024; rating 5 stars (1 votes); 2.5k downloads; needs CSP.",
+  "country": "GB",
+  "region": "british"
  },
  {
   "series": "VW Club Classic",
@@ -497,7 +533,9 @@
   "url": "https://www.assettoworld.com/track/thruxton-1990s",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: Thruxton as it ran in the 1990s, matching the era of the cars. Signals (Assetto World, as of 9 Dec 2026): author: James Skinner; version 1.02; updated Apr 25, 2024; rating 4 stars (2 votes); 1.1k downloads; needs CSP."
+  "notes": "Why: Thruxton as it ran in the 1990s, matching the era of the cars. Signals (Assetto World, as of 9 Dec 2026): author: James Skinner; version 1.02; updated Apr 25, 2024; rating 4 stars (2 votes); 1.1k downloads; needs CSP.",
+  "country": "GB",
+  "region": "british"
  },
  {
   "series": "VW Club Classic",
@@ -507,7 +545,9 @@
   "url": "https://www.assettoworld.com/track/oulton-park-international-2022-2",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: UK club/national circuit with the Mk2-era cars. Signals (Assetto World, as of 9 Dec 2026): author: Reboot Team; version 1.7; updated Mar 20, 2024; no rating yet; 8.4k downloads; needs CSP."
+  "notes": "Why: UK club/national circuit with the Mk2-era cars. Signals (Assetto World, as of 9 Dec 2026): author: Reboot Team; version 1.7; updated Mar 20, 2024; no rating yet; 8.4k downloads; needs CSP.",
+  "country": "GB",
+  "region": "british"
  },
  {
   "series": "VW Club Classic",
@@ -517,7 +557,9 @@
   "url": "https://www.assettoworld.com/track/donington-park-gp-1",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: UK national circuit; wider and faster than the clubs. Signals (Assetto World, as of 9 Dec 2026): author: EShglz; updated Aug 4, 2025; rating 4.5 stars (3 votes); 2.2k downloads; needs CSP."
+  "notes": "Why: UK national circuit; wider and faster than the clubs. Signals (Assetto World, as of 9 Dec 2026): author: EShglz; updated Aug 4, 2025; rating 4.5 stars (3 votes); 2.2k downloads; needs CSP.",
+  "country": "GB",
+  "region": "british"
  },
  {
   "series": "VW Club Classic",
@@ -527,7 +569,9 @@
   "url": "https://www.assettoworld.com/track/lydden-hill-race-circuit",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: Short UK club circuit; no description and no author named. Signals (Assetto World, as of 9 Dec 2026): author: not named on page; updated May 29, 2022; no rating yet; 1.7k downloads; CSP not flagged."
+  "notes": "Why: Short UK club circuit; no description and no author named. Signals (Assetto World, as of 9 Dec 2026): author: not named on page; updated May 29, 2022; no rating yet; 1.7k downloads; CSP not flagged.",
+  "country": "GB",
+  "region": "british"
  },
  {
   "series": "VW Club Classic",
@@ -537,7 +581,9 @@
   "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
   "free": false,
   "acFolderGuess": null,
-  "notes": "STOCK Kunos content: Dream Pack 3 (paid DLC). Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+  "notes": "STOCK Kunos content: Dream Pack 3 (paid DLC). Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos.",
+  "country": "GB",
+  "region": "british"
  },
  {
   "series": "VW Club Classic",
@@ -547,7 +593,9 @@
   "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
   "free": true,
   "acFolderGuess": null,
-  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos.",
+  "country": "GB",
+  "region": "british"
  },
  {
   "series": "VW Club Classic",
@@ -557,7 +605,9 @@
   "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
   "free": true,
   "acFolderGuess": null,
-  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos.",
+  "country": "IT",
+  "region": "european"
  },
  {
   "series": "Rally",
@@ -727,7 +777,9 @@
   "url": "https://www.assettoworld.com/track/shakedown-rally-la-nucia",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: Rally shakedown stage (La Nucia, Spain by name), version 0.99. Signals (Assetto World, as of 9 Dec 2026): author: Genis Valls; version 0.99; updated Jan 18, 2025; rating 5 stars (3 votes); 9.8k downloads; needs CSP."
+  "notes": "Why: Rally shakedown stage (La Nucia, Spain by name), version 0.99. Signals (Assetto World, as of 9 Dec 2026): author: Genis Valls; version 0.99; updated Jan 18, 2025; rating 5 stars (3 votes); 9.8k downloads; needs CSP.",
+  "country": "ES",
+  "region": "european"
  },
  {
   "series": "Rally",
@@ -737,7 +789,9 @@
   "url": "https://www.assettoworld.com/track/rally-islas-canarias-las-vallas",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: Canary Islands rally stage, new in 2025. Signals (Assetto World, as of 9 Dec 2026): author: not named on page; version 1.0; updated May 4, 2025; rating 5 stars (2 votes); 10.3k downloads; needs CSP."
+  "notes": "Why: Canary Islands rally stage, new in 2025. Signals (Assetto World, as of 9 Dec 2026): author: not named on page; version 1.0; updated May 4, 2025; rating 5 stars (2 votes); 10.3k downloads; needs CSP.",
+  "country": "ES",
+  "region": "european"
  },
  {
   "series": "Rally",
@@ -747,7 +801,9 @@
   "url": "https://www.assettoworld.com/track/puy-du-lac-rally-2-sim-traxx",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: Stage by the Sim Traxx team. Signals (Assetto World, as of 9 Dec 2026): author: not named on page; updated May 26, 2022; rating 5 stars (1 votes); 14.7k downloads; needs CSP."
+  "notes": "Why: Stage by the Sim Traxx team. Signals (Assetto World, as of 9 Dec 2026): author: not named on page; updated May 26, 2022; rating 5 stars (1 votes); 14.7k downloads; needs CSP.",
+  "country": "FR",
+  "region": "european"
  },
  {
   "series": "Rally",
@@ -767,7 +823,9 @@
   "url": "https://www.assettoworld.com/track/goodwood-hillclimb-hq",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: Goodwood hillclimb (AW lists the UK), a short hill stage for the rally career. Signals (Assetto World, as of 9 Dec 2026): author: gunnar333; version 1.13; updated Jul 28, 2024; no rating yet; 6.9k downloads; needs CSP."
+  "notes": "Why: Goodwood hillclimb (AW lists the UK), a short hill stage for the rally career. Signals (Assetto World, as of 9 Dec 2026): author: gunnar333; version 1.13; updated Jul 28, 2024; no rating yet; 6.9k downloads; needs CSP.",
+  "country": "GB",
+  "region": "british"
  },
  {
   "series": "Rally",
@@ -777,7 +835,9 @@
   "url": "https://www.assettoworld.com/track/batang-kali-hillclimb",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: Hillclimb in Malaysia (AW country tag), 70k downloads. Signals (Assetto World, as of 9 Dec 2026): author: Project Kaido; updated May 10, 2023; rating 5 stars (1 votes); 70.6k downloads; needs CSP."
+  "notes": "Why: Hillclimb in Malaysia (AW country tag), 70k downloads. Signals (Assetto World, as of 9 Dec 2026): author: Project Kaido; updated May 10, 2023; rating 5 stars (1 votes); 70.6k downloads; needs CSP.",
+  "country": "MY",
+  "region": "fareast"
  },
  {
   "series": "Rally",
@@ -787,7 +847,9 @@
   "url": "https://www.assettoworld.com/track/transfagarasan-north-dn7c-hill-climb",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: Transfagarasan mountain road as a hillclimb; 47k downloads, no description. Signals (Assetto World, as of 9 Dec 2026): author: not named on page; updated Mar 31, 2023; rating 5 stars (2 votes); 46.9k downloads; needs CSP."
+  "notes": "Why: Transfagarasan mountain road as a hillclimb; 47k downloads, no description. Signals (Assetto World, as of 9 Dec 2026): author: not named on page; updated Mar 31, 2023; rating 5 stars (2 votes); 46.9k downloads; needs CSP.",
+  "country": "RO",
+  "region": "european"
  },
  {
   "series": "Rally",
@@ -827,7 +889,9 @@
   "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
   "free": true,
   "acFolderGuess": null,
-  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos.",
+  "country": "IT",
+  "region": "european"
  },
  {
   "series": "Touring / BTCC",
@@ -897,7 +961,9 @@
   "url": "https://www.assettoworld.com/track/oulton-park-international-2022-2",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: BTCC regular, International layout. Signals (Assetto World, as of 9 Dec 2026): author: Reboot Team; version 1.7; updated Mar 20, 2024; no rating yet; 8.4k downloads; needs CSP."
+  "notes": "Why: BTCC regular, International layout. Signals (Assetto World, as of 9 Dec 2026): author: Reboot Team; version 1.7; updated Mar 20, 2024; no rating yet; 8.4k downloads; needs CSP.",
+  "country": "GB",
+  "region": "british"
  },
  {
   "series": "Touring / BTCC",
@@ -907,7 +973,9 @@
   "url": "https://www.assettoworld.com/track/donington-park-gp-1",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: BTCC regular, GP layout. Signals (Assetto World, as of 9 Dec 2026): author: EShglz; updated Aug 4, 2025; rating 4.5 stars (3 votes); 2.2k downloads; needs CSP."
+  "notes": "Why: BTCC regular, GP layout. Signals (Assetto World, as of 9 Dec 2026): author: EShglz; updated Aug 4, 2025; rating 4.5 stars (3 votes); 2.2k downloads; needs CSP.",
+  "country": "GB",
+  "region": "british"
  },
  {
   "series": "Touring / BTCC",
@@ -917,7 +985,9 @@
   "url": "https://www.assettoworld.com/track/thruxton",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: BTCC regular (v2.02). Signals (Assetto World, as of 9 Dec 2026): author: James Skinner; version 2.02; updated Mar 14, 2024; rating 5 stars (1 votes); 3.1k downloads; needs CSP."
+  "notes": "Why: BTCC regular (v2.02). Signals (Assetto World, as of 9 Dec 2026): author: James Skinner; version 2.02; updated Mar 14, 2024; rating 5 stars (1 votes); 3.1k downloads; needs CSP.",
+  "country": "GB",
+  "region": "british"
  },
  {
   "series": "Touring / BTCC",
@@ -927,7 +997,9 @@
   "url": "https://www.assettoworld.com/track/knockhill2017",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: BTCC regular in Scotland; the page has no description or author. Signals (Assetto World, as of 9 Dec 2026): author: not named on page; updated Jan 7, 2025; no rating yet; 1.6k downloads; needs CSP."
+  "notes": "Why: BTCC regular in Scotland; the page has no description or author. Signals (Assetto World, as of 9 Dec 2026): author: not named on page; updated Jan 7, 2025; no rating yet; 1.6k downloads; needs CSP.",
+  "country": "GB",
+  "region": "british"
  },
  {
   "series": "Touring / BTCC",
@@ -937,7 +1009,9 @@
   "url": "https://www.assettoworld.com/track/snetterton-200-2",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: BTCC regular, 200 layout; only 589 downloads. Signals (Assetto World, as of 9 Dec 2026): author: Rainmaker; version 2.0; updated Jan 16, 2025; rating 5 stars (1 votes); 589 downloads; needs CSP."
+  "notes": "Why: BTCC regular, 200 layout; only 589 downloads. Signals (Assetto World, as of 9 Dec 2026): author: Rainmaker; version 2.0; updated Jan 16, 2025; rating 5 stars (1 votes); 589 downloads; needs CSP.",
+  "country": "GB",
+  "region": "british"
  },
  {
   "series": "Touring / BTCC",
@@ -997,7 +1071,9 @@
   "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
   "free": false,
   "acFolderGuess": null,
-  "notes": "STOCK Kunos content: Dream Pack 3 (paid DLC). Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+  "notes": "STOCK Kunos content: Dream Pack 3 (paid DLC). Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos.",
+  "country": "GB",
+  "region": "british"
  },
  {
   "series": "Touring / BTCC",
@@ -1007,7 +1083,9 @@
   "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
   "free": true,
   "acFolderGuess": null,
-  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos.",
+  "country": "GB",
+  "region": "british"
  },
  {
   "series": "GT4",
@@ -1077,7 +1155,9 @@
   "url": "https://www.assettoworld.com/track/suzuka-international-circuit-gp-gt4",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: Suzuka, 5 stars from 21 votes. Signals (Assetto World, as of 9 Dec 2026): author: Reboot Team; version 1.3; updated May 4, 2023; rating 5 stars (21 votes); 35.0k downloads; needs CSP."
+  "notes": "Why: Suzuka, 5 stars from 21 votes. Signals (Assetto World, as of 9 Dec 2026): author: Reboot Team; version 1.3; updated May 4, 2023; rating 5 stars (21 votes); 35.0k downloads; needs CSP.",
+  "country": "JP",
+  "region": "fareast"
  },
  {
   "series": "GT4",
@@ -1087,7 +1167,9 @@
   "url": "https://www.assettoworld.com/track/donington-park-gp-1",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: UK GT4 venue, GP layout. Signals (Assetto World, as of 9 Dec 2026): author: EShglz; updated Aug 4, 2025; rating 4.5 stars (3 votes); 2.2k downloads; needs CSP."
+  "notes": "Why: UK GT4 venue, GP layout. Signals (Assetto World, as of 9 Dec 2026): author: EShglz; updated Aug 4, 2025; rating 4.5 stars (3 votes); 2.2k downloads; needs CSP.",
+  "country": "GB",
+  "region": "british"
  },
  {
   "series": "GT4",
@@ -1097,7 +1179,9 @@
   "url": "https://www.assettoworld.com/track/oulton-park-international-2022-2",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: UK GT4 venue, International layout. Signals (Assetto World, as of 9 Dec 2026): author: Reboot Team; version 1.7; updated Mar 20, 2024; no rating yet; 8.4k downloads; needs CSP."
+  "notes": "Why: UK GT4 venue, International layout. Signals (Assetto World, as of 9 Dec 2026): author: Reboot Team; version 1.7; updated Mar 20, 2024; no rating yet; 8.4k downloads; needs CSP.",
+  "country": "GB",
+  "region": "british"
  },
  {
   "series": "GT4",
@@ -1107,7 +1191,9 @@
   "url": "https://www.assettoworld.com/track/snetterton-200-2",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: UK GT4 venue, 200 layout. Signals (Assetto World, as of 9 Dec 2026): author: Rainmaker; version 2.0; updated Jan 16, 2025; rating 5 stars (1 votes); 589 downloads; needs CSP."
+  "notes": "Why: UK GT4 venue, 200 layout. Signals (Assetto World, as of 9 Dec 2026): author: Rainmaker; version 2.0; updated Jan 16, 2025; rating 5 stars (1 votes); 589 downloads; needs CSP.",
+  "country": "GB",
+  "region": "british"
  },
  {
   "series": "GT4",
@@ -1117,7 +1203,9 @@
   "url": "https://www.assettoworld.com/track/thruxton",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: UK GT4 venue, v2.02. Signals (Assetto World, as of 9 Dec 2026): author: James Skinner; version 2.02; updated Mar 14, 2024; rating 5 stars (1 votes); 3.1k downloads; needs CSP."
+  "notes": "Why: UK GT4 venue, v2.02. Signals (Assetto World, as of 9 Dec 2026): author: James Skinner; version 2.02; updated Mar 14, 2024; rating 5 stars (1 votes); 3.1k downloads; needs CSP.",
+  "country": "GB",
+  "region": "british"
  },
  {
   "series": "GT4",
@@ -1167,7 +1255,9 @@
   "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
   "free": false,
   "acFolderGuess": null,
-  "notes": "STOCK Kunos content: Dream Pack 3 (paid DLC). Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+  "notes": "STOCK Kunos content: Dream Pack 3 (paid DLC). Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos.",
+  "country": "GB",
+  "region": "british"
  },
  {
   "series": "GT4",
@@ -1177,7 +1267,9 @@
   "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
   "free": true,
   "acFolderGuess": null,
-  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos.",
+  "country": "GB",
+  "region": "british"
  },
  {
   "series": "GT4",
@@ -1187,7 +1279,9 @@
   "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
   "free": true,
   "acFolderGuess": null,
-  "notes": "STOCK Kunos content: base game (free update). Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+  "notes": "STOCK Kunos content: base game (free update). Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos.",
+  "country": "NL",
+  "region": "european"
  },
  {
   "series": "GT3",
@@ -1267,7 +1361,9 @@
   "url": "https://www.assettoworld.com/track/bathurst-mount-panorama",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: Mount Panorama, 5 stars from 15 votes, 58k downloads. Signals (Assetto World, as of 9 Dec 2026): author: Reboot Team; version 1.1.2; updated Oct 24, 2024; rating 5 stars (15 votes); 58.3k downloads; needs CSP."
+  "notes": "Why: Mount Panorama, 5 stars from 15 votes, 58k downloads. Signals (Assetto World, as of 9 Dec 2026): author: Reboot Team; version 1.1.2; updated Oct 24, 2024; rating 5 stars (15 votes); 58.3k downloads; needs CSP.",
+  "country": "AU",
+  "region": "oceania"
  },
  {
   "series": "GT3",
@@ -1277,7 +1373,9 @@
   "url": "https://www.assettoworld.com/track/acf-portimao-2021",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: Portimao, a GT3 calendar staple. Signals (Assetto World, as of 9 Dec 2026): author: gunnar333; version 3.11; updated May 22, 2023; rating 5 stars (6 votes); 17.3k downloads; needs CSP."
+  "notes": "Why: Portimao, a GT3 calendar staple. Signals (Assetto World, as of 9 Dec 2026): author: gunnar333; version 3.11; updated May 22, 2023; rating 5 stars (6 votes); 17.3k downloads; needs CSP.",
+  "country": "PT",
+  "region": "european"
  },
  {
   "series": "GT3",
@@ -1287,7 +1385,9 @@
   "url": "https://www.assettoworld.com/track/circuit-of-the-americas-national",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: COTA, 5 stars from 6 votes. Signals (Assetto World, as of 9 Dec 2026): author: Reboot Team; version 1.16; updated Mar 14, 2024; rating 5 stars (6 votes); 32.6k downloads; needs CSP."
+  "notes": "Why: COTA, 5 stars from 6 votes. Signals (Assetto World, as of 9 Dec 2026): author: Reboot Team; version 1.16; updated Mar 14, 2024; rating 5 stars (6 votes); 32.6k downloads; needs CSP.",
+  "country": "US",
+  "region": "americas"
  },
  {
   "series": "GT3",
@@ -1297,7 +1397,9 @@
   "url": "https://www.assettoworld.com/track/interlagos-national",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: Interlagos National layout, 5 stars from 18 votes. Signals (Assetto World, as of 9 Dec 2026): author: VheEth; version 1.1; updated May 31, 2022; rating 5 stars (18 votes); 68.1k downloads; needs CSP."
+  "notes": "Why: Interlagos National layout, 5 stars from 18 votes. Signals (Assetto World, as of 9 Dec 2026): author: VheEth; version 1.1; updated May 31, 2022; rating 5 stars (18 votes); 68.1k downloads; needs CSP.",
+  "country": "BR",
+  "region": "americas"
  },
  {
   "series": "GT3",
@@ -1307,7 +1409,9 @@
   "url": "https://www.assettoworld.com/track/suzuka-international-circuit-gp-gt4",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: Suzuka GP, 5 stars from 21 votes. Signals (Assetto World, as of 9 Dec 2026): author: Reboot Team; version 1.3; updated May 4, 2023; rating 5 stars (21 votes); 35.0k downloads; needs CSP."
+  "notes": "Why: Suzuka GP, 5 stars from 21 votes. Signals (Assetto World, as of 9 Dec 2026): author: Reboot Team; version 1.3; updated May 4, 2023; rating 5 stars (21 votes); 35.0k downloads; needs CSP.",
+  "country": "JP",
+  "region": "fareast"
  },
  {
   "series": "GT3",
@@ -1377,7 +1481,9 @@
   "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
   "free": true,
   "acFolderGuess": null,
-  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos.",
+  "country": "BE",
+  "region": "european"
  },
  {
   "series": "GT3",
@@ -1387,7 +1493,9 @@
   "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
   "free": true,
   "acFolderGuess": null,
-  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos.",
+  "country": "DE",
+  "region": "european"
  },
  {
   "series": "GT3",
@@ -1397,7 +1505,9 @@
   "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
   "free": true,
   "acFolderGuess": null,
-  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos.",
+  "country": "IT",
+  "region": "european"
  },
  {
   "series": "GT3",
@@ -1407,7 +1517,9 @@
   "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
   "free": false,
   "acFolderGuess": null,
-  "notes": "STOCK Kunos content: Dream Pack 2 (paid DLC). Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+  "notes": "STOCK Kunos content: Dream Pack 2 (paid DLC). Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos.",
+  "country": "ES",
+  "region": "european"
  },
  {
   "series": "Endurance / prototype",
@@ -1477,7 +1589,9 @@
   "url": "https://www.assettoworld.com/track/circuit-de-la-sarthe-le-mans",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: Le Mans (Circuit de la Sarthe); version 0.6 so still unfinished. Signals (Assetto World, as of 9 Dec 2026): author: Fenryr; version 0.6; updated Dec 5, 2024; rating 5 stars (4 votes); 21.3k downloads; needs CSP."
+  "notes": "Why: Le Mans (Circuit de la Sarthe); version 0.6 so still unfinished. Signals (Assetto World, as of 9 Dec 2026): author: Fenryr; version 0.6; updated Dec 5, 2024; rating 5 stars (4 votes); 21.3k downloads; needs CSP.",
+  "country": "FR",
+  "region": "european"
  },
  {
   "series": "Endurance / prototype",
@@ -1487,7 +1601,9 @@
   "url": "https://www.assettoworld.com/track/acf-le-mans-24h",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: Le Mans 24h layout, version 3.1 (updated Aug 2025). Signals (Assetto World, as of 9 Dec 2026): author: Reboot Team; version 3.1; updated Aug 12, 2025; rating 4.5 stars (3 votes); 16.4k downloads; needs CSP."
+  "notes": "Why: Le Mans 24h layout, version 3.1 (updated Aug 2025). Signals (Assetto World, as of 9 Dec 2026): author: Reboot Team; version 3.1; updated Aug 12, 2025; rating 4.5 stars (3 votes); 16.4k downloads; needs CSP.",
+  "country": "FR",
+  "region": "european"
  },
  {
   "series": "Endurance / prototype",
@@ -1497,7 +1613,9 @@
   "url": "https://www.assettoworld.com/track/spa-francorchamps-endurance",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: Spa for the 24-hour/endurance setup (Sep 2025). Signals (Assetto World, as of 9 Dec 2026): author: Fenryr; version 1.05; updated Sep 19, 2025; rating 5 stars (4 votes); 12.4k downloads; needs CSP."
+  "notes": "Why: Spa for the 24-hour/endurance setup (Sep 2025). Signals (Assetto World, as of 9 Dec 2026): author: Fenryr; version 1.05; updated Sep 19, 2025; rating 5 stars (4 votes); 12.4k downloads; needs CSP.",
+  "country": "BE",
+  "region": "european"
  },
  {
   "series": "Endurance / prototype",
@@ -1507,7 +1625,9 @@
   "url": "https://www.assettoworld.com/track/daytona-2024-nascar-road-course",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: Daytona road course for the IMSA-style rung. Signals (Assetto World, as of 9 Dec 2026): author: JohnR; version 1.0; updated Jul 14, 2025; rating 4.5 stars (3 votes); 16.9k downloads; needs CSP."
+  "notes": "Why: Daytona road course for the IMSA-style rung. Signals (Assetto World, as of 9 Dec 2026): author: JohnR; version 1.0; updated Jul 14, 2025; rating 4.5 stars (3 votes); 16.9k downloads; needs CSP.",
+  "country": "US",
+  "region": "americas"
  },
  {
   "series": "Endurance / prototype",
@@ -1517,7 +1637,9 @@
   "url": "https://www.assettoworld.com/track/acf-portimao-2021",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: Portimao, a WEC/IMSA-style stop. Signals (Assetto World, as of 9 Dec 2026): author: gunnar333; version 3.11; updated May 22, 2023; rating 5 stars (6 votes); 17.3k downloads; needs CSP."
+  "notes": "Why: Portimao, a WEC/IMSA-style stop. Signals (Assetto World, as of 9 Dec 2026): author: gunnar333; version 3.11; updated May 22, 2023; rating 5 stars (6 votes); 17.3k downloads; needs CSP.",
+  "country": "PT",
+  "region": "european"
  },
  {
   "series": "Endurance / prototype",
@@ -1577,7 +1699,9 @@
   "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
   "free": false,
   "acFolderGuess": null,
-  "notes": "STOCK Kunos content: Dream Pack 1 (paid DLC). Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+  "notes": "STOCK Kunos content: Dream Pack 1 (paid DLC). Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos.",
+  "country": "DE",
+  "region": "european"
  },
  {
   "series": "Endurance / prototype",
@@ -1587,7 +1711,9 @@
   "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
   "free": true,
   "acFolderGuess": null,
-  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos.",
+  "country": "BE",
+  "region": "european"
  },
  {
   "series": "Endurance / prototype",
@@ -1597,7 +1723,9 @@
   "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
   "free": true,
   "acFolderGuess": null,
-  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos.",
+  "country": "IT",
+  "region": "european"
  },
  {
   "series": "Formula ladder",
@@ -1667,7 +1795,9 @@
   "url": "https://www.assettoworld.com/track/2022-monaco-f1-grand-prix",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: Monaco street circuit with 109k downloads; the page has no description, so origin is not stated. Signals (Assetto World, as of 9 Dec 2026): author: Pyyer; version 1.0; updated Aug 1, 2024; rating 5 stars (27 votes); 109.7k downloads; needs CSP."
+  "notes": "Why: Monaco street circuit with 109k downloads; the page has no description, so origin is not stated. Signals (Assetto World, as of 9 Dec 2026): author: Pyyer; version 1.0; updated Aug 1, 2024; rating 5 stars (27 votes); 109.7k downloads; needs CSP.",
+  "country": "MC",
+  "region": "european"
  },
  {
   "series": "Formula ladder",
@@ -1677,7 +1807,9 @@
   "url": "https://www.assettoworld.com/track/suzuka-f1-2023",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: Suzuka 2023 for the top rungs; same author as Monaco and no description. Signals (Assetto World, as of 9 Dec 2026): author: Pyyer; version 2.0; updated Nov 14, 2024; rating 5 stars (3 votes); 22.9k downloads; needs CSP."
+  "notes": "Why: Suzuka 2023 for the top rungs; same author as Monaco and no description. Signals (Assetto World, as of 9 Dec 2026): author: Pyyer; version 2.0; updated Nov 14, 2024; rating 5 stars (3 votes); 22.9k downloads; needs CSP.",
+  "country": "JP",
+  "region": "fareast"
  },
  {
   "series": "Formula ladder",
@@ -1687,7 +1819,9 @@
   "url": "https://www.assettoworld.com/track/interlagos-gp",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: Interlagos GP layout, 68k downloads. Signals (Assetto World, as of 9 Dec 2026): author: VheEth; version 1.1; updated May 31, 2022; rating 5 stars (2 votes); 68.1k downloads; needs CSP."
+  "notes": "Why: Interlagos GP layout, 68k downloads. Signals (Assetto World, as of 9 Dec 2026): author: VheEth; version 1.1; updated May 31, 2022; rating 5 stars (2 votes); 68.1k downloads; needs CSP.",
+  "country": "BR",
+  "region": "americas"
  },
  {
   "series": "Formula ladder",
@@ -1697,7 +1831,9 @@
   "url": "https://www.assettoworld.com/track/circuit-of-the-americas-national",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: COTA, F1 calendar staple. Signals (Assetto World, as of 9 Dec 2026): author: Reboot Team; version 1.16; updated Mar 14, 2024; rating 5 stars (6 votes); 32.6k downloads; needs CSP."
+  "notes": "Why: COTA, F1 calendar staple. Signals (Assetto World, as of 9 Dec 2026): author: Reboot Team; version 1.16; updated Mar 14, 2024; rating 5 stars (6 votes); 32.6k downloads; needs CSP.",
+  "country": "US",
+  "region": "americas"
  },
  {
   "series": "Formula ladder",
@@ -1707,7 +1843,9 @@
   "url": "https://www.assettoworld.com/track/silverstone-2005-grand-prix",
   "free": true,
   "acFolderGuess": null,
-  "notes": "Why: Silverstone 2005 GP layout, a period-correct option for older cars. Signals (Assetto World, as of 9 Dec 2026): author: Kniker97; version 1.01; updated Aug 1, 2024; rating 4.5 stars (3 votes); 3.6k downloads; needs CSP."
+  "notes": "Why: Silverstone 2005 GP layout, a period-correct option for older cars. Signals (Assetto World, as of 9 Dec 2026): author: Kniker97; version 1.01; updated Aug 1, 2024; rating 4.5 stars (3 votes); 3.6k downloads; needs CSP.",
+  "country": "GB",
+  "region": "british"
  },
  {
   "series": "Formula ladder",
@@ -1767,7 +1905,9 @@
   "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
   "free": true,
   "acFolderGuess": null,
-  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos.",
+  "country": "GB",
+  "region": "british"
  },
  {
   "series": "Formula ladder",
@@ -1777,7 +1917,9 @@
   "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
   "free": true,
   "acFolderGuess": null,
-  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+  "notes": "STOCK Kunos content: base game. Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos.",
+  "country": "IT",
+  "region": "european"
  },
  {
   "series": "Formula ladder",
@@ -1787,7 +1929,9 @@
   "url": "https://traxion.gg/complete-assetto-corsa-track-list/",
   "free": false,
   "acFolderGuess": null,
-  "notes": "STOCK Kunos content: Red Pack (paid DLC). Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos."
+  "notes": "STOCK Kunos content: Red Pack (paid DLC). Base-game content is included with the game purchase; DLC is paid on Steam. Source is a third-party list (traxion.gg / onlineracedriver.com / Wikipedia), not Kunos.",
+  "country": "AT",
+  "region": "european"
  },
  {
   "series": "Touring / BTCC",
@@ -1808,5 +1952,1433 @@
   "free": true,
   "acFolderGuess": null,
   "notes": "Why: 1992 Group A Astra (Assetto World class Gr.A7), added in 1.5.36 so the Opel club has three cars. Signals (Assetto World, as of 17 Dec 2026): author: Kronos Simracing; 230 bhp, 980 kg, front-wheel drive; encrypted; updated Nov 12, 2026; requires DLC: Tripl3 Pack. Folder name suggested by AW thumbnail path: rfc_opel_astra_gsi_gra (not stated on the page)."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "track",
+  "name": "Brands Hatch - GP",
+  "url": "https://www.assettoworld.com/track/brands-hatch-gp-1",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "GB",
+  "region": "british",
+  "notes": "Why: Full Brands Hatch GP mod circuit (3.9 km, 24 pits); iconic UK GP/GT venue. Signals (Assetto World, as of 17 Dec 2026): country: United Kingdom; author: unknown; updated Nov 17, 2024; 5,444 downloads; 3.9 km; 24 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "VW Club Classic",
+  "tier": "VW Club Classic",
+  "kind": "track",
+  "name": "Goodwood",
+  "url": "https://www.assettoworld.com/track/goodwood-2",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "GB",
+  "region": "british",
+  "notes": "Why: Classic fast Goodwood Motor Circuit (3.0 km, 32 pits); pure historic UK club circuit. Signals (Assetto World, as of 17 Dec 2026): country: United Kingdom; author: unknown; updated Jan 15, 2025; 3,502 downloads; 3.0 km; 32 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "Croft 2019",
+  "url": "https://www.assettoworld.com/track/croft-2019",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "GB",
+  "region": "british",
+  "notes": "Why: BTCC staple Croft Circuit in North Yorkshire (3.4 km, 32 pits). Signals (Assetto World, as of 17 Dec 2026): country: United Kingdom; author: Zwiss; version 3.5; updated Mar 20, 2024; 1,253 downloads; 3.4 km; 32 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "castle combe",
+  "url": "https://www.assettoworld.com/track/castle-combe",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "GB",
+  "region": "british",
+  "notes": "Why: Fast, bumpy Wiltshire club & national circuit Castle Combe (3.0 km, 26 pits). Signals (Assetto World, as of 17 Dec 2026): country: United Kingdom; author: unknown; updated Dec 27, 2024; 865 downloads; 3.0 km; 26 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "VW Club Classic",
+  "tier": "VW Club Classic",
+  "kind": "track",
+  "name": "Mallory Park 2022 - Car Circuit",
+  "url": "https://www.assettoworld.com/track/mallory-park-2022-car-circuit",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "GB",
+  "region": "british",
+  "notes": "Why: Short Leicestershire club circuit Mallory Park (36 pits); classic UK grassroots racing. Signals (Assetto World, as of 17 Dec 2026): country: United Kingdom; author: Nukedrop; version 1.0; updated Aug 1, 2024; 804 downloads; 1.0 km; 36 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "VW Club Classic",
+  "tier": "VW Club Classic",
+  "kind": "track",
+  "name": "Anglesey Coastal",
+  "url": "https://www.assettoworld.com/track/anglesey-coastal",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "GB",
+  "region": "british",
+  "notes": "Why: Scenic Welsh coastal club circuit Anglesey Coastal (2.5 km, 38 pits). Signals (Assetto World, as of 17 Dec 2026): country: United Kingdom; author: Unknown; updated Dec 3, 2024; 569 downloads; 2.5 km; 38 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "track",
+  "name": "Paul Ricard 2021",
+  "url": "https://www.assettoworld.com/track/paul-ricard-2021",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "FR",
+  "region": "european",
+  "notes": "Why: Circuit Paul Ricard Le Castellet (5.8 km, 50 pits); major French GP & GT World Challenge venue. Signals (Assetto World, as of 17 Dec 2026): country: France; author: BlackCelica; version FINAL - 23/06/2021; updated Aug 18, 2024; 15,488 downloads; 5.8 km; 50 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "track",
+  "name": "Magny Cours",
+  "url": "https://www.assettoworld.com/track/magny-cours",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "FR",
+  "region": "european",
+  "notes": "Why: Circuit de Nevers Magny-Cours (4.4 km, 26 pits); former French GP & GT3 regular. Signals (Assetto World, as of 17 Dec 2026): country: France; author: Unknown; updated May 31, 2022; 5,147 downloads; 4.4 km; 26 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "track",
+  "name": "Dijon-Prenois GP",
+  "url": "https://www.assettoworld.com/track/dijon-prenois-gp",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "FR",
+  "region": "european",
+  "notes": "Why: Classic fast, flowing French circuit Dijon-Prenois GP (3.9 km, 24 pits). Signals (Assetto World, as of 17 Dec 2026): country: France; author: Rainmaker; updated Jun 27, 2022; 5,192 downloads; 3.9 km; 24 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "track",
+  "name": "Paul Armagnac Nogaro 2024",
+  "url": "https://www.assettoworld.com/track/paul-armagnac-nogaro-2024",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "FR",
+  "region": "european",
+  "notes": "Why: Circuit Paul Armagnac Nogaro (3.6 km, 58 pits); French GT4 Easter Cup home. Signals (Assetto World, as of 17 Dec 2026): country: France; author: Ginot Team; updated Mar 21, 2025; 4,747 downloads; 3.6 km; 58 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "Ledenon 2011",
+  "url": "https://www.assettoworld.com/track/ledenon-2011",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "FR",
+  "region": "european",
+  "notes": "Why: Undulating anti-clockwise French national circuit Lédenon (3.1 km, 32 pits). Signals (Assetto World, as of 17 Dec 2026): country: France; author: ACTK; version 2.0; updated Dec 20, 2024; 1,925 downloads; 3.1 km; 32 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "Circuit de PAU - 31 pits",
+  "url": "https://www.assettoworld.com/track/circuit-de-pau-31-pits",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "FR",
+  "region": "european",
+  "notes": "Why: Historic closed street circuit Circuit de Pau (2.8 km, 31 pits); home of the Pau Grand Prix. Signals (Assetto World, as of 17 Dec 2026): country: France; author: Unknown; updated May 31, 2022; 1,248 downloads; 2.8 km; 31 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - tracks",
+  "kind": "track",
+  "name": "Hockenheim - GP",
+  "url": "https://www.assettoworld.com/track/hockenheim-gp",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "DE",
+  "region": "european",
+  "notes": "Why: Hockenheimring GP circuit (4.6 km, 26 pits); premier German GP & DTM venue. Signals (Assetto World, as of 17 Dec 2026): country: Germany; author: VheEth; version 1.3; updated Jul 1, 2022; 21,960 downloads; 4.6 km; 26 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "Lausitzring DTM",
+  "url": "https://www.assettoworld.com/track/lausitzring-dtm",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "DE",
+  "region": "european",
+  "notes": "Why: Lausitzring DTM layout (3.3 km, 42 pits); modern German touring & GT circuit. Signals (Assetto World, as of 17 Dec 2026): country: Germany; author: TM-Modding; version 1.51; updated Aug 4, 2024; 3,406 downloads; 3.3 km; 42 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "track",
+  "name": "Oschersleben GP",
+  "url": "https://www.assettoworld.com/track/oschersleben-gp",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "DE",
+  "region": "european",
+  "notes": "Why: Motorsport Arena Oschersleben GP (3.7 km, 40 pits); technical German DTM/GT4 circuit. Signals (Assetto World, as of 17 Dec 2026): country: Germany; author: TM-Modding; version 2.0; updated Apr 25, 2024; 2,430 downloads; 3.7 km; 40 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "track",
+  "name": "Bilster Berg",
+  "url": "https://www.assettoworld.com/track/bilster-berg",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "DE",
+  "region": "european",
+  "notes": "Why: Bilster Berg Drive Resort (4.1 km, 40 pits); undulating Tilke-designed German club circuit. Signals (Assetto World, as of 17 Dec 2026): country: Germany; author: Legion; version 1.0; updated Feb 19, 2025; 2,582 downloads; 4.1 km; 40 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "Norisring",
+  "url": "https://www.assettoworld.com/track/norisring",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "DE",
+  "region": "european",
+  "notes": "Why: Norisring closed street circuit in Nuremberg (2.0 km, 36 pits); iconic DTM street race. Signals (Assetto World, as of 17 Dec 2026): country: Germany; author: com8; version 3.23; updated Dec 26, 2024; 2,279 downloads; 2.0 km; 36 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "Sachsenring 2022",
+  "url": "https://www.assettoworld.com/track/sachsenring-2022",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "DE",
+  "region": "european",
+  "notes": "Why: Sachsenring (3.0 km, 32 pits); fast, hilly German national & ADAC GT Masters circuit. Signals (Assetto World, as of 17 Dec 2026): country: Germany; author: gunnar333; version 1.23; updated Feb 15, 2025; 1,092 downloads; 3.0 km; 32 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - tracks",
+  "kind": "track",
+  "name": "Imola Circuit 2024",
+  "url": "https://www.assettoworld.com/track/imola-circuit-2024",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "IT",
+  "region": "european",
+  "notes": "Why: Modern 2024 Autodromo Enzo e Dino Ferrari Imola (4.9 km, 38 pits). Signals (Assetto World, as of 17 Dec 2026): country: Italy; author: updates from racinjoe013; version 1.5; updated Dec 26, 2024; 7,618 downloads; 4.9 km; 38 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "track",
+  "name": "Misano World Circuit",
+  "url": "https://www.assettoworld.com/track/misano-world-circuit-3",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "IT",
+  "region": "european",
+  "notes": "Why: Misano World Circuit Marco Simoncelli (4.0 km, 30 pits); GT World Challenge Europe venue. Signals (Assetto World, as of 17 Dec 2026): country: Italy; author: EMA; updated Jan 31, 2025; 2,712 downloads; 4.0 km; 30 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "track",
+  "name": "Autodromo del Mugello",
+  "url": "https://www.assettoworld.com/track/mugello",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "IT",
+  "region": "european",
+  "notes": "Why: Autodromo Internazionale del Mugello (5.2 km, 24 pits); flowing Tuscan GP circuit. Signals (Assetto World, as of 17 Dec 2026): country: Italy; author: unknown; updated Nov 17, 2024; 2,095 downloads; 5.2 km; 24 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "VW Club Classic",
+  "tier": "VW Club Classic",
+  "kind": "track",
+  "name": "Varano",
+  "url": "https://www.assettoworld.com/track/varano",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "IT",
+  "region": "european",
+  "notes": "Why: Autodromo Riccardo Paletti Varano (2.0 km, 26 pits); tight Italian club circuit. Signals (Assetto World, as of 17 Dec 2026): country: Italy; author: fix; version 1.1; updated Jan 11, 2025; 2,299 downloads; 2.0 km; 26 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - tracks",
+  "kind": "track",
+  "name": "Barcelona 2023",
+  "url": "https://www.assettoworld.com/track/barcelona-2023-1",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "ES",
+  "region": "european",
+  "notes": "Why: Updated 2023 Circuit de Barcelona-Catalunya (4.7 km, 24 pits); modern F1/GT3 layout. Signals (Assetto World, as of 17 Dec 2026): country: Spain; author: Fenryr; version V3; updated Nov 21, 2024; 13,259 downloads; 4.7 km; 24 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "track",
+  "name": "Motorland Aragon Speed",
+  "url": "https://www.assettoworld.com/track/motorland-aragon-speed-1",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "ES",
+  "region": "european",
+  "notes": "Why: MotorLand Aragón (5.2 km, 26 pits); modern FIA Grade 1 Spanish GP circuit. Signals (Assetto World, as of 17 Dec 2026): country: Spain; author: Neil Shaw; version 1.3; updated Apr 10, 2024; 4,944 downloads; 5.2 km; 26 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "Circuito del Jarama",
+  "url": "https://www.assettoworld.com/track/circuito-del-jarama",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "ES",
+  "region": "european",
+  "notes": "Why: Classic Circuito del Jarama in Madrid (3.9 km, 40 pits); former Spanish GP & touring venue. Signals (Assetto World, as of 17 Dec 2026): country: Spain; author: Unknown; updated May 29, 2022; 2,958 downloads; 3.9 km; 40 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "track",
+  "name": "Circuit Ricardo Tormo 2023",
+  "url": "https://www.assettoworld.com/track/circuit-ricardo-tormo-2023",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "ES",
+  "region": "european",
+  "notes": "Why: Circuit Ricardo Tormo Valencia (4.1 km, 45 pits); stadium-style Spanish GP circuit. Signals (Assetto World, as of 17 Dec 2026): country: Spain; author: Fenryr; version 0.4; updated Dec 16, 2024; 2,063 downloads; 4.1 km; 45 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "track",
+  "name": "Jerez GP",
+  "url": "https://www.assettoworld.com/track/jerez-gp-1",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "ES",
+  "region": "european",
+  "notes": "Why: Circuito de Jerez GP (4.4 km, 35 pits); classic Andalusian GP & testing circuit. Signals (Assetto World, as of 17 Dec 2026): country: Spain; author: unknown; updated Feb 26, 2025; 1,645 downloads; 4.4 km; 35 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "Navarra",
+  "url": "https://www.assettoworld.com/track/navarra",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "ES",
+  "region": "european",
+  "notes": "Why: Circuito de Navarra (3.0 km, 21 pits); technical Spanish national & GT circuit. Signals (Assetto World, as of 17 Dec 2026): country: Spain; author: Unknown; updated Mar 2, 2025; 2,120 downloads; 3.0 km; 21 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "track",
+  "name": "Estoril",
+  "url": "https://www.assettoworld.com/track/estoril",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "PT",
+  "region": "european",
+  "notes": "Why: Autódromo do Estoril (4.2 km, 35 pits); historic Portuguese GP & endurance circuit. Signals (Assetto World, as of 17 Dec 2026): country: Portugal; author: unknown; updated Feb 15, 2025; 3,079 downloads; 4.2 km; 35 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "Circuito Internacional de Vila Real",
+  "url": "https://www.assettoworld.com/track/circuito-internacional-de-vila-real-1",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "PT",
+  "region": "european",
+  "notes": "Why: Circuito Internacional de Vila Real (4.0 km, 28 pits); iconic Portuguese WTCR closed street circuit. Signals (Assetto World, as of 17 Dec 2026): country: Portugal; author: Mario Morais; version 1.1; updated Mar 15, 2025; 1,251 downloads; 4.0 km; 28 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "track",
+  "name": "Zolder",
+  "url": "https://www.assettoworld.com/track/zolder-1",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "BE",
+  "region": "european",
+  "notes": "Why: Circuit Zolder (4.0 km, 43 pits); former Belgian GP, DTM & 24 Hours of Zolder circuit. Signals (Assetto World, as of 17 Dec 2026): country: Belgium; author: unknown; updated Mar 5, 2025; 1,769 downloads; 4.0 km; 43 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "VW Club Classic",
+  "tier": "VW Club Classic",
+  "kind": "track",
+  "name": "Circuit Jules Tacheny Mettet",
+  "url": "https://www.assettoworld.com/track/circuit-jules-tacheny-mettet",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "BE",
+  "region": "european",
+  "notes": "Why: Circuit Jules Tacheny Mettet (2.3 km, 32 pits); compact Belgian club & touring circuit. Signals (Assetto World, as of 17 Dec 2026): country: Belgium; author: Unknown; updated May 29, 2022; 2,067 downloads; 2.3 km; 32 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - tracks",
+  "kind": "track",
+  "name": "Dutch GP - Zandvoort",
+  "url": "https://www.assettoworld.com/track/dutch-gp-zandvoort",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "NL",
+  "region": "european",
+  "notes": "Why: Modern banked Dutch GP Zandvoort (4.3 km, 32 pits). Signals (Assetto World, as of 17 Dec 2026): country: Netherlands; author: Unknown; version 1.31; updated Jun 27, 2022; 12,432 downloads; 4.3 km; 32 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "track",
+  "name": "Assen TT Circuit",
+  "url": "https://www.assettoworld.com/track/assen-tt-circuit",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "NL",
+  "region": "european",
+  "notes": "Why: TT Circuit Assen (4.5 km, 30 pits); fast Dutch GP & DTM venue. Signals (Assetto World, as of 17 Dec 2026): country: Netherlands; author: ACTK; version 1.3; updated Dec 18, 2024; 1,044 downloads; 4.5 km; 30 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - tracks",
+  "kind": "track",
+  "name": "Red bull Ring 2021",
+  "url": "https://www.assettoworld.com/track/red-bull-ring-2021",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "AT",
+  "region": "european",
+  "notes": "Why: Updated Red Bull Ring 2021 Spielberg (4.3 km, 28 pits). Signals (Assetto World, as of 17 Dec 2026): country: Austria; author: Unknown; updated Jun 27, 2022; 10,750 downloads; 4.3 km; 28 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "Salzburgring",
+  "url": "https://www.assettoworld.com/track/salzburgring",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "AT",
+  "region": "european",
+  "notes": "Why: Salzburgring (4.3 km, 30 pits); high-speed Austrian alpine touring circuit. Signals (Assetto World, as of 17 Dec 2026): country: Austria; author: Unknown; updated Nov 7, 2024; 1,634 downloads; 4.3 km; 30 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - tracks",
+  "kind": "track",
+  "name": "Hungaroring ACC 2024",
+  "url": "https://www.assettoworld.com/track/hungaroring-acc-2024-1",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "HU",
+  "region": "european",
+  "notes": "Why: Hungaroring 2024 (4.4 km, 30 pits); tight, technical Hungarian GP & GT3 circuit. Signals (Assetto World, as of 17 Dec 2026): country: Hungary; author: racinjoe013; version 1.2; updated Nov 29, 2024; 12,554 downloads; 4.4 km; 30 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "track",
+  "name": "Balaton Park Circuit",
+  "url": "https://www.assettoworld.com/track/balaton-park-circuit-1",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "HU",
+  "region": "european",
+  "notes": "Why: Balaton Park Circuit (4.1 km, 20 pits); modern FIA Grade 2 Hungarian circuit. Signals (Assetto World, as of 17 Dec 2026): country: Hungary; author: Unknown; version 1.0; updated Aug 9, 2025; 1,102 downloads; 4.1 km; 20 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "track",
+  "name": "Pannonia-ring 2019 final version",
+  "url": "https://www.assettoworld.com/track/pannonia-ring-2019-final-version",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "HU",
+  "region": "european",
+  "notes": "Why: Pannonia-Ring (4.7 km, 30 pits); sweeping Hungarian club & GT circuit. Signals (Assetto World, as of 17 Dec 2026): country: Hungary; author: Tibor Beke; version final; updated Aug 4, 2024; 1,025 downloads; 4.7 km; 30 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "track",
+  "name": "Automotodrom Brno",
+  "url": "https://www.assettoworld.com/track/automotodrom-brno-1",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "CZ",
+  "region": "european",
+  "notes": "Why: Automotodrom Brno / Masaryk Circuit (5.0 km, 30 pits); wide, flowing Czech GP circuit. Signals (Assetto World, as of 17 Dec 2026): country: Czech Republic; author: Mascot; version 3.1; updated Nov 14, 2024; 5,554 downloads; 5.0 km; 30 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "Autodrom Most 2019",
+  "url": "https://www.assettoworld.com/track/autodrom-most-2019",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "CZ",
+  "region": "european",
+  "notes": "Why: Autodrom Most (4.2 km, 42 pits); Czech DTM, WTCR & GT circuit. Signals (Assetto World, as of 17 Dec 2026): country: Czech Republic; author: Reboot Team; version 1.01; updated Jul 1, 2022; 3,816 downloads; 4.2 km; 42 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "VW Club Classic",
+  "tier": "VW Club Classic",
+  "kind": "track",
+  "name": "Knutstorp",
+  "url": "https://www.assettoworld.com/track/knutstorp",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "SE",
+  "region": "european",
+  "notes": "Why: Ring Knutstorp (2.1 km, 24 pits); hilly Swedish STCC & club circuit. Signals (Assetto World, as of 17 Dec 2026): country: Sweden; author: actrackreboot; version 0.9; updated Jun 27, 2022; 2,282 downloads; 2.1 km; 24 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "Mantorp Park",
+  "url": "https://www.assettoworld.com/track/mantorp-park",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "SE",
+  "region": "european",
+  "notes": "Why: Mantorp Park (3.1 km, 32 pits); classic Swedish touring car venue. Signals (Assetto World, as of 17 Dec 2026): country: Sweden; author: ACTK; version 1.02; updated Dec 16, 2024; 2,095 downloads; 3.1 km; 32 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "track",
+  "name": "Anderstorp 2007",
+  "url": "https://www.assettoworld.com/track/anderstorp-2007",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "SE",
+  "region": "european",
+  "notes": "Why: Anderstorp Raceway (4.0 km, 22 pits); former Swedish GP & FIA GT circuit. Signals (Assetto World, as of 17 Dec 2026): country: Sweden; author: Unknown; updated Jul 1, 2022; 1,492 downloads; 4.0 km; 22 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "Mondello Park",
+  "url": "https://www.assettoworld.com/track/mondello-park",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "IE",
+  "region": "european",
+  "notes": "Why: Mondello Park (3.5 km, 34 pits); Ireland's premier international racing circuit. Signals (Assetto World, as of 17 Dec 2026): country: Ireland; author: Unknown; updated May 29, 2022; 7,780 downloads; 3.5 km; 34 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "Tor Poznań",
+  "url": "https://www.assettoworld.com/track/tor-poznan-1",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "PL",
+  "region": "european",
+  "notes": "Why: Tor Poznań (4.1 km, 23 pits); Poland's flagship national racing circuit. Signals (Assetto World, as of 17 Dec 2026): country: Poland; author: Unknown; version 0.9.1; updated Jan 24, 2025; 2,164 downloads; 4.1 km; 23 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "track",
+  "name": "Silesia Ring",
+  "url": "https://www.assettoworld.com/track/silesia-ring",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "PL",
+  "region": "european",
+  "notes": "Why: Silesia Ring (3.7 km, 25 pits); modern Polish circuit built on a former airfield. Signals (Assetto World, as of 17 Dec 2026): country: Poland; author: Ragnar Simulator; version 1.1.2; updated Oct 27, 2024; 1,721 downloads; 3.7 km; 25 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - tracks",
+  "kind": "track",
+  "name": "Istanbul Park 2021 - GP Circuit",
+  "url": "https://www.assettoworld.com/track/istanbul-park-2021-gp-circuit",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "TR",
+  "region": "european",
+  "notes": "Why: Istanbul Park 2021 GP Circuit (5.3 km, 28 pits); home of the famous Turn 8. Signals (Assetto World, as of 17 Dec 2026): country: Turkey; author: AC Reboot Team; version 2.1; updated Dec 16, 2024; 8,189 downloads; 5.3 km; 28 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "Ahvenisto Race Circuit",
+  "url": "https://www.assettoworld.com/track/ahvenisto-race-circuit-1",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "FI",
+  "region": "european",
+  "notes": "Why: Ahvenisto Race Circuit (4.0 km, 30 pits); dramatic hilly Finnish circuit. Signals (Assetto World, as of 17 Dec 2026): country: Finland; author: AllAlongTheRacetrack; version 2; updated May 14, 2025; 1,362 downloads; 4.0 km; 30 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "track",
+  "name": "Botniaring",
+  "url": "https://www.assettoworld.com/track/botniaring",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "FI",
+  "region": "european",
+  "notes": "Why: Botniaring (4.0 km, 20 pits); Finland's longest permanent racing circuit. Signals (Assetto World, as of 17 Dec 2026): country: Finland; author: Jaasu; version v0.9; updated Feb 19, 2025; 209 downloads; 4.0 km; 20 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "Jyllands-Ringen GP",
+  "url": "https://www.assettoworld.com/track/acf-jyllands-ringen-gp",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "DK",
+  "region": "european",
+  "notes": "Why: FDM Jyllandsringen GP (2.3 km, 30 pits); Denmark's premier touring car circuit. Signals (Assetto World, as of 17 Dec 2026): country: Denmark; author: ACF=Assetto Corsa Fanboy; version v.0.95; updated Feb 27, 2025; 850 downloads; 2.3 km; 30 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "track",
+  "name": "Rudskogen Motorsenter",
+  "url": "https://www.assettoworld.com/track/rudskogen-motorsenter",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "NO",
+  "region": "european",
+  "notes": "Why: Rudskogen Motorsenter (3.1 km, 25 pits); Norway's Tilke-upgraded national circuit. Signals (Assetto World, as of 17 Dec 2026): country: Norway; author: Pugsang; version v1.1_01Mar2022; updated Mar 20, 2024; 5,649 downloads; 3.1 km; 25 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "Vålerbanen F1",
+  "url": "https://www.assettoworld.com/track/valerbanen-f1",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "NO",
+  "region": "european",
+  "notes": "Why: Vålerbanen (4.0 km, 40 pits); Norwegian national circuit. Signals (Assetto World, as of 17 Dec 2026): country: Norway; author: AllAlongTheRacetrack; updated Nov 15, 2025; 596 downloads; 4.0 km; 40 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - tracks",
+  "kind": "track",
+  "name": "Bremgarten",
+  "url": "https://www.assettoworld.com/track/bremgarten",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "CH",
+  "region": "european",
+  "notes": "Why: Historic Circuit Bremgarten (7.3 km, 36 pits); classic Swiss Grand Prix road circuit. Signals (Assetto World, as of 17 Dec 2026): country: Switzerland; author: Fat-Alfie; version v1.01; updated Feb 19, 2025; 1,261 downloads; 7.3 km; 36 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "track",
+  "name": "Road America",
+  "url": "https://www.assettoworld.com/track/blckbox-road-america",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "US",
+  "region": "americas",
+  "notes": "Why: Road America Elkhart Lake (6.4 km, 43 pits); iconic American IMSA/IndyCar road course. Signals (Assetto World, as of 17 Dec 2026): country: United States; author: BLCKBOX; version 0.1; updated Jun 2, 2024; 5,504 downloads; 6.4 km; 43 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Endurance / prototype",
+  "tier": "Endurance / prototype",
+  "kind": "track",
+  "name": "Sebring International Raceway (Raceday)",
+  "url": "https://www.assettoworld.com/track/sebring-international-raceway-raceday",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "US",
+  "region": "americas",
+  "notes": "Why: Sebring International Raceway (6.0 km, 32 pits); home of the 12 Hours of Sebring. Signals (Assetto World, as of 17 Dec 2026): country: United States; author: Reboot Team; version 1.1; updated Nov 7, 2024; 14,134 downloads; 6.0 km; 32 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Endurance / prototype",
+  "tier": "Endurance / prototype",
+  "kind": "track",
+  "name": "Road Atlanta",
+  "url": "https://www.assettoworld.com/track/road-atlanta",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "US",
+  "region": "americas",
+  "notes": "Why: Michelin Raceway Road Atlanta (4.1 km, 36 pits); home of Petit Le Mans. Signals (Assetto World, as of 17 Dec 2026): country: United States; author: Unknown; updated May 31, 2022; 13,886 downloads; 4.1 km; 36 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "track",
+  "name": "Watkins Glen Boot",
+  "url": "https://www.assettoworld.com/track/watkins-glen-boot",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "US",
+  "region": "americas",
+  "notes": "Why: Watkins Glen International Boot layout (5.4 km, 43 pits); classic US GP & IMSA endurance track. Signals (Assetto World, as of 17 Dec 2026): country: United States; author: LilSki; updated Mar 5, 2025; 4,162 downloads; 5.4 km; 43 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "track",
+  "name": "Laguna Seca",
+  "url": "https://www.assettoworld.com/track/laguna-seca-2",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "US",
+  "region": "americas",
+  "notes": "Why: WeatherTech Raceway Laguna Seca (3.0 km, 24 pits); home of the Corkscrew. Signals (Assetto World, as of 17 Dec 2026): country: United States; author: unknown; updated Nov 17, 2024; 2,923 downloads; 3.0 km; 24 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "Sonoma Raceway Indy Circuit",
+  "url": "https://www.assettoworld.com/track/sonoma-raceway-indy-circuit",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "US",
+  "region": "americas",
+  "notes": "Why: Sonoma Raceway Indy Circuit (3.8 km, 36 pits); undulating California road course. Signals (Assetto World, as of 17 Dec 2026): country: United States; author: Reboot Team; version 1.1; updated Jan 5, 2025; 2,456 downloads; 3.8 km; 40 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - tracks",
+  "kind": "track",
+  "name": "Miami International Autodrome",
+  "url": "https://www.assettoworld.com/track/miami-international-autodrome-2",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "US",
+  "region": "americas",
+  "notes": "Why: Miami International Autodrome (5.4 km, 28 pits); modern US F1 street circuit. Signals (Assetto World, as of 17 Dec 2026): country: United States; author: Pyyer; version 3.0; updated May 10, 2023; 20,390 downloads; 5.4 km; 28 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - tracks",
+  "kind": "track",
+  "name": "Las Vegas 2023",
+  "url": "https://www.assettoworld.com/track/las-vegas-2023",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "US",
+  "region": "americas",
+  "notes": "Why: Las Vegas Strip Circuit 2023 (6.0 km, 22 pits); high-speed F1 night street circuit. Signals (Assetto World, as of 17 Dec 2026): country: United States; author: unknown; updated May 4, 2023; 25,834 downloads; 6.0 km; 22 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - tracks",
+  "kind": "track",
+  "name": "Montreal",
+  "url": "https://www.assettoworld.com/track/montreal",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "CA",
+  "region": "americas",
+  "notes": "Why: Circuit Gilles Villeneuve Montreal (4.4 km, 40 pits); classic Canadian Grand Prix circuit. Signals (Assetto World, as of 17 Dec 2026): country: Canada; author: Terra21; updated May 31, 2022; 10,792 downloads; 4.4 km; 40 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "track",
+  "name": "Mosport",
+  "url": "https://www.assettoworld.com/track/mosport",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "CA",
+  "region": "americas",
+  "notes": "Why: Canadian Tire Motorsport Park / Mosport (4.0 km, 30 pits); fast, old-school IMSA circuit. Signals (Assetto World, as of 17 Dec 2026): country: Canada; author: Terra21; updated May 31, 2022; 4,168 downloads; 4.0 km; 30 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "track",
+  "name": "Mont Tremblant GP",
+  "url": "https://www.assettoworld.com/track/mont-tremblant-gp",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "CA",
+  "region": "americas",
+  "notes": "Why: Circuit Mont-Tremblant GP (4.3 km, 30 pits); scenic Quebec hills GP circuit. Signals (Assetto World, as of 17 Dec 2026): country: Canada; author: Reboot Team; version 1.1; updated Jan 20, 2025; 1,359 downloads; 4.3 km; 30 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "Circuit de Trois-Rivières",
+  "url": "https://www.assettoworld.com/track/circuit-de-trois-rivieres",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "CA",
+  "region": "americas",
+  "notes": "Why: Circuit de Trois-Rivières (2.4 km, 32 pits); classic Canadian closed street circuit. Signals (Assetto World, as of 17 Dec 2026): country: Canada; author: ACTK; version 1.1; updated Dec 22, 2024; 572 downloads; 2.4 km; 32 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - tracks",
+  "kind": "track",
+  "name": "Mexico 2026",
+  "url": "https://www.assettoworld.com/track/mexico-2026",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "MX",
+  "region": "americas",
+  "notes": "Why: Autódromo Hermanos Rodríguez Mexico City (4.3 km, 30 pits); Mexican Grand Prix circuit. Signals (Assetto World, as of 17 Dec 2026): country: Mexico; author: Fenryr; version 1.0; updated Nov 7, 2026; 1,419 downloads; 4.3 km; 30 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "Parque Fundidora Monterrey",
+  "url": "https://www.assettoworld.com/track/parque-fundidora-monterrey",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "MX",
+  "region": "americas",
+  "notes": "Why: Parque Fundidora Monterrey (3.4 km, 22 pits); former Champ Car parkland street circuit. Signals (Assetto World, as of 17 Dec 2026): country: Mexico; author: 13x; version 1.1; updated Jul 11, 2022; 1,723 downloads; 3.4 km; 22 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "track",
+  "name": "Autódromo Monterrey - Full Circuit",
+  "url": "https://www.assettoworld.com/track/autodromo-monterrey-full-circuit",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "MX",
+  "region": "americas",
+  "notes": "Why: Autódromo Monterrey Full Circuit (3.0 km, 30 pits); permanent Mexican national circuit. Signals (Assetto World, as of 17 Dec 2026): country: Mexico; author: AllAlongTheRacetrack; updated Aug 18, 2024; 789 downloads; 3.0 km; 30 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "Goiânia",
+  "url": "https://www.assettoworld.com/track/goiania",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "BR",
+  "region": "americas",
+  "notes": "Why: Autódromo Internacional de Goiânia (3.8 km, 22 pits); Stock Car Brasil regular. Signals (Assetto World, as of 17 Dec 2026): country: Brazil; author: VheEth; version 2.1; updated Aug 1, 2022; 2,776 downloads; 3.8 km; 22 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "Cascavel",
+  "url": "https://www.assettoworld.com/track/cascavel",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "BR",
+  "region": "americas",
+  "notes": "Why: Autódromo Internacional de Cascavel (3.0 km, 36 pits); fast Brazilian touring circuit. Signals (Assetto World, as of 17 Dec 2026): country: Brazil; author: frankalexandre; version 2.1; updated Nov 7, 2024; 2,132 downloads; 3.0 km; 36 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "track",
+  "name": "Curitiba",
+  "url": "https://www.assettoworld.com/track/curitiba",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "BR",
+  "region": "americas",
+  "notes": "Why: Autódromo Internacional de Curitiba (3.7 km, 30 pits); former WTCC & Stock Car venue. Signals (Assetto World, as of 17 Dec 2026): country: Brazil; author: VheEth; version 2.0; updated Jun 27, 2022; 1,612 downloads; 3.7 km; 30 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - tracks",
+  "kind": "track",
+  "name": "Jacarepagua (GP Layout)",
+  "url": "https://www.assettoworld.com/track/jacarepagua-gp-layout",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "BR",
+  "region": "americas",
+  "notes": "Why: Historic Jacarepaguá GP Layout Rio de Janeiro (3.0 km, 44 pits); former Brazilian GP venue. Signals (Assetto World, as of 17 Dec 2026): country: Brazil; author: mordido; version 2.1; updated Aug 1, 2024; 1,492 downloads; 3.0 km; 44 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "track",
+  "name": "Potrero de los Funes Circuit",
+  "url": "https://www.assettoworld.com/track/potrero-de-los-funes-circuit",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "AR",
+  "region": "americas",
+  "notes": "Why: Potrero de los Funes Circuit (6.3 km, 36 pits); dramatic FIA GT1 volcanic-lake circuit. Signals (Assetto World, as of 17 Dec 2026): country: Argentina; author: Unknown; updated May 29, 2022; 3,433 downloads; 6.3 km; 36 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "track",
+  "name": "Villicum",
+  "url": "https://www.assettoworld.com/track/villicum",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "AR",
+  "region": "americas",
+  "notes": "Why: Circuito San Juan Villicum (4.2 km, 32 pits); modern FIA Grade 2 Argentine circuit. Signals (Assetto World, as of 17 Dec 2026): country: Argentina; author: kalex94; version v0.5; updated May 31, 2022; 3,308 downloads; 4.2 km; 32 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "track",
+  "name": "Autódromo Internacional de Termas de Río Hondo",
+  "url": "https://www.assettoworld.com/track/autodromo-internacional-de-termas-de-rio-hondo",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "AR",
+  "region": "americas",
+  "notes": "Why: Autódromo Internacional de Termas de Río Hondo (4.0 km, 37 pits); MotoGP & WTCC venue. Signals (Assetto World, as of 17 Dec 2026): country: Argentina; author: Hannii22; version 2.0; updated Feb 17, 2025; 2,554 downloads; 4.0 km; 37 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - tracks",
+  "kind": "track",
+  "name": "Buenos Aires 1979",
+  "url": "https://www.assettoworld.com/track/buenos-aires-1979",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "AR",
+  "region": "americas",
+  "notes": "Why: Autódromo Oscar y Juan Gálvez Buenos Aires (6.0 km, 22 pits); historic Argentine GP circuit. Signals (Assetto World, as of 17 Dec 2026): country: Argentina; author: Rainmaker; version 2.0; updated Apr 25, 2024; 1,589 downloads; 6.0 km; 22 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - tracks",
+  "kind": "track",
+  "name": "Bahrain International Circuit Grand Prix Circuit",
+  "url": "https://www.assettoworld.com/track/bahrain-international-circuit-grand-prix-circuit",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "BH",
+  "region": "middleeast",
+  "notes": "Why: Bahrain International Circuit GP layout (5.4 km, 36 pits); F1 & WEC desert circuit. Signals (Assetto World, as of 17 Dec 2026): country: Bahrain; author: Lavalamp641; version 2.2; updated May 4, 2023; 16,701 downloads; 5.4 km; 36 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Endurance / prototype",
+  "tier": "Endurance / prototype",
+  "kind": "track",
+  "name": "Bahrain International Circuit Endurance Circuit",
+  "url": "https://www.assettoworld.com/track/bahrain-international-circuit-endurance-circuit",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "BH",
+  "region": "middleeast",
+  "notes": "Why: Bahrain International Circuit Endurance layout (6.3 km, 36 pits). Signals (Assetto World, as of 17 Dec 2026): country: Bahrain; author: Lavalamp641; version 2.2; updated May 4, 2023; 16,700 downloads; 6.3 km; 36 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - tracks",
+  "kind": "track",
+  "name": "Abu Dhabi 2022",
+  "url": "https://www.assettoworld.com/track/abu-dhabi-2022",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "AE",
+  "region": "middleeast",
+  "notes": "Why: Yas Marina Circuit Abu Dhabi 2022 revised GP layout (5.3 km, 32 pits). Signals (Assetto World, as of 17 Dec 2026): country: United Arab Emirates; author: Pyyer; version 1.0; updated Oct 24, 2024; 44,993 downloads; 5.3 km; 32 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Endurance / prototype",
+  "tier": "Endurance / prototype",
+  "kind": "track",
+  "name": "Dubai Autodrome GP",
+  "url": "https://www.assettoworld.com/track/dubai-autodrome-gp",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "AE",
+  "region": "middleeast",
+  "notes": "Why: Dubai Autodrome GP (5.4 km, 60 pits); home of the Dubai 24H. Signals (Assetto World, as of 17 Dec 2026): country: United Arab Emirates; author: Reboot Team; version v0.81; updated Nov 7, 2024; 2,318 downloads; 5.4 km; 60 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - tracks",
+  "kind": "track",
+  "name": "Jeddah Corniche Circuit",
+  "url": "https://www.assettoworld.com/track/jeddah-corniche-circuit",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "SA",
+  "region": "middleeast",
+  "notes": "Why: Jeddah Corniche Circuit (6.0 km, 20 pits); ultra-fast F1 Red Sea street circuit. Signals (Assetto World, as of 17 Dec 2026): country: Saudi Arabia; author: CHiQuiFReaKy; version Beta 0.7.5; updated Nov 21, 2024; 4,478 downloads; 6.0 km; 20 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - tracks",
+  "kind": "track",
+  "name": "Losail 2021",
+  "url": "https://www.assettoworld.com/track/losail-2021",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "QA",
+  "region": "middleeast",
+  "notes": "Why: Lusail / Losail International Circuit (5.4 km, 46 pits); Qatar GP & WEC 1812 km venue. Signals (Assetto World, as of 17 Dec 2026): country: Qatar; author: Lucho; updated May 4, 2023; 7,579 downloads; 5.4 km; 46 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - tracks",
+  "kind": "track",
+  "name": "Baku GP 2022",
+  "url": "https://www.assettoworld.com/track/baku-gp-2022",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "AZ",
+  "region": "middleeast",
+  "notes": "Why: Baku City Circuit GP 2022 (6.0 km, 30 pits); iconic high-speed & castle-section F1 street circuit. Signals (Assetto World, as of 17 Dec 2026): country: Azerbaijan; author: Terra21 reworked patrikPat; version 1.0; updated May 19, 2023; 54,472 downloads; 6.0 km; 30 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "VW Club Classic",
+  "tier": "VW Club Classic",
+  "kind": "track",
+  "name": "Tsukuba Circuit Full",
+  "url": "https://www.assettoworld.com/track/tsukuba-circuit-full",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "JP",
+  "region": "fareast",
+  "notes": "Why: Tsukuba Circuit Full (2.0 km, 30 pits); legendary Japanese time-attack & club circuit. Signals (Assetto World, as of 17 Dec 2026): country: Japan; author: ДЯДЯ ДИМА; updated Jul 11, 2022; 14,890 downloads; 2.0 km; 30 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "track",
+  "name": "motegi",
+  "url": "https://www.assettoworld.com/track/motegi",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "JP",
+  "region": "fareast",
+  "notes": "Why: Mobility Resort Motegi Road Course (5.6 km, 18 pits); Super GT & Super Formula venue. Signals (Assetto World, as of 17 Dec 2026): country: Japan; author: unknown; updated May 26, 2025; 6,723 downloads; 5.6 km; 18 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "track",
+  "name": "Fuji Speedway - GP 2017",
+  "url": "https://www.assettoworld.com/track/fuji_speedway-gp_2017",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "JP",
+  "region": "fareast",
+  "notes": "Why: Fuji Speedway GP 2017 (4.6 km, 45 pits); WEC 6 Hours of Fuji & Super GT venue (non-flagged version). Signals (Assetto World, as of 17 Dec 2026): country: Japan; author: ManekingTS; updated Apr 7, 2024; 3,744 downloads; 4.6 km; 45 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "track",
+  "name": "Okayama Grand Prix",
+  "url": "https://www.assettoworld.com/track/okayama-grand-prix-2",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "JP",
+  "region": "fareast",
+  "notes": "Why: Okayama International Circuit GP (3.7 km, 36 pits); technical Super GT opener. Signals (Assetto World, as of 17 Dec 2026): country: Japan; author: Mitja Bonca; updated Apr 17, 2025; 2,574 downloads; 3.7 km; 36 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "track",
+  "name": "Autopolis International Racing Course - Full Course",
+  "url": "https://www.assettoworld.com/track/autopolis-international-racing-course-full-course",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "JP",
+  "region": "fareast",
+  "notes": "Why: Autopolis International Racing Course (4.6 km, 26 pits); mountainous Kyushu Super GT circuit. Signals (Assetto World, as of 17 Dec 2026): country: Japan; author: Slightly Mad Studios; version 1.0; updated Jul 21, 2024; 2,276 downloads; 4.6 km; 26 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "track",
+  "name": "Sportsland SUGO",
+  "url": "https://www.assettoworld.com/track/sportsland_sugo",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "JP",
+  "region": "fareast",
+  "notes": "Why: Sportsland SUGO (3.7 km, 26 pits); fast, narrow, undulating Japanese national circuit. Signals (Assetto World, as of 17 Dec 2026): country: Japan; author: ManekingTS; updated Jan 15, 2025; 2,182 downloads; 3.7 km; 26 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - tracks",
+  "kind": "track",
+  "name": "Shanghai International Circuit",
+  "url": "https://www.assettoworld.com/track/blckbox-shanghai-international-circuit-advanced",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "CN",
+  "region": "fareast",
+  "notes": "Why: Shanghai International Circuit (5.4 km, 60 pits); Chinese Grand Prix & GT World Challenge Asia venue. Signals (Assetto World, as of 17 Dec 2026): country: China; author: BLCKBOX; version v1.5; updated Jun 2, 2024; 9,977 downloads; 5.4 km; 60 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "track",
+  "name": "Zhuhai International Circuit",
+  "url": "https://www.assettoworld.com/track/zhuhai",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "CN",
+  "region": "fareast",
+  "notes": "Why: Zhuhai International Circuit (4.0 km, 26 pits); China's original permanent racing circuit. Signals (Assetto World, as of 17 Dec 2026): country: China; author: unknown; updated Jul 7, 2024; 3,488 downloads; 4.0 km; 26 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "Ningbo International Speedpark",
+  "url": "https://www.assettoworld.com/track/ningbo-international-speedpark-1",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "CN",
+  "region": "fareast",
+  "notes": "Why: Ningbo International Speedpark (3.9 km, 32 pits); FIA WTCR & TCR Asia circuit. Signals (Assetto World, as of 17 Dec 2026): country: China; author: PolyCode; version 1.2; updated Jul 19, 2022; 2,320 downloads; 3.9 km; 32 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "VW Club Classic",
+  "tier": "VW Club Classic",
+  "kind": "track",
+  "name": "Shanghai Tianma Circuit",
+  "url": "https://www.assettoworld.com/track/shanghai-tianma-circuit",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "CN",
+  "region": "fareast",
+  "notes": "Why: Shanghai Tianma Circuit (2.0 km, 28 pits); compact Chinese touring & club track. Signals (Assetto World, as of 17 Dec 2026): country: China; author: Unknown; updated Jan 6, 2025; 1,793 downloads; 2.0 km; 28 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "Macau Grand Prix",
+  "url": "https://www.assettoworld.com/track/macau-grand-prix-1",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "MO",
+  "region": "fareast",
+  "notes": "Why: Macau Guia Circuit (6.1 km, 30 pits); world-famous F3, FIA GT World Cup & TCR closed street circuit. Signals (Assetto World, as of 17 Dec 2026): country: China; author: Reboot Team; version 1.01; updated Nov 10, 2024; 21,984 downloads; 6.1 km; 30 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - tracks",
+  "kind": "track",
+  "name": "Singapore Grand Prix 2020",
+  "url": "https://www.assettoworld.com/track/singapore-grand-prix-2020",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "SG",
+  "region": "fareast",
+  "notes": "Why: Marina Bay Street Circuit Singapore GP (5.1 km, 30 pits); F1 night street circuit. Signals (Assetto World, as of 17 Dec 2026): country: Singapore; author: unknown; updated Nov 7, 2024; 14,422 downloads; 5.1 km; 30 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - tracks",
+  "kind": "track",
+  "name": "Sepang International Circuit",
+  "url": "https://www.assettoworld.com/track/sepang-international-circuit",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "MY",
+  "region": "fareast",
+  "notes": "Why: Sepang International Circuit (5.5 km, 28 pits); wide, flowing Malaysian GP & Super GT venue. Signals (Assetto World, as of 17 Dec 2026): country: Malaysia; author: thestrobe8; version 1.25; updated Jun 2, 2024; 12,038 downloads; 5.5 km; 28 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "track",
+  "name": "Inje Speedium",
+  "url": "https://www.assettoworld.com/track/inje-speedium",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "KR",
+  "region": "fareast",
+  "notes": "Why: Inje Speedium (3.0 km, 31 pits); undulating South Korean GT & TCR Asia circuit. Signals (Assetto World, as of 17 Dec 2026): country: South Korea; author: Unknown; updated Jan 16, 2025; 3,302 downloads; 3.0 km; 31 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - tracks",
+  "kind": "track",
+  "name": "Korea 2024 - Grand Prix Circuit",
+  "url": "https://www.assettoworld.com/track/korea-2024-grand-prix-circuit",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "KR",
+  "region": "fareast",
+  "notes": "Why: Korea International Circuit Yeongam GP (5.6 km, 32 pits); former Korean Grand Prix venue. Signals (Assetto World, as of 17 Dec 2026): country: South Korea; author: macci dESIGN; version 1.2; updated Jan 10, 2025; 1,820 downloads; 5.6 km; 32 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "track",
+  "name": "Chang International Circuit",
+  "url": "https://www.assettoworld.com/track/chang-international-circuit-1",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "TH",
+  "region": "fareast",
+  "notes": "Why: Chang International Circuit Buriram (4.0 km, 40 pits); FIA Grade 1 Thai GT & Super GT venue. Signals (Assetto World, as of 17 Dec 2026): country: Thailand; author: unknown; updated Dec 27, 2024; 4,453 downloads; 4.0 km; 40 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "track",
+  "name": "Mandalika International Circuit",
+  "url": "https://www.assettoworld.com/track/mandalika-international-circuit",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "ID",
+  "region": "fareast",
+  "notes": "Why: Pertamina Mandalika International Circuit (4.3 km, 30 pits); modern Indonesian GP circuit. Signals (Assetto World, as of 17 Dec 2026): country: Indonesia; author: LianoProjects; updated Apr 7, 2024; 5,133 downloads; 4.3 km; 30 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "track",
+  "name": "Sentul International Circuit",
+  "url": "https://www.assettoworld.com/track/sentul-international-circuit-1",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "ID",
+  "region": "fareast",
+  "notes": "Why: Sentul International Circuit (4.0 km, 30 pits); classic Indonesian national & Asian GT circuit. Signals (Assetto World, as of 17 Dec 2026): country: Indonesia; author: Sliderman; version 1.3; updated Jan 19, 2025; 2,128 downloads; 4.0 km; 30 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Formula ladder",
+  "tier": "Formula - tracks",
+  "kind": "track",
+  "name": "Albert Park - Melbourne F1 2025",
+  "url": "https://www.assettoworld.com/track/albert-park-melbourne-f1-2025",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "AU",
+  "region": "oceania",
+  "notes": "Why: Albert Park Melbourne 2025 (5.0 km, 30 pits); Australian Grand Prix parkland circuit. Signals (Assetto World, as of 17 Dec 2026): country: Australia; author: Pyyer; version 4.1; updated Apr 27, 2025; 38,852 downloads; 5.0 km; 30 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "track",
+  "name": "Sydney Motorsport Park - Gardner GP Circuit",
+  "url": "https://www.assettoworld.com/track/blckbox-sydney-motorsport-park-gardner-gp-circuit",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "AU",
+  "region": "oceania",
+  "notes": "Why: Sydney Motorsport Park Gardner GP / Eastern Creek (3.9 km, 34 pits); Supercars & GT Australia venue. Signals (Assetto World, as of 17 Dec 2026): country: Australia; author: RMi; version 1.05; updated Mar 9, 2025; 5,430 downloads; 3.9 km; 34 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "Adelaide 2021",
+  "url": "https://www.assettoworld.com/track/adelaide-2021",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "AU",
+  "region": "oceania",
+  "notes": "Why: Adelaide Street Circuit (3.2 km, 23 pits); iconic Australian Supercars & former F1 street circuit. Signals (Assetto World, as of 17 Dec 2026): country: Australia; author: Unknown; updated Oct 24, 2024; 4,978 downloads; 3.2 km; 23 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "track",
+  "name": "Phillip Island Circuit",
+  "url": "https://www.assettoworld.com/track/phillip-island-circuit",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "AU",
+  "region": "oceania",
+  "notes": "Why: Phillip Island Grand Prix Circuit (4.0 km, 27 pits); fast, sweeping coastal Australian circuit. Signals (Assetto World, as of 17 Dec 2026): country: Australia; author: Unknown; updated Jul 14, 2024; 1,222 downloads; 4.0 km; 27 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "Sandown Raceway",
+  "url": "https://www.assettoworld.com/track/sandown-raceway",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "AU",
+  "region": "oceania",
+  "notes": "Why: Sandown Raceway Melbourne (3.1 km, 27 pits); historic Australian Supercars Sandown 500 venue. Signals (Assetto World, as of 17 Dec 2026): country: Australia; author: Unknown; updated Jan 18, 2025; 1,496 downloads; 3.1 km; 27 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "Surfers Paradise 2004",
+  "url": "https://www.assettoworld.com/track/surfers-paradise-2004",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "AU",
+  "region": "oceania",
+  "notes": "Why: Surfers Paradise Gold Coast Street Circuit (4.4 km, 26 pits); classic Australian closed street track. Signals (Assetto World, as of 17 Dec 2026): country: Australia; author: NeelJ; version 3.0; updated Oct 24, 2024; 1,639 downloads; 4.4 km; 26 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "Taupo Motorsport Park",
+  "url": "https://www.assettoworld.com/track/taupo-motorsport-park",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "NZ",
+  "region": "oceania",
+  "notes": "Why: Taupo International Motorsport Park (3.3 km, 20 pits); modern New Zealand Supercars venue. Signals (Assetto World, as of 17 Dec 2026): country: New Zealand; author: Unknown; updated Aug 4, 2024; 1,769 downloads; 3.3 km; 20 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "Pukekohe Park 2013",
+  "url": "https://www.assettoworld.com/track/pukekohe-park-2013",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "NZ",
+  "region": "oceania",
+  "notes": "Why: Pukekohe Park Raceway (2.9 km, 21 pits); legendary high-speed New Zealand circuit. Signals (Assetto World, as of 17 Dec 2026): country: New Zealand; author: R1CHO; updated May 31, 2022; 1,293 downloads; 2.9 km; 21 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "track",
+  "name": "Hampton Downs",
+  "url": "https://www.assettoworld.com/track/hampton-downs",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "NZ",
+  "region": "oceania",
+  "notes": "Why: Hampton Downs Motorsport Park (3.8 km, 26 pits); premier North Island GT & touring circuit. Signals (Assetto World, as of 17 Dec 2026): country: New Zealand; author: unknown; updated Mar 7, 2025; 1,220 downloads; 3.8 km; 26 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "track",
+  "name": "Highlands Motorsport Park GT Layout",
+  "url": "https://www.assettoworld.com/track/highlands-motorsport-park-gt-layout",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "NZ",
+  "region": "oceania",
+  "notes": "Why: Highlands Motorsport Park GT Layout (4.0 km, 28 pits); scenic South Island endurance circuit. Signals (Assetto World, as of 17 Dec 2026): country: New Zealand; author: Terra21; version 1.1; updated Apr 7, 2024; 1,061 downloads; 4.0 km; 28 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "track",
+  "name": "Manfeild - Full",
+  "url": "https://www.assettoworld.com/track/manfeild-full",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "NZ",
+  "region": "oceania",
+  "notes": "Why: Manfeild Circuit Chris Amon (4.2 km, 26 pits); classic New Zealand Grand Prix venue. Signals (Assetto World, as of 17 Dec 2026): country: New Zealand; author: Unknown; version 1.0; updated Feb 1, 2025; 322 downloads; 4.2 km; 26 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT3",
+  "tier": "GT3",
+  "kind": "track",
+  "name": "Kyalami 2022",
+  "url": "https://www.assettoworld.com/track/kyalami-2022-2",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "ZA",
+  "region": "africa",
+  "notes": "Why: Kyalami Grand Prix Circuit 2022 (4.0 km, 50 pits); Intercontinental GT Challenge Kyalami 9 Hour venue. Signals (Assetto World, as of 17 Dec 2026): country: South Africa; author: Kunos Simulazioni; version 0.9; updated Nov 17, 2025; 4,268 downloads; 4.0 km; 50 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "Zwartkops Raceway",
+  "url": "https://www.assettoworld.com/track/zwartkops-raceway",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "ZA",
+  "region": "africa",
+  "notes": "Why: Zwartkops Raceway Pretoria (4.0 km, 27 pits); South African national touring & club circuit. Signals (Assetto World, as of 17 Dec 2026): country: South Africa; author: pugsang; version 1.1; updated Jul 11, 2024; 842 downloads; 4.0 km; 27 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "track",
+  "name": "East London Grand Prix Circuit",
+  "url": "https://www.assettoworld.com/track/east-london-grand-prix-circuit",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "ZA",
+  "region": "africa",
+  "notes": "Why: Prince George / East London Grand Prix Circuit (3.9 km, 30 pits); historic South African GP track. Signals (Assetto World, as of 17 Dec 2026): country: South Africa; author: pugsang; version 1.1; updated Aug 4, 2024; 711 downloads; 3.9 km; 30 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "GT4",
+  "tier": "GT4",
+  "kind": "track",
+  "name": "Phakisa Freeway Grand Prix Circuit",
+  "url": "https://www.assettoworld.com/track/phakisa-freeway-grand-prix-circuit",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "ZA",
+  "region": "africa",
+  "notes": "Why: Phakisa Freeway GP Circuit Welkom (4.0 km, 30 pits); FIA-grade South African circuit. Signals (Assetto World, as of 17 Dec 2026): country: South Africa; author: pugsang; version 1.0; updated Jan 22, 2025; 414 downloads; 4.0 km; 30 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "Killarney RaceTrack FREE VERSION",
+  "url": "https://www.assettoworld.com/track/free_version_killarney_racetrack",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "ZA",
+  "region": "africa",
+  "notes": "Why: Killarney International Raceway Cape Town (32 pits); Western Cape flagship circuit. Signals (Assetto World, as of 17 Dec 2026): country: South Africa; author: JRV Racing; version 1.0; updated Sep 17, 2026; 199 downloads; length not listed; 32 pitboxes; CSP not flagged."
+ },
+ {
+  "series": "Touring / BTCC",
+  "tier": "Touring / BTCC",
+  "kind": "track",
+  "name": "Marrakech 2010",
+  "url": "https://www.assettoworld.com/track/marrakech-2010-1",
+  "free": true,
+  "acFolderGuess": null,
+  "country": "MA",
+  "region": "africa",
+  "notes": "Why: Circuit International Automobile Moulay El Hassan Marrakech (4.0 km, 22 pits); Moroccan WTCC/WTCR closed street circuit. Signals (Assetto World, as of 17 Dec 2026): country: Morocco; author: Rainmaker; version 1.1; updated Feb 1, 2025; 444 downloads; 4.0 km; 22 pitboxes; CSP not flagged."
  }
 ]

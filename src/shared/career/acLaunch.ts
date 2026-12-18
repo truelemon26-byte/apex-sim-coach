@@ -85,6 +85,8 @@ export interface LaunchSpec {
   carDamage?: { carUid: string; zones: import('./damage').Zones }
   /** v1.5.7 engine-bay power parts (engineParts.ts): RESTRICTOR % taken off the player's car only, below the field's stage spec */
   playerPartsReliefPct?: number
+  /** v1.5.43 upgrade system (upgradeSystem.ts): PI vs class cap and the BoP / wear / engine-map share of player.ballastKg / restrictorPct, plus the field's R&D relief. For the briefing; race.ini gets the totals. */
+  upgrade?: { pi: number; cap: number; overPi: number; bopBallastKg: number; bopRestrictorPct: number; philosophy: import('./upgradeSystem').BuildPhilosophy; wearPct: number; wearPenaltyPct: number; mapRestrictorPct: number; rdReliefPct: number; notes: string[] }
   /** v1.5.7 paddle-shift conversion fitted on the player's car (briefing note; AC shifts any car on paddles) */
   paddleShift?: boolean
   /** v1.5.11 calendar conditions (conditions.ts): date + season, night / dusk lighting, Pure weather type, climate. Career launches only. */
@@ -147,7 +149,7 @@ export function buildRaceIni(s: LaunchSpec): string {
   sec.push(['CAR_0', { SETUP: '', SKIN: s.car.skin ?? '', MODEL: '-', MODEL_CONFIG: '', ...safeBalance(s.player?.ballastKg, s.player?.restrictorPct, s.oneMake, null, Math.max(0, (s.stageRestrictorPct ?? 0) - Math.max(0, s.playerPartsReliefPct ?? 0))), DRIVER_NAME: s.driverName, NATIONALITY: s.nationality ?? '' }])
   grid.forEach((g, i) => sec.push([`CAR_${i + 1}`, {
     MODEL: g.model, SKIN: g.skin ?? '', SETUP: '', MODEL_CONFIG: '', AI_LEVEL: Math.round(g.aiLevel), AI_AGGRESSION: safeAiAggression(g.aiAggression, { trackType: s.trackType, model: g.model }),
-    DRIVER_NAME: g.driverName, NATIONALITY: '', ...safeBalance(g.ballastKg, g.restrictorPct, s.oneMake, null, s.stageRestrictorPct)
+    DRIVER_NAME: g.driverName, NATIONALITY: '', ...safeBalance(g.ballastKg, g.restrictorPct, s.oneMake, null, Math.max(0, (s.stageRestrictorPct ?? 0) - Math.max(0, g.fieldReliefPct ?? 0)))
   }]))
   const name = { practice: 'Practice', qualifying: 'Qualifying', race: 'Race', hotlap: 'Hotlap', timeattack: 'Time Attack', stage: 'Stage', freeroam: 'Free Roam' }[s.session]
   const session: Record<string, string | number> = { NAME: s.sessionName || name, TYPE: AC_SESSION_TYPE[s.session] }

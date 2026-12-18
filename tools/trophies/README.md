@@ -16,7 +16,7 @@ Liam's Meshy trophy models → bundled GLBs and stills for Career → Trophy Roo
 Originals: `/workspace/meshy-intake/trophies/<item>/` (zips under 100 MiB, else the laptop-decimated GLB; each folder has a README with source and personal-use note).
 
 Mapping: `mapping.json` (achievement id → [Meshy name, app file]). Awards and collectibles are listed in `src/shared/career/trophyRoom.ts` (`AWARD_MODELS`, `COLLECTIBLES`).
-`tr-first-race` has no Meshy model yet: it shows `replica_tr-first-race.webp` (the replica reference image). Drop a model in, add it to `mapping.json`, run steps 2–6.
+`tr-first-race` (Lights Out) now has Liam’s own full-detail 3D model `trophy_lights-out.glb`, bundled with the app (v1.5.42, `resources/trophies/`, still `trophy_lights-out.webp`). It is not part of the Trophy Pack install. The 1st, 2nd and 3rd place podium trophies are bundled the same way (`trophy_podium-1st.glb` … `trophy_podium-3rd.glb`); see `tools/trophies/v1542/`.
 
 All models are personal use: replicas of real trophies (designs belong to their owners), the Piston Cup (Disney/Pixar) and the Funko-style figures.
 

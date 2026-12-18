@@ -55,23 +55,27 @@ describe('format of a round: rally cars = timed stages, Clubman cars = sprints o
 })
 
 describe('Clubman cars can be scheduled on rally and street roads', () => {
-  it('class rules let Clubman race street, rally and hillclimb roads with an AI line; rallycross, karts and no-AI roads stay out', () => {
+  it('class rules let Clubman race closed street circuits with an AI line; v1.5.44: rally stages and hillclimbs are timed only; rallycross, karts and no-AI roads stay out', () => {
     expect(classRule(STREET, 'clubman').ok).toBe(true)
-    expect(classRule(RALLY, 'clubman').ok).toBe(true)
-    expect(classRule(HILL, 'clubman').ok).toBe(true)
+    expect(classRule(RALLY, 'clubman').ok).toBe(false)
+    expect(classRule(HILL, 'clubman').ok).toBe(false)
+    expect(classRule(RALLY, 'clubman', { timed: true }).ok).toBe(true)
+    expect(classRule(HILL, 'clubman', { timed: true }).ok).toBe(true)
     expect(classRule(road('rx', 'rallycross'), 'clubman').ok).toBe(false)
     expect(classRule(road('kart', 'kart', { lengthM: 1000 }), 'clubman').ok).toBe(false)
-    expect(classRule({ ...RALLY, ai: false }, 'clubman').reason).toMatch(/no AI line/)
-    expect(suitableForSeries(RALLY, 'touring').ok).toBe(true)
+    expect(classRule({ ...STREET, ai: false }, 'clubman').reason).toMatch(/no AI line/)
+    expect(suitableForSeries(RALLY, 'touring').ok).toBe(false)
+    expect(suitableForSeries(RALLY, 'rally').ok).toBe(true)
     // rally keeps roads only; high power still never gets a road
     expect(classRule(CLUB, 'rally').ok).toBe(false)
     expect(suitableForSeries(RALLY, 'gt3').ok).toBe(false)
   })
-  it('the Hot Hatch pool includes rally / hillclimb roads next to circuits and street roads', () => {
+  it('v1.5.44: the Hot Hatch pool keeps circuits and closed street circuits, never hillclimbs or the stock AC street layouts (tourist, drift)', () => {
     const hh = poolForSeries(seriesById('hothatch')!, buildPool([]), ['ac'])
-    expect(hh.tracks.some((t) => t.type === 'hillclimb')).toBe(true)
+    expect(hh.tracks.some((t) => t.type === 'hillclimb')).toBe(false)
     expect(hh.tracks.some((t) => t.type === 'club')).toBe(true)
-    expect(hh.tracks.some((t) => t.type === 'street')).toBe(true)
+    expect(hh.tracks.some((t) => t.type === 'street')).toBe(false)
+    expect(poolForSeries(seriesById('hothatch')!, buildPool([]), ['ams2']).tracks.some((t) => t.type === 'street')).toBe(true)
   })
 })
 

@@ -1,5 +1,52 @@
 # Changelog
 
+## 1.5.46 (18 Dec 2026)
+The full notes are in [RELEASE-NOTES-1.5.46.md](RELEASE-NOTES-1.5.46.md).
+
+- **Third Career Progression Branch (Rally → Touring Car → Endurance):** Touring Car and Endurance now unlock through the Rally progression tree using the same P1 championship win gate at **National** (Home), **European**, and **International** levels followed by accepting the resulting **Team Offer**. Winning all 3 Rally levels earns the Touring Car offer; winning all 3 Touring levels earns the Endurance Prototype Works offer.
+- **Strict 3-Branch Independence:** Rally → Touring Car → Endurance is completely independent of the Hot Hatch branch (Supercar / Hypercar / Manufacturer clubs / GT4 / GT3) and Karting branch (F3 → F2 → F1). Rally stages remain allowed for Rally, and legacy saves that already raced Touring or Endurance keep those series unlocked.
+- **True Endurance Minimum 75 Laps:** every Endurance race now runs for at least **75 laps** (75–95 laps depending on event tier and circuit length, up from 45–65 laps previously), applied automatically to both new and existing saves without changing any other series' race length.
+- **End-Game Endurance Prototype Roster:** added verified Kunos stock top-tier LMP1-H and Group C prototypes (**Porsche 919 Hybrid 2016**, **Porsche 919 Hybrid 2015**, **Toyota TS040 Hybrid**, **Audi R18 e-tron quattro**, **Porsche 962C Long Tail**, **Mercedes-Benz C9**, **Mazda 787B**) alongside the Assetto World LMH/LMDh hypercars (**Ferrari 499P LMH**, **Toyota GR010 Hybrid**, **Cadillac V-LMDh**, **Peugeot 9X8 LMH**).
+- **Endurance for top prototypes only:** LMP2 and LMP3 cars (**Oreca 07 LMP2**, **Adess Nissan 03 LMP3**) are no longer eligible for Endurance player entry, the Dealership listing or AI grids. Their catalogue entries and owned copies in saves are kept. Hypercar series eligibility is unchanged.
+- **Career Progression UI:** the Career Progression Branches card now displays all three independent branches with National ✓/✗, European ✓/✗, and International ✓/✗ badges and Team Offer status.
+
+## 1.5.45 (17 Dec 2026)
+The full notes are in [RELEASE-NOTES-1.5.45.md](RELEASE-NOTES-1.5.45.md).
+
+- **119 new verified Assetto World complete circuits across 41 countries:** added curated closed racing circuits across all 7 career regions (UK, Europe, Americas, Middle East, Far East, Oceania and Africa) with region & country filters in the Season planner and Dealership.
+- **Two-Branch Career Progression Ladder:** split career progression into two independent branches — **Hot Hatch → Clubman/Manufacturer Supercar & Hypercar + GT (GT4, GT3)**, and **Karting → F3 → F2 → F1**.
+- **3-Level Championship Win Gate + Team Offers:** advancing within a branch requires winning P1 (championship winner, real settled rounds) at **National** (Home), **European**, and **International** levels and accepting the resulting **Team Offer** in your Inbox or Sponsors & Teams tab. Winning Karting unlocks F3 only and never bypasses Hot Hatch's 3-level gate for Supercar/Hypercar/GT (and vice versa). Rally and VW Club remain playable independently.
+- **New Series & Manufacturer Clubs:** added **Clubman Supercar Series**, **Clubman Hypercar Series**, **Formula 3 Championship**, **Formula 2 Championship**, **Formula 1 World Championship**, plus **Lamborghini**, **Pagani** and **Nissan** manufacturer clubs (all using verified Kunos Assetto Corsa stock/DLC cars).
+- **Career Progression UI:** added the Career Progression Branches card in Season planner showing National ✓/✗, European ✓/✗, International ✓/✗ per branch step, pending Team Offer actions, and clear lock reasons in Season planner and Dealership.
+
+## 1.5.44 (17 Dec 2026)
+The full notes are in [RELEASE-NOTES-1.5.44.md](RELEASE-NOTES-1.5.44.md).
+
+- **Complete circuits only for races:** unless an event is timed or a rally stage, every race now runs on a complete, closed circuit. Point-to-point and A2B roads, hillclimbs (Trento-Bondone), Nordschleife Touristenfahrten, BTG and tourist layouts, Horizon Life, highway and traffic maps (including Paris), drag strips, drift layouts and skidpads are timed stages only.
+- This applies to career seasons, Clubman sprints, Clubman Cup, sprint, best-of-3 and small-grid rival challenges, saves in progress (unfinished rounds and open challenges move to a complete circuit) and the manual track-swap lists.
+- Rally stages, hotlap duels, stage time-offs and time attack keep using every stage road. The track scanner now reads the ui_track.json `run` field.
+
+## 1.5.43 (17 Dec 2026)
+The full notes are in [RELEASE-NOTES-1.5.43.md](RELEASE-NOTES-1.5.43.md).
+
+- **Performance Index and class BoP cap:** every car gets a PI from its build, and each class has a PI cap. A build over the cap gets clear BoP ballast and restrictor on your car in Assetto Corsa. The Engine Bay shows the PI chip and headroom or an over-cap warning. One-make cups stay 0/0.
+- **Build philosophies:** Straight-Line / Power, Corner-Speed / Grip, Endurance / Tyre-Kind or Balanced, with a track-type synergy. AI field cars get complementary philosophies inside your PI band, shown with their PI on the weekend grid. AI skill is unchanged.
+- **Power vs reliability:** the 3D Engine Bay shows thermal load, engine wear and reliability, with engine maps, cooling packages, service and rebuild. Wear from 40% costs a little power until serviced. Older saves start at 0% wear.
+- **Mid-season R&D and practice calibration:** the AI field brings R&D packages at about 40% and 70% of a season, announced in the Paddock Feed and Inbox (car only, AI skill unchanged). Newly fitted parts start uncalibrated and calibrate over clean practice laps; a paid dyno session calibrates everything.
+- **Podium trophy counts per tier:** the podium celebration plinth shows ×2, ×3, ×4, ×5… when you have won that place more than once in that event tier, and nothing for a first win. The Trophy Room podium trophy inspector shows the count for each tier.
+
+## 1.5.42 (17 Dec 2026)
+The full notes are in [RELEASE-NOTES-1.5.42.md](RELEASE-NOTES-1.5.42.md).
+
+- **Collectibles Room 3D viewer fix:** full-detail models no longer leave the viewer empty and stuck on "Loading full detail…"; a model that fails to load falls back to its studio still.
+- **Four new full-detail 3D trophies** made by Liam in Meshy, bundled with the app: the 1st, 2nd and 3rd place podium trophies and the Lights Out trophy.
+- A podium finish shows that place's trophy in 3D beside the podium steps, and the Trophy Room's awards get a **Podium trophies** shelf.
+- **Lights Out** now uses its own 3D trophy instead of the old 2D replica image.
+- **European and International** seasons get fresh AI rosters of their own, keeping the drivers promoted with you. In those grids each driver gets a car matched to their driving style, varied but still fair.
+- AI skill steps up by 2 in the European Championship and by 4 in the International Series.
+- Your current rival races with boosted aggression while they are your rival.
+- When your engine-bay power parts improve your car, the AI cars get similar but not identical car performance, so races stay even. Upgrades never change AI skill levels.
+
 ## 1.5.41 (17 Dec 2026)
 The full notes are in [RELEASE-NOTES-1.5.41.md](RELEASE-NOTES-1.5.41.md).
 

@@ -1,0 +1,97 @@
+{
+ "note": "Full-detail bundled trophies (v1.5.42): the 1st, 2nd and 3rd place podium trophies and the Lights Out trophy. Every source triangle kept (no decimation, no simplification, no quantisation); vertices = every source vertex plus the copies glTF needs along UV seams. EXT_meshopt_compression (FILTER, float attributes). 2048x2048 maps. Sources: Desktop\\Asseto\\3D Models\\Trophies and Collectables. Models made by Liam Gate in Meshy. Personal use only.",
+ "models": {
+  "trophy_podium-1st.glb": {
+   "source": "1st Place trophy/Meshy_AI_Golden_Victory_Trophy_20261217_texture (2).zip",
+   "sourceTriangles": 283738,
+   "sourceVertices": 141871,
+   "triangles": 283738,
+   "vertices": 150482,
+   "bytes": 6536996,
+   "sha256": "cd283e421aa1286f33c962c87b18b49d77d00d84ed955323fef9138e204f9ac5",
+   "textures": [
+    [
+     2048,
+     2048
+    ],
+    [
+     2048,
+     2048
+    ],
+    [
+     2048,
+     2048
+    ]
+   ]
+  },
+  "trophy_podium-2nd.glb": {
+   "source": "2nd Place Trophy/Meshy_AI_Golden_Victory_Trophy_20261217_texture_fbx (FBX + 4 PNG maps)",
+   "sourceTriangles": 204964,
+   "sourceVertices": 102474,
+   "triangles": 204964,
+   "vertices": 110326,
+   "bytes": 5524380,
+   "sha256": "154036daf79771309a3f424752519f488a13a92984706e8396c3066678e4622b",
+   "textures": [
+    [
+     2048,
+     2048
+    ],
+    [
+     2048,
+     2048
+    ],
+    [
+     2048,
+     2048
+    ]
+   ]
+  },
+  "trophy_podium-3rd.glb": {
+   "source": "3rd Place Trophy/Meshy_AI_Silver_Victory_Trophy_20261217_texture.zip",
+   "sourceTriangles": 242984,
+   "sourceVertices": 121486,
+   "triangles": 242984,
+   "vertices": 129070,
+   "bytes": 7429652,
+   "sha256": "653e3aae324090ab9b86b3e1451ac8569cd2e644974d49d415af3eeebd278522",
+   "textures": [
+    [
+     2048,
+     2048
+    ],
+    [
+     2048,
+     2048
+    ],
+    [
+     2048,
+     2048
+    ]
+   ]
+  },
+  "trophy_lights-out.glb": {
+   "source": "Lights Out Trophy/Meshy_AI_Silver_Victory_Cup_20261217_texture.zip",
+   "sourceTriangles": 310918,
+   "sourceVertices": 155461,
+   "triangles": 310918,
+   "vertices": 163000,
+   "bytes": 5973364,
+   "sha256": "ef6c645dad6e5b8b71add8a3050d27df040a99cd85fc7551da827cbf85db0612",
+   "textures": [
+    [
+     2048,
+     2048
+    ],
+    [
+     2048,
+     2048
+    ],
+    [
+     2048,
+     2048
+    ]
+   ]
+  }
+ }
+}

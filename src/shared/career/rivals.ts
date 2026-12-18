@@ -44,6 +44,8 @@ export const REP_DECLINE = -1, REP_EXPIRE = -1, REP_WIN = 2, REP_LOSS = 0, REP_A
 
 export type RivalBand = 'front' | 'mid' | 'back'
 export type ChallengeFormat = 'sprint' | 'bo3' | 'hotlap' | 'stage' | 'minigrid'
+/** v1.5.44: hotlap duels and stage time-offs are solo runs against the clock (timed); the rest are races. */
+export const isTimedChallenge = (f: ChallengeFormat): boolean => f === 'hotlap' || f === 'stage'
 export const FORMAT_LABEL: Record<ChallengeFormat, string> = { sprint: '1v1 sprint', bo3: 'Best of 3 sprints', hotlap: 'Hotlap duel', stage: 'Rally stage time-off', minigrid: 'Small-grid race' }
 export const BAND_LABEL: Record<RivalBand, string> = { front: 'Front-runner', mid: 'Midfield', back: 'Backmarker' }
 
@@ -177,13 +179,16 @@ export const profileByName = (st: CareerState, series: SeriesId, name: string) =
 // ───────────────────────────── AI level
 
 /** The career's suggested AI level for an event tier and car upgrade stage. */
-export const suggestedAiLevel = (tier: number, stage: Stage = 'street') => clamp(TIER_AI_BASE[clamp(tier, 1, 4) - 1] + STAGE_AI_BONUS[stage], AI_MIN, AI_MAX)
+export const suggestedAiLevel = (tier: number, stage: Stage = 'street', region?: string | null) => clamp(TIER_AI_BASE[clamp(tier, 1, 4) - 1] + STAGE_AI_BONUS[stage] + regionAiStep(region), AI_MIN, AI_MAX)
+/** v1.5.42: AI skill steps up with the championship level, on top of the event tier: European +2, International +4 (every other region 0). Never tied to the player's car upgrades. */
+export const REGION_AI_STEP: Readonly<Record<string, number>> = { european: 2, international: 4 }
+export const regionAiStep = (region?: string | null) => (region ? REGION_AI_STEP[region] ?? 0 : 0)
 
 /** AI level for a career event: the try-out profile (+1 per event tier above 1, + the car's upgrade-stage bonus), else the tier suggestion. */
-export function careerAiLevel(st: Pick<CareerState, 'aiProfile'>, tier: number, stage: Stage = 'street'): number {
+export function careerAiLevel(st: Pick<CareerState, 'aiProfile'>, tier: number, stage: Stage = 'street', region?: string | null): number {
   const p = st.aiProfile
-  if (!p) return suggestedAiLevel(tier, stage)
-  return clamp(Math.round(p.level + (clamp(tier, 1, 4) - 1) + STAGE_AI_BONUS[stage]), AI_MIN, AI_MAX)
+  if (!p) return suggestedAiLevel(tier, stage, region)
+  return clamp(Math.round(p.level + (clamp(tier, 1, 4) - 1) + STAGE_AI_BONUS[stage] + regionAiStep(region)), AI_MIN, AI_MAX)
 }
 /** Offset added to each rival's own AI_AGGRESSION (rivals average ~30). */
 export const careerAggressionOffset = (st: Pick<CareerState, 'aiProfile'>) => (st.aiProfile ? st.aiProfile.aggression - 30 : 0)
@@ -336,12 +341,13 @@ export function generateChallenges(st: CareerState, ctx: ChallengeContext): Care
   const ser = SERIES.find((s) => s.id === pick.series)!
   const okTypes = [...ser.trackTypes, ...ser.fallbackTypes]
   // v1.4.4: a rival can't call you out to Howdon Road in an F1 car — circuit-only classes get race circuits only
-  const tracks = ctx.tracks.filter((t) => t.sim === 'ac' && seriesTypeFits(t, ser) && suitableForSeries(t, pick.series).ok)
+  const format: ChallengeFormat = ser.discipline === 'rally' ? (pick.p.format === 'hotlap' ? 'hotlap' : 'stage') : pick.p.format === 'stage' ? 'sprint' : pick.p.format
+  // v1.5.44: sprint / best-of-3 / small-grid challenges are races (complete circuits only); hotlap duels and stage time-offs are timed
+  const tracks = ctx.tracks.filter((t) => t.sim === 'ac' && seriesTypeFits(t, ser) && suitableForSeries(t, pick.series, { timed: isTimedChallenge(format) }).ok)
   if (!tracks.length) return st
   const pref = tracks.filter((t) => pick.p.prefers.includes(t.type))
   const pool = pref.length ? pref : tracks
   const track = [...pool].sort((a, b) => a.key.localeCompare(b.key))[Math.floor(r() * pool.length)]
-  const format: ChallengeFormat = ser.discipline === 'rally' ? (pick.p.format === 'hotlap' ? 'hotlap' : 'stage') : pick.p.format === 'stage' ? 'sprint' : pick.p.format
   const sameModel = ctx.installedCars.find((c) => c.id === pick.model)
   const classModels = ctx.classPool(pick.series, pick.carUid).filter((m) => ctx.installedCars.some((c) => c.id === m))
   const rivalModel = sameModel ? pick.model : classModels[0]
@@ -374,11 +380,12 @@ export function repickUnsuitableChallenges(st: CareerState, tracks: PoolTrack[])
   const changed: { id: string; from: string; to: string | null; reason: string }[] = []
   const list = (st.challenges ?? []).map((c) => {
     if (c.status !== 'open' && c.status !== 'accepted') return c
-    const v = suitableForSeries(c.track, c.series)
+    const timed = { timed: isTimedChallenge(c.format) }
+    const v = suitableForSeries(c.track, c.series, timed)
     if (v.ok) return c
     const ser = SERIES.find((s) => s.id === c.series)!
     const okTypes = [...ser.trackTypes, ...ser.fallbackTypes]
-    const cands = tracks.filter((t) => t.sim === 'ac' && seriesTypeFits(t, ser) && suitableForSeries(t, c.series).ok).sort((a, b) => a.key.localeCompare(b.key))
+    const cands = tracks.filter((t) => t.sim === 'ac' && seriesTypeFits(t, ser) && suitableForSeries(t, c.series, timed).ok).sort((a, b) => a.key.localeCompare(b.key))
     const r = rng(`repick-${c.id}`)
     const paris = (isRetiredTrack(c.track) || isNorthTynesideTrack(c.track)) ? cands.filter((t) => isParisRaceRoute(t)) : []
     const pickFrom = paris.length ? paris : cands

@@ -9,6 +9,7 @@ import { idForStage } from './mapping'
 import type { PoolTrack } from './tracks'
 import type { BalanceOptions } from './balance'
 import { buildGrid, type GridEntry, type GridPlan, type InstalledAcCar } from './grid'
+import { activeRivalName, isAwayRegion } from './fieldSetup'
 import { aiLevelFor, careerAggressionOffset, careerAiLevel, rosterFor, type RivalChallenge, profileByName } from './rivals'
 import { stageNoteFor } from './stageNote'
 import { careerLapsFrom, rankByBest, type AcSessionKind, type LaunchSpec, type ParsedResult } from './acLaunch'
@@ -19,6 +20,7 @@ import { damageOf, damageRestrictor, emptyZones } from './damage'
 import { allCareerCars } from './mapping'
 import { stageRestrictorFor } from './stageSpec'
 import { partsReliefPct } from './engineParts'
+import { upgradeLaunchFor, type BuildPhilosophy } from './upgradeSystem'
 import { EVENT_SESSION_NAME, eventFormatFor, raceLapsForRound, raceSessionLabel, stageLabel } from './eventFormat'
 import { calendarDate, roundConditions } from './calendar'
 import { challengeTimeOfDay, conditionsFor } from './conditions'
@@ -93,9 +95,20 @@ export function twoRealPlanFor(st: CareerState, season: Season, round: Round, ki
   const eventId = `${season.id}-${round.id}`
   const cars = fitToPitboxes(season.rivals.length + 1, round.track.pitboxes, !!season.teams)
   return planTwoReal({
-    enabled: o.enabled, status: o.status, kind, trackType: round.track.type, tier: season.tier, aiLevel: careerAiLevel(st, season.tier, stage),
+    enabled: o.enabled, status: o.status, kind, trackType: round.track.type, tier: season.tier, aiLevel: careerAiLevel(st, season.tier, stage, season.region),
     aiCars: kind === 'stage' ? 0 : Math.max(0, cars - 1), maxAi: st.gridSize?.maxAi, hardcore: !!st.hardcore, timeMin: roundConditions(season, round, kind).startMin
   })
+}
+
+/**
+ * v1.5.42 field set-up for a career grid: style-matched cars in European / International seasons, the player's current
+ * rival (storyline nemesis) on boosted aggression, and the field's upgrade parity from the player's power parts.
+ */
+export function fieldSetupFor(st: CareerState, season: Pick<Season, 'region' | 'carUid'> & Partial<Pick<Season, 'rdPackages'>>, stageRestrictorPct: number, fixture?: boolean): { styleCars: boolean; rivalName: string | null; playerReliefPct: number; rdReliefPct: number; playerPhilosophy: BuildPhilosophy; playerPi?: number; piCap?: number } {
+  const own = st.cars.find((c) => c.uid === season.carUid)
+  // v1.5.43: mid-season R&D relief for the field, and the player's build philosophy / PI band the AI cars are matched to (never AI_LEVEL)
+  const up = upgradeLaunchFor(st, season)
+  return { styleCars: isAwayRegion(season.region), rivalName: activeRivalName(st.rivalRoster), playerReliefPct: fixture ? 0 : partsReliefPct(own, stageRestrictorPct), rdReliefPct: up.rdReliefPct, playerPhilosophy: up.philosophy, ...(up.pi ? { playerPi: up.pi.pi, piCap: up.pi.cap } : {}) }
 }
 
 /** Launch spec for a weekend session or rally stage of a career round. */
@@ -104,7 +117,8 @@ export function specForRound(st: CareerState, season: Season, round: Round, kind
   const ev = EVENT_TIERS[season.tier - 1]
   const stage = round.stage ?? 'street'
   // v1.5.1: the try-out AI profile (adapted from real results) when the career has one, else the tier suggestion
-  const suggested = careerAiLevel(st, season.tier, stage)
+  // v1.5.42: + the region step (European +2, International +4); upgrades never move it
+  const suggested = careerAiLevel(st, season.tier, stage, season.region)
   const eventId = `${season.id}-${round.id}`
   // v1.5.1 grid: the season's field (sized from the try-out benchmark), clamped to the layout's pit boxes.
   // Team leagues keep whole teams (Liam's team-mate first, then teams in order); Clubman = independents.
@@ -118,13 +132,19 @@ export function specForRound(st: CareerState, season: Season, round: Round, kind
   const solo = kind === 'stage'
   // v1.5.5: the whole field runs the player's upgrade-stage spec (stageSpec.ts); AI strength does not move with the stage
   const ss = stageSpecFor(st, stage, o.model)
-  const grid = solo ? { entries: [], distinctModels: 0, duplicated: false, poolSize: o.pool.length } : buildGrid({ series: season.series, playerModel: o.model, playerSkin: o.skin, pool: o.pool, installed: o.installed, rivals, size: Math.min(maxAi, rivals.length), suggested, eventId, aggressionOffset: careerAggressionOffset(st), trackType: round.track.type, balance: o.balance, teamIds: season.teams ? paired.map((x) => x.teamId) : undefined, playerTeam: season.playerTeam, stageNote: stageNoteFor(st, season, stage, o.model), stageModel: ss.stageModel })
+  const grid = solo ? { entries: [], distinctModels: 0, duplicated: false, poolSize: o.pool.length } : buildGrid({ series: season.series, playerModel: o.model, playerSkin: o.skin, pool: o.pool, installed: o.installed, rivals, size: Math.min(maxAi, rivals.length), suggested, eventId, aggressionOffset: careerAggressionOffset(st), trackType: round.track.type, balance: o.balance, teamIds: season.teams ? paired.map((x) => x.teamId) : undefined, playerTeam: season.playerTeam, stageNote: stageNoteFor(st, season, stage, o.model), stageModel: ss.stageModel, ...fieldSetupFor(st, season, ss.stageRestrictorPct, o.fixture) })
   // v1.5.11: the round's calendar date sets the season; Pure renders the season's weather (CSP weather type), lit for day / dusk / night.
   const cond = roundConditions(season, round, kind, o.weathers)
   const weather = cond.weather.preset ?? pickWeather(o.weathers, eventId, season.series === 'rally')
   if (!weather) throw new Error('No weather presets found in your AC content/weather folder.')
   // v1.5.4: unrepaired damage carried from earlier sessions costs power (drag, misalignment, cooling) until it is repaired
   const damagePenalty = o.fixture ? 0 : damageRestrictor(damageOf(st.cars.find((c) => c.uid === season.carUid)))
+  // v1.5.43 upgrade system: class-cap BoP (over-cap builds only; one-make 0/0), engine wear power loss and engine map on the player's car only
+  const oneMake = !solo && 'balance' in grid && grid.balance?.mode === 'one-make'
+  const up = upgradeLaunchFor(st, season, { oneMake, fixture: o.fixture, trackType: round.track.type })
+  const bop = up.pi?.bop ?? { overPi: 0, ballastKg: 0, restrictorPct: 0 }
+  const wearPenalty = o.fixture || oneMake ? 0 : up.health?.wearRestrictorPct ?? 0
+  const mapAdd = Math.max(0, up.mapRestrictorPct), mapRelief = Math.max(0, -up.mapRestrictorPct)
   // v1.4.4 Hardcore: a restarted qualifying forfeits the time → start from the back
   const startingPosition = kind === 'race' ? (round.qualiForfeit ? grid.entries.length + 1 : round.qualifying?.position ?? grid.entries.length + 1) : undefined
   const tag = { kind: (solo ? 'stage' : 'weekend') as 'stage' | 'weekend', id: `${round.id}:${kind}${solo ? `:${o.stageIndex ?? 0}` : ''}`, label: `${round.track.name} — ${solo ? stageLabel(o.stageIndex ?? 0) : kind === 'race' ? raceSessionLabel(format) : kind}`, fixture: o.fixture }
@@ -135,11 +155,12 @@ export function specForRound(st: CareerState, season: Season, round: Round, kind
     durationMin: kind === 'practice' ? sessionMinutes(o.practiceMin, DEFAULT_PRACTICE_MIN) : kind === 'qualifying' ? sessionMinutes(o.qualifyingMin, DEFAULT_QUALIFYING_MIN) : solo ? 10 : undefined,
     weather, timeMin: cond.startMin, ...(cond.timeMult !== 1 ? { timeMult: cond.timeMult } : {}), ambientC: cond.ambientC, roadC: cond.roadC, conditions: cond,
     penalties: true, jumpStartPenalty: 1, fixedSetup: false, startingPosition, trackType: round.track.type,
-    player: { ballastKg: grid.balance?.player.applied.ballastKg ?? 0, restrictorPct: Math.min(12, (grid.balance?.player.applied.restrictorPct ?? 0) + damagePenalty) },
+    player: { ballastKg: (grid.balance?.player.applied.ballastKg ?? 0) + bop.ballastKg, restrictorPct: Math.min(12, (grid.balance?.player.applied.restrictorPct ?? 0) + damagePenalty + wearPenalty + bop.restrictorPct + mapAdd) },
     ...(damagePenalty ? { damagePenaltyPct: damagePenalty } : {}),
+    ...(up.pi ? { upgrade: { pi: up.pi.pi, cap: up.pi.cap, overPi: up.pi.bop.overPi, bopBallastKg: bop.ballastKg, bopRestrictorPct: bop.restrictorPct, philosophy: up.philosophy, wearPct: up.health?.wear ?? 0, wearPenaltyPct: wearPenalty, mapRestrictorPct: o.fixture || oneMake ? 0 : up.mapRestrictorPct, rdReliefPct: up.rdReliefPct, notes: up.notes } } : {}),
     stageRestrictorPct: ss.stageRestrictorPct,
     // v1.5.7 engine-bay power parts: a little RESTRICTOR off the player's car only (never the AI's, never above stock)
-    ...(() => { const own = st.cars.find((c) => c.uid === season.carUid); const relief = o.fixture ? 0 : partsReliefPct(own, ss.stageRestrictorPct); return { ...(relief ? { playerPartsReliefPct: relief } : {}), ...(own?.paddleShiftConverted ? { paddleShift: true } : {}) } })(),
+    ...(() => { const own = st.cars.find((c) => c.uid === season.carUid); const relief = o.fixture ? 0 : Math.min(Math.max(0, Math.round(ss.stageRestrictorPct)), partsReliefPct(own, ss.stageRestrictorPct) + mapRelief); return { ...(relief ? { playerPartsReliefPct: relief } : {}), ...(own?.paddleShiftConverted ? { paddleShift: true } : {}) } })(),
     // v1.5.6: the Garage damage the ApexDamagePersist CSP app loads onto the car (a FIXTURE session starts clean)
     ...(season.carUid ? { carDamage: { carUid: season.carUid, zones: o.fixture ? emptyZones() : damageOf(st.cars.find((c) => c.uid === season.carUid)) } } : {})
   }

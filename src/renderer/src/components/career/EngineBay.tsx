@@ -10,6 +10,7 @@ import engineUrl from '../../assets/engine3d/race_engine.glb?url'
 import {
   ENGINE_PARTS, GEARBOX_LABEL, ZONE_LABEL, PART_MAX_LEVEL, PERF_STATS, PERF_STAT_LABEL, SHIFT_MS, carStats, upgradePreview, convertToPaddle, enginePart, fmtCr, gearboxOf,
   damageOf, paddleConversionCost, paddleEligible, partCondition, partLevel, partLevelAllowed, partRepairQuote, partUpgradeCost, partsReliefPct, repairEnginePart, stagePower, upgradeEnginePart,
+  carPi, PI_CLASS_LETTER, partCalibration,
   type CareerCar, type EnginePartId, type GearboxKind, type OwnedCar
 } from '@shared/career'
 import { useCareer } from '../../lib/career'
@@ -17,6 +18,7 @@ import { useApp } from '../../lib/store'
 import { useCalm } from '../../lib/motion'
 import { disposeObject3D, disposeRenderer } from '../../lib/threeDispose'
 import { useCtx } from '../../pages/career/ctx'
+import { EngineUpgradePanel } from './UpgradeSystem'
 
 export function webglOk(): boolean {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')) } catch { return false }
@@ -46,7 +48,7 @@ function usePartActions(own: OwnedCar, def: CareerCar) {
     const cost = lvl < PART_MAX_LEVEL ? partUpgradeCost(def, p.id, next) : 0
     const block = lvl >= PART_MAX_LEVEL ? 'Top level fitted' : !partLevelAllowed(own.stage, next) ? `Level ${next} needs ${next === 2 ? 'Stage 1' : 'Stage 2'}` : cond < 60 ? 'Repair first (below 60%)' : st.credits < cost ? 'Not enough credits' : null
     return {
-      p, lvl, cond, quote, cost, block, restr,
+      p, lvl, cond, quote, cost, block, restr, calib: partCalibration(own, p.id),
       repair: () => quote && quote.items.length && ask({ title: `Repair ${p.short.toLowerCase()}: ${def.name}`, price: quote.net, balance: st.credits, detail: `${quote.items.map((i) => `${i.label} ${Math.round(i.pct)}%`).join(', ')}. Bill ${fmtCr(quote.total)}${quote.sponsorCovered ? `, sponsors cover ${quote.sponsorPct}% (${fmtCr(quote.sponsorCovered)})` : ''}. Repair bills are capped below the lowest race win.`, onConfirm: () => act((x) => repairEnginePart(x, own.uid, def, p.id), { ok: `${p.short} repaired.`, say: `${p.short} is fixed. Back to full strength.` }) }),
       upgrade: () => !block && ask({ title: `${p.tiers[next]}: ${def.name}`, price: cost, balance: st.credits, detail: `${p.short} level ${next}: ${PERF_STAT_LABEL[p.stat]} +${p.gainPerLevel}.${p.reliefPerLevel ? ' Power part: also takes RESTRICTOR off your car only (up to 4% in total, never below 0%).' : ' Handling parts improve your rating and setup advice; Assetto Corsa physics files are never edited.'}`, onConfirm: () => act((x) => upgradeEnginePart(x, own.uid, def, p.id), { ok: `${p.tiers[next]} fitted.`, celebrate: { kind: 'purchase', title: p.tiers[next], sub: def.name }, say: `${p.tiers[next]} fitted. ${PERF_STAT_LABEL[p.stat]} is up.` }) })
     }
@@ -67,6 +69,7 @@ function PartCard({ r, compact }: { r: Row; compact?: boolean }) {
       </div>
       <div className="row" style={{ gap: 4 }}>{Array.from({ length: PART_MAX_LEVEL }, (_, i) => <span key={i} style={{ flex: 1, height: 5, borderRadius: 3, background: i < lvl ? 'var(--accent)' : 'rgba(255,255,255,0.1)' }} />)}</div>
       <div style={{ fontSize: 11.5 }}>Level {lvl}/{PART_MAX_LEVEL}: {p.tiers[lvl]} · <b>{PERF_STAT_LABEL[p.stat]} +{lvl * p.gainPerLevel}</b></div>
+      {lvl > 0 && r.calib < 100 && <div data-testid={`part-calibration-${p.id}`} style={{ fontSize: 11, color: '#f5c451' }}>Calibrating {r.calib}%: half of level {lvl}'s gain until clean practice laps finish it</div>}
       <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
         <button className="btn sm" disabled={!quote?.items.length} onClick={r.repair} data-testid={`repair-${p.id}`}><Wrench size={12} /> {quote?.items.length ? `Repair · ${fmtCr(quote.net)}` : 'Undamaged'}</button>
         <button className="btn primary sm" disabled={!!r.block} title={r.block ?? ''} onClick={r.upgrade} data-testid={`upgrade-${p.id}`}><ArrowUpCircle size={12} /> {lvl >= PART_MAX_LEVEL ? 'Maxed' : `Upgrade · ${fmtCr(r.cost)}`}</button>
@@ -78,6 +81,9 @@ function PartCard({ r, compact }: { r: Row; compact?: boolean }) {
 
 export function EngineBay({ own, def }: { own: OwnedCar; def: CareerCar }) {
   const rows = usePartActions(own, def)
+  // v1.5.43: the next round's track type for the build-philosophy synergy
+  const { st: careerSt } = useCareer()
+  const nextTrack = careerSt.seasons.find((s) => !s.done && s.carUid === own.uid)?.rounds.find((r) => r.status !== 'done')?.track.type ?? null
   const gearbox = useGearbox(def)
   const [webgl] = useState(() => webglOk())
   const [sel, setSel] = useState<EnginePartId | null>(null)
@@ -112,6 +118,7 @@ export function EngineBay({ own, def }: { own: OwnedCar; def: CareerCar }) {
           </motion.div>
         ))}
       </div>
+      <EngineUpgradePanel own={own} def={def} track={nextTrack} />
     </div>
   )
 }
@@ -123,7 +130,7 @@ export function StatsCard({ own, def, gearbox, preview }: { own: OwnedCar; def: 
   const pv = upgradePreview(own, def, preview, { gearbox, stageRestrictorPct: restr })
   return (
     <div data-testid="engine-stats" style={{ padding: 14, borderRadius: 14, border: '1px solid var(--line)', background: 'rgba(255,255,255,0.02)', display: 'grid', gap: 10, alignContent: 'start' }}>
-      <div className="row" style={{ gap: 6 }}><Gauge size={15} /><b>Performance</b></div>
+      <div className="row spread" style={{ gap: 6 }}><span className="row" style={{ gap: 6 }}><Gauge size={15} /><b>Performance</b></span><span className="chip mono" data-testid="stats-pi" title="Performance Index (build spec: base + stage + calibrated parts + paddles + engine map)" style={{ fontSize: 10.5 }}>PI {carPi(own, def)} · {PI_CLASS_LETTER(carPi(own, def))}</span></div>
       {PERF_STATS.map((k) => (
         <div key={k}>
           <div className="row spread" style={{ fontSize: 12 }}><span>{PERF_STAT_LABEL[k]}</span><span className="row" style={{ gap: 6 }}>{pv && pv.delta[k] > 0 && <b className="mono" data-testid={`stat-preview-delta-${k}`} style={{ color: 'var(--green, #3ddc84)' }}>+{pv.delta[k]}</b>}<b className="mono">{s.total[k]}</b></span></div>

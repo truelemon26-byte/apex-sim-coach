@@ -27,9 +27,7 @@ export async function loadTrophyModel(L: LoaderLibs, renderer: WebGLRenderer, ur
     mesh.geometry.computeBoundingBox(); mesh.geometry.computeBoundingSphere()
     if (o.full) {
       // free the CPU copies once uploaded; picking never ray-tests the full mesh (see proxy in the cabinet)
-      const free = function (this: { array: unknown }) { this.array = null }
-      for (const a of Object.values(mesh.geometry.attributes)) (a as unknown as { onUpload: (f: () => void) => void }).onUpload(free as () => void)
-      if (mesh.geometry.index) (mesh.geometry.index as unknown as { onUpload: (f: () => void) => void }).onUpload(free as () => void)
+      freeAfterUpload(mesh.geometry)
       mesh.raycast = () => {}
     }
     const mats = (Array.isArray(mesh.material) ? mesh.material : [mesh.material]) as (Material & Record<string, unknown>)[]
@@ -44,6 +42,28 @@ export async function loadTrophyModel(L: LoaderLibs, renderer: WebGLRenderer, ur
     for (const t of textures) { const d = (t.source as { data?: { close?: () => void } }).data; if (d && typeof d.close === 'function') d.close() }
   }
   return root
+}
+
+type Uploadable = { array: unknown; onUpload?: (f: () => void) => unknown }
+type AttrLike = Uploadable & { isInterleavedBufferAttribute?: boolean; data?: Uploadable }
+/**
+ * v1.5.42: free the CPU copy of every vertex buffer once it is on the GPU. Meshopt-compressed GLBs with quantised
+ * attributes (Liam's collectibles: NORMAL is int8 with a 4-byte stride) load as InterleavedBufferAttribute, which has
+ * no onUpload of its own: the upload callback lives on its shared InterleavedBuffer (attr.data). Calling attr.onUpload
+ * on those threw "onUpload is not a function" and the Collectibles Room 3D viewer never showed a model. Each buffer is
+ * hooked once (interleaved attributes share one buffer).
+ */
+export function freeAfterUpload(geometry: { attributes: Record<string, unknown>; index?: unknown }) {
+  const free = function (this: { array: unknown }) { this.array = null }
+  const seen = new Set<Uploadable>()
+  const hook = (a: AttrLike | null | undefined) => {
+    const buf = a?.isInterleavedBufferAttribute ? a.data : a
+    if (!buf || seen.has(buf) || typeof buf.onUpload !== 'function') return
+    seen.add(buf); buf.onUpload(free as () => void)
+  }
+  for (const a of Object.values(geometry.attributes)) hook(a as AttrLike)
+  hook(geometry.index as AttrLike | null | undefined)
+  return seen.size
 }
 
 /** v1.5.39 full audit: the trophy viewers free models through the shared disposeObject3D (lib/threeDispose) like every other viewer. */

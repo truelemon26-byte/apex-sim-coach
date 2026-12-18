@@ -8,8 +8,8 @@ import { Award as AwardIcon, Box, Gem, Lock, Medal, Trophy as TrophyIcon, X } fr
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
-  AWARD_MODELS, AWARD_RULES, COLLECTIBLES, TROPHY_COLOUR, collectibleStatus, TROPHY_PERSONAL_USE, TROPHY_TIER_LABEL, TROPHY_VIEW_LABEL, TROPHY_VIEWS, awardSummary, careerFacts, regionById, regionModel, roomTrophies,
-  type Award, type AwardModelDef, type RegionId, type RoomTrophy, type TrophyTier, type TrophyView
+  AWARD_MODELS, AWARD_RULES, COLLECTIBLES, PODIUM_MODELS, PODIUM_PLACES, podiumTierCounts, bundledTrophyUrl, isBundledTrophy, TROPHY_COLOUR, collectibleStatus, TROPHY_PERSONAL_USE, TROPHY_TIER_LABEL, TROPHY_VIEW_LABEL, TROPHY_VIEWS, awardSummary, careerFacts, regionById, regionModel, roomTrophies,
+  type Award, type AwardModelDef, type PodiumPlace, type RegionId, type RoomTrophy, type TrophyTier, type TrophyView
 } from '@shared/career'
 import { webglOk } from '../../components/career/TrophyCabinet3D'
 import { TrophyViewer } from '../../components/career/TrophyViewer'
@@ -75,7 +75,9 @@ export function TrophyRoom() {
       : [{ id: 'aw-month-none', name: AWARD_MODELS.month.name, file: AWARD_MODELS.month.file, still: AWARD_MODELS.month.still, earned: false, row: 2, colour: '#22d3ee', kind: 'award', awards: [], model: AWARD_MODELS.month, rule: AWARD_RULES.month.rule, sub: 'Car of the Month' }]
     // Clubman Cup awards (clubman-cup/<series>/<kind> award ids) on their own shelf, shown only once one is earned
     const cupE: Entry[] = awards.cup.map((a) => ({ id: a.id, name: `${a.name}${(a.count ?? 1) > 1 ? ` ×${a.count}` : ''}`, file: a.model.file, still: a.model.still, earned: true, row: 3, colour: '#ff6b9a', kind: 'award', awards: [a], model: a.model, rule: AWARD_RULES.cup.rule, sub: 'Clubman Cup' }))
-    return { achievements: ach, awards: [...reg, ...circ, ...mon, ...cupE] }
+    // v1.5.42: Liam's 1st / 2nd / 3rd place podium trophies (bundled full detail), lit once you finish a real round in that place
+    const pod: Entry[] = PODIUM_PLACES.map((p) => { const a = awards.podium.find((x) => x.model.key === PODIUM_MODELS[p].key); const m = PODIUM_MODELS[p]; return { id: `aw-podium-${p}`, name: `${m.name}${(a?.count ?? 1) > 1 ? ` ×${a!.count}` : ''}`, file: m.file, still: m.still, earned: !!a, row: 4, scale: 1, colour: p === 1 ? '#ffd23f' : p === 2 ? '#d4d4d8' : '#e0a36a', kind: 'award' as const, awards: a ? [a] : [], model: m, rule: AWARD_RULES.podium.rule, sub: 'Podium trophy' } })
+    return { achievements: ach, awards: [...pod, ...reg, ...circ, ...mon, ...cupE] }
   }, [trophies, awards])
 
   const list = entries[section]
@@ -128,7 +130,7 @@ export function TrophyRoom() {
       {/* shelves sit in the centre of the page: a short row is centred, not pinned to the bottom under a cabinet */}
       <div data-testid="trophy-room-stage" style={{ maxWidth: 1080, margin: '0 auto' }}>
       {(section === 'achievements' ? (['championship', 'special', 'gold', 'silver', 'bronze'] as TrophyTier[]).map((t) => ({ key: t, title: TROPHY_TIER_LABEL[t], colour: TROPHY_COLOUR[t], rows: list.filter((e) => e.trophy?.def.tier === t) }))
-        : [{ key: 'region', title: AWARD_RULES.region.title, colour: '#ffb020', rows: list.filter((e) => e.row === 0) }, { key: 'circuit', title: AWARD_RULES.circuit.title, colour: '#ffd23f', rows: list.filter((e) => e.row === 1) }, { key: 'month', title: AWARD_RULES.month.title, colour: '#22d3ee', rows: list.filter((e) => e.row === 2) }, ...(awards.cup.length ? [{ key: 'cup', title: AWARD_RULES.cup.title, colour: '#ff6b9a', rows: list.filter((e) => e.row === 3) }] : [])]).map((g) => (
+        : [{ key: 'podium', title: AWARD_RULES.podium.title, colour: '#ffd23f', rows: list.filter((e) => e.row === 4) }, { key: 'region', title: AWARD_RULES.region.title, colour: '#ffb020', rows: list.filter((e) => e.row === 0) }, { key: 'circuit', title: AWARD_RULES.circuit.title, colour: '#ffd23f', rows: list.filter((e) => e.row === 1) }, { key: 'month', title: AWARD_RULES.month.title, colour: '#22d3ee', rows: list.filter((e) => e.row === 2) }, ...(awards.cup.length ? [{ key: 'cup', title: AWARD_RULES.cup.title, colour: '#ff6b9a', rows: list.filter((e) => e.row === 3) }] : [])]).map((g) => (
         <div key={g.key} style={{ marginTop: 14 }} data-testid={`room-shelf-${g.key}`}>
           <div className="row" style={{ gap: 8, marginBottom: 6 }}><span style={{ width: 10, height: 10, borderRadius: '50%', background: g.colour, boxShadow: `0 0 10px ${g.colour}` }} /><b>{g.title}</b>
             {section === 'awards' && g.key === 'circuit' && awards.circuit.length > SHOW_MAX && <span className="dim" style={{ fontSize: 11 }}>{awards.circuit.length} venues won · newest {SHOW_MAX} on the shelf</span>}
@@ -175,6 +177,7 @@ function Inspector({ e, reduce, onClose, goTrophies }: { e: Entry; reduce: boole
   useEffect(() => { closeBtn.current?.focus(); const k = (ev: KeyboardEvent) => { if (ev.key === 'Escape') onClose() }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k) }, [])
   const t = e.trophy; const m = t?.model
   const { info } = useTrophyModels(); const inst = info(e.file)
+  const { st } = useCareer()
   return createPortal(
     <motion.div role="dialog" aria-modal="true" aria-label={`${e.name} — trophy details`} data-testid="trophy-inspector" onClick={onClose}
       initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={reduce ? undefined : { opacity: 0 }}
@@ -183,7 +186,7 @@ function Inspector({ e, reduce, onClose, goTrophies }: { e: Entry; reduce: boole
         className="card" style={{ width: 'min(960px, 100%)', display: 'grid', gridTemplateColumns: 'minmax(280px, 1.15fr) 1fr', gap: 0, padding: 0, overflow: 'hidden', border: `1px solid ${e.colour}66` }}>
         <div style={{ position: 'relative', minHeight: 420, display: 'flex', flexDirection: 'column', background: 'radial-gradient(ellipse at 50% 45%, #26324a 0%, #0c1018 70%)' }}>
           <div style={{ position: 'relative', flex: 1, minHeight: 360 }}>
-            <TrophyViewer file={e.file} full={inst && e.file ? { url: trophyFullUrl(e.file) } : null} earned={e.earned} still={e.still} name={e.name} reduce={reduce} view={view} onViewChange={setView} />
+            <TrophyViewer file={e.file} full={isBundledTrophy(e.file) ? { url: bundledTrophyUrl(e.file!) } : inst && e.file ? { url: trophyFullUrl(e.file) } : null} earned={e.earned} still={e.still} name={e.name} reduce={reduce} view={view} onViewChange={setView} />
             {!e.earned && <div className="chip amber" style={{ position: 'absolute', left: 12, top: 12, zIndex: 2 }}><Lock size={11} /> Not yet earned</div>}
           </div>
           <div className="row" role="tablist" aria-label="Trophy view" style={{ gap: 6, padding: 10, justifyContent: 'center' }}>
@@ -195,10 +198,22 @@ function Inspector({ e, reduce, onClose, goTrophies }: { e: Entry; reduce: boole
         <div style={{ padding: 20, maxHeight: '80vh', overflow: 'auto' }}>
           <div className="row spread"><span className="eyebrow" style={{ color: e.colour }}>{e.sub}</span><button ref={closeBtn} className="btn sm ghost" onClick={onClose} aria-label="Close" data-testid="inspector-close"><X size={14} /></button></div>
           <div style={{ fontWeight: 900, fontSize: 26, letterSpacing: '-0.02em', margin: '2px 0 8px' }} data-testid="inspector-name">{e.name}</div>
+          {e.id.startsWith('aw-podium-') && e.earned && (() => {
+            // v1.5.43 (t571u): podium trophy count per event tier, next to the overall count in the title
+            const place = Number(e.id.slice('aw-podium-'.length)) as PodiumPlace
+            const tiers = podiumTierCounts(st, place)
+            const total = tiers.reduce((a, t) => a + t.count, 0)
+            return (
+              <div data-testid="inspector-podium-tiers" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, margin: '0 0 10px', fontSize: 12 }}>
+                <span className="chip" style={{ fontSize: 11 }}>All tiers{total > 1 ? ' ×' + total : ''}</span>
+                {tiers.map((t) => <span key={t.key} className="chip" data-testid={'inspector-podium-' + t.key} style={{ fontSize: 11 }}>{t.label}{t.count > 1 ? ' ×' + t.count : ' · 1'}</span>)}
+              </div>
+            )
+          })()}
           {t && (
             <div className="kv" style={{ fontSize: 13 }}>
               <span>Achievement</span><span>{t.def.detail}</span>
-              <span>Replica of</span><span data-testid="inspector-replica">{m?.replicaOf ?? '—'}{m?.look ? <span className="dim"> — {m.look}</span> : null}</span>
+              {m?.replicaOf ? <><span>Replica of</span><span data-testid="inspector-replica">{m.replicaOf}{m.look ? <span className="dim"> — {m.look}</span> : null}</span></> : <><span>Trophy</span><span data-testid="inspector-replica">Liam’s own design{m?.look ? <span className="dim"> — {m.look}</span> : null}</span></>}
               <span>Earned</span><span data-testid="inspector-earned">{t.earned ? date(t.at) : 'Not yet'}</span>
               {t.earned ? <><span>Event</span><span data-testid="inspector-event">{t.event}</span></> : <><span>How to earn</span><span data-testid="inspector-hint">{t.def.hint} <span className="mono dim">({t.progress.have.toLocaleString('en-GB')} / {t.progress.need.toLocaleString('en-GB')})</span></span></>}
             </div>
@@ -215,7 +230,7 @@ function Inspector({ e, reduce, onClose, goTrophies }: { e: Entry; reduce: boole
             </>
           )}
           <div className="dim" style={{ fontSize: 11, marginTop: 14, lineHeight: 1.5 }} data-testid="inspector-credit">
-            {m ? <>{TROPHY_PERSONAL_USE} {m.meshy ? <>Model: <span className="mono">{m.meshy}</span>. </> : <>No Meshy model for this one yet: the replica reference image is shown. </>}Reference photo: {m.refAuthor}, {m.refLicence}, Wikimedia Commons.</>
+            {m ? (m.replicaOf ? <>{TROPHY_PERSONAL_USE} {m.meshy ? <>Model: <span className="mono">{m.meshy}</span>. </> : <>No Meshy model for this one yet: the replica reference image is shown. </>}Reference photo: {m.refAuthor}, {m.refLicence}, Wikimedia Commons.</> : <>3D model made by Liam Gate in Meshy{m.meshy ? <> (<span className="mono">{m.meshy}</span>)</> : null}. Full detail, bundled with the app. Personal use only.</>)
               : e.model ? e.model.credit : e.credit}
           </div>
           {t && <button className="btn sm" style={{ marginTop: 12 }} onClick={goTrophies}><AwardIcon size={13} /> All unlocks</button>}

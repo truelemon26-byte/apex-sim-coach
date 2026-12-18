@@ -37,6 +37,19 @@ for (const c of coFiles) {
   if (g.subarray(0, 4).toString('latin1') !== 'glTF' || !want || g.length !== want.bytes || tris !== want.sourceTriangles || !(json.extensionsUsed ?? []).includes('EXT_meshopt_compression')) { console.error('[verify-win] ' + f + ' is not the full-detail collectible GLB'); process.exit(1) }
 }
 console.log('[verify-win] 10 collectible GLBs OK (every source triangle present)')
+// v1.5.42: Liam's four full-detail bundled trophies (podium 1st/2nd/3rd + Lights Out; apexaward:// serves them from resources/trophies)
+const awManifest = JSON.parse(readFileSync('resources/trophies/manifest.json', 'utf8')).models
+const awFiles = ['trophy_podium-1st.glb', 'trophy_podium-2nd.glb', 'trophy_podium-3rd.glb', 'trophy_lights-out.glb']
+for (const c of awFiles) {
+  const f = 'release-artifacts/win-unpacked/resources/trophies/' + c
+  if (!existsSync(f)) { console.error('[verify-win] missing ' + f); process.exit(1) }
+  const g = readFileSync(f)
+  const json = JSON.parse(g.subarray(20, 20 + g.readUInt32LE(12)).toString('utf8'))
+  const tris = json.meshes.flatMap((m) => m.primitives).reduce((a, p) => a + json.accessors[p.indices].count / 3, 0)
+  const want = awManifest[c]
+  if (g.subarray(0, 4).toString('latin1') !== 'glTF' || !want || g.length !== want.bytes || tris !== want.sourceTriangles || !(json.extensionsUsed ?? []).includes('EXT_meshopt_compression')) { console.error('[verify-win] ' + f + ' is not the full-detail trophy GLB'); process.exit(1) }
+}
+console.log('[verify-win] 4 bundled trophy GLBs OK (podium 1st/2nd/3rd + Lights Out, every source triangle present)')
 
 // v1.5.39 full audit: the renderer-bundled assets must all be inside app.asar too: the 17 full-detail driver attire GLBs,
 // every SFX slot file, the 3 licence ceremony clips and the whole soundtrack (Vite names them <stem>-<hash>.<ext>), plus
@@ -60,5 +73,6 @@ expectDir('resources/voiceover/sfx', /^sfx\..+\.(mp3|wav|ogg|oga|flac|m4a|aac|we
 expectDir('resources/licences/sfx', /\.(mp3|wav|ogg)$/, 3, 'licence ceremony clips')
 expectDir('resources/soundtrack', /\.mp3$/, 29, 'soundtrack tracks')
 expectDir('src/renderer/src/assets/trophies', /^collectible_.+\.webp$/, 10, 'collectible stills')
+expectDir('src/renderer/src/assets/trophies', /^trophy_(podium-(1st|2nd|3rd)|lights-out)\.webp$/, 4, 'bundled trophy stills (v1.5.42 podium + Lights Out)')
 if (!packed.some((p) => p.startsWith('/node_modules/phonemizer/'))) { console.error('[verify-win] phonemizer is missing from app.asar'); process.exit(1) }
 console.log('[verify-win] phonemizer OK')

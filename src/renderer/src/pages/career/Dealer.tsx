@@ -3,9 +3,8 @@ import { AlertTriangle, ExternalLink, Flag, Link2, Lock, Pencil, RefreshCw, Shop
 import { useMemo, useState } from 'react'
 import {
   sellBlocker, sellCar, sellValue, STAGE_LABEL, standings,
-  SERIES, GRADE_LABEL, CIRCUIT_ONLY_LABEL, RESTRICTED_LABEL, restrictedClassOf, buildPool, buyCar, carBayCheck, flaggedFor, fmtCr, licenceById, makerClubById, mappingRows, seriesBoard, validateModList,
-  type CareerCar, type MapStatus, type SeriesId
-} from '@shared/career'
+  SERIES, GRADE_LABEL, CIRCUIT_ONLY_LABEL, RESTRICTED_LABEL, restrictedClassOf, buildPool, buyCar, carBayCheck, flaggedFor, fmtCr, licenceById, makerClubById, mappingRows, seriesBoard, seriesGate, validateModList,
+  type CareerCar, type MapStatus, type SeriesId, AREA_LABEL, countryLabel, recTrackCountries, type Area } from '@shared/career'
 import { Card, CardHead, swap } from '../../components/ui'
 import { CarPhoto, NoImageTile, TrackPhoto } from '../../components/career/media'
 import { CarBioPanel } from '../../components/career/CarBio'
@@ -28,6 +27,8 @@ export function Dealer() {
   const [series, setSeries] = useState<SeriesId>('hothatch')
   const [editing, setEditing] = useState(false)
   const [linking, setLinking] = useState<string | null>(null)
+  const [trackRegion, setTrackRegion] = useState<'all' | Area>('all')
+  const [trackCountry, setTrackCountry] = useState<string>('all')
   const [importText, setImportText] = useState<string | null>(null)
   const all = cars()
   const sDef = SERIES.find((s) => s.id === series)!
@@ -39,6 +40,9 @@ export function Dealer() {
   const board = seriesBoard(series, pool, all)
   const list = [...board.cars].sort((a, b) => a.tier - b.tier || a.price - b.price)
   const recTracks = board.tracks
+  const trackAreas = useMemo(() => [...new Set(recTracks.map((t) => t.rec.region).filter((x): x is Area => Boolean(x)))], [recTracks])
+  const trackCountryList = useMemo(() => recTrackCountries(trackRegion === 'all' ? recTracks : recTracks.filter((t) => t.rec.region === trackRegion)), [recTracks, trackRegion])
+  const shownTracks = useMemo(() => recTracks.filter((t) => (trackRegion === 'all' || t.rec.region === trackRegion) && (trackCountry === 'all' || t.rec.country === trackCountry)), [recTracks, trackRegion, trackCountry])
   const club = makerClubById(series)
   const ownedEligible = st.cars.filter((o) => list.some((c) => c.id === o.carId))
   const seriesSeasons = st.seasons.filter((s) => s.series === series)
@@ -48,7 +52,9 @@ export function Dealer() {
   const bay = carBayCheck(st)
   const slotsFree = bay.cap?.free ?? 0
   const locked = sDef.minLicence && !st.licences.includes(sDef.minLicence)
+  const gate = seriesGate(st, series)
   const entryWhy = !st.garage ? 'Buy a garage first. Dealers will not sell you a car, and a season needs a bay.'
+    : !gate.open ? (gate.reason ?? 'Locked by career progression branch.')
     : locked ? `Needs the ${licenceById(sDef.minLicence!).name} before you can enter.`
     : !ownedEligible.length ? (club ? `Entry needs a ${club.brand} you own. Buy one of the cars below, then come back.` : 'Buy one of the cars below. You enter this series in a car from that list.')
     : null
@@ -64,9 +70,9 @@ export function Dealer() {
         <div className="row spread">
           <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
             {SERIES.map((s) => {
-              const lock = s.minLicence && !st.licences.includes(s.minLicence)
+              const lock = (s.minLicence && !st.licences.includes(s.minLicence)) || !seriesGate(st, s.id).open
               return (
-                <motion.button key={s.id} className="btn sm" whileTap={{ scale: 0.95 }} onClick={() => setSeries(s.id)} data-narrate={st.seriesNames[s.id] ?? s.name}
+                <motion.button key={s.id} className="btn sm" whileTap={{ scale: 0.95 }} onClick={() => { setSeries(s.id); setTrackRegion('all'); setTrackCountry('all') }} data-narrate={st.seriesNames[s.id] ?? s.name}
                   style={{ borderColor: series === s.id ? s.colour : undefined, background: series === s.id ? `${s.colour}22` : undefined }}>
                   {lock && <Lock size={11} />}{s.short}
                 </motion.button>
@@ -81,6 +87,7 @@ export function Dealer() {
           ) : <h2 style={{ margin: 0, fontSize: 24, color: sDef.colour }}>{name}</h2>}
           <button className="btn ghost sm" onClick={() => setEditing(true)} aria-label="Rename series"><Pencil size={13} /> Rename</button>
           {locked && <span className="chip amber"><Lock size={11} /> Needs {licenceById(sDef.minLicence!).name} to race</span>}
+          {!gate.open && <span className="chip amber" data-testid="dealer-branch-lock"><Lock size={11} /> {gate.reason}</span>}
         </div>
         <div className="dim" style={{ fontSize: 13, marginTop: 6 }}>{sDef.blurb} Series names are fictional fan names you can edit.</div>
         {!st.garage && <div className="chip red" style={{ marginTop: 10 }}>Buy a garage first — dealers won't sell to you without a bay.</div>}
@@ -157,16 +164,31 @@ export function Dealer() {
       </AnimatePresence>
 
       <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="series-tracks" data-count={recTracks.length}>
-        <CardHead title={`Recommended tracks · ${sDef.short}`} right={<span className="dim" style={{ fontSize: 11 }}>From Apex's researched list (Assetto World + stock Kunos), checked 9 Dec 2026{club ? ` · ${sDef.short} uses the ${SERIES.find((s) => s.id === club.parent)!.short} list` : ''}</span>} />
+        <CardHead title={`Recommended tracks · ${sDef.short}`} right={<span className="dim" style={{ fontSize: 11 }}>From Apex's researched list (Assetto World + stock Kunos), checked 17 Dec 2026{club ? ` · ${sDef.short} uses the ${SERIES.find((s) => s.id === club.parent)!.short} list` : ''}</span>} />
+        {trackAreas.length > 1 && (
+          <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginBottom: 10, alignItems: 'center' }} data-testid="series-tracks-filter">
+            <button type="button" className={`chip ${trackRegion === 'all' ? 'cyan' : ''}`} style={{ fontSize: 11, cursor: 'pointer' }} onClick={() => { setTrackRegion('all'); setTrackCountry('all') }}>All regions ({recTracks.length})</button>
+            {trackAreas.map((a) => (
+              <button key={a} type="button" className={`chip ${trackRegion === a ? 'cyan' : ''}`} style={{ fontSize: 11, cursor: 'pointer' }} onClick={() => { setTrackRegion(a); setTrackCountry('all') }}>{AREA_LABEL[a]} ({recTracks.filter((t) => t.rec.region === a).length})</button>
+            ))}
+            {trackCountryList.length > 1 && (
+              <select className="input" aria-label="Filter circuits by country" style={{ fontSize: 11.5, padding: '3px 8px', width: 'auto', marginLeft: 'auto' }} value={trackCountry} onChange={(e) => setTrackCountry(e.target.value)}>
+                <option value="all">All countries ({trackCountryList.length})</option>
+                {trackCountryList.map((c) => <option key={c.code} value={c.code}>{c.name} ({c.count})</option>)}
+              </select>
+            )}
+          </div>
+        )}
         {!recTracks.length && <div data-testid="series-tracks-empty" className="dim" style={{ fontSize: 13 }}>No researched tracks are listed for {sDef.short}. The track list for this series did not load.</div>}
         <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 8 }}>
-          {recTracks.map((t, i) => (
+          {shownTracks.map((t, i) => (
             <motion.div key={t.rec.url + t.rec.name} data-testid="series-track" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 12) * 0.05 }} whileHover={{ y: -3 }} style={{ fontSize: 12.5, padding: 8, borderRadius: 12, background: i < 2 && series === 'hothatch' ? 'rgba(255,45,85,0.08)' : 'rgba(255,255,255,0.02)', border: '1px solid var(--line)' }}>
               {t.matches[0] ? <TrackPhoto track={t.matches[0]} height={96} /> : <div style={{ height: 96, borderRadius: 12, overflow: 'hidden' }}><NoImageTile name={t.rec.name.replace(/\s*\(stock\)$/i, '')} url={t.rec.stock ? undefined : t.rec.url} compact /></div>}
               <div className="row" style={{ gap: 8, alignItems: 'flex-start', marginTop: 8 }}>
               <span className={`chip ${t.matches.length ? 'green' : t.rec.stock ? 'amber' : ''}`} style={{ fontSize: 10, flex: 'none' }}>{t.matches.length ? (t.how === 'stock' ? 'Stock' : 'Installed') : t.rec.stock ? 'Stock · not in table' : 'Not installed'}</span>
               <div>
                 <div style={{ fontWeight: 700 }}>{t.rec.name.replace(/\s*\(stock\)$/i, '')}{t.rec.csp ? ' · needs CSP' : ''}{t.rec.needsDlc ? ` · needs ${t.rec.needsDlc}` : ''}{!t.rec.free ? ' · paid DLC' : ''}</div>
+                {t.rec.country && <div className="row" style={{ gap: 4, marginTop: 2 }}><span className="chip" style={{ fontSize: 9.5, padding: '1px 6px' }}>{t.rec.country} · {countryLabel(t.rec.country)}</span></div>}
                 <div className="dim" style={{ fontSize: 11 }}>{t.matches.length ? `Uses: ${t.matches.map((m) => m.name).join(', ')}.` : t.rec.stock ? 'Kunos content Apex has no folder id for yet.' : 'Install it, then rescan tracks.'}{t.layoutNote ? ` ${t.layoutNote}` : ''}</div>
               </div>
               {!t.rec.stock && /assettoworld\.com\/(car|track)\//i.test(t.rec.url) && <a href={t.rec.url} target="_blank" rel="noreferrer" style={{ marginLeft: 'auto' }} aria-label="Open on Assetto World"><ExternalLink size={13} /></a>}

@@ -30,6 +30,8 @@ export interface TrackEntry {
   city?: string
   description?: string
   tags?: string[]
+  /** v1.5.44 ui_track.json "run" as written (clockwise / counter-clockwise / point-to-point...). */
+  run?: string
   pitboxes?: number
   /** Absolute path to an AC fast_lane.ai, when present. */
   aiLine?: string

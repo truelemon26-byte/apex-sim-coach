@@ -75,7 +75,7 @@ describe('where each layout goes', () => {
     for (const e of entries) expect(classifyLayout(e), e.key).toMatchObject({ freeRoam: true, basis: 'markers' })
     expect(freeRoamMaps(entries).length).toBe(29)
   })
-  it('only the six Paris layouts reach a series pool; the other open maps stay Free Roam', () => {
+  it('only the six Paris layouts reach a series pool (v1.5.44: as rally stages only, they are not complete circuits); the other open maps stay Free Roam', () => {
     const pool = buildPool(entries)
     const paris = new Set(entries.filter((e) => e.folder === 'horizon_life_paris_idf_1.0').map((e) => e.key))
     const rest = new Set(entries.filter((e) => e.folder !== 'horizon_life_paris_idf_1.0').map((e) => e.key))
@@ -87,7 +87,8 @@ describe('where each layout goes', () => {
       const hit = poolForSeries(s, pool, ['ac']).tracks.some((t) => rest.has(t.key))
       expect(hit, s.id).toBe(false)
     }
-    expect(poolForSeries(SERIES.find((s) => s.id === 'hothatch')!, pool, ['ac']).tracks.filter((t) => paris.has(t.key)).length).toBe(6)
+    expect(poolForSeries(SERIES.find((s) => s.id === 'hothatch')!, pool, ['ac']).tracks.filter((t) => paris.has(t.key)).length).toBe(0)
+    expect(poolForSeries(SERIES.find((s) => s.id === 'rally')!, pool, ['ac']).tracks.filter((t) => paris.has(t.key)).length).toBe(6)
     expect(poolForSeries(SERIES.find((s) => s.id === 'gt3')!, pool, ['ac']).tracks.some((t) => paris.has(t.key))).toBe(false)
   })
   it('a routed sprint or circuit added beside them still goes to the series (AI line + start + timing)', async () => {

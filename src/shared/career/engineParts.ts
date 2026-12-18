@@ -75,6 +75,22 @@ const fail = (m: string): never => { throw new CareerError(m) }
 
 export const partLevel = (own: Pick<OwnedCar, 'parts'> | null | undefined, id: EnginePartId) => clamp(Math.round(own?.parts?.[id] ?? 0), 0, PART_MAX_LEVEL)
 
+// v1.5.43 practice calibration (upgradeSystem.ts): a newly fitted level starts raw and gives part of its gain until calibrated.
+/** Share of the newest level's gain a raw (0%) part gives. */
+export const CALIB_RAW_SHARE = 0.5
+/** Calibration of a fitted part, 0..100. Legacy saves and stock parts are 100 (fully calibrated). */
+export function partCalibration(own: Pick<OwnedCar, 'parts' | 'calibration'> | null | undefined, id: EnginePartId): number {
+  if (!own || partLevel(own, id) <= 0) return 100
+  const v = own.calibration?.[id]
+  return v == null || !Number.isFinite(v) ? 100 : clamp(Math.round(v), 0, 100)
+}
+/** Level-equivalent of a part after calibration: a raw new level counts as half a level. */
+export function effectiveLevel(own: Pick<OwnedCar, 'parts' | 'calibration'> | null | undefined, id: EnginePartId): number {
+  const lvl = partLevel(own, id)
+  if (!lvl) return 0
+  return lvl - (1 - partCalibration(own, id) / 100) * CALIB_RAW_SHARE
+}
+
 /** Part levels need the car's upgrade stage: level 1 on any car, level 2 from Stage 1, level 3 from Stage 2. */
 export function partLevelAllowed(stage: Stage, level: number): boolean { return level <= STAGES.indexOf(stage) + 1 }
 const LEVEL_PRICE = [0, 0.05, 0.08, 0.12]
@@ -145,8 +161,9 @@ export function upgradeEnginePart(st: CareerState, uid: string, def: CareerCar, 
   const cost = partUpgradeCost(def, id, next)
   if (st.credits < cost) fail(`${p.tiers[next]} costs ${fmtCr(cost)} and you have ${fmtCr(st.credits)}.`)
   let s = tx(st, -cost, 'upgrade', `${def.name}: ${p.short} L${next} (${p.tiers[next]})`, `part:${uid}:${id}:${next}`, at)
-  s = { ...s, cars: s.cars.map((c) => (c.uid === uid ? { ...c, parts: { ...(c.parts ?? {}), [id]: next }, spent: c.spent + cost } : c)) }
-  return news(s, 'purchase', `${def.name}: ${p.tiers[next]} fitted (${PERF_STAT_LABEL[p.stat]} +${p.gainPerLevel}).`, undefined, at)
+  // v1.5.43: the new level starts uncalibrated (practice laps, race laps or a dyno session calibrate it)
+  s = { ...s, cars: s.cars.map((c) => (c.uid === uid ? { ...c, parts: { ...(c.parts ?? {}), [id]: next }, calibration: { ...(c.calibration ?? {}), [id]: 0 }, spent: c.spent + cost } : c)) }
+  return news(s, 'purchase', `${def.name}: ${p.tiers[next]} fitted (${PERF_STAT_LABEL[p.stat]} +${p.gainPerLevel} once calibrated: clean practice laps bring it to 100%).`, undefined, at)
 }
 
 /** Repair the damage feeding one engine part: the zones it shares go back to 0% (damage.ts quote: repair cap + sponsor cover). */
@@ -179,15 +196,17 @@ export function baseStats(def: Pick<CareerCar, 'tier' | 'specs' | 'drivetrain'>)
 }
 const STAGE_GAIN: Record<Stage, CarStats> = { street: ZERO(), stage1: { acceleration: 3, topSpeed: 2, handling: 1 }, stage2: { acceleration: 6, topSpeed: 4, handling: 2 }, race: { acceleration: 9, topSpeed: 6, handling: 4 } }
 
-export function partsGains(own: Pick<OwnedCar, 'parts'>): CarStats {
+export function partsGains(own: Pick<OwnedCar, 'parts' | 'calibration'>): CarStats {
   const g = ZERO()
-  for (const p of ENGINE_PARTS) g[p.stat] += partLevel(own, p.id) * p.gainPerLevel
+  // v1.5.43: calibration-weighted (a raw new level gives half its gain); legacy saves are fully calibrated
+  for (const p of ENGINE_PARTS) g[p.stat] += effectiveLevel(own, p.id) * p.gainPerLevel
+  for (const k of PERF_STATS) g[k] = r1(g[k])
   return g
 }
 /** Player-only RESTRICTOR relief (%) from the power parts, capped at PARTS_RELIEF_CAP and at what the stage leaves to take off. */
-export function partsReliefPct(own: Pick<OwnedCar, 'parts'> | null | undefined, stageRestrictorPct: number): number {
+export function partsReliefPct(own: Pick<OwnedCar, 'parts' | 'calibration'> | null | undefined, stageRestrictorPct: number): number {
   if (!own) return 0
-  const raw = ENGINE_PARTS.reduce((a, p) => a + partLevel(own, p.id) * p.reliefPerLevel, 0)
+  const raw = ENGINE_PARTS.reduce((a, p) => a + effectiveLevel(own, p.id) * p.reliefPerLevel, 0)
   return Math.max(0, Math.min(PARTS_RELIEF_CAP, Math.floor(raw), Math.max(0, Math.round(stageRestrictorPct))))
 }
 

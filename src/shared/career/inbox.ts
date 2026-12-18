@@ -4,8 +4,10 @@
 // sponsor and team offers, rival challenges, promotions, paddock news). Nothing is invented: a section only appears when the data
 // for it exists, and FIXTURE data is labelled. Interactive actions (accept / negotiate / decline offers, accept a challenge, quick
 // replies, star / archive / read) are pure state transitions here; "jump" actions are navigation done by the UI.
+import { rdPackageText } from './upgradeSystem'
 import { SERIES, SPONSORS, STAGE_LABEL, TEAMS, fmtCr, type SponsorDef } from './catalog'
 import { MAKER_CLUBS, clubProgress, makerClubById } from './makerClubs'
+import { BRANCH_OFFERS, branchOfferStatus, type BranchOfferId } from './branches'
 import { calendarDate } from './calendar'
 import { daysBetween } from './conditions'
 import { CareerError, licenceGrade, news, nextStage, rng, signSponsor, signTeam, standings, teamOffers, tx, upgradeCost, type CareerState, type NewsItem, type Round, type Season } from './engine'
@@ -45,6 +47,8 @@ export type EmailAction =
   | { kind: 'decline-challenge'; id: string; label: string }
   | { kind: 'accept-invite'; id: string; label: string }
   | { kind: 'decline-invite'; id: string; label: string }
+  | { kind: 'accept-branch-offer'; id: BranchOfferId; label: string }
+  | { kind: 'decline-branch-offer'; id: BranchOfferId; label: string }
   | { kind: 'reply'; options: string[] }
   /** v1.5.38 audit: answer a story email (dilemma) straight from the inbox */
   | { kind: 'story-choice'; dilemma: string; choice: string; label: string }
@@ -301,6 +305,31 @@ export function buildInbox(st: CareerState): Email[] {
   }
   for (const d of SPONSORS) { const e = sponsorOffer(st, d, ib); if (e) out.push(e) }
   for (const t of teamOffers(st)) { const e = teamOfferEmail(st, t, ib); if (e) out.push(e) }
+  // v1.5.45: Two-branch progression Team Offers (earned by winning P1 at National, European & International)
+  for (const bo of BRANCH_OFFERS) {
+    if (branchOfferStatus(st, bo.id) !== 'pending') continue
+    const srcShort = SERIES.find((s) => s.id === bo.sourceSeries)?.short ?? bo.sourceSeries
+    const today = calendarDate(st)
+    out.push({
+      id: `branch-offer:${bo.id}`,
+      at: `${today}T09:30:00.000Z`,
+      from: { name: bo.teamName, role: bo.teamRole },
+      category: 'offer',
+      filters: ['team', 'offers'],
+      subject: `Team Offer · ${bo.title}`,
+      preview: `You swept National, European & International in ${srcShort}. Accept to unlock: ${bo.unlockSummary}.`,
+      sections: [
+        { kind: 'text', text: `Congratulations on winning National, European and International championships in ${srcShort}. ${bo.teamName} are offering you a seat to step up.` },
+        { kind: 'terms', title: 'Progression Offer', rows: [{ label: 'Team', value: bo.teamName }, { label: 'Unlocks', value: bo.unlockSummary }, { label: 'Requirement met', value: `${srcShort}: National ✓ · European ✓ · International ✓` }] }
+      ],
+      actions: [
+        { kind: 'accept-branch-offer', id: bo.id, label: 'Accept Team Offer' },
+        { kind: 'decline-branch-offer', id: bo.id, label: 'Decline' },
+        { kind: 'jump', tab: 'season', label: 'Season planner' }
+      ],
+      priority: 'high'
+    })
+  }
   // v1.5.36 story emails (dilemmas): answered in the Storyline tab, where each choice shows its consequences
   // v1.5.38 audit: the choices are reply buttons here too (same consequences as the Storyline tab), the sponsor emails carry
   // the real sponsor's name, and the summary is built once instead of twice per inbox build
@@ -319,8 +348,14 @@ export function buildInbox(st: CareerState): Email[] {
   }
   for (const c of st.challenges ?? []) if (c.status === 'open' || c.status === 'accepted') out.push(challengeEmail(st, c))
   out.push(...promotionEmails(st), ...workshopEmails(st), ...inviteEmails(st))
+  // v1.5.43 mid-season R&D packages of the AI field (car performance only, AI skill unchanged)
+  if (cur) for (const p of cur.rdPackages ?? []) out.push({ id: `rd:${cur.id}:${p.n}`, at: p.at, from: LEAGUE, category: 'league', filters: ['team'], subject: `Mid-season R&D · package ${p.n} for the field after round ${p.afterRound}`, preview: rdPackageText(p),
+    sections: [{ kind: 'text', text: rdPackageText(p) }, { kind: 'stats', title: 'Package ' + p.n, rows: [{ label: 'AI RESTRICTOR', value: p.reliefPct ? `−${p.reliefPct}%` : 'unchanged', tone: p.reliefPct ? 'warn' : 'info' }, { label: 'Field R&D this season', value: `−${(cur.rdPackages ?? []).filter((x) => x.n <= p.n).reduce((a, x) => a + x.reliefPct, 0)}%` }, { label: 'Your PI at the time', value: String(p.playerPi) }, { label: 'AI skill (AI_LEVEL)', value: 'unchanged', tone: 'good' }] },
+      { kind: 'text', text: 'Packages follow your PI gain over a stock car (1% per 40 PI, at most 1% a package and 2% a season). Keep your build inside the class cap and use the track-type synergy of your build philosophy.' }],
+    actions: [{ kind: 'jump', tab: 'garage', label: 'Open the engine bay' }, { kind: 'jump', tab: 'weekend', label: 'Race weekend' }], priority: 'normal' })
   for (const n of st.news) {
     if (n.kind === 'result') continue // covered by the engineer's debrief with the real numbers
+    if (n.kind === 'season' && n.text.startsWith('Mid-season R&D package')) continue // v1.5.43: its own R&D email above
     const m = NEWS_FROM[n.kind] ?? NEWS_FROM.info
     const subject = n.text.length > 70 ? `${n.text.slice(0, 67).replace(/\s+\S*$/, '')}…` : n.text
     out.push({ id: `news:${n.id}`, at: n.at, from: m.from, category: m.cat, filters: m.filters, subject, preview: n.text, sections: [{ kind: 'text', text: n.text }], actions: m.jump ? [{ kind: 'jump', tab: m.jump, label: 'Open' }] : [], priority: 'normal' })
