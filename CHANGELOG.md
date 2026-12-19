@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.0.14 — 2026-12-19
+
+- The garage 3D Showroom button is a large animated control in the centre of the garage hero.
+
 ## v1.0.13 — 2026-12-19
 
 - The garage has an APEX 3D Showroom button.

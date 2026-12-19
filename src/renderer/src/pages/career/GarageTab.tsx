@@ -43,10 +43,12 @@ export function GarageTab() {
   const def = own ? catalog.find((c) => c.id === own.carId) : undefined
   return (
     <div data-tour="garage">
-      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}><ShowroomButton /></div>
       <Card hover={false} style={{ padding: 0, overflow: 'hidden', background: look.theme?.wall, boxShadow: look.theme ? `inset 0 0 0 2px ${look.theme.light}` : undefined }} data-testid="garage-themed" data-theme={look.theme?.id ?? 'default'}>
-        <GaragePhoto key={`door-${doorReplay}-${activeDoor(st).id}`} height={200} tier={g.id} door={activeDoor(st)}>
+        <GaragePhoto key={`door-${doorReplay}-${activeDoor(st).id}`} height={300} tier={g.id} door={activeDoor(st)}>
           <GarageDressing st={st} />
+          <div data-testid="garage-showroom-stage" style={{ position: 'absolute', left: '50%', top: '44%', transform: 'translate(-50%, -50%)', zIndex: 3, width: 'min(640px, calc(100% - 48px))', display: 'flex', justifyContent: 'center', pointerEvents: 'none' }}>
+            <ShowroomButton />
+          </div>
           <div style={{ position: 'absolute', left: 22, bottom: 16, zIndex: 2 }}>
             <div className="eyebrow" style={{ color: '#fff', opacity: 0.85 }}>{g.name}</div>
             <div style={{ fontSize: 40, fontWeight: 900, letterSpacing: '-0.03em', lineHeight: 1 }}>Garage</div>
