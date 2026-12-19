@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useReducedMotion } from 'framer-motion'
 import {
-  ATTIRE_RECOLOUR, DRIVER_CAMERA, DRIVER_CLIPS, EMOTE_CROSSFADE, HELMET_FIT, HELMET_HEAD_SHRINK, HELMET_MOUNT_NODE, IDLE_CLIPS, IDLE_CROSSFADE, helmetShown, idleHold, nextIdle, attireMaskFile, WEBGL_FALLBACK_NOTE, boneKey, clipFor, driverModelById, driverMotion, kitColours, modelFor, slotMeshName, slotVisibility, viewerMode,
+  ATTIRE_RECOLOUR, DRIVER_CAMERA, DRIVER_CLIPS, EMOTE_CROSSFADE, HELMET_FIT, HELMET_HEAD_SHRINK, HELMET_MOUNT_NODE, IDLE_CLIPS, IDLE_CROSSFADE, SUIT_FIT, helmetShown, idleHold, nextIdle, attireMaskFile, WEBGL_FALLBACK_NOTE, boneKey, clipFor, driverModelById, driverMotion, kitColours, modelFor, slotMeshName, slotVisibility, viewerMode,
   type AttireSlot, type DriverModelDef, type DriverMoment, type WearSlot
 } from '@shared/career'
 import { glbUrl as helmetGlbUrl, studioEnvironment, webglAvailable } from './HelmetViewer'
@@ -370,6 +370,12 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
           mat.polygonOffset = true; mat.polygonOffsetFactor = -1; mat.polygonOffsetUnits = -1
           mat.roughness = slot === 'suit' ? 0.55 : 0.7
           mat.metalness = 0.02
+        }
+        if (slot === 'suit') {
+          // Every overall uses the Renault blue placement: scale 1, no offset, no extra rotation.
+          m.scale.setScalar(SUIT_FIT.scale)
+          m.position.set(...SUIT_FIT.position)
+          m.rotation.set(...SUIT_FIT.rotation)
         }
         if (slot === 'boots') m.scale.setScalar(1.04)
         if (slot === 'gloves') m.scale.setScalar(1.03)
