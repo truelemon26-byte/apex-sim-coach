@@ -948,10 +948,10 @@ export function rivalTimes(season: Season, round: Round, ref: number, laps: numb
 
 export interface Outcome { position: number; cleanLaps: number; spreadOk: boolean; incidents: number; cleanRun: number; spread: number | null; stageTargetsMet?: number; stagesTotal?: number; fixture?: boolean; sessionId?: string; /** v1.4.2: position read from AC's race_out.json instead of vs pace targets */ basis?: 'pace-target' | 'ac-result' }
 
-/** Rare sponsor gift: about 1 in 16 classified races, a sponsor hands over a part, an engine, or a car. */
+/** Rare sponsor gift: about 1 in 16 real race podiums, a sponsor hands over a part, an engine, or a car. */
 export const SPONSOR_GIFT_CHANCE = 1 / 16
 
-/** After a real classified race, a sponsor may gift a part, an engine or a car. Nothing is charged. */
+/** After a real classified podium, a sponsor may gift a part, an engine or a car. Nothing is charged. */
 export function sponsorGift(st: CareerState, season: Season, car: CareerCar, roundId: string, at: string): CareerState {
   if (!st.sponsors.length) return st
   const roll = rng(`sponsor-gift-${roundId}`)()
@@ -1043,7 +1043,7 @@ export function settleRound(st: CareerState, roundId: string, o: Outcome, car: C
       if (met) s = tx(s, ob.pay, 'sponsor', `${d.name}: ${ob.label}`, roundId, at)
     }
   }
-  if (o.basis === 'ac-result') s = sponsorGift(s, season, car, roundId, at)
+  if (o.basis === 'ac-result' && pos <= 3) s = sponsorGift(s, season, car, roundId, at)
   // v1.5.36 (A3): negotiated podium bonus from the team contract
   const podiumBonus = podiumBonusFor(s, pos)
   if (podiumBonus) s = tx(s, podiumBonus, 'salary', `${TEAMS.find((t) => t.id === s.team?.id)?.name ?? 'Team'} podium bonus (R${round.index})`, roundId, at)
