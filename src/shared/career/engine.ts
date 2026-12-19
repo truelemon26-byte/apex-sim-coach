@@ -6,6 +6,7 @@ import { carEligibleFor, isMakerClub, makerClubById, seriesPrizeCar } from './ma
 import { allCareerCars } from './mapping'
 import type { LearningLevel } from '../types'
 import { roundsFor } from './seasonLength'
+import { CALENDAR_YEAR_VERSION, championshipSundays } from './seasonCalendar'
 import type { SimId } from '../types'
 import {
   CLEAN_LAP_BONUS, CONSISTENCY_BONUS, CONSUMABLES, EVENT_TIERS, FACILITIES, GARAGES, LICENCES, LIVERIES, MAINTENANCE_RATE, POINTS, RACEWEAR, REPAIR_PER_INCIDENT,
@@ -62,7 +63,7 @@ export interface Round {
   /** v1.5.4 damage recorded in each session (damage.ts, % per zone) */
   sessionDamage?: { key: string; zones: import('./damage').Zones }[]
 }
-export interface Season { id: string; number: number; series: SeriesId; carUid: string; tier: 1 | 2 | 3 | 4; startDate: string; rounds: Round[]; rivals: Rival[]; done: boolean; points: number; finalPosition?: number; /** v1.5 regional tier. */ region?: RegionId; /** v1.5.1 team league: teams of 2 (Liam's team = playerTeam); absent = all independents */ teams?: Team[]; playerTeam?: string }
+export interface Season { id: string; number: number; series: SeriesId; carUid: string; tier: 1 | 2 | 3 | 4; startDate: string; rounds: Round[]; rivals: Rival[]; done: boolean; points: number; finalPosition?: number; /** v1.5 regional tier. */ region?: RegionId; /** v1.5.1 team league: teams of 2 (Liam's team = playerTeam); absent = all independents */ teams?: Team[]; playerTeam?: string; /** Year-calendar layout: Sunday races, Friday practice, Saturday qualifying. */ calendarYear?: number }
 export interface NewsItem { id: string; at: string; kind: 'result' | 'purchase' | 'contract' | 'sponsor' | 'licence' | 'season' | 'pb' | 'info'; text: string; sessionId?: string }
 export interface Trophy { id: string; at: string; title: string; detail: string; tier: 'gold' | 'silver' | 'bronze' | 'championship' | 'special'; seasonId?: string; /** v1.4.4: earned in a hardcore career */ hardcore?: boolean; /** v1.5.2: award id for the Trophy Room (Clubman Cup awards: clubman-cup/<series>/<kind>, see cup.ts) */ award?: string }
 export interface ActiveSession { seasonId: string; roundId: string; kind: SessionKind; stageIndex?: number; laps: CareerLap[]; startedAt: string; target: number; fixture?: boolean }
@@ -763,11 +764,12 @@ export function newSeason(st: CareerState, o: { series: SeriesId; car: CareerCar
   // if the shuffle left the last day track next to the first night track, rotate the night half
   if (nightOrder[0]?.key === dayTracks[dayTracks.length - 1]?.key && nightOrder.length > 1) nightOrder.push(nightOrder.shift()!)
   const tracks = [...dayTracks, ...nightOrder].slice(0, n)
-  const gapDays = Math.round(7 / EVENTS_PER_WEEK[o.level])
-  const start = new Date(o.startDate)
+  // One in-game year. Each round is a Sunday race, with practice on the Friday and qualifying on the Saturday.
+  const year = Number(String(o.startDate).slice(0, 4))
+  const sundays = championshipSundays(year, n, String(o.startDate).slice(0, 10))
   const rounds: Round[] = Array.from({ length: n }, (_, i) => ({
     id: `s${number}r${i + 1}`, index: i + 1, track: tracks[i], fallback: o.fallback || !series.trackTypes.includes(tracks[i].type),
-    date: new Date(start.getTime() + i * gapDays * 86400000).toISOString(), status: 'upcoming'
+    date: `${sundays[i]}T10:00:00.000Z`, status: 'upcoming'
   }))
   // v1.5.1 field size from the accepted grid (try-out benchmark): drivers include Liam
   const field = gridFor(st, o.series, o.tier)
@@ -795,7 +797,7 @@ export function newSeason(st: CareerState, o: { series: SeriesId; car: CareerCar
     const others = rivals.map((_, i) => i).filter((i) => i !== mate)
     rivals = rivals.map((rv, i) => ({ ...rv, teamId: i === mate ? 'tm0' : `tm${Math.floor(others.indexOf(i) / 2) + 1}` }))
   }
-  const season: Season = { id: `season${number}`, number, series: o.series, carUid: o.carUid, tier: o.tier, startDate: o.startDate, rounds, rivals, done: false, points: 0, region: o.region ?? inferRegion(rounds), ...(teams ? { teams, playerTeam: 'tm0' } : {}) }
+  const season: Season = { id: `season${number}`, number, series: o.series, carUid: o.carUid, tier: o.tier, startDate: o.startDate, rounds, rivals, done: false, points: 0, region: o.region ?? inferRegion(rounds), calendarYear: CALENDAR_YEAR_VERSION, ...(teams ? { teams, playerTeam: 'tm0' } : {}) }
   // v1.4.2: every season rival gets (or keeps) a persistent profile with an AI rating for AC grids
   st = ensureRoster(st, o.series, names, o.startDate)
   if (fol.length) st = carryFollowers(st, o.series, names)

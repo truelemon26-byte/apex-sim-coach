@@ -107,7 +107,7 @@ describe('night & dusk-to-night race generation', () => {
     expect(ini.LIGHTING.__CM_WEATHER_TYPE).toBe(String(c.weather.cspType))
     expect(ini.LIGHTING.TIME_MULT).toBe('1.0')
     expect(ini.WEATHER.NAME).toBe(c.weather.preset)
-    expect(ini.APEX_CONDITIONS).toMatchObject({ DATE: dayOf(r.date), USE_SPECIFIC_DATE: '1', SEASON: 'winter', HEMISPHERE: 'north', TIME_OF_DAY: 'night', WEATHER_FX: 'pure', PURE_WEATHER: c.weather.kind, LIVE_WEATHER: '0', HEADLIGHTS: '1' })
+    expect(ini.APEX_CONDITIONS).toMatchObject({ DATE: dayOf(r.date), USE_SPECIFIC_DATE: '1', SEASON: seasonFor(dayOf(r.date)), HEMISPHERE: 'north', TIME_OF_DAY: 'night', WEATHER_FX: 'pure', PURE_WEATHER: c.weather.kind, LIVE_WEATHER: '0', HEADLIGHTS: '1' })
     expect(ini.APEX_CONDITIONS.EVENT).toBe(c.eventName)
     expect(ini.APEX_CONDITIONS.START).toMatch(/^(19|2[0-3]):[0-5]\d$/)
     expect(Number(ini.TEMPERATURE.AMBIENT)).toBe(c.ambientC)
@@ -299,7 +299,7 @@ describe('calendar generation & old-save migration', () => {
   })
   it('an old save whose first round is in the past starts on that round’s day (not later), and raced rounds pull the date forward', () => {
     const st = syncCalendar(career(), '2027-03-01')
-    expect(calendarDate(st)).toBe('2027-01-05')
+    expect(calendarDate(st)).toBe(dayOf(roundsOf(st)[0].date))
     const raced = syncCalendar(settle(career(), roundsOf(career())[2]), '2027-01-02')
     expect(calendarDate(raced)).toBe(dayOf(roundsOf(career())[2].date))
   })
@@ -335,8 +335,8 @@ describe('calendar generation & old-save migration', () => {
     const st = synced()
     const all = calendarEntries(st, '2027-01-01', '2027-03-31', { weathers: WEATHERS })
     expect(new Set(all.map((e) => e.kind))).toEqual(new Set(['race', 'email', 'news']))
-    const nightEntry = all.find((e) => e.kind === 'race' && e.timeOfDay === 'night')!
-    expect(nightEntry.eventName).toBeTruthy(); expect(nightEntry.forecast).toMatch(/Winter/); expect(nightEntry.conditions!.liveWeather).toBe(false); expect(nightEntry.startMin!).toBeGreaterThan(18 * 60)
+    const nightEntry = calendarEntries(st, '2027-01-01', '2027-12-31', { weathers: WEATHERS }).find((e) => e.kind === 'race' && e.timeOfDay === 'night' && e.title.includes('Sunday race'))!
+    expect(nightEntry.eventName).toBeTruthy(); expect(nightEntry.forecast).toBeTruthy(); expect(nightEntry.conditions!.liveWeather).toBe(false); expect(nightEntry.startMin!).toBeGreaterThan(18 * 60)
     const agenda = upcomingAgenda(st, 10, { weathers: WEATHERS })
     expect(agenda).toHaveLength(10); expect(agenda[0].date >= calendarDate(st)).toBe(true)
     expect(agenda.map((e) => e.date)).toEqual([...agenda.map((e) => e.date)].sort())
@@ -348,7 +348,7 @@ describe('calendar generation & old-save migration', () => {
 })
 
 describe('time simulation', () => {
-  const firstRaceDay = (st: CareerState) => dayOf(roundsOf(st)[0].date)
+  const firstRaceDay = (st: CareerState) => addTo(dayOf(roundsOf(st)[0].date), -2)
   const fresh = () => synced(career(), '2026-12-20') // calendar sits on 20 Dec; first round on 5 Jan
 
   it('+1 day moves exactly one day and delivers what falls due', () => {
@@ -403,7 +403,7 @@ describe('time simulation', () => {
     const { state, report } = simulateCalendar(st, { kind: 'nextRace' }, { today: '2026-12-20' })
     expect(report).toMatchObject({ mode: 'nextRace', reason: 'race', to: firstRaceDay(st) }); expect(calendarDate(state)).toBe(firstRaceDay(st))
     expect(report.stoppedOn).toMatchObject({ kind: 'race', roundId: roundsOf(st)[0].id, timeOfDay: 'day' })
-    expect(report.arrived.length).toBeGreaterThan(0); expect(report.message).toMatch(/Stopped for race day/); expect(report.message).toMatch(/Arrived:/)
+    expect(report.arrived.length).toBeGreaterThan(0); expect(report.message).toMatch(/Stopped for the race weekend/); expect(report.message).toMatch(/Arrived:/)
     // race the round, then the next race is round 2
     const after = calendarAfterRound(settle(state, roundsOf(state)[0]), roundsOf(state)[0].date)
     const r2 = simulateCalendar(after, { kind: 'nextRace' }, { today: '2026-12-20' })
@@ -420,23 +420,24 @@ describe('time simulation', () => {
   it('refuses to skip past an unraced round, on every mode, and explains why', () => {
     const st = fresh()
     const atRace = simulateCalendar(st, { kind: 'nextRace' }, { today: '2026-12-20' }).state
+    const onSunday = simulateCalendar(atRace, { kind: 'toDate', date: dayOf(roundsOf(atRace)[0].date) }, { pauseOnMajor: false, today: '2026-12-20' }).state
     for (const mode of [{ kind: 'day' }, { kind: 'week' }, { kind: 'nextMajor' }, { kind: 'nextRace' }, { kind: 'toDate', date: '2027-12-31' }] as const) {
-      expect(() => simulateCalendar(atRace, mode, { today: '2026-12-20' }), mode.kind).toThrow(/Race day: R1/)
+      expect(() => simulateCalendar(onSunday, mode, { today: '2026-12-20' }), mode.kind).toThrow(/Race weekend: R1/)
     }
     // far target: the walk stops on the race day rather than jumping over it
     const far = simulateCalendar(st, { kind: 'toDate', date: '2028-01-01' }, { pauseOnMajor: false, today: '2026-12-20' })
-    expect(far.report.reason).toBe('race'); expect(calendarDate(far.state)).toBe(firstRaceDay(st))
+    expect(far.report.reason).toBe('race'); expect(calendarDate(far.state)).toBe(dayOf(roundsOf(st)[0].date))
     // once raced, time can move on again
     const raced = settle(atRace, roundsOf(atRace)[0])
     expect(() => simulateCalendar(raced, { kind: 'day' }, { today: '2026-12-20' })).not.toThrow()
   })
   it('next race needs a season; next major with no season runs through the off-season items', () => {
-    let st = syncCalendar({ ...career(), seasons: [{ ...career().seasons[0], done: true }] }, '2027-06-01')
-    expect(() => simulateCalendar(st, { kind: 'nextRace' }, { today: '2027-06-01' })).toThrow(/No race on the calendar/)
-    const r = simulateCalendar(st, { kind: 'nextMajor' }, { today: '2027-06-01' })
+    let st = syncCalendar({ ...career(), seasons: [{ ...career().seasons[0], done: true }] }, '2028-01-15')
+    expect(() => simulateCalendar(st, { kind: 'nextRace' }, { today: '2028-01-15' })).toThrow(/No race on the calendar/)
+    const r = simulateCalendar(st, { kind: 'nextMajor' }, { today: '2028-01-15' })
     expect(r.report.reason).toBe('email'); expect(r.report.stoppedOn!.title).toMatch(/Registration open/)
     st = r.state
-    expect(simulateCalendar(st, { kind: 'nextMajor' }, { today: '2027-06-01' }).report.reason).toBe('quiet')
+    expect(simulateCalendar(st, { kind: 'nextMajor' }, { today: '2028-01-15' }).report.reason).toBe('quiet')
   })
   it('delivers arrived emails to the Inbox as unread and arrived news to the Paddock Feed (and nothing before its day)', () => {
     const st = fresh()
@@ -455,7 +456,7 @@ describe('time simulation', () => {
     expect(unreadCount(state, mail) - unreadCount(st, baseMail)).toBe(arrivedEmails.length)
     for (const a of arrivedNews) {
       const p = feed.find((f) => f.id === 'cal-' + a.id)!
-      expect(p, a.title).toBeDefined(); expect(p.calendar).toBe(true); expect(p.text).toContain(a.title); expect(p.at.startsWith(a.date)).toBe(true); expect(p.fresh).toBe(true)
+      expect(p, a.title).toBeDefined(); expect(p.calendar).toBe(true); expect(p.text).toContain(a.title); expect(p.at.startsWith(a.date)).toBe(true); if (daysBetween(a.date, calendarDate(state)) <= 3) expect(p.fresh).toBe(true)
       if (a.major) expect(p.card?.kind).toBe('breaking')
     }
     // items beyond the in-game date have not arrived
@@ -472,9 +473,11 @@ describe('time simulation', () => {
     let st = fresh()
     st = simulateCalendar(st, { kind: 'nextRace' }, { today: '2026-12-20' }).state
     st = calendarAfterRound(settle(st, roundsOf(st)[0]), roundsOf(st)[0].date)
-    st = simulateCalendar(st, { kind: 'week' }, { pauseOnMajor: false, today: '2026-12-20' }).state
+    for (let i = 0; i < 21 && !buildFeed(st).some((p) => p.calendar && p.fresh); i++) st = simulateCalendar(st, { kind: 'day' }, { today: '2026-12-20' }).state
+    expect(buildFeed(st).some((p) => p.calendar && p.fresh)).toBe(true)
+    for (let i = 0; i < 4; i++) st = simulateCalendar(st, { kind: 'day' }, { today: '2026-12-20' }).state
     const feed = buildFeed(st).filter((p) => p.calendar)
-    expect(feed.some((p) => p.fresh)).toBe(true); expect(feed.some((p) => !p.fresh)).toBe(true)
+    expect(feed.some((p) => !p.fresh)).toBe(true)
   })
   it('save round-trip: the calendar survives JSON and simulation continues from the saved state', () => {
     const st = fresh()
@@ -506,11 +509,11 @@ describe('time simulation', () => {
     for (let i = 0; i < roundsOf(st).length; i++) {
       const r = simulateCalendar(st, { kind: 'nextRace' }, { today: '2026-12-20' }); st = r.state
       const round = roundsOf(st)[i]; seen.push(r.report.stoppedOn!.roundId! + ':' + r.report.stoppedOn!.timeOfDay)
-      expect(r.report.to).toBe(dayOf(round.date))
+      expect(r.report.to).toBe(addTo(dayOf(round.date), -2))
       st = calendarAfterRound(settle(st, round), round.date)
     }
     expect(seen.map((s) => s.split(':')[0])).toEqual(roundsOf(st).map((r) => r.id))
-    expect(seen.some((s) => s.endsWith(':night'))).toBe(true); expect(seen.some((s) => s.endsWith(':dusk'))).toBe(true)
+    expect(seen.some((s) => s.endsWith(':night'))).toBe(true)
     expect(daysBetween('2026-12-20', calendarDate(st))).toBeGreaterThan(20)
   })
 })

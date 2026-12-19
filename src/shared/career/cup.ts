@@ -26,6 +26,8 @@ import { checkOneMake } from './balance'
 import { acModelFor, pickWeather, DEFAULT_TIME_MIN, type LaunchContext } from './careerLaunch'
 import { buildRaceIni, oneMakeLaunch, parseIni, type LaunchSpec } from './acLaunch'
 import { careerAggressionOffset, fieldAiLevel, profileByName } from './rivals'
+import { addDays, dayOf } from './conditions'
+import { nextWeekdayEvent } from './seasonCalendar'
 import type { CarLink } from './mapping'
 
 export type CupSeriesId = 'hothatch' | 'vwclub' | 'touring'
@@ -250,11 +252,13 @@ export function acceptCup(st: CareerState, o: AcceptOptions): CareerState {
     const j = tracks.findIndex((t, k) => k !== i && !clash(t, afterMain[i]) && !clash(tracks[i], afterMain[k]))
     if (j >= 0) [tracks[i], tracks[j]] = [tracks[j], tracks[i]]
   }
-  const dates = parent.rounds.map((r) => new Date(r.date).getTime())
-  const gap = dates.length > 1 ? (dates[1] - dates[0]) : 3.5 * 86400000
+  // Cup rounds are weekday events (Monday–Thursday), on the Wednesday after the championship Sunday they follow, and never on that weekend.
+  const taken = new Set<string>()
   const rounds: CupRound[] = afterMain.map((am, i) => {
     const main = parent.rounds.find((r) => r.index === am)!
-    return { id: `c${number}r${i + 1}`, index: i + 1, afterMain: am, track: tracks[i], fallback: false, date: new Date(new Date(main.date).getTime() + gap / 2).toISOString(), status: 'upcoming' as const }
+    const day = nextWeekdayEvent(addDays(dayOf(main.date), 3), taken)
+    taken.add(day)
+    return { id: `c${number}r${i + 1}`, index: i + 1, afterMain: am, track: tracks[i], fallback: false, date: `${day}T10:00:00.000Z`, status: 'upcoming' as const }
   })
   const rivals: Rival[] = parent.rivals.map((r) => ({ id: r.id, name: r.name, colour: r.colour, points: 0, cons: r.cons, pace: +(1 + (r.pace - 1) * CUP_PACE_SQUEEZE).toFixed(4) }))
   const cup: CupSeason = {
