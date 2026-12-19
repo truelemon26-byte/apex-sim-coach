@@ -69,11 +69,11 @@ beforeAll(() => { root = mkdtempSync(join(tmpdir(), 'apex-trophy-test-')) })
 afterAll(() => { rmSync(root, { recursive: true, force: true }) })
 
 describe('trophy sources', () => {
-  it('knows all 30 models, each with a Meshy name and a unique file', () => {
-    expect(TROPHY_SOURCES).toHaveLength(30)
-    expect(new Set(TROPHY_SOURCES.map((s) => s.file)).size).toBe(30)
+  it('knows all 37 models (v1.5.40: ten collectibles), each with a Meshy name and a unique file', () => {
+    expect(TROPHY_SOURCES).toHaveLength(37)
+    expect(new Set(TROPHY_SOURCES.map((s) => s.file)).size).toBe(37)
     expect(TROPHY_SOURCES.every((s) => /^Meshy_AI_/.test(s.meshy))).toBe(true)
-    expect(TROPHY_SOURCES.filter((s) => s.kind === 'collectible')).toHaveLength(3)
+    expect(TROPHY_SOURCES.filter((s) => s.kind === 'collectible')).toHaveLength(10)
   })
   it('matches downloads, skips "(1)" copies and ignores everything else (the AC map is not a trophy)', () => {
     expect(matchTrophySource(`${BOOT}.zip`)?.file).toBe('trophy_wrc-boot')
@@ -146,7 +146,7 @@ describe('installer', () => {
   const convert = (i: Parameters<typeof convertFbxToGlb>[0], s: (m: string) => void) => convertFbxToGlb(i, s)
   it('scans only the known downloads, skipping duplicates and the AC map', async () => {
     const s = await scanTrophyFolders([dl(), join(root, 'nope')], dest())
-    expect(s.items.map((i) => i.file)).toEqual(['trophy_wrc-boot']); expect(s.items[0]!.state).toBe('new'); expect(s.duplicatesSkipped).toHaveLength(1); expect(s.missing).toHaveLength(29)
+    expect(s.items.map((i) => i.file)).toEqual(['trophy_wrc-boot']); expect(s.items[0]!.state).toBe('new'); expect(s.duplicatesSkipped).toHaveLength(1); expect(s.missing).toHaveLength(36)
     expect(existsSync(join(dl(), 'horizon_life_nevada_roads', 'track.kn5'))).toBe(true)
   })
   it('cancel leaves nothing behind', async () => {

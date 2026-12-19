@@ -15,6 +15,8 @@ import {
 import { ParcFermePanel } from './ParcFermePanel'
 import { useCareer } from '../../lib/career'
 import { useApp } from '../../lib/store'
+import { useCalm } from '../../lib/motion'
+import { disposeObject3D, disposeRenderer } from '../../lib/threeDispose'
 import { useCtx } from '../../pages/career/ctx'
 
 export function webglOk(): boolean {
@@ -215,7 +217,7 @@ export function EngineViewer3D({ engineId, active, onHover, onSelect }: { engine
   const [progress, setProgress] = useState(0)
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading')
   const [auto, setAuto] = useState(true)
-  const reduce = useApp((s) => s.settings?.reducedMotion ?? false)
+  const reduce = useCalm() // Phase 2 (B5): OS reduced-motion preference as well as Settings → Reduce motion
   const cbs = useRef({ onHover, onSelect }); cbs.current = { onHover, onSelect }
 
   useEffect(() => {
@@ -386,8 +388,8 @@ async function createEngineRig(el: HTMLDivElement, pinEls: Record<string, HTMLBu
     dispose: () => {
       cancelAnimationFrame(raf); ro.disconnect(); controls.dispose()
       canvas.removeEventListener('pointermove', onMove); canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointerup', onUp); canvas.removeEventListener('pointerleave', onLeave)
-      scene.traverse((o) => { const m = o as import('three').Mesh; if (m.isMesh) { m.geometry.dispose(); const mats = Array.isArray(m.material) ? m.material : [m.material]; for (const mt of mats) { for (const val of Object.values(mt)) if (val && (val as import('three').Texture).isTexture) (val as import('three').Texture).dispose(); mt.dispose() } } })
-      envRT.dispose(); renderer.dispose(); canvas.remove()
+      disposeObject3D(scene as unknown as Parameters<typeof disposeObject3D>[0]) // Phase 2 (B5): shared disposer
+      envRT.dispose(); disposeRenderer(renderer); canvas.remove() // also releases the WebGL context (it used to leak one per visit)
     }
   }
 }

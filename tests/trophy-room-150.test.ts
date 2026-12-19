@@ -33,7 +33,7 @@ describe('trophy models: every achievement trophy is mapped, every asset exists'
   })
   it('the cut-down trophy GLBs are not bundled; every still still exists', () => {
     const files = [...E.ACHIEVEMENT_TROPHY_MODELS.flatMap((m) => (m.file ? [m.file] : [])), ...Object.values(E.AWARD_MODELS).map((m) => m.file), ...E.COLLECTIBLES.map((c) => c.file)]
-    expect(new Set(files).size).toBe(30)
+    expect(new Set(files).size).toBe(37) // v1.5.40: ten collectibles (full detail, bundled in resources/collectibles, not the renderer)
     for (const f of files) expect(existsSync(join(A, 'trophies3d', f)), f).toBe(false)
     const stills = [...E.ACHIEVEMENT_TROPHY_MODELS.map((m) => m.still), ...Object.values(E.AWARD_MODELS).map((m) => m.still), ...E.COLLECTIBLES.map((c) => c.still)]
     for (const s of stills) expect(existsSync(join(A, 'trophies', s)), s).toBe(true)
@@ -144,23 +144,26 @@ describe('achievement trophies in the room', () => {
 })
 
 describe('season length', () => {
-  it('club 6–8, national 8–10, international/top 10–12 rounds', () => {
+  // cdcbebf: seasons doubled into day/night pairs (the second half re-runs the tracks at night)
+  it('circuit seasons follow the day/night band: an even number of rounds, longer at each tier', async () => {
+    const { CIRCUIT_ROUNDS } = await import('../src/shared/career/seasonLength')
     for (const lv of ['casual', 'semipro', 'pro'] as const) {
-      for (const t of [1, 2] as const) { const n = E.roundsFor('hothatch', t, lv); expect(n).toBeGreaterThanOrEqual(6); expect(n).toBeLessThanOrEqual(8) }
-      const n3 = E.roundsFor('gt4', 3, lv); expect(n3).toBeGreaterThanOrEqual(8); expect(n3).toBeLessThanOrEqual(10)
-      const n4 = E.roundsFor('gt3', 4, lv); expect(n4).toBeGreaterThanOrEqual(10); expect(n4).toBeLessThanOrEqual(12)
+      for (const t of [1, 2, 3, 4] as const) { const n = E.roundsFor('gt3', t, lv); expect(n).toBe(CIRCUIT_ROUNDS[t][lv]); expect(n % 2).toBe(0) }
+      expect(E.roundsFor('hothatch', 1, lv)).toBeLessThanOrEqual(E.roundsFor('gt4', 3, lv))
+      expect(E.roundsFor('gt4', 3, lv)).toBeLessThanOrEqual(E.roundsFor('gt3', 4, lv))
     }
   })
-  it('rally seasons are fewer stage events; endurance runs two fewer rounds', () => {
+  it('rally seasons use the rally band; endurance runs two fewer rounds', async () => {
+    const { RALLY_ROUNDS } = await import('../src/shared/career/seasonLength')
     for (const lv of ['casual', 'semipro', 'pro'] as const) for (const t of [1, 2, 3, 4] as const) {
-      const r = E.roundsFor('rally', t, lv); expect(r).toBeGreaterThanOrEqual(5); expect(r).toBeLessThanOrEqual(8)
+      expect(E.roundsFor('rally', t, lv)).toBe(RALLY_ROUNDS[t][lv])
       expect(E.roundsFor('endurance', t, lv)).toBe(Math.max(6, E.roundsFor('gt3', t, lv) - 2))
     }
-    expect(E.seasonLengthNote('rally', 1, 'casual', 1)).toMatch(/5 rally events \(each a set of stages\) · about 5 weeks at 1 race weekend a week/)
+    expect(E.seasonLengthNote('rally', 1, 'casual', 1)).toMatch(/10 rally events \(each a set of stages\) · about 10 weeks at 1 race weekend a week/)
   })
   it('newSeason uses the new length; seasons already in a save keep their rounds', () => {
-    expect(career('hothatch', 'pro', 1).seasons[0]!.rounds.length).toBe(8)
-    expect(career('hothatch', 'casual', 1).seasons[0]!.rounds.length).toBe(6)
+    expect(career('hothatch', 'pro', 1).seasons[0]!.rounds.length).toBe(16)
+    expect(career('hothatch', 'casual', 1).seasons[0]!.rounds.length).toBe(12)
     // a pre-v1.5 save: a semi-pro Clubman season created with 8 rounds (the old 6/8/10 rule) stays 8 rounds after loading
     const cur = career('hothatch', 'semipro', 1)
     const s0 = cur.seasons[0]!
@@ -168,7 +171,7 @@ describe('season length', () => {
     const legacy = { ...cur, seasons: [{ ...s0, rounds }] }
     const back = E.migrateCareer(JSON.parse(JSON.stringify(legacy)))
     expect(back.seasons[0]!.rounds.length).toBe(8)
-    expect(E.roundsFor('hothatch', 1, 'semipro')).toBe(7)
+    expect(E.roundsFor('hothatch', 1, 'semipro')).toBe(14)
   })
 })
 

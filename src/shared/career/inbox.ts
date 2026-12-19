@@ -20,13 +20,15 @@ import { allCareerCars } from './mapping'
 import { ENGINEER } from './weekend'
 import { arrivedItems, EMAIL_CAT_LABEL, type EmailCat } from './calendar'
 import { fmtDay } from './conditions'
+import { resolveDilemma, storyFacts, storyOf, storySummary } from './storyline'
+import { betHeadline } from './nemesisBet'
 
 export type InboxCategory = 'team' | 'sponsor' | 'rival' | 'offer' | 'league'
 export type InboxFilter = 'all' | 'unread' | 'team' | 'sponsors' | 'rivals' | 'offers' | 'workshop' | 'starred' | 'archived'
 export const INBOX_FILTERS: { id: InboxFilter; label: string }[] = [
   { id: 'all', label: 'All' }, { id: 'unread', label: 'Unread' }, { id: 'team', label: 'Team' }, { id: 'sponsors', label: 'Sponsors' }, { id: 'rivals', label: 'Rivals' }, { id: 'offers', label: 'Offers' }, { id: 'workshop', label: 'Workshop' }, { id: 'starred', label: 'Starred' }, { id: 'archived', label: 'Archived' }
 ]
-export type CareerJump = 'garage' | 'weekend' | 'dealer' | 'season' | 'rivals' | 'team' | 'ledger' | 'licences' | 'calendar'
+export type CareerJump = 'garage' | 'weekend' | 'dealer' | 'season' | 'rivals' | 'team' | 'ledger' | 'licences' | 'calendar' | 'story'
 export type Tone = 'good' | 'bad' | 'warn' | 'info'
 export type EmailSection =
   | { kind: 'text'; text: string }
@@ -46,6 +48,8 @@ export type EmailAction =
   | { kind: 'accept-invite'; id: string; label: string }
   | { kind: 'decline-invite'; id: string; label: string }
   | { kind: 'reply'; options: string[] }
+  /** v1.5.38 audit: answer a story email (dilemma) straight from the inbox */
+  | { kind: 'story-choice'; dilemma: string; choice: string; label: string }
 export interface Email {
   id: string
   at: string
@@ -144,6 +148,7 @@ function practiceEmail(st: CareerState, season: Season, r: Round): Email | null 
 
 function sponsorOffer(st: CareerState, d: SponsorDef, ib: InboxState): Email | null {
   if (st.sponsors.some((s) => s.id === d.id) || licenceGrade(st) < d.minLicenceGrade || !sponsorOfferOpen(st, d)) return null
+  if (d.requiresFlag && !st.story?.flags?.[d.requiresFlag]) return null // v1.5.36 storyline deals stay hidden until the story choice
   const id = `offer:sponsor:${d.id}`
   const dec = ib.offers[id]
   if (dec?.status === 'declined' || dec?.status === 'accepted') return null
@@ -324,6 +329,22 @@ export function buildInbox(st: CareerState): Email[] {
       actions: [{ kind: 'accept-sponsor', id: d.id, label: 'Renew' }, { kind: 'negotiate-sponsor', id: d.id, label: 'Counter' }, { kind: 'decline-offer', label: 'Decline' }], priority: 'high' })
   }
   for (const t of teamOffers(st)) { const e = teamOfferEmail(st, t, ib); if (e) out.push(e) }
+  // v1.5.36 story emails (dilemmas): answered in the Storyline tab, where each choice shows its consequences
+  // v1.5.38 audit: the choices are reply buttons here too (same consequences as the Storyline tab), the sponsor emails carry
+  // the real sponsor's name, and the summary is built once instead of twice per inbox build
+  const story = st.started ? storySummary(st, SPONSORS.find((x) => x.id === st.sponsors[0]?.id)?.name) : null
+  if (story) for (const d of [...story.open, ...story.answered]) out.push({ id: `story:${d.id}`, at: d.at, from: { name: d.from.name, role: d.from.role }, category: d.from.id === 'sponsor' ? 'sponsor' : d.from.id === 'nemesis' ? 'rival' : 'team', filters: [d.from.id === 'sponsor' ? 'sponsors' : d.from.id === 'nemesis' ? 'rivals' : 'team'], subject: `Story · ${d.subject}`, preview: d.body, priority: d.choice ? 'normal' : 'high',
+    sections: [{ kind: 'text', text: d.body }, { kind: 'text', text: d.choice ? `You chose: ${d.choices.find((c) => c.id === d.choice)?.label ?? d.choice}.` : `Your options: ${d.choices.map((c) => `${c.label} (${c.detail})`).join(' · ')}. Reply below or in the Storyline tab.` }],
+    actions: [...(d.choice ? [] : d.choices.map((c): EmailAction => ({ kind: 'story-choice', dilemma: d.id, choice: c.id, label: c.label }))), { kind: 'jump', tab: 'story', label: 'Open the Storyline' }] })
+  // Phase 2 (B3): the private bet's outcome arrives from the nemesis (or Sam when it is called off)
+  const bet = st.started ? storyOf(st).bet : undefined
+  if (bet?.outcome && bet.settledAt) {
+    const nemName = bet.rivalName || storyFacts(st).nemesis?.name || 'Your rival'
+    const text = bet.outcome === 'won' ? `Fine. P${bet.myPos} to my P${bet.rivalPos} at ${bet.track}. Dinner is on me. Enjoy it while it lasts.` : bet.outcome === 'lost' ? `P${bet.rivalPos} to your P${bet.myPos}${bet.dnf ? ' (DNF)' : ''} at ${bet.track}. I'll have the steak. The whole paddock is waiting for you to pay.` : 'Looks like we never met on track this season. The bet is off. For now.'
+    out.push({ id: 'story:bet-outcome', at: bet.settledAt, from: { name: nemName, role: 'Nemesis rival' }, category: 'rival', filters: ['rivals'], subject: `Story · Private bet ${bet.outcome === 'won' ? 'won' : bet.outcome === 'lost' ? 'lost' : 'called off'}`, preview: betHeadline(bet), priority: 'high',
+      sections: [{ kind: 'text', text }, { kind: 'terms', title: 'Outcome', rows: [{ label: 'Result', value: bet.outcome === 'won' ? 'You won the bet' : bet.outcome === 'lost' ? 'You lost the bet' : 'Called off' }, ...(bet.amount ? [{ label: bet.outcome === 'won' ? 'Paid to you' : 'You paid', value: `${bet.amount.toLocaleString('en-GB')} AC¢` }] : []), ...(bet.track ? [{ label: 'Decided at', value: bet.track }] : [])] }],
+      actions: [{ kind: 'jump', tab: 'story', label: 'Open the Storyline' }] })
+  }
   for (const c of st.challenges ?? []) if (c.status === 'open' || c.status === 'accepted') out.push(challengeEmail(st, c))
   out.push(...promotionEmails(st), ...workshopEmails(st), ...inviteEmails(st))
   for (const n of st.news) {
@@ -421,5 +442,8 @@ export function declineOffer(st: CareerState, emailId: string, at = new Date().t
   const s = withInbox(st, (ib) => ({ ...ib, read: addTo(ib.read, emailId), archived: addTo(ib.archived, emailId), offers: { ...ib.offers, [emailId]: { status: 'declined', at } } }))
   return news(s, 'info', `Declined: ${emailId.startsWith('offer:team:') ? TEAMS.find((t) => `offer:team:${t.id}` === emailId)?.name ?? 'team offer' : SPONSORS.find((d) => `offer:sponsor:${d.id}` === emailId)?.name ?? 'sponsor offer'}.`, undefined, at)
 }
+/** v1.5.38 audit: answer a story email from the inbox (credits go through the ledger exactly as in the Storyline tab). */
+export const answerStoryEmail = (st: CareerState, dilemma: string, choice: string, at?: string): CareerState =>
+  markRead(resolveDilemma(st, dilemma, choice, (x, amount, label, ref) => tx(x, amount, 'bonus', label, ref), at), `story:${dilemma}`)
 export const acceptChallengeFromInbox = (st: CareerState, id: string, at?: string) => markRead(acceptChallenge(st, id, at), `challenge:${id}`)
 export const declineChallengeFromInbox = (st: CareerState, id: string) => markRead(declineChallenge(st, id), `challenge:${id}`)

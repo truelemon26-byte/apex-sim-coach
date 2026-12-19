@@ -2,6 +2,13 @@ import type { LapTrace } from '../types'
 
 export type Channel = Exclude<keyof LapTrace, 'd'>
 
+/** v1.5.33: [min, max] of the finite values, by loop (Math.min(...a) throws on very long arrays). [0, 0] when empty. */
+export function extent(a: readonly number[]): [number, number] {
+  let lo = Infinity, hi = -Infinity
+  for (const v of a) if (Number.isFinite(v)) { if (v < lo) lo = v; if (v > hi) hi = v }
+  return Number.isFinite(lo) ? [lo, hi] : [0, 0]
+}
+
 /** Binary search: index of last sample with d <= target. */
 export function idxAt(d: number[], target: number): number {
   let lo = 0, hi = d.length - 1

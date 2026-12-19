@@ -1,10 +1,12 @@
 // v1.5.7 Press Room: driver interviews from the real career. Answers carry no hints; the reaction and the credits come after.
 import { AnimatePresence, motion } from 'framer-motion'
 import { Mic } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { answerInterview, fmtCr, pendingInterviews, scoreAnswer, type Interview } from '@shared/career'
 import { useCareer } from '../../lib/career'
 import { useApp } from '../../lib/store'
+import { announcePressRoom } from '../../lib/careerNarration'
+import { playSfxEvent } from '../../lib/voiceover'
 
 export function usePendingInterviews() { const { st } = useCareer(); return useMemo(() => pendingInterviews(st), [st]) }
 
@@ -44,7 +46,7 @@ function Session({ iv, onDone }: { iv: Interview; onDone: () => void }) {
       {revealed[q.id] && sc && <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} style={{ padding: 12, borderRadius: 12, border: `1px solid ${sc.points >= 2 ? 'var(--green)' : sc.points < 0 ? 'var(--red, #ff5d5d)' : 'var(--line)'}`, fontSize: 13 }}>
         <b>{sc.points >= 2 ? 'Landed' : sc.points >= 0 ? 'Mixed reaction' : 'Backfired'}</b> · {sc.reaction}{sc.credits + sc.sponsorBonus + sc.fanBonus ? <span style={{ color: 'var(--green)' }}> (+{fmtCr(sc.credits + sc.sponsorBonus + sc.fanBonus)})</span> : null}</motion.div>}
       <div className="row" style={{ gap: 8 }}>
-        {!revealed[q.id] ? <button className="btn primary sm" disabled={!chosen} onClick={() => setRevealed((x) => ({ ...x, [q.id]: true }))}>Give this answer</button>
+        {!revealed[q.id] ? <button className="btn primary sm" disabled={!chosen} onClick={() => { playSfxEvent('press.answer'); setRevealed((x) => ({ ...x, [q.id]: true })) }}>Give this answer</button>
           : !last ? <button className="btn primary sm" onClick={() => setQi(qi + 1)}>Next question</button>
           : <button className="btn primary sm" onClick={() => act((s) => answerInterview(s, iv.id, answers, name), { say: 'Interview done. Let us see what the papers make of that.' })} data-testid="interview-finish">Finish interview</button>}
       </div>
@@ -56,6 +58,8 @@ export function PressRoom() {
   const pending = usePendingInterviews()
   const { st } = useCareer()
   const [open, setOpen] = useState<string | null>(null)
+  // v1.5.34 a pre-recorded press-room intro (non-repeating variant) when a session with journalists waiting opens
+  useEffect(() => { if (open && pending.some((x) => x.id === open)) { playSfxEvent('press.open'); announcePressRoom() } }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
   const iv = pending.find((x) => x.id === open) ?? (open ? Object.keys(st.interviews?.done ?? {}).includes(open) ? { id: open } as Interview : null : null)
   const history = Object.entries(st.interviews?.done ?? {}).sort((a, b) => b[1].at.localeCompare(a[1].at)).slice(0, 6)
   return (

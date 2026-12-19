@@ -1,8 +1,7 @@
 /// <reference types="vite/client" />
 // v1.5.12: the cut-down trophy GLBs are not bundled. 3D comes only from the Trophy Installer.
 // Studio stills (assets/trophies) stay, for the shelf and for the "install the full model" prompt.
-import { useApp } from '../../lib/store'
-import { useReducedMotion } from 'framer-motion'
+import { useCalm } from '../../lib/motion'
 
 const stills = import.meta.glob('../../assets/trophies/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
 export const trophyGlbUrl = (_file?: string | null): string | undefined => undefined
@@ -11,8 +10,8 @@ export const ALL_TROPHY_STILL_URLS = () => Object.values(stills)
 
 /** OS "reduce motion" or the app's own Reduce motion setting. */
 export function useReduce(): boolean {
-  const app = useApp((s) => (s as { settings?: { reducedMotion?: boolean } }).settings?.reducedMotion ?? false)
-  return !!useReducedMotion() || app
+  // v1.5.39 full audit: one source of truth for reduced motion (OS + Settings → Reduce motion)
+  return useCalm()
 }
 
 /** Studio still of a trophy; `locked` shows it as a dark silhouette (the shape, not the detail). */

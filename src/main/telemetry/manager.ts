@@ -6,7 +6,9 @@ import { LapRecorder } from '../../shared/recorder'
 import { detectCorners } from '../../shared/analysis/corners'
 import { liveCallout } from '../../shared/coach/engine'
 import { bestLap } from '../../shared/analysis/laps'
-import { AccAdapter, Adapter, Ams2Adapter, DirtAdapter, F1Adapter, ForzaAdapter, GT7Adapter, IRacingAdapter, OutGaugeAdapter, Rf2Adapter } from './adapters'
+import { AccAdapter, Adapter, adapterHooks, Ams2Adapter, DirtAdapter, F1Adapter, ForzaAdapter, GT7Adapter, IRacingAdapter, OutGaugeAdapter, Rf2Adapter } from './adapters'
+import { sanitiseFrame } from '../../shared/telemetry/sanitise'
+import { TelemetryHealth, healthLine, type TelemetryHealthSnapshot } from '../../shared/telemetry/health'
 import { DemoAdapter } from './demo'
 import { spokenLine } from '../../shared/voice/dialogue'
 import { log } from '../log'
@@ -21,6 +23,8 @@ export interface ManagerEvents {
   detected: (sim: SimId | null) => void
   /** v1.4.4 Hardcore: AC/ACC shared memory shows the session was restarted */
   restart?: (r: RestartSignal & { sim: SimId; track?: string; car?: string }) => void
+  /** v1.5.33: every validated frame, unthrottled (session-end monitor, finish latch, damage, free-roam odometer). */
+  raw?: (f: TelemetryFrame) => void
 }
 
 const PROCESSES: [RegExp, SimId][] = [
@@ -49,8 +53,18 @@ export class TelemetryManager {
   private detectTimer: NodeJS.Timeout | null = null
   private idleTimer: NodeJS.Timeout | null = null
   activeSource: SimId | null = null
+  /** v1.5.33 capture health (frames, rate, repairs, errors, reconnects) for the log and the status line. */
+  readonly health = new TelemetryHealth()
+  private healthLoggedAt = 0
+  private errorLoggedAt = new Map<string, number>()
+  private ev: ManagerEvents
 
-  constructor(private settings: Settings, private ev: ManagerEvents) {
+  constructor(private settings: Settings, events: ManagerEvents) {
+    // v1.5.33: one throwing listener (a destroyed window, a renderer bug) can never break capture or the others
+    this.ev = this.guard(events)
+    const ev = this.ev
+    adapterHooks.reconnect = (id, why) => { this.health.reconnect(); log.telem('telemetry reconnect', { source: id, why }) }
+    adapterHooks.error = (id, message) => { this.health.error(id, message); this.logError(id, message) }
     this.recorder = new LapRecorder({
       onLap: (lap, session) => {
         ev.lap(lap, session)
@@ -89,7 +103,37 @@ export class TelemetryManager {
 
   /** One source at a time. Native connectors win over SimHub (more channels, higher rate). */
   private restarts = new RestartDetector()
-  private onFrame = (f: TelemetryFrame, source: string = f.sim) => {
+  /** Wraps every listener so an exception is counted and logged instead of unwinding into the adapter poll. */
+  private guard(e: ManagerEvents): ManagerEvents {
+    const wrap = <A extends unknown[]>(name: string, fn: ((...a: A) => unknown) | undefined) => fn ? (...a: A) => {
+      try {
+        const r = fn(...a)
+        if (r && typeof (r as Promise<unknown>).catch === 'function') (r as Promise<unknown>).catch((err) => this.consumerError(name, err))
+      } catch (err) { this.consumerError(name, err) }
+    } : undefined
+    return {
+      frame: wrap('frame', e.frame)!, lap: wrap('lap', e.lap)!, callout: wrap('callout', e.callout)!, session: wrap('session', e.session)!,
+      detected: wrap('detected', e.detected)!, restart: wrap('restart', e.restart), raw: wrap('raw', e.raw)
+    }
+  }
+  private consumerError(name: string, err: unknown) {
+    const msg = (err as Error)?.message ?? String(err)
+    this.health.error(name, msg, 'consumer')
+    this.logError(`consumer:${name}`, msg)
+  }
+  /** At most one log line per distinct error source every 10 s. */
+  private logError(where: string, message: string) {
+    const t = Date.now()
+    if (t - (this.errorLoggedAt.get(where) ?? 0) < 10000) return
+    this.errorLoggedAt.set(where, t)
+    log.telem('telemetry error', { where, message })
+  }
+
+  private onFrame = (raw: TelemetryFrame, source: string = raw.sim) => {
+    // v1.5.33: NaN / Infinity / torn-read garbage is repaired or the frame is dropped before anything sees it
+    const clean = sanitiseFrame(raw)
+    if (!clean.frame) { this.health.reject(); return }
+    const f = clean.frame
     // smVersion >= 1.8 marks a frame as ACC. Assetto Corsa with a newer page was
     // dropped by the session monitor (it only watches sim === 'ac'), so the race
     // never closed. The running process is the reliable signal.
@@ -101,7 +145,9 @@ export class TelemetryManager {
     }
     this.activeSource = source as SimId
     this.lastFrameAt = performance.now()
-    this.recorder.push(f)
+    this.health.frame(source, { repaired: clean.repaired > 0, paused: f.paused || f.simStatus === 3 })
+    try { this.recorder.push(f) } catch (err) { this.consumerError('recorder', err) }
+    this.ev.raw?.(f)
     if ((f.sim === 'ac' || f.sim === 'acc') && source !== 'simhub') {
       const r = this.restarts.push(f)
       if (r) this.ev.restart?.({ ...r, sim: f.sim, track: f.track, car: f.car })
@@ -115,6 +161,7 @@ export class TelemetryManager {
       this.telemLastStatus = status
     }
     const now = performance.now()
+    if (now - this.healthLoggedAt > 30000) { this.healthLoggedAt = now; log.telem('health', this.health.snapshot()) }
     if (now - this.telemSampleAt > 5000) {
       const hz = this.telemSampleAt ? +(this.telemFrames / ((now - this.telemSampleAt) / 1000)).toFixed(1) : 0
       log.telem('sample', { sim: f.sim, source, hz, status, lap: f.lap, completed: Math.max(0, (f.lap ?? 1) - 1), numberOfLaps: f.numberOfLaps ?? null, car: f.car, speed: Math.round(f.speed ?? 0), timeLeft: f.sessionTimeLeft, inPit: !!f.inPit, inPitLane: !!f.inPitLane, flag: f.flag ?? null, paused: !!f.paused, track: f.track })
@@ -182,14 +229,32 @@ export class TelemetryManager {
 
   currentSession(): Session | null { return this.recorder.session }
 
+  /** v1.5.33: the career session is finished; nothing after this is a Hardcore restart. */
+  markFinished() { this.restarts.markFinished() }
+
+  healthSnapshot(): TelemetryHealthSnapshot { return this.health.snapshot() }
+
   statuses(): ConnectorStatus[] {
-    return [this.demo.status(), ...this.adapters.map((a) => a.status())]
+    const h = this.health.snapshot()
+    const line = healthLine(h)
+    return [this.demo.status(), ...this.adapters.map((a) => {
+      const s = a.status()
+      return line && s.state === 'connected' && h.source === a.id ? { ...s, detail: `${s.detail ?? ''} · ${line}` } : s
+    })]
   }
 
   private scanProcesses() {
     if (process.platform !== 'win32') return
-    execFile('tasklist', ['/fo', 'csv', '/nh'], { windowsHide: true }, (err, out) => {
+    // v1.5.33: a hung tasklist must not pile up; a big process list must not overflow the buffer
+    execFile('tasklist', ['/fo', 'csv', '/nh'], { windowsHide: true, timeout: 8000, maxBuffer: 8 * 1024 * 1024 }, (err, out) => {
       if (err) return
+      try { this.onProcessList(String(out)) } catch (e) { this.logError('process scan', (e as Error).message) }
+    })
+  }
+
+  /** Exposed for tests: react to one tasklist /fo csv listing. */
+  onProcessList(out: string) {
+    {
       let found: SimId | null = null
       for (const line of out.split(/\r?\n/)) {
         const name = line.split('","')[0]?.replace(/^"/, '')
@@ -200,8 +265,10 @@ export class TelemetryManager {
         // the sim process went away: save what was recorded instead of waiting for the next session
         if (this.detected && !found && this.activeSource && this.activeSource !== 'demo' && this.activeSource !== 'simhub') this.flush()
         if (!found) this.restarts.reset() // AC closed (or crashed): the next launch is a new session, not a restart
+        // v1.5.33: AC has gone. Drop its shared memory so its last page is never replayed as live data.
+        if ((this.detected === 'ac' || this.detected === 'acc') && found !== this.detected) for (const a of this.adapters) if (a instanceof AccAdapter) a.simGone()
         this.detected = found; this.ev.detected(found)
       }
-    })
+    }
   }
 }

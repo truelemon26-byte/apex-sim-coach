@@ -6,11 +6,38 @@ const on = (channel: string) => (cb: (payload: unknown) => void) => {
   return () => ipcRenderer.removeListener(channel, fn)
 }
 
+type P23<T> = { ok: true; value: T } | { ok: false; error: string }
 const api = {
   log: { write: (entry: unknown) => ipcRenderer.invoke('log:renderer', entry) },
+  /** v1.5.38 cold-start intro hand-off: report the dashboard ready, and learn when it has been revealed. */
+  startup: {
+    rendererReady: () => ipcRenderer.invoke('startup:rendererReady') as Promise<{ revealed: boolean }>,
+    state: () => ipcRenderer.invoke('startup:state') as Promise<{ revealed: boolean }>,
+    onRevealed: on('startup:revealed')
+  },
   settings: { get: () => ipcRenderer.invoke('settings:get'), set: (s: unknown) => ipcRenderer.invoke('settings:set', s) },
+  // Phase 2 & 3 (src/main/phase23Ipc.ts). Every call answers { ok, value } or { ok: false, error }.
+  setup: {
+    check: () => ipcRenderer.invoke('setup:check') as Promise<P23<import('../shared/setup/wizard').SetupReport>>,
+    pickAcFolder: () => ipcRenderer.invoke('setup:pickAcFolder') as Promise<string | null>
+  },
+  mods: { scan: () => ipcRenderer.invoke('mods:scan') as Promise<P23<import('../shared/career/modDeps').AcContentScan>> },
+  saves: {
+    exportCareer: (driverName?: string) => ipcRenderer.invoke('career:export', driverName) as Promise<P23<{ file: string; summary: import('../shared/career/saveBundle').BundleSummary; checksum: string } | null>>,
+    importCareer: () => ipcRenderer.invoke('career:import') as Promise<P23<{ career: import('../shared/career/engine').CareerState; summary: import('../shared/career/saveBundle').BundleSummary; meta: import('../shared/career/saveBundle').ImportMeta; safety: string | null; file: string } | null>>,
+    backups: () => ipcRenderer.invoke('career:backups:list') as Promise<P23<import('../shared/career/saveBundle').BackupInfo[]>>,
+    restoreBackup: (file: string) => ipcRenderer.invoke('career:backups:restore', file) as Promise<P23<{ career: import('../shared/career/engine').CareerState; safety: string | null }>>,
+    openBackups: () => ipcRenderer.invoke('career:backups:open') as Promise<boolean>,
+    /** Make this the current career (import / restore / retire): career.json and the trophy sidecar both replaced. */
+    adopt: (c: import('../shared/career/engine').CareerState) => ipcRenderer.invoke('career:adopt', c) as Promise<P23<boolean>>
+  },
+  hall: {
+    get: () => ipcRenderer.invoke('hall:get') as Promise<P23<import('../shared/career/hallOfFame').HallState>>,
+    add: (entry: import('../shared/career/hallOfFame').HallEntry) => ipcRenderer.invoke('hall:add', entry) as Promise<P23<import('../shared/career/hallOfFame').HallState>>
+  },
   sessions: {
     list: () => ipcRenderer.invoke('sessions:list'),
+    index: () => ipcRenderer.invoke('sessions:index') as Promise<import('../main/lapStore').IndexedSession[]>,
     get: (id: string) => ipcRenderer.invoke('sessions:get', id),
     all: () => ipcRenderer.invoke('sessions:all'),
     remove: (id: string) => ipcRenderer.invoke('sessions:delete', id),
@@ -23,6 +50,8 @@ const api = {
   progress: { get: () => ipcRenderer.invoke('progress:get'), set: (p: unknown) => ipcRenderer.invoke('progress:set', p), onChanged: on('progress:changed') },
   telemetry: {
     status: () => ipcRenderer.invoke('telemetry:status'),
+    /** v1.5.33 capture health: rate, repaired/rejected frames, errors, reconnects, log folder */
+    health: () => ipcRenderer.invoke('telemetry:health') as Promise<Record<string, unknown> | null>,
     startDemo: (trackId: string) => ipcRenderer.invoke('telemetry:startDemo', trackId),
     stopDemo: () => ipcRenderer.invoke('telemetry:stopDemo'),
     detected: () => ipcRenderer.invoke('telemetry:detected'),
@@ -112,6 +141,8 @@ const api = {
     cancelWatch: () => ipcRenderer.invoke('ac:cancelWatch'),
     sessionState: () => ipcRenderer.invoke('ac:sessionState') as Promise<{ watching: boolean; finished: boolean; finishedReason: string | null; frames: number; waiting: string | null }>,
     hrlApp: () => ipcRenderer.invoke('freeRoam:hrlApp') as Promise<{ installed: boolean; version: string | null; id: string }>,
+    /** v1.5.33: miles checkpointed from a Free Roam drive whose result never arrived (claimed once). */
+    claimFreeRoamOrphan: () => ipcRenderer.invoke('freeRoam:claimOrphan') as Promise<{ tagId: string; mapKey: string | null; carUid: string | null; metres: number } | null>,
     twoRealStatus: (track?: { folder?: string; layout?: string | null }) => ipcRenderer.invoke('twoReal:status', track) as Promise<import('../shared/career/twoReal').TwoRealStatus>,
     pureStatus: () => ipcRenderer.invoke('ac:pureStatus') as Promise<import('../shared/career/conditions').PureStatus | null>,
     onResult: (cb: (r: { tag: { kind: string; id: string; label: string; fixture?: boolean }; method: 'cm' | 'direct'; result: unknown; file: string | null; crash?: string | null; damage?: Record<'front' | 'rear' | 'left' | 'right' | 'centre', number> | null; autoEnded?: string | null; telemetry?: { frames: number; damageFrames: number; resets: number; sharedMemory: boolean }; jumpStart?: string | null }) => void) => { const h = (_e: unknown, r: Parameters<typeof cb>[0]) => cb(r); ipcRenderer.on('ac:result', h); return () => { ipcRenderer.removeListener('ac:result', h) } },

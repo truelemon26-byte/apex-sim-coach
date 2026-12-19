@@ -20,11 +20,14 @@ import { LevelCard } from '../components/profile'
 import { LEVELS } from '@shared/profile/levels'
 import { useEffect, useMemo, useState } from 'react'
 import { Card, CardHead, Page, PageHeader, Tabs, Toggle, stagger } from '../components/ui'
+import { HardwareSetup } from './HardwareSetup'
 import { useApp } from '../lib/store'
 import { api } from '../lib/api'
 import { say, speak, stopSpeaking } from '../lib/voice'
 import { VoicePicker } from '../components/VoicePicker'
 import { VoiceoverCard } from '../components/VoiceoverSettings'
+import { CareerBackupsCard } from '../components/CareerBackupsCard'
+import { SetupWizardCard } from '../components/SetupWizard'
 import { CAREER_SETTINGS_SECTIONS, careerAnchorId, scrollToCareerSection, takePendingCareerSection, type CareerSettingsSection } from '../lib/careerSettingsNav'
 import { useCalm } from '../lib/motion'
 import { CloudSun } from 'lucide-react'
@@ -56,7 +59,7 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
 }
 
 export default function SettingsPage() {
-  const { settings, saveSettings, refreshSessions, profile, saveProfile, openGarage } = useApp()
+  const { settings, saveSettings, refreshSessions, profile, saveProfile, openHardware, settingsTab, setSettingsTab } = useApp()
   const [vs, setVs] = useState<VoiceStatus | null>(null)
   const [prog, setProg] = useState<{ label: string; pct: number } | null>(null)
   const [err, setErr] = useState<string | null>(null)
@@ -95,9 +98,12 @@ export default function SettingsPage() {
 
   return (
     <Page>
-      <PageHeader eyebrow="Preferences" title="Settings" subtitle="Everything is stored locally on this PC. Nothing is uploaded anywhere unless you enable the optional AI coach." />
+      <PageHeader eyebrow="Preferences" title="Settings" subtitle="Everything is stored locally on this PC. Nothing is uploaded anywhere unless you enable the optional AI coach."
+        right={<div data-testid="settings-sections"><Tabs id="settings-section" value={settingsTab} onChange={setSettingsTab} options={[{ value: 'general', label: 'General' }, { value: 'hardware', label: 'Wheel & Hardware' }]} /></div>} />
+      {settingsTab === 'hardware' ? <HardwareSetup /> : <>
       <motion.div className="grid" style={{ gridTemplateColumns: '1fr 1fr', alignItems: 'start' }} variants={stagger}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          <SetupWizardCard />
           <Card hover={false}>
             <CardHead icon={<GraduationCap size={16} />} title="Learning level" right={<span className="chip" style={{ color: LEVELS[profile.level].colour, borderColor: LEVELS[profile.level].colour }}>{LEVELS[profile.level].weeklyMinutes} min / week min</span>} />
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -141,6 +147,7 @@ export default function SettingsPage() {
               </select>
             </Row>
             <Row label="Reduce motion" hint="Turns off the background, page transitions and decorative animations across the whole app (career reveals included). Windows’ own “Show animations” setting is also respected."><Toggle on={settings.reducedMotion} onChange={(x) => set({ reducedMotion: x })} label="Reduce motion" /></Row>
+            <Row label="Play startup intro video" hint="Plays the Apex Career Sim intro while the app loads and configures telemetry, then opens the dashboard in windowed fullscreen. Press Esc or click to skip it. With Reduce motion on, a still launch card is shown instead."><Toggle on={settings.startupIntro !== false} onChange={(x) => set({ startupIntro: x })} label="Play startup intro video" /></Row>
           </Card>
         </div>
 
@@ -202,7 +209,7 @@ export default function SettingsPage() {
           </Card>
 
           <Card hover={false}>
-            <CardHead icon={<Cable size={16} />} title="SimHub" right={<button className="btn sm" onClick={() => openGarage('simhub')} data-narrate="SimHub setup guide">Setup guide</button>} />
+            <CardHead icon={<Cable size={16} />} title="SimHub" right={<button className="btn sm" onClick={() => openHardware('simhub')} data-narrate="SimHub setup guide">Setup guide</button>} />
             <Row label="Use SimHub" hint="Reads SimHub’s web API so any game SimHub supports can feed Apex. Native connectors take priority when both are running."><Toggle on={settings.simhub.enabled} onChange={(x) => set({ simhub: { ...settings.simhub, enabled: x } })} label="SimHub" /></Row>
             <Row label="Host"><input className="input mono" style={{ width: 160 }} value={settings.simhub.host} onChange={(e) => set({ simhub: { ...settings.simhub, host: e.target.value } })} /></Row>
             <Row label="Port" hint="SimHub’s web server port (default 8888)."><PortInput value={settings.simhub.port} onCommit={(p) => set({ simhub: { ...settings.simhub, port: p } })} /></Row>
@@ -222,6 +229,7 @@ export default function SettingsPage() {
         </div>
       </motion.div>
       <CareerSettingsSection settings={settings} set={set} save={saveSettings} />
+      </>}
     </Page>
   )
 }
@@ -252,6 +260,7 @@ function CareerSettingsSection({ settings, set, save }: { settings: Settings; se
       <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', alignItems: 'start' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           {at('general', <><CareerSavesCard settings={settings} set={set} /><CareerSessionsCard settings={settings} set={set} /><HardcoreCard /></>)}
+          {at('backups', <CareerBackupsCard />)}
           {at('grid', <GridBenchmarkCard settings={settings} set={set} />)}
           {at('balance', <CareerBalanceCard settings={settings} set={set} />)}
           {at('cup', <ClubmanCupCard settings={settings} set={set} />)}

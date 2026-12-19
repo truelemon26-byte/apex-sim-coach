@@ -4,7 +4,7 @@
 // INVARIANT (tray mode relies on it): every lap and session is saved HERE, in the main process, straight to storage.
 // The renderer only ever receives copies for the UI (send). Nothing on the capture path awaits a renderer round-trip,
 // and the renderer buffers nothing that is needed for saving. `send` may drop or queue events while there is no window.
-import type { Lap, Session } from '../../shared/types'
+import type { Lap, Session, TelemetryFrame } from '../../shared/types'
 import type { ManagerEvents } from './manager'
 
 export interface CaptureDeps {
@@ -12,21 +12,29 @@ export interface CaptureDeps {
   send: (channel: string, payload: unknown) => void
   /** Demo/simulated sessions are only stored in dev/screenshot runs. */
   fixtureAllowed: () => boolean
+  /** v1.5.33: every validated frame, unthrottled (session watch, finish latch, free-roam odometer). Main process only. */
+  watch?: (f: TelemetryFrame) => void
 }
 
 export function captureEvents(d: CaptureDeps): ManagerEvents {
   const store1 = (s: Session) => !s.demo && s.sim !== 'demo' || d.fixtureAllowed()
+  // v1.5.33: a renderer that is gone (tray mode) or a send that throws never breaks saving
+  const send = (channel: string, payload: unknown) => { try { d.send(channel, payload) } catch { /* window destroyed mid-send */ } }
   return {
-    frame: (f) => d.send('telemetry:frame', f),
-    restart: (r) => d.send('telemetry:restart', r),
+    raw: (f) => d.watch?.(f),
+    frame: (f) => send('telemetry:frame', f),
+    restart: (r) => send('telemetry:restart', r),
     lap: async (lap: Lap, session: Session) => {
-      if (store1(session)) await d.saveSession(session) // v1.4.8: simulated (demo) sessions are never stored in a normal install
+      // v1.5.33: a failed save is reported (thrown after the sends), but the lap still reaches the career and challenges
+      let saveError: unknown = null
+      if (store1(session)) { try { await d.saveSession(session) } catch (e) { saveError = e } } // v1.4.8: simulated (demo) sessions are never stored in a normal install
       // challenges validate from this event: the sim's lap counter/time/validity plus where and in what it was driven
-      d.send('telemetry:lap', { lap: { ...lap, trace: undefined }, sessionId: session.id, laps: session.laps.length, sim: session.sim, track: session.track, trackKey: session.trackKey, car: session.car, demo: !!session.demo || session.sim === 'demo' })
-      d.send('sessions:changed', null)
+      send('telemetry:lap', { lap: { ...lap, trace: undefined }, sessionId: session.id, laps: session.laps.length, sim: session.sim, track: session.track, trackKey: session.trackKey, car: session.car, demo: !!session.demo || session.sim === 'demo' })
+      send('sessions:changed', null)
+      if (saveError) throw saveError
     },
-    callout: (c) => d.send('telemetry:callout', c),
-    session: async (s) => { if (s.laps.length && store1(s)) { await d.saveSession(s); d.send('sessions:changed', null) } },
-    detected: (sim) => d.send('telemetry:detected', sim)
+    callout: (c) => send('telemetry:callout', c),
+    session: async (s) => { if (s.laps.length && store1(s)) { await d.saveSession(s); send('sessions:changed', null) } },
+    detected: (sim) => send('telemetry:detected', sim)
   }
 }

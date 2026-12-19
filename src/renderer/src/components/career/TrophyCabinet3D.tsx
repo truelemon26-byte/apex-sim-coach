@@ -4,6 +4,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { trophyGlbUrl, trophyStillUrl } from './trophies'
 import { disposeObject, loadTrophyModel, silhouetteMaterial } from './trophyLoad'
+import { disposeObject3D, disposeRenderer } from '../../lib/threeDispose'
+import { useCalm } from '../../lib/motion'
 import { CABINET_GPU_BUDGET, fmtCount, planFullDetail } from '@shared/career/trophyInstall'
 
 type THREE = typeof import('three')
@@ -48,7 +50,10 @@ export function fitTrophy(T: THREE, obj: import('three').Object3D, h: number, w:
 
 const SILHOUETTE = silhouetteMaterial
 
-export function TrophyCabinet3D({ items, reduce, onPick, onReady, onFail, onDetail, paused = false, height = 460, label }: { items: CabinetItem[]; reduce: boolean; onPick: (id: string) => void; onReady?: () => void; onFail?: (e: unknown) => void; onDetail?: (d: CabinetDetail) => void; /** the inspector is open on top: stop drawing the cabinet behind it */ paused?: boolean; height?: number; label: string }) {
+export function TrophyCabinet3D({ items, reduce: reduceProp, onPick, onReady, onFail, onDetail, paused = false, height = 460, label }: { items: CabinetItem[]; reduce: boolean; onPick: (id: string) => void; onReady?: () => void; onFail?: (e: unknown) => void; onDetail?: (d: CabinetDetail) => void; /** the inspector is open on top: stop drawing the cabinet behind it */ paused?: boolean; height?: number; label: string }) {
+  // v1.5.39 full audit: the cabinet checks useCalm() itself (OS + Settings → Reduce motion), not only its parent's prop
+  const calm = useCalm()
+  const reduce = reduceProp || calm
   const host = useRef<HTMLDivElement>(null)
   const latest = useRef({ reduce, onPick, onDetail, paused }); latest.current = { reduce, onPick, onDetail, paused }
   const [hover, setHover] = useState<string | null>(null)
@@ -213,9 +218,9 @@ async function buildCabinet(L: Loaded, el: HTMLDivElement, items: CabinetItem[],
   return () => {
     disposed = true; cancelAnimationFrame(raf); ro.disconnect(); controls.dispose()
     canvas.removeEventListener('pointermove', onMove); canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointerup', onUp)
-    scene.traverse((o) => { const m = o as import('three').Mesh; if (m.isMesh) { m.geometry.dispose(); const mats = Array.isArray(m.material) ? m.material : [m.material]; for (const mat of mats) { for (const v of Object.values(mat)) if (v && (v as import('three').Texture).isTexture) (v as import('three').Texture).dispose(); mat.dispose() } } })
+    disposeObject3D(scene as unknown as Parameters<typeof disposeObject3D>[0])
     for (const d of disposables) d.dispose()
-    envRT.dispose(); renderer.dispose(); renderer.forceContextLoss(); canvas.remove()
+    envRT.dispose(); disposeRenderer(renderer); canvas.remove()
   }
 }
 
@@ -250,14 +255,14 @@ export function TrophyTurntable({ file, full, earned, reduce, label, onFail }: {
         cam.position.set(0, 0.85, 2.9); ctl.update()
         const holder = new T.Group(); scene.add(holder)
         const m = await loadTrophyModel(L, renderer, full.url, { full: true, silhouette: !earned, envMapIntensity: 1.3, isDead: () => dead })
-        if (dead) { disposeObject(m); renderer.dispose(); canvas.remove(); return }
+        if (dead) { disposeObject(m); disposeRenderer(renderer); canvas.remove(); return }
         fitTrophy(T, m, 1, 0.9); holder.add(m)
         const fit = () => { const w = Math.max(1, el.clientWidth), h = Math.max(1, el.clientHeight); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix() }
         const ro = new ResizeObserver(fit); ro.observe(el); fit()
         let raf = 0
         const loop = () => { raf = requestAnimationFrame(loop); ctl.autoRotate = !red.current; ctl.update(); renderer.render(scene, cam) }
         loop()
-        dispose = () => { cancelAnimationFrame(raf); ro.disconnect(); ctl.dispose(); disposeObject(scene); env.dispose(); renderer.dispose(); renderer.forceContextLoss(); canvas.remove() }
+        dispose = () => { cancelAnimationFrame(raf); ro.disconnect(); ctl.dispose(); disposeObject(scene); env.dispose(); disposeRenderer(renderer); canvas.remove() }
         setDetail('full')
       } catch { if (!dead) onFail?.() }
     })()

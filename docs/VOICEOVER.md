@@ -118,13 +118,29 @@ directly. Then rebuild (`npx electron-vite build`).
 | `sfx.sponsor` | sponsor signed; team contract | earlier sign synth cue |
 | `sfx.purchase` | garage, car, helmet, facility, livery or attire bought | **Liam's file:** `sfx.purchase.wav` ("Ui alert.wav", 2 s) |
 | `sfx.levelup` | licence granted; season complete | earlier unlock or trophy synth cue |
-| `sfx.posgain` | race finished ahead of the grid slot | silent |
-| `sfx.poslose` | race finished behind the grid slot | silent |
+| `sfx.posgain` | race finished ahead of the grid slot; championship position gained (Hub standings jump) | silent |
+| `sfx.poslose` | race finished behind the grid slot; championship position lost (Hub standings jump) | silent |
 | `sfx.tryout` | try-out result | silent |
-| `sfx.invite` | Clubman Cup invite (after the clubman-cup merge) | silent |
+| `sfx.invite` | Clubman Cup invite (after the clubman-cup merge); storyline chapter cards that are not rival chapters (1.5.38 audit) | silent |
 | `sfx.confirm` | confirm in the purchase dialog | silent |
 | `sfx.back` | cancel in the purchase dialog | silent |
 | `sfx.lightsout` | lights out in the race weekend intro | earlier "go" synth cue |
+
+**New in 1.5.36** (8 slots, all silent until Liam's file arrives; each falls back as listed, missing files fail silently):
+
+| Slot id | Plays when | Until a file arrives |
+|---|---|---|
+| `sfx.garage_door` | garage bought (door reveal); garage door style fitted | `sfx.purchase` for a garage purchase, otherwise silent |
+| `sfx.repair` | repair paid (diagnostics, or Repair & Launch in the damaged-car warning) | silent |
+| `sfx.engine_start` | car delivered to your bay; race weekend intro before AC launches | `sfx.purchase` for a car delivery, otherwise silent |
+| `sfx.press_camera` | Press Room interview opened; an answer given | silent |
+| `sfx.damage_warn` | damaged-car warning before a session | silent |
+| `sfx.rival_alert` | rival showdown face-off (Rivals tab, once per challenge); a rival story chapter beat card | silent |
+| `sfx.drill_pass` | programme drill passed on telemetry; Academy module exam passed | silent |
+| `sfx.mail_in` | new email arrives in simulated time; new story email (subtle volume) | silent |
+
+Suggested lengths: garage door 2–2.5 s, repair 1.5–2 s, engine start 2–3 s, press camera 1 s, damage warning 1 s,
+rival alert 1.5 s, drill pass 1–1.5 s, mail in under 1 s. No in-race callouts: none of these play while AC is running.
 
 The five red-light beeps and the upgrade-install sound in the intro are the earlier synthesised cues, unchanged. They
 never had a slot.
@@ -170,3 +186,50 @@ Ledger, Saves, Try-out & benchmark, About & credits. All 12 guided-tutorial step
   earned (free-roam branch).
 - Trophy Room awards: the unlock and trophy reveal narration (`trophy.award`) already covers trophies earned through
   the unlock queue.
+
+## 1.5.37: Liam's SFX pack
+
+Every slot now holds one of Liam's files (supplied by Liam Gate, made with ElevenLabs). All sound effects are credited to Liam.
+
+| Slot | File | Source folder on Liam's laptop |
+|---|---|---|
+| sfx.win | sfx.win.wav | earlier file, unchanged |
+| sfx.podium | sfx.podium.wav | earlier file, unchanged |
+| sfx.purchase | sfx.purchase.wav | earlier file, unchanged |
+| sfx.trophy | sfx.trophy.mp3 | Trophy |
+| sfx.championship | sfx.championship.mp3 | championship ("A powerful but elegant" brass) |
+| sfx.sponsor | sfx.sponsor.mp3 | Sponsor |
+| sfx.levelup | sfx.levelup.mp3 | Level Up |
+| sfx.posgain | sfx.posgain.mp3 | Position Gain |
+| sfx.poslose | sfx.poslose.mp3 | Position Lost (+18 dB gain, was very quiet) |
+| sfx.tryout | sfx.tryout.mp3 | Tryout |
+| sfx.invite | sfx.invite.mp3 | Invite |
+| sfx.confirm | sfx.confirm.mp3 | Confirm Chime |
+| sfx.back | sfx.back.mp3 | Back-exit chime (+16 dB gain, was very quiet) |
+| sfx.lightsout | sfx.lightsout.mp3 | Lights Out |
+| sfx.garage_door | sfx.garage_door.mp3 | Garage Door (+13 dB gain) |
+| sfx.repair | sfx.repair.mp3 | Pit Repair (take #2) |
+| sfx.engine_start | sfx.engine_start.mp3 | Engine (+12 dB gain) |
+| sfx.press_camera | sfx.press_camera.mp3 | Camera Press confrence (take #4, 1.5 s) |
+| sfx.damage_warn | sfx.damage_warn.mp3 | Damage Warning |
+| sfx.rival_alert | sfx.rival_alert.mp3 | Rival |
+| sfx.drill_pass | sfx.drill_pass.mp3 | Drill Pass |
+| sfx.mail_in | sfx.mail_in.mp3 | Mail in |
+
+Licence ceremony: resources/licences/sfx/reveal.mp3 (Reveal), firework.mp3 (Fireworks, take #3) and celebrate.mp3
+(Cheers, studio applause, -2 dB to keep true peak below 0 dB). They play on a licence celebration: reveal, firework at
+0.9 s, celebrate at 1.6 s, through playLicenceCeremony() in src/renderer/src/lib/voiceover.ts. The files are bundled
+by Vite, so they work in the packaged app (the old apex-sfx:// URL was never served).
+
+
+## Ambient paddock bed (Phase 2)
+
+| Slot id | Plays when | Until a file arrives |
+|---|---|---|
+| `sfx.paddock_ambient` | loops quietly under menus and career screens once the start-up intro has finished | silent (no error) |
+
+- File: `resources/voiceover/sfx/sfx.paddock_ambient.<ext>` (any supported format; 30–120 s, loop-clean).
+- Settings → Career → Audio: **Paddock ambience** toggle (default on) and **Ambience volume** slider (default 25%), saved as `settings.paddockAmbient`.
+- Pauses while Assetto Corsa runs (live telemetry or a career launch) and during the start-up splash/intro; resumes afterwards.
+- Exactly one looping player for the whole app (`src/renderer/src/lib/paddockAmbient.ts`); it is never stacked and is released when the race tray stops audio or the app unmounts.
+- No in-race audio of any kind (Crew Chief handles race calls). Sound credited to Liam.

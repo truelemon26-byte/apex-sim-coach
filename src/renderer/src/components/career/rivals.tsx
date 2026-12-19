@@ -1,12 +1,14 @@
 // v1.4.2 rival challenge inbox + rival roster. Challenges arrive as cards with a taunt; accept (stake
 // held in escrow), decline (small reputation cost) or let them expire. Accepted ones launch in AC.
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { AnimatePresence, motion } from 'framer-motion'
 import { Archive, Check, Mail, Reply, Rocket, Star, Swords, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useCtx, type CareerTab } from '../../pages/career/ctx'
 import { BAND_LABEL, FORMAT_LABEL, acceptChallenge, declineChallenge, fmtCr, playerLevel, suggestedAiLevel, CHALLENGE_BAND, type RivalChallenge, buildInbox, filterInbox, inboxOf, unreadCount, markRead, markAllRead, toggleStar, toggleArchive, replyTo, negotiateSponsor, acceptSponsorOffer, chooseSponsorLength, acceptTeamOffer, declineOffer, acceptInvite, declineInvite, acceptChallengeFromInbox, declineChallengeFromInbox, INBOX_FILTERS, personaOf, promotedDriver, rivalGrowth, progressOf, POTENTIAL_LABEL, STYLE_INFO, AGGRESSION_INFO, type Email, type EmailAction, type InboxFilter } from '@shared/career'
 import { useCareer } from '../../lib/career'
+import { answerStoryEmail } from '@shared/career'
 import { CarPhoto, TrackPhoto } from './media'
+import { useCalm } from '../../lib/motion'
 
 const stakeText = (c: RivalChallenge) => (c.stake.kind === 'credits' ? `${fmtCr(c.stake.amount)} stake` : c.stake.kind === 'reputation' ? `Reputation ±${c.stake.amount}` : 'Winner takes the “Giant Killer” title')
 const daysLeft = (c: RivalChallenge) => Math.max(0, Math.ceil((new Date(c.expiresAt).getTime() - Date.now()) / 86400000))
@@ -68,6 +70,7 @@ export function Inbox({ limit = 6 }: { limit?: number }) {
     else if (a.kind === 'decline-offer') act((s) => declineOffer(s, m.id), { ok: 'Offer declined politely.' })
     else if (a.kind === 'accept-challenge') act((s) => acceptChallengeFromInbox(s, a.id), { ok: 'Challenge accepted.' })
     else if (a.kind === 'decline-challenge') act((s) => declineChallengeFromInbox(s, a.id))
+    else if (a.kind === 'story-choice') act((s) => answerStoryEmail(s, a.dilemma, a.choice), { ok: 'You chose: ' + a.label + '.' })
     else if (a.kind === 'accept-invite') act((s) => acceptInvite(s, a.id), { ok: 'Invitation accepted. You can plan a season in that series.', say: 'Invitation accepted.' })
     else if (a.kind === 'decline-invite') act((s) => declineInvite(s, a.id), { ok: 'Invitation declined. It will be offered again in 14 days if you still qualify.' })
   }
@@ -160,7 +163,7 @@ export function GrowthBadge({ name }: { name: string }) {
 /** Rival roster: rating bands, rivalry, head-to-head, and who's inside your challenge band. */
 export function RivalRoster() {
   const { st } = useCareer()
-  const reduce = useReducedMotion()
+  const reduce = useCalm() // v1.5.38 audit: OS setting OR Settings → Reduce motion
   const season = st.seasons.find((s) => !s.done) ?? st.seasons[st.seasons.length - 1]
   const series = season?.series
   const suggested = suggestedAiLevel(season?.tier ?? 1, st.cars.find((c) => c.uid === season?.carUid)?.stage ?? 'street')

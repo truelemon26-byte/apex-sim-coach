@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
 import { CalendarDays, Car, Flag, HandCoins, Mail, ShieldCheck, Swords, Trophy, Users } from 'lucide-react'
-import { CAREER_CARS, EVENT_TIERS, ROOKIE_LOAN, SERIES, bailout, canBailout, currentSeasonNo, fmtCr, garageById, licenceById, licenceGrade, seriesById, standings, takeLoan, TEAMS } from '@shared/career'
+import { CAREER_CARS, EVENT_TIERS, ROOKIE_LOAN, SERIES, bailout, canBailout, garageCapacity, currentSeasonNo, fmtCr, garageById, licenceById, licenceGrade, seriesById, standings, takeLoan, TEAMS } from '@shared/career'
 import { Card, CardHead, stagger } from '../../components/ui'
 import { Credits } from '../../components/career/parts'
 import { TrackPhoto } from '../../components/career/media'
@@ -9,7 +9,6 @@ import { TrophyStill } from '../../components/career/trophies'
 import { trophyModelFor } from '@shared/career'
 import { GarageCollection } from '../../components/career/garage'
 import { GarageDressing } from '../../components/career/GarageDressing'
-import { StoryHubCard } from '../../components/career/Storyline'
 import { Inbox, PersonaChips, RivalRoster } from '../../components/career/rivals'
 import { PressRoom } from '../../components/career/PressRoom'
 import { CupHubStrip, CupInviteCard } from '../../components/career/cup'
@@ -17,12 +16,16 @@ import { useApp } from '../../lib/store'
 import { UNLOCKS, careerFacts, isUnlocked, unlockById, unlockDone } from '@shared/career'
 import { useCareer } from '../../lib/career'
 import { useCtx } from './ctx'
+import { StoryHubCard } from '../../components/career/Storyline'
+import { StandingsJump } from '../../components/career/ceremonies'
+import { standingsJumps } from '@shared/career'
 import { LegendLink, useDriverModels } from '../../components/career/drivers'
 import { DriverStill } from '../../components/career/DriverViewer'
 import { activeDriverModel, calendarDate, fmtDay, nightPlanFor, TIME_OF_DAY_LABEL } from '@shared/career'
 
 export function Hub() {
   const { st, act, cars } = useCareer()
+  const cap = garageCapacity(st)
   const { go } = useCtx()
   const catalog = cars()
   const season = st.seasons.find((s) => !s.done)
@@ -35,8 +38,11 @@ export function Hub() {
   const driver3d = activeDriverModel(st.driverModel, (d) => !!driverRows.find((r) => r.def.id === d.id)?.status.unlocked)
   const lockedDrivers = driverRows.filter((r) => !r.status.unlocked)
   const seriesName = (id: string) => st.seriesNames[id as keyof typeof st.seriesNames] ?? seriesById(id)?.name ?? id
+  const jumps = standingsJumps(season)
   return (
     <motion.div variants={stagger} initial="hidden" animate="show">
+      <StoryHubCard onOpen={() => go('story')} />
+      {jumps && <Card hover={false} style={{ padding: 16, marginBottom: 16 }} data-testid="hub-standings-jump"><CardHead icon={<Trophy size={16} />} title="Championship after the last round" /><StandingsJump rows={jumps} limit={6} soundKey={season ? season.id + ':' + season.rounds.filter((r) => r.status === 'done' && r.result).length : undefined} /></Card>}
       {/* full-bleed hero: the next event's real AC track preview (or the real pit-garage photo) */}
       <Card hover={false} style={{ padding: 0, overflow: 'hidden' }} data-tour="hub-hero">
         {(() => {
@@ -65,7 +71,7 @@ export function Hub() {
         })()}
         <div className="row" style={{ gap: 8, flexWrap: 'wrap', padding: '10px 18px' }}>
           <span className="chip cyan"><ShieldCheck size={12} /> {topLicence?.name ?? 'No licence'}</span>
-          {st.garage && <span className="chip amber">{garageById(st.garage.tier).name} · {st.cars.length}/{st.garage.slots} bays</span>}
+          {cap && <span className="chip amber" data-testid="hub-bays">{cap.name} · {cap.used}/{cap.capacity} bays</span>}
           <span className="chip">{st.stats.races} races · {st.stats.podiums} podiums · {st.stats.wins} wins</span>
           <span className="chip violet">Reputation {st.reputation}</span>
           <button className="chip cyan" data-testid="hub-calendar-date" onClick={() => go('calendar')} style={{ cursor: 'pointer' }}><CalendarDays size={12} /> {fmtDay(calendarDate(st), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}{next && season ? ` · R${next.index} ${TIME_OF_DAY_LABEL[nightPlanFor(season, next).timeOfDay]}` : ''}</button>
@@ -96,8 +102,8 @@ export function Hub() {
 
       {st.garage && (
         <Card hover={false} style={{ padding: 14, marginTop: 16 }}>
-          <CardHead icon={<Car size={16} />} title="Garage" right={<button className="btn sm" onClick={() => go('garage')}>Open garage</button>} />
-          <GarageCollection compact slots={st.garage.slots} cars={st.cars} catalog={catalog.length ? catalog : CAREER_CARS} links={st.links} onSelect={(uid: string) => go('garage', uid)} />
+          <CardHead icon={<Car size={16} />} title="Garage" right={<span className="row" style={{ gap: 6 }}>{cap && cap.tier !== 'compound' && <button className="btn sm" data-testid="hub-upgrade-garage" onClick={() => go('garage')}>Upgrade garage</button>}<button className="btn sm" onClick={() => go('garage')}>Open garage</button></span>} />
+          <GarageCollection compact slots={cap?.capacity ?? st.garage.slots} cars={st.cars} catalog={catalog.length ? catalog : CAREER_CARS} links={st.links} onSelect={(uid: string) => go('garage', uid)} />
         </Card>
       )}
 
@@ -107,7 +113,7 @@ export function Hub() {
       </Card>
 
       <Card style={{ padding: 18, marginTop: 16 }}>
-        <CardHead icon={<Trophy size={16} />} title="Trophy cabinet" right={<span className="row" style={{ gap: 6 }}><button className="btn sm primary" data-testid="hub-trophy-room" onClick={() => go('trophyroom')}>Trophy Room</button><button className="btn sm" onClick={() => go('trophies')}>Unlocks</button></span>} />
+        <CardHead icon={<Trophy size={16} />} title="Trophy cabinet" right={<span className="row" style={{ gap: 6 }}><button className="btn sm primary" data-testid="hub-trophy-room" onClick={() => go('trophyroom')}>Trophy Room</button><button className="btn sm" data-testid="hub-collectibles-room" onClick={() => go('collectibles')}>Collectibles Room</button><button className="btn sm" onClick={() => go('trophies')}>Unlocks</button></span>} />
         <div className="row" style={{ gap: 14, alignItems: 'flex-end', overflowX: 'auto' }}>
           {UNLOCKS.filter((u) => u.kind === 'trophy').slice(0, 10).map((u, i) => {
             const got = isUnlocked(st, u.id)

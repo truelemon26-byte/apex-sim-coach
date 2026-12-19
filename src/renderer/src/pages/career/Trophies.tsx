@@ -1,6 +1,6 @@
 // Trophy cabinet and unlockables: earned trophies (real Commons trophy photos) on lit glass shelves,
 // locked ones greyed with a progress hint, and the unlockable liveries, racewear, décor, badges, titles and themes.
-import { motion, useReducedMotion } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { Lock, Sparkles as SparkIcon, Trophy as TrophyIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import {
@@ -14,13 +14,14 @@ import { UnlockVisual } from '../../components/career/photos'
 import { RaceTrophyModel } from '../../components/career/RaceTrophyModel'
 import { useCareer } from '../../lib/career'
 import { useCtx } from './ctx'
+import { useCalm } from '../../lib/motion'
 
-const KINDS: UnlockKind[] = ['livery', 'racewear', 'decor', 'badge', 'title', 'theme']
+const KINDS: UnlockKind[] = ['livery', 'racewear', 'decor', 'badge', 'title', 'theme', 'collectible']
 
 export function Trophies() {
   const { st, act } = useCareer()
   const { go } = useCtx()
-  const reduce = useReducedMotion()
+  const reduce = useCalm() // v1.5.38 audit: OS setting OR Settings → Reduce motion
   const facts = useMemo(() => careerFacts(st), [st])
   const [kind, setKind] = useState<UnlockKind>('livery')
   const [hover, setHover] = useState<string | null>(null)
@@ -61,6 +62,7 @@ export function Trophies() {
           </button>
         )}
         {got && (u.kind === 'livery' || u.kind === 'racewear') && <button className="btn sm" style={{ marginTop: 8 }} onClick={() => go(u.kind === 'livery' ? 'garage' : 'driver')}>{u.kind === 'livery' ? 'Apply in garage' : 'Wear it'}</button>}
+        {u.kind === 'collectible' && <button className="btn sm" style={{ marginTop: 8 }} data-testid={`unlock-to-collectibles-${u.id}`} onClick={() => go('collectibles')}>{got ? 'View in 3D' : 'Collectibles Room'}</button>}
       </motion.div>
     )
   }

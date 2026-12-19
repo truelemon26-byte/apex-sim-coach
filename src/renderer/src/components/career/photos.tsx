@@ -3,15 +3,16 @@
 // (PD / CC0 / CC BY / CC BY-SA, licence verified on its file page) listed with source, author and
 // licence in assets/career-photos/credits.json and shown on Career → Credits. No illustrations: a
 // category without a suitable photo is shown as text only.
-import { motion, useReducedMotion } from 'framer-motion'
+import { motion } from 'framer-motion'
+import { useCalm } from '../../lib/motion'
 import type { ReactNode } from 'react'
-import { TROPHY_TIER_LABEL, UNLOCK_KIND_LABEL, helmetById, wearById, type TrophyTier, type UnlockDef, type WearSlot } from '@shared/career'
+import { TROPHY_TIER_LABEL, UNLOCK_KIND_LABEL, collectibleById, helmetById, wearById, type TrophyTier, type UnlockDef, type WearSlot } from '@shared/career'
 import credits from '../../assets/career-photos/credits.json'
 import { imgUrl } from './media'
 import { HelmetBadge, HelmetImage } from './helmet'
 import { useCareer } from '../../lib/career'
 import { TrophyStill, trophyStillUrl } from './trophies'
-import { trophyModelFor } from '@shared/career'
+import { trophyModelFor, DEFAULT_DOOR, doorById, type DoorStyle } from '@shared/career'
 
 export interface PhotoCredit { id: string; file: string; category: string; use: string; title: string; source: string; author: string; credit: string; licence: string; licenceUrl: string; width: number; height: number; verified: string; flags: string[] }
 export const PHOTO_CREDITS = credits as PhotoCredit[]
@@ -106,17 +107,29 @@ const TIER_ALT: Record<string, string> = { lockup: 'A row of lock-up garages', u
 /** v1.4.4: the real photo for a garage tier (lock-up row / trading-estate unit / race shop), else the pit garage. */
 export const garagePhotoFor = (tier?: string) => (tier ? photoFor('garage', tier)[0] : undefined) ?? photoFor('garage', 'garage')[0]
 
-/** A real garage photo (Commons) for the garage hero, with a shutter-up reveal. `tier` picks the tier's own photo. */
-export function GaragePhoto({ height = 260, tier, children }: { height?: number; tier?: string; children?: ReactNode }) {
-  const reduce = useReducedMotion()
+/** v1.5.34 one animated garage door (any DoorStyle): slats, optional overlay, light strip and bottom rail. */
+export function GarageDoorFace({ door, rail = 18 }: { door: DoorStyle; rail?: number }) {
+  return (
+    <>
+      {door.overlay && <div style={{ position: 'absolute', inset: 0, background: door.overlay, opacity: 0.9 }} />}
+      {door.trim && <div style={{ position: 'absolute', left: 0, right: 0, bottom: rail, height: 4, background: door.trim, boxShadow: `0 0 14px ${door.trim}, 0 0 4px ${door.trim}` }} />}
+      <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: rail, background: door.rail }} />
+    </>
+  )
+}
+
+/** A real garage photo (Commons) for the garage hero, with a shutter-up reveal in the chosen door style (v1.5.34). `tier` picks the tier's own photo. */
+export function GaragePhoto({ height = 260, tier, door, children }: { height?: number; tier?: string; door?: DoorStyle; children?: ReactNode }) {
+  const reduce = useCalm()
   const c = garagePhotoFor(tier)
+  const d = door ?? doorById(DEFAULT_DOOR)!
   const what = (tier && TIER_ALT[tier] && c?.use === tier) ? TIER_ALT[tier] : 'Pit garage'
   return (
-    <div data-testid="garage-photo" data-photo={c?.id} style={{ position: 'relative', height, borderRadius: 16, overflow: 'hidden', background: '#0b0d12' }}>
+    <div data-testid="garage-photo" data-photo={c?.id} data-door={d.id} style={{ position: 'relative', height, borderRadius: 16, overflow: 'hidden', background: '#0b0d12' }}>
       {c && <img src={photoUrl(c)} alt={`${what} — photo: ${c.author}, ${c.licence}`} title={`Photo: ${c.author} · ${c.licence} · Wikimedia Commons`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
       <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(5,6,10,0.15), rgba(5,6,10,0.85))' }} />
-      {!reduce && <motion.div aria-hidden initial={{ y: 0 }} animate={{ y: '-100%' }} transition={{ duration: 1.1, ease: [0.7, 0, 0.3, 1], delay: 0.15 }}
-        style={{ position: 'absolute', inset: 0, background: 'repeating-linear-gradient(180deg, #2a2f3a 0 14px, #1c2029 14px 16px)' }} />}
+      {!reduce && <motion.div aria-hidden data-testid="garage-door" data-door={d.id} initial={{ y: 0 }} animate={{ y: '-100%' }} transition={{ duration: 1.1, ease: [0.7, 0, 0.3, 1], delay: 0.15 }}
+        style={{ position: 'absolute', inset: 0, background: d.face }}><GarageDoorFace door={d} rail={10} /></motion.div>}
       {children}
     </div>
   )
@@ -126,6 +139,9 @@ export function GaragePhoto({ height = 260, tier, children }: { height?: number;
 export function UnlockVisual({ def, size = 90, locked = false }: { def: UnlockDef; size?: number; locked?: boolean }) {
   let v: ReactNode
   const tm = def.kind === 'trophy' ? trophyModelFor(def.id) : undefined
+  // v1.5.40 rare collectibles: the figure's studio still (silhouette while locked)
+  const co = def.kind === 'collectible' ? collectibleById(def.id) : undefined
+  if (co && trophyStillUrl(co.still)) return <div style={{ display: 'grid', placeItems: 'center', minHeight: size }} data-testid="collectible-unlock-visual"><TrophyStill still={co.still} alt={co.name} size={size * 0.85} locked={locked} /></div>
   if (tm && trophyStillUrl(tm.still)) return <div style={{ display: 'grid', placeItems: 'center', minHeight: size }}><TrophyStill still={tm.still} alt={tm.replicaOf ? `${def.name} — replica of ${tm.replicaOf}` : def.name} size={size * 0.85} locked={locked} /></div>
   if (def.kind === 'trophy') v = <TrophyPhoto tier={def.tier!} seed={def.id} size={size * 0.85} />
   else if (def.kind === 'racewear' && def.grants) v = <KitPhoto wearId={def.grants} size={size} />

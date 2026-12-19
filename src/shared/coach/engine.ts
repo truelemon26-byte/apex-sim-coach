@@ -6,6 +6,7 @@ import type { Lap, LapTrace, Session } from '../types'
 import { CornerMetrics, CornerZone, cornerMetrics, detectCorners } from '../analysis/corners'
 import { bestLap, consistency, formatLapTime, lapExclusion, theoreticalBest, validLaps } from '../analysis/laps'
 import { mean, median, std } from '../analysis/interp'
+import { telemetryFindings } from './telemetryInsights'
 
 export type FindingCategory =
   | 'braking' | 'trail-braking' | 'coasting' | 'throttle' | 'apex' | 'min-speed'
@@ -135,7 +136,8 @@ export function analyseSession(s: Session, opts: AnalyseOptions = {}): SessionRe
       strengths: [], focus: [], metrics: {}, lapsAnalysed: 0, partial: s.laps.length > 0, partialBest: null, excluded, potentialKnown: false
     }
   }
-  const maxRpm = opts.maxRpm ?? Math.max(...best.trace.rpm) * 1.02
+  // v1.5.33: a loop, not Math.max(...rpm): a very long lap has more samples than the call stack allows arguments
+  const maxRpm = opts.maxRpm ?? best.trace.rpm.reduce((m, v) => (Number.isFinite(v) && v > m ? v : m), 0) * 1.02
   const zones = detectCorners(best.trace, s.track, s.trackId)
   const corners: CornerReport[] = zones.map((z) => {
     const perLap = laps.map((l) => ({ lap: l.number, m: cornerMetrics(l.trace, z, maxRpm) }))
@@ -183,6 +185,8 @@ export function analyseSession(s: Session, opts: AnalyseOptions = {}): SessionRe
       evidence: [{ label: 'Invalid laps', yours: `${invalid}`, target: '0' }]
     })
   }
+  // v1.5.33: tyre, brake and driver-aid findings from the car channels (measured values only)
+  try { findings.push(...telemetryFindings(s.laps)) } catch { /* a malformed old session must not stop the debrief */ }
   findings.sort((a, b) => b.gain - a.gain || b.severity - a.severity)
   const metrics = sessionMetrics(s, laps, corners)
   const skills = skillScores(corners, s, metrics)

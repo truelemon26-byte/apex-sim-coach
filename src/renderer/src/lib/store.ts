@@ -7,7 +7,18 @@ import type { TrackLibrary } from '@shared/tracklib/library'
 import type { CarLibrary } from '@shared/cars'
 import { api } from './api'
 
-export type Route = 'dashboard' | 'profile' | 'live' | 'sessions' | 'analysis' | 'coach' | 'programme' | 'tracks' | 'track' | 'tips' | 'garage' | 'goals' | 'settings' | 'legends' | 'mechanics' | 'challenges' | 'career'
+export type Route = 'dashboard' | 'profile' | 'live' | 'sessions' | 'analysis' | 'coach' | 'programme' | 'tracks' | 'track' | 'tips' | 'goals' | 'settings' | 'legends' | 'mechanics' | 'challenges' | 'career'
+
+/** Routes retired in v1.5.35. 'garage' was the rig/hardware page, now Settings → Wheel & Hardware. */
+export type LegacyRoute = 'garage'
+export type SettingsTab = 'general' | 'hardware'
+export const isLegacyRoute = (r: string): r is LegacyRoute => r === 'garage'
+/** Any stored or restored route string → a real route (unknown → dashboard). Never a dead end. */
+export function resolveRoute(r: string | null | undefined): { route: Route; settingsTab?: SettingsTab } {
+  if (r && isLegacyRoute(r)) return { route: 'settings', settingsTab: 'hardware' }
+  return { route: (r && (ROUTE_IDS as readonly string[]).includes(r) ? r : 'dashboard') as Route }
+}
+export const ROUTE_IDS = ['dashboard', 'profile', 'live', 'sessions', 'analysis', 'coach', 'programme', 'tracks', 'track', 'tips', 'goals', 'settings', 'legends', 'mechanics', 'challenges', 'career'] as const satisfies readonly Route[]
 
 interface State {
   route: Route
@@ -27,21 +38,30 @@ interface State {
   scanning: boolean
   trackKey: string | null
   onboarding: boolean
-  garageTab: string | null
+  /** v1.5.35: which Settings section is showing; 'hardware' = Wheel & Hardware (the old "Garage & Setup" page). */
+  settingsTab: SettingsTab
+  /** Sub-tab inside Settings → Wheel & Hardware (sims, simhub, fov, wheel, setup). */
+  hardwareTab: string | null
   carLibrary: CarLibrary
   carScanning: boolean
   mechanicsFocus: string | null
   /** v1.4.9: Legends card to open when the Legends page mounts (from a driver unlock hint). */
   legendFocus: string | null
   openLegend: (cardId: string) => void
+  /** Phase 2 (B4): Academy month/week to open when the Programme page mounts (from the coaching loop). */
+  academyFocus: { month: number; weekId: string } | null
+  openAcademy: (month: number, weekId: string) => void
   refreshCars: (rescan?: boolean) => Promise<void>
   openMechanics: (systemId: string) => void
-  go: (r: Route) => void
+  /** Accepts the retired 'garage' route too and redirects it to Settings → Wheel & Hardware (no dead ends). */
+  go: (r: Route | LegacyRoute) => void
+  setSettingsTab: (t: SettingsTab) => void
   openTrack: (key: string) => void
   saveProfile: (p: DriverProfile) => Promise<void>
   setOnboarding: (v: boolean) => void
   refreshLibrary: (rescan?: boolean) => Promise<void>
-  openGarage: (tab: string) => void
+  /** Opens Settings → Wheel & Hardware on a given sub-tab (sims, simhub, fov, wheel, setup). */
+  openHardware: (tab: string) => void
   init: () => Promise<void>
   saveSettings: (s: Settings) => Promise<void>
   setNarrator: (c: { engine: 'kokoro' | 'piper'; rawId: string }) => Promise<void>
@@ -73,20 +93,24 @@ export const useApp = create<State>((set, get) => ({
   scanning: false,
   trackKey: null,
   onboarding: false,
-  garageTab: null,
+  settingsTab: 'general',
+  hardwareTab: null,
   carLibrary: { cars: [], reports: [], scannedAt: null },
   carScanning: false,
   mechanicsFocus: null,
   legendFocus: null,
   openLegend: (cardId) => set({ legendFocus: cardId, route: 'legends' }),
+  academyFocus: null,
+  openAcademy: (month, weekId) => set({ academyFocus: { month, weekId }, route: 'programme' }),
   openMechanics: (id) => set({ mechanicsFocus: id, route: 'mechanics' }),
   refreshCars: async (rescan = false) => {
     if (rescan) set({ carScanning: true })
     try { set({ carLibrary: (await (rescan ? api.cars.rescan() : api.cars.list())) as CarLibrary }) } finally { set({ carScanning: false }) }
   },
-  go: (route) => set({ route }),
+  go: (route) => set(isLegacyRoute(route) ? { route: 'settings', settingsTab: 'hardware' } : route === 'settings' ? { route, settingsTab: 'general' } : { route }),
+  setSettingsTab: (t) => set({ settingsTab: t }),
   openTrack: (key) => set({ trackKey: key, route: 'track' }),
-  openGarage: (tab) => set({ garageTab: tab, route: 'garage' }),
+  openHardware: (tab) => set({ hardwareTab: tab, settingsTab: 'hardware', route: 'settings' }),
   saveProfile: async (p) => { set({ profile: p, settings: p.narrator && findVoice(p.narrator) ? applyNarrator(get().settings, p.narrator) : get().settings }); await api.profile.set(p) },
   setOnboarding: (v) => set({ onboarding: v }),
   refreshLibrary: async (rescan = false) => {

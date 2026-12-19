@@ -9,6 +9,7 @@ import { CarPhoto } from './media'
 import { CSP_DAMAGE_NOTE, LOWEST_RACE_WIN, REPAIR_COST_CAP, DAMAGE_ZONES, SEVERITY_COLOUR, SEVERITY_LABEL, ZONE_LABEL, damageOf, damageReport, fmtCr, mechanicReport, repairCar, repairQuote, severityOf, type CareerCar, type DamageZone, type OwnedCar } from '@shared/career'
 import { CardHead } from '../ui'
 import { useCareer } from '../../lib/career'
+import { playSfxEvent } from '../../lib/voiceover'
 import { useCtx } from '../../pages/career/ctx'
 
 /** Plan-view zone map (no drawn art: CSS panels laid out nose-up over the car's real AC preview). Grid areas per zone. */
@@ -78,7 +79,7 @@ export function CarDiagnostics({ own, def }: { own: OwnedCar; def: CareerCar }) 
     ask({
       title, price: q.net, balance: st.credits, cta: q.net === 0 ? 'Repair (sponsor-paid)' : 'Repair',
       detail: `Repair bill ${fmtCr(q.total)}${q.discountLabel ? ` (after ${q.discountLabel})` : ''}. Sponsors cover ${q.sponsorPct}% at checkout (−${fmtCr(q.sponsorCovered)}${q.sponsors.length ? `, ${q.sponsors.join(' & ')}` : ''}). You pay ${fmtCr(q.net)}.`,
-      onConfirm: () => { setRepairing(true); setTimeout(() => { setRepairing(false); act((s) => repairCar(s, own.uid, def, z), { ok: `${def.name} repaired. You paid ${fmtCr(q.net)}, sponsors covered ${fmtCr(q.sponsorCovered)}.`, say: 'Repairs done. The car is back to race condition.' }) }, 1400) }
+      onConfirm: () => { setRepairing(true); setTimeout(() => { setRepairing(false); if (act((s) => repairCar(s, own.uid, def, z), { ok: `${def.name} repaired. You paid ${fmtCr(q.net)}, sponsors covered ${fmtCr(q.sponsorCovered)}.`, say: 'Repairs done. The car is back to race condition.' })) playSfxEvent('garage.repair') }, 1400) }
     })
   }
   return (

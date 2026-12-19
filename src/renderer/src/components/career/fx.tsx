@@ -2,19 +2,21 @@
 // preview, see photos.tsx / media.tsx): the unlock reveal (light rays, shine, particles, sound cue)
 // applied to the real trophy/kit photo, race-weekend intro over the real track preview with grid
 // lights, upgrade install progress, licence card issue. Everything checks reduced motion.
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { TROPHY_COLOUR, TROPHY_TIER_LABEL, UNLOCK_KIND_LABEL, type LicenceDef, type PoolTrack } from '@shared/career'
+import { RARITY_LABEL, TROPHY_COLOUR, TROPHY_TIER_LABEL, UNLOCK_KIND_LABEL, type LicenceDef, type PoolTrack } from '@shared/career'
 import { useCareer } from '../../lib/career'
 import { playCue } from '../../lib/sfx'
+import { playSfxEvent } from '../../lib/voiceover'
 import { TrackPhoto } from './media'
 import { UnlockVisual } from './photos'
+import { useCalm } from '../../lib/motion'
 
 // ───────────────────────────── particles, rays, shine
 
 export function Sparkles({ n = 40, colours, spread = 420, duration = 1.8, seed = 1 }: { n?: number; colours: string[]; spread?: number; duration?: number; seed?: number }) {
-  const reduce = useReducedMotion()
+  const reduce = useCalm() // v1.5.38 audit: OS setting OR Settings → Reduce motion
   const parts = useMemo(() => Array.from({ length: n }).map((_, i) => { const a = (i / n) * Math.PI * 2 + ((seed * 7 + i * 13) % 10) / 10; const r = spread * (0.35 + (((seed + i) * 37) % 65) / 100); return { x: Math.cos(a) * r, y: Math.sin(a) * r, s: 3 + ((i * 11) % 6), d: ((i * 17) % 30) / 100, star: i % 3 === 0 } }), [n, spread, seed])
   if (reduce) return null
   return (
@@ -27,14 +29,14 @@ export function Sparkles({ n = 40, colours, spread = 420, duration = 1.8, seed =
   )
 }
 export function LightRays({ colour, size = 520 }: { colour: string; size?: number }) {
-  const reduce = useReducedMotion()
+  const reduce = useCalm() // v1.5.38 audit: OS setting OR Settings → Reduce motion
   return (
     <motion.div aria-hidden animate={reduce ? undefined : { rotate: 360 }} transition={{ repeat: Infinity, duration: 22, ease: 'linear' }}
       style={{ position: 'absolute', left: '50%', top: '50%', width: size, height: size, marginLeft: -size / 2, marginTop: -size / 2, borderRadius: '50%', background: `repeating-conic-gradient(${colour}33 0 6deg, transparent 6deg 18deg)`, maskImage: 'radial-gradient(circle, #000 20%, transparent 70%)', WebkitMaskImage: 'radial-gradient(circle, #000 20%, transparent 70%)', pointerEvents: 'none' }} />
   )
 }
 export function Shine({ delay = 0.6, repeat = false }: { delay?: number; repeat?: boolean }) {
-  const reduce = useReducedMotion()
+  const reduce = useCalm() // v1.5.38 audit: OS setting OR Settings → Reduce motion
   if (reduce) return null
   return <motion.div aria-hidden initial={{ x: '-120%' }} animate={{ x: '220%' }} transition={{ duration: 1.1, delay, ease: 'easeInOut', ...(repeat ? { repeat: Infinity, repeatDelay: 2.4 } : {}) }}
     style={{ position: 'absolute', top: 0, bottom: 0, width: '45%', background: 'linear-gradient(100deg, transparent, rgba(255,255,255,0.55), transparent)', mixBlendMode: 'overlay', pointerEvents: 'none' }} />
@@ -47,11 +49,11 @@ export function UnlockRevealLayer() {
   const { unlockQueue, celebration } = useCareer()
   // wait for any celebration (podium, purchase) to finish first
   const cur = celebration ? undefined : unlockQueue[0]
-  const reduce = useReducedMotion()
+  const reduce = useCalm() // v1.5.38 audit: OS setting OR Settings → Reduce motion
   const next = () => useCareer.setState((s) => ({ unlockQueue: s.unlockQueue.slice(1) }))
   useEffect(() => {
     if (!cur) return
-    playCue(cur.def.kind === 'trophy' ? (cur.def.tier === 'championship' ? 'championship' : 'trophy') : 'unlock')
+    playCue(cur.def.kind === 'trophy' ? (cur.def.tier === 'championship' ? 'championship' : 'trophy') : cur.def.kind === 'collectible' ? (cur.def.rarity === 'legendary' ? 'championship' : 'trophy') : 'unlock')
     if ((window as unknown as { __apexHold?: boolean }).__apexHold) return
     const t = setTimeout(next, 5200); return () => clearTimeout(t)
   }, [cur?.def.id, cur?.preview])
@@ -67,7 +69,7 @@ export function UnlockRevealLayer() {
           <Sparkles n={60} colours={[colour, '#ffffff', '#ffe08a']} spread={380} seed={cur.def.id.length} />
           <div style={{ position: 'relative', textAlign: 'center' }}>
             <motion.div className="eyebrow" initial={{ opacity: 0, y: -10, letterSpacing: '0.6em' }} animate={{ opacity: 1, y: 0, letterSpacing: '0.24em' }} transition={{ delay: 0.15, duration: 0.6 }} style={{ color: colour }}>
-              {cur.def.kind === 'trophy' ? `${TROPHY_TIER_LABEL[cur.def.tier!]} trophy unlocked` : `${UNLOCK_KIND_LABEL[cur.def.kind]} unlocked`}
+              {cur.def.kind === 'trophy' ? `${TROPHY_TIER_LABEL[cur.def.tier!]} trophy unlocked` : cur.def.kind === 'collectible' && cur.def.rarity ? `${RARITY_LABEL[cur.def.rarity]} collectible unlocked · Collectibles Room` : `${UNLOCK_KIND_LABEL[cur.def.kind]} unlocked`}
             </motion.div>
             <motion.div initial={{ rotateY: reduce ? 0 : 540, scale: 0.2, y: 40 }} animate={{ rotateY: 0, scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 60, damping: 11, delay: 0.25 }}
               style={{ position: 'relative', margin: '18px auto', width: 'fit-content', padding: 20, overflow: 'hidden', borderRadius: 20 }}>
@@ -89,9 +91,10 @@ export function UnlockRevealLayer() {
 
 /** Track flyover-style parallax, title card, then five red lights on, lights out, GO. */
 export function RaceIntro({ track, title, sub, onDone }: { track: PoolTrack; title: string; sub: string; onDone: () => void }) {
-  const reduce = useReducedMotion()
+  const reduce = useCalm() // v1.5.38 audit: OS setting OR Settings → Reduce motion
   const [lights, setLights] = useState(0) // 0..5 on, 6 = out/go
   useEffect(() => {
+    playSfxEvent('race.launch') // v1.5.36 engine-start stinger before AC launches (silent without Liam's file; quiet once AC runs)
     if (reduce) { const t = setTimeout(onDone, 1200); return () => clearTimeout(t) }
     const hold = (window as unknown as { __apexHold?: boolean }).__apexHold
     const ts: ReturnType<typeof setTimeout>[] = []
@@ -130,7 +133,7 @@ export function RaceIntro({ track, title, sub, onDone }: { track: PoolTrack; tit
 
 const INSTALL_STEPS = ['Car on the lift', 'Removing old parts', 'Fitting new parts', 'Torque check', 'Dyno run']
 export function InstallProgress({ label, onDone }: { label: string; onDone: () => void }) {
-  const reduce = useReducedMotion()
+  const reduce = useCalm() // v1.5.38 audit: OS setting OR Settings → Reduce motion
   const total = reduce ? 300 : 2800
   const [p, setP] = useState(0)
   useEffect(() => {
@@ -160,7 +163,7 @@ export function InstallProgress({ label, onDone }: { label: string; onDone: () =
 // ───────────────────────────── licence card
 
 export function LicenceCard({ l, name, number, issued, animate: anim = false }: { l: LicenceDef; name: string; number: number; issued?: string; animate?: boolean }) {
-  const reduce = useReducedMotion()
+  const reduce = useCalm() // v1.5.38 audit: OS setting OR Settings → Reduce motion
   const colour = ['#9aa3b5', '#35f29a', '#3b82f6', '#ffd23f', '#ffb020'][Math.min(4, l.grade)] ?? '#9aa3b5'
   return (
     <motion.div initial={anim && !reduce ? { rotateY: 180, scale: 0.6, y: 60 } : false} animate={{ rotateY: 0, scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 70, damping: 12 }}

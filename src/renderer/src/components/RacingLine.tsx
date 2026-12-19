@@ -4,7 +4,9 @@ import { motion } from 'framer-motion'
 import { useEffect, useMemo, useRef } from 'react'
 import type { CornerBreakdown } from '@shared/tracklib/breakdown'
 import { useWidth } from './charts'
+import { extent } from '@shared/analysis/interp'
 import { ease } from './ui'
+import { useCalm } from '../lib/motion'
 
 export interface LineData { x: number[]; y: number[]; speed: number[]; d: number[] }
 
@@ -15,7 +17,7 @@ export function RacingLine({ line, corners = [], height = 460, selected, onSelec
   const uid = useRef(`rl${Math.random().toString(36).slice(2, 8)}`).current
   const geo = useMemo(() => {
     const xs = line.x, ys = line.y
-    const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys)
+    const [minX, maxX] = extent(xs), [minY, maxY] = extent(ys)
     const pad = 40
     const sc = Math.min((w - pad * 2) / (maxX - minX || 1), (height - pad * 2) / (maxY - minY || 1))
     const ox = (w - (maxX - minX) * sc) / 2, oy = (height - (maxY - minY) * sc) / 2
@@ -40,9 +42,11 @@ export function RacingLine({ line, corners = [], height = 460, selected, onSelec
   }, [line, w, height])
 
   // ghost car at reference pace (4× real time)
+  // v1.5.39 full audit: no looping ghost car and no line draw-in under reduced motion (useCalm)
+  const calm = useCalm()
   const ghostRef = useRef<SVGGElement>(null)
   useEffect(() => {
-    if (!showGhost || !lapTime || lapTime <= 0) return
+    if (calm || !showGhost || !lapTime || lapTime <= 0) return
     let raf = 0
     const t0 = performance.now()
     // time->distance from cumulative speeds
@@ -59,7 +63,7 @@ export function RacingLine({ line, corners = [], height = 460, selected, onSelec
     }
     const start = setTimeout(() => { raf = requestAnimationFrame(tick) }, 2200)
     return () => { clearTimeout(start); cancelAnimationFrame(raf) }
-  }, [geo, lapTime, showGhost, line])
+  }, [geo, lapTime, showGhost, line, calm])
 
 
   const fmtS = (ms: number) => (units === 'imperial' ? Math.round(ms * 2.23694) : Math.round(ms * 3.6))
@@ -68,7 +72,7 @@ export function RacingLine({ line, corners = [], height = 460, selected, onSelec
       <svg width={w} height={height} key={`${w}`}>
         <defs>
           <mask id={`${uid}-m`} maskUnits="userSpaceOnUse">
-            <motion.path d={geo.full} stroke="#fff" strokeWidth={14} fill="none" strokeLinecap="round" strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 2.2, ease: [0.45, 0, 0.2, 1] }} />
+            <motion.path d={geo.full} stroke="#fff" strokeWidth={14} fill="none" strokeLinecap="round" strokeLinejoin="round" initial={calm ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={calm ? { duration: 0 } : { duration: 2.2, ease: [0.45, 0, 0.2, 1] }} />
           </mask>
           <filter id={`${uid}-glow`} x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
         </defs>

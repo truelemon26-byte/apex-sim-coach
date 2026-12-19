@@ -4,14 +4,19 @@ import { cardForSession } from '@shared/legends'
 import { GATE_TESTS, STAGES as CH_STAGES, type ChallengeState } from '@shared/challenges'
 import { unlockedSystems, type CareerCar, type LicenceContext, type Round, type Stage } from '@shared/career'
 import type { TrackEntry } from '@shared/tracklib/library'
+import { examPassedMonths } from '@shared/programme/academy'
+import type { Progress } from '@shared/types'
 import type { ConfirmReq } from '../../components/career/parts'
 
-export type CareerTab = 'hub' | 'dealer' | 'garage' | 'driver' | 'helmets' | 'licences' | 'season' | 'weekend' | 'team' | 'ledger' | 'trophies' | 'trophyroom' | 'rivals' | 'about' | 'tryout' | 'saves' | 'cup' | 'freeroam' | 'press' | 'feed' | 'calendar' | 'story'
+export type CareerTab = 'hub' | 'dealer' | 'garage' | 'driver' | 'helmets' | 'licences' | 'season' | 'weekend' | 'team' | 'ledger' | 'trophies' | 'trophyroom' | 'collectibles' | 'rivals' | 'about' | 'tryout' | 'saves' | 'cup' | 'freeroam' | 'press' | 'feed' | 'calendar' | 'story' | 'halloffame' | 'mods'
 export const Ctx = createContext<{ ask: (r: ConfirmReq) => void; go: (t: CareerTab, sel?: string) => void; sel: string | null }>({ ask: () => {}, go: () => {}, sel: null })
 export const useCtx = () => useContext(Ctx)
 
-export function licenceCtx(ch: ChallengeState): LicenceContext {
-  const programmeTests = GATE_TESTS.filter((g) => ch.passes[g.id]).length
+/** v1.5.36: a month's programme test counts when its gate test OR its Academy module exam is passed (each month once). */
+export function licenceCtx(ch: ChallengeState, progress?: Pick<Progress, 'academy'> | null): LicenceContext {
+  const months = new Set<number>(GATE_TESTS.filter((g) => ch.passes[g.id]).map((g) => g.month ?? 0))
+  if (progress) for (const m of examPassedMonths(progress)) months.add(m)
+  const programmeTests = months.size
   const passedStages = CH_STAGES.filter((s) => ch.passes[s.id])
   return { programmeTests, challenges: passedStages.length, passedTiers: [...new Set(passedStages.map((s) => s.tier))] }
 }

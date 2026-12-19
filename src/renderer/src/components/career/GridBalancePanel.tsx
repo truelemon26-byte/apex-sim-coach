@@ -1,17 +1,17 @@
 // v1.5.2 "Grid balance" panel on the race briefing: every car's performance index, the ballast/restrictor that
 // evens it out, the spread before and after, and how the player's car was treated. Information only: the options
 // live in Settings → Career. Broadcast-timing-screen styling; the bars grow in unless motion is reduced.
-import { motion, useReducedMotion } from 'framer-motion'
+import { motion } from 'framer-motion'
+import { useCalm } from '../../lib/motion'
 import { Scale } from 'lucide-react'
 import type { GridPlan } from '@shared/career'
 import { Card, CardHead } from '../ui'
-import { useApp } from '../../lib/store'
 
 const MODE: Record<string, string> = { 'anchor-player': 'Your car is the reference', 'equalise-all': 'Equalised field', 'one-make': 'One-make: identical cars', off: 'Balancing off' }
 const fmtI = (n: number | null | undefined) => (n == null ? '—' : n.toFixed(1))
 
 export function GridBalancePanel({ plan, playerName, names }: { plan: GridPlan; playerName: string; names?: Record<string, string> }) {
-  const reduce = !!useReducedMotion() || !!useApp((s) => s.settings?.reducedMotion)
+  const reduce = useCalm()
   const b = plan.balance
   if (!b) return null
   const nm = (id: string) => names?.[id] ?? id

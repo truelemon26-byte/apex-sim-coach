@@ -35,7 +35,8 @@ const api = {
   tracks: { list: async () => ({ entries: [], reports: [], scannedAt: null }), rescan: async () => ({ entries: [], reports: [], scannedAt: null }), aiLine: async () => null, outline: async () => null, rename: async () => null, pickFolder: async () => null, onChanged: off },
   screenshotMode: false,
   career: { get: async () => career, set: async (c: typeof career) => { career = c; return true }, skins: async () => [], carMedia: async () => ({ skins: [] }), trackMedia: async () => ({}), pickDriverPhoto: async () => null, allowDriverPhoto: async () => null },
-  ac: { env: async () => ({ acRoot: null, docs: '', cmExe: null, steamRunning: false, weathers: [], method: 'unavailable', notes: ['test'] }), launch: async () => ({ ok: false, error: 'test' }), cancelWatch: async () => true, onResult: off },
+  ac: { env: async () => ({ acRoot: null, docs: '', cmExe: null, steamRunning: false, weathers: [], method: 'unavailable', notes: ['test'] }), launch: async () => ({ ok: false, error: 'test' }), cancelWatch: async () => true, onResult: off, onJump: off, claimFreeRoamOrphan: async () => null },
+  crewchief: { status: async () => ({ exe: null, configs: [] }), calibrate: async () => ({ ok: false, wrote: [], note: 'test' }) },
   challenges: { get: async () => EMPTY_STATE, set: async () => true },
   wheel: { acPreview: async () => ({ path: '', exists: false, changes: [], running: [] }), acApply: async () => ({ ok: false }) },
   cars: { list: async () => ({ cars: [], reports: [], scannedAt: null }), rescan: async () => ({ cars: [], reports: [], scannedAt: null }), onChanged: off },
@@ -86,9 +87,9 @@ describe('every route renders without errors and with content', () => {
         const sec = host.querySelector('[data-testid="settings-career"]') as HTMLElement
         expect(sec).toBeTruthy()
         const ids = [...sec.querySelectorAll('[data-career-section]')].map((e) => e.getAttribute('data-career-section'))
-        expect(ids.sort()).toEqual(['audio', 'balance', 'cup', 'freeroam', 'general', 'grid', 'performance', 'traffic', 'trophies', 'weather'])
+        expect(ids.sort()).toEqual(['audio', 'backups', 'balance', 'cup', 'freeroam', 'general', 'grid', 'performance', 'tracks', 'traffic', 'trophies', 'weather'])
         const navs = [...sec.querySelectorAll('[data-testid="career-settings-nav"] button')].map((b) => b.textContent)
-        expect(navs).toEqual(['General & saves', 'Grid & benchmark', 'Grid balance', 'Clubman Cup', 'Weather & time (Pure)', '2REAL traffic', 'Free roam', 'Trophies', 'Audio', 'Performance'])
+        expect(navs).toEqual(['General & saves', 'Backups & transfer', 'Tracks', 'Grid & benchmark', 'Grid balance', 'Clubman Cup', 'Weather & time (Pure)', '2REAL traffic', 'Free roam', 'Trophies', 'Audio', 'Performance'])
         for (const t of ['Career · General & saves', 'Career · Hardcore mode', 'Career · Grid & benchmark', 'Career · Grid balance', 'Career · Clubman Cup', 'Career · Weather & time (Pure)', 'Career · 2REAL', 'Career · Free', 'Career · Trophies', 'Career · Audio', 'Career · Performance']) expect(sec.textContent, t).toContain(t)
         // nothing career-related is left outside the section
         const outside = (main.textContent ?? '').replace(sec.textContent ?? '', '')

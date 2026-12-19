@@ -99,12 +99,12 @@ describe('viewer source, CSP and cleanup', () => {
   const viewer = readFileSync(join(root, 'src', 'renderer', 'src', 'components', 'career', 'HelmetViewer.tsx'), 'utf8')
   const html = readFileSync(join(root, 'src', 'renderer', 'index.html'), 'utf8')
   it('disposes GPU resources and listeners', () => {
-    for (const s of ['geometry.dispose()', 'mat.dispose()', 'envRT.dispose()', 'renderer.dispose()', 'forceContextLoss()', 'controls.dispose()', 'cancelAnimationFrame', 'ro.disconnect()']) expect(viewer).toContain(s)
-    expect(viewer).toContain('Texture).dispose()')
+    // Phase 2 (B5): models, materials, textures and the WebGL context go through the shared threeDispose helpers
+    for (const s of ['disposeObject3D(model', 'disposeObject3D(gltf.scene', 'geometry.dispose()', 'envRT.dispose()', 'disposeRenderer(renderer)', 'controls.dispose()', 'cancelAnimationFrame', 'ro.disconnect()']) expect(viewer).toContain(s)
   })
   it('lazy-loads three.js, supports reduced motion and double-click reset, loads nothing remote', () => {
     expect(viewer).toMatch(/import\('three'\)/)
-    expect(viewer).toContain('useReducedMotion'); expect(viewer).toContain('dblclick')
+    expect(viewer).toContain('useCalm()'); expect(viewer).toContain('dblclick')
     expect(viewer).not.toMatch(/https?:\/\//)
   })
   it('CSP: only what the viewer needs, nothing remote added', () => {

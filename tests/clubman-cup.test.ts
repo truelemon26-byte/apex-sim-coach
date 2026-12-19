@@ -28,6 +28,10 @@ function career(series: 'hothatch' | 'vwclub' = 'hothatch', done = 3, carId = 'h
   st = buyCar(tx(st, 200000, 'bonus', 'test funds'), careerCarById(carId)!)
   st = { ...st, links: { 'vw-golf-mk1': link('vw-golf-mk1', 'vw_golf_mk1'), 'rec-touring-bmw-m3-e30-group-a': link('x', 'bmw_m3_e30_gra') } }
   st = newSeason(st, { series, car: careerCarById(carId)!, carUid: st.cars[0].uid, tier: 1, tracks, fallback: false, level, startDate: '2027-01-05T10:00:00Z', seed: 'cup-test' })
+  // v1.5.33: day/night seasons (cdcbebf) doubled tier-1 lengths; the cup rules are about the rounds left, so the fixture keeps
+  // the pre-doubling 6 / 7 / 8-round parent season (a season already in a save keeps its rounds, exactly like this)
+  const keep = { casual: 6, semipro: 7, pro: 8 }[level]
+  st = { ...st, seasons: st.seasons.map((s, i) => (i === st.seasons.length - 1 ? { ...s, rounds: s.rounds.slice(0, keep) } : s)) }
   for (let i = 0; i < done; i++) st = playMain(st, i)
   return st
 }
@@ -114,6 +118,8 @@ describe('one-make car per cup', () => {
   })
 })
 
+import { cupLapsFor } from '../src/shared/career/cup'
+
 describe('calendar: interleaved with the normal season, short, Clubman track rules', () => {
   it('rounds follow the normal rounds still to run (one per gap), half a gap later, never more than 5 / 4 / 6 by level', () => {
     expect(interleavePlan([4, 5, 6, 7, 8], 4)).toEqual([4, 5, 6, 8]); expect(interleavePlan([4, 5, 6], 5)).toEqual([4, 5, 6]); expect(interleavePlan([], 4)).toEqual([])
@@ -157,8 +163,10 @@ describe('fair grid: identical car, stock spec, fixed setup, ballast 0, restrict
     expect(spec.grid.every((g) => g.model === 'abarth500')).toBe(true)
     expect(fairness.ok).toBe(true); expect(fairness.problems).toEqual([])
     const ini = parseIni(buildRaceIni(spec))
-    expect(ini.RACE.FIXED_SETUP).toBe('1'); expect(ini.RACE.MODEL).toBe('abarth500'); expect(ini.RACE.RACE_LAPS).toBe(String(CUP_RACE_LAPS))
-    expect(ini.SESSION_0).toMatchObject({ TYPE: '3', LAPS: String(CUP_RACE_LAPS), DURATION_MINUTES: '0' })
+    expect(ini.RACE.FIXED_SETUP).toBe('1'); expect(ini.RACE.MODEL).toBe('abarth500'); // 7ed8011: up to 5 fewer laps on a long circuit, so the laps come from the round's own track
+    const laps = String(cupLapsFor(cup.rounds[0].track)); expect(Number(laps)).toBeLessThanOrEqual(CUP_RACE_LAPS)
+    expect(ini.RACE.RACE_LAPS).toBe(laps)
+    expect(ini.SESSION_0).toMatchObject({ TYPE: '3', LAPS: laps, DURATION_MINUTES: '0' })
     for (let n = 0; n <= 7; n++) { expect(ini[`CAR_${n}`].BALLAST).toBe('0'); expect(ini[`CAR_${n}`].RESTRICTOR).toBe('0'); expect(ini[`CAR_${n}`].SETUP).toBe('') }
     expect(ini.APEX_CAREER.TAG_KIND).toBe('cup')
     // release-demo: built with the fair-grids one-make helpers (buildOneMakeGrid + oneMakeLaunch)

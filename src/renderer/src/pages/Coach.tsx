@@ -21,6 +21,9 @@ import { isEstimate, PROVENANCE_LABEL } from '@shared/tracklib/breakdown'
 import { Map as MapIcon, CalendarCheck, HeartPulse } from 'lucide-react'
 import type { Finding } from '@shared/coach/engine'
 import { NextChallengeCard } from '../components/challenges'
+import { CornerDebriefCard } from '../components/CornerDebriefCard'
+import { CornerReplay } from '../components/CornerReplay'
+import { CoachingLoopCard } from '../components/CoachingLoopCard'
 
 const CAT_COLOUR: Record<string, string> = { braking: 'red', 'trail-braking': 'violet', coasting: 'amber', throttle: 'green', exit: 'green', apex: 'cyan', 'min-speed': 'cyan', lockup: 'red', wheelspin: 'amber', gear: 'violet', consistency: 'cyan', 'car-control': 'amber', session: '' }
 
@@ -126,6 +129,10 @@ export default function Coach() {
           {r.partial && <p className="dim" style={{ margin: '12px 0 0', fontSize: 12.5, lineHeight: 1.55 }}>Everything above and below is read from {r.lapsAnalysed === 1 ? 'that lap' : 'those laps'}, so treat it as a first look. Times from them aren&rsquo;t used for bests, Legends or your licence. Drive one full flying lap (cross the line, go round, cross it again) for the full debrief.</p>}
         </Card>
       )}
+
+      <CornerDebriefCard session={s} />
+      <CoachingLoopCard session={s} />
+      <CornerReplay session={s} />
 
       <div className="grid" style={{ gridTemplateColumns: '1.6fr 1fr', marginTop: 18, alignItems: 'start' }}>
         <Card hover={false}>

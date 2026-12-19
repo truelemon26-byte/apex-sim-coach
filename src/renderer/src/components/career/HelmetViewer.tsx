@@ -3,10 +3,10 @@
 // the model fails it stays on the still. Orbit with damping, clamped zoom, double-click reset, idle auto-rotate (stops on
 // interaction), preset snaps from the view buttons, reduced motion = no auto-rotate and no animated camera.
 import { useEffect, useRef, useState } from 'react'
-import { useReducedMotion } from 'framer-motion'
+import { useCalm } from '../../lib/motion'
+import { disposeObject3D, disposeRenderer } from '../../lib/threeDispose'
 import { CAMERA_FOV, ORBIT_LIMITS, WEBGL_FALLBACK_NOTE, exposureFor, fromOrbit, helmetById, lerpOrbit, modelFor, motionFor, presetOrbit, viewerMode, type HelmetView, type Orbit } from '@shared/career'
 import { HelmetImage } from './helmet'
-import { useApp } from '../../lib/store'
 
 const glbs = import.meta.glob('../../assets/helmets3d/*.glb', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
 export const glbUrl = (file: string) => glbs[`../../assets/helmets3d/${file}`]
@@ -23,8 +23,7 @@ interface Rig { startIdle: () => void; dispose: () => void; setModel: (id: strin
 
 export function HelmetViewer({ id, view, locked, onViewChange, onOrbit }: { id: string; view: HelmetView | null; locked: boolean; onViewChange?: (v: HelmetView) => void; onOrbit?: () => void }) {
   // OS "show animations" setting OR the app's own Reduce motion setting
-  const appReduce = useApp((s) => s.settings?.reducedMotion ?? false)
-  const reduce = !!useReducedMotion() || appReduce
+  const reduce = useCalm()
   const host = useRef<HTMLDivElement>(null)
   const rig = useRef<Rig | null>(null)
   const [webgl] = useState(() => webglAvailable())
@@ -99,7 +98,7 @@ async function createRig(el: HTMLDivElement, get: () => { id: string; view: Helm
   const env = studioEnvironment(T)
   const envRT = pmrem.fromScene(env, 0.02)
   scene.environment = envRT.texture
-  env.traverse((o) => { const m = o as import('three').Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as import('three').Material).dispose() } })
+  disposeObject3D(env as unknown as Parameters<typeof disposeObject3D>[0])
   pmrem.dispose()
   const key = new T.DirectionalLight(0xfff3e8, 1.1); key.position.set(-5, 6, -5); scene.add(key) // a little extra punch on the coat highlights
 
@@ -164,13 +163,7 @@ async function createRig(el: HTMLDivElement, get: () => { id: string; view: Helm
   const disposeModel = () => {
     if (!model) return
     scene.remove(model)
-    model.traverse((o) => {
-      const m = o as import('three').Mesh
-      if (!m.isMesh) return
-      m.geometry.dispose()
-      const mats = Array.isArray(m.material) ? m.material : [m.material]
-      for (const mat of mats) { for (const v of Object.values(mat)) if (v && (v as import('three').Texture).isTexture) (v as import('three').Texture).dispose(); mat.dispose() }
-    })
+    disposeObject3D(model as unknown as Parameters<typeof disposeObject3D>[0])
     model = null
   }
   const maxAniso = renderer.capabilities.getMaxAnisotropy()
@@ -180,7 +173,7 @@ async function createRig(el: HTMLDivElement, get: () => { id: string; view: Helm
     if (!url) throw new Error(`no model for ${id}`)
     const mine = ++token
     const gltf = await loader.loadAsync(url)
-    if (disposed || mine !== token) { gltf.scene.traverse((o) => { const m = o as import('three').Mesh; if (m.isMesh) m.geometry.dispose() }); return }
+    if (disposed || mine !== token) { disposeObject3D(gltf.scene as unknown as Parameters<typeof disposeObject3D>[0]); return }
     disposeModel()
     model = gltf.scene
     const box = new T.Box3().setFromObject(model)
@@ -202,7 +195,7 @@ async function createRig(el: HTMLDivElement, get: () => { id: string; view: Helm
     dispose: () => {
       disposed = true; cancelAnimationFrame(raf); ro.disconnect(); canvas.removeEventListener('dblclick', reset)
       controls.stopListenToKeyEvents(); controls.dispose(); disposeModel()
-      shadow.geometry.dispose(); (shadow.material as import('three').Material).dispose(); shadowTex.dispose(); envRT.dispose(); renderer.dispose(); renderer.forceContextLoss()
+      shadow.geometry.dispose(); (shadow.material as import('three').Material).dispose(); shadowTex.dispose(); envRT.dispose(); disposeRenderer(renderer)
       canvas.remove()
     }
   }

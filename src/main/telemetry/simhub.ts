@@ -10,13 +10,16 @@ export interface SimHubTest { ok: boolean; status: string; game?: string; runnin
 
 const agent = new http.Agent({ keepAlive: true, maxSockets: 1 })
 
+/** v1.5.33: a SimHub game-data reply is a few tens of KB; anything past this is not telemetry and is dropped. */
+export const SIMHUB_MAX_BODY = 4 * 1024 * 1024
 export function fetchGameData(host: string, port: number, timeoutMs = 800): Promise<{ body: unknown; ms: number }> {
   const t0 = performance.now()
   return new Promise((resolve, reject) => {
     const req = http.get({ host, port, path: '/api/getgamedata', agent, timeout: timeoutMs, headers: { Accept: 'application/json' } }, (res) => {
       if (res.statusCode !== 200) { res.resume(); return reject(new Error(`HTTP ${res.statusCode}`)) }
       const chunks: Buffer[] = []
-      res.on('data', (c: Buffer) => chunks.push(c))
+      let size = 0
+      res.on('data', (c: Buffer) => { size += c.length; if (size > SIMHUB_MAX_BODY) { res.destroy(); req.destroy(new Error('SimHub reply too large')); return } chunks.push(c) })
       res.on('end', () => { try { resolve({ body: JSON.parse(Buffer.concat(chunks).toString('utf8')), ms: performance.now() - t0 }) } catch (e) { reject(new Error('SimHub returned something that isn’t JSON')) } })
     })
     req.on('timeout', () => req.destroy(new Error('timeout')))

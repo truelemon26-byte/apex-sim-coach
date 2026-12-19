@@ -106,12 +106,15 @@ describe('Trophy Room (FIXTURE career)', () => {
     expect(document.querySelector('[data-testid="inspector-hint"]')!.textContent).toMatch(/Win a season/)
     await act(async () => { (document.querySelector('[data-testid="inspector-close"]') as HTMLButtonElement).click(); await wait(30) })
   })
-  it('collectibles shelf: three figures with personal-use credits', async () => {
-    await act(async () => { (host.querySelector('[data-testid="room-tab-collectibles"]') as HTMLButtonElement).click(); await wait(50) })
-    expect(host.querySelectorAll('[data-testid^="room-item-co-"]').length).toBe(3)
-    await act(async () => { (host.querySelector('[data-testid="room-item-co-senna"]') as HTMLButtonElement).click(); await wait(30) })
-    expect(document.querySelector('[data-testid="inspector-credit"]')!.textContent).toMatch(/Personal use only/)
-    await act(async () => { (document.querySelector('[data-testid="inspector-close"]') as HTMLButtonElement).click(); await wait(30) })
+  it('v1.5.40: collectibles moved to their own room; the Trophy Room keeps achievements + awards and offers a quick jump', async () => {
+    await act(async () => { w().__apexCareerTab('trophyroom'); await wait(80) })
+    expect(host.querySelector('[data-testid="room-tab-collectibles"]')).toBeNull()
+    expect(host.querySelectorAll('[data-testid^="room-item-co-"]').length).toBe(0)
+    const jump = host.querySelector('[data-testid="room-to-collectibles"]') as HTMLButtonElement
+    expect(jump.textContent).toMatch(/Collectibles Room · 0 \/ 10/)
+    await act(async () => { jump.click(); await wait(80) })
+    expect(host.querySelector('[data-testid="collectibles-room"]')).not.toBeNull()
+    await act(async () => { w().__apexCareerTab('trophyroom'); await wait(80) })
   })
   it('attire shop (Driver & kit): every helmet and every v1.5.11 glove is listed, and mix-and-match is gone', async () => {
     const E = await import('../src/shared/career')

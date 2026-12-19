@@ -27,7 +27,7 @@ describe('career → AC launch specs', () => {
     const { spec, grid } = specForRound(st, s, r, 'race', { driverName: 'Liam', installed, weathers: ['3_clear', '7_heavy_clouds'], pool: ['abarth500', 'ks_alfa_mito_qv'], model: 'abarth500', skin: 'red_white' })
     const ini = parseIni(buildRaceIni(spec))
     expect(ini.RACE.MODEL).toBe('abarth500')
-    expect(ini.RACE.RACE_LAPS).toBe('8')
+    expect(ini.RACE.RACE_LAPS).toBe('10') // Clubman tier raceLaps is 10
     expect(ini.SESSION_0.STARTING_POSITION).toBe('4')
     expect(grid.entries.every((e) => ['abarth500', 'ks_alfa_mito_qv'].includes(e.model))).toBe(true)
     expect(new Set(grid.entries.map((e) => e.aiLevel)).size).toBeGreaterThan(2)
