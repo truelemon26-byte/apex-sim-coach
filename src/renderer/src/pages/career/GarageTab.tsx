@@ -9,6 +9,8 @@ import {
 import { Card, CardHead, Tabs, swap } from '../../components/ui'
 import { GarageCollection } from '../../components/career/garage'
 import { GaragePhoto, garagePhotoFor, photoUrl } from '../../components/career/photos'
+import { GarageDressing } from '../../components/career/GarageDressing'
+import { garageLook } from '@shared/career'
 import { Credits, Effect } from '../../components/career/parts'
 import { useCareer } from '../../lib/career'
 import { CarPhoto, imgUrl, useCarMedia } from '../../components/career/media'
@@ -30,19 +32,21 @@ export function GarageTab() {
   useEffect(() => { if (sel) setSelected(sel) }, [sel])
   if (!st.garage) return <Card style={{ padding: 22 }}><div className="dim">No garage yet.</div><button className="btn primary" style={{ marginTop: 10 }} onClick={() => go('hub')}>Buy a garage</button></Card>
   const g = garageById(st.garage.tier)
+  const look = garageLook(st)
   const nextG = GARAGES[GARAGES.indexOf(g) + 1]
   const own = st.cars.find((c) => c.uid === selected)
   const def = own ? catalog.find((c) => c.id === own.carId) : undefined
   return (
     <div data-tour="garage">
-      <Card hover={false} style={{ padding: 0, overflow: 'hidden' }}>
+      <Card hover={false} style={{ padding: 0, overflow: 'hidden', background: look.theme?.wall, boxShadow: look.theme ? `inset 0 0 0 2px ${look.theme.light}` : undefined }} data-testid="garage-themed" data-theme={look.theme?.id ?? 'default'}>
         <GaragePhoto height={200} tier={g.id}>
-          <div style={{ position: 'absolute', left: 22, bottom: 16 }}>
+          <GarageDressing st={st} />
+          <div style={{ position: 'absolute', left: 22, bottom: 16, zIndex: 2 }}>
             <div className="eyebrow" style={{ color: '#fff', opacity: 0.85 }}>{g.name}</div>
             <div style={{ fontSize: 40, fontWeight: 900, letterSpacing: '-0.03em', lineHeight: 1 }}>Garage</div>
             <div style={{ fontSize: 13, marginTop: 4 }}>{st.cars.length}/{st.garage.slots} bays used{st.garage.facilities.length ? ` · ${st.garage.facilities.length} facilit${st.garage.facilities.length > 1 ? 'ies' : 'y'}` : ''}</div>
           </div>
-          <div style={{ position: 'absolute', right: 18, bottom: 16 }}><Credits value={st.credits} /></div>
+          <div style={{ position: 'absolute', right: 18, bottom: 16, zIndex: 2 }}><Credits value={st.credits} /></div>
         </GaragePhoto>
         <div style={{ padding: 14 }}><GarageCollection slots={st.garage.slots} cars={st.cars} catalog={catalog} links={st.links} selected={selected} onSelect={setSelected} /></div>
       </Card>
