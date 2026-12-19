@@ -82,7 +82,7 @@ export function Helmets() {
         })}
       </div>
       <div className="dim" style={{ fontSize: 11.5, marginTop: 12, lineHeight: 1.5 }}>
-        Six original designs on a GT3 helmet model built in Blender (cards show renders; the big view is a live 3D model), with no real-world brands or drivers, plus the Iridium Charger, a helmet Liam made in Meshy whose paint carries real sponsor marks (personal use). The helmet is cosmetic inside Apex Sim Coach and isn’t added to Assetto Corsa itself.
+        Six original designs on a GT3 helmet model built in Blender (cards show renders; the big view is a live 3D model), with no real-world brands or drivers, plus the Iridium Charger, a helmet made in Meshy whose paint carries real sponsor marks. The helmet is cosmetic inside Apex Sim Coach and isn’t added to Assetto Corsa itself.
         Liveries unlock from real career milestones only (practice or FIXTURE results never count).
       </div>
     </div>

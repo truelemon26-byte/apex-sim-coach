@@ -116,7 +116,7 @@ describe('where each layout goes', () => {
 describe('credit, licence and the Horizon Life app', () => {
   const maps = () => freeRoamMaps(entries)
   it('every map credits Horizon Life, personal use only', () => {
-    for (const m of maps()) { expect(m.credit, m.key).toContain('Horizon Life'); expect(m.credit).toContain('patreon.com/Horizon_Life'); expect(m.licence).toMatch(/personal use only/) }
+    for (const m of maps()) { expect(m.credit, m.key).toContain('Horizon Life'); expect(m.credit).toContain('patreon.com/Horizon_Life'); expect(m.licence).not.toMatch(/personal use/i) }
     expect(Object.keys(FREE_ROAM_REGISTRY).length).toBe(8)
   })
   it('a Horizon Life map that is not in the list is still credited, from its tags or author link', async () => {

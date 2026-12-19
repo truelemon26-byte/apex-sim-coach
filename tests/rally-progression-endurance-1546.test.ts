@@ -49,17 +49,18 @@ function runSeason(st: CareerState, seriesId: SeriesId, carId: string, region: R
   const tracks = poolForSeries(ser, TEST_TRACKS, ['ac'], region).tracks
   cur = newSeason(cur, { series: seriesId, car, carUid: owned.uid, tier: 1, tracks, fallback: true, level: 'casual', startDate, region })
   const season = cur.seasons.at(-1)!
-  const r0 = season.rounds[0]!
-  cur = enterRound(cur, r0.id, car, 'casual', new Date(startDate + 'T10:00:00Z'))
   const rivalOrder = season.rivals.map((rv, idx) => ({ id: rv.id, position: idx + 1 >= finishPos ? idx + 2 : idx + 1 }))
-  cur = settleRound(
-    cur,
-    r0.id,
-    { position: finishPos, basis: 'ac-result', cleanLaps: 5, incidents: 0, spreadOk: true, cleanRun: 5, spread: 0.2, ...(seriesId === 'rally' ? { stagesTotal: 3, stageTargetsMet: finishPos === 1 ? 3 : 1 } : {}) },
-    car,
-    rivalOrder,
-    startDate + 'T15:00:00Z'
-  )
+  for (const r of season.rounds) {
+    cur = enterRound(cur, r.id, car, 'casual', new Date(startDate + 'T10:00:00Z'))
+    cur = settleRound(
+      cur,
+      r.id,
+      { position: finishPos, basis: 'ac-result', cleanLaps: 5, incidents: 0, spreadOk: true, cleanRun: 5, spread: 0.2, ...(seriesId === 'rally' ? { stagesTotal: 3, stageTargetsMet: finishPos === 1 ? 3 : 1 } : {}) },
+      car,
+      rivalOrder,
+      startDate + 'T15:00:00Z'
+    )
+  }
   cur = endSeason(cur, season.id, startDate + 'T18:00:00Z')
   return cur
 }

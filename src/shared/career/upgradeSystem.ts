@@ -20,7 +20,9 @@ import type { CareerCar, Stage, TrackType } from './catalog'
 import { STAGE_LABEL, TRACK_TYPE_LABEL, fmtCr } from './catalog'
 import { CareerError, news, tx, type CareerLap, type CareerState, type OwnedCar, type Season, type SessionKind } from './engine'
 import { ENGINE_PARTS, PADDLE_ACCEL_GAIN, baseStats, effectiveLevel, partCalibration, partLevel, type CarStats, type EnginePartId } from './engineParts'
+import { engineStatsOf, engineWearMul } from './engineTypes'
 import { allCareerCars } from './mapping'
+import { assertParcFermeOpen } from './parcFerme'
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 const fail = (m: string): never => { throw new CareerError(m) }
@@ -67,6 +69,7 @@ export function dynoCalibrationCost(own: Pick<OwnedCar, 'parts' | 'calibration'>
   return Math.max(150, Math.round((def.price * 0.012 * n) / 10) * 10)
 }
 export function dynoCalibrate(st: CareerState, uid: string, def: Pick<CareerCar, 'price' | 'name'>, at = new Date().toISOString()): CareerState {
+  assertParcFermeOpen(st, 'Dyno testing')
   const own = st.cars.find((c) => c.uid === uid) ?? fail('Car not found.')
   const ids = uncalibratedParts(own)
   if (!ids.length) fail('Every fitted part is already calibrated.')
@@ -88,18 +91,19 @@ const STAGE_GAIN: Record<Stage, CarStats> = { street: { acceleration: 0, topSpee
 const piOf = (s: CarStats) => Math.round(s.acceleration * PI_WEIGHTS.acceleration + s.topSpeed * PI_WEIGHTS.topSpeed + s.handling * PI_WEIGHTS.handling)
 
 /** Build ratings (no damage, no wear): what the car is specified to do. */
-export function buildStats(own: Pick<OwnedCar, 'stage' | 'parts' | 'calibration' | 'paddleShiftConverted' | 'engineMap'>, def: Pick<CareerCar, 'tier' | 'specs' | 'drivetrain'>): CarStats {
+export function buildStats(own: Pick<OwnedCar, 'stage' | 'parts' | 'calibration' | 'paddleShiftConverted' | 'engineMap' | 'engineType'>, def: Pick<CareerCar, 'tier' | 'specs' | 'drivetrain'>): CarStats {
   const base = baseStats(def)
   const stage = STAGE_GAIN[own.stage] ?? STAGE_GAIN.street
   const map = ENGINE_MAP_STATS[engineMapOf(own)]
+  const engine = engineStatsOf(own)
   const out: CarStats = { acceleration: 0, topSpeed: 0, handling: 0 }
   const parts: CarStats = { acceleration: 0, topSpeed: 0, handling: 0 }
   for (const p of ENGINE_PARTS) parts[p.stat] += effectiveLevel(own, p.id) * p.gainPerLevel
   const paddle: CarStats = own.paddleShiftConverted ? { acceleration: PADDLE_ACCEL_GAIN, topSpeed: 0, handling: 1 } : { acceleration: 0, topSpeed: 0, handling: 0 }
-  for (const k of ['acceleration', 'topSpeed', 'handling'] as const) out[k] = clamp(base[k] + stage[k] + parts[k] + paddle[k] + map[k], 0, 100)
+  for (const k of ['acceleration', 'topSpeed', 'handling'] as const) out[k] = clamp(base[k] + stage[k] + parts[k] + paddle[k] + map[k] + engine[k], 0, 100)
   return out
 }
-export function carPi(own: Pick<OwnedCar, 'stage' | 'parts' | 'calibration' | 'paddleShiftConverted' | 'engineMap'>, def: Pick<CareerCar, 'tier' | 'specs' | 'drivetrain'>): number { return piOf(buildStats(own, def)) }
+export function carPi(own: Pick<OwnedCar, 'stage' | 'parts' | 'calibration' | 'paddleShiftConverted' | 'engineMap' | 'engineType'>, def: Pick<CareerCar, 'tier' | 'specs' | 'drivetrain'>): number { return piOf(buildStats(own, def)) }
 /** PI of the same car with nothing fitted, at the same stage (the starting point of the player's PI progression). */
 export function stockPi(own: Pick<OwnedCar, 'stage'>, def: Pick<CareerCar, 'tier' | 'specs' | 'drivetrain'>): number { return carPi({ stage: own.stage }, def) }
 
@@ -235,6 +239,7 @@ export function serviceCost(own: Pick<OwnedCar, 'parts' | 'engineMap' | 'cooling
   return Math.max(100, Math.round((rebuildCost({ ...own, wear: 100 }, def) * 0.3) / 10) * 10)
 }
 export function rebuildEngine(st: CareerState, uid: string, def: Pick<CareerCar, 'price' | 'name'>, at = new Date().toISOString()): CareerState {
+  assertParcFermeOpen(st, 'Engine rebuild')
   const own = st.cars.find((c) => c.uid === uid) ?? fail('Car not found.')
   if (engineWear(own) <= 0) fail('The engine is fresh: nothing to rebuild.')
   const cost = rebuildCost(own, def)
@@ -255,6 +260,7 @@ export function serviceEngine(st: CareerState, uid: string, def: Pick<CareerCar,
   return news(s, 'purchase', def.name + ': engine serviced, wear down to ' + Math.round(after) + '%.', undefined, at)
 }
 export function upgradeCooling(st: CareerState, uid: string, def: Pick<CareerCar, 'price' | 'name'>, at = new Date().toISOString()): CareerState {
+  assertParcFermeOpen(st, 'Cooling upgrades')
   const own = st.cars.find((c) => c.uid === uid) ?? fail('Car not found.')
   const lvl = coolingLevel(own)
   if (lvl >= COOLING_MAX_LEVEL) fail('The cooling package is already at the top level.')
@@ -288,7 +294,7 @@ export function recordEngineRun(st: CareerState, carUid: string | null | undefin
   const at = o.at ?? new Date().toISOString()
   const t = thermalLoad(own)
   const before = engineWear(own)
-  const wear = Math.min(100, Math.round((before + laps.length * wearPerLap(t)) * 10) / 10)
+  const wear = Math.min(100, Math.round((before + laps.length * wearPerLap(t) * engineWearMul(own)) * 10) / 10)
   const valid = laps.filter((l) => l.valid).length
   const pending = uncalibratedParts(own)
   const calib = { ...(own.calibration ?? {}) }

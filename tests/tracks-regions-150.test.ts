@@ -187,7 +187,9 @@ describe('calendars mix vanilla and modded tracks', () => {
     const { st, carUid } = career(car.id)
     const tracks = poolForSeries(series('hothatch'), installed, ['ac'], 'european').tracks
     expect(() => newSeason(st, { series: 'hothatch', car, carUid, tier: 1, tracks, fallback: false, level: 'semipro', startDate: '2027-02-01', region: 'european' })).toThrow(/locked/)
-    const started = newSeason(st, { series: 'hothatch', car, carUid, tier: 1, tracks: poolForSeries(series('hothatch'), installed, ['ac'], 'british').tracks, fallback: false, level: 'semipro', startDate: '2027-02-01', region: 'british' })
+    let started = newSeason(st, { series: 'hothatch', car, carUid, tier: 1, tracks: poolForSeries(series('hothatch'), installed, ['ac'], 'british').tracks, fallback: false, level: 'semipro', startDate: '2027-02-01', region: 'british' })
+    const s0 = started.seasons.at(-1)!
+    started = { ...started, seasons: started.seasons.map((x) => x.id === s0.id ? { ...x, points: 100, rounds: x.rounds.map((r) => ({ ...r, status: 'done' as const, result: { position: 1, cleanLaps: 5, spreadOk: true, incidents: 0, cleanRun: 5, spread: 0.2, points: 25, prize: 0, bonuses: [], costs: 0, basis: 'ac-result' as const } })) } : x) }
     const done = endSeason(started, started.currentSeason!)
     expect(regionsDone(done).has('british')).toBe(true)
     expect(done.ladder?.region).toBe('european')

@@ -110,7 +110,7 @@ export function TrackPackInstaller({ open, onClose }: { open: boolean; onClose: 
         {err && <div className="chip amber" style={{ margin: '0 20px 10px' }}>{err}</div>}
 
         <div style={{ overflow: 'auto', padding: '0 20px 12px', flex: 1 }}>
-          {phase === 'idle' && !folder && <div className="dim" style={{ fontSize: 12.5, padding: '18px 0' }}>No packs folder found on your Desktop (Asseto\Tracks or Assetto\Tracks). Choose the folder that holds your downloaded track packs.</div>}
+          {phase === 'idle' && !folder && <div className="dim" style={{ fontSize: 12.5, padding: '18px 0' }}>No default track packs folder found. Choose the folder that holds your downloaded track packs.</div>}
           {scan && phase !== 'done' && (
             <>
               <div className="dim" style={{ fontSize: 11.5, marginBottom: 8 }} data-testid="packs-target">

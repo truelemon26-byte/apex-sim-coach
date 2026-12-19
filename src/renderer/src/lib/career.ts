@@ -12,13 +12,13 @@ import {
   CareerError, balanceOptionsFrom, EVENT_TIERS, allCareerCars, autoLinks, careerCarById, classify, claimTraining, emptyCareer, enterRound, findRound, fmtCr, lapAccepted, mapRound, swapRoundTrack, replaceTrackInCalendar, unblockTrack, blockTrack,
   applyUnlocks, outcomeFromRace, referenceFor, referenceFromSession, settleRound, stageTarget, summarise, tx, unlockById,
   acModelFor, buildPool, challengeResult, ensureRoster, expireChallenges, generateChallenges, installedState, lapsFromAc, lapsToKeep, rankByBest, roundPositionFromAc, settleChallenge, withSimulatedAi,
-  specForChallenge, specForRound, suggestedAiLevel, updateRivalry, classPool, careerAiLevel, autosaveReason, adaptAiAfterRound,
+  freeRoamOnlyReason, specForChallenge, specForRound, suggestedAiLevel, updateRivalry, classPool, careerAiLevel, autosaveReason, adaptAiAfterRound,
   planFreeRoam, recordFreeRoam, stepOdo, newOdo, fmtMiles, emptyFreeRoam, freeRoamOf, type FreeRoamOptions, type OdoState,
   startTryout, cancelTryout, addTryoutLap, completeTryout, tryoutLapAccepted, tryoutLapsDone, specForTryout, TRYOUT,
   sessionMinutes, DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, eventFormatFor, raceLapsForRound, raceSessionLabel, stageLabel,
   manualEndIsDnf, blindCompleted,
   type UnlockDef, type CareerCar, type CareerLap, type CareerState, type SessionKind, type GridPlan, type ParsedResult, type Season, type Round,
-  syncCalendar, simulateCalendar, advanceCalendarTo, type SimMode, type SimReport,
+  syncCalendar, simulateCalendar, advanceCalendarTo, calendarAfterSession, skipPractice, expireStaleInterviews, migrateSponsors, type SimMode, type SimReport,
   advanceStory
 } from '@shared/career'
 import { acEnv, installedAcCars, pinSkinFor, poolWithSkins, skinsFor, twoRealEnabled, twoRealStatus } from './acCareer'
@@ -157,7 +157,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
     const raw = (await api.career.get()) as CareerState
     // v1.5.11: old saves get a career calendar (in-game date + the running season's emails / news) on load
     // v1.5.36: the storyline catches up quietly (earlier beats recorded, only the latest shown)
-    const synced = settleNemesisBet(advanceStory(syncCalendar(raw)))
+    const synced = settleNemesisBet(advanceStory(expireStaleInterviews(migrateSponsors(syncCalendar(raw)))))
     // unlocks already earned by an older save are recorded quietly (listed in the cabinet, not replayed)
     const { state: st, fresh } = applyUnlocks(synced)
     set({ st, loaded: true })
@@ -217,8 +217,8 @@ export const useCareer = create<CareerUI>((set, get) => ({
     const level = useApp.getState().profile.level
     // v1.5.11: entering a round early travels the career calendar to its race day (emails / news on the way arrive)
     const travel: { report: SimReport | null } = { report: null }
-    if (!get().act((s) => { const a = advanceCalendarTo(s, f.round.date); travel.report = a.report; return enterRound(a.state, roundId, car, level) }, { ok: 'Entered — costs paid. Check the briefing.' })) return false
-    if (travel.report?.days) set({ toast: { text: `Entered — costs paid. Travelled to race day: ${travel.report.days} day${travel.report.days > 1 ? 's' : ''}${travel.report.arrived.length ? `, ${travel.report.arrived.length} new inbox / feed item${travel.report.arrived.length > 1 ? 's' : ''}` : ''}.`, tone: 'ok' } })
+    if (!get().act((s) => { const a = advanceCalendarTo(s, careerEngine.practiceDay(f.round.date)); travel.report = a.report; return enterRound(a.state, roundId, car, level) }, { ok: 'Entered — costs paid. Check the briefing.' })) return false
+    if (travel.report?.days) set({ toast: { text: `Entered — costs paid. Travelled to Friday practice: ${travel.report.days} day${travel.report.days > 1 ? 's' : ''}${travel.report.arrived.length ? `, ${travel.report.arrived.length} new inbox / feed item${travel.report.arrived.length > 1 ? 's' : ''}` : ''}.`, tone: 'ok' } })
     // pace reference: own baseline on this track+car, else a record-based estimate, else set by practice
     const app = useApp.getState()
     const round = findRound(get().st, roundId)!.round
@@ -276,7 +276,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
       }))
       set({ lastTable: { roundId: a.roundId, kind: `${a.kind} (DNF)`, rows: sheet.rows.map((row) => ({ id: row.rivalId ?? (row.me ? 'me' : row.name), name: row.name, colour: row.me ? '#fff' : '#8cf', time: row.best ?? Infinity, me: row.me, position: row.position, gap: row.gap ?? 0 })) }, toast: { text: `${a.kind === 'practice' ? 'Practice' : 'Qualifying'} ended early. That is a DNF${a.kind === 'qualifying' ? ' — you start the race from the back' : ''}. AI times were simulated.`, tone: 'err' } })
       speak(a.kind === 'qualifying' ? 'Qualifying ended early. DNF. You start from the back. The field times are simulated.' : 'Practice ended early. DNF. Those laps do not count. The field times are simulated.', { priority: 'coach', mood: 'urgent' })
-      await get().save(next)
+      await get().save(calendarAfterSession(next, a.roundId))
       return
     }
     let next: CareerState = { ...st, active: null }
@@ -367,7 +367,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
         next = mapRound(next, a.roundId, (r) => ({ ...r, stages }))
         if (res.laps.length) next = recordSession(next, null)
         const total = EVENT_TIERS[rd0.season.tier - 1].stages
-        if (stages.filter(Boolean).length < total) { await get().save(next); return }
+        if (stages.filter(Boolean).length < total) { await get().save(calendarAfterSession(next, a.roundId)); return }
         race = summarise('stage', stages.flatMap((s) => s.laps))
         kind = 'rally'
       } else next = mapRound(next, a.roundId, (r) => ({ ...r, race: o.jumpStart ? { ...res, jumpStart: o.jumpStart } : res }))
@@ -375,7 +375,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
       const rd = findRound(next, a.roundId)!
       const countedTimes = race.laps.filter((l) => l.valid && l.timing !== 'unreliable' && l.time > 0).map((l) => l.time)
       const ref = rd.round.reference?.lap ?? referenceFromSession(race, 'qualifying')?.lap ?? (o.completed && countedTimes.length ? Math.min(...countedTimes) : null)
-      if (!ref) { set({ toast: { text: 'No valid laps — the round can’t be scored. Drive it again.', tone: 'err' } }); await get().save(next); return }
+      if (!ref) { set({ toast: { text: 'No valid laps — the round can’t be scored. Drive it again.', tone: 'err' } }); await get().save(calendarAfterSession(next, a.roundId)); return }
       const out = outcomeFromRace(rd.season, rd.round, ref, race, kind, kind === 'rally' ? stageTarget(ref, rd.round.stage ?? 'street') : undefined)
       // v1.4.2: a race launched in AC is classified by AC's own result (race_out.json); rally stages and
       // telemetry-only sessions keep the pace-target classification
@@ -416,7 +416,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
       const raced = spokenLine('race.end', { name: engName(), pos, where: acPos ? 'ac' : 'targets' })
       if (raced) speakSequence(raced.parts, 'coach')
     }
-    await get().save(next)
+    await get().save(calendarAfterSession(next, a.roundId))
   },
   onLap: async (e) => {
     const l = e.lap
@@ -592,7 +592,9 @@ export const useCareer = create<CareerUI>((set, get) => ({
     const { pool, installed } = await poolWithSkins(st, ch.series, [ch.carModel, ch.rivalCar.model], carFor(st, ch.carUid)?.grade)
     const pin = pinSkinFor(st, own.uid, installed.find((c) => c.id === ch.carModel.toLowerCase())?.skins ?? [])
     if (pin.changed) { await get().save(pin.st); st = pin.st }
-    const spec = specForChallenge(st, ch, { driverName: driverName(), installed, weathers: env.weathers, pool, balance: balanceOptionsFrom(useApp.getState().settings?.careerBalance), skin: pin.skin, heat: (ch.heats?.length ?? 0) + 1 })
+    let spec
+    try { spec = specForChallenge(st, ch, { driverName: driverName(), installed, weathers: env.weathers, pool, balance: balanceOptionsFrom(useApp.getState().settings?.careerBalance), skin: pin.skin, heat: (ch.heats?.length ?? 0) + 1 }) }
+    catch (e) { set({ toast: { text: (e as Error).message, tone: 'err' } }); return }
     const r = await api.ac.launch(spec)
     if (!r.ok) { set({ toast: { text: `Couldn't launch AC: ${r.error}`, tone: 'err' } }); return }
     set({ acLaunch: { tagId: spec.tag.id, label: spec.tag.label, method: r.method, challengeId: id, at: new Date().toISOString() }, toast: { text: `Launching ${spec.tag.label} in Assetto Corsa${r.method === 'cm' ? ' through Content Manager' : ''}.`, tone: 'ok' } })
@@ -711,6 +713,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
         now, tracks, installedCars: installed, weathers: env.weathers,
         acModelFor: (uid) => { const o = next.cars.find((c) => c.uid === uid); const c = carFor(next, uid); return o && c ? acModelFor(c, next.links[c.id], o.stage) ?? undefined : undefined },
         seriesFor: (uid) => carFor(next, uid)?.series,
+        freeRoamOnly: (uid) => !!freeRoamOnlyReason(next, carFor(next, uid)),
         classPool: (series, uid) => classPool(series, allCareerCars(next.modList), next.links, installed, uid ? carFor(next, uid)?.grade : undefined),
         suggested: careerAiLevel(st, cur?.tier ?? 1, (st.cars.find((c) => c.uid === cur?.carUid)?.stage) ?? 'street', cur?.region)
       })

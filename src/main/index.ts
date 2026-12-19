@@ -1,4 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain, net, Notification, protocol, safeStorage, screen, session as eSession, shell, systemPreferences } from 'electron'
+import { checkForUpdates } from './updates'
+import { APP_TITLE } from '../shared/appVersion'
 import { ElevenKeyStore, ElevenVoiceCache, elevenQuota } from './elevenlabs'
 import { elevenSettings, elevenUsable, type ElevenKind } from '../shared/voice/eleven'
 import { ContentWatcher } from './contentWatch'
@@ -30,7 +32,8 @@ import { ensurePiperVoice, synthesizeSpeech } from './tts'
 import { TrackLibraryService } from './tracks/service'
 import { CarLibraryService } from './cars/service'
 import { rememberT300Fans, setT300Fans, t300Status } from './t300'
-import { calibrateCrewChief, crewChiefStatus, ensureCrewChief, syncCrewChiefNames } from './crewchief'
+import { applyCrewChiefBoost, calibrateCrewChief, crewChiefStatus, ensureCrewChief, syncCrewChiefNames } from './crewchief'
+import { applySessionBoost, restoreSessionBoost } from './spotWheelBoost'
 import { crewChiefGame } from '../shared/crewchief'
 import { testSimHub } from './telemetry/simhub'
 import { applyAc, previewAc } from './wheel'
@@ -298,7 +301,7 @@ async function createWindow(o: { bounds?: Rect | null; maximised?: boolean; peek
     alwaysOnTop: !peek,
     ...(process.platform === 'win32' ? { titleBarStyle: 'hidden' as const, titleBarOverlay: { color: '#06070b', symbolColor: '#cfd3dc', height: 40 } } : {}),
     autoHideMenuBar: true,
-    title: 'Apex Sim Coach',
+    title: APP_TITLE,
     icon: join(__dirname, '../../resources/icon.png'),
     webPreferences: { preload: join(__dirname, '../preload/index.js'), sandbox: true, contextIsolation: true, nodeIntegration: false, webSecurity: true }
   })
@@ -384,6 +387,10 @@ if (!gotLock) app.quit()
 app.on('second-instance', () => { if (splash && startupHeld) { splash.focus(); return } if (win) bringToFront(win) })
 
 const shotsDir = () => join(homedir(), 'Images', 'ApexCareerScreenshots')
+
+// Beta 1.0: productName changed to "Apex Career Sim". Keep saves, settings, trophies and wardrobe in the existing
+// %APPDATA%\Apex Sim Coach folder (the folder Electron derives from the old productName) so nothing is lost on upgrade.
+app.setPath('userData', join(app.getPath('appData'), 'Apex Sim Coach'))
 
 app.whenReady().then(async () => {
   // v1.5.36: no runtime ElevenLabs requests, from any process, under any setting (netGuard.ts)
@@ -519,6 +526,7 @@ app.whenReady().then(async () => {
   const profileName = await store.profile().then((p) => p.name).catch(() => settings.driverName)
   syncCrewChiefNames([...careerNames, profileName || settings.driverName])
   ensureCrewChief(settings.crewChief ?? {}).then((r) => log.info('crew chief', { result: r })).catch(() => {})
+  applyCrewChiefBoost(settings.crewChief?.boost ?? 1.4)
   slotStore = new SlotStore(dataDir())
   await slotStore.migrate((await store.profile()).name || settings.driverName || 'Driver').then((r) => { if (r.migrated) console.log('[apex] career.json moved into save slot 1; backup at', r.backup) }).catch((e) => console.error('[apex] save-slot migration failed:', e))
   startupStatus(STARTUP_STATUS.telemetry)
@@ -547,6 +555,7 @@ app.whenReady().then(async () => {
     const portsChanged = JSON.stringify(s.ports) !== JSON.stringify(settings.ports) || s.gt7Ip !== settings.gt7Ip || s.autoDetect !== settings.autoDetect || JSON.stringify(s.simhub) !== JSON.stringify(settings.simhub)
     settings = s
     await store.saveSettings(s)
+    applyCrewChiefBoost(s.crewChief?.boost ?? 1.4)
     if (portsChanged) manager?.restart(s)
     return s
   })
@@ -664,6 +673,7 @@ app.whenReady().then(async () => {
     // a failed wait must still end the race for the tray (reopens on a sensible screen) — never leave it hidden forever
     const r = await (harness ? harness.wait(h, env) : waitForResult(h, env, { isCancelled: () => watching !== h })).catch(() => null)
     if (cleanup) await cleanup().catch(() => null)
+    void restoreSessionBoost()
     // v1.5.6: the session is over: the CSP damage app goes idle until Apex starts the next career session
     if (!harness) await disableCspDamageState(env.docs).catch(() => false)
     const benchResult = bench ? await finishBench(bench, env.docs, !!spec.tag.fixture).catch(() => null) : null
@@ -716,6 +726,8 @@ app.whenReady().then(async () => {
     const pure = harness || !spec.conditions || settings.pureWeather === false ? null : await preparePureWeather(env.acRoot, env.docs).catch(() => null)
     if (csp?.state?.enabled && spec.damagePenaltyPct && spec.player) spec = { ...spec, player: { ...spec.player, restrictorPct: Math.max(0, spec.player.restrictorPct - spec.damagePenaltyPct) }, damagePenaltyPct: undefined }
     syncCrewChiefNames([spec.driverName, ...(Array.isArray(spec.grid) ? spec.grid.map((g) => g?.driverName) : [])])
+    applyCrewChiefBoost(settings.crewChief?.boost ?? 1.4)
+    void applySessionBoost({ engineVolume: settings.engineVolume, spotifyBoost: settings.spotifyBoost ?? 1.3 })
     try {
       const h = harness ? await harness.launch(spec, env) : await launchAc(spec, env, { dataDir: app.getPath('userData'), openExternal: (u) => shell.openExternal(u), preferDirect })
       freeRoamOdo = spec.tag.kind === 'freeroam' ? { tagId: spec.tag.id, odo: newOdo() } : null
@@ -879,6 +891,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('app:info', () => ({ version: app.getVersion(), platform: process.platform, dataDir: dataDir() }))
   ipcMain.handle('app:openData', () => shell.openPath(dataDir()))
   ipcMain.handle('app:openExternal', (_e, url: unknown) => {
+ipcMain.handle('updates:check', async () => checkForUpdates(app.getVersion()))
     if (isSafeExternalUrl(url) || (typeof url === 'string' && isCmInstallUri(url))) { shell.openExternal(url as string).catch(() => {}); return true }
     return false
   })
