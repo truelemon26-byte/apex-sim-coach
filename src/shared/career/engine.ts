@@ -780,9 +780,11 @@ export function newSeason(st: CareerState, o: { series: SeriesId; car: CareerCar
   // v1.5.7: AI drivers promoted with the player join this grid as its front-runners (driverPersona.ts)
   const fol = followersFor(st, o.tier).map((d) => d.name)
   if (fol.length) names = [...fol.slice(0, names.length), ...names.filter((x) => !fol.includes(x))].slice(0, names.length)
-  const shift = o.level === 'casual' ? 0.01 : o.level === 'pro' ? -0.008 : 0
+  const shift = o.level === 'casual' ? 0.004 : o.level === 'pro' ? -0.003 : 0
   const spreadN = Math.max(10, names.length - 1)
-  let rivals: Rival[] = names.map((name, i) => ({ id: `rv${i}`, name, pace: +(0.975 + (i / spreadN) * 0.075 + (r() - 0.5) * 0.006 + shift).toFixed(4), cons: +(0.002 + r() * 0.006).toFixed(4), colour: RIVAL_COLOURS[i % RIVAL_COLOURS.length], points: 0 }))
+  // Tight pace targets: front about 0.8% quicker than the reference, back about 1.6% slower.
+  // On a 124s lap that is roughly 1s at the front and 2s at the back, not the old 3s / 5s split.
+  let rivals: Rival[] = names.map((name, i) => ({ id: `rv${i}`, name, pace: +(0.992 + (i / spreadN) * 0.024 + (r() - 0.5) * 0.003 + shift).toFixed(4), cons: +(0.002 + r() * 0.006).toFixed(4), colour: RIVAL_COLOURS[i % RIVAL_COLOURS.length], points: 0 }))
   // team leagues: Liam + a midfield team-mate in team 1, the rest paired in pace order (2 per team)
   let teams: Team[] | undefined
   if (field.teams) {
@@ -858,12 +860,21 @@ export function summarise(kind: SessionKind, laps: CareerLap[]): SessionResult {
   return { kind, laps, best: times.length ? Math.min(...times) : null, avg, spread, invalid, cleanRun: best, total, at: new Date().toISOString(), fixture: laps.some((l) => l.fixture) }
 }
 
+/**
+ * Pace used for scoring. Seasons created before the tight field stored rivals from about 0.975 to 1.05
+ * of the reference. Those are pulled toward the reference at read time, so an old save is not rewritten.
+ */
+export function scoredPace(season: { rivals: { pace: number }[] }, pace: number): number {
+  const wide = season.rivals.some((r) => r.pace < 0.986 || r.pace > 1.028)
+  return wide ? 1 + (pace - 1) * 0.28 : pace
+}
+
 /** Rival times for a round (deterministic). quali = best lap; race = total for `laps` laps (or stage total for rally). */
 export function rivalTimes(season: Season, round: Round, ref: number, laps: number) {
   const stageF = STAGE_RIVAL_PACE[round.stage ?? 'street']
   return season.rivals.map((rv) => {
     const r = rng(`${season.id}-${round.id}-${rv.id}`)
-    const mean = ref * rv.pace * stageF * (1 + (r() - 0.5) * 0.008)
+    const mean = ref * scoredPace(season, rv.pace) * stageF * (1 + (r() - 0.5) * 0.008)
     const quali = mean * (1 - 0.004 + (r() - 0.5) * 0.004)
     let race = 0
     for (let i = 0; i < laps; i++) race += mean * (1 + Math.abs(r() - 0.5) * 2 * rv.cons + (i === 0 ? 0.03 : 0))

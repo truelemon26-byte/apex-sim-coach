@@ -9,7 +9,7 @@ import { idForStage } from './mapping'
 import type { PoolTrack } from './tracks'
 import type { BalanceOptions } from './balance'
 import { buildGrid, type GridEntry, type GridPlan, type InstalledAcCar } from './grid'
-import { aiLevelFor, careerAggressionOffset, careerAiLevel, rosterFor, type RivalChallenge, profileByName } from './rivals'
+import { aiLevelFor, careerAggressionOffset, fieldAiLevel, rosterFor, type RivalChallenge, profileByName } from './rivals'
 import { stageNoteFor } from './stageNote'
 import { careerLapsFrom, rankByBest, type AcSessionKind, type LaunchSpec, type ParsedResult } from './acLaunch'
 import { DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, sessionMinutes } from './sessionClock'
@@ -93,7 +93,7 @@ export function twoRealPlanFor(st: CareerState, season: Season, round: Round, ki
   const eventId = `${season.id}-${round.id}`
   const cars = fitToPitboxes(season.rivals.length + 1, round.track.pitboxes, !!season.teams)
   return planTwoReal({
-    enabled: o.enabled, status: o.status, kind, trackType: round.track.type, tier: season.tier, aiLevel: careerAiLevel(st, season.tier, stage),
+    enabled: o.enabled, status: o.status, kind, trackType: round.track.type, tier: season.tier, aiLevel: fieldAiLevel(st, season.tier, stage),
     aiCars: kind === 'stage' ? 0 : Math.max(0, cars - 1), maxAi: st.gridSize?.maxAi, hardcore: !!st.hardcore, timeMin: roundConditions(season, round, kind).startMin
   })
 }
@@ -104,7 +104,7 @@ export function specForRound(st: CareerState, season: Season, round: Round, kind
   const ev = EVENT_TIERS[season.tier - 1]
   const stage = round.stage ?? 'street'
   // v1.5.1: the try-out AI profile (adapted from real results) when the career has one, else the tier suggestion
-  const suggested = careerAiLevel(st, season.tier, stage)
+  const suggested = fieldAiLevel(st, season.tier, stage)
   const eventId = `${season.id}-${round.id}`
   // v1.5.1 grid: the season's field (sized from the try-out benchmark), clamped to the layout's pit boxes.
   // Team leagues keep whole teams (Liam's team-mate first, then teams in order); Clubman = independents.

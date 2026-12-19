@@ -25,7 +25,7 @@ import { buildOneMakeGrid, type GridPlan, type InstalledAcCar } from './grid'
 import { checkOneMake } from './balance'
 import { acModelFor, pickWeather, DEFAULT_TIME_MIN, type LaunchContext } from './careerLaunch'
 import { buildRaceIni, oneMakeLaunch, parseIni, type LaunchSpec } from './acLaunch'
-import { careerAggressionOffset, careerAiLevel, profileByName } from './rivals'
+import { careerAggressionOffset, fieldAiLevel, profileByName } from './rivals'
 import type { CarLink } from './mapping'
 
 export type CupSeriesId = 'hothatch' | 'vwclub' | 'touring'
@@ -469,7 +469,7 @@ export function cupFairness(spec: LaunchSpec, stockModel: string, skins: 'varied
 export function specForCupRound(st: CareerState, cup: CupSeason, round: CupRound, o: CupLaunchContext): { spec: LaunchSpec; grid: GridPlan; fairness: CupFairness } {
   if (round.track.sim !== 'ac' || !round.track.folder) throw new Error('Cup rounds run in Assetto Corsa — this round has no AC track.')
   const model = cup.car.model.toLowerCase()
-  const suggested = careerAiLevel(st, 1, 'street')
+  const suggested = fieldAiLevel(st, 1, 'street')
   const eventId = `${cup.id}-${round.id}`
   const rivals = cup.rivals.map((r) => profileByName(st, cup.series, r.name)).filter((p): p is NonNullable<typeof p> => !!p)
   // Clubman independents sizing, clamped to the layout's pit boxes

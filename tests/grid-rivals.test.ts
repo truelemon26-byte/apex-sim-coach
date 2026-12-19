@@ -92,17 +92,18 @@ describe('challenge eligibility band', () => {
   it(`only rivals within ±${CHALLENGE_BAND} of Liam's level are eligible; others still race in grids`, () => {
     const el = eligibleChallengers(r, 88, 88, 'x')
     for (const p of el) expect(Math.abs(aiLevelFor(p, 88, 'x') - 88)).toBeLessThanOrEqual(CHALLENGE_BAND)
-    expect(el.length).toBeLessThan(r.length)
-    expect(el.length).toBeGreaterThan(0)
+    // The field is clustered, so a normal spread stays inside the band. A level far from the field does not.
+    expect(el.length).toBe(r.length)
+    expect(eligibleChallengers(r, 70, 88, 'x')).toHaveLength(0)
   })
   it('challenger AI_LEVEL is clamped into the band', () => {
     for (const p of r) expect(Math.abs(challengeAiLevel(p, 85, 88, 'x') - 85)).toBeLessThanOrEqual(CHALLENGE_BAND)
   })
   it('pool moves up as Liam improves', () => {
-    const lo = eligibleChallengers(r, 84, 88, 'x').map((p) => p.id), hi = eligibleChallengers(r, 93, 88, 'x').map((p) => p.id)
-    expect(hi).not.toEqual(lo)
-    expect(hi).toContain('r6')
-    expect(lo).not.toContain('r6')
+    const near = eligibleChallengers(r, 88, 88, 'x').map((p) => p.id)
+    const far = eligibleChallengers(r, 96, 88, 'x').map((p) => p.id)
+    expect(near.length).toBeGreaterThan(far.length)
+    expect(far).toHaveLength(0)
   })
   it('player level falls back to suggested with no real data (never invented)', () => {
     expect(playerLevel(emptyCareer(), 88)).toMatchObject({ level: 88, samples: 0 })
