@@ -28,6 +28,6 @@ Practice, Qualifying and Race now keep crash damage for the player's car even wh
 
 ## 2REAL 2.2.17
 
-The traffic app Apex installs is `2REAL_App_2.2.17-early-access.zip`. A previous install is removed first (`apps\lua\TrafficTool` and the `cache\lua*` folders). The app is installed before the carpack. The old folder is not deleted until that zip is available.
+The traffic app Apex installs is `2REAL_App_2.2.17-early-access.zip` (`TrafficTool/` goes to `apps\lua\TrafficTool`). A previous install is removed first (`apps\lua\TrafficTool`, `cache\lua` and `cache\lua_shaders`). Shutoko `traffic.json` files are copied only onto a Shutoko track that is already installed, and an existing `traffic.json` is left alone. `2REAL_Carpack_2.2.zip` is installed after the app, into `apps\lua\TrafficTool\data`. The old folder is not deleted until the app zip is available.
 
 Installer: `Apex-Career-Sim-Beta-1.0.9-Setup.exe` (pre-release, same as 1.0.8, so it does not replace a stable Latest release).

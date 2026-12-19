@@ -21,6 +21,7 @@ export const TWO_REAL = {
   name: '2REAL Traffic', author: '2REAL (4R), x4fab', testedVersion: '2.2.17 early access', site: 'https://2real.ac/', mode: 'traffic',
   /** The app zip Apex installs. The carpack is a separate zip and is installed only after this app. */
   appZip: '2REAL_App_2.2.17-early-access.zip',
+  carpackZip: '2REAL_Carpack_2.2.zip',
   /** its own check: ErrorUtils.lua refuses to run on CSP builds below 3425 (CSP 0.2.9) */
   minCspBuild: 3425
 } as const

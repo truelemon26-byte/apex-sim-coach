@@ -4,6 +4,7 @@ import { join } from 'path'
 import { TWO_REAL } from './twoReal'
 
 export const TWO_REAL_APP_ZIP = TWO_REAL.appZip
+export const TWO_REAL_CARPACK_ZIP = '2REAL_Carpack_2.2.zip'
 /** App, then carpack. Never the other way round: the carpack expects TrafficTool to already be there. */
 export const TWO_REAL_INSTALL_ORDER = ['app', 'carpack'] as const
 
