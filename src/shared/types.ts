@@ -298,6 +298,8 @@ export interface Settings {
   crewChief?: { game?: string; exe?: string; calibrated?: boolean; /** 1..2. Above 1 raises Crew Chief past its normal volume ceiling. */ boost?: number }
   /** Spotify app volume boost, 1..2. Windows session volume is raised to its ceiling; the saved value is the requested gain. */
   spotifyBoost?: number
+  /** Assetto Corsa Windows session volume while a race is running, 0.1..1. Missing = 0.6. */
+  engineVolume?: number
   /** Garage → Wheel: T300 internal fans. Missing = off (automatic). */
   t300Fans?: 'on' | 'off'
 }
