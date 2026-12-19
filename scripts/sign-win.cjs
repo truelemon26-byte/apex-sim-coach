@@ -31,7 +31,7 @@ module.exports = async function sign(configuration) {
   for (const ts of TIMESTAMP_SERVERS) {
     rmSync(tmp, { force: true })
     try {
-      execFileSync('osslsigncode', ['sign', '-certs', cert, '-key', key, '-h', 'sha256', '-n', 'Apex Career Sim', '-i', 'https://github.com/truelemon26-byte/apex-career-sim', '-ts', ts, '-in', file, '-out', tmp], { stdio: 'pipe', timeout: 300000 })
+      execFileSync('osslsigncode', ['sign', '-certs', cert, '-key', key, '-h', 'sha256', '-n', 'Apex Career Sim', '-i', 'https://github.com/truelemon26-byte/apex-career-sim', '-ts', ts, '-in', file, '-out', tmp], { stdio: 'pipe', timeout: 600000 })
       usedTs = ts
       break
     } catch { log('timestamp server unavailable, trying the next one: ' + ts) }
@@ -39,12 +39,12 @@ module.exports = async function sign(configuration) {
   if (!usedTs) {
     if (process.env.APEX_REQUIRE_TIMESTAMP === '1') throw new Error('[sign-win] no RFC 3161 timestamp server answered')
     rmSync(tmp, { force: true })
-    execFileSync('osslsigncode', ['sign', '-certs', cert, '-key', key, '-h', 'sha256', '-n', 'Apex Career Sim', '-in', file, '-out', tmp], { stdio: 'pipe', timeout: 300000 })
+    execFileSync('osslsigncode', ['sign', '-certs', cert, '-key', key, '-h', 'sha256', '-n', 'Apex Career Sim', '-in', file, '-out', tmp], { stdio: 'pipe', timeout: 600000 })
     log('WARNING: signed WITHOUT a timestamp: ' + path.basename(file))
   }
   renameSync(tmp, file)
   // Verify straight away against the public certificate (exit code 0 = "Succeeded").
-  execFileSync('osslsigncode', ['verify', '-CAfile', cert, '-TSA-CAfile', '/etc/ssl/certs/ca-certificates.crt', '-in', file], { stdio: 'pipe', timeout: 300000 })
+  execFileSync('osslsigncode', ['verify', '-CAfile', cert, '-TSA-CAfile', '/etc/ssl/certs/ca-certificates.crt', '-in', file], { stdio: 'pipe', timeout: 600000 })
   log('signed + verified ' + path.basename(file) + (usedTs ? ' (timestamp: ' + usedTs + ')' : ' (no timestamp)'))
   try {
     mkdirSync('release-artifacts', { recursive: true })

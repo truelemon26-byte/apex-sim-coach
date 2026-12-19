@@ -104,7 +104,7 @@ export function Team() {
         <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 10 }}>
           {st.trophies.map((t, i) => (
             <motion.div key={t.id} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: i * 0.05 }} style={{ padding: 14, borderRadius: 14, textAlign: 'center', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--line)' }}>
-              <div style={{ display: 'flex', justifyContent: 'center' }}><RaceTrophyModel trophy={t} size={88} /></div>
+              <div style={{ display: 'flex', justifyContent: 'center', width: '100%' }}><RaceTrophyModel trophy={t} size={88} /></div>
               <div style={{ fontWeight: 800, fontSize: 13, marginTop: 6 }}>{t.title}</div>
               <div className="dim" style={{ fontSize: 11 }}>{t.detail}</div>
             </motion.div>
