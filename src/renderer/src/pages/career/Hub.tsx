@@ -9,6 +9,7 @@ import { TrophyStill } from '../../components/career/trophies'
 import { trophyModelFor } from '@shared/career'
 import { GarageCollection } from '../../components/career/garage'
 import { GarageDressing } from '../../components/career/GarageDressing'
+import { StoryHubCard } from '../../components/career/Storyline'
 import { Inbox, PersonaChips, RivalRoster } from '../../components/career/rivals'
 import { PressRoom } from '../../components/career/PressRoom'
 import { CupHubStrip, CupInviteCard } from '../../components/career/cup'
@@ -75,6 +76,7 @@ export function Hub() {
 
       <CupInviteCard />
       <CupHubStrip />
+      <StoryHubCard onOpen={() => go('story')} />
 
       <div className="grid" style={{ gridTemplateColumns: '1fr 1.25fr', gap: 16, marginTop: 16 }}>
         <Card style={{ padding: 18 }}>
