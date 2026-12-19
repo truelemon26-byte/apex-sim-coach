@@ -31,7 +31,7 @@ module.exports = async function sign(configuration) {
   for (const ts of TIMESTAMP_SERVERS) {
     rmSync(tmp, { force: true })
     try {
-      execFileSync('osslsigncode', ['sign', '-certs', cert, '-key', key, '-h', 'sha256', '-n', 'Apex Career Sim', '-i', 'https://github.com/truelemon26-byte/apex-career-sim', '-ts', ts, '-in', file, '-out', tmp], { stdio: 'pipe', timeout: 60000 })
+      execFileSync('osslsigncode', ['sign', '-certs', cert, '-key', key, '-h', 'sha256', '-n', 'Apex Career Sim', '-i', 'https://github.com/truelemon26-byte/apex-career-sim', '-ts', ts, '-in', file, '-out', tmp], { stdio: 'pipe', timeout: 300000 })
       usedTs = ts
       break
     } catch { log('timestamp server unavailable, trying the next one: ' + ts) }
@@ -39,7 +39,7 @@ module.exports = async function sign(configuration) {
   if (!usedTs) {
     if (process.env.APEX_REQUIRE_TIMESTAMP === '1') throw new Error('[sign-win] no RFC 3161 timestamp server answered')
     rmSync(tmp, { force: true })
-    execFileSync('osslsigncode', ['sign', '-certs', cert, '-key', key, '-h', 'sha256', '-n', 'Apex Career Sim', '-in', file, '-out', tmp], { stdio: 'pipe', timeout: 60000 })
+    execFileSync('osslsigncode', ['sign', '-certs', cert, '-key', key, '-h', 'sha256', '-n', 'Apex Career Sim', '-in', file, '-out', tmp], { stdio: 'pipe', timeout: 300000 })
     log('WARNING: signed WITHOUT a timestamp: ' + path.basename(file))
   }
   renameSync(tmp, file)
