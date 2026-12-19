@@ -16,6 +16,9 @@ files:
   - "!node_modules/kokoro-js/dist/kokoro.web.js"
   - "!node_modules/@huggingface/transformers/dist/ort-wasm*"
   - "!node_modules/@huggingface/transformers/dist/*.min.*"
+extraResources:
+  - from: resources/trophies
+    to: trophies
 asarUnpack:
   - "**/node_modules/koffi/**"
   - "**/node_modules/@koromix/**"

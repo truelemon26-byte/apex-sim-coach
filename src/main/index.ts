@@ -15,6 +15,7 @@ import { applyGraphics, detectHardware, listGraphicsBackups, readGraphics, rever
 import { steamLibraries } from './tracks/scanner'
 import { recommendGraphics, type BenchResult } from '../shared/bench'
 import { emptyCareer } from '../shared/career/engine'
+import { BUNDLED_TROPHY_FILES } from '../shared/career/bundledTrophies'
 import { chat, ChatMessage } from './llm'
 import { TelemetryManager } from './telemetry/manager'
 import { captureEvents } from './telemetry/wiring'
@@ -83,7 +84,7 @@ function installYouTubeReferer() {
   })
 }
 
-protocol.registerSchemesAsPrivileged([{ scheme: 'apexaudio', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apeximg', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true } }, { scheme: 'apextrophy', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apexwardrobe', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }])
+protocol.registerSchemesAsPrivileged([{ scheme: 'apexaudio', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apeximg', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true } }, { scheme: 'apextrophy', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apexwardrobe', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apexaward', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }])
 
 /** Where the full-detail trophy models live: <userData>\\trophies (APEX_TROPHY_DIR overrides it for screenshots and tests). */
 const trophyDir = () => process.env.APEX_TROPHY_DIR || join(app.getPath('userData'), 'trophies')
@@ -288,6 +289,18 @@ app.whenReady().then(async () => {
     const file = decodeURIComponent(new URL(req.url).searchParams.get('f') ?? '')
     if (!isAllowedImage(file)) return new Response('not found', { status: 404 })
     return net.fetch(pathToFileURL(file).toString())
+  })
+  // Podium 1st/2nd/3rd models: bundled resources/trophies, or the same file name in the installed trophy folder.
+  protocol.handle('apexaward', async (req) => {
+    const u = new URL(req.url)
+    const name = decodeURIComponent(u.pathname.replace(/^\//, ''))
+    if (u.hostname !== 'models' || !BUNDLED_TROPHY_FILES.includes(name)) return new Response('not found', { status: 404 })
+    const roots = [trophyDir(), ...(app.isPackaged ? [join(process.resourcesPath, 'trophies')] : [join(app.getAppPath(), 'resources', 'trophies'), join(process.cwd(), 'resources', 'trophies')])]
+    const file = roots.map((d) => join(d, name)).find((f) => fexists(f))
+    if (!file) return new Response('not found', { status: 404 })
+    const r = await net.fetch(pathToFileURL(file).toString())
+    const h = new Headers(r.headers); h.set('Access-Control-Allow-Origin', '*'); h.set('Content-Type', 'model/gltf-binary')
+    return new Response(r.body, { status: r.status, headers: h })
   })
   // v1.5 full-detail trophy models: only <userData>\trophies\<name>.glb, nothing else
   protocol.handle('apextrophy', async (req) => {
