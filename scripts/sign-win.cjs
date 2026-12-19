@@ -44,7 +44,7 @@ module.exports = async function sign(configuration) {
   }
   renameSync(tmp, file)
   // Verify straight away against the public certificate (exit code 0 = "Succeeded").
-  execFileSync('osslsigncode', ['verify', '-CAfile', cert, '-TSA-CAfile', '/etc/ssl/certs/ca-certificates.crt', '-in', file], { stdio: 'pipe', timeout: 120000 })
+  execFileSync('osslsigncode', ['verify', '-CAfile', cert, '-TSA-CAfile', '/etc/ssl/certs/ca-certificates.crt', '-in', file], { stdio: 'pipe', timeout: 300000 })
   log('signed + verified ' + path.basename(file) + (usedTs ? ' (timestamp: ' + usedTs + ')' : ' (no timestamp)'))
   try {
     mkdirSync('release-artifacts', { recursive: true })
