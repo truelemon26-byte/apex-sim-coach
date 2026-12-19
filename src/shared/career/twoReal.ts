@@ -1,6 +1,6 @@
 // v1.5.2 2REAL Traffic integration (pure; the main process does the file work in src/main/ac/twoReal.ts).
 //
-// WHAT 2REAL IS (from its own files, 2REAL_App_2.2.1-early-access.zip): a Custom Shaders Patch Lua app — an
+// WHAT 2REAL IS (from its own files, 2REAL_App_2.2.17-early-access.zip): a Custom Shaders Patch Lua app — an
 // improved fork of Ilja's csp-traffic-planner — that adds CIVILIAN TRAFFIC (plus pedestrians, police chases, crash
 // physics, a scorer and a mission/"race maker" tool) to Assetto Corsa. It has NO setting for racing-AI strength,
 // aggression or grid: the career's AI_LEVEL / AI_AGGRESSION / grid size stay with Apex's own race.ini. What it can
@@ -18,15 +18,17 @@ import type { SessionKind } from './engine'
 import type { TrackType } from './catalog'
 
 export const TWO_REAL = {
-  name: '2REAL Traffic', author: '2REAL (4R), x4fab', testedVersion: '2.2.1 early access', site: 'https://2real.ac/', mode: 'traffic',
+  name: '2REAL Traffic', author: '2REAL (4R), x4fab', testedVersion: '2.2.17 early access', site: 'https://2real.ac/', mode: 'traffic',
+  /** The app zip Apex installs. The carpack is a separate zip and is installed only after this app. */
+  appZip: '2REAL_App_2.2.17-early-access.zip',
   /** its own check: ErrorUtils.lua refuses to run on CSP builds below 3425 (CSP 0.2.9) */
   minCspBuild: 3425
 } as const
 
 export const TWO_REAL_CREDITS = [
-  '2REAL Traffic (app + traffic mode) © 2026 2REAL (4R). Early-access build 2.2.1. https://2real.ac/ · Patreon: 2real_mods.',
+  '2REAL Traffic (app + traffic mode) © 2026 2REAL (4R). Early-access build 2.2.17. https://2real.ac/ · Patreon: 2real_mods.',
   'Based on Ilja’s CSP Traffic Planner (x4fab, Custom Shaders Patch); Ilja retains the rights to that foundation.',
-  'Licence (from the README): installation and private, non-commercial use only. No modification, extraction, redistribution or reuse of 2REAL’s code or assets. Apex Sim Coach does not bundle, copy or alter any 2REAL file: it only writes the traffic mode’s own documented settings file for one race at a time, backs the original up, and puts it back afterwards.',
+  'Licence (from the README): installation and private, non-commercial use only. No modification, extraction, redistribution or reuse of 2REAL’s code or assets. Apex does not bundle 2REAL inside the app: it installs the app from the zip you supply (the old TrafficTool folder and cache\\lua are removed first; the carpack is installed only after the app) and otherwise only writes the traffic mode’s documented settings file for one race at a time.',
   'Per-track traffic data (traffic.json) comes from the track’s own traffic mod; Apex does not provide it.'
 ]
 

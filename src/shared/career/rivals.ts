@@ -12,6 +12,7 @@
 // lap exists (pace vs target). With no real data the career's suggested level is used unchanged.
 import { SERIES, RIVAL_NAMES, fmtCr, type SeriesId, type Stage, type TrackType } from './catalog'
 import { CareerError, rng, tx, type CareerState } from './engine'
+import { anchoredLevel, clampToField, ensureClass, FRONT_LEAD_MAX, playedLevel, spreadForBand } from './aiDifficulty'
 import type { PoolTrack } from './tracks'
 import { isNorthTynesideTrack, isParisRaceRoute, isRetiredTrack } from '../tracklib/retired'
 import { seriesTypeFits, suitableForSeries } from './suitability'
@@ -179,21 +180,27 @@ export const profileByName = (st: CareerState, series: SeriesId, name: string) =
 
 // ───────────────────────────── AI level
 
-/** The career's suggested AI level for an event tier and car upgrade stage. */
-export const suggestedAiLevel = (tier: number, stage: Stage = 'street', region?: string | null) => clamp(TIER_AI_BASE[clamp(tier, 1, 4) - 1] + STAGE_AI_BONUS[stage] + regionAiStep(region), AI_MIN, AI_MAX)
-/** v1.5.42: AI skill steps up with the championship level, on top of the event tier: European +2, International +4 (every other region 0). Never tied to the player's car upgrades. */
-export const REGION_AI_STEP: Readonly<Record<string, number>> = { european: 2, international: 4 }
+/** Fallback when a career has no try-out yet. Region is ignored: adding it on top of the tier was a multi-second spike. */
+export const suggestedAiLevel = (tier: number, stage: Stage = 'street', _region?: string | null) => clamp(TIER_AI_BASE[clamp(tier, 1, 4) - 1] + STAGE_AI_BONUS[stage], AI_MIN, AI_MAX)
+/**
+ * Region no longer adds AI points. European +2 and International +4, stacked on tier and on the
+ * adapted level, were worth about 2–7 seconds before the front-runner bonus. Championship level is
+ * a different class or the same class at the same pace-based difficulty.
+ */
+export const REGION_AI_STEP: Readonly<Record<string, number>> = { european: 0, international: 0 }
 export const regionAiStep = (region?: string | null) => (region ? REGION_AI_STEP[region] ?? 0 : 0)
 
-/** The field is centred on the player's level, never on the fastest AI and never on a track reference time.
- *  A try-out that scores against a top-5% reference used to set this at 98, then tier and region pushed
- *  every car to the 100 cap. The cap here leaves room for the front runners to sit 1–2 above. */
-export const FIELD_LEVEL_CAP = 92
-/** AI level for a career event: the player's level (+1 per event tier above 1, + the region's step), else the tier suggestion. */
-export function careerAiLevel(st: Pick<CareerState, 'aiProfile'>, tier: number, stage: Stage = 'street', region?: string | null): number {
+/** Highest field centre that still leaves FRONT_LEAD_MAX of room under AC's 100 cap. */
+export const FIELD_LEVEL_CAP = 98
+/**
+ * AI level for a career event: the class's own pace level (plus its manual trim).
+ * Tier and region are not added. With no try-out, the tier table is used on its own.
+ */
+export function careerAiLevel(st: Pick<CareerState, 'aiProfile'>, tier: number, stage: Stage = 'street', region?: string | null, series?: SeriesId | string | null): number {
   const p = st.aiProfile
-  if (!p) return Math.min(suggestedAiLevel(tier, stage, region), FIELD_LEVEL_CAP)
-  return clamp(Math.round(p.level + (clamp(tier, 1, 4) - 1) + STAGE_AI_BONUS[stage] + regionAiStep(region)), AI_MIN, FIELD_LEVEL_CAP)
+  if (!p) return clamp(suggestedAiLevel(tier, stage, region), AI_MIN, FIELD_LEVEL_CAP)
+  if (series) return Math.min(playedLevel(ensureClass(st, series)), FIELD_LEVEL_CAP)
+  return Math.min(anchoredLevel(p), FIELD_LEVEL_CAP)
 }
 /** Offset added to each rival's own AI_AGGRESSION (rivals average ~30). */
 export const careerAggressionOffset = (st: Pick<CareerState, 'aiProfile'>) => (st.aiProfile ? st.aiProfile.aggression - 30 : 0)
@@ -201,12 +208,18 @@ export const careerAggressionOffset = (st: Pick<CareerState, 'aiProfile'>) => (s
 /** Per-event form for a rival: deterministic per (rival, event), so a result can be reproduced. */
 export const formFor = (rivalId: string, eventId: string) => +(((rng(`form-${rivalId}-${eventId}`)() - 0.5) * 2) * FORM_SWING).toFixed(1)
 
-/** AI_LEVEL for this rival at this event. Spread around the player's level: front 1–2 above, midfield level, back slower.
- *  Progress and an old large delta cannot pile the whole grid at the cap. Style is applied by the grid. */
+/** Skill spread in AI points before style. Front is capped at FRONT_LEAD_MAX; an old +6 delta cannot leak through. */
+export function aiSpread(p: RivalProfile, eventId: string): number {
+  const raw = p.delta + p.dev + Math.min(progressOf(p).pace, FRONT_LEAD_MAX) + formFor(p.id, eventId)
+  return spreadForBand(p.band, raw)
+}
+/** AI_LEVEL for this rival. The fastest car is at most FRONT_LEAD_MAX above `suggested`. */
 export function aiLevelFor(p: RivalProfile, suggested: number, eventId: string) {
-  const raw = p.delta + p.dev + Math.min(progressOf(p).pace, 2) + formFor(p.id, eventId)
-  const spread = p.band === 'front' ? Math.min(raw, 2.5) : p.band === 'back' ? Math.min(raw, -2.5) : Math.max(-1.5, Math.min(1.5, raw))
-  return Math.round(clamp(suggested + spread, AI_MIN, Math.min(AI_MAX, suggested + 3)))
+  return clampToField(suggested, aiSpread(p, eventId))
+}
+/** Same as aiLevelFor, with the driver's style pace included and still inside the leader cap. */
+export function gridAiLevel(p: RivalProfile, suggested: number, eventId: string, stylePace = 0) {
+  return clampToField(suggested, aiSpread(p, eventId) + stylePace)
 }
 
 /**
@@ -225,7 +238,9 @@ export function playerLevel(st: CareerState, suggested: number): { level: number
   if (!ratios.length) return { level: suggested, samples: 0, basis: 'no real races yet, so the career suggestion is used' }
   const recent = ratios.slice(-6)
   const avg = recent.reduce((a, b) => a + b, 0) / recent.length
-  const level = Math.round(clamp(suggested - (avg - 1) * 200, AI_MIN, AI_MAX) * 10) / 10
+  // 1% of lap time ≈ 2 points, but the swing is capped at ±4 so one odd reference lap cannot move a challenge by ~10 points.
+  const swing = clamp((avg - 1) * 200, -4, 4)
+  const level = Math.round(clamp(suggested - swing, AI_MIN, AI_MAX) * 10) / 10
   return { level, samples: recent.length, basis: `Pace vs target over your last ${recent.length} real round${recent.length > 1 ? 's' : ''}.` }
 }
 

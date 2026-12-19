@@ -11,7 +11,7 @@ import { balanceField, selectGridModels, BALANCE_DEFAULTS, BALANCE_CAPS, type Ap
 import { INDEX_FORMULA, rateAll, type CarRating } from './perf'
 import { SERIES, type CarGrade, type CareerCar, type SeriesId } from './catalog'
 import type { CarLink } from './mapping'
-import { aiLevelFor, racecraftAggression, BAND_LABEL, AI_MIN, AI_MAX, type RivalBand, type RivalProfile } from './rivals'
+import { gridAiLevel, racecraftAggression, BAND_LABEL, type RivalBand, type RivalProfile } from './rivals'
 import { safeAiAggression } from './aiBraking'
 import { aiPhilosophyFor, aiPiInBand, type BuildPhilosophy } from './upgradeSystem'
 import { assignStyleCars, carBiasOf, fieldReliefPct, rivalAggressionRaw, styleOf, type CarBias } from './fieldSetup'
@@ -178,7 +178,7 @@ export function buildGrid(o: BuildGridOptions): GridPlan {
     const relief = fieldReliefPct(o.playerReliefPct ?? 0, bias) + rd
     const philosophy = o.playerPhilosophy ? aiPhilosophyFor(i, bias, o.playerPhilosophy, !!styled) : undefined
     const aiPi = o.playerPi != null && o.piCap != null && !o.oneMake ? aiPiInBand(o.playerPi, o.piCap, `${o.eventId}|${p.name}`) : undefined
-    const aiLevel = Math.round(Math.max(AI_MIN, Math.min(AI_MAX, aiLevelFor(p, o.suggested, o.eventId) + (STYLE_PACE[style] ?? 0))))
+    const aiLevel = gridAiLevel(p, o.suggested, o.eventId, STYLE_PACE[style] ?? 0)
     entries.push({ model, skin, driverName: p.name, aiLevel, aiAggression, aiAggressionRaw: rawAgg, style, carBias: bias, ...(relief ? { fieldReliefPct: relief } : {}), ...(rd ? { rdReliefPct: rd } : {}), ...(philosophy ? { philosophy } : {}), ...(aiPi != null ? { pi: aiPi } : {}), rivalId: p.id, band: p.band, duplicate: !o.oneMake && entries.some((e) => e.model === model && (!o.teamIds?.[i] || e.teamId !== o.teamIds[i])), ...(o.teamIds?.[i] ? { teamId: o.teamIds[i] } : {}) })
   }
   // v1.5.42: the player's current rival races harder than everyone else on the grid while he is the rival (same AI_LEVEL)

@@ -111,3 +111,38 @@ export const CSP_DAMAGE_KINDS = ['weekend', 'stage', 'cup', 'rival'] as const
 export const cspDamageApplies = (kind: string) => (CSP_DAMAGE_KINDS as readonly string[]).includes(kind)
 /** Short line for the Garage / Briefing. */
 export const CSP_DAMAGE_NOTE = 'Pit repairs are disabled in Assetto Corsa (tyres & fuel only): unrepaired Garage damage is loaded onto your car at the start of every career session until you repair it here.'
+
+/** Written by ApexDamagePersist for every car in Practice, Qualifying and Race. Separate from the player state file so a rewrite of that file cannot drop the field. */
+export const CSP_FIELD_DAMAGE_FILE = 'apex_field_damage.ini'
+
+export interface FieldDamageCar { index: number; model: string; name: string; front: number; rear: number; left: number; right: number; crashed: boolean }
+
+/** Parse the field file the Lua app writes. Empty when the file is missing or has no cars. */
+export function parseFieldDamage(ini: string | null | undefined): FieldDamageCar[] {
+  if (!ini) return []
+  const cars = new Map<number, FieldDamageCar>()
+  let inField = false
+  for (const raw of ini.split(/\r?\n/)) {
+    const line = raw.trim()
+    if (!line || line.startsWith(';')) continue
+    const sec = /^\[(.+)\]$/.exec(line)
+    if (sec) { inField = sec[1].trim().toUpperCase() === 'FIELD'; continue }
+    if (!inField) continue
+    const m = /^(\d+)_(INDEX|MODEL|NAME|FRONT|REAR|LEFT|RIGHT|CRASH)\s*=\s*(.*)$/i.exec(line)
+    if (!m) continue
+    const i = Number(m[1])
+    const cur = cars.get(i) ?? { index: i, model: '', name: '', front: 0, rear: 0, left: 0, right: 0, crashed: false }
+    const key = m[2].toUpperCase()
+    const val = m[3].trim()
+    if (key === 'INDEX') cur.index = Number(val) || i
+    else if (key === 'MODEL') cur.model = val
+    else if (key === 'NAME') cur.name = val
+    else if (key === 'FRONT') cur.front = Number(val) || 0
+    else if (key === 'REAR') cur.rear = Number(val) || 0
+    else if (key === 'LEFT') cur.left = Number(val) || 0
+    else if (key === 'RIGHT') cur.right = Number(val) || 0
+    else if (key === 'CRASH') cur.crashed = val === '1'
+    cars.set(i, cur)
+  }
+  return [...cars.values()].filter((c) => c.index > 0).sort((a, b) => a.index - b.index)
+}

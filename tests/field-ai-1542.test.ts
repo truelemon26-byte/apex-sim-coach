@@ -85,15 +85,15 @@ describe('fresh European and International rosters', () => {
   })
 })
 
-describe('AI skill steps up at European and again at International', () => {
-  it('suggested and try-out based levels: British 0, European +2, International +4, at every tier', () => {
-    expect(regionAiStep('british')).toBe(0); expect(regionAiStep('european')).toBe(2); expect(regionAiStep('international')).toBe(4); expect(regionAiStep(undefined)).toBe(0)
+describe('AI skill does not jump when the championship region changes', () => {
+  it('region adds nothing; a try-out level is the same at every tier and region', () => {
+    expect(regionAiStep('british')).toBe(0); expect(regionAiStep('european')).toBe(0); expect(regionAiStep('international')).toBe(0); expect(regionAiStep(undefined)).toBe(0)
     for (let tier = 1; tier <= 4; tier++) {
       const b = suggestedAiLevel(tier, 'street', 'british'), e = suggestedAiLevel(tier, 'street', 'european'), i = suggestedAiLevel(tier, 'street', 'international')
-      expect(b).toBe(TIER_AI_BASE[tier - 1]); expect(e).toBe(b + 2); expect(i).toBe(b + 4)
+      expect(b).toBe(TIER_AI_BASE[tier - 1]); expect(e).toBe(b); expect(i).toBe(b)
       const st = { aiProfile: { level: 85, aggression: 30, base: 85, source: 'tryout', updatedAt: '', history: [] } } as unknown as CareerState
-      expect(careerAiLevel(st, tier, 'street', 'european')).toBe(careerAiLevel(st, tier, 'street', 'british') + 2)
-      expect(careerAiLevel(st, tier, 'street', 'international')).toBe(careerAiLevel(st, tier, 'street', 'british') + 4)
+      expect(careerAiLevel(st, tier, 'street', 'european')).toBe(85)
+      expect(careerAiLevel(st, tier, 'street', 'international')).toBe(careerAiLevel(st, tier, 'street', 'british'))
     }
   })
 })

@@ -10,13 +10,14 @@ import { join } from 'path'
 import luaSource from '../../../resources/csp-lua/ApexDamagePersist/ApexDamagePersist.lua?raw'
 import manifestSource from '../../../resources/csp-lua/ApexDamagePersist/manifest.ini?raw'
 import type { LaunchSpec } from '../../shared/career/acLaunch'
-import { clearedCspDamageState, cspDamageApplies, cspDamageState, CSP_DAMAGE_APP_ID, CSP_DAMAGE_STATE_FILE, parseCspDamageState, serialiseCspDamageState, type CspDamageState } from '../../shared/career/cspDamage'
+import { clearedCspDamageState, cspDamageApplies, cspDamageState, CSP_DAMAGE_APP_ID, CSP_DAMAGE_STATE_FILE, CSP_FIELD_DAMAGE_FILE, parseCspDamageState, parseFieldDamage, serialiseCspDamageState, type CspDamageState, type FieldDamageCar } from '../../shared/career/cspDamage'
 import { DAMAGE_NOISE, DAMAGE_ZONES, damageOf, hasDamage } from '../../shared/career/damage'
 import type { CareerState } from '../../shared/career/engine'
 
 export const CSP_DAMAGE_FILES: Record<string, string> = { 'manifest.ini': manifestSource, [`${CSP_DAMAGE_APP_ID}.lua`]: luaSource }
 export const cspDamageAppDir = (acRoot: string) => join(acRoot, 'apps', 'lua', CSP_DAMAGE_APP_ID)
 export const cspDamageStatePath = (docs: string) => join(docs, 'cfg', 'extension', CSP_DAMAGE_STATE_FILE)
+export const cspFieldDamagePath = (docs: string) => join(docs, 'cfg', 'extension', CSP_FIELD_DAMAGE_FILE)
 
 const read = (p: string) => fs.readFile(p, 'utf8').catch(() => null)
 async function writeAtomic(file: string, data: string) {
@@ -39,6 +40,8 @@ export async function ensureCspDamageApp(acRoot: string): Promise<string[]> {
 }
 
 export async function readCspDamageState(docs: string): Promise<CspDamageState | null> { return parseCspDamageState(await read(cspDamageStatePath(docs))) }
+/** AI (and any non-player) crashes the Lua app saw in this Practice, Qualifying or Race. Read before the state file is disabled. */
+export async function readFieldDamage(docs: string): Promise<FieldDamageCar[]> { return parseFieldDamage(await read(cspFieldDamagePath(docs))) }
 export async function writeCspDamageState(docs: string, s: CspDamageState): Promise<string> {
   const file = cspDamageStatePath(docs)
   await writeAtomic(file, serialiseCspDamageState(s))

@@ -6,7 +6,8 @@ import { SPONSORS } from './catalog'
 import { news, tx, type AiProfile, type CareerLap, type CareerState, type TryoutLapStat, type TryoutResult, type TryoutState } from './engine'
 import type { LaunchSpec } from './acLaunch'
 import { pickWeather, DEFAULT_TIME_MIN } from './careerLaunch'
-import { AI_MAX, AI_MIN, FIELD_LEVEL_CAP } from './rivals'
+import { AI_MAX, AI_MIN } from './rivals'
+import { AI_ANCHOR_RANGE, applyClassAdaptation } from './aiDifficulty'
 import { STOCK_TRACKS, trackMatches } from './tracks'
 import type { PoolTrack } from './tracks'
 import type { SimId } from '../types'
@@ -45,7 +46,8 @@ export const TRYOUT = {
 /** AI level scale: pace at the fast reference = 98; each 1% slower = 2 AI points (same scale as rivals.playerLevel). */
 export const TRYOUT_AI_AT_REF = 98
 export const AI_POINTS_PER_PCT = 2
-export const AI_ADAPT_RANGE = 6
+/** How far a saved level may sit from the try-out before pace samples exist. See aiDifficulty.ts. */
+export const AI_ADAPT_RANGE = AI_ANCHOR_RANGE
 /** Starting sponsor by try-out band: better result, better offer. */
 export const TRYOUT_SPONSOR_TIERS: Record<TryoutResult['band'], { label: string; minLevel: number; sponsorId: string; bonus: number }> = {
   elite: { label: 'Elite', minLevel: 94, sponsorId: 'gridlock', bonus: 2500 },
@@ -165,10 +167,9 @@ export function specForTryout(o: { id: string; driverName: string; weathers: str
 
 
 /**
- * After a real AC race result (not a fixture, not a DNF, not a pace-target classification): the AI scales to
- * the player's result, not to the fastest AI and not to a track reference time. Last place drops it hard,
- * a bottom-half finish drops it, a top-quarter finish raises it by one. The field stays below the cap so
- * the front runners can sit 1–2 above without everyone landing on 100.
+ * After a real AC race result (not a fixture, not a DNF, not a pace-target classification): move that
+ * series' difficulty from clean pace. A top-5 finish does not make the leaders faster. Steps are small,
+ * symmetric, and smoothed. See aiDifficulty.ts.
  */
 export function adaptAiAfterRound(st: CareerState, roundId: string, at = new Date().toISOString()): CareerState {
   const p = st.aiProfile
@@ -178,12 +179,5 @@ export function adaptAiAfterRound(st: CareerState, roundId: string, at = new Dat
   const round = season?.rounds.find((r) => r.id === roundId)
   const res = round?.result
   if (!season || !round || !res || res.fixture || res.dnf || res.basis !== 'ac-result') return st
-  const field = season.rivals.length + 1
-  const top = Math.max(1, Math.round(field / 4))
-  const last = res.position >= field
-  const delta = last ? -3 : res.position <= top ? 1 : res.position > field / 2 ? -1 : 0
-  if (!delta) return { ...st, aiProfile: { ...p, history: [...p.history, { at, roundId, delta: 0, level: p.level, reason: `P${res.position} of ${field}: mid-field, no change.` }].slice(-30) } }
-  const level = clamp(p.level + delta, AI_MIN, FIELD_LEVEL_CAP)
-  const reason = level === p.level ? `P${res.position} of ${field}: at the bound, no change.` : `P${res.position} of ${field}: ${delta > 0 ? 'top quarter → AI +1' : last ? 'last → AI −3' : 'bottom half → AI −1'}.`
-  return { ...st, aiProfile: { ...p, level, updatedAt: at, history: [...p.history, { at, roundId, delta: level - p.level, level, reason }].slice(-30) } }
+  return applyClassAdaptation(st, season.series, round, season.rivals.length + 1, at)
 }

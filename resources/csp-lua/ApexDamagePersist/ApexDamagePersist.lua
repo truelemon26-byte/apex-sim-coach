@@ -121,6 +121,7 @@ local function beginSession()
   local id = (ac.getCarID(0) or ''):lower()
   st.matched = cfg.loaded and cfg.enabled and id ~= '' and id == cfg.carModel
   st.applied, st.t, st.lastApply, st.reapplies = false, 0, -1, 0
+  st.fieldGen = (st.fieldGen or 0) + 1
   st.reason = not cfg.loaded and 'no Apex state file' or not cfg.enabled and 'disabled by Apex (not a career session)' or not st.matched and ('car ' .. id .. ' is not the Apex car (' .. cfg.carModel .. ')') or 'waiting for car'
   resetTracker()
 end
@@ -140,6 +141,72 @@ end
 
 beginSession()
 ac.onSessionStart(function () beginSession() end)
+
+-- Practice, qualifying and race: remember every car's peak body damage (player and AI) so a crash is
+-- not lost when AC zeroes the car on the way back to the pits. Car 0 is the player; the rest are AI.
+local fieldPeak = {}
+local fieldBase = {}
+local fieldNoted = -10
+local fieldGen = -1
+local CRASH_KMH = 8
+
+local function carCount()
+  local ok, sim = pcall(ac.getSim)
+  local n = ok and sim and tonumber(sim.carsCount) or nil
+  if n and n > 1 then return math.min(math.floor(n), 40) end
+  return 1
+end
+
+local function noteField(player)
+  if fieldGen ~= st.fieldGen then fieldGen = st.fieldGen; fieldPeak = {}; fieldBase = {}; fieldNoted = -10 end
+  if st.t - fieldNoted < 1 then return end
+  fieldNoted = st.t
+  local n = carCount()
+  local lines = { '[FIELD]', 'COUNT=' .. tostring(n) }
+  for i = 0, n - 1 do
+    local c = i == 0 and player or nil
+    if i > 0 then
+      local ok, got = pcall(ac.getCar, i)
+      if ok then c = got end
+    end
+    if c and c.damage then
+      local body = {}
+      for k = 1, 4 do body[k] = num(c.damage[k - 1], 0) end
+      if not fieldBase[i] then fieldBase[i] = { body[1], body[2], body[3], body[4] } end
+      local peak = fieldPeak[i] or { 0, 0, 0, 0 }
+      local crashed = false
+      for k = 1, 4 do
+        if body[k] > peak[k] then peak[k] = body[k] end
+        if peak[k] > (fieldBase[i][k] or 0) + CRASH_KMH then crashed = true end
+      end
+      fieldPeak[i] = peak
+      local model, name = '', ''
+      local okm, mid = pcall(ac.getCarID, i)
+      if okm and type(mid) == 'string' then model = mid end
+      local okn, nm = pcall(ac.getDriverName, i)
+      if okn and type(nm) == 'string' then name = nm end
+      local full = 100
+      local function pct(kmh) return string.format('%.1f', math.max(0, math.min(100, kmh / full * 100))) end
+      lines[#lines + 1] = i .. '_INDEX=' .. i
+      lines[#lines + 1] = i .. '_MODEL=' .. model
+      lines[#lines + 1] = i .. '_NAME=' .. name
+      lines[#lines + 1] = i .. '_FRONT=' .. pct(peak[1])
+      lines[#lines + 1] = i .. '_REAR=' .. pct(peak[2])
+      lines[#lines + 1] = i .. '_LEFT=' .. pct(peak[3])
+      lines[#lines + 1] = i .. '_RIGHT=' .. pct(peak[4])
+      lines[#lines + 1] = i .. '_CRASH=' .. (crashed and '1' or '0')
+    end
+  end
+  if cfg.path == '' then return end
+  local dir = cfg.path:match('^(.*)[\\/][^\\/]+$') or '.'
+  local path = dir .. '\\apex_field_damage.ini'
+  pcall(function()
+    local f = io.open(path:gsub('\\', '/'), 'w')
+    if not f then return end
+    f:write(table.concat(lines, '\n') .. '\n')
+    f:close()
+  end)
+end
 
 function script.update(dt)
   local car = ac.getCar(0)
@@ -182,6 +249,7 @@ function script.update(dt)
     end
   end
 
+  noteField(car)
   if st.t - st.lastApply < REAPPLY_GAP then return end
   local did = false
   if repaired then setBody(st.peakBody); did = true end

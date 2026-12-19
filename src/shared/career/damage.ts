@@ -12,7 +12,7 @@
 import { GARAGE_REPAIR_DISCOUNT } from './garageCapacity'
 import type { CareerCar } from './catalog'
 import { fmtCr, SPONSORS, licenceById, LOWEST_RACE_WIN, REPAIR_COST_CAP } from './catalog'
-import { CareerError, news, tx, type CareerState, type OwnedCar } from './engine'
+import { CareerError, mapRound, news, tx, type CareerState, type OwnedCar } from './engine'
 
 export type DamageZone = 'front' | 'rear' | 'left' | 'right' | 'centre'
 export const DAMAGE_ZONES: readonly DamageZone[] = ['front', 'rear', 'left', 'right', 'centre']
@@ -91,6 +91,28 @@ export function mergeZones(a: Zones | null | undefined, b: Zones | null | undefi
   const z = emptyZones()
   for (const k of DAMAGE_ZONES) z[k] = Math.max(a?.[k] ?? 0, b?.[k] ?? 0)
   return z
+}
+
+/** One car in the session, player (index 0) or AI. Body is % of a 100 km/h hit. `crashed` is new damage this session, not Garage damage loaded at the start. */
+export interface FieldHit { index: number; model: string; name: string; front: number; rear: number; left: number; right: number; crashed: boolean }
+
+/**
+ * Practice, qualifying and race all keep the player's damage (including a DNF or an early quit) and the AI cars' crashes.
+ * A fixture records nothing. Player damage is added to the owned car; AI crashes are stored on the round so a wrecked
+ * rival's lap is not treated as their pace.
+ */
+export function recordSessionHits(st: CareerState, o: { roundId: string; carUid: string; key: string; label: string; player?: Zones | null; field?: FieldHit[] | null; fixture?: boolean; at?: string }): CareerState {
+  if (o.fixture) return st
+  const at = o.at ?? new Date().toISOString()
+  let s = st
+  if (o.player && hasDamage(o.player)) {
+    s = recordCarDamage(s, o.carUid, o.player, o.label, at)
+    const zones = o.player
+    s = mapRound(s, o.roundId, (r) => ({ ...r, sessionDamage: [...(r.sessionDamage ?? []).filter((x) => x.key !== o.key), { key: o.key, zones }] }))
+  }
+  const field = (o.field ?? []).filter((h) => h && h.index !== 0 && (h.crashed || h.front + h.rear + h.left + h.right >= DAMAGE_NOISE))
+  if (field.length) s = mapRound(s, o.roundId, (r) => ({ ...r, fieldDamage: field }))
+  return s
 }
 
 export const totalDamage = (z: Zones) => DAMAGE_ZONES.reduce((a, k) => a + z[k], 0)

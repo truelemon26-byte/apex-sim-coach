@@ -8,7 +8,7 @@ import { TROPHY_SOURCES } from '@shared/career/trophyInstall'
 import { careerModeLabel, isHardcore, setHardcore } from '@shared/career/hardcore'
 import { useCareer } from '../lib/career'
 import { Flag, Gauge, Save as SaveIcon } from 'lucide-react'
-import { TRYOUT, cupOptions, DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, SESSION_MINUTES, sessionMinutes, buildPool, TRACK_TYPE_LABEL, SERIES_GROUP, isCompleteCircuit } from '@shared/career'
+import { TRYOUT, cupOptions, DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, SESSION_MINUTES, sessionMinutes, buildPool, TRACK_TYPE_LABEL, SERIES_GROUP, isCompleteCircuit, difficultyReport, setClassTrim, setClassLock, AI_TRIM_MIN, AI_TRIM_MAX } from '@shared/career'
 import { Car } from 'lucide-react'
 import { NO_TWO_REAL, TWO_REAL, TWO_REAL_CREDITS, TRAFFIC_TRACK_TYPES, classifyLayout, freeRoamOf, fmtMiles, mapTitleFor } from '@shared/career'
 import { twoRealStatus } from '../lib/acCareer'
@@ -418,7 +418,7 @@ function TwoRealCard({ settings, set }: { settings: Settings; set: (p: Partial<S
         <Toggle on={settings.twoRealEnabled !== false} onChange={(x) => set({ twoRealEnabled: x })} label="Use 2REAL in career races" />
       </Row>
       <div className="dim" style={{ fontSize: 11.5, lineHeight: 1.55, paddingTop: 6 }} data-testid="two-real-detail">
-        {ready ? <>App: apps\lua\TrafficTool · mode: new-modes\traffic · Custom Shaders Patch build {status.csp.build ?? '?'}{status.csp.build != null && status.csp.build < TWO_REAL.minCspBuild ? ` (too old: needs ${TWO_REAL.minCspBuild}+)` : ''} · used on {TRAFFIC_TRACK_TYPES.join(', ')} rounds.</> : <>Install 2REAL ({TWO_REAL.site}) with its own install.bat, then restart Apex. It needs Custom Shaders Patch 0.2.9 or newer (build {TWO_REAL.minCspBuild}+).</>}
+        {ready ? <>App: apps\lua\TrafficTool · mode: new-modes\traffic · Custom Shaders Patch build {status.csp.build ?? '?'}{status.csp.build != null && status.csp.build < TWO_REAL.minCspBuild ? ` (too old: needs ${TWO_REAL.minCspBuild}+)` : ''} · used on {TRAFFIC_TRACK_TYPES.join(', ')} rounds. Apex installs {TWO_REAL.appZip} first and removes the old TrafficTool folder and cache\lua. The carpack is installed only after the app.</> : <>2REAL {TWO_REAL.testedVersion} ({TWO_REAL.site}). A previous install is removed (apps\lua\TrafficTool and cache\lua) only when {TWO_REAL.appZip} is ready, and the carpack goes in after the app. Needs Custom Shaders Patch 0.2.9 or newer (build {TWO_REAL.minCspBuild}+).</>}
       </div>
       <details style={{ marginTop: 8 }}>
         <summary style={{ cursor: 'pointer', fontSize: 12, fontWeight: 700 }}>Credits and licence</summary>
@@ -520,14 +520,33 @@ function MinutesInput({ value, onCommit, testId, label }: { value: number; onCom
 
 /** v1.5.1 Career autosave, optional re-assessment try-out, and benchmark sources. */
 function CareerSavesCard({ settings, set }: { settings: Settings; set: (p: Partial<Settings>) => void }) {
-  const { st, launchTryout } = useCareer()
+  const { st, launchTryout, save } = useCareer()
+  const season = st.seasons.find((s) => s.id === st.currentSeason) ?? st.seasons.at(-1)
+  const report = st.aiProfile && season ? difficultyReport(st, season.series) : null
   return (
     <Card hover={false} data-testid="settings-career-saves">
       <CardHead icon={<SaveIcon size={16} />} title="Career · General & saves" />
       <Row label="Career autosave" hint="Autosaves after every race result, purchase or sale, and when you quit. The last 3 autosaves are kept beside your 5 save slots (Career → Saves)."><Toggle on={settings.careerAutosave !== false} onChange={(x) => set({ careerAutosave: x })} label="Career autosave" /></Row>
-      <Row label="Re-assess AI difficulty" hint={`Drive the sponsor try-out again (5 laps of ${TRYOUT.track.name} in the ${TRYOUT.carName}) to reset the AI level from your current pace. Sponsors and money are unchanged.${st.aiProfile ? ` Current AI level: ${st.aiProfile.level}.` : ''}`}>
+      <Row label="Re-assess AI difficulty" hint={`Drive the sponsor try-out again (5 laps of ${TRYOUT.track.name} in the ${TRYOUT.carName}) to reset the AI level from your current pace. Sponsors and money are unchanged.${report ? ` ${report.label} field centre: AI ${report.played}.` : ''}`}>
         <button className="btn sm" data-testid="settings-reassess" disabled={!st.started || !!st.tryout?.live} onClick={() => launchTryout({ reassess: true })}><Flag size={14} /> Re-assess</button>
       </Row>
+      {report && season && (
+        <>
+          <Row label={`${report.label} difficulty`} hint={report.note}>
+            <span className="mono" data-testid="ai-difficulty-level">AI {report.played}</span>
+          </Row>
+          <Row label="Manual trim" hint={`Adds or removes up to ${AI_TRIM_MAX} AI points for this class only. The field stays within 70–100, and the leader stays within 2 points of the centre.`}>
+            <span className="row" style={{ gap: 8 }}>
+              <button className="btn sm" data-testid="ai-trim-down" disabled={report.trim <= AI_TRIM_MIN} onClick={() => { void save(setClassTrim(st, season.series, report.trim - 1)) }}>−</button>
+              <span className="mono" data-testid="ai-trim-value">{report.trim > 0 ? `+${report.trim}` : report.trim}</span>
+              <button className="btn sm" data-testid="ai-trim-up" disabled={report.trim >= AI_TRIM_MAX} onClick={() => { void save(setClassTrim(st, season.series, report.trim + 1)) }}>+</button>
+            </span>
+          </Row>
+          <Row label="Lock difficulty" hint="Stops pace adaptation for this class. The trim still applies.">
+            <Toggle on={report.locked} onChange={(x) => { void save(setClassLock(st, season.series, x)) }} label="Lock AI difficulty" />
+          </Row>
+        </>
+      )}
     </Card>
   )
 }

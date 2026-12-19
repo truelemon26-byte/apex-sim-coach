@@ -58,7 +58,7 @@ import { isAudioFile, isPlainObject, isSafeExternalUrl, isSafeId } from '../shar
 import { isCmInstallUri } from '../shared/career/cmInstall'
 import { recoverRaceIni } from './ac/launcher'
 import { applyTwoReal, detectTwoReal, recoverTwoReal, restoreTwoReal } from './ac/twoReal'
-import { disableCspDamageState, prepareCspDamage, syncCspDamageAfterSave } from './ac/cspDamageApp'
+import { disableCspDamageState, prepareCspDamage, readFieldDamage, syncCspDamageAfterSave } from './ac/cspDamageApp'
 import { openSplash, type SplashHandle } from './splash'
 import { INTRO_FILE, INTRO_RESOURCE_DIR, STARTUP_STATUS, StartupCoordinator, introMode, parseRange, splashCloseDelay, type RevealReason } from '../shared/startup'
 import { preparePureWeather, pureStatus } from './ac/pureWeather'
@@ -670,6 +670,8 @@ app.whenReady().then(async () => {
     // a failed wait must still end the race for the tray (reopens on a sensible screen) — never leave it hidden forever
     const r = await (harness ? harness.wait(h, env) : waitForResult(h, env, { isCancelled: () => watching !== h })).catch(() => null)
     if (cleanup) await cleanup().catch(() => null)
+    // Practice, qualifying and race: read every car's crash file before the player state file is switched off.
+    const fieldDamage = harness ? [] : await readFieldDamage(env.docs).catch(() => [])
     // v1.5.6: the session is over: the CSP damage app goes idle until Apex starts the next career session
     if (!harness) await disableCspDamageState(env.docs).catch(() => false)
     const benchResult = bench ? await finishBench(bench, env.docs, !!spec.tag.fixture).catch(() => null) : null
@@ -694,7 +696,7 @@ app.whenReady().then(async () => {
     if (watching === h) {
       watching = null
       const crash = await crashHint(env.docs, h.startedAt).catch(() => null)
-      send('ac:result', { tag: spec.tag, method: h.method, result: r?.parsed ?? null, file: r?.file ?? null, crash: r || autoEnded ? null : crash, bench: benchResult, ...(freeRoamMetres != null ? { freeRoamMetres } : {}), ...(damage ? { damage } : {}), ...(autoEnded ? { autoEnded } : {}), ...(finishLatch ? { finishLatch } : {}), ...(telemetry ? { telemetry } : {}), ...(jumpStart ? { jumpStart } : {}) })
+      send('ac:result', { tag: spec.tag, method: h.method, result: r?.parsed ?? null, file: r?.file ?? null, crash: r || autoEnded ? null : crash, bench: benchResult, ...(freeRoamMetres != null ? { freeRoamMetres } : {}), ...(damage ? { damage } : {}), ...(fieldDamage.length ? { fieldDamage } : {}), ...(autoEnded ? { autoEnded } : {}), ...(finishLatch ? { finishLatch } : {}), ...(telemetry ? { telemetry } : {}), ...(jumpStart ? { jumpStart } : {}) })
       await writeLatch(null)
       if (spec.tag.kind === 'freeroam') odoCheckpoint.clear() // the miles are in this result now: never counted again
     }

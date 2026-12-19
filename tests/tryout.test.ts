@@ -134,17 +134,19 @@ describe('later races use and adapt the AI level', () => {
     st = newSeason(st, { series: 'hothatch', car: careerCarById('hh-abarth500')!, carUid: st.cars[0].uid, tier: 1, tracks: STOCK_TRACKS.filter((t) => t.sim === 'ac' && t.type === 'club'), fallback: false, level: 'semipro', startDate: '2027-01-05T10:00:00Z' })
     return st
   }
-  it('specForRound uses the try-out level (+tier −1; v1.5.5 no stage bonus) instead of the tier suggestion', () => {
+  it('specForRound uses the class pace level, not tier or region stacked on the try-out', () => {
     const st = seasonWith(80)
-    expect(careerAiLevel(st, 1)).toBe(80); expect(careerAiLevel(st, 3, 'stage2')).toBe(82)
+    expect(careerAiLevel(st, 1)).toBe(80); expect(careerAiLevel(st, 3, 'stage2')).toBe(80)
+    expect(careerAiLevel(st, 4, 'street', 'international')).toBe(80)
     expect(careerAiLevel({ aiProfile: undefined }, 2)).toBe(suggestedAiLevel(2))
     const s = st.seasons[0]
     const { spec, grid } = specForRound(st, s, s.rounds[0], 'race', { driverName: 'L', installed: [], weathers: ['3_clear'], pool: ['abarth500'], model: 'abarth500', skin: null })
-    // v1.5.42: plus the season region's step (European +2, International +4)
-    const lvl = 80 + regionAiStep(s.region)
+    const lvl = careerAiLevel(st, s.tier, 'street', s.region, s.series)
     expect(spec.aiLevel).toBe(lvl)
+    expect(regionAiStep(s.region)).toBe(0)
     const mean = grid.entries.reduce((a, e) => a + e.aiLevel, 0) / grid.entries.length
     expect(Math.abs(mean - lvl)).toBeLessThan(6)
+    expect(Math.max(...grid.entries.map((e) => e.aiLevel))).toBeLessThanOrEqual(lvl + 2)
   })
   it('aggression offset moves every rival from their own aggression, clamped 0–100', () => {
     const st = seasonWith(80, 50)
@@ -154,7 +156,7 @@ describe('later races use and adapt the AI level', () => {
     // v1.5.4: the offset moves the rival's own (raw) aggression; the value written to race.ini is then braking-capped
     g1.entries.forEach((e, i) => { expect(e.aiAggressionRaw).toBe(Math.min(100, (g0.entries[i].aiAggressionRaw ?? g0.entries[i].aiAggression) + 20)); expect(e.aiAggression).toBeLessThanOrEqual(e.aiAggressionRaw!) })
   })
-  it('adapts from real AC results only: top quarter +1, last −3, and never piles the field at 100', () => {
+  it('adapts from real AC results only: a win can rise by 1, a top-5 finish does not, fixtures do not', () => {
     let st = seasonWith(85)
     const s = st.seasons[0]
     const field = s.rivals.length + 1
@@ -162,15 +164,16 @@ describe('later races use and adapt the AI level', () => {
     st = adaptAiAfterRound(settle(st, 0, 1), s.rounds[0].id)
     expect(st.aiProfile!.level).toBe(86)
     expect(adaptAiAfterRound(st, s.rounds[0].id)).toBe(st) // once per round
-    st = adaptAiAfterRound(settle(st, 1, field), s.rounds[1].id)
-    expect(st.aiProfile!.level).toBe(83)
+    const top5 = Math.min(5, field - 1)
+    st = adaptAiAfterRound(settle(st, 1, top5), s.rounds[1].id)
+    expect(st.aiProfile!.level).toBe(86) // still racing the leaders: do not make them faster
     const fixture = adaptAiAfterRound(settle(st, 2, 1, { fixture: true }), s.rounds[2].id)
-    expect(fixture.aiProfile!.level).toBe(83)
+    expect(fixture.aiProfile!.level).toBe(86)
     const pace = adaptAiAfterRound(settle(st, 2, 1, { basis: 'pace-target' }), s.rounds[2].id)
-    expect(pace.aiProfile!.level).toBe(83)
-    let up: CareerState = { ...st, aiProfile: { ...st.aiProfile!, level: 92, base: 85 } }
+    expect(pace.aiProfile!.level).toBe(86)
+    let up: CareerState = { ...st, aiProfile: { ...st.aiProfile!, level: 92, base: 85, classes: undefined } }
     up = adaptAiAfterRound(settle(up, 3, 1), s.rounds[3].id)
-    expect(up.aiProfile!.level).toBe(92) // field cap, so the front can still sit above
-    expect(up.aiProfile!.history.at(-1)!.reason).toMatch(/bound/)
+    expect(up.aiProfile!.level).toBeLessThanOrEqual(85 + 3 + 1) // try-out band, then at most the small win step
+    expect(up.aiProfile!.level).toBeLessThan(92)
   })
 })

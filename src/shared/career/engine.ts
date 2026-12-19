@@ -71,6 +71,8 @@ export interface Round {
   rewards?: import('./payout').SessionReward[]
   /** v1.5.4 damage recorded in each session (damage.ts, % per zone) */
   sessionDamage?: { key: string; zones: import('./damage').Zones }[]
+  /** Crashes on the AI cars this session (practice, qualifying or race). Index 0 is the player and is not listed. */
+  fieldDamage?: import('./damage').FieldHit[]
   /** v1.5.34 the conditions the race was launched in (Pure weather kind + time of day), for the press and the narrator */
   raceConditions?: { weather: string; timeOfDay: 'day' | 'dusk' | 'night'; at: string }
 }
@@ -220,14 +222,35 @@ export interface TryoutState {
   result: TryoutResult | null
   lastFail: { at: string; reason: string } | null
 }
+/**
+ * One class's AI difficulty (Zero to Apex style: a level per category, plus a manual trim and a lock).
+ * `level` is the field centre before trim. Older saves have no `classes` map; the try-out profile is the seed.
+ */
+export interface ClassAi {
+  level: number
+  /** Manual trim in AC points, -10..+10. Applied on top of `level`, then clamped to 70–100. */
+  trim: number
+  /** When set, pace adaptation does not move `level`. The trim still applies. */
+  locked: boolean
+  /** Clean races that have already moved or confirmed this class. The first ones may step a little further. */
+  races: number
+  /** Raw pace proposals (AC points, before smoothing) from the last few races. */
+  proposals: number[]
+  /** What the player last saw: the level, and why it did or did not move. */
+  note: string
+  source: 'tryout' | 'related' | 'average' | 'tier'
+  relatedFrom?: string
+}
 export interface AiProfile {
   level: number
   aggression: number
-  /** the try-out level; adaptation stays within ±AI_ADAPT_RANGE of it */
+  /** the try-out level. Until a class has its own pace samples, the field stays within a few points of this. */
   base: number
   source: 'tryout'
   updatedAt: string
-  history: { at: string; roundId: string; delta: number; level: number; reason: string }[]
+  history: { at: string; roundId: string; delta: number; level: number; reason: string; anomalous?: boolean; series?: string; gapPct?: number | null }[]
+  /** Per-series difficulty. Missing on saves from before the pace scaler. */
+  classes?: Partial<Record<string, ClassAi>>
 }
 /** A new career (started with the try-out) can't buy a garage or a car until the try-out is done. */
 export const tryoutPending = (st: CareerState) => !!st.started && !!st.tryout && st.tryout.status !== 'done' && !st.tryout.result && st.cars.length === 0

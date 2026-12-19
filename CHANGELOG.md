@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.0.9 — 2026-12-19
+
+- Fixed AI difficulty scaling. Beta 1.0.8 added event tier (up to +3), European +2 / International +4, and a front-runner bonus of up to +4 on top of a level that rose by 1 after every top-quarter finish. In Assetto Corsa one AI point is about 0.7% of a lap, so that stack was about ten seconds a lap and the leaders could not be caught.
+- Each series now keeps its own AI level. A new class starts from a related class you have already raced, or from your average, or from the try-out. Tier and region no longer add AI points.
+- After a race the level moves from your clean pace (best lap and median) against the edge of the top 3, preferring qualifying when Assetto Corsa recorded it. Steps are symmetric, smoothed over the last 3 races, and capped at 4 points while a class is new and 2 points after that (about 1.4–2.8 seconds, not 10).
+- A lap-time gap over 3% on a short, wet, or retired sample is ignored. A clean gap that large is clamped to 3% before the step cap.
+- The fastest AI is at most 2 points ahead of the class centre. Skill order is kept. Ballast and restrictor still only even out car differences.
+- A saved 1.0.8 level that walked well above the try-out is pulled back into that band on the next race. Settings shows the class level, a ±10 trim, and a lock. The weekend grid says why the level is what it is.
+- Crashes in Practice, Qualifying and Race are kept for the player's car even when the session ends as a DNF or Assetto Corsa closes early. AI cars' crashes are recorded too, and a wrecked rival's lap is not used as their pace, so a crash cannot move AI difficulty or turn a finished session into a DNF.
+- 2REAL is updated to the 2.2.17 early-access app. Installing it removes the old `apps\lua\TrafficTool` folder and the `cache\lua*` folders first. The app is installed before the carpack.
+
 ## v1.5.47 — 2026-12-18
 
 - Fixed early season closure counting as a championship win: closing a season early now forfeits championship bonus, trophy, prize car, and National/European/International branch progression; all scheduled rounds must be completed.

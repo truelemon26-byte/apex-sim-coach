@@ -5,7 +5,7 @@ import { HARDCORE_BANNER, hardcoreRules, roundBadges, CIRCUIT_ONLY_LABEL, restri
 import { isRetiredTrack } from '@shared/tracklib/retired'
 import { Car, Flag, Gamepad2, Headphones, Play, Rocket, Square, Timer, Users, Volume2 } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { BAND_LABEL, ENGINEER, EVENT_TIERS, NO_TWO_REAL, SERIES, TWO_REAL, twoRealPlanFor, acModelFor, briefing, buildGrid, classify, debrief, ensureRoster, findRound, fmtCr, suggestedAiLevel, careerAiLevel, fitToPitboxes, balanceOptionsFrom, stageNoteFor, stageSpecFor, sessionMinutes, fieldSetupFor, DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, EVENT_FORMAT_LABEL, SPRINT_LAPS, eventFormatFor, raceLapsForRound, raceSessionLabel, stageLabel, type GridPlan, type SessionKind } from '@shared/career'
+import { BAND_LABEL, ENGINEER, EVENT_TIERS, NO_TWO_REAL, SERIES, TWO_REAL, twoRealPlanFor, acModelFor, briefing, buildGrid, classify, debrief, ensureRoster, findRound, fmtCr, suggestedAiLevel, careerAiLevel, difficultyReport, fitToPitboxes, balanceOptionsFrom, stageNoteFor, stageSpecFor, sessionMinutes, fieldSetupFor, DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, EVENT_FORMAT_LABEL, SPRINT_LAPS, eventFormatFor, raceLapsForRound, raceSessionLabel, stageLabel, type GridPlan, type SessionKind } from '@shared/career'
 import { Card, CardHead } from '../../components/ui'
 import { DriverPhoto } from '../../components/career/photos'
 import { HowLaunching } from '../../components/career/launch'
@@ -232,7 +232,7 @@ export function Weekend() {
                 ))}
               </div>
             )}
-            {plan.active && <div className="dim" style={{ fontSize: 11.5, marginTop: 8, lineHeight: 1.45 }}>Hover a row for why. Practice and qualifying run traffic-free. Racing AI strength and aggression are not 2REAL settings: they stay with your try-out level (AI level {careerAiLevel(st, f.season.tier, stage, f.season.region)}). Your own 2REAL mode settings are backed up and put back when AC closes. Built against 2REAL {TWO_REAL.testedVersion}; not yet run end-to-end in AC.</div>}
+            {plan.active && <div className="dim" style={{ fontSize: 11.5, marginTop: 8, lineHeight: 1.45 }}>Hover a row for why. Practice and qualifying run traffic-free. Racing AI strength is this class's pace level (AI {careerAiLevel(st, f.season.tier, stage, f.season.region, f.season.series)}), not a 2REAL setting. Your own 2REAL mode settings are backed up and put back when AC closes. Built against 2REAL {TWO_REAL.testedVersion}; not yet run end-to-end in AC.</div>}
           </Card>
         )
       })()}
@@ -243,6 +243,7 @@ export function Weekend() {
         return (
           <Card hover={false} style={{ padding: 18, marginTop: 16 }}>
             <CardHead icon={<Users size={16} />} title="The grid" right={<span className="dim" style={{ fontSize: 11 }}>Same class only · AI level per driver from their rating ± form · {g.distinctModels} car model{g.distinctModels === 1 ? '' : 's'}</span>} />
+            {(() => { const d = difficultyReport(st, f.season.series); return <div className="dim" data-testid="ai-difficulty-note" style={{ fontSize: 12.5, marginBottom: 10, lineHeight: 1.45 }}>Class AI <b className="mono">{d.played}</b>, leader at most <b className="mono">{d.leader}</b> ({d.leaderGapSec} s on a 2:00 lap). {d.note}</div> })()}
             {g.hint && <div className="chip amber" style={{ marginBottom: 10, whiteSpace: 'normal' }}>{g.hint} <button className="btn sm" style={{ marginLeft: 8 }} onClick={() => go('dealer')}>Mod list</button></div>}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: 6 }} data-testid="grid-briefing">
               {g.entries.map((e) => (

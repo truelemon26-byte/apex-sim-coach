@@ -479,7 +479,7 @@ export function specForCupRound(st: CareerState, cup: CupSeason, round: CupRound
     if (frOnly) throw new Error(frOnly)
   }
   const model = cup.car.model.toLowerCase()
-  const suggested = careerAiLevel(st, 1, 'street')
+  const suggested = careerAiLevel(st, 1, 'street', cup.region, cup.series)
   const eventId = `${cup.id}-${round.id}`
   const rivals = cup.rivals.map((r) => profileByName(st, cup.series, r.name)).filter((p): p is NonNullable<typeof p> => !!p)
   // Clubman independents sizing, clamped to the layout's pit boxes
