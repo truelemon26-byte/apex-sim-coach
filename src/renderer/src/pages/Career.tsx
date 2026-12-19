@@ -4,6 +4,7 @@ import { PressRoom } from '../components/career/PressRoom'
 import { pendingInterviews } from '@shared/career'
 import { openCareerSettings } from '../lib/careerSettingsNav'
 import { NowPlaying } from '../components/NowPlaying'
+import { Storyline } from '../components/career/Storyline'
 import { Settings as SettingsIcon } from 'lucide-react'
 import { AnimatePresence, MotionConfig, motion, type Variants } from 'framer-motion'
 import { useEffect, useState } from 'react'
@@ -48,7 +49,7 @@ import { useTutorial } from '../components/career/CareerTutorial'
 const PAGE: Variants = { hidden: { opacity: 0, x: 40, filter: 'blur(6px)' }, show: { opacity: 1, x: 0, filter: 'blur(0px)', transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] as const, staggerChildren: 0.05 } }, exit: { opacity: 0, x: -30, filter: 'blur(4px)', transition: { duration: 0.18 } } }
 
 const TABS: { id: CareerTab; label: string }[] = [
-  { id: 'hub', label: 'Hub' }, { id: 'dealer', label: 'Dealership' }, { id: 'garage', label: 'Garage' }, { id: 'driver', label: 'Driver & kit' }, { id: 'helmets', label: 'Helmets' }, { id: 'licences', label: 'Licence centre' },
+  { id: 'hub', label: 'Hub' }, { id: 'story', label: 'Storyline' }, { id: 'dealer', label: 'Dealership' }, { id: 'garage', label: 'Garage' }, { id: 'driver', label: 'Driver & kit' }, { id: 'helmets', label: 'Helmets' }, { id: 'licences', label: 'Licence centre' },
   { id: 'calendar', label: 'Calendar' }, { id: 'season', label: 'Season planner & logistics' }, { id: 'weekend', label: 'Race weekend' }, { id: 'freeroam', label: 'Free Roam' }, { id: 'rivals', label: 'Rivals' }, { id: 'feed', label: 'Paddock Feed' }, { id: 'press', label: 'Press Room' }, { id: 'cup', label: 'Clubman Cup' }, { id: 'trophyroom', label: 'Trophy Room' }, { id: 'trophies', label: 'Trophies & unlocks' }, { id: 'team', label: 'Sponsors & teams' }, { id: 'ledger', label: 'Ledger' }, { id: 'saves', label: 'Saves' }, { id: 'tryout', label: 'Try-out & benchmark' }, { id: 'about', label: 'About & credits' }
 ]
 
@@ -88,7 +89,7 @@ export default function Career() {
   const body = showEntry ? <CareerEntry onContinue={() => { slots.setEntered(true); setTab('hub') }} onNew={newCareer} />
     : tab === 'saves' ? <SavesPanel onLoaded={() => setTab('hub')} />
     : gated ? (pending || (st.started && tab === 'tryout') ? <Tryout /> : <Start />)
-    : tab === 'tryout' ? <Tryout /> : tab === 'hub' ? <Hub /> : tab === 'dealer' ? <Dealer /> : tab === 'garage' ? <GarageTab /> : tab === 'driver' ? <Driver /> : tab === 'helmets' ? <Helmets /> : tab === 'licences' ? <Licences /> : tab === 'season' ? <Season /> : tab === 'calendar' ? <CalendarPage /> : tab === 'weekend' ? <Weekend /> : tab === 'freeroam' ? <FreeRoam /> : tab === 'team' ? <Team /> : tab === 'trophies' ? <Trophies /> : tab === 'trophyroom' ? <TrophyRoom /> : tab === 'cup' ? <CupPage /> : tab === 'rivals' ? <Rivals /> : tab === 'feed' ? <PaddockFeed /> : tab === 'press' ? <PressRoom /> : tab === 'about' ? <About /> : <Ledger />
+    : tab === 'tryout' ? <Tryout /> : tab === 'hub' ? <Hub /> : tab === 'story' ? <Storyline /> : tab === 'dealer' ? <Dealer /> : tab === 'garage' ? <GarageTab /> : tab === 'driver' ? <Driver /> : tab === 'helmets' ? <Helmets /> : tab === 'licences' ? <Licences /> : tab === 'season' ? <Season /> : tab === 'calendar' ? <CalendarPage /> : tab === 'weekend' ? <Weekend /> : tab === 'freeroam' ? <FreeRoam /> : tab === 'team' ? <Team /> : tab === 'trophies' ? <Trophies /> : tab === 'trophyroom' ? <TrophyRoom /> : tab === 'cup' ? <CupPage /> : tab === 'rivals' ? <Rivals /> : tab === 'feed' ? <PaddockFeed /> : tab === 'press' ? <PressRoom /> : tab === 'about' ? <About /> : <Ledger />
   return (
     <Ctx.Provider value={{ ask, go, sel }}>
       <MotionConfig reducedMotion={reduce ? 'always' : 'user'}>

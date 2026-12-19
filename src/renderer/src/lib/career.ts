@@ -139,7 +139,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
   load: async () => {
     const raw = (await api.career.get()) as CareerState
     // v1.5.11: old saves get a career calendar (in-game date + the running season's emails / news) on load
-    const synced = careerEngine.expireStaleInterviews(syncCalendar(raw))
+    const synced = careerEngine.advanceStory(careerEngine.expireStaleInterviews(syncCalendar(raw)))
     // unlocks already earned by an older save are recorded quietly (listed in the cabinet, not replayed)
     const { state: st, fresh } = applyUnlocks(synced)
     set({ st, loaded: true })
@@ -148,7 +148,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
   },
   save: async (st0) => {
     const prev = get().st
-    const { state: st, fresh } = applyUnlocks(careerEngine.expireStaleInterviews(syncCalendar(st0)))
+    const { state: st, fresh } = applyUnlocks(careerEngine.advanceStory(careerEngine.expireStaleInterviews(syncCalendar(st0))))
     set({ st })
     if (fresh.length) {
       const show = fresh.slice(0, 4)
@@ -172,7 +172,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
     }
   },
   replace: async (st0) => {
-    const { state: st } = applyUnlocks(careerEngine.expireStaleInterviews(syncCalendar(st0)))
+    const { state: st } = applyUnlocks(careerEngine.advanceStory(careerEngine.expireStaleInterviews(syncCalendar(st0))))
     set({ st, loaded: true, acLaunch: null, lastTable: null, celebration: null, unlockQueue: [] })
     await api.career.set(st)
   },

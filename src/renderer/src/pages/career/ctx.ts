@@ -6,7 +6,7 @@ import { unlockedSystems, type CareerCar, type LicenceContext, type Round, type 
 import type { TrackEntry } from '@shared/tracklib/library'
 import type { ConfirmReq } from '../../components/career/parts'
 
-export type CareerTab = 'hub' | 'dealer' | 'garage' | 'driver' | 'helmets' | 'licences' | 'season' | 'weekend' | 'team' | 'ledger' | 'trophies' | 'trophyroom' | 'rivals' | 'about' | 'tryout' | 'saves' | 'cup' | 'freeroam' | 'press' | 'feed' | 'calendar'
+export type CareerTab = 'hub' | 'dealer' | 'garage' | 'driver' | 'helmets' | 'licences' | 'season' | 'weekend' | 'team' | 'ledger' | 'trophies' | 'trophyroom' | 'rivals' | 'about' | 'tryout' | 'saves' | 'cup' | 'freeroam' | 'press' | 'feed' | 'calendar' | 'story'
 export const Ctx = createContext<{ ask: (r: ConfirmReq) => void; go: (t: CareerTab, sel?: string) => void; sel: string | null }>({ ask: () => {}, go: () => {}, sel: null })
 export const useCtx = () => useContext(Ctx)
 
