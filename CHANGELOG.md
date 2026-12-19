@@ -1,5 +1,9 @@
 # Changelog
 
+## Beta 1.0.4 — 2026-12-19
+
+- Race and championship trophy cards were blank because the 3D viewer sat in a box with no width. Each card now has a real size, so the bundled 1st, 2nd and 3rd place models show.
+
 ## Beta 1.0.3 — 2026-12-19
 
 - Base is Apex Career Sim Beta 1.0.2. Engine types, the upgrade screen, 3D preview, boost bars, workshop discounts, trophies shelf, career ladder and circuits stay as in the beta.

@@ -97,7 +97,7 @@ export function Trophies() {
           <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: 10 }}>
             {st.trophies.map((t, i) => (
               <motion.div key={t.id} initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.05, type: 'spring' }} style={{ padding: 12, borderRadius: 14, textAlign: 'center', border: '1px solid var(--line)' }}>
-                <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 6 }}><RaceTrophyModel trophy={t} size={96} /></div>
+                <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 6, width: '100%' }}><RaceTrophyModel trophy={t} size={96} /></div>
                 <div style={{ fontWeight: 800, fontSize: 12.5 }}>{t.title}</div><div className="dim" style={{ fontSize: 11 }}>{t.detail}</div>{t.hardcore ? <span className="chip red" style={{ fontSize: 9.5, marginTop: 4 }}>Hardcore</span> : st.hardcoreBroken && t.at >= st.hardcoreBroken.at ? <span className="chip amber" style={{ fontSize: 9.5, marginTop: 4 }}>Non-hardcore</span> : null}
               </motion.div>
             ))}

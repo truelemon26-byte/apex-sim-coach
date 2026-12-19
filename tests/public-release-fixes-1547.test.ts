@@ -228,8 +228,8 @@ describe('v1.5.47 follow-up: remaining labels and other launch paths', () => {
 describe('Apex Career Sim Beta 1.0 rename', () => {
   it('shows Apex Career Sim Beta 1.0 and keeps internal version numeric', async () => {
     const v = await import('../src/shared/appVersion')
-    expect(v.APP_VERSION).toBe('1.0.3')
-    expect(v.APP_TITLE).toBe('Apex Career Sim Beta 1.0.3')
+    expect(v.APP_VERSION).toBe('1.0.4')
+    expect(v.APP_TITLE).toBe('Apex Career Sim Beta 1.0.4')
     const pkg = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8'))
     expect(pkg.productName).toBe('Apex Career Sim')
     expect(pkg.name).toBe('apex-sim-coach')
