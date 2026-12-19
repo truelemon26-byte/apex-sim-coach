@@ -198,8 +198,8 @@ export const useCareer = create<CareerUI>((set, get) => ({
     const level = useApp.getState().profile.level
     // v1.5.11: entering a round early travels the career calendar to its race day (emails / news on the way arrive)
     const travel: { report: SimReport | null } = { report: null }
-    if (!get().act((s) => { const a = advanceCalendarTo(s, f.round.date); travel.report = a.report; return enterRound(a.state, roundId, car, level) }, { ok: 'Entered — costs paid. Check the briefing.' })) return false
-    if (travel.report?.days) set({ toast: { text: `Entered — costs paid. Travelled to race day: ${travel.report.days} day${travel.report.days > 1 ? 's' : ''}${travel.report.arrived.length ? `, ${travel.report.arrived.length} new inbox / feed item${travel.report.arrived.length > 1 ? 's' : ''}` : ''}.`, tone: 'ok' } })
+    if (!get().act((s) => { const a = advanceCalendarTo(s, careerEngine.practiceDay(f.round.date)); travel.report = a.report; return enterRound(a.state, roundId, car, level) }, { ok: 'Entered — costs paid. Check the briefing.' })) return false
+    if (travel.report?.days) set({ toast: { text: `Entered — costs paid. Travelled to Friday practice: ${travel.report.days} day${travel.report.days > 1 ? 's' : ''}${travel.report.arrived.length ? `, ${travel.report.arrived.length} new inbox / feed item${travel.report.arrived.length > 1 ? 's' : ''}` : ''}.`, tone: 'ok' } })
     // pace reference: own baseline on this track+car, else a record-based estimate, else set by practice
     const app = useApp.getState()
     const round = findRound(get().st, roundId)!.round

@@ -11,6 +11,8 @@
 // The driver's own level comes only from real data: settled, non-fixture rounds where a reference
 // lap exists (pace vs target). With no real data the career's suggested level is used unchanged.
 import { SERIES, RIVAL_NAMES, fmtCr, type SeriesId, type Stage, type TrackType } from './catalog'
+import { nextWeekdayEvent, practiceDay, weekdayUtc } from './seasonCalendar'
+import { addDays, dayOf } from './conditions'
 import { CareerError, rng, tx, type CareerState } from './engine'
 import type { PoolTrack } from './tracks'
 import { isNorthTynesideTrack, isParisRaceRoute, isRetiredTrack } from '../tracklib/retired'
@@ -301,6 +303,8 @@ export interface RivalChallenge {
   series: SeriesId
   createdAt: string
   expiresAt: string
+  /** In-game day of the rival race. Monday to Thursday, never a championship weekend. */
+  eventDay?: string
   format: ChallengeFormat
   track: PoolTrack
   /** Liam's garage car he must use (OwnedCar.uid) and its AC model id. */
@@ -413,9 +417,22 @@ export function generateChallenges(st: CareerState, ctx: ChallengeContext): Care
     expiresAt: new Date(ctx.now.getTime() + CHALLENGE_EXPIRY_DAYS * 86400000).toISOString(),
     format, track, carUid: pick.carUid, carModel: pick.model, rivalCar: { model: rivalModel, skin: rivalSkin },
     conditions: { weather, timeMin: 10 * 60 + Math.floor(r() * 7) * 60 }, laps,
-    aiLevel: challengeAiLevel(pick.p, level, ctx.suggested, eventId), aggression: pick.p.aggression, stake, message, status: 'open'
+    aiLevel: challengeAiLevel(pick.p, level, ctx.suggested, eventId), aggression: pick.p.aggression, stake, message, status: 'open',
+    eventDay: challengeEventDay(st, day)
   }
   return { ...st, seq, challenges: [...(st.challenges ?? []), ch] }
+}
+
+/** Rival races sit on a free Monday–Thursday, never on a championship Friday–Sunday. */
+export function challengeEventDay(st: CareerState, from: string): string {
+  const taken = new Set<string>()
+  for (const s of st.seasons) for (const r of s.rounds) {
+    const sun = dayOf(r.date)
+    if (weekdayUtc(sun) === 0) { taken.add(practiceDay(sun)); taken.add(addDays(sun, -1)); taken.add(sun) }
+  }
+  for (const c of st.cup?.seasons ?? []) for (const r of c.rounds) taken.add(dayOf(r.date))
+  for (const c of st.challenges ?? []) if (c.eventDay && (c.status === 'open' || c.status === 'accepted')) taken.add(c.eventDay)
+  return nextWeekdayEvent(from, taken)
 }
 
 /** v1.4.4: open/accepted challenges whose track doesn't suit the car's class get a suitable track re-picked
