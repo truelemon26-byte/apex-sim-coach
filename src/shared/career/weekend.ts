@@ -108,6 +108,7 @@ export function briefing(o: { season: Season; round: Round; car: CareerCar; stag
   if (rally) lines.push(`${ev.stages} timed stages, solo against the clock with no AI on the road. Each stage is one timed run; an invalid run costs 10 seconds.`)
   else if (sprint) lines.push(`Sprint on a ${o.round.track.type === 'street' ? 'street' : o.round.track.type === 'hillclimb' ? 'hillclimb' : 'rally'} road: practice ${o.practiceMin ?? DEFAULT_PRACTICE_MIN} minutes (optional), qualifying ${o.qualifyingMin ?? DEFAULT_QUALIFYING_MIN} minutes, then ${SPRINT_LAPS} lap of the full layout against the AI from a standing start. Invalid laps cost 5 seconds each and count as incidents.`)
   else lines.push(`Practice ${o.practiceMin ?? DEFAULT_PRACTICE_MIN} minutes (optional), qualifying ${o.qualifyingMin ?? DEFAULT_QUALIFYING_MIN} minutes, race ${raceLapsForRound(o.season, o.round, ev.raceLaps)} laps. Invalid laps cost 5 seconds each and count as incidents.`)
+  lines.push('The ideal racing line is on in practice and qualifying, and always off in the race.')
   if (o.ref) lines.push(`Pace reference ${fmt(o.ref.lap)} (${o.ref.source}). ${o.ref.note}`)
   else lines.push('No pace reference yet — practice first, and your practice median sets the field.')
   if (o.ref) {

@@ -143,6 +143,8 @@ export function buildRaceIni(s: LaunchSpec): string {
     TRACK: s.track.folder, CONFIG_TRACK: s.track.layout ?? '', MODEL: s.car.model, MODEL_CONFIG: '', SKIN: s.car.skin ?? '',
     CARS: grid.length + 1, AI_LEVEL: Math.round(s.aiLevel), DRIFT_MODE: 0, RACE_LAPS: raceLapsOf(s.session, s.laps) ?? 0,
     FIXED_SETUP: b(s.fixedSetup), PENALTIES: b(s.penalties), JUMP_START_PENALTY: s.jumpStartPenalty,
+    // Ideal line is on for practice and qualifying, always off for the race (and a rally stage, which is the race).
+    IDEAL_LINE: s.session === 'race' || s.session === 'stage' ? 0 : 1,
     // v1.5.2: CSP "new mode" selector (2REAL's traffic mode); only when 2REAL is driving this session
     ...(s.twoReal?.active ? { __CM_CUSTOM_MODE: s.twoReal.mode } : {})
   }])

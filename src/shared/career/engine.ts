@@ -34,6 +34,8 @@ import { ensureRoster, type RivalChallenge, type RivalProfile } from './rivals'
 import { carryFollowers, followersFor, promoteDrivers } from './driverPersona'
 import type { CupState } from './cup'
 import { deliverRdPackages } from './upgradeSystem'
+import { ENGINE_TYPES } from './engineTypes'
+import { ENGINE_PARTS, PART_MAX_LEVEL, partLevel, partLevelAllowed } from './engineParts'
 /** v3 (v1.5): seasons carry a region; the driver can set track lengths (lengthOverrides). */
 export const CAREER_VERSION = 3
 
@@ -946,6 +948,51 @@ export function rivalTimes(season: Season, round: Round, ref: number, laps: numb
 
 export interface Outcome { position: number; cleanLaps: number; spreadOk: boolean; incidents: number; cleanRun: number; spread: number | null; stageTargetsMet?: number; stagesTotal?: number; fixture?: boolean; sessionId?: string; /** v1.4.2: position read from AC's race_out.json instead of vs pace targets */ basis?: 'pace-target' | 'ac-result' }
 
+/** Rare sponsor gift: about 1 in 16 classified races, a sponsor hands over a part, an engine, or a car. */
+export const SPONSOR_GIFT_CHANCE = 1 / 16
+
+/** After a real classified race, a sponsor may gift a part, an engine or a car. Nothing is charged. */
+export function sponsorGift(st: CareerState, season: Season, car: CareerCar, roundId: string, at: string): CareerState {
+  if (!st.sponsors.length) return st
+  const roll = rng(`sponsor-gift-${roundId}`)()
+  if (roll >= SPONSOR_GIFT_CHANCE) return st
+  const sp = st.sponsors[Math.floor(rng(`sponsor-gift-who-${roundId}`)() * st.sponsors.length)]
+  const name = SPONSORS.find((x) => x.id === sp.id)?.name ?? 'A sponsor'
+  const own = st.cars.find((c) => c.uid === season.carUid) ?? st.cars.find((c) => c.carId === car.id)
+  const kind = rng(`sponsor-gift-kind-${roundId}`)()
+  if (kind < 0.5 && own) {
+    const open = ENGINE_PARTS.filter((p) => partLevel(own, p.id) < PART_MAX_LEVEL && partLevelAllowed(own.stage, partLevel(own, p.id) + 1))
+    if (open.length) {
+      const p = open[Math.floor(rng(`sponsor-gift-part-${roundId}`)() * open.length)]
+      const next = partLevel(own, p.id) + 1
+      const s = {
+        ...st,
+        cars: st.cars.map((c) => (c.uid === own.uid ? { ...c, parts: { ...(c.parts ?? {}), [p.id]: next }, calibration: { ...(c.calibration ?? {}), [p.id]: 0 } } : c)),
+      }
+      return news(s, 'sponsor', `${name} gifted a ${p.short} upgrade (level ${next}) for the ${car.name}.`, undefined, at)
+    }
+  }
+  if (kind < 0.8 && own) {
+    const current = own.engineType ?? 'stock'
+    const pool = ENGINE_TYPES.filter((e) => e.id !== 'stock' && e.id !== current)
+    if (pool.length) {
+      const e = pool[Math.floor(rng(`sponsor-gift-engine-${roundId}`)() * pool.length)]
+      const s = { ...st, cars: st.cars.map((c) => (c.uid === own.uid ? { ...c, engineType: e.id } : c)) }
+      return news(s, 'sponsor', `${name} gifted a ${e.name} for the ${car.name}. ${e.style}.`, undefined, at)
+    }
+  }
+  const owned = new Set(st.cars.map((c) => c.carId))
+  const bay = carBayCheck(st)
+  const pool = allCareerCars().filter((c) => c.series === season.series && !owned.has(c.id) && seriesGate(st, c.series).open)
+  if (bay.ok && pool.length) {
+    const gift = pool[Math.floor(rng(`sponsor-gift-car-${roundId}`)() * pool.length)]
+    const [uid, seq] = nextId(st, 'car')
+    const s = { ...st, seq, cars: [...st.cars, { uid, carId: gift.id, stage: 'street' as const, livery: null, skins: [], activeSkin: null, boughtAt: at, spent: 0, events: 0 }], activeCar: st.activeCar ?? uid }
+    return news(s, 'sponsor', `${name} gifted a ${gift.name}. It is in the garage.`, undefined, at)
+  }
+  return st
+}
+
 /** Settle a race: points, prize, bonuses, repairs, loan repayment, sponsor objectives, standings, news. */
 export function settleRound(st: CareerState, roundId: string, o: Outcome, car: CareerCar, rivalOrder: { id: string; position: number }[] = [], at = new Date().toISOString()): CareerState {
   const found = findRound(st, roundId) ?? fail('Round not found.')
@@ -996,6 +1043,7 @@ export function settleRound(st: CareerState, roundId: string, o: Outcome, car: C
       if (met) s = tx(s, ob.pay, 'sponsor', `${d.name}: ${ob.label}`, roundId, at)
     }
   }
+  if (o.basis === 'ac-result') s = sponsorGift(s, season, car, roundId, at)
   // v1.5.36 (A3): negotiated podium bonus from the team contract
   const podiumBonus = podiumBonusFor(s, pos)
   if (podiumBonus) s = tx(s, podiumBonus, 'salary', `${TEAMS.find((t) => t.id === s.team?.id)?.name ?? 'Team'} podium bonus (R${round.index})`, roundId, at)

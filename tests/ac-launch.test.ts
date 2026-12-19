@@ -18,7 +18,7 @@ const spec = (o: Partial<LaunchSpec> = {}): LaunchSpec => ({
 describe('race.ini generation (keys per actools Game.Properties.cs)', () => {
   it('race: player car, bots with per-driver AI_LEVEL/AI_AGGRESSION, laps, start slot, weather, sun', () => {
     const ini = parseIni(buildRaceIni(spec()))
-    expect(ini.RACE).toMatchObject({ TRACK: 'magione', CONFIG_TRACK: '', MODEL: 'abarth500', SKIN: 'red_white', CARS: '3', AI_LEVEL: '87', RACE_LAPS: '6', PENALTIES: '1', JUMP_START_PENALTY: '1', FIXED_SETUP: '0' })
+    expect(ini.RACE).toMatchObject({ TRACK: 'magione', CONFIG_TRACK: '', MODEL: 'abarth500', SKIN: 'red_white', CARS: '3', AI_LEVEL: '87', RACE_LAPS: '6', PENALTIES: '1', JUMP_START_PENALTY: '1', FIXED_SETUP: '0', IDEAL_LINE: '0' })
     expect(ini.CAR_0).toMatchObject({ MODEL: '-', SKIN: 'red_white', DRIVER_NAME: 'Liam Gate' })
     expect(ini.CAR_1).toMatchObject({ MODEL: 'ks_alfa_mito_qv', SKIN: 'rosso', AI_LEVEL: '91', AI_AGGRESSION: '34', DRIVER_NAME: 'Rival A' }) // v1.5.5: 40 mapped into the light-car band 25..48
     expect(ini.CAR_2).toMatchObject({ MODEL: 'abarth500', AI_LEVEL: '84', AI_AGGRESSION: '28' }) // v1.5.5 band floor 25
@@ -32,9 +32,11 @@ describe('race.ini generation (keys per actools Game.Properties.cs)', () => {
     expect(p.SESSION_0).toMatchObject({ TYPE: '1', SPAWN_SET: 'PIT', DURATION_MINUTES: '20' })
     expect(p.RACE.RACE_LAPS).toBe('0')
     expect(p.CAR_2).toBeDefined()
+    expect(p.RACE.IDEAL_LINE).toBe('1')
     const q = parseIni(buildRaceIni(spec({ session: 'qualifying' })))
     expect(q.SESSION_0).toMatchObject({ TYPE: '2', SPAWN_SET: 'PIT', DURATION_MINUTES: '25' })
     expect(q.SESSION_0.LAPS).toBeUndefined()
+    expect(q.RACE.IDEAL_LINE).toBe('1')
   })
   it('hotlap / time attack / rally stage are solo (no AI cars)', () => {
     const h = parseIni(buildRaceIni(spec({ session: 'hotlap', track: { folder: 'ks_brands_hatch', layout: 'indy' } })))
