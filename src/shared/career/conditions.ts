@@ -78,6 +78,25 @@ export const hemisphereOf = (country?: string | null): 'north' | 'south' => (geo
 /** "YYYY-MM-DD" (UTC calendar day) of an ISO string / Date. */
 export const dayOf = (d: string | Date): string => (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : new Date(d).toISOString().slice(0, 10))
 export const addDays = (day: string, n: number): string => new Date(Date.parse(dayOf(day) + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10)
+/** 0 = Sunday … 6 = Saturday, on the UTC calendar day. */
+export const utcWeekday = (day: string): number => new Date(dayOf(day) + 'T12:00:00Z').getUTCDay()
+/** The Sunday the race is held. A Sunday stays put; any other day moves forward to Sunday. */
+export function raceSunday(date: string): string {
+  const d = dayOf(date)
+  const dow = utcWeekday(d)
+  return dow === 0 ? d : addDays(d, 7 - dow)
+}
+export type WeekendSession = 'practice' | 'qualifying' | 'race' | 'stage'
+/** Practice is always the Friday before the race, qualifying the Saturday, and the race (or rally stages) the Sunday. */
+export function weekendSessionDate(date: string, session: WeekendSession): string {
+  const sunday = raceSunday(date)
+  if (session === 'practice') return addDays(sunday, -2)
+  if (session === 'qualifying') return addDays(sunday, -1)
+  return sunday
+}
+export const WEEKEND_DAY_NAME: Record<WeekendSession, 'Friday' | 'Saturday' | 'Sunday'> = {
+  practice: 'Friday', qualifying: 'Saturday', race: 'Sunday', stage: 'Sunday'
+}
 export const daysBetween = (a: string, b: string): number => Math.round((Date.parse(dayOf(b) + 'T00:00:00Z') - Date.parse(dayOf(a) + 'T00:00:00Z')) / 86400000)
 export const fmtDay = (day: string, o: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) => new Date(dayOf(day) + 'T12:00:00Z').toLocaleDateString('en-GB', { ...o, timeZone: 'UTC' })
 export const fmtClock = (min: number) => { const m = ((Math.round(min) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0') }

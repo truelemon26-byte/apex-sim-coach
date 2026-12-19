@@ -119,7 +119,8 @@ describe('career tabs render only real images (FIXTURE career)', () => {
     const w = window as unknown as { __apexCareerTab: (t: string) => void }
     await act(async () => { w.__apexCareerTab('trophies'); await wait(80) })
     expect(host.querySelectorAll('[data-testid="trophy-still"]').length).toBeGreaterThanOrEqual(23) // v1.5: achievement trophies show the Meshy replica stills
-    expect(host.querySelectorAll('[data-testid="trophy-photo"]').length).toBeGreaterThanOrEqual(1) // race-result trophies keep the Commons photos
+    expect(host.querySelectorAll('[data-testid="race-trophy-model"]').length).toBeGreaterThanOrEqual(1) // race and championship trophies are the 3D podium models
+    expect(host.querySelectorAll('[data-testid="trophy-photo"]').length).toBe(0)
     await act(async () => { w.__apexCareerTab('driver'); await wait(80) })
     expect(host.querySelector('[data-testid="driver-photo"]')!.textContent).toContain('LG')
     // v1.4.7: attributes are whole numbers, never raw floats

@@ -3,9 +3,8 @@ import { Award, Briefcase, Handshake, Trophy } from 'lucide-react'
 import { SPONSORS, SPONSOR_ARCHETYPE_LABEL, SPONSOR_TIER_LABEL, TEAMS, acceptBranchOffer, acceptSeat, contractSalary, declineBranchOffer, declineSeat, dropSponsor, fmtCr, hasStoryFlag, licenceGrade, moraleRetainerBonus, negotiateSeat, negotiationChance, pendingBranchOffers, seatOffers, signSponsor, signTeam, sponsorArchetype, sponsorTier, sponsorUnlockText, teamObjectives, teamOffers, teammateView } from '@shared/career'
 import { Users, Target, FileSignature } from 'lucide-react'
 import { Card, CardHead } from '../../components/ui'
-import { DriverPhoto, TrophyPhoto } from '../../components/career/photos'
-import { TrophyStill } from '../../components/career/trophies'
-import { trophyModelFor } from '@shared/career'
+import { DriverPhoto } from '../../components/career/photos'
+import { RaceTrophyModel } from '../../components/career/RaceTrophyModel'
 import { useApp } from '../../lib/store'
 import { useCareer } from '../../lib/career'
 
@@ -83,7 +82,7 @@ export function Team() {
         <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 10 }}>
           {st.trophies.map((t, i) => (
             <motion.div key={t.id} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: i * 0.05 }} style={{ padding: 14, borderRadius: 14, textAlign: 'center', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--line)' }}>
-              <div style={{ display: 'flex', justifyContent: 'center' }}>{trophyModelFor(t.id) ? <TrophyStill still={trophyModelFor(t.id)!.still} alt={t.title} size={80} /> : <TrophyPhoto tier={t.tier} seed={t.id} size={80} />}</div>
+              <div style={{ display: 'flex', justifyContent: 'center' }}><RaceTrophyModel trophy={t} size={80} /></div>
               <div style={{ fontWeight: 800, fontSize: 13, marginTop: 6 }}>{t.title}</div>
               <div className="dim" style={{ fontSize: 11 }}>{t.detail}</div>
             </motion.div>

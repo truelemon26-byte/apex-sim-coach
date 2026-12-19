@@ -48,10 +48,12 @@ export function ConditionsCard({ c, practice, qualifying, sessionLabel, pureOn }
       <CardHead icon={night ? <Moon size={16} /> : <CloudSun size={16} />} title={'Conditions · Pure weather · ' + SEASON_LABEL[c.season]} right={<span className="row" style={{ gap: 6 }}><TimeBadge tod={c.timeOfDay} startMin={c.startMin} testid="briefing-time-badge" />{c.eventName && <span className="chip violet" style={{ fontSize: 10.5 }} data-testid="briefing-event-name">{c.eventName}</span>}</span>} />
       <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 16 }}>
         <div className="kv" style={{ fontSize: 12.5 }}>
-          {row('Calendar date', fmtDay(c.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), 'briefing-date')}
+          {row('Race day', fmtDay(c.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), 'briefing-date')}
+          {practice && row('Practice', fmtDay(practice.date, { weekday: 'long', day: 'numeric', month: 'short' }), 'briefing-practice-day')}
+          {qualifying && row('Qualifying', fmtDay(qualifying.date, { weekday: 'long', day: 'numeric', month: 'short' }), 'briefing-qualifying-day')}
           {row('Season', SEASON_LABEL[c.season] + ' · ' + (c.hemisphere === 'south' ? 'Southern' : 'Northern') + ' hemisphere (' + c.geo.place + ')', 'briefing-season')}
           {row(sessionLabel + ' start', fmtClock(c.startMin) + ' local' + (c.timeMult !== 1 ? ' · ' + c.timeMult + '× time' : ''), 'briefing-start')}
-          {practice && row('Practice / qualifying', fmtClock(practice.startMin) + ' / ' + fmtClock((qualifying ?? practice).startMin))}
+          {practice && row('Session clocks', fmtClock(practice.startMin) + ' practice · ' + fmtClock((qualifying ?? practice).startMin) + ' qualifying')}
           {row('Sunset / dark', (c.sunset != null ? fmtClock(c.sunset) : '—') + ' / ' + (c.nightfall != null ? fmtClock(c.nightfall) : 'no full dark'))}
         </div>
         <div className="kv" style={{ fontSize: 12.5 }}>

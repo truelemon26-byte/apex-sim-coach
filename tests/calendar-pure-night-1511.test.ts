@@ -297,7 +297,7 @@ describe('calendar generation & old-save migration', () => {
   })
   it('an old save whose first round is in the past starts on that round’s day (not later), and raced rounds pull the date forward', () => {
     const st = syncCalendar(career(), '2027-03-01')
-    expect(calendarDate(st)).toBe('2027-01-05')
+    expect(calendarDate(st)).toBe('2027-01-10') // race Sunday of the week that starts 5 Jan 2027
     const raced = syncCalendar(settle(career(), roundsOf(career())[2]), '2027-01-02')
     expect(calendarDate(raced)).toBe(dayOf(roundsOf(career())[2].date))
   })
@@ -453,7 +453,7 @@ describe('time simulation', () => {
     expect(unreadCount(state, mail) - unreadCount(st, baseMail)).toBe(arrivedEmails.length)
     for (const a of arrivedNews) {
       const p = feed.find((f) => f.id === 'cal-' + a.id)!
-      expect(p, a.title).toBeDefined(); expect(p.calendar).toBe(true); expect(p.text).toContain(a.title); expect(p.at.startsWith(a.date)).toBe(true); expect(p.fresh).toBe(true)
+      expect(p, a.title).toBeDefined(); expect(p.calendar).toBe(true); expect(p.text).toContain(a.title); expect(p.at.startsWith(a.date)).toBe(true); expect(p.fresh).toBe(daysBetween(a.date, calendarDate(state)) <= 3)
       if (a.major) expect(p.card?.kind).toBe('breaking')
     }
     // items beyond the in-game date have not arrived

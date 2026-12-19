@@ -18,7 +18,7 @@ import {
   sessionMinutes, DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, eventFormatFor, raceLapsForRound, raceSessionLabel, stageLabel,
   manualEndIsDnf, blindCompleted,
   type UnlockDef, type CareerCar, type CareerLap, type CareerState, type SessionKind, type GridPlan, type ParsedResult, type Season, type Round,
-  syncCalendar, simulateCalendar, advanceCalendarTo, type SimMode, type SimReport,
+  syncCalendar, simulateCalendar, advanceCalendarTo, expireStaleInterviews, type SimMode, type SimReport,
   advanceStory
 } from '@shared/career'
 import { acEnv, installedAcCars, pinSkinFor, poolWithSkins, skinsFor, twoRealEnabled, twoRealStatus } from './acCareer'
@@ -157,7 +157,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
     const raw = (await api.career.get()) as CareerState
     // v1.5.11: old saves get a career calendar (in-game date + the running season's emails / news) on load
     // v1.5.36: the storyline catches up quietly (earlier beats recorded, only the latest shown)
-    const synced = settleNemesisBet(advanceStory(syncCalendar(raw)))
+    const synced = settleNemesisBet(advanceStory(expireStaleInterviews(syncCalendar(raw))))
     // unlocks already earned by an older save are recorded quietly (listed in the cabinet, not replayed)
     const { state: st, fresh } = applyUnlocks(synced)
     set({ st, loaded: true })
@@ -166,7 +166,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
   },
   save: async (st0) => {
     const prev = get().st
-    const { state: st, fresh } = applyUnlocks(settleNemesisBet(advanceStory(syncCalendar(st0))))
+    const { state: st, fresh } = applyUnlocks(settleNemesisBet(advanceStory(expireStaleInterviews(syncCalendar(st0)))))
     set({ st })
     if (fresh.length) {
       const show = fresh.slice(0, 4)
@@ -191,7 +191,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
   },
   replace: async (st0) => {
     // v1.5.38 audit: a loaded slot / new career catches its storyline up at once (it used to wait for the next save)
-    const { state: st } = applyUnlocks(settleNemesisBet(advanceStory(syncCalendar(st0))))
+    const { state: st } = applyUnlocks(settleNemesisBet(advanceStory(expireStaleInterviews(syncCalendar(st0)))))
     set({ st, loaded: true, acLaunch: null, lastTable: null, celebration: null, unlockQueue: [] })
     await api.career.set(st)
   },
@@ -255,7 +255,8 @@ export const useCareer = create<CareerUI>((set, get) => ({
     const completed = o.completed ?? (await api.ac?.sessionState?.().then((s) => s.finishedReason).catch(() => null)) ?? null
     const counted = a.laps.filter((x) => x.timing !== 'unreliable').length
     const key = careerEngine.standingsKey(a.kind, a.stageIndex)
-    const sessionLabel = `R${f.round.index} ${f.round.track.name} ${a.kind === 'stage' ? stageLabel(a.stageIndex ?? 0) : a.kind === 'race' ? raceSessionLabel(eventFormatFor(f.season.series, f.round.track)) : a.kind === 'practice' ? 'Practice' : 'Qualifying'}`
+    const sessionWord = a.kind === 'stage' ? stageLabel(a.stageIndex ?? 0) : a.kind === 'race' ? raceSessionLabel(eventFormatFor(f.season.series, f.round.track)) : a.kind === 'practice' ? 'Practice' : 'Qualifying'
+    const sessionLabel = `${careerEngine.WEEKEND_DAY_NAME[a.kind === 'qualifying' ? 'qualifying' : a.kind === 'practice' ? 'practice' : 'race']} · R${f.round.index} ${f.round.track.name} ${sessionWord}`
     // Practice, qualifying and race, finished or DNF: keep the crash. Reading the tracker here means an early return cannot drop it.
     const liveFrames = liveDamage.frames
     const dmg = careerEngine.mergeZones(o.damage ?? null, liveDamage.result())

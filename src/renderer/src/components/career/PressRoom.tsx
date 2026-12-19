@@ -12,7 +12,7 @@ export function usePendingInterviews() { const { st } = useCareer(); return useM
 
 function Session({ iv, onDone }: { iv: Interview; onDone: () => void }) {
   const { st, act } = useCareer()
-  const name = useApp((s) => s.profile?.name) || 'Our driver'
+  const name = useApp((s) => s.profile?.nickname?.trim() || s.profile?.name?.trim()) || 'the driver'
   const [qi, setQi] = useState(0)
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const [revealed, setRevealed] = useState<Record<string, boolean>>({})

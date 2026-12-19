@@ -10,11 +10,12 @@
 import { CAREER_CARS, SPONSORS, TEAMS } from './catalog'
 import { news, rng, tx, type CareerState, type Round, type Season } from './engine'
 import { performanceImpact } from './damage'
-import { nightPlanFor } from './conditions'
+import { addDays, dayOf, nightPlanFor } from './conditions'
+import { calendarDate } from './calendar'
 import { EXTRA_BANK, P, rf, rv, sp, type Tpl } from './interviewBank'
 
 export type InterviewTone = 'own-it' | 'blame-car' | 'blame-crew' | 'sponsor-plug' | 'technical' | 'mind-games' | 'trash-talk' | 'deflect' | 'contradict-stewards' | 'humble' | 'bold' | 'diplomatic'
-export type InterviewContext = 'post-race' | 'win' | 'podium' | 'incident' | 'damage' | 'post-quali' | 'rival' | 'sponsor' | 'team' | 'championship' | 'paddock'
+export type InterviewContext = 'pre-race' | 'post-race' | 'win' | 'podium' | 'incident' | 'damage' | 'post-quali' | 'rival' | 'sponsor' | 'team' | 'championship' | 'paddock'
   | 'points' | 'midfield' | 'backmarker' | 'comeback' | 'dropped' | 'weather' | 'milestone' | 'streak' | 'contract' | 'cup' | 'strategy'
 export interface InterviewFacts {
   track: string; series: string; car: string; round: number
@@ -39,7 +40,8 @@ export interface Interview { id: string; at: string; title: string; tag: string;
 export interface InterviewScore { points: number; credits: number; sponsorBonus: number; fanBonus: number; fine: number; rep: number; reaction: string }
 export interface InterviewResult { at: string; title: string; answers: Record<string, string>; scores: Record<string, InterviewScore>; credits: number; fine: number; rep: number; breakdown: { label: string; amount: number }[]; headline: string; quote: string }
 export interface InterviewRecent { id: string; roundAt: string; interview: string }
-export interface InterviewState { done: Record<string, InterviewResult>; /** v1.5.34: question ids asked in recent press sessions (newest last, capped) */ recent?: InterviewRecent[] }
+export interface InterviewMiss { at: string; title: string; status: 'expired' }
+export interface InterviewState { done: Record<string, InterviewResult>; /** v1.5.34: question ids asked in recent press sessions (newest last, capped) */ recent?: InterviewRecent[]; /** Closed once the weekend moved on. No fine. */ missed?: Record<string, InterviewMiss> }
 /** Questions in a press session. */
 export const INTERVIEW_QUESTIONS = 4
 /** A question rests for this many press sessions before it can be asked again. */
@@ -212,7 +214,50 @@ const LEGACY_BANK: Tpl[] = [
     } }
 ]
 
-/** Every press question template (v1.5.7 originals + the v1.5.34 expansion). */
+const PRE_BANK: Tpl[] = [
+  { id: 'pre-car', ctx: 'pre-race', tag: 'Pre-Race Media Day', when: () => true,
+    q: (f) => `The ${f.car} is the car for ${f.track}. What do you want from it before the weekend starts?`,
+    a: {
+      technical: () => `I want a balance I can trust from the first flying lap, not a car that only works for one corner. Friday is for finding that. Saturday is for using it.`,
+      humble: () => `I want it to be honest. If it is nervous I would rather know on Friday than discover it in the race. The team and I will work through that properly.`,
+      diplomatic: () => `I want the car the team planned, and I will tell them clearly if it is not that. There is no point dressing it up on media day.`,
+      bold: () => `I want it ready to fight. We have not come here to tour the circuit. Friday sets it up and Sunday is where it has to be quick.`
+    } },
+  { id: 'pre-expect', ctx: 'pre-race', tag: 'Pre-Race Media Day', when: () => true,
+    q: (f) => `Media day before ${f.track}. What does a good weekend look like before you have turned a wheel?`,
+    a: {
+      humble: () => `A tidy car and a lap I can repeat. I would rather sound careful today than confident and wrong on Sunday. The stopwatch will answer soon enough.`,
+      technical: () => `Friday is for the balance and Saturday is for one clean lap. I am not going to promise a grid slot before we have the data. The plan is the work, not the quote.`,
+      diplomatic: () => `Every team says the same thing on media day, and the times are the honest answer. I will not promise a result before we have turned a wheel.`,
+      bold: () => `I came here to be in the fight, and I am not going to pretend otherwise. The result is on Sunday. The intent is already set.`
+    } },
+  { id: 'pre-rival', ctx: 'pre-race', tag: 'Pre-Race Media Day', when: (f) => !!f.rival,
+    q: (f) => `${rv(f)} is already talking about this weekend. Do you answer that before the start?`,
+    a: {
+      diplomatic: (f) => `I heard what ${rf(f)} said and I am not going to turn it into a feud on a microphone. We can race hard without writing each other off.`,
+      'mind-games': (f) => `It is useful when ${rf(f)} spends the week talking about me. That is a week they are not talking about their own lap time.`,
+      humble: () => `If someone felt crowded last time, I will look at the footage before I defend myself. The next race is a better answer than a quote.`,
+      bold: (f) => `I am not going to apologise for racing ${rf(f)} hard. If they want an easier afternoon they are in the wrong series.`
+    } },
+  { id: 'pre-title', ctx: 'pre-race', tag: 'Pre-Race Media Day', when: (f) => !!f.champPos,
+    q: (f) => `You are P${f.champPos} in the table. How much of that are you carrying into ${f.track}?`,
+    a: {
+      humble: () => `I will treat it as one weekend and let the table wait until Sunday night. Talking about the championship on media day has never made a car faster.`,
+      technical: () => `The table does not change the set-up sheet. I will judge the weekend by whether the car is better on Friday than it was last time.`,
+      bold: () => `I know where I am and I know what this round is worth. I am not going to race as if the points do not exist.`,
+      diplomatic: () => `The people around me have their own weekends to drive. I will keep my attention on our car and talk about the table when the race is done.`
+    } },
+  { id: 'pre-sponsor', ctx: 'pre-race', tag: 'Pre-Race Media Day', when: (f) => !!f.sponsor,
+    q: (f) => `${sp(f)} are in the paddock today. What do you owe them before the race?`,
+    a: {
+      'sponsor-plug': (f) => `I owe ${sp(f)} a professional weekend: the car home, the name visible, and no silly headlines. They have backed the programme properly.`,
+      diplomatic: () => `I owe them a serious effort, not a performance for the cameras. The result will be what it is. The way we go about it is the part I control.`,
+      humble: () => `The best thanks is a tidy race rather than a speech. I know what a bad weekend costs the people who pay for this.`,
+      technical: () => `I owe them consistency, because that is what their targets actually measure. A wild lap and a damaged car helps nobody.`
+    } }
+]
+
+/** Every press question template (v1.5.7 originals + the v1.5.34 expansion). Pre-race media day is separate and is not drawn from this bank. */
 export const BANK: Tpl[] = [...LEGACY_BANK, ...EXTRA_BANK]
 export const INTERVIEW_BANK_SIZE = BANK.length
 
@@ -363,16 +408,91 @@ export function interviewFor(st: CareerState, season: Season, r: Round): Intervi
   return interviewPlan(st).byRound.get(r.id + '|' + season.id) ?? null
 }
 
-/** Every interview that can still be given: settled real rounds of the current and previous season, newest first. */
+const todayOf = (st: CareerState) => calendarDate(st)
+
+/** Post-race stays open until the day before the next round. The last round of a season stays open for six days. */
+export function postRaceDeadline(season: Season, r: Round): string {
+  const i = season.rounds.findIndex((x) => x.id === r.id)
+  const next = i >= 0 ? season.rounds[i + 1] : undefined
+  return next ? addDays(dayOf(next.date), -1) : addDays(dayOf(r.date), 6)
+}
+/** Pre-race media day opens the day before the round and closes on the round date, or as soon as the round is settled. */
+export function preRaceOpens(r: Round): string { return addDays(dayOf(r.date), -1) }
+export function preRaceDeadline(r: Round): string { return dayOf(r.date) }
+
+function sessionFrom(st: CareerState, season: Season, r: Round, id: string, at: string, title: string, tag: string, pool: Tpl[], n: number): Interview {
+  const f = factsFor(st, season, r)
+  const rnd = rng('interview|' + id)
+  const picked: Tpl[] = []
+  const eligible = pool.filter((t) => { try { return t.when(f) } catch { return false } })
+  const bag = [...eligible]
+  while (picked.length < n && bag.length) picked.push(bag.splice(Math.floor(rnd() * bag.length), 1)[0])
+  const journalists = shuffle(JOURNALISTS, rnd)
+  const questions: InterviewQuestion[] = picked.map((t, i) => ({
+    id: t.id, context: t.ctx, tag: t.tag, journalist: journalists[i % journalists.length][0], outlet: journalists[i % journalists.length][1], text: t.q(f),
+    answers: shuffle(Object.entries(t.a).map(([tone, fn]) => ({ id: t.id + ':' + tone, tone: tone as InterviewTone, text: fn!(f) })), rnd)
+  }))
+  return { id, at, title, tag, facts: f, questions }
+}
+
+/** Thursday-style media day for a round that has not been settled yet. */
+export function preRaceInterview(st: CareerState, season: Season, r: Round): Interview | null {
+  if (r.result?.fixture || r.fallback) return null
+  return sessionFrom(st, season, r, `ivpre:${season.id}:${r.id}`, `${preRaceOpens(r)}T09:00:00.000Z`, `Media day · R${r.index} ${r.track.name}`, 'Pre-Race Media Day', PRE_BANK, 3)
+}
+
+function postStillOpen(st: CareerState, season: Season, r: Round, today: string): Interview | null {
+  const iv = interviewFor(st, season, r)
+  if (!iv || st.interviews?.done?.[iv.id] || st.interviews?.missed?.[iv.id]) return null
+  return today <= postRaceDeadline(season, r) ? iv : null
+}
+function preStillOpen(st: CareerState, season: Season, r: Round, today: string): Interview | null {
+  if (r.status === 'done') return null
+  const iv = preRaceInterview(st, season, r)
+  if (!iv || st.interviews?.done?.[iv.id] || st.interviews?.missed?.[iv.id]) return null
+  return today >= preRaceOpens(r) && today <= preRaceDeadline(r) ? iv : null
+}
+
+/** Open pre-race media days and post-race sessions that have not expired. Newest first. */
 export function pendingInterviews(st: CareerState): Interview[] {
-  const done = st.interviews?.done ?? {}
+  const today = todayOf(st)
   const seasons = st.seasons.slice(-2)
   const out: Interview[] = []
-  for (const s of seasons) for (const r of s.rounds) { const iv = interviewFor(st, s, r); if (iv && !done[iv.id]) out.push(iv) }
-  return out.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 4)
+  for (const s of seasons) for (const r of s.rounds) {
+    const post = postStillOpen(st, s, r, today)
+    const pre = preStillOpen(st, s, r, today)
+    if (post) out.push(post)
+    if (pre) out.push(pre)
+  }
+  return out.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 6)
+}
+
+/** Mark conferences the calendar has moved past. Nothing is charged and reputation does not move. */
+export function expireStaleInterviews<T extends CareerState>(st: T): T {
+  const today = todayOf(st)
+  const missed = { ...(st.interviews?.missed ?? {}) }
+  let changed = false
+  for (const s of st.seasons.slice(-2)) for (const r of s.rounds) {
+    const post = interviewFor(st, s, r)
+    if (post && !st.interviews?.done?.[post.id] && !missed[post.id] && today > postRaceDeadline(s, r)) {
+      missed[post.id] = { at: today, title: post.title, status: 'expired' }
+      changed = true
+    }
+    const preId = `ivpre:${s.id}:${r.id}`
+    if (!st.interviews?.done?.[preId] && !missed[preId] && today >= preRaceOpens(r) && (r.status === 'done' || today > preRaceDeadline(r))) {
+      missed[preId] = { at: today, title: `Media day · R${r.index} ${r.track.name}`, status: 'expired' }
+      changed = true
+    }
+  }
+  if (!changed) return st
+  return { ...st, interviews: { done: st.interviews?.done ?? {}, recent: st.interviews?.recent, missed } }
 }
 export function findInterview(st: CareerState, id: string): Interview | null {
   for (const iv of interviewPlan(st).byRound.values()) if (iv.id === id) return iv
+  for (const s of st.seasons) for (const r of s.rounds) {
+    const pre = preRaceInterview(st, s, r)
+    if (pre?.id === id) return pre
+  }
   return null
 }
 
@@ -382,8 +502,9 @@ const HEADLINE: Record<InterviewTone, string> = {
 }
 
 /** Give the interview: score each answer, pay the media bonus (capped) once, apply reputation / rivalry and post the headline. */
-export function answerInterview(st: CareerState, id: string, answers: Record<string, string>, driverName = 'Our driver', at = new Date().toISOString()): CareerState {
+export function answerInterview(st: CareerState, id: string, answers: Record<string, string>, driverName = 'the driver', at = new Date().toISOString()): CareerState {
   if (st.interviews?.done[id]) throw new Error('That interview has already been given.')
+  if (st.interviews?.missed?.[id] || !pendingInterviews(st).some((x) => x.id === id)) throw new Error('That press conference has expired.')
   const iv = findInterview(st, id)
   if (!iv) throw new Error('Interview not found.')
   const scores: Record<string, InterviewScore> = {}
@@ -413,6 +534,6 @@ export function answerInterview(st: CareerState, id: string, answers: Record<str
   const result: InterviewResult = { at, title: iv.title, answers, scores, credits, fine: fineApplied, rep, breakdown, headline, quote: lead.text.split('. ')[0].replace(/\.$/, '') + '.' }
   // v1.5.34: remember what was asked so the next sessions rest these questions (persisted in the career save)
   const recent = [...(s.interviews?.recent ?? []).filter((x) => x.interview !== id), ...iv.questions.map((q) => ({ id: q.id, roundAt: iv.at, interview: id }))].slice(-INTERVIEW_RECENT_KEEP)
-  s = { ...s, interviews: { done: { ...(s.interviews?.done ?? {}), [id]: result }, recent } }
+  s = { ...s, interviews: { done: { ...(s.interviews?.done ?? {}), [id]: result }, recent, missed: s.interviews?.missed } }
   return news(s, 'info', `Press: "${headline}". ${credits ? `+${credits} cr in media bonuses.` : 'No media bonus.'}${fineApplied ? ` Fined ${fineApplied} cr.` : ''}`, undefined, at)
 }
