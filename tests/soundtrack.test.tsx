@@ -57,7 +57,7 @@ describe('soundtrack rules', () => {
     for (const t of S.SOUNDTRACK) { expect(existsSync('resources/soundtrack/' + t.id + '.mp3')).toBe(true); if (t.cover) expect(existsSync('resources/soundtrack/art/' + t.cover + '.webp')).toBe(true) }
     expect(covers.every((t) => t.cover && t.artist && t.album)).toBe(true)
     expect(S.SOUNDTRACK_ARTIST).toBe('Dj Ap3Xxx'); expect(S.SOUNDTRACK_CREDIT).toMatch(/^Music: Dj Ap3Xxx/)
-    expect(S.soundtrackSettings(null)).toEqual({ enabled: true, volume: 0.65, shuffle: true, duck: 0.05 }) // 0a6c994: music 65%, ducked to an absolute 5%
+    expect(S.soundtrackSettings(null)).toEqual({ enabled: true, volume: 0.65, shuffle: true, duck: 0.05, boost: 1 }) // music 65%, ducked to 5%, boost starts at 100%
     expect(S.soundtrackSettings({ soundtrack: { volume: 7, duck: -1 } })).toMatchObject({ volume: 1, duck: 0 })
     expect(S.musicTarget({ settings: S.soundtrackSettings({ soundtrack: { volume: 0.4, duck: 0.25 } }), simRunning: false, voiceBusy: true })).toBeCloseTo(0.25) // duck is an absolute level since 0a6c994
   })

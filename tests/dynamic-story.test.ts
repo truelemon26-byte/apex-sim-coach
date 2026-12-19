@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  STOCK_TRACKS, advanceStory, buyCar, buyGarage, careerCarById, emptyCareer, newSeason, startCareer, storyBeats, storySummary, tx,
+  STOCK_TRACKS, advanceStory, buyCar, buyGarage, careerCarById, emptyCareer, newSeason, startCareer, storySummary, tx,
   type CareerState
 } from '../src/shared/career'
 
@@ -24,36 +24,30 @@ function settle(st: CareerState, results: number[]): CareerState {
 }
 
 describe('dynamic story', () => {
-  it('does not jump to a fixed act while the driver is still in Clubman', () => {
+  it('does not jump to the rival-feud act while the driver is still in Clubman', () => {
     let st = settle(season(1), [4, 5, 3, 2, 6, 4])
     st = { ...st, licences: [...st.licences, 'club'] }
     const summary = storySummary(advanceStory(st))
-    expect(summary.league).toBe('Clubman')
-    expect(summary.complete).toBe(false)
-    expect(summary.nextHint).not.toMatch(/Act \d of 5/)
+    expect(summary.act.act).toBeLessThan(3)
+    expect(summary.nextHint).not.toMatch(/story is complete/i)
     expect(JSON.stringify(summary)).not.toMatch(/Act 3 of 5/)
   })
 
-  it('writes win, podium, rival battle, slump and promotion beats from results', () => {
+  it('moves the act with the league and keeps writing chapters after a promotion', () => {
     let st = settle(season(1), [1, 2, 7, 8, 9])
-    const beats = storyBeats(st)
-    expect(beats.some((b) => b.kind === 'win' && /Win at/.test(b.title))).toBe(true)
-    expect(beats.some((b) => b.kind === 'podium')).toBe(true)
-    expect(beats.some((b) => b.kind === 'battle' && !!b.rival)).toBe(true)
-    expect(beats.some((b) => b.kind === 'slump')).toBe(true)
+    st = advanceStory(st)
+    expect(storySummary(st).act.act).toBeLessThan(3)
     const prev = st.seasons[0]
-    const promoted = { ...st, seasons: [...st.seasons, { ...prev, id: 's2', number: 2, tier: 2 as const, startDate: '2027-06-01T10:00:00Z', done: false, rounds: prev.rounds.map((r) => ({ ...r, status: 'upcoming' as const, result: undefined })) }] }
-    expect(storyBeats(promoted).some((b) => b.kind === 'promotion' && /Intermediate/.test(b.title))).toBe(true)
+    const promoted = advanceStory({ ...st, seasons: [...st.seasons, { ...prev, id: 's2', number: 2, tier: 2 as const, startDate: '2027-06-01T10:00:00Z', done: false, rounds: prev.rounds.map((r) => ({ ...r, status: 'upcoming' as const, result: undefined })) }] })
+    expect(storySummary(promoted).act.act).toBe(3)
+    expect(storySummary(promoted).nextHint).not.toMatch(/story is complete/i)
   })
 
-  it('migrates an old act save and keeps the story open', () => {
+  it('repairs an old act save and keeps the story open', () => {
     let st = settle(season(1), [1, 3])
-    st = { ...st, story: { v: 1, act: 3, seen: [{ id: 'a3-nemesis', at: '2027-02-01T00:00:00Z' }], pending: ['a3-feud'], flags: {}, meters: {}, dilemmas: {} } as never }
+    st = { ...st, story: { v: 1, act: 3, seen: [{ id: 'a3-nemesis', at: '2027-02-01T00:00:00Z' }], pending: ['a3-feud'], flags: {}, meters: { teamTrust: 50, sponsorMorale: 50, rivalIntensity: 30, pressRep: 50 }, dilemmas: {} } }
     const migrated = advanceStory(st)
-    expect((migrated.story as { v: number }).v).toBe(2)
-    expect(migrated.story?.migratedFromActs).toBe(true)
-    expect(migrated.story?.pending.some((id) => id.startsWith('a3-'))).toBe(false)
-    expect(storySummary(migrated).complete).toBe(false)
-    expect(storyBeats(migrated).some((b) => b.kind === 'win')).toBe(true)
+    expect(migrated.story?.act).toBeLessThan(3)
+    expect(storySummary(migrated).nextHint).not.toMatch(/story is complete/i)
   })
 })

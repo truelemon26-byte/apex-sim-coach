@@ -239,7 +239,7 @@ export function advanceStory(st: CareerState, at = new Date().toISOString()): Ca
   const before = storyOf(st)
   const f = storyFacts(st)
   const s: StoryState = { ...before, seen: [...before.seen], pending: [...before.pending], flags: { ...before.flags }, dilemmas: { ...before.dilemmas } }
-  s.act = Math.max(s.act, actFor(f)) as ActId
+  s.act = actFor(f)
   const seen = new Set(s.seen.map((x) => x.id))
   const newBeats: string[] = []
   for (const b of BEATS) {

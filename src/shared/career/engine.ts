@@ -142,8 +142,6 @@ export interface CareerState {
   reputation: number
   /** v1.4.2: optional driver photo the user picked from disk (absolute path in the app's data folder) */
   driverPhoto: string | null
-  /** Dynamic story beats generated from real results. Older act-based saves are migrated on load. */
-  story?: import('./storyline').StoryState
   seq: number
   /** v1.4.4: what the last content rescan saw (AC car folders + track keys) */
   contentSeen?: ContentSnapshot

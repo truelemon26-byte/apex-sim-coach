@@ -36,8 +36,9 @@ describe('storyline: structure', () => {
     const f = storyFacts(fixtureCareer(0))
     expect(actFor(f)).toBe(1)
     expect(actFor({ ...f, races: 3 })).toBe(2)
-    expect(actFor({ ...f, races: 6, licenceGrade: 2 })).toBe(3)
-    expect(actFor({ ...f, licenceGrade: 3 })).toBe(4)
+    expect(actFor({ ...f, races: 6, licenceGrade: 2 })).toBe(2) // Clubman stays below the rival-feud act
+    expect(actFor({ ...f, maxTier: 2 })).toBe(3)
+    expect(actFor({ ...f, maxTier: 3, licenceGrade: 3 })).toBe(4)
     expect(actFor({ ...f, maxTier: 4 })).toBe(5)
   })
 })
@@ -62,10 +63,10 @@ describe('storyline: advancing', () => {
   it('older saves catch up quietly: earlier beats recorded, only the latest shown, past-act emails lapse', () => {
     const st = advanceStory(fixtureCareer(7, { licences: ['club'] }), AT)
     const s = storyOf(st)
-    expect(s.act).toBe(3)
+    expect(s.act).toBe(2) // seven Clubman races stay in Act 2
     expect(s.pending.length).toBe(1)
     expect(s.seen.length).toBeGreaterThan(1)
-    for (const id of Object.keys(s.dilemmas)) expect(DILEMMAS.find((d) => d.id === id)!.act).toBe(3)
+    for (const id of Object.keys(s.dilemmas)) expect(DILEMMAS.find((d) => d.id === id)!.act).toBeLessThanOrEqual(2)
   })
   it('is idempotent: a second pass returns the same object', () => {
     const once = advanceStory(fixtureCareer(2), AT)

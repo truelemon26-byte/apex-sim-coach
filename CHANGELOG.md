@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.42 (19 Dec 2026)
+The full notes are in [RELEASE-NOTES-1.5.42.md](RELEASE-NOTES-1.5.42.md).
+
+- Folds in the 1.5.33–1.5.41 release line: telemetry and race-finish fixes, press variety, Wheel & Hardware in Settings, signed installer, storyline and Academy, sound effects, startup intro, audit fixes, Collectibles Room, and the full-screen intro.
+- Keeps this stack: AI field pace, the year calendar, championship prizes, press expiry, podium trophies, garage themes, Crew Chief and Spotify volume, dynamic story acts that follow the league, parc fermé, overall fit, sponsorships, and engine swaps.
+
 ## 1.5.41 (17 Dec 2026)
 The full notes are in [RELEASE-NOTES-1.5.41.md](RELEASE-NOTES-1.5.41.md).
 

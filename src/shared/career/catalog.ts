@@ -476,7 +476,6 @@ export const SPONSORS: SponsorDef[] = [
   { id: 'vantage', name: 'Vantage Factory Partners', colour: '#0ea5e9', retainer: 3500, minLicenceGrade: 4, tier: 4, archetype: 'storyline', requiresFlag: 'factorySeat', pitch: 'The factory programme\'s commercial arm. Only for drivers who took a factory seat.',
     objectives: [{ id: 'podium', label: 'Podium finish', pay: 3000, kind: 'top-n', n: 3 }, { id: 'clean8', label: '8 clean laps in a row in a race', pay: 1200, kind: 'clean-run', n: 8 }] }
 ]
-]
 /** Tier of a sponsor (the original four: their licence grade). */
 export const sponsorTier = (d: SponsorDef): SponsorTier => (d.tier ?? (Math.max(1, Math.min(4, d.minLicenceGrade)) as SponsorTier))
 /** Contract archetype (the original four are classified by their objectives). */
