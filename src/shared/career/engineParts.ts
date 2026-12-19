@@ -15,6 +15,7 @@
 import type { CareerCar, Stage } from './catalog'
 import { STAGES, fmtCr } from './catalog'
 import { CareerError, news, tx, type CareerState, type OwnedCar } from './engine'
+import { parcFermeBlock } from './parcFerme'
 import { DAMAGE_NOISE, damageOf, performanceImpact, repairCar, repairQuote, type DamageZone, type Zones } from './damage'
 import { enginePartDiscount, engineStatsOf } from './engineTypes'
 import type { InstalledAcCar } from './grid'
@@ -146,6 +147,8 @@ export const SHIFT_MS = { 'h-pattern': 420, paddle: 140 } as const
 export const PADDLE_ACCEL_GAIN = 3
 
 export function convertToPaddle(st: CareerState, uid: string, def: CareerCar, kind: GearboxKind, at = new Date().toISOString()): CareerState {
+  const locked = parcFermeBlock(st, 'upgrade')
+  if (locked) fail(locked)
   const own = st.cars.find((c) => c.uid === uid) ?? fail('Car not found.')
   if (own.paddleShiftConverted) fail('This car already has the paddle-shift conversion.')
   if (!paddleEligible(kind)) fail('Only cars with nothing but a stick shift can be converted; this car already shifts on paddles or has no gearbox.')
@@ -159,6 +162,8 @@ export function convertToPaddle(st: CareerState, uid: string, def: CareerCar, ki
 // ───────────────────────── upgrades & repairs
 
 export function upgradeEnginePart(st: CareerState, uid: string, def: CareerCar, id: EnginePartId, at = new Date().toISOString()): CareerState {
+  const locked = parcFermeBlock(st, 'upgrade')
+  if (locked) fail(locked)
   const own = st.cars.find((c) => c.uid === uid) ?? fail('Car not found.')
   const lvl = partLevel(own, id)
   const p = enginePart(id)

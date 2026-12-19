@@ -14,7 +14,7 @@ import redBlockUrl from '../../assets/engine3d/red_block_v8.glb?url'
 import v12Url from '../../assets/engine3d/v12.glb?url'
 import {
   ENGINE_PARTS, GEARBOX_LABEL, ZONE_LABEL, PART_MAX_LEVEL, PERF_STATS, PERF_STAT_LABEL, SHIFT_MS, carStats, upgradePreview, convertToPaddle, enginePart, fmtCr, gearboxOf,
-  damageOf, paddleConversionCost, paddleEligible, partCondition, partLevel, partLevelAllowed, partRepairQuote, partUpgradeCost, partsReliefPct, repairEnginePart, stagePower, upgradeEnginePart,
+  damageOf, paddleConversionCost, paddleEligible, parcFermeMessage, partCondition, partLevel, partLevelAllowed, partRepairQuote, partUpgradeCost, partsReliefPct, repairEnginePart, stagePower, upgradeEnginePart,
   carPi, PI_CLASS_LETTER, partCalibration,
   BUYABLE_ENGINES, ENGINE_TYPES, engineSwapCost, fittedEngine, swapEngine, engineOverall, discountedPartCost,
   type CareerCar, type EnginePartId, type EngineTypeId, type GearboxKind, type OwnedCar
@@ -25,6 +25,7 @@ import { useCalm } from '../../lib/motion'
 import { disposeObject3D, disposeRenderer } from '../../lib/threeDispose'
 import { useCtx } from '../../pages/career/ctx'
 import { EngineUpgradePanel } from './UpgradeSystem'
+import { ParcFermePanel } from './ParcFermePanel'
 
 export function webglOk(): boolean {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')) } catch { return false }
@@ -61,7 +62,8 @@ function usePartActions(own: OwnedCar, def: CareerCar) {
     const next = lvl + 1
     const list = lvl < PART_MAX_LEVEL ? partUpgradeCost(def, p.id, next) : 0
     const cost = lvl < PART_MAX_LEVEL ? discountedPartCost(def, own, p.id, next) : 0
-    const block = lvl >= PART_MAX_LEVEL ? 'Top level fitted' : !partLevelAllowed(own.stage, next) ? `Level ${next} needs ${next === 2 ? 'Stage 1' : 'Stage 2'}` : cond < 60 ? 'Repair first (below 60%)' : st.credits < cost ? 'Not enough credits' : null
+    const ferme = parcFermeMessage(st, 'upgrade')
+    const block = ferme ?? (lvl >= PART_MAX_LEVEL ? 'Top level fitted' : !partLevelAllowed(own.stage, next) ? `Level ${next} needs ${next === 2 ? 'Stage 1' : 'Stage 2'}` : cond < 60 ? 'Repair first (below 60%)' : st.credits < cost ? 'Not enough credits' : null)
     return {
       p, lvl, cond, quote, cost, list, block, restr, calib: partCalibration(own, p.id),
       repair: () => quote && quote.items.length && ask({ title: `Repair ${p.short.toLowerCase()}: ${def.name}`, price: quote.net, balance: st.credits, detail: `${quote.items.map((i) => `${i.label} ${Math.round(i.pct)}%`).join(', ')}. Bill ${fmtCr(quote.total)}${quote.sponsorCovered ? `, sponsors cover ${quote.sponsorPct}% (${fmtCr(quote.sponsorCovered)})` : ''}. Repair bills are capped below the lowest race win.`, onConfirm: () => act((x) => repairEnginePart(x, own.uid, def, p.id), { ok: `${p.short} repaired.`, say: `${p.short} is fixed. Back to full strength.` }) }),
@@ -135,6 +137,7 @@ export function EngineBay({ own, def }: { own: OwnedCar; def: CareerCar }) {
         ))}
       </div>
       <EngineTypeShop own={own} def={def} />
+      <ParcFermePanel st={careerSt} />
       <EngineUpgradePanel own={own} def={def} track={nextTrack} />
     </div>
   )

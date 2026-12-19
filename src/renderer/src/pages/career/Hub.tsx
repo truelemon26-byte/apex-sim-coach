@@ -8,6 +8,7 @@ import { DriverPhoto, GaragePhoto, TrophyPhoto } from '../../components/career/p
 import { TrophyStill } from '../../components/career/trophies'
 import { trophyModelFor } from '@shared/career'
 import { GarageCollection } from '../../components/career/garage'
+import { GarageDressing } from '../../components/career/GarageDressing'
 import { Inbox, PersonaChips, RivalRoster } from '../../components/career/rivals'
 import { PressRoom } from '../../components/career/PressRoom'
 import { CupHubStrip, CupInviteCard } from '../../components/career/cup'
@@ -67,7 +68,7 @@ export function Hub() {
               </div>
             </>
           )
-          return next ? <TrackPhoto track={next.track} height={360} fly rounded={0} label={false}>{overlay}</TrackPhoto> : <GaragePhoto height={360} tier={st.garage?.tier}>{overlay}</GaragePhoto>
+          return next ? <TrackPhoto track={next.track} height={360} fly rounded={0} label={false}>{overlay}</TrackPhoto> : <GaragePhoto height={360} tier={st.garage?.tier}><GarageDressing st={st} />{overlay}</GaragePhoto>
         })()}
         <div className="row" style={{ gap: 8, flexWrap: 'wrap', padding: '10px 18px' }}>
           <span className="chip cyan"><ShieldCheck size={12} /> {topLicence?.name ?? 'No licence'}</span>

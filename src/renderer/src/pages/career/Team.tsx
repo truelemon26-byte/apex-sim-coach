@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
 import { Award, Briefcase, Handshake, Trophy } from 'lucide-react'
-import { SPONSORS, SPONSOR_ARCHETYPE_LABEL, SPONSOR_TIER_LABEL, TEAMS, acceptBranchOffer, acceptSeat, contractSalary, declineBranchOffer, declineSeat, dropSponsor, fmtCr, hasStoryFlag, licenceGrade, moraleRetainerBonus, negotiateSeat, negotiationChance, pendingBranchOffers, seatOffers, signSponsor, signTeam, sponsorArchetype, sponsorTier, sponsorUnlockText, teamObjectives, teamOffers, teammateView } from '@shared/career'
+import { SPONSORS, SPONSOR_ARCHETYPE_LABEL, SPONSOR_TIER_LABEL, TEAMS, acceptBranchOffer, acceptSeat, contractLabel, contractRemaining, contractSalary, declineBranchOffer, declineSeat, dropSponsor, fmtCr, hasStoryFlag, licenceGrade, moraleRetainerBonus, negotiateSeat, negotiationChance, pendingBranchOffers, seatOffers, signSponsor, signTeam, sponsorArchetype, sponsorSlotCount, sponsorTier, sponsorUnlockText, teamObjectives, teamOffers, teammateView } from '@shared/career'
 import { Users, Target, FileSignature } from 'lucide-react'
 import { Card, CardHead } from '../../components/ui'
 import { DriverPhoto } from '../../components/career/photos'
@@ -35,7 +35,7 @@ export function Team() {
       )}
       <div className="grid" data-tour="sponsors" style={{ gridTemplateColumns: '1fr 1fr', gap: 16 }}>
         <Card hover={false} style={{ padding: 18 }}>
-          <CardHead icon={<Handshake size={16} />} title="Sponsors" right={<span className="dim" style={{ fontSize: 11 }}>Up to 2 at once · retainer paid per round entered</span>} />
+          <CardHead icon={<Handshake size={16} />} title="Sponsors" right={<span className="dim" style={{ fontSize: 11 }}>{st.sponsors.length}/{sponsorSlotCount(st)} slots · retainer paid per round entered</span>} />
           {([1, 2, 3, 4] as const).map((tier) => (
             <div key={tier} data-testid={`sponsor-tier-${tier}`} style={{ marginTop: 10 }}>
               <div className="eyebrow">{SPONSOR_TIER_LABEL[tier]} tier · {SPONSORS.filter((s) => sponsorTier(s) === tier).length} sponsors</div>
@@ -44,7 +44,8 @@ export function Team() {
                 const locked = licenceGrade(st) < s.minLicenceGrade ? `Needs a grade ${s.minLicenceGrade} licence` : !hasStoryFlag(st, s.requiresFlag) ? 'Storyline deal: unlocked by a story choice' : null
                 return (
                   <div key={s.id} data-testid={`sponsor-${s.id}`} data-locked={!!locked} style={{ padding: 12, borderRadius: 12, marginTop: 8, border: `1px solid ${on ? s.colour : 'var(--line)'}`, background: on ? `${s.colour}14` : 'rgba(255,255,255,0.02)', opacity: locked && !on ? 0.6 : 1 }}>
-                    <div className="row spread"><b style={{ color: s.colour }}>{s.name}</b><span className="mono" style={{ fontSize: 12 }}>{fmtCr(s.retainer)}/round{on && moraleRetainerBonus(st, s.retainer) ? ` +${fmtCr(moraleRetainerBonus(st, s.retainer))} morale` : ''}</span></div>
+                    <div className="row spread"><b style={{ color: s.colour }}>{s.name}</b><span className="mono" style={{ fontSize: 12 }}>{fmtCr(on?.retainer ?? s.retainer)}/round{on && moraleRetainerBonus(st, on.retainer ?? s.retainer) ? ` +${fmtCr(moraleRetainerBonus(st, on.retainer ?? s.retainer))} morale` : ''}</span></div>
+                    {on && <div className="dim" data-testid={`sponsor-length-${s.id}`} style={{ fontSize: 12, marginTop: 4 }}>{contractLabel(on)} · {contractRemaining(on)}</div>}
                     <div className="row" style={{ gap: 6, marginTop: 4, flexWrap: 'wrap' }}><span className="chip" style={{ fontSize: 10.5 }}>{SPONSOR_ARCHETYPE_LABEL[sponsorArchetype(s)]}</span>{locked && <span className="chip amber" style={{ fontSize: 10.5 }}>{locked}</span>}</div>
                     {s.pitch && <div className="dim" style={{ fontSize: 11.5, marginTop: 4 }}>{s.pitch}</div>}
                     <div className="dim" style={{ fontSize: 10.5, marginTop: 2 }}>{sponsorUnlockText(s)}</div>

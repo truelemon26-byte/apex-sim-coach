@@ -2,7 +2,7 @@
 // ledger always replays to the balance (verifyLedger). Race results are scored against pace targets
 // built from Liam's own recorded laps (or a record-based estimate), never against an invented AI race.
 import { gridFor, TEAM_NAMES, type GridSetting, type Team } from './gridSize'
-import { championshipLengthScale, entryLengthScale, hardshipEligible, prizeLengthScale, wearFactor, type HardshipRecord } from './seasonEconomy'
+import { entryLengthScale, hardshipEligible, prizeLengthScale, wearFactor, type HardshipRecord } from './seasonEconomy'
 import { carEligibleFor, isMakerClub, makerClubById, seriesPrizeCar } from './makerClubs'
 import { allCareerCars } from './mapping'
 import { GARAGE_REPAIR_DISCOUNT, carBayCheck, garageCapacity, garageOffers, normaliseGarage } from './garageCapacity'
@@ -12,7 +12,7 @@ import type { SimId } from '../types'
 import {
   CLEAN_LAP_BONUS, CONSISTENCY_BONUS, CONSUMABLES, EVENT_TIERS, FACILITIES, GARAGES, LICENCES, LIVERIES, MAINTENANCE_RATE, POINTS, RACEWEAR, REPAIR_PER_INCIDENT,
   HELMET_DEFAULT_OWNED, HELMET_LIVERIES, RESALE, RETIRED_PHOTO_HELMETS, RETIRED_PHOTO_HELMET_IDS, RIVAL_NAMES, RIVAL_NAMES_EXTRA, rivalNamePool, ROOKIE_LOAN, SERIES, SERIES_TRAVEL, SKIN_UNLOCK_PRICE, SPONSORS, SPONSOR_BAILOUT, STAFF, STAGES, STAGE_COST, STAGE_EVENT_TIER, STAGE_LABEL, STAGE_RIVAL_PACE,
-  STARTING_CREDITS, TEAMS, TRANSPORT, TRAVEL, WEAR_LICENCE_NAME, fmtCr, garageById, licenceById,
+  STARTING_CREDITS, TEAMS, TRANSPORT, TRAVEL, WEAR_LICENCE_NAME, championshipPrize, fmtCr, garageById, licenceById,
   type CareerCar, type FacilityId, type GarageTier, type LicenceDef, type LicenceId, type SeriesId, type Stage, type StaffId, type TransportId, type WearSlot, type WearItem,
   REPAIR_COST_CAP, RETIRED_FLAT_ATTIRE, RETIRED_FLAT_ATTIRE_IDS, STARTER_KIT
 } from './catalog'
@@ -31,6 +31,8 @@ import { contractSalary, podiumBonusFor } from './teamLife'
 import { tierPrizeScale, tierReputation } from './tierProfiles'
 
 import { addDays, dayOf, raceSunday } from './conditions'
+import { migrateSponsors, reviewSponsorSeason, sponsorClash, sponsorDeal, sponsorSlotCount } from './sponsorCareer'
+import { parcFermeBlock } from './parcFerme'
 import { ensureRoster, type RivalChallenge, type RivalProfile } from './rivals'
 import { carryFollowers, followersFor, promoteDrivers } from './driverPersona'
 import type { CupState } from './cup'
@@ -77,7 +79,7 @@ export interface Round {
   /** v1.5.34 the conditions the race was launched in (Pure weather kind + time of day), for the press and the narrator */
   raceConditions?: { weather: string; timeOfDay: 'day' | 'dusk' | 'night'; at: string }
 }
-export interface Season { id: string; number: number; series: SeriesId; carUid: string; tier: 1 | 2 | 3 | 4; startDate: string; rounds: Round[]; rivals: Rival[]; done: boolean; closedEarly?: boolean; points: number; finalPosition?: number; /** v1.5 regional tier. */ region?: RegionId; /** v1.5.1 team league: teams of 2 (Liam's team = playerTeam); absent = all independents */ teams?: Team[]; playerTeam?: string; /** v1.5.43 mid-season R&D packages the AI field brought (upgradeSystem.ts); absent = none yet */ rdPackages?: import('./upgradeSystem').RdPackage[] }
+export interface Season { id: string; number: number; series: SeriesId; carUid: string; tier: 1 | 2 | 3 | 4; startDate: string; rounds: Round[]; rivals: Rival[]; done: boolean; closedEarly?: boolean; points: number; finalPosition?: number; /** v1.5 regional tier. */ region?: RegionId; /** v1.5.1 team league: teams of 2 (Liam's team = playerTeam); absent = all independents */ teams?: Team[]; playerTeam?: string; /** v1.5.43 mid-season R&D packages the AI field brought (upgradeSystem.ts); absent = none yet */ rdPackages?: import('./upgradeSystem').RdPackage[]; /** Championship prize paid once when the season ends. */ championshipPrize?: { position: number; amount: number } }
 export interface NewsItem { id: string; at: string; kind: 'result' | 'purchase' | 'contract' | 'sponsor' | 'licence' | 'season' | 'pb' | 'info'; text: string; sessionId?: string }
 export interface Trophy { id: string; at: string; title: string; detail: string; tier: 'gold' | 'silver' | 'bronze' | 'championship' | 'special'; seasonId?: string; /** v1.4.4: earned in a hardcore career */ hardcore?: boolean; /** v1.5.2: award id for the Trophy Room (Clubman Cup awards: clubman-cup/<series>/<kind>, see cup.ts) */ award?: string }
 export interface ActiveSession { seasonId: string; roundId: string; kind: SessionKind; stageIndex?: number; laps: CareerLap[]; startedAt: string; target: number; fixture?: boolean }
@@ -116,7 +118,7 @@ export interface CareerState {
   bailouts: { season: number; at: string }[]
   seasons: Season[]
   currentSeason: string | null
-  sponsors: { id: string; since: string; met: string[] }[]
+  sponsors: { id: string; since: string; met: string[]; lengthId?: 'trial' | 'season' | 'multi2' | 'multi3'; lengthRounds?: number; roundsLeft?: number; seasonsLeft?: number; retainer?: number; winBonus?: number; podiumBonus?: number; category?: string; exclusive?: boolean; hits?: number; misses?: number; objectiveEase?: number }[]
   team: { id: string; since: string } | null
   news: NewsItem[]
   trophies: Trophy[]
@@ -317,7 +319,7 @@ export function migrateCareer(raw: unknown): CareerState {
     }
     // v1.5.8: owned emotes are known clip names only
     merged.emotes = [...new Set((Array.isArray(merged.emotes) ? merged.emotes : []).filter((x) => typeof x === 'string' && !!emoteById(x)))]
-    return retireOtherDrivers(retireFlatAttire(retirePhotoHelmets(merged)))
+    return migrateSponsors(retireOtherDrivers(retireFlatAttire(retirePhotoHelmets(merged))))
   }
   if (v === 1) {
     let st: CareerState = { ...base }
@@ -331,7 +333,7 @@ export function migrateCareer(raw: unknown): CareerState {
     st.trophies = Array.isArray(r.trophies) ? (r.trophies as Trophy[]).filter((t) => t && typeof t.title === 'string') : []
     const dropped = Array.isArray(r.seasons) ? r.seasons.length : 0
     st = news(st, 'info', `Career save upgraded from v1 to v${CAREER_VERSION}.${dropped ? ` ${dropped} prototype season(s) had no garage or car and weren't carried over.` : ''}`)
-    return retireOtherDrivers({ ...st, version: CAREER_VERSION })
+    return migrateSponsors(retireOtherDrivers({ ...st, version: CAREER_VERSION }))
   }
   return base
 }
@@ -526,6 +528,8 @@ export const nextStage = (s: Stage): Stage | null => STAGES[STAGES.indexOf(s) + 
 export const upgradeCost = (car: CareerCar, to: Stage) => Math.round(car.price * STAGE_COST[to])
 
 export function upgradeCar(st: CareerState, uid: string, car: CareerCar): CareerState {
+  const locked = parcFermeBlock(st, 'upgrade')
+  if (locked) fail(locked)
   const c = st.cars.find((x) => x.uid === uid) ?? fail('Car not found.')
   const to = nextStage(c.stage) ?? fail('Already at full race spec.')
   const cost = upgradeCost(car, to)
@@ -648,16 +652,19 @@ export function buyTyres(st: CareerState, series: SeriesId, n: number): CareerSt
 export function signSponsor(st: CareerState, id: string): CareerState {
   const sp = SPONSORS.find((x) => x.id === id)!
   if (st.sponsors.some((x) => x.id === id)) fail('Already sponsored.')
-  if (st.sponsors.length >= 2) fail('Two sponsors maximum — drop one first.')
+  const slots = sponsorSlotCount(st)
+  if (st.sponsors.length >= slots) fail(`${slots} sponsor slot${slots === 1 ? '' : 's'} at this level — drop one first.`)
   if (licenceGrade(st) < sp.minLicenceGrade) fail(`${sp.name} wants a grade ${sp.minLicenceGrade} licence.`)
   if (!hasStoryFlag(st, sp.requiresFlag)) fail(`${sp.name} is a storyline deal: it opens after the right story choice (Career → Storyline).`)
+  const clash = sponsorClash(st, sp)
+  if (clash) fail(clash)
   // Cooldown: cannot sign straight back with the same company
   const last = (st as any).lastDroppedSponsor
   if (last && last.id === id) {
     const days = (Date.now() - new Date(last.at).getTime()) / 86400000
     if (days < 14) fail(`You left ${sp.name} recently. Wait a bit or look for other offers.`)
   }
-  return news({ ...st, sponsors: [...st.sponsors, { id, since: new Date().toISOString(), met: [] }] }, 'sponsor', `${sp.name} come on board as a sponsor.`)
+  return news({ ...st, sponsors: [...st.sponsors, sponsorDeal(sp)] }, 'sponsor', `${sp.name} come on board as a sponsor.`)
 }
 export function dropSponsor(st: CareerState, id: string): CareerState {
   const dropped = { ...st, sponsors: st.sponsors.filter((x) => x.id !== id), lastDroppedSponsor: { id, at: new Date().toISOString() } }
@@ -927,9 +934,10 @@ export function enterRound(st: CareerState, roundId: string, car: CareerCar, lev
   if (st.tyreStock > 0) s = { ...s, tyreStock: s.tyreStock - 1 }
   for (const sp of s.sponsors) {
     const d = SPONSORS.find((x) => x.id === sp.id)!
-    s = tx(s, d.retainer, 'sponsor', `${d.name} retainer (R${round.index})`, round.id, at)
+    const pay = sp.retainer ?? d.retainer
+    s = tx(s, pay, 'sponsor', `${d.name} retainer (R${round.index})`, round.id, at)
     // v1.5.36 storyline: high sponsor morale (≥ 75) adds 10% to every retainer
-    const extra = moraleRetainerBonus(s, d.retainer)
+    const extra = moraleRetainerBonus(s, pay)
     if (extra) s = tx(s, extra, 'sponsor', `${d.name} morale bonus (R${round.index})`, round.id, at)
   }
   if (s.team) { const t = TEAMS.find((x) => x.id === s.team!.id)!; s = tx(s, contractSalary(s), 'salary', `${t.name} salary (R${round.index})`, round.id, at) }
@@ -1060,12 +1068,24 @@ export function settleRound(st: CareerState, roundId: string, o: Outcome, car: C
     if (s.loan!.balance <= 0) s = news({ ...s, loan: null }, 'info', 'Rookie loan fully repaid.', undefined, at)
   }
   // sponsor objectives (per race)
-  for (const sp of s.sponsors) {
-    const d = SPONSORS.find((x) => x.id === sp.id)!
+  for (const sp of [...s.sponsors]) {
+    const d = SPONSORS.find((x) => x.id === sp.id)
+    if (!d) continue
+    let deal = sp
     for (const ob of d.objectives) {
-      const met = ob.kind === 'clean-run' ? o.cleanRun >= ob.n : ob.kind === 'top-n' ? pos <= ob.n : ob.kind === 'spread' ? (o.spread ?? 99) <= ob.n : ob.kind === 'stage-target' ? !!o.stagesTotal && o.stageTargetsMet === o.stagesTotal : ob.kind === 'clean-race' ? o.incidents === 0 : false
+      const target = ob.kind === 'top-n' ? Math.max(1, ob.n + (deal.objectiveEase ?? 0)) : ob.n
+      const met = ob.kind === 'clean-run' ? o.cleanRun >= ob.n : ob.kind === 'top-n' ? pos <= target : ob.kind === 'spread' ? (o.spread ?? 99) <= ob.n : ob.kind === 'stage-target' ? !!o.stagesTotal && o.stageTargetsMet === o.stagesTotal : ob.kind === 'clean-race' ? o.incidents === 0 : false
       if (met) s = tx(s, ob.pay, 'sponsor', `${d.name}: ${ob.label}`, roundId, at)
+      deal = { ...deal, met: met && !deal.met.includes(ob.id) ? [...deal.met, ob.id] : deal.met, hits: (deal.hits ?? 0) + (met ? 1 : 0), misses: (deal.misses ?? 0) + (met ? 0 : 1) }
     }
+    if (deal.roundsLeft != null) deal = { ...deal, roundsLeft: Math.max(0, deal.roundsLeft - 1) }
+    s = { ...s, sponsors: s.sponsors.map((x) => x.id === sp.id ? deal : x) }
+    if (deal.roundsLeft === 0) {
+      s = { ...s, sponsors: s.sponsors.filter((x) => x.id !== sp.id) }
+      s = news(s, 'sponsor', `${d.name}: the 5-race deal has run its course.`, roundId, at)
+    }
+    if (pos === 1 && (deal.winBonus ?? d.winBonus)) s = tx(s, deal.winBonus ?? d.winBonus ?? 0, 'sponsor', `${d.name}: win bonus`, roundId, at)
+    else if (pos <= 3 && (deal.podiumBonus ?? d.podiumBonus)) s = tx(s, deal.podiumBonus ?? d.podiumBonus ?? 0, 'sponsor', `${d.name}: podium bonus`, roundId, at)
   }
   if (o.basis === 'ac-result' && pos <= 3) s = sponsorGift(s, season, car, roundId, at)
   // v1.5.36 (A3): negotiated podium bonus from the team contract
@@ -1153,9 +1173,13 @@ export function endSeason(st: CareerState, seasonId: string, at = new Date().toI
   // a championship position only counts when every scheduled round is finished and at least one real (non-fixture) round was settled
   const settled = season.rounds.some((r) => r.status === 'done' && r.result && !r.result.fixture)
   const completed = allDone && settled
-  const champBonus = pos <= 3 && completed ? Math.round(ev.prize[0] * [2, 1.2, 0.8][pos - 1] * championshipLengthScale(season.rounds.length)) : 0
-  if (champBonus) s = tx(s, champBonus, 'prize', `Season ${season.number} championship: P${pos}`, seasonId, at)
+  const champBonus = pos <= 3 && completed && !season.championshipPrize ? championshipPrize(season.series, season.tier, pos) : 0
+  if (champBonus) {
+    s = tx(s, champBonus, 'prize', `Season ${season.number} championship: P${pos}`, seasonId, at)
+    s = { ...s, seasons: s.seasons.map((x) => (x.id === seasonId ? { ...x, championshipPrize: { position: pos, amount: champBonus } } : x)) }
+  }
   if (allDone) for (const sp of s.sponsors) { const d = SPONSORS.find((x) => x.id === sp.id)!; for (const ob of d.objectives.filter((o) => o.kind === 'all-rounds')) s = tx(s, ob.pay, 'sponsor', `${d.name}: ${ob.label}`, seasonId, at) }
+  s = reviewSponsorSeason(s, seasonId, pos, at)
   if (pos <= 3 && completed) { const [id, seq] = nextId(s, 'tr'); s = { ...s, seq, trophies: [...s.trophies, { id, at, hardcore: s.hardcore === true && !s.hardcoreBroken, title: pos === 1 ? `Champion — Season ${season.number}` : `Championship P${pos} — Season ${season.number}`, detail: `${SERIES.find((x) => x.id === season.series)!.name}, ${ev.name} tier (vs pace targets)`, tier: pos === 1 ? 'championship' : pos === 2 ? 'silver' : 'bronze', seasonId }] } }
   // v1.5.9: manufacturer clubs (and the VW Club) award the champion the brand's flagship car
   if (pos === 1 && completed) s = awardPrizeCar(s, season, at)
