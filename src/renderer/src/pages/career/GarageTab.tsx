@@ -3,9 +3,10 @@ import { ArrowUpCircle, Brush, Check, Gauge, Paintbrush, Plus, Wrench } from 'lu
 import { useEffect, useState } from 'react'
 import {
   FACILITIES, GARAGES, LIVERIES, SKIN_UNLOCK_PRICE, STAGES, STAGE_EVENT_TIER, STAGE_LABEL, STAGE_SETUP_FOCUS,
-  applyLivery, buyFacility, buyGarage, buyLivery, buySlot, fmtCr, garageById, idForStage, liveryPrice, sellBlocker, sellCar, sellValue, setSkin, stagePower, stageSpecFor, unlockSkin, upgradeCar, upgradeCost,
+  applyLivery, buyFacility, buyGarage, buyLivery, buySlot, fmtCr, garageById, idForStage, liveryPrice, parcFermeMessage, sellBlocker, sellCar, sellValue, setSkin, stagePower, stageSpecFor, unlockSkin, upgradeCar, upgradeCost,
   type CareerCar, type OwnedCar
 } from '@shared/career'
+import { ParcFermePanel } from '../../components/career/ParcFermePanel'
 import { Card, CardHead, Tabs, swap } from '../../components/ui'
 import { GarageCollection } from '../../components/career/garage'
 import { GaragePhoto, garagePhotoFor, photoUrl } from '../../components/career/photos'
@@ -129,6 +130,7 @@ function Upgrades({ own, def }: { own: OwnedCar; def: CareerCar }) {
   const ac = def.sims.find((m) => m.sim === 'ac')
   const setup = stageSetup(def, own.stage, null, library.entries, profile.level === 'casual')
   const season = st.seasons.find((s) => !s.done && s.carUid === own.uid)
+  const ferme = parcFermeMessage(st, 'upgrade')
   const [installing, setInstalling] = useState<string | null>(null)
   return (
     <div>
@@ -153,12 +155,14 @@ function Upgrades({ own, def }: { own: OwnedCar; def: CareerCar }) {
                 {variant ? <Effect real>Drive the stock {variant} variant</Effect> : null}
                 <Effect real>Setup: {rally ? STAGE_SETUP_FOCUS[s].rally : STAGE_SETUP_FOCUS[s].circuit}</Effect>
               </div>
-              {next && <button className="btn primary sm" style={{ marginTop: 12, width: '100%', justifyContent: 'center' }} onClick={() => ask({ title: `${def.name} → ${STAGE_LABEL[s]}`, price: cost, balance: st.credits, detail: `More power: ${stagePower(stockBhp, s).bhp ? `≈${stagePower(stockBhp, s).bhp} bhp` : `RESTRICTOR ${stagePower(stockBhp, s).restrictorPct}%`} in Assetto Corsa, higher event tiers and more setup advice. Every AI car runs the same spec; AI strength is not raised.`, onConfirm: () => setInstalling(STAGE_LABEL[s]) })} disabled={st.credits < cost || !!installing}><ArrowUpCircle size={13} /> Upgrade</button>}
+              {next && <button className="btn primary sm" style={{ marginTop: 12, width: '100%', justifyContent: 'center' }} title={ferme ?? ''} onClick={() => !ferme && ask({ title: `${def.name} → ${STAGE_LABEL[s]}`, price: cost, balance: st.credits, detail: `More power: ${stagePower(stockBhp, s).bhp ? `≈${stagePower(stockBhp, s).bhp} bhp` : `RESTRICTOR ${stagePower(stockBhp, s).restrictorPct}%`} in Assetto Corsa, higher event tiers and more setup advice. Every AI car runs the same spec; AI strength is not raised.`, onConfirm: () => setInstalling(STAGE_LABEL[s]) })} disabled={!!ferme || st.credits < cost || !!installing}><ArrowUpCircle size={13} /> Upgrade</button>}
             </motion.div>
           )
         })}
       </div>
+      {ferme && <div className="dim" data-testid="upgrade-lock" style={{ fontSize: 12, marginTop: 10, lineHeight: 1.45 }}>{ferme}</div>}
       <PaddleConversion own={own} def={def} />
+      <ParcFermePanel own={own} def={def} />
       <div className="dim" style={{ fontSize: 11.5, marginTop: 10 }}>Upgrades add power through Assetto Corsa's own RESTRICTOR in race.ini: Street 12% → Stage 1 8% → Stage 2 4% → Stage 3 0% (full engine). The same restrictor goes on every AI car, so the whole grid moves up together; AI skill never changes with upgrades. Car physics files are never edited.</div>
       <div style={{ marginTop: 16 }}>
         <CardHead icon={<Gauge size={16} />} title={`Setup advice unlocked at ${STAGE_LABEL[own.stage]}`} right={<span className="dim" style={{ fontSize: 11 }}>{setup.locked} more item{setup.locked === 1 ? '' : 's'} unlock with upgrades</span>} />

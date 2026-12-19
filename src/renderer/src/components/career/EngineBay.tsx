@@ -9,9 +9,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import engineUrl from '../../assets/engine3d/race_engine.glb?url'
 import {
   ENGINE_PARTS, GEARBOX_LABEL, ZONE_LABEL, PART_MAX_LEVEL, PERF_STATS, PERF_STAT_LABEL, SHIFT_MS, carStats, upgradePreview, convertToPaddle, enginePart, fmtCr, gearboxOf,
-  damageOf, paddleConversionCost, paddleEligible, partCondition, partLevel, partLevelAllowed, partRepairQuote, partUpgradeCost, partsReliefPct, repairEnginePart, stagePower, upgradeEnginePart,
+  damageOf, paddleConversionCost, paddleEligible, partCondition, partLevel, partLevelAllowed, partRepairQuote, partUpgradeCost, partsReliefPct, parcFermeMessage, repairEnginePart, stagePower, upgradeEnginePart,
   type CareerCar, type EnginePartId, type GearboxKind, type OwnedCar
 } from '@shared/career'
+import { ParcFermePanel } from './ParcFermePanel'
 import { useCareer } from '../../lib/career'
 import { useApp } from '../../lib/store'
 import { useCtx } from '../../pages/career/ctx'
@@ -42,7 +43,8 @@ function usePartActions(own: OwnedCar, def: CareerCar) {
     const quote = cond < 100 ? partRepairQuote(st, own, def, p.id) : null
     const next = lvl + 1
     const cost = lvl < PART_MAX_LEVEL ? partUpgradeCost(def, p.id, next) : 0
-    const block = lvl >= PART_MAX_LEVEL ? 'Top level fitted' : !partLevelAllowed(own.stage, next) ? `Level ${next} needs ${next === 2 ? 'Stage 1' : 'Stage 2'}` : cond < 60 ? 'Repair first (below 60%)' : st.credits < cost ? 'Not enough credits' : null
+    const ferme = parcFermeMessage(st, 'upgrade')
+    const block = ferme ?? (lvl >= PART_MAX_LEVEL ? 'Top level fitted' : !partLevelAllowed(own.stage, next) ? `Level ${next} needs ${next === 2 ? 'Stage 1' : 'Stage 2'}` : cond < 60 ? 'Repair first (below 60%)' : st.credits < cost ? 'Not enough credits' : null)
     return {
       p, lvl, cond, quote, cost, block, restr,
       repair: () => quote && quote.items.length && ask({ title: `Repair ${p.short.toLowerCase()}: ${def.name}`, price: quote.net, balance: st.credits, detail: `${quote.items.map((i) => `${i.label} ${Math.round(i.pct)}%`).join(', ')}. Bill ${fmtCr(quote.total)}${quote.sponsorCovered ? `, sponsors cover ${quote.sponsorPct}% (${fmtCr(quote.sponsorCovered)})` : ''}. Repair bills are capped below the lowest race win.`, onConfirm: () => act((x) => repairEnginePart(x, own.uid, def, p.id), { ok: `${p.short} repaired.`, say: `${p.short} is fixed. Back to full strength.` }) }),
@@ -110,6 +112,7 @@ export function EngineBay({ own, def }: { own: OwnedCar; def: CareerCar }) {
           </motion.div>
         ))}
       </div>
+      <ParcFermePanel own={own} def={def} />
     </div>
   )
 }
@@ -144,12 +147,14 @@ export function PaddleConversion({ own, def }: { own: OwnedCar; def: CareerCar }
   const { ask } = useCtx()
   const kind = useGearbox(def)
   const cost = paddleConversionCost(def)
+  const ferme = parcFermeMessage(st, 'upgrade')
   if (!own.paddleShiftConverted && !paddleEligible(kind)) return null
   return (
     <div data-testid="paddle-conversion" style={{ marginTop: 14, padding: 14, borderRadius: 14, border: `1px solid ${own.paddleShiftConverted ? 'var(--green)' : 'var(--line)'}` }}>
       <div className="row spread"><b className="row" style={{ gap: 6 }}><Zap size={14} /> Paddle-shift conversion</b>{own.paddleShiftConverted ? <span className="chip" style={{ color: 'var(--green)' }}>Fitted</span> : <span className="mono">{fmtCr(cost)}</span>}</div>
       <div className="dim" style={{ fontSize: 11.5, marginTop: 6, lineHeight: 1.5 }}>This car only has a stick shift. The conversion fits an actuated clutch and steering-wheel paddles: shifts drop from ~{SHIFT_MS['h-pattern']} ms to ~{SHIFT_MS.paddle} ms (Acceleration +3). In Assetto Corsa you shift with Gear up / Gear down on your paddles and keep Auto clutch on; the car's own drivetrain.ini is never edited.</div>
-      {!own.paddleShiftConverted && <button className="btn primary sm" style={{ marginTop: 10 }} disabled={st.credits < cost} onClick={() => ask({ title: `Paddle-shift conversion: ${def.name}`, price: cost, balance: st.credits, detail: 'Actuated clutch and wheel paddles instead of the H-pattern stick.', onConfirm: () => act((x) => convertToPaddle(x, own.uid, def, kind), { ok: 'Paddle shift fitted.', celebrate: { kind: 'purchase', title: 'Paddle-shift conversion', sub: def.name }, say: 'Paddles are on. Flat-shift heaven.' }) })}><Zap size={12} /> Convert to paddle shift</button>}
+      {!own.paddleShiftConverted && <button className="btn primary sm" style={{ marginTop: 10 }} disabled={!!ferme || st.credits < cost} title={ferme ?? ''} onClick={() => !ferme && ask({ title: `Paddle-shift conversion: ${def.name}`, price: cost, balance: st.credits, detail: 'Actuated clutch and wheel paddles instead of the H-pattern stick.', onConfirm: () => act((x) => convertToPaddle(x, own.uid, def, kind), { ok: 'Paddle shift fitted.', celebrate: { kind: 'purchase', title: 'Paddle-shift conversion', sub: def.name }, say: 'Paddles are on. Flat-shift heaven.' }) })}><Zap size={12} /> Convert to paddle shift</button>}
+      {ferme && !own.paddleShiftConverted && <div className="dim" style={{ fontSize: 11.5, marginTop: 6 }}>{ferme}</div>}
     </div>
   )
 }

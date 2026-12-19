@@ -7,6 +7,7 @@ import { allCareerCars } from './mapping'
 import type { LearningLevel } from '../types'
 import { roundsFor } from './seasonLength'
 import { CALENDAR_YEAR_VERSION, championshipSundays } from './seasonCalendar'
+import { parcFermeBlock } from './parcFerme'
 import type { SimId } from '../types'
 import {
   CLEAN_LAP_BONUS, CONSISTENCY_BONUS, CONSUMABLES, EVENT_TIERS, FACILITIES, GARAGES, LICENCES, LIVERIES, MAINTENANCE_RATE, POINTS, RACEWEAR, REPAIR_PER_INCIDENT,
@@ -34,7 +35,7 @@ export type LedgerKind = 'start' | 'garage' | 'car' | 'upgrade' | 'livery' | 'ra
   | 'wages' | 'staff' | 'transport' | 'facility' | 'prize' | 'bonus' | 'sponsor' | 'salary' | 'challenge' | 'loan' | 'repayment' | 'bailout' | 'sale' | 'migration' | 'wager' | 'session'
 export interface LedgerEntry { id: string; at: string; amount: number; kind: LedgerKind; label: string; balanceAfter: number; ref?: string }
 
-export interface OwnedCar { uid: string; carId: string; stage: Stage; livery: string | null; skins: string[]; activeSkin: string | null; boughtAt: string; spent: number; events: number; /** v1.5.4 damage carried from earlier sessions until repaired (damage.ts) */ damage?: import('./damage').CarDamage; /** v1.5.7 engine-bay part upgrade levels 0..3 (engineParts.ts) */ parts?: Partial<Record<import('./engineParts').EnginePartId, number>>; /** v1.5.7 paddle-shift conversion fitted (stick-shift-only cars) */ paddleShiftConverted?: boolean }
+export interface OwnedCar { uid: string; carId: string; stage: Stage; livery: string | null; skins: string[]; activeSkin: string | null; boughtAt: string; spent: number; events: number; /** v1.5.4 damage carried from earlier sessions until repaired (damage.ts) */ damage?: import('./damage').CarDamage; /** v1.5.7 engine-bay part upgrade levels 0..3 (engineParts.ts) */ parts?: Partial<Record<import('./engineParts').EnginePartId, number>>; /** v1.5.7 paddle-shift conversion fitted (stick-shift-only cars) */ paddleShiftConverted?: boolean; /** calibration % (0..100) of newly fitted engine parts; missing = fully calibrated */ calibration?: Partial<Record<import('./engineParts').EnginePartId, number>>; /** engine wear % (0..100); missing = fresh */ wear?: number; /** engine map; missing = standard */ engineMap?: import('./upgradeSystem').EngineMap; /** cooling & reliability package level 0..3; missing = stock */ cooling?: number; /** engine rebuilds done */ rebuilds?: number }
 export interface Avatar { skin: string; suit: string; gloves: string; boots: string; number: number }
 export interface CareerLap { n: number; time: number; valid: boolean; timing: 'official' | 'estimated' | 'unreliable'; sessionId: string; car: string; sim: SimId; fixture?: boolean; /** v1.5.4 sector splits (s) when AC's result file has them */ sectors?: number[]; /** v1.5.4 track-limit cuts AC counted on the lap */ cuts?: number }
 export type SessionKind = 'practice' | 'qualifying' | 'race' | 'stage'
@@ -63,7 +64,7 @@ export interface Round {
   /** v1.5.4 damage recorded in each session (damage.ts, % per zone) */
   sessionDamage?: { key: string; zones: import('./damage').Zones }[]
 }
-export interface Season { id: string; number: number; series: SeriesId; carUid: string; tier: 1 | 2 | 3 | 4; startDate: string; rounds: Round[]; rivals: Rival[]; done: boolean; points: number; finalPosition?: number; /** v1.5 regional tier. */ region?: RegionId; /** v1.5.1 team league: teams of 2 (Liam's team = playerTeam); absent = all independents */ teams?: Team[]; playerTeam?: string; /** Year-calendar layout: Sunday races, Friday practice, Saturday qualifying. */ calendarYear?: number; /** Championship prize paid once when the season ends. */ championshipPrize?: { position: number; amount: number } }
+export interface Season { id: string; number: number; series: SeriesId; carUid: string; tier: 1 | 2 | 3 | 4; startDate: string; rounds: Round[]; rivals: Rival[]; done: boolean; points: number; finalPosition?: number; /** v1.5 regional tier. */ region?: RegionId; /** v1.5.1 team league: teams of 2 (Liam's team = playerTeam); absent = all independents */ teams?: Team[]; playerTeam?: string; /** Year-calendar layout: Sunday races, Friday practice, Saturday qualifying. */ calendarYear?: number; /** Championship prize paid once when the season ends. */ championshipPrize?: { position: number; amount: number }; /** Mid-season R&D packages for the AI field. */ rdPackages?: import('./upgradeSystem').RdPackage[] }
 export interface NewsItem { id: string; at: string; kind: 'result' | 'purchase' | 'contract' | 'sponsor' | 'licence' | 'season' | 'pb' | 'info'; text: string; sessionId?: string }
 export interface Trophy { id: string; at: string; title: string; detail: string; tier: 'gold' | 'silver' | 'bronze' | 'championship' | 'special'; seasonId?: string; /** v1.4.4: earned in a hardcore career */ hardcore?: boolean; /** v1.5.2: award id for the Trophy Room (Clubman Cup awards: clubman-cup/<series>/<kind>, see cup.ts) */ award?: string }
 export interface ActiveSession { seasonId: string; roundId: string; kind: SessionKind; stageIndex?: number; laps: CareerLap[]; startedAt: string; target: number; fixture?: boolean }
@@ -468,6 +469,8 @@ export const nextStage = (s: Stage): Stage | null => STAGES[STAGES.indexOf(s) + 
 export const upgradeCost = (car: CareerCar, to: Stage) => Math.round(car.price * STAGE_COST[to])
 
 export function upgradeCar(st: CareerState, uid: string, car: CareerCar): CareerState {
+  const locked = parcFermeBlock(st, 'upgrade')
+  if (locked) fail(locked)
   const c = st.cars.find((x) => x.uid === uid) ?? fail('Car not found.')
   const to = nextStage(c.stage) ?? fail('Already at full race spec.')
   const cost = upgradeCost(car, to)

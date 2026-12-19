@@ -389,6 +389,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
       const raced = spokenLine('race.end', { name: engName(), pos, where: acPos ? 'ac' : 'targets' })
       if (raced) speakSequence(raced.parts, 'coach')
     }
+    next = careerEngine.recordEngineRun(next, f.season.carUid, a.kind, res.laps, { fixture: !!a.fixture })
     await get().save(next)
   },
   onLap: async (e) => {
