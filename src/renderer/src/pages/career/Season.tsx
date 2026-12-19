@@ -3,7 +3,7 @@ import { CalendarDays, Check, ExternalLink, Flag, Lock, MapPin, Package, Package
 import { TrackPackInstaller } from '../../components/tracks/TrackPackInstaller'
 import { useMemo, useState } from 'react'
 import {
-  EVENT_TIERS, SERIES, STAFF, TRACK_TYPE_LABEL, TRANSPORT, EVENT_FORMAT_LABEL, eventFormatFor, buildPool, buyTransport, buyTyres, costTotal, drivable, endSeason, eventCosts, fireStaff, fmtCr, hireStaff,
+  EVENT_TIERS, SERIES, STAFF, TRACK_TYPE_LABEL, TRANSPORT, EVENT_FORMAT_LABEL, eventFormatFor, buildPool, buyTransport, buyTyres, championshipPrize, costTotal, drivable, endSeason, eventCosts, fireStaff, fmtCr, hireStaff, standings,
   CIRCUIT_ONLY_LABEL, RESTRICTED_LABEL, roundBadges, restrictionFor, trackSuitable, installedState, REGIONS, regionStatus, regionsDone, regionById, inRegion, suitableForSeries, seriesTypeFits,
   SERIES_GROUP, MAKER_CLUBS, VW_CLUB_PRIZE_CAR, clubsForCar, eligibleCarsFor, isMakerClub, clubProgress, inboxOf, type CareerCar, CLASS_GROUP_LABEL, CLASS_GROUP_RULE, fmtLen, type RegionId, type PoolTrack, licenceById, maxEventTier, newSeason, seasonPool, travelBand, tyreCapacity, tyreSetPrice, type SeriesId, type TrackType
 } from '@shared/career'
@@ -163,7 +163,8 @@ function SeasonSetup() {
         )}
         <div className="dim" style={{ fontSize: 11, marginTop: 6 }}>Change a track's type to move it into or out of a series. Installed recommended tracks are typed for the series automatically; anything not matched by name stays unknown.</div>
       </div>
-      <button className="btn primary" style={{ marginTop: 14 }} disabled={!def || !d?.ok || !!locked || !raceable.length}
+        <SeasonHistory />
+        <button className="btn primary" style={{ marginTop: 14 }} disabled={!def || !d?.ok || !!locked || !raceable.length}
         title={!def ? 'Choose a car from your garage first.' : locked ? 'This event tier needs a higher licence (Licence centre).' : !raceable.length ? 'No installed AC tracks match this series yet — scan your AC folder in Settings or see the Dealership for free mods.' : !d?.ok ? 'This car isn’t ready to race (see the notes above).' : undefined}
         onClick={() => def && own && act((s) => newSeason(s, { series: series.id, car: def, carUid: own.uid, tier: Math.min(tier, max) as 1, tracks: raceable, fallback: sp.usingFallback, level: profile.level, startDate: seasonStartDay(s), region }), { ok: `${regionById(region)!.short} season calendar published.`, say: `Calendar's out. ${n} rounds. Let's get the first one entered.` })}>
         <Flag size={14} /> Start season
@@ -247,9 +248,30 @@ function Calendar() {
         })}
       </div>
       <div className="row" style={{ gap: 8, marginTop: 10 }}>
-        <button className={`btn sm ${allDone ? 'primary' : ''}`} onClick={() => act((s) => endSeason(s, season.id), { celebrate: allDone ? { kind: 'season', title: `Season ${season.number} complete` } : undefined, ok: allDone ? undefined : 'Season closed early.' })}>{allDone ? 'Finish season' : 'Close season early'}</button>
+        <button className={`btn sm ${allDone ? 'primary' : ''}`} onClick={() => {
+          const pos = standings(season).findIndex((x) => x.id === 'me') + 1
+          const prize = championshipPrize(season.series, season.tier, pos)
+          act((s) => endSeason(s, season.id), { celebrate: allDone ? { kind: 'season', title: pos === 1 ? `Season ${season.number} champion` : `Season ${season.number} complete`, sub: prize ? `Championship P${pos} prize ${fmtCr(prize)}` : `Championship P${pos}`, amount: prize || undefined } : undefined, ok: allDone ? undefined : 'Season closed early.' })
+        }}>{allDone ? 'Finish season' : 'Close season early'}</button>
       </div>
     </Card>
+  )
+}
+
+function SeasonHistory() {
+  const { st } = useCareer()
+  const done = st.seasons.filter((s) => s.done)
+  if (!done.length) return null
+  return (
+    <div style={{ marginTop: 16 }} data-testid="season-history">
+      <div className="eyebrow">Season history</div>
+      {done.map((s) => (
+        <div key={s.id} className="row spread" style={{ fontSize: 12.5, padding: '6px 0', borderTop: '1px solid var(--line)' }}>
+          <span>Season {s.number} · {SERIES.find((x) => x.id === s.series)?.short ?? s.series} · {EVENT_TIERS[s.tier - 1].name} · P{s.finalPosition ?? '—'}</span>
+          <span className="mono">{s.championshipPrize ? fmtCr(s.championshipPrize.amount) : 'No championship prize recorded'}</span>
+        </div>
+      ))}
+    </div>
   )
 }
 
