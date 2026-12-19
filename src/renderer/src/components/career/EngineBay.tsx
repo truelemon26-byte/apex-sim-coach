@@ -6,11 +6,11 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowUpCircle, Gauge, RotateCw, Wrench, Zap } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import engineUrl from '../../assets/engine3d/race_engine.glb?url'
+import { loadEngineModelUrl } from './engineModels'
 import {
-  ENGINE_PARTS, GEARBOX_LABEL, ZONE_LABEL, PART_MAX_LEVEL, PERF_STATS, PERF_STAT_LABEL, SHIFT_MS, carStats, upgradePreview, convertToPaddle, enginePart, fmtCr, gearboxOf,
+  ENGINE_PARTS, ENGINES, GEARBOX_LABEL, ZONE_LABEL, PART_MAX_LEVEL, PERF_STATS, PERF_STAT_LABEL, SHIFT_MS, buyEngine, carStats, upgradePreview, convertToPaddle, engineById, engineOf, enginePrice, engineSwapWarning, enginesOwned, enginePart, fmtCr, gearboxOf,
   damageOf, paddleConversionCost, paddleEligible, partCondition, partLevel, partLevelAllowed, partRepairQuote, partUpgradeCost, partsReliefPct, parcFermeMessage, repairEnginePart, stagePower, upgradeEnginePart,
-  type CareerCar, type EnginePartId, type GearboxKind, type OwnedCar
+  type CareerCar, type EngineId, type EnginePartId, type GearboxKind, type OwnedCar
 } from '@shared/career'
 import { ParcFermePanel } from './ParcFermePanel'
 import { useCareer } from '../../lib/career'
@@ -84,11 +84,13 @@ export function EngineBay({ own, def }: { own: OwnedCar; def: CareerCar }) {
   const [hover, setHover] = useState<EnginePartId | null>(null)
   const active = sel ?? hover
   const row = rows.find((r) => r.p.id === active) ?? null
+  const fitted = engineOf(own)
   return (
     <div data-testid="engine-bay">
-      <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1.7fr) minmax(260px, 1fr)', gap: 14 }}>
+      <EngineSwapShop own={own} def={def} />
+      <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1.7fr) minmax(260px, 1fr)', gap: 14, marginTop: 14 }}>
         <div style={{ position: 'relative' }}>
-          {webgl ? <EngineViewer3D active={active} onHover={setHover} onSelect={(id) => setSel((s) => (s === id ? null : id))} /> : <div data-testid="engine-webgl-fallback" className="dim" style={{ padding: 18, borderRadius: 14, border: '1px solid var(--line)', fontSize: 12.5 }}>3D needs WebGL, which is not available here. Every part, repair and upgrade is in the list.</div>}
+          {webgl ? <EngineViewer3D engineId={fitted.id} active={active} onHover={setHover} onSelect={(id) => setSel((s) => (s === id ? null : id))} /> : <div data-testid="engine-webgl-fallback" className="dim" style={{ padding: 18, borderRadius: 14, border: '1px solid var(--line)', fontSize: 12.5 }}>3D needs WebGL, which is not available here. Every part, repair and upgrade is in the list.</div>}
           <AnimatePresence>
             {row && webgl && (
               <motion.div key={row.p.id} initial={{ opacity: 0, y: 8, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6 }} transition={{ duration: 0.18 }}
@@ -132,9 +134,10 @@ export function StatsCard({ own, def, gearbox, preview }: { own: OwnedCar; def: 
             <motion.div initial={{ width: 0 }} animate={{ width: `${s.total[k]}%` }} transition={{ duration: 0.7 }} style={{ height: '100%', background: 'linear-gradient(90deg, var(--accent), #ffd27a)' }} />
             {pv && pv.delta[k] > 0 && <motion.div data-testid={`stat-preview-bar-${k}`} initial={{ opacity: 0 }} animate={{ opacity: [0.65, 1, 0.65] }} transition={{ duration: 1.6, repeat: Infinity }} style={{ position: 'absolute', top: 0, bottom: 0, left: `${s.total[k]}%`, width: `${pv.delta[k]}%`, background: 'var(--green, #3ddc84)', boxShadow: '0 0 8px rgba(61,220,132,0.6)' }} />}
           </div>
-          <div className="dim" style={{ fontSize: 10.5 }}>base {s.base[k]} · stage +{s.stage[k]} · parts +{s.parts[k]}{s.paddle[k] ? ` · paddles +${s.paddle[k]}` : ''}{s.damage[k] ? ` · damage ${s.damage[k]}` : ''}</div>
+          <div className="dim" style={{ fontSize: 10.5 }}>base {s.base[k]} · stage +{s.stage[k]} · parts +{s.parts[k]}{s.engine[k] ? ` · engine ${s.engine[k] > 0 ? '+' : ''}${s.engine[k]}` : ''}{s.paddle[k] ? ` · paddles +${s.paddle[k]}` : ''}{s.damage[k] ? ` · damage ${s.damage[k]}` : ''}</div>
         </div>
       ))}
+      <div className="dim" style={{ fontSize: 11 }} data-testid="engine-fitted-stats">{engineOf(own).name}: {engineOf(own).powerBhp} bhp · {engineOf(own).torqueNm} Nm · {engineOf(own).weightKg} kg · fuel ×{engineOf(own).fuelUse.toFixed(2)}</div>
       <div className="dim" style={{ fontSize: 11 }}>Gearbox: {own.paddleShiftConverted ? 'Paddle shift (converted)' : GEARBOX_LABEL[gearbox]}{s.shiftMs ? ` · ~${s.shiftMs} ms shifts` : ''}</div>
       <div className="dim" style={{ fontSize: 11 }}>RESTRICTOR {Math.max(0, restr - partsReliefPct(own, restr))}% on your car{partsReliefPct(own, restr) ? ` (stage ${restr}% − ${partsReliefPct(own, restr)}% from power parts)` : ` (stage spec)`}. AI cars keep the stage spec and their skill.</div>
     </div>
@@ -159,12 +162,53 @@ export function PaddleConversion({ own, def }: { own: OwnedCar; def: CareerCar }
   )
 }
 
+function EngineSwapShop({ own, def }: { own: OwnedCar; def: CareerCar }) {
+  const { st, act } = useCareer()
+  const { ask } = useCtx()
+  const fitted = engineOf(own)
+  const owned = enginesOwned(own)
+  const lock = parcFermeMessage(st, 'swap')
+  return (
+    <div data-testid="engine-swap" style={{ padding: 14, borderRadius: 14, border: '1px solid var(--line)', display: 'grid', gap: 10 }}>
+      <div className="row spread" style={{ gap: 8, flexWrap: 'wrap' }}>
+        <b>Engine swap</b>
+        <span className="chip" data-testid="engine-fitted">{fitted.name}</span>
+      </div>
+      <div className="dim" style={{ fontSize: 12, lineHeight: 1.45 }}>Each engine trades power, torque, weight, reliability, fuel, heat and price. Fitting a new engine clears the upgrades bought for the old one. The warning is shown before you pay.</div>
+      {lock && <div className="dim" data-testid="engine-swap-lock" style={{ fontSize: 11.5 }}>{lock}</div>}
+      <div className="grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
+        {ENGINES.map((engine) => {
+          const isFitted = engine.id === fitted.id
+          const have = owned.includes(engine.id)
+          const price = enginePrice(def, engine, have)
+          const block = lock ?? (isFitted ? 'Already fitted' : st.credits < price ? 'Not enough credits' : null)
+          return (
+            <div key={engine.id} data-testid={`engine-card-${engine.id}`} style={{ padding: 10, borderRadius: 12, border: `1px solid ${isFitted ? 'var(--accent)' : 'var(--line)'}`, display: 'grid', gap: 6 }}>
+              <div className="row spread"><b style={{ fontSize: 13 }}>{engine.name}</b><span className="dim" style={{ fontSize: 11 }}>{engine.layout}</span></div>
+              <div className="dim" style={{ fontSize: 11, lineHeight: 1.4 }}>{engine.powerBhp} bhp · {engine.torqueNm} Nm · {engine.weightKg} kg · reliability {engine.reliability} · fuel ×{engine.fuelUse.toFixed(2)} · heat {engine.heat > 0 ? '+' : ''}{engine.heat}</div>
+              <div style={{ fontSize: 11.5, lineHeight: 1.4 }}>{engine.pros}</div>
+              <div className="dim" style={{ fontSize: 11.5, lineHeight: 1.4 }}>{engine.cons}</div>
+              <button className="btn primary sm" data-testid={`engine-buy-${engine.id}`} disabled={!!block} title={block ?? ''} onClick={() => !block && ask({
+                title: `${have ? 'Refit' : 'Fit'} ${engine.name}: ${def.name}`,
+                price,
+                balance: st.credits,
+                detail: engineSwapWarning(own, engine),
+                onConfirm: () => act((x) => buyEngine(x, own.uid, def, engine.id), { ok: `${engine.name} fitted.`, celebrate: { kind: 'purchase', title: engine.name, sub: def.name }, say: `${engine.name} is in. The old engine upgrades are gone.` })
+              })}>{isFitted ? 'Fitted' : `${have ? 'Refit' : 'Buy'} · ${fmtCr(price)}`}</button>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 // ───────────────────────── three.js viewer
 
 type T3 = typeof import('three')
 const MAX_BOXES = 6
 
-export function EngineViewer3D({ active, onHover, onSelect }: { active: EnginePartId | null; onHover: (id: EnginePartId | null) => void; onSelect: (id: EnginePartId) => void }) {
+export function EngineViewer3D({ engineId, active, onHover, onSelect }: { engineId: EngineId; active: EnginePartId | null; onHover: (id: EnginePartId | null) => void; onSelect: (id: EnginePartId) => void }) {
   const host = useRef<HTMLDivElement>(null)
   const pins = useRef<Record<string, HTMLButtonElement | null>>({})
   const rig = useRef<{ setActive: (id: EnginePartId | null) => void; setAuto: (b: boolean) => void; dispose: () => void } | null>(null)
@@ -176,9 +220,13 @@ export function EngineViewer3D({ active, onHover, onSelect }: { active: EnginePa
 
   useEffect(() => {
     let dead = false
+    setState('loading')
+    setProgress(0)
     ;(async () => {
       try {
-        const r = await createEngineRig(host.current!, pins.current, { hover: (id) => cbs.current.onHover(id), select: (id) => cbs.current.onSelect(id), progress: (p) => !dead && setProgress(p) })
+        const url = await loadEngineModelUrl(engineId)
+        if (dead) return
+        const r = await createEngineRig(host.current!, pins.current, url, engineId === 'stock', { hover: (id) => cbs.current.onHover(id), select: (id) => cbs.current.onSelect(id), progress: (p) => !dead && setProgress(p) })
         if (dead) { r.dispose(); return }
         rig.current = r
         r.setAuto(!reduce)
@@ -186,14 +234,14 @@ export function EngineViewer3D({ active, onHover, onSelect }: { active: EnginePa
       } catch (e) { console.warn('[engine-3d]', e instanceof Error ? e.message : e); if (!dead) setState('failed') }
     })()
     return () => { dead = true; rig.current?.dispose(); rig.current = null }
-  }, [])
+  }, [engineId])
   useEffect(() => { rig.current?.setActive(active) }, [active, state])
   useEffect(() => { rig.current?.setAuto(auto && !reduce) }, [auto, reduce, state])
 
   return (
     <div data-testid="engine-viewer" data-state={state} style={{ position: 'relative', width: '100%', aspectRatio: '16 / 10', borderRadius: 14, overflow: 'hidden', background: 'radial-gradient(ellipse at 50% 60%, #2b2f38 0%, #14161b 55%, #07080a 100%)' }}>
       <div ref={host} aria-label="Interactive 3D race engine. Drag to orbit, scroll to zoom, hover a part to inspect it." style={{ position: 'absolute', inset: 0, cursor: 'grab', touchAction: 'none' }} />
-      {ENGINE_PARTS.map((p) => (
+      {engineId === 'stock' && ENGINE_PARTS.map((p) => (
         <button key={p.id} ref={(el) => { pins.current[p.id] = el }} data-testid={`engine-pin-${p.id}`} onMouseEnter={() => onHover(p.id)} onMouseLeave={() => onHover(null)} onClick={() => onSelect(p.id)}
           style={{ position: 'absolute', left: 0, top: 0, opacity: 0, transform: 'translate(-50%, -50%)', padding: '3px 8px', borderRadius: 999, fontSize: 10.5, fontWeight: 700, border: `1px solid ${active === p.id ? 'var(--accent)' : 'rgba(255,255,255,0.35)'}`, background: active === p.id ? 'var(--accent)' : 'rgba(10,10,12,0.72)', color: active === p.id ? '#111' : '#fff', cursor: 'pointer', transition: 'background .15s, opacity .2s', whiteSpace: 'nowrap', pointerEvents: state === 'ready' ? 'auto' : 'none' }}>
           {enginePart(p.id).short}
@@ -203,13 +251,13 @@ export function EngineViewer3D({ active, onHover, onSelect }: { active: EnginePa
       {state === 'failed' && <div className="dim" style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 12.5 }}>The 3D engine could not load. Use the parts list below.</div>}
       {state === 'ready' && <div className="row" style={{ position: 'absolute', left: 12, bottom: 10, gap: 8 }}>
         <button className="btn sm" onClick={() => setAuto((a) => !a)} data-testid="engine-autorotate"><RotateCw size={12} /> {auto ? 'Stop rotating' : 'Auto-rotate'}</button>
-        <span className="dim" style={{ fontSize: 11, alignSelf: 'center' }}>Drag to orbit · scroll to zoom · click a part</span>
+        <span className="dim" style={{ fontSize: 11, alignSelf: 'center' }}>{engineById(engineId).name} · drag to orbit · scroll to zoom{engineId === 'stock' ? ' · click a part' : ''}</span>
       </div>}
     </div>
   )
 }
 
-async function createEngineRig(el: HTMLDivElement, pinEls: Record<string, HTMLButtonElement | null>, cb: { hover: (id: EnginePartId | null) => void; select: (id: EnginePartId) => void; progress: (p: number) => void }) {
+async function createEngineRig(el: HTMLDivElement, pinEls: Record<string, HTMLButtonElement | null>, engineUrl: string, hotspots: boolean, cb: { hover: (id: EnginePartId | null) => void; select: (id: EnginePartId) => void; progress: (p: number) => void }) {
   const [T, { OrbitControls }, { GLTFLoader }, { MeshoptDecoder }, { RoomEnvironment }] = await Promise.all([
     import('three'), import('three/examples/jsm/controls/OrbitControls.js'), import('three/examples/jsm/loaders/GLTFLoader.js'), import('three/examples/jsm/libs/meshopt_decoder.module.js'), import('three/examples/jsm/environments/RoomEnvironment.js')
   ]) as [T3, typeof import('three/examples/jsm/controls/OrbitControls.js'), typeof import('three/examples/jsm/loaders/GLTFLoader.js'), typeof import('three/examples/jsm/libs/meshopt_decoder.module.js'), typeof import('three/examples/jsm/environments/RoomEnvironment.js')]
@@ -278,7 +326,7 @@ async function createEngineRig(el: HTMLDivElement, pinEls: Record<string, HTMLBu
   // cheap invisible proxy boxes for hover picking (raycasting 1.6M triangles per mouse move would stall)
   const proxyMat = new T.MeshBasicMaterial({ visible: false })
   const proxies: import('three').Mesh[] = []
-  for (const p of ENGINE_PARTS) for (const b of p.boxes) {
+  for (const p of hotspots ? ENGINE_PARTS : []) for (const b of p.boxes) {
     const g = new T.BoxGeometry(b[3] - b[0], b[4] - b[1], b[5] - b[2])
     const mesh = new T.Mesh(g, proxyMat)
     mesh.position.set((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2)
@@ -321,7 +369,7 @@ async function createEngineRig(el: HTMLDivElement, pinEls: Record<string, HTMLBu
     controls.update()
     renderer.render(scene, camera)
     const w = el.clientWidth, h = el.clientHeight
-    for (const p of ENGINE_PARTS) {
+    for (const p of hotspots ? ENGINE_PARTS : []) {
       const pin = pinEls[p.id]; if (!pin) continue
       v.set(...p.anchor); n.set(...p.normal)
       toCam.copy(camera.position).sub(v).normalize()
