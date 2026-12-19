@@ -112,7 +112,7 @@ export const cspDamageApplies = (kind: string) => (CSP_DAMAGE_KINDS as readonly 
 /** Short line for the Garage / Briefing. */
 export const CSP_DAMAGE_NOTE = 'Pit repairs are disabled in Assetto Corsa (tyres & fuel only): unrepaired Garage damage is loaded onto your car at the start of every career session until you repair it here.'
 
-/** Written by ApexDamagePersist for every car in Practice, Qualifying and Race. Separate from the player state file so a rewrite of that file cannot drop the field. */
+/** Written beside race_out.json (Documents\Assetto Corsa\out). Never under cfg\extension: CSP hot-reloads that folder. */
 export const CSP_FIELD_DAMAGE_FILE = 'apex_field_damage.ini'
 
 export interface FieldDamageCar { index: number; model: string; name: string; front: number; rear: number; left: number; right: number; crashed: boolean }

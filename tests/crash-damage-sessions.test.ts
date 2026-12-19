@@ -1,8 +1,12 @@
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'fs'
+import { tmpdir } from 'os'
+import { join } from 'path'
 import { describe, expect, it } from 'vitest'
 import {
   DamageTracker, SessionEndMonitor, adaptAiAfterRound, buyCar, buyGarage, careerCarById, emptyCareer, emptyZones, hasDamage, newSeason,
   parseFieldDamage, paceDecision, recordSessionHits, startCareer, STOCK_TRACKS, tx, type CareerState, type FieldHit, type Round, type SessionStandings
 } from '../src/shared/career'
+import { cspFieldDamagePath, cspLegacyFieldDamagePath, prepareCspDamage, removeLegacyFieldDamage } from '../src/main/ac/cspDamageApp'
 
 const Z = (front = 0, rear = 0, left = 0, right = 0, centre = 0) => ({ front, rear, left, right, centre })
 const abarth = careerCarById('hh-abarth500')!
@@ -67,6 +71,39 @@ describe('crashes are kept in practice, qualifying and race', () => {
     const id = st.seasons[0].rounds[0].id
     const adapted = adaptAiAfterRound(st, id)
     expect(Math.abs(adapted.aiProfile!.level - 84)).toBeLessThanOrEqual(4)
+  })
+})
+
+describe('field damage file stays out of the folder CSP watches', () => {
+  const lua = readFileSync(join(__dirname, '..', 'resources', 'csp-lua', 'ApexDamagePersist', 'ApexDamagePersist.lua'), 'utf8')
+  it('the path Apex reads is Documents/Assetto Corsa/out, never cfg/extension', () => {
+    const docs = join('C:', 'Users', 'Driver', 'Documents', 'Assetto Corsa')
+    const out = cspFieldDamagePath(docs)
+    expect(out.replace(/\\/g, '/')).toBe(join(docs, 'out', 'apex_field_damage.ini').replace(/\\/g, '/'))
+    expect(out.replace(/\\/g, '/')).not.toMatch(/cfg\/extension/)
+    expect(cspLegacyFieldDamagePath(docs).replace(/\\/g, '/')).toMatch(/cfg\/extension\/apex_field_damage\.ini$/)
+  })
+  it('the Lua app writes out/apex_field_damage.ini and never cfg/extension/apex_field_damage.ini', () => {
+    expect(lua).toContain('\\\\out\\\\apex_field_damage.ini')
+    expect(lua).not.toContain('cfg\\\\extension\\\\apex_field_damage')
+    expect(lua).not.toContain('cfg/extension/apex_field_damage')
+    expect(lua).toContain('FIELD_WRITE_GAP = 2')
+    expect(lua).toContain('function script.shutdown')
+    expect(lua).not.toMatch(/fieldNoted/)
+  })
+  it('a leftover cfg/extension field file is removed before the next launch', async () => {
+    const docs = mkdtempSync(join(tmpdir(), 'apex-field-'))
+    const legacy = cspLegacyFieldDamagePath(docs)
+    mkdirSync(join(legacy, '..'), { recursive: true })
+    writeFileSync(legacy, '[FIELD]\nCOUNT=0\n')
+    expect(await removeLegacyFieldDamage(docs)).toBe(true)
+    expect(existsSync(legacy)).toBe(false)
+    expect(await removeLegacyFieldDamage(docs)).toBe(false)
+    writeFileSync(legacy, '[FIELD]\n')
+    const ac = mkdtempSync(join(tmpdir(), 'apex-ac-'))
+    await prepareCspDamage(ac, docs, { tag: { kind: 'hotlap', id: 'h', label: 'h' }, session: 'hotlap', car: { model: 'abarth500', skin: null }, track: { folder: 'magione' }, driverName: 'D', grid: [], aiLevel: 80, weather: '3_clear', timeMin: 600, ambientC: 20, roadC: 26, penalties: true, jumpStartPenalty: 0, fixedSetup: false } as never)
+    expect(existsSync(legacy)).toBe(false)
+    expect(existsSync(cspFieldDamagePath(docs))).toBe(false)
   })
 })
 

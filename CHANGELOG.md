@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.0.10 — 2026-12-19
+
+- Hotfix: AI field damage is no longer written to `Documents\Assetto Corsa\cfg\extension\apex_field_damage.ini`. That folder is watched by CSP, so a write every second was reloading Pure and the cloud cache and flashing the lights. The file now goes to `Documents\Assetto Corsa\out\apex_field_damage.ini`, and only when damage actually changes (at most once every 2 seconds), plus once at session start and once when the app shuts down. A leftover file in `cfg\extension` is deleted.
+
 ## v1.0.9 — 2026-12-19
 
 - Fixed AI difficulty scaling. Beta 1.0.8 added event tier (up to +3), European +2 / International +4, and a front-runner bonus of up to +4 on top of a level that rose by 1 after every top-quarter finish. In Assetto Corsa one AI point is about 0.7% of a lap, so that stack was about ten seconds a lap and the leaders could not be caught.

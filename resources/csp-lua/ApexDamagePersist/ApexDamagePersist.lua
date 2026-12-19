@@ -122,6 +122,7 @@ local function beginSession()
   st.matched = cfg.loaded and cfg.enabled and id ~= '' and id == cfg.carModel
   st.applied, st.t, st.lastApply, st.reapplies = false, 0, -1, 0
   st.fieldGen = (st.fieldGen or 0) + 1
+  st.fieldForce = true
   st.reason = not cfg.loaded and 'no Apex state file' or not cfg.enabled and 'disabled by Apex (not a career session)' or not st.matched and ('car ' .. id .. ' is not the Apex car (' .. cfg.carModel .. ')') or 'waiting for car'
   resetTracker()
 end
@@ -146,8 +147,10 @@ ac.onSessionStart(function () beginSession() end)
 -- not lost when AC zeroes the car on the way back to the pits. Car 0 is the player; the rest are AI.
 local fieldPeak = {}
 local fieldBase = {}
-local fieldNoted = -10
 local fieldGen = -1
+local fieldSig = ''
+local fieldWroteAt = -100
+local FIELD_WRITE_GAP = 2
 local CRASH_KMH = 8
 
 local function carCount()
@@ -157,12 +160,48 @@ local function carCount()
   return 1
 end
 
-local function noteField(player)
-  if fieldGen ~= st.fieldGen then fieldGen = st.fieldGen; fieldPeak = {}; fieldBase = {}; fieldNoted = -10 end
-  if st.t - fieldNoted < 1 then return end
-  fieldNoted = st.t
+-- CSP hot-reloads every .ini written under Documents\Assetto Corsa\cfg\extension. The field file
+-- therefore lives beside race_out.json, in Documents\Assetto Corsa\out, which CSP does not watch.
+local function fieldOutPath()
+  if ac.FolderID and ac.FolderID.Documents then
+    local ok, docs = pcall(ac.getFolder, ac.FolderID.Documents)
+    if ok and type(docs) == 'string' and docs ~= '' then
+      local low = docs:lower():gsub('/', '\\')
+      if not low:find('\\cfg\\extension', 1, true) then return docs .. '\\out\\apex_field_damage.ini' end
+    end
+  end
+  if cfg.path == '' then return nil end
+  local p = cfg.path:gsub('/', '\\')
+  local low = p:lower()
+  local i = low:find('\\cfg\\extension\\', 1, true)
+  if not i then return nil end
+  return p:sub(1, i - 1) .. '\\out\\apex_field_damage.ini'
+end
+
+local function writeFieldFile(text)
+  local path = fieldOutPath()
+  if not path then return end
+  local dir = path:match('^(.*)[\\/][^\\/]+$')
+  if dir and dir ~= '' then pcall(function() os.execute('mkdir "' .. dir:gsub('/', '\\') .. '"') end) end
+  pcall(function()
+    local f = io.open(path:gsub('\\', '/'), 'w')
+    if not f then return end
+    f:write(text)
+    f:close()
+  end)
+end
+
+local function noteField(player, force)
+  if fieldGen ~= st.fieldGen then
+    fieldGen = st.fieldGen
+    fieldPeak = {}
+    fieldBase = {}
+    fieldSig = ''
+    force = true
+  end
   local n = carCount()
   local lines = { '[FIELD]', 'COUNT=' .. tostring(n) }
+  local sig = tostring(n)
   for i = 0, n - 1 do
     local c = i == 0 and player or nil
     if i > 0 then
@@ -187,6 +226,8 @@ local function noteField(player)
       if okn and type(nm) == 'string' then name = nm end
       local full = 100
       local function pct(kmh) return string.format('%.1f', math.max(0, math.min(100, kmh / full * 100))) end
+      local crashBit = crashed and '1' or '0'
+      sig = sig .. '|' .. i .. ':' .. pct(peak[1]) .. ',' .. pct(peak[2]) .. ',' .. pct(peak[3]) .. ',' .. pct(peak[4]) .. ':' .. crashBit
       lines[#lines + 1] = i .. '_INDEX=' .. i
       lines[#lines + 1] = i .. '_MODEL=' .. model
       lines[#lines + 1] = i .. '_NAME=' .. name
@@ -194,18 +235,15 @@ local function noteField(player)
       lines[#lines + 1] = i .. '_REAR=' .. pct(peak[2])
       lines[#lines + 1] = i .. '_LEFT=' .. pct(peak[3])
       lines[#lines + 1] = i .. '_RIGHT=' .. pct(peak[4])
-      lines[#lines + 1] = i .. '_CRASH=' .. (crashed and '1' or '0')
+      lines[#lines + 1] = i .. '_CRASH=' .. crashBit
     end
   end
-  if cfg.path == '' then return end
-  local dir = cfg.path:match('^(.*)[\\/][^\\/]+$') or '.'
-  local path = dir .. '\\apex_field_damage.ini'
-  pcall(function()
-    local f = io.open(path:gsub('\\', '/'), 'w')
-    if not f then return end
-    f:write(table.concat(lines, '\n') .. '\n')
-    f:close()
-  end)
+  local dirty = sig ~= fieldSig
+  if not dirty and not force then return end
+  if not force and st.t - fieldWroteAt < FIELD_WRITE_GAP then return end
+  writeFieldFile(table.concat(lines, '\n') .. '\n')
+  fieldSig = sig
+  fieldWroteAt = st.t
 end
 
 function script.update(dt)
@@ -249,13 +287,19 @@ function script.update(dt)
     end
   end
 
-  noteField(car)
+  noteField(car, st.fieldForce == true)
+  st.fieldForce = false
   if st.t - st.lastApply < REAPPLY_GAP then return end
   local did = false
   if repaired then setBody(st.peakBody); did = true end
   if engineRepaired then pcall(physics.setCarEngineLife, 0, st.minEngine); did = true end
   for w = 1, 4 do if suspRepaired[w] then startSusp(w, st.peakSusp[w]); did = true end end
   if did then st.lastApply = st.t; st.reapplies = st.reapplies + 1 end
+end
+
+function script.shutdown()
+  local car = ac.getCar(0)
+  if car then noteField(car, true) end
 end
 
 local GREEN, AMBER, RED, GREY = rgbm(0.21, 0.95, 0.6, 1), rgbm(1, 0.69, 0.13, 1), rgbm(1, 0.18, 0.33, 1), rgbm(0.7, 0.7, 0.7, 1)

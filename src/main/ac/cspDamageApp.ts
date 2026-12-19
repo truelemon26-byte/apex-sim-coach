@@ -17,7 +17,10 @@ import type { CareerState } from '../../shared/career/engine'
 export const CSP_DAMAGE_FILES: Record<string, string> = { 'manifest.ini': manifestSource, [`${CSP_DAMAGE_APP_ID}.lua`]: luaSource }
 export const cspDamageAppDir = (acRoot: string) => join(acRoot, 'apps', 'lua', CSP_DAMAGE_APP_ID)
 export const cspDamageStatePath = (docs: string) => join(docs, 'cfg', 'extension', CSP_DAMAGE_STATE_FILE)
-export const cspFieldDamagePath = (docs: string) => join(docs, 'cfg', 'extension', CSP_FIELD_DAMAGE_FILE)
+/** Beside race_out.json. CSP watches cfg/extension for .ini hot-reloads and must never see this file. */
+export const cspFieldDamagePath = (docs: string) => join(docs, 'out', CSP_FIELD_DAMAGE_FILE)
+/** v1.0.9 wrote the field file here. A leftover keeps CSP reloading Pure and the clouds. */
+export const cspLegacyFieldDamagePath = (docs: string) => join(docs, 'cfg', 'extension', CSP_FIELD_DAMAGE_FILE)
 
 const read = (p: string) => fs.readFile(p, 'utf8').catch(() => null)
 async function writeAtomic(file: string, data: string) {
@@ -42,6 +45,13 @@ export async function ensureCspDamageApp(acRoot: string): Promise<string[]> {
 export async function readCspDamageState(docs: string): Promise<CspDamageState | null> { return parseCspDamageState(await read(cspDamageStatePath(docs))) }
 /** AI (and any non-player) crashes the Lua app saw in this Practice, Qualifying or Race. Read before the state file is disabled. */
 export async function readFieldDamage(docs: string): Promise<FieldDamageCar[]> { return parseFieldDamage(await read(cspFieldDamagePath(docs))) }
+/** Drop a v1.0.9 field file if one is still sitting in the folder CSP watches. */
+export async function removeLegacyFieldDamage(docs: string): Promise<boolean> {
+  const file = cspLegacyFieldDamagePath(docs)
+  if (!existsSync(file)) return false
+  await fs.rm(file, { force: true })
+  return true
+}
 export async function writeCspDamageState(docs: string, s: CspDamageState): Promise<string> {
   const file = cspDamageStatePath(docs)
   await writeAtomic(file, serialiseCspDamageState(s))
@@ -58,6 +68,7 @@ export async function prepareCspDamage(acRoot: string | null, docs: string, spec
   if (!acRoot) return { installed: false, updated: [], stateFile: null, state: null, error: 'Assetto Corsa folder not found.' }
   try {
     const updated = await ensureCspDamageApp(acRoot)
+    await removeLegacyFieldDamage(docs)
     const career = cspDamageApplies(spec.tag.kind) && !!spec.carDamage
     const state = cspDamageState({ carModel: spec.car.model, carUid: spec.carDamage?.carUid ?? '', zones: career ? spec.carDamage!.zones : null, enabled: career, at })
     const stateFile = await writeCspDamageState(docs, state)
@@ -69,6 +80,7 @@ export async function prepareCspDamage(acRoot: string | null, docs: string, spec
 
 /** When the session is over: keep the data but stop the app acting on sessions Apex didn't start. */
 export async function disableCspDamageState(docs: string, at = new Date().toISOString()): Promise<boolean> {
+  await removeLegacyFieldDamage(docs).catch(() => false)
   const cur = await readCspDamageState(docs)
   if (!cur || !cur.enabled) return false
   await writeCspDamageState(docs, { ...cur, enabled: false, updatedAt: at })
