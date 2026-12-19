@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CREW_CHIEF_GAMES, crewChiefGame, nameMappings, patchCrewChiefConfig, usableName } from '../src/shared/crewchief'
+import { CREW_CHIEF_GAMES, crewChiefBoostUpdates, crewChiefGame, nameMappings, patchCrewChiefConfig, usableName } from '../src/shared/crewchief'
 
 const xml = `<?xml version="1.0" encoding="utf-8"?>
 <configuration>
@@ -26,6 +26,14 @@ describe('Crew Chief calibration', () => {
   })
   it('leaves a file that is not a Crew Chief config alone', () => {
     expect(patchCrewChiefConfig('not xml', { last_game_definition: 'ACC' })).toBe('not xml')
+  })
+  it('boosts Crew Chief past the normal volume ceiling', () => {
+    expect(crewChiefBoostUpdates(1)).toEqual({ messages_volume: '1', tts_volume_boost: '2', spotter_volume_boost: '1' })
+    expect(crewChiefBoostUpdates(2)).toEqual({ messages_volume: '1', tts_volume_boost: '4', spotter_volume_boost: '2' })
+    expect(crewChiefBoostUpdates(9).tts_volume_boost).toBe('4')
+    const next = patchCrewChiefConfig(xml, crewChiefBoostUpdates(1.5))
+    expect(next).toMatch(/name="messages_volume"[\s\S]*<value>1<\/value>/)
+    expect(next).toMatch(/name="tts_volume_boost"[\s\S]*<value>3<\/value>/)
   })
   it('maps a season grid to the last names Crew Chief speaks', () => {
     expect(usableName('Tommy Vance')).toBe('Vance')

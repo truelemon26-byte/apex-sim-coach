@@ -46,8 +46,12 @@ export interface SoundtrackSettings {
   shuffle: boolean
   /** Absolute level while the narrator speaks (default 0.05). */
   duck: number
+  /** Gain above the normal 100% ceiling, 1..2. Default 1 (no boost). */
+  boost: number
 }
-export const DEFAULT_SOUNDTRACK: SoundtrackSettings = { enabled: true, volume: 0.65, shuffle: true, duck: 0.05 }
+export const DEFAULT_SOUNDTRACK: SoundtrackSettings = { enabled: true, volume: 0.65, shuffle: true, duck: 0.05, boost: 1 }
+export const MUSIC_BOOST_MAX = 2
+export const clampBoost = (n: number, d = 1) => (Number.isFinite(n) ? Math.max(1, Math.min(MUSIC_BOOST_MAX, n)) : d)
 /** Music level while narration or a voice line plays (absolute 0..1). */
 export const DUCK_LEVEL = DEFAULT_SOUNDTRACK.duck
 /** Fade lengths (ms). Reduced motion still fades audio (it's not motion), but the widget doesn't animate. */
@@ -56,7 +60,7 @@ export const FADE_IN_MS = 1200, FADE_OUT_MS = 1500, DUCK_MS = 250
 const clamp01 = (n: number, d: number) => (Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : d)
 export function soundtrackSettings(s: { soundtrack?: Partial<SoundtrackSettings> } | null | undefined): SoundtrackSettings {
   const v = { ...DEFAULT_SOUNDTRACK, ...(s?.soundtrack ?? {}) }
-  return { enabled: v.enabled !== false, volume: clamp01(v.volume, DEFAULT_SOUNDTRACK.volume), shuffle: v.shuffle !== false, duck: clamp01(v.duck, DEFAULT_SOUNDTRACK.duck) }
+  return { enabled: v.enabled !== false, volume: clamp01(v.volume, DEFAULT_SOUNDTRACK.volume), shuffle: v.shuffle !== false, duck: clamp01(v.duck, DEFAULT_SOUNDTRACK.duck), boost: clampBoost(v.boost ?? DEFAULT_SOUNDTRACK.boost) }
 }
 
 /** Small deterministic PRNG so a shuffle can be tested. */

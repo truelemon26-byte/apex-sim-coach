@@ -7,7 +7,8 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { Pause, Play, SkipForward } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { trackArtist, type SoundtrackTrack } from '@shared/soundtrack'
+import { soundtrackSettings, trackArtist, type SoundtrackTrack } from '@shared/soundtrack'
+import { useApp } from '../lib/store'
 import { artUrl, coverUrl, posterUrl, skipTrack, toggleSoundtrack, useSoundtrack } from '../lib/soundtrack'
 import { useCalm } from '../lib/motion'
 
@@ -38,6 +39,11 @@ function AlbumArt({ track, size, calm }: { track: SoundtrackTrack; size: number;
 
 export function NowPlaying() {
   const { track, playing, startedSeq } = useSoundtrack()
+  const boost = useApp((s) => soundtrackSettings(s.settings).boost)
+  const setBoost = (n: number) => {
+    const settings = useApp.getState().settings
+    void useApp.getState().saveSettings({ ...settings, soundtrack: { ...soundtrackSettings(settings), boost: n } })
+  }
   const calm = useCalm()
   const [open, setOpen] = useState(false)
   const [hover, setHover] = useState(false)
@@ -70,6 +76,10 @@ export function NowPlaying() {
       )}
       <button className="btn ghost sm" onClick={() => toggleSoundtrack()} aria-label={playing ? 'Pause music' : 'Play music'} title={playing ? 'Pause' : 'Play'} data-testid="now-playing-toggle" style={{ padding: expanded ? '4px 6px' : '2px 4px', flex: 'none' }}>{playing ? <Pause size={expanded ? 15 : 13} /> : <Play size={expanded ? 15 : 13} />}</button>
       <button className="btn ghost sm" onClick={() => skipTrack()} aria-label="Skip track" title="Skip track" data-testid="now-playing-skip" style={{ padding: expanded ? '4px 6px' : '2px 4px', flex: 'none' }}><SkipForward size={expanded ? 15 : 13} /></button>
+      {expanded && <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 10, flex: 'none' }} title="Music boost above 100%">
+        <input type="range" min={1} max={2} step={0.05} value={boost} data-testid="music-boost" aria-label="Music boost" onChange={(e) => setBoost(+e.target.value)} style={{ width: 72 }} />
+        <span className="mono">{Math.round(boost * 100)}%</span>
+      </label>}
     </div>
   )
   if (calm) return <div style={box} data-placement="career-bar">{body}</div>
