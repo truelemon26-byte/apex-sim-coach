@@ -1,5 +1,13 @@
 # Changelog
 
+## Beta 1.0.3 — 2026-12-19
+
+- Base is Apex Career Sim Beta 1.0.2. Engine types, the upgrade screen, 3D preview, boost bars, workshop discounts, trophies shelf, career ladder and circuits stay as in the beta.
+- Replacement Crimson V8 and V12 models only. The beta engine stats and screen are unchanged.
+- Race weekends run Friday practice, Saturday qualifying, Sunday race. The calendar moves on only when that day’s session is finished or practice is skipped.
+- Career story is a timeline of real results, rivals, press and sponsors. Acts and chapters are gone from the screen.
+- SpotWheel Spotify boost, Crew Chief boost, themed garages, bundled podium trophies, and sponsor offers you can sign on the Sponsors & teams tab.
+
 ## v1.5.47 — 2026-12-18
 
 - Fixed early season closure counting as a championship win: closing a season early now forfeits championship bonus, trophy, prize car, and National/European/International branch progression; all scheduled rounds must be completed.

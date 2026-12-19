@@ -9,7 +9,7 @@
 import type { SimId } from '../types'
 import type { CarClass } from '../cars'
 import { S_CLASS_CARS } from './sclass'
-import { MAKER_CLUBS, withClubs, type MakerClubId } from './makerClubs'
+import { MAKER_CLUBS, makerClubById, withClubs, type MakerClubId } from './makerClubs'
 
 export const CURRENCY = 'Apex Credits'
 export const CUR = 'AC¢'
@@ -605,6 +605,24 @@ export const CUP_PRIZE = [1100, 850, 700, 580, 500, 430, 370, 320, 270, 230, 190
  * the smallest prize any race win pays across every career tier and the one-make cups (rally ×1.3 and staff bonuses only add).
  */
 export const LOWEST_RACE_WIN = Math.min(...EVENT_TIERS.map((t) => t.prize[0]), CUP_PRIZE[0])
+
+/**
+ * Season championship prize, in Apex Credits.
+ * Clubman title is 16,000. Event tier and series scale it. P2 gets 55% and P3 gets 30%.
+ */
+export const CHAMPIONSHIP_BASE = 16000
+export const CHAMPIONSHIP_TIER = [1, 1.75, 3, 5.5] as const
+export const CHAMPIONSHIP_PLACE = [1, 0.55, 0.3] as const
+export const SERIES_PRIZE_FACTOR: Record<string, number> = {
+  kart: 0.75, hothatch: 1, vwclub: 1, rally: 1.15, touring: 1.5, gt4: 2.2, formula: 3.2, gt3: 3.6, endurance: 4.2
+}
+export function championshipPrize(series: string, tier: number, position: number): number {
+  if (position < 1 || position > 3) return 0
+  const club = makerClubById(series)
+  const factor = SERIES_PRIZE_FACTOR[club?.parent ?? series] ?? 1
+  const t = CHAMPIONSHIP_TIER[Math.max(0, Math.min(3, Math.round(tier) - 1))]
+  return Math.round((CHAMPIONSHIP_BASE * factor * t * CHAMPIONSHIP_PLACE[position - 1]) / 100) * 100
+}
 /** Share of the lowest race win a full repair (100% damage, all five zones, before any discount or sponsor cover) may cost at most. */
 export const REPAIR_CAP_SHARE = 0.8
 /** v1.5.6: the most any repair bill can be (gross, before parts-store / mechanic discounts and sponsor cover): always below a race win. */

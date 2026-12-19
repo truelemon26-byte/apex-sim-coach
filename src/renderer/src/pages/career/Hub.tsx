@@ -5,6 +5,8 @@ import { Card, CardHead, stagger } from '../../components/ui'
 import { Credits } from '../../components/career/parts'
 import { TrackPhoto } from '../../components/career/media'
 import { DriverPhoto, GaragePhoto, TrophyPhoto } from '../../components/career/photos'
+import { GarageRoom } from '../../components/career/GarageDressing'
+import { garageLook } from '@shared/career'
 import { TrophyStill } from '../../components/career/trophies'
 import { trophyModelFor } from '@shared/career'
 import { GarageCollection } from '../../components/career/garage'
@@ -66,7 +68,7 @@ export function Hub() {
               </div>
             </>
           )
-          return next ? <TrackPhoto track={next.track} height={360} fly rounded={0} label={false}>{overlay}</TrackPhoto> : <GaragePhoto height={360} tier={st.garage?.tier}>{overlay}</GaragePhoto>
+          return next ? <TrackPhoto track={next.track} height={360} fly rounded={0} label={false}>{overlay}</TrackPhoto> : <GaragePhoto height={360} tier={st.garage?.tier} room={garageLook(st).theme ? <GarageRoom st={st} /> : undefined}>{overlay}</GaragePhoto>
         })()}
         <div className="row" style={{ gap: 8, flexWrap: 'wrap', padding: '10px 18px' }}>
           <span className="chip cyan"><ShieldCheck size={12} /> {topLicence?.name ?? 'No licence'}</span>

@@ -256,7 +256,11 @@ export function acceptCup(st: CareerState, o: AcceptOptions): CareerState {
   const gap = dates.length > 1 ? (dates[1] - dates[0]) : 3.5 * 86400000
   const rounds: CupRound[] = afterMain.map((am, i) => {
     const main = parent.rounds.find((r) => r.index === am)!
-    return { id: `c${number}r${i + 1}`, index: i + 1, afterMain: am, track: tracks[i], fallback: false, date: new Date(new Date(main.date).getTime() + gap / 2).toISOString(), status: 'upcoming' as const }
+    const monday = new Date(main.date)
+    const dow = monday.getUTCDay()
+    const add = dow === 0 ? 1 : dow === 6 ? 2 : 1
+    monday.setUTCDate(monday.getUTCDate() + add)
+    return { id: `c${number}r${i + 1}`, index: i + 1, afterMain: am, track: tracks[i], fallback: false, date: monday.toISOString().slice(0, 10) + 'T10:00:00.000Z', status: 'upcoming' as const }
   })
   const rivals: Rival[] = parent.rivals.map((r) => ({ id: r.id, name: r.name, colour: r.colour, points: 0, cons: r.cons, pace: +(1 + (r.pace - 1) * CUP_PACE_SQUEEZE).toFixed(4) }))
   const cup: CupSeason = {

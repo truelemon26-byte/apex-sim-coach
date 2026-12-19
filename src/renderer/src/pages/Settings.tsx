@@ -194,6 +194,15 @@ export default function SettingsPage() {
             </label>
             <button className="btn primary" style={{ marginTop: 10 }} disabled={ccBusy} onClick={calibrateCrew} data-testid="crewchief-calibrate" data-narrate="Calibrate Crew Chief">{ccBusy ? 'Calibrating…' : 'Calibrate'}</button>
             <div className="dim" style={{ fontSize: 11.5, marginTop: 8 }}>{ccExe ? `Found ${ccExe}` : 'CrewChiefV4.exe was not found in the usual install folder.'}</div>
+            <Row label={`Crew Chief boost · ${Math.round((settings.crewChief?.boost ?? 1.4) * 100)}%`} hint="Crew Chief’s own volume stops at 100%. This raises messages to that ceiling and scales speech and spotter calls further, up to 250%.">
+              <input type="range" min={1} max={2.5} step={0.05} value={settings.crewChief?.boost ?? 1.4} data-testid="crewchief-boost" onChange={(e) => set({ crewChief: { ...(settings.crewChief ?? {}), boost: +e.target.value } })} style={{ width: 180 }} aria-label="Crew Chief boost" />
+            </Row>
+            <Row label={`SpotWheel Spotify boost · ${Math.round((settings.spotifyBoost ?? 1.3) * 100)}%`} hint="Tied to SpotWheel and the wheel buttons in spotwheel.ini. At the start of a session Apex sets the Spotify Windows volume to 100% and lowers Assetto Corsa. SpotWheel can still change Spotify afterwards. Windows cannot push one app past 100% by itself.">
+              <input type="range" min={1} max={2} step={0.05} value={settings.spotifyBoost ?? 1.3} data-testid="spotify-boost" onChange={(e) => set({ spotifyBoost: +e.target.value })} style={{ width: 180 }} aria-label="SpotWheel Spotify boost" />
+            </Row>
+            <Row label={`Engine / game volume · ${Math.round((settings.engineVolume ?? 0.45) * 100)}%`} hint="While Assetto Corsa is running, the game’s Windows volume is lowered to this level so Spotify and Crew Chief stay audible.">
+              <input type="range" min={0.15} max={1} step={0.05} value={settings.engineVolume ?? 0.45} data-testid="engine-volume" onChange={(e) => set({ engineVolume: +e.target.value })} style={{ width: 180 }} aria-label="Engine volume" />
+            </Row>
             <Row label="CrewChiefV4.exe" hint="Only needed if Crew Chief is installed somewhere else.">
               <input className="input" style={{ width: 260 }} placeholder="C:\Program Files (x86)\Britton IT Ltd\CrewChiefV4\CrewChiefV4.exe" value={settings.crewChief?.exe ?? ''} onChange={(e) => set({ crewChief: { ...(settings.crewChief ?? {}), game: ccGame, exe: e.target.value } })} aria-label="Crew Chief executable" />
             </Row>

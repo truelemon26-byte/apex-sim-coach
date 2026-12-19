@@ -17,6 +17,7 @@ import { STAGES, fmtCr } from './catalog'
 import { CareerError, news, tx, type CareerState, type OwnedCar } from './engine'
 import { DAMAGE_NOISE, damageOf, performanceImpact, repairCar, repairQuote, type DamageZone, type Zones } from './damage'
 import { enginePartDiscount, engineStatsOf } from './engineTypes'
+import { assertParcFermeOpen } from './parcFerme'
 import type { InstalledAcCar } from './grid'
 
 export type EnginePartId = 'turbo' | 'head' | 'exhaust' | 'block' | 'gearbox' | 'ancillary'
@@ -159,6 +160,7 @@ export function convertToPaddle(st: CareerState, uid: string, def: CareerCar, ki
 // ───────────────────────── upgrades & repairs
 
 export function upgradeEnginePart(st: CareerState, uid: string, def: CareerCar, id: EnginePartId, at = new Date().toISOString()): CareerState {
+  assertParcFermeOpen(st, 'Upgrades')
   const own = st.cars.find((c) => c.uid === uid) ?? fail('Car not found.')
   const lvl = partLevel(own, id)
   const p = enginePart(id)

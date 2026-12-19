@@ -55,7 +55,7 @@ describe('animation pack: every ceremony has a static reduced-motion layout', ()
     ['licence stamp', () => <C.LicenceStamp label="Club Licence" calm />, 'licence-stamp', /Promoted · Club Licence/],
     ['standings jump', () => <C.StandingsJump rows={standingsJumps(season)!} calm />, 'standings-jump', /▲2/],
     ['rival face-off', () => <C.RivalFaceOff me={{ name: 'You', colour: '#fff' }} rival={{ name: 'FIXTURE A', colour: '#f00', won: 1, lost: 2, rivalry: 60 }} calm />, 'rival-faceoff', /Head-to-head 1–2/],
-    ['story beat card', () => <C.StoryBeatCard beat={beat} actTitle="The Hungry Rookie" calm onClose={() => {}} />, 'story-beat-card', /Act I · The Hungry Rookie · Chapter 3 of 4/]
+    ['story beat card', () => <C.StoryBeatCard beat={beat} actTitle="The Hungry Rookie" calm onClose={() => {}} />, 'story-beat-card', /The Hungry Rookie/]
   ]
   for (const [name, node, id, text] of cases) {
     it(name + ': calm renders static and legible; full motion renders too', () => {

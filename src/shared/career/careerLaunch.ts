@@ -12,7 +12,7 @@ import type { PoolTrack } from './tracks'
 import type { BalanceOptions } from './balance'
 import { buildGrid, type GridEntry, type GridPlan, type InstalledAcCar } from './grid'
 import { activeRivalName, isAwayRegion } from './fieldSetup'
-import { aiLevelFor, careerAggressionOffset, careerAiLevel, rosterFor, type RivalChallenge, profileByName } from './rivals'
+import { aiLevelFor, careerAggressionOffset, careerAiLevel, fieldAiLevel, rosterFor, type RivalChallenge, profileByName } from './rivals'
 import { stageNoteFor } from './stageNote'
 import { careerLapsFrom, rankByBest, type AcSessionKind, type LaunchSpec, type ParsedResult } from './acLaunch'
 import { DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, sessionMinutes } from './sessionClock'
@@ -98,7 +98,7 @@ export function twoRealPlanFor(st: CareerState, season: Season, round: Round, ki
   const eventId = `${season.id}-${round.id}`
   const cars = fitToPitboxes(season.rivals.length + 1, round.track.pitboxes, !!season.teams)
   return planTwoReal({
-    enabled: o.enabled, status: o.status, kind, trackType: round.track.type, tier: season.tier, aiLevel: careerAiLevel(st, season.tier, stage, season.region),
+    enabled: o.enabled, status: o.status, kind, trackType: round.track.type, tier: season.tier, aiLevel: fieldAiLevel(st, season.tier, stage, season.region),
     aiCars: kind === 'stage' ? 0 : Math.max(0, cars - 1), maxAi: st.gridSize?.maxAi, hardcore: !!st.hardcore, timeMin: roundConditions(season, round, kind).startMin
   })
 }
@@ -139,7 +139,7 @@ export function specForRound(st: CareerState, season: Season, round: Round, kind
   const stage = round.stage ?? 'street'
   // v1.5.1: the try-out AI profile (adapted from real results) when the career has one, else the tier suggestion
   // v1.5.42: + the region step (European +2, International +4); upgrades never move it
-  const suggested = careerAiLevel(st, season.tier, stage, season.region)
+  const suggested = fieldAiLevel(st, season.tier, stage, season.region)
   const eventId = `${season.id}-${round.id}`
   // v1.5.1 grid: the season's field (sized from the try-out benchmark), clamped to the layout's pit boxes.
   // Team leagues keep whole teams (Liam's team-mate first, then teams in order); Clubman = independents.

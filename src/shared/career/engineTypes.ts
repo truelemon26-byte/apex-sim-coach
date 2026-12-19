@@ -15,6 +15,7 @@
 import type { CareerCar } from './catalog'
 import { fmtCr } from './catalog'
 import { CareerError, news, tx, type CareerState, type OwnedCar } from './engine'
+import { assertParcFermeOpen } from './parcFerme'
 import type { CarStats, PerfStat } from './engineParts'
 
 export type EngineTypeId = 'stock' | 'crimson-v8' | 'v8-42' | 'supercharged-v8' | 'red-block-v8' | 'v12'
@@ -111,6 +112,7 @@ export function engineOverall(stats: CarStats): number {
  * paddle-shift conversion and the cooling package stay: they are not the engine.
  */
 export function swapEngine(st: CareerState, uid: string, def: Pick<CareerCar, 'price' | 'name'>, id: EngineTypeId, at = new Date().toISOString()): CareerState {
+  assertParcFermeOpen(st, 'Engine purchase')
   const own = st.cars.find((c) => c.uid === uid) ?? fail('Car not found.')
   const next = engineTypeOf(id)
   const current = fittedEngine(own)

@@ -28,8 +28,15 @@ export const STAGE_AI_BONUS: Record<Stage, number> = { street: 0, stage1: 0, sta
 export const AI_MIN = 70, AI_MAX = 100
 /** Share of front-runners and backmarkers in a grid. Midfield takes the rest. */
 export const FRONT_SHARE = 0.18, BACK_SHARE = 0.2
-/** Per-event form swing (± AI points). */
-export const FORM_SWING = 1.5
+/** Per-event form swing (± AI points). Small, so one bad day does not open a multi-second gap. */
+export const FORM_SWING = 0.8
+/** Front runners sit just above the player's level; the back of the field is about 2s behind, not 5s. */
+export const BAND_AI: Record<RivalBand, number> = { front: 1.1, mid: 0, back: -1.8 }
+export const DELTA_SCALE = 0.22
+export const GROWTH_SCALE = 0.18
+export const GROWTH_CAP = 1.4
+export const RUBBER_STEP = 0.5
+export const RUBBER_CAP = 2
 /** Development per settled round a rival takes part in (AI points), capped. */
 export const DEV_PER_ROUND = 0.15, DEV_CAP = 3
 /** Rival-challenge eligibility: only rivals whose AI level is within ± this many points of Liam's measured level. */
@@ -148,7 +155,7 @@ export function bandFor(i: number, n: number): RivalBand {
   return i < front ? 'front' : i >= n - back ? 'back' : 'mid'
 }
 export function deltaFor(band: RivalBand, r: () => number) {
-  return band === 'front' ? +(3 + r() * 3).toFixed(1) : band === 'back' ? -(3 + r() * 4).toFixed(1) : +((r() - 0.5) * 4).toFixed(1)
+  return band === 'front' ? +(0.4 + r() * 0.8).toFixed(1) : band === 'back' ? -(0.4 + r() * 0.8).toFixed(1) : +((r() - 0.5) * 1.2).toFixed(1)
 }
 
 /** Make sure every named rival in `names` has a persistent profile for this series. Existing ones keep their ratings. */
@@ -198,7 +205,35 @@ export const formFor = (rivalId: string, eventId: string) => +(((rng(`form-${riv
 
 /** AI_LEVEL for this rival at this event. */
 export function aiLevelFor(p: RivalProfile, suggested: number, eventId: string) {
-  return Math.round(clamp(suggested + p.delta + p.dev + progressOf(p).pace + formFor(p.id, eventId), AI_MIN, AI_MAX))
+  const skill = clamp(p.delta * DELTA_SCALE, -1.4, 1.2)
+  const growth = Math.min(GROWTH_CAP, (p.dev + progressOf(p).pace) * GROWTH_SCALE)
+  return Math.round(clamp(suggested + BAND_AI[p.band] + skill + growth + formFor(p.id, eventId), AI_MIN, AI_MAX))
+}
+
+/** Field centre from the player's measured pace, plus a small rubber band from recent results. */
+export function fieldAiLevel(st: CareerState, tier: number, stage: Stage = 'street', region?: string | null): number {
+  const suggested = careerAiLevel(st, tier, stage, region)
+  const measured = playerLevel(st, suggested)
+  const center = measured.samples ? measured.level : suggested
+  return clamp(Math.round((center + rubberBand(st)) * 10) / 10, AI_MIN, AI_MAX)
+}
+
+export function rubberBand(st: CareerState): number {
+  const results: { position: number; field: number }[] = []
+  for (const s of st.seasons) for (const r of s.rounds) {
+    if (r.status !== 'done' || !r.result || r.result.fixture || r.result.dnf || r.result.basis !== 'ac-result') continue
+    results.push({ position: r.result.position, field: s.rivals.length + 1 })
+  }
+  let wins = 0, losses = 0
+  for (let i = results.length - 1; i >= 0; i--) {
+    const row = results[i]
+    if (row.position === 1) { if (losses) break; wins++ }
+    else if (row.position > row.field / 2) { if (wins) break; losses++ }
+    else break
+  }
+  if (wins) return Math.min(RUBBER_CAP, wins * RUBBER_STEP)
+  if (losses) return -Math.min(RUBBER_CAP, losses * RUBBER_STEP)
+  return 0
 }
 
 /**
@@ -210,7 +245,7 @@ export function playerLevel(st: CareerState, suggested: number): { level: number
   const ratios: number[] = []
   for (const s of st.seasons) for (const r of s.rounds) {
     if (r.status !== 'done' || !r.result || r.result.fixture || !r.reference?.lap) continue
-    const best = [r.race, r.qualifying, ...(r.stages ?? [])].filter((x) => x && !x.fixture && x.best).map((x) => x!.best!)
+    const best = [r.practice, r.race, r.qualifying, ...(r.stages ?? [])].filter((x) => x && !x.fixture && x.best).map((x) => x!.best!)
     if (!best.length) continue
     ratios.push(Math.min(...best) / r.reference.lap)
   }
@@ -271,6 +306,8 @@ export interface RivalChallenge {
   message: string
   status: ChallengeStatus
   result?: { won: boolean; fixture: boolean; at: string; detail: string }
+  /** Weekday the challenge is raced. Monday to Thursday only. */
+  eventDay?: string
   /** best-of-3: heat results so far (true = Liam won the heat), from AC results */
   heats?: boolean[]
 }

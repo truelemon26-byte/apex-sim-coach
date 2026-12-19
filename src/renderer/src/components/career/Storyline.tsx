@@ -7,7 +7,7 @@ import { motion } from 'framer-motion'
 import { betStatus } from '@shared/career/nemesisBet'
 import { BookOpen, Mail, Flag } from 'lucide-react'
 import { useEffect, useMemo, useRef } from 'react'
-import { SPONSORS, actDef, dismissStoryBeat, fmtCr, resolveDilemma, storyFacts, storySummary, tx, type CareerState, type DilemmaView } from '@shared/career'
+import { SPONSORS, careerTimeline, dismissStoryBeat, fmtCr, resolveDilemma, storyFacts, storySummary, tx, type CareerState, type DilemmaView } from '@shared/career'
 import { Card, CardHead } from '../ui'
 import { useCareer } from '../../lib/career'
 import { useApp } from '../../lib/store'
@@ -29,7 +29,7 @@ export function DilemmaCard({ d }: { d: DilemmaView }) {
   const picked = d.choices.find((c) => c.id === d.choice)
   return (
     <div data-testid={'dilemma-' + d.id} data-answered={!!d.choice} className="card" style={{ padding: 16, borderColor: d.choice ? 'var(--line)' : d.from.colour }}>
-      <div className="row spread" style={{ gap: 8 }}><span className="eyebrow" style={{ color: d.from.colour }}><Mail size={11} /> {d.from.name} · {d.from.role}</span><span className="chip">Act {d.act}</span></div>
+      <div className="row spread" style={{ gap: 8 }}><span className="eyebrow" style={{ color: d.from.colour }}><Mail size={11} /> {d.from.name} · {d.from.role}</span></div>
       <b style={{ display: 'block', fontSize: 15, margin: '6px 0' }}>{d.subject}</b>
       <p className="dim" style={{ fontSize: 13, lineHeight: 1.55, margin: '0 0 10px' }}>{d.body}</p>
       {picked ? <div className="chip green" data-testid="dilemma-choice">You chose: {picked.label}{effectText(picked.effects as Record<string, number>) ? ' · ' + effectText(picked.effects as Record<string, number>) : ''}</div> : (
@@ -51,9 +51,8 @@ export function StoryHubCard({ onOpen }: { onOpen?: () => void }) {
   const s = useStory()
   return (
     <Card style={{ padding: 16, marginBottom: 16 }} data-testid="story-hub-card">
-      <CardHead icon={<BookOpen size={16} />} title={'Act ' + s.act.act + ' · ' + s.act.title} right={onOpen && <button className="btn sm" data-testid="story-open" onClick={onOpen}>Storyline{s.open.length ? ' (' + s.open.length + ')' : ''}</button>} />
-      <div className="dim" style={{ fontSize: 12.5 }}>{s.act.strap} · Chapter {s.chapter} of {s.chapters}. {s.nextHint}</div>
-      <div className="row" style={{ gap: 4, marginTop: 8 }} aria-label="Story progress">{s.acts.map((a) => <div key={a.act.act} title={'Act ' + a.act.act + ': ' + a.act.title} style={{ flex: 1, height: 6, borderRadius: 3, background: a.reached ? a.act.colour : 'var(--line)', opacity: a.reached ? 0.35 + 0.65 * (a.seen / Math.max(1, a.total)) : 1 }} />)}</div>
+      <CardHead icon={<BookOpen size={16} />} title="Career story" right={onOpen && <button className="btn sm" data-testid="story-open" onClick={onOpen}>Storyline{s.open.length ? ' (' + s.open.length + ')' : ''}</button>} />
+      <div className="dim" style={{ fontSize: 12.5 }}>The story follows your results, rivals, press and sponsors. It does not run on set chapters.</div>
     </Card>
   )
 }
@@ -67,25 +66,21 @@ export function Storyline() {
   const name = useApp((x) => x.profile?.name) || 'You'
   return (
     <div data-testid="storyline">
-      <div className="card" style={{ padding: '22px 26px', marginBottom: 16, background: 'linear-gradient(120deg, ' + s.act.colour + '22, rgba(10,12,20,0.6) 60%)' }}>
-        <div className="eyebrow">Storyline · Act {s.act.act} of 5 · Chapter {s.chapter} of {s.chapters}</div>
-        <div style={{ fontSize: 40, fontWeight: 900, letterSpacing: '-0.03em', lineHeight: 1.05 }} data-testid="story-act-title">{s.act.title}</div>
-        <div className="dim" style={{ fontSize: 13, marginTop: 6 }}>{s.act.strap}. {s.nextHint}</div>
-        <div className="row" style={{ gap: 6, marginTop: 12 }}>{s.acts.map((a) => (
-          <div key={a.act.act} data-testid={'story-act-' + a.act.act} data-reached={a.reached} style={{ flex: 1, padding: '6px 8px', borderRadius: 8, border: '1px solid ' + (a.reached ? a.act.colour : 'var(--line)'), opacity: a.reached ? 1 : 0.5, fontSize: 11 }}>
-            <b>Act {a.act.act}</b> · {a.act.title}<div className="mono dim">{a.seen}/{a.total} chapters</div>
-          </div>))}</div>
+      <div className="card" style={{ padding: '22px 26px', marginBottom: 16 }}>
+        <div className="eyebrow">Career story</div>
+        <div style={{ fontSize: 40, fontWeight: 900, letterSpacing: '-0.03em', lineHeight: 1.05 }} data-testid="story-act-title">Your season so far</div>
+        <div className="dim" style={{ fontSize: 13, marginTop: 6 }}>A timeline of real results, rivalries, press and sponsor moments. Nothing here is a set chapter.</div>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.4fr) minmax(0, 1fr)', gap: 16 }}>
         <div style={{ display: 'grid', gap: 12, alignContent: 'start' }}>
           <div className="eyebrow">Story emails{s.open.length ? ' · ' + s.open.length + ' waiting for your answer' : ''}</div>
           {s.open.length === 0 && s.answered.length === 0 && <div className="dim" style={{ fontSize: 13 }}>No story emails yet. They arrive as the career moves on: races, results, licences and rivals.</div>}
           {s.open.map((d) => <DilemmaCard key={d.id} d={d} />)}
-          {s.recent.length > 0 && <div className="eyebrow" style={{ marginTop: 8 }}>Chapters so far</div>}
-          {s.recent.map((b) => (
+          <div className="eyebrow" style={{ marginTop: 8 }}>Timeline</div>
+          {careerTimeline(st).map((b) => (
             <motion.div key={b.id} initial={calm ? false : { opacity: 0, y: 6 }} animate={calm ? undefined : { opacity: 1, y: 0 }} className="card" style={{ padding: 12 }} data-testid={'beat-' + b.id}>
-              <div className="eyebrow" style={{ color: actDef(b.act).colour }}>Act {b.act} · Chapter {b.chapter}</div>
-              <b>{b.title}</b><div className="dim" style={{ fontSize: 12.5, marginTop: 4 }}><b>{b.speaker.name}:</b> "{b.line}"</div>
+              <div className="eyebrow">{b.kind}</div>
+              <b>{b.title}</b><div className="dim" style={{ fontSize: 12.5, marginTop: 4 }}>{b.detail}</div>
             </motion.div>
           ))}
           {s.answered.length > 0 && <div className="eyebrow" style={{ marginTop: 8 }}>Answered</div>}
@@ -138,7 +133,7 @@ export function StoryBeatLayer() {
   const close = () => { if (beat) act((x) => dismissStoryBeat(x, beat.id)) }
   return (
     <BeatBackdrop open={show} onClose={close}>
-      {beat && <StoryBeatCard beat={beat} actTitle={actDef(beat.act).title} actColour={actDef(beat.act).colour} onClose={close}>
+      {beat && <StoryBeatCard beat={beat} actTitle="Career story" actColour="#ff2d55" onClose={close}>
         {beat.rival && f.nemesis && <div style={{ marginTop: 14 }}><RivalFaceOff me={{ name, colour: '#ffffff' }} rival={{ name: f.nemesis.name, colour: '#ff2d55', won: f.nemesis.won, lost: f.nemesis.lost, rivalry: f.nemesis.rivalry }} sound={false} /></div>}
       </StoryBeatCard>}
     </BeatBackdrop>
