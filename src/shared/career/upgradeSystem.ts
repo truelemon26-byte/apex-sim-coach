@@ -22,6 +22,7 @@ import { CareerError, news, tx, type CareerLap, type CareerState, type OwnedCar,
 import { ENGINE_PARTS, PADDLE_ACCEL_GAIN, baseStats, effectiveLevel, partCalibration, partLevel, type CarStats, type EnginePartId } from './engineParts'
 import { allCareerCars } from './mapping'
 import { parcFermeBlock } from './parcFerme'
+import { engineOf, engineRatings, STOCK_ENGINE_RELIABILITY } from './engineSwap'
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 const fail = (m: string): never => { throw new CareerError(m) }
@@ -91,7 +92,7 @@ const STAGE_GAIN: Record<Stage, CarStats> = { street: { acceleration: 0, topSpee
 const piOf = (s: CarStats) => Math.round(s.acceleration * PI_WEIGHTS.acceleration + s.topSpeed * PI_WEIGHTS.topSpeed + s.handling * PI_WEIGHTS.handling)
 
 /** Build ratings (no damage, no wear): what the car is specified to do. */
-export function buildStats(own: Pick<OwnedCar, 'stage' | 'parts' | 'calibration' | 'paddleShiftConverted' | 'engineMap'>, def: Pick<CareerCar, 'tier' | 'specs' | 'drivetrain'>): CarStats {
+export function buildStats(own: Pick<OwnedCar, 'stage' | 'parts' | 'calibration' | 'paddleShiftConverted' | 'engineMap' | 'engineId'>, def: Pick<CareerCar, 'tier' | 'specs' | 'drivetrain'>): CarStats {
   const base = baseStats(def)
   const stage = STAGE_GAIN[own.stage] ?? STAGE_GAIN.street
   const map = ENGINE_MAP_STATS[engineMapOf(own)]
@@ -99,10 +100,11 @@ export function buildStats(own: Pick<OwnedCar, 'stage' | 'parts' | 'calibration'
   const parts: CarStats = { acceleration: 0, topSpeed: 0, handling: 0 }
   for (const p of ENGINE_PARTS) parts[p.stat] += effectiveLevel(own, p.id) * p.gainPerLevel
   const paddle: CarStats = own.paddleShiftConverted ? { acceleration: PADDLE_ACCEL_GAIN, topSpeed: 0, handling: 1 } : { acceleration: 0, topSpeed: 0, handling: 0 }
-  for (const k of ['acceleration', 'topSpeed', 'handling'] as const) out[k] = clamp(base[k] + stage[k] + parts[k] + paddle[k] + map[k], 0, 100)
+  const engine = engineRatings(own)
+  for (const k of ['acceleration', 'topSpeed', 'handling'] as const) out[k] = clamp(base[k] + stage[k] + parts[k] + paddle[k] + map[k] + engine[k], 0, 100)
   return out
 }
-export function carPi(own: Pick<OwnedCar, 'stage' | 'parts' | 'calibration' | 'paddleShiftConverted' | 'engineMap'>, def: Pick<CareerCar, 'tier' | 'specs' | 'drivetrain'>): number { return piOf(buildStats(own, def)) }
+export function carPi(own: Pick<OwnedCar, 'stage' | 'parts' | 'calibration' | 'paddleShiftConverted' | 'engineMap' | 'engineId'>, def: Pick<CareerCar, 'tier' | 'specs' | 'drivetrain'>): number { return piOf(buildStats(own, def)) }
 /** PI of the same car with nothing fitted, at the same stage (the starting point of the player's PI progression). */
 export function stockPi(own: Pick<OwnedCar, 'stage'>, def: Pick<CareerCar, 'tier' | 'specs' | 'drivetrain'>): number { return carPi({ stage: own.stage }, def) }
 
@@ -209,16 +211,17 @@ const MAP_HEAT: Record<EngineMap, number> = { eco: -12, standard: 0, aggressive:
 export const COOLING_HEAT_PER_LEVEL = 9
 const powerLevels = (own: Pick<OwnedCar, 'parts'> | null | undefined) => partLevel(own, 'turbo') + partLevel(own, 'head') + partLevel(own, 'exhaust')
 /** Thermal load 5..100: 30 + 4 per power-part level + stage + map − 9 per cooling level. */
-export function thermalLoad(own: Pick<OwnedCar, 'parts' | 'stage' | 'engineMap' | 'cooling'>): number {
-  return clamp(Math.round(30 + powerLevels(own) * 4 + (STAGE_HEAT[own.stage] ?? 0) + MAP_HEAT[engineMapOf(own)] - coolingLevel(own) * COOLING_HEAT_PER_LEVEL), 5, 100)
+export function thermalLoad(own: Pick<OwnedCar, 'parts' | 'stage' | 'engineMap' | 'cooling' | 'engineId'>): number {
+  return clamp(Math.round(30 + powerLevels(own) * 4 + (STAGE_HEAT[own.stage] ?? 0) + MAP_HEAT[engineMapOf(own)] - coolingLevel(own) * COOLING_HEAT_PER_LEVEL + engineOf(own).heat), 5, 100)
 }
 export const thermalBand = (t: number): 'cool' | 'warm' | 'hot' => (t < 45 ? 'cool' : t < 70 ? 'warm' : 'hot')
 /** Engine wear % per lap driven at this thermal load. */
 export const wearPerLap = (thermal: number) => Math.round((0.1 + clamp(thermal, 0, 100) * 0.004) * 1000) / 1000
 export const engineWear = (own: Pick<OwnedCar, 'wear'> | null | undefined) => clamp(Math.round((Number(own?.wear) || 0) * 10) / 10, 0, 100)
 /** Reliability rating 0..100 from wear and heat. */
-export function reliabilityRating(own: Pick<OwnedCar, 'parts' | 'stage' | 'engineMap' | 'cooling' | 'wear'>): number {
-  return clamp(Math.round(100 - engineWear(own) * 0.55 - Math.max(0, thermalLoad(own) - 40) * 0.45), 0, 100)
+export function reliabilityRating(own: Pick<OwnedCar, 'parts' | 'stage' | 'engineMap' | 'cooling' | 'wear' | 'engineId'>): number {
+  const engineRel = (engineOf(own).reliability - STOCK_ENGINE_RELIABILITY) * 0.35
+  return clamp(Math.round(100 - engineWear(own) * 0.55 - Math.max(0, thermalLoad(own) - 40) * 0.45 + engineRel), 0, 100)
 }
 /** AC power loss from a worn engine (player RESTRICTOR %): 0 below 40% wear, then 1 / 2 / 3%. */
 export function wearRestrictorPct(own: Pick<OwnedCar, 'wear'> | null | undefined): number {

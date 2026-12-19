@@ -8,6 +8,7 @@ import type { LearningLevel } from '../types'
 import { roundsFor } from './seasonLength'
 import { CALENDAR_YEAR_VERSION, championshipSundays } from './seasonCalendar'
 import { parcFermeBlock } from './parcFerme'
+import { engineFuelFactor, engineOf, enginePrice, engineSwapWarning, enginesOwned, migrateEngines, STOCK_ENGINE_ID, type EngineId } from './engineSwap'
 import { migrateSponsors, reviewSponsorSeason, sponsorClash, sponsorDeal, sponsorSlotCount } from './sponsorCareer'
 import type { SimId } from '../types'
 import {
@@ -36,7 +37,7 @@ export type LedgerKind = 'start' | 'garage' | 'car' | 'upgrade' | 'livery' | 'ra
   | 'wages' | 'staff' | 'transport' | 'facility' | 'prize' | 'bonus' | 'sponsor' | 'salary' | 'challenge' | 'loan' | 'repayment' | 'bailout' | 'sale' | 'migration' | 'wager' | 'session'
 export interface LedgerEntry { id: string; at: string; amount: number; kind: LedgerKind; label: string; balanceAfter: number; ref?: string }
 
-export interface OwnedCar { uid: string; carId: string; stage: Stage; livery: string | null; skins: string[]; activeSkin: string | null; boughtAt: string; spent: number; events: number; /** v1.5.4 damage carried from earlier sessions until repaired (damage.ts) */ damage?: import('./damage').CarDamage; /** v1.5.7 engine-bay part upgrade levels 0..3 (engineParts.ts) */ parts?: Partial<Record<import('./engineParts').EnginePartId, number>>; /** v1.5.7 paddle-shift conversion fitted (stick-shift-only cars) */ paddleShiftConverted?: boolean; /** calibration % (0..100) of newly fitted engine parts; missing = fully calibrated */ calibration?: Partial<Record<import('./engineParts').EnginePartId, number>>; /** engine wear % (0..100); missing = fresh */ wear?: number; /** engine map; missing = standard */ engineMap?: import('./upgradeSystem').EngineMap; /** cooling & reliability package level 0..3; missing = stock */ cooling?: number; /** engine rebuilds done */ rebuilds?: number }
+export interface OwnedCar { uid: string; carId: string; stage: Stage; livery: string | null; skins: string[]; activeSkin: string | null; boughtAt: string; spent: number; events: number; /** v1.5.4 damage carried from earlier sessions until repaired (damage.ts) */ damage?: import('./damage').CarDamage; /** v1.5.7 engine-bay part upgrade levels 0..3 (engineParts.ts) */ parts?: Partial<Record<import('./engineParts').EnginePartId, number>>; /** v1.5.7 paddle-shift conversion fitted (stick-shift-only cars) */ paddleShiftConverted?: boolean; /** calibration % (0..100) of newly fitted engine parts; missing = fully calibrated */ calibration?: Partial<Record<import('./engineParts').EnginePartId, number>>; /** engine wear % (0..100); missing = fresh */ wear?: number; /** engine map; missing = standard */ engineMap?: import('./upgradeSystem').EngineMap; /** cooling & reliability package level 0..3; missing = stock */ cooling?: number; /** engine rebuilds done */ rebuilds?: number; /** fitted engine type; missing = stock race engine */ engineId?: EngineId; /** engine types already bought for this car */ enginesOwned?: EngineId[] }
 export interface Avatar { skin: string; suit: string; gloves: string; boots: string; number: number }
 export interface CareerLap { n: number; time: number; valid: boolean; timing: 'official' | 'estimated' | 'unreliable'; sessionId: string; car: string; sim: SimId; fixture?: boolean; /** v1.5.4 sector splits (s) when AC's result file has them */ sectors?: number[]; /** v1.5.4 track-limit cuts AC counted on the lap */ cuts?: number }
 export type SessionKind = 'practice' | 'qualifying' | 'race' | 'stage'
@@ -271,7 +272,7 @@ export function migrateCareer(raw: unknown): CareerState {
     }
     // v1.5.8: owned emotes are known clip names only
     merged.emotes = [...new Set((Array.isArray(merged.emotes) ? merged.emotes : []).filter((x) => typeof x === 'string' && !!emoteById(x)))]
-    return migrateSponsors(retireOtherDrivers(retireFlatAttire(retirePhotoHelmets(merged))))
+    return migrateEngines(migrateSponsors(retireOtherDrivers(retireFlatAttire(retirePhotoHelmets(merged)))))
   }
   if (v === 1) {
     let st: CareerState = { ...base }
@@ -433,7 +434,7 @@ export function buyCar(st: CareerState, car: CareerCar, at?: string): CareerStat
   if (st.cars.length >= st.garage!.slots) fail(`No free bay: your ${garageById(st.garage!.tier).name} holds ${st.garage!.slots} car${st.garage!.slots > 1 ? 's' : ''}.`)
   let s = tx(st, -car.price, 'car', car.name, car.id, at)
   const [uid, seq] = nextId(s, 'car')
-  s = { ...s, seq, cars: [...s.cars, { uid, carId: car.id, stage: 'street', livery: null, skins: [], activeSkin: null, boughtAt: at ?? new Date().toISOString(), spent: car.price, events: 0 }], activeCar: s.activeCar ?? uid }
+  s = { ...s, seq, cars: [...s.cars, { uid, carId: car.id, stage: 'street', livery: null, skins: [], activeSkin: null, boughtAt: at ?? new Date().toISOString(), spent: car.price, events: 0, engineId: STOCK_ENGINE_ID, enginesOwned: [STOCK_ENGINE_ID] }], activeCar: s.activeCar ?? uid }
   return news(s, 'purchase', `Bought a ${car.name}.`, undefined, at)
 }
 
@@ -468,6 +469,24 @@ export function sellCar(st: CareerState, uid: string, car: CareerCar, at?: strin
 
 export const nextStage = (s: Stage): Stage | null => STAGES[STAGES.indexOf(s) + 1] ?? null
 export const upgradeCost = (car: CareerCar, to: Stage) => Math.round(car.price * STAGE_COST[to])
+
+/** Buy and fit an engine. Clears the old engine's part and cooling upgrades. Locked in parc fermé, same as a rebuild. */
+export function buyEngine(st: CareerState, uid: string, def: Pick<CareerCar, 'price' | 'name'>, engineId: EngineId, at = new Date().toISOString()): CareerState {
+  const locked = parcFermeBlock(st, 'swap')
+  if (locked) fail(locked)
+  const own = st.cars.find((c) => c.uid === uid) ?? fail('Car not found.')
+  const engine = engineOf({ engineId })
+  if (engine.id !== engineId) fail('Unknown engine.')
+  if (engineOf(own).id === engine.id) fail(`${engine.name} is already fitted.`)
+  const owned = enginesOwned(own).includes(engine.id)
+  const cost = enginePrice(def, engine, owned)
+  if (st.credits < cost) fail(`${engine.name} costs ${fmtCr(cost)} and you have ${fmtCr(st.credits)}.`)
+  const warning = engineSwapWarning(own, engine)
+  let s = tx(st, -cost, 'upgrade', `${def.name}: ${owned ? 'refit' : 'fit'} ${engine.name}`, `engine:${uid}:${engine.id}`, at)
+  const nextOwned = [...new Set([...enginesOwned(own), engine.id])]
+  s = { ...s, cars: s.cars.map((c) => (c.uid === uid ? { ...c, engineId: engine.id, enginesOwned: nextOwned, parts: {}, calibration: {}, cooling: 0, wear: 0, spent: c.spent + cost } : c)) }
+  return news(s, 'purchase', `${def.name}: ${engine.name} fitted. ${warning}`, undefined, at)
+}
 
 export function upgradeCar(st: CareerState, uid: string, car: CareerCar): CareerState {
   const locked = parcFermeBlock(st, 'upgrade')
@@ -824,7 +843,8 @@ export function eventCosts(st: CareerState, season: Season, round: Round, car: C
   lines.push({ kind: 'travel', label: `Travel & logistics (${band.band}, ~${TRAVEL[band.band].km} km)`, amount: Math.round(TRAVEL[band.band].cost * tf * SERIES_TRAVEL[season.series]), note: band.nominal ? 'Fictional/unknown venue — nominal domestic cost.' : undefined })
   const cons = CONSUMABLES[season.series]
   lines.push({ kind: 'tyres', label: st.tyreStock > 0 ? 'Tyres (1 set from stock)' : 'Tyres (1 set, bought at the track)', amount: st.tyreStock > 0 ? 0 : cons.tyreSet })
-  lines.push({ kind: 'fuel', label: 'Fuel', amount: Math.round(cons.fuel * (1 + (season.tier - 1) * 0.25)) })
+  const fuelFactor = engineFuelFactor(st.cars.find((c) => c.uid === season.carUid))
+  lines.push({ kind: 'fuel', label: fuelFactor === 1 ? 'Fuel' : `Fuel (${engineOf(st.cars.find((c) => c.uid === season.carUid)).name})`, amount: Math.round(cons.fuel * (1 + (season.tier - 1) * 0.25) * fuelFactor) })
   const red = (st.garage?.facilities.includes('partsstore') ? 0.8 : 1) * (st.staff.includes('mechanic') ? 0.85 : 1)
   lines.push({ kind: 'maintenance', label: 'Maintenance & wear', amount: Math.round(car.price * MAINTENANCE_RATE * red) })
   const wages = st.staff.filter((id) => !(id === 'codriver' && season.series !== 'rally')).reduce((a, id) => a + STAFF.find((x) => x.id === id)!.wage, 0)

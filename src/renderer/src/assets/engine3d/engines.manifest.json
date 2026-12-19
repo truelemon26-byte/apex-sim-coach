@@ -1,0 +1,55 @@
+{
+  "purpose": "Engine 3D models for the Apex Career Sim engine swap, staged for the coding agent. Not committed, not released.",
+  "pipeline": "Same as the bundled garage engine race_engine.glb: Meshy FBX + PNG maps -> lossless GLB with src/main/trophies/fbxToGlb.ts (the 'Install trophy models' converter), then tools/engine3d/finish.mjs (meshopt simplify to <=1.5M tris, WebP textures, quantize, meshopt). Output uses EXT_meshopt_compression, EXT_texture_webp, KHR_mesh_quantization, same as race_engine.glb.",
+  "suggestedRepoPath": "apex-sim-coach: src/renderer/src/assets/engine3d/<file>.glb, imported with ?url like EngineBay.tsx does for race_engine.glb",
+  "engines": [
+    {
+      "file": "engine_crimson-v8.glb",
+      "engine": "Crimson V8",
+      "source": "NEW replacement: Meshy_AI_Engine_20261217_texture_fbx.zip (chat attachment; also in laptop Desktop\\Asseto\\trophy)",
+      "sourceSha256": "7a1f4b389ebf01421fb89d218460fa0c3b628a3d163bb8f99b01543137e86e9e",
+      "replaces": "Meshy_AI_Crimson_V8_Powerhouse_20261206_texture_fbx.zip (cracked textures)",
+      "bytes": 16741908,
+      "triangles": 1499998,
+      "sha256": "04ad1c29202f656954c3f0b89b8be384222edfa6665803c885ccc81442cc1206"
+    },
+    {
+      "file": "engine_crimson-v12.glb",
+      "engine": "Crimson V12",
+      "source": "NEW replacement: laptop Desktop\\Asseto\\trophy\\Meshy_AI_Engine_Revelation_20261119_texture_fbx.zip",
+      "sourceSha256": "940536294ee2c47826a32db3b15eec48cbeb546e561aba964a29a0603814d4eb",
+      "replaces": "Meshy_AI_V12_Engine_Model_20261218_image-to-3d-texture_fbx.zip (assumed to be the cracked Crimson V12; it is the only V12 in the folder)",
+      "bytes": 15526912,
+      "triangles": 1499864,
+      "sha256": "1fc7c3ef10f7006072457422f72f6ed54ed29ba43c10f5a2c82a7204320ddc11"
+    },
+    {
+      "file": "engine_quantum-supercharged-v8.glb",
+      "engine": "Quantum Supercharged V8",
+      "source": "Meshy_AI_Quantum_Supercharged_V8_Engine_20261128_texture_fbx.zip",
+      "sourceSha256": "f84c1784c912eb96a58dc8b712e815b9347e242d11a5ec2796b84f14bdecd808",
+      "bytes": 13480248,
+      "triangles": 1500000,
+      "sha256": "6506514daa1e80ca1b8ddc426492cc968ea52504192c47526f6846450a47ff32"
+    },
+    {
+      "file": "engine_red-block-v8.glb",
+      "engine": "Red Block V8 Race Engine",
+      "source": "Meshy_AI_Red_Block_V8_Race_Engine_20260801_texture.zip",
+      "sourceSha256": "fbaf9e98bdd4fd1c7636c65a1ae0b95567ca937d8c027bc48f1fed46565f3886",
+      "bytes": 9257052,
+      "triangles": 1399316,
+      "sha256": "f45335d151e15dec1879537708e20194f7a111c8abbf2e09873ebd4952c4aa57"
+    },
+    {
+      "file": "engine_high-performance.glb",
+      "engine": "High performance car engine (layout not named in file)",
+      "source": "Meshy_AI_High_performance_car_engine_20260615_texture.zip (this zip also contains a nested copy of the old Crimson V8 zip)",
+      "sourceSha256": "35e1d9d9c9d68ec0d3b1dbef7c76d3098bf82b3f13b541ce0c3fcafb49c72971",
+      "bytes": 11138556,
+      "triangles": 1436110,
+      "sha256": "d4ecbca197661e3845f8f92e081f3b8f36dcd37cf39497d3e3a5837b07b37252"
+    }
+  ],
+  "existing": "race_engine.glb (Smokey's twin-turbo V8 on a stand, 18.1 MB) is the current garage engine bay model."
+}

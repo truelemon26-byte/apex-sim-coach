@@ -14,6 +14,7 @@ export interface ParcFermeLock {
 const ACTIONS: Record<string, string> = {
   philosophy: 'Changing the build philosophy is',
   rebuild: 'An engine rebuild is',
+  swap: 'An engine purchase or swap is',
   upgrade: 'Upgrades are',
   dyno: 'Dyno testing is'
 }
