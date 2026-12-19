@@ -19,6 +19,17 @@ files:
 extraResources:
   - from: resources/trophies
     to: trophies
+  # v1.5.37: Liam's full-detail 3D licence models, served by the apexlicence:// protocol (main/index.ts).
+  - from: resources/licences/models
+    to: licences/models
+  # v1.5.40: Liam's ten full-detail rare collectible figures, served by the apexcollectible:// protocol (main/index.ts).
+  - from: resources/collectibles
+    to: collectibles
+    filter: ["*.glb", "manifest.json"]
+  # v1.5.38: Liam's cold-start intro video (VP9/Opus WebM), served by the apexmedia:// protocol (main/index.ts).
+  - from: resources/startup
+    to: startup
+    filter: ["intro.webm"]
 asarUnpack:
   - "**/node_modules/koffi/**"
   - "**/node_modules/@koromix/**"
@@ -30,6 +41,12 @@ win:
     - target: nsis
       arch: [x64]
   icon: resources/icon.png
+  # v1.5.35: Authenticode (SHA-256 + RFC 3161 timestamp) via osslsigncode with the self-signed "Apex Career Sim"
+  # certificate. The private key is read from APEX_CODESIGN_DIR at build time and never enters the repo or the app.
+  signtoolOptions:
+    sign: ./scripts/sign-win.cjs
+    signingHashAlgorithms: [sha256]
+    publisherName: Apex Career Sim
   files:
     - out/**/*
     - package.json
@@ -56,7 +73,7 @@ nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
-  artifactName: Apex-Career-Sim-1.5.33.${ext}
+  artifactName: Apex-Career-Sim-1.5.42.${ext}
 linux:
   target: [AppImage]
   category: Game

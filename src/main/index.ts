@@ -1,27 +1,30 @@
-import { app, BrowserWindow, dialog, ipcMain, net, Notification, protocol, safeStorage, screen, session as eSession, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, net, Notification, protocol, safeStorage, screen, session as eSession, shell, systemPreferences } from 'electron'
 import { ElevenKeyStore, ElevenVoiceCache, elevenQuota } from './elevenlabs'
 import { elevenSettings, elevenUsable, type ElevenKind } from '../shared/voice/eleven'
 import { ContentWatcher } from './contentWatch'
 import { crashHint } from './ac/crash'
 import { installCrashHandlers, log } from './log'
+import { installGlobalFetchGuard, installSessionGuard } from './netGuard'
 import { join } from 'path'
 import { homedir } from 'os'
 import { existsSync, readdirSync } from 'fs'
 import { pathToFileURL } from 'url'
 import { readFileSync } from 'fs'
 import { dataDir, setTrackResolver, store } from './storage'
+import { registerPhase23Ipc } from './phase23Ipc'
 import { SlotStore, atomicWrite } from './careerSlots'
 import { applyGraphics, detectHardware, listGraphicsBackups, readGraphics, revertGraphics, startBench, type BenchHandle } from './bench'
 import { steamLibraries } from './tracks/scanner'
 import { recommendGraphics, type BenchResult } from '../shared/bench'
 import { emptyCareer } from '../shared/career/engine'
 import { BUNDLED_TROPHY_FILES } from '../shared/career/bundledTrophies'
+import { COLLECTIBLE_FILES } from '../shared/career/collectibles'
 import { chat, ChatMessage } from './llm'
 import { TelemetryManager } from './telemetry/manager'
 import { captureEvents } from './telemetry/wiring'
 import { parseIbt } from './telemetry/decoders/iracing'
 import { LapRecorder } from '../shared/recorder'
-import type { DriverProfile, Session, Settings, SimId } from '../shared/types'
+import type { DriverProfile, Session, Settings, SimId, TelemetryFrame } from '../shared/types'
 import { clearVoiceCache, installKokoro, installPiper, KOKORO_VOICES, KokoroVoice, kokoroSpeak, kokoroStatus, listPacks, packClip, packsDir, PIPER_VOICES, piperSpeak, piperStatus, PiperVoiceId, stopKokoro, warmKokoro, writeExamplePack } from './voice'
 import { ensurePiperVoice, synthesizeSpeech } from './tts'
 import { TrackLibraryService } from './tracks/service'
@@ -34,7 +37,10 @@ import { crewChiefGame } from '../shared/crewchief'
 import { testSimHub } from './telemetry/simhub'
 import { applyAc, previewAc } from './wheel'
 import { allowUserImage, carBio, carMedia, isAllowedImage, trackMedia } from './cars/media'
-import { closeAcGracefully, detectEnv, ensureContentManager, launchAc, processRunning, readRaceOut, waitForResult, type AcEnv, type LaunchHandle } from './ac/launcher'
+import { closeAcGracefully, detectEnv, ensureContentManager, launchAc, processRunning, processState, readRaceOut, readRaceOutSettled, waitForResult, type AcEnv, type LaunchHandle } from './ac/launcher'
+import { LiveRaceTracker, buildLatch, parseLatch, type FinishLatch } from '../shared/career/finishLatch'
+import { OdoCheckpointer, parseCheckpoint, settleMetres, type OdoCheckpoint } from '../shared/career/freeRoamCheckpoint'
+import { writeFileSync, rmSync, mkdirSync } from 'fs'
 import { JumpStartWatch, SessionEndMonitor, endKindFor, sessionFrameLog, type JumpBanner } from '../shared/career/sessionEnd'
 import { DamageTracker, type Zones } from '../shared/career/damage'
 import { SharedMemory } from './telemetry/shm'
@@ -53,6 +59,8 @@ import { isCmInstallUri } from '../shared/career/cmInstall'
 import { recoverRaceIni } from './ac/launcher'
 import { applyTwoReal, detectTwoReal, recoverTwoReal, restoreTwoReal } from './ac/twoReal'
 import { disableCspDamageState, prepareCspDamage, syncCspDamageAfterSave } from './ac/cspDamageApp'
+import { openSplash, type SplashHandle } from './splash'
+import { INTRO_FILE, INTRO_RESOURCE_DIR, STARTUP_STATUS, StartupCoordinator, introMode, parseRange, splashCloseDelay, type RevealReason } from '../shared/startup'
 import { preparePureWeather, pureStatus } from './ac/pureWeather'
 import { NO_TWO_REAL } from '../shared/career/twoReal'
 import { newOdo, stepOdo, type OdoState } from '../shared/career/freeRoam'
@@ -86,7 +94,7 @@ function installYouTubeReferer() {
   })
 }
 
-protocol.registerSchemesAsPrivileged([{ scheme: 'apexaudio', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apeximg', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true } }, { scheme: 'apextrophy', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apexwardrobe', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apexaward', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }])
+protocol.registerSchemesAsPrivileged([{ scheme: 'apexaudio', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apeximg', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true } }, { scheme: 'apextrophy', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apexwardrobe', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apexaward', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apexlicence', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apexcollectible', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apexmedia', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: true, corsEnabled: true } }])
 
 /** Where the full-detail trophy models live: <userData>\\trophies (APEX_TROPHY_DIR overrides it for screenshots and tests). */
 const trophyDir = () => process.env.APEX_TROPHY_DIR || join(app.getPath('userData'), 'trophies')
@@ -94,6 +102,49 @@ const trophyDir = () => process.env.APEX_TROPHY_DIR || join(app.getPath('userDat
 const wardrobeDir = () => process.env.APEX_WARDROBE_DIR || join(app.getPath('userData'), 'wardrobe')
 
 let win: BrowserWindow | null = null
+// ── v1.5.38 cold-start intro: the splash plays while start-up runs; the dashboard waits hidden until both are done ──
+let startup: StartupCoordinator | null = null
+let splash: SplashHandle | null = null
+/** True while the hidden main window is waiting for the intro hand-off (cold start only; never on a tray reopen). */
+let startupHeld = false
+/** False until the dashboard has been revealed; the renderer keeps the soundtrack and greeting gated until then. */
+let startupRevealed = true
+let mainWindowRendered = false
+/** v1.5.38 audit: the splash kept open because the reveal came before the dashboard window existed (closed once it does). */
+let splashAwaitingWindow: SplashHandle | null = null
+let mainInitDone = false
+const startupStatus = (text: string) => splash?.setStatus(text)
+function maybeAppReady() {
+  if (!mainWindowRendered || !mainInitDone || !startup || startup.appIsReady) return
+  if (!startup.revealed) startupStatus(STARTUP_STATUS.ready) // the intro keeps playing; the dashboard is ready behind it
+  startup.appReady()
+}
+/** Close the splash and show the dashboard in borderless windowed fullscreen, then let the renderer start its audio. */
+function revealMainWindow(reason: RevealReason) {
+  startupHeld = false
+  startupRevealed = true
+  log.info('startup', { reveal: reason, video: startup?.videoEnd ?? null, appReady: startup?.appIsReady ?? null })
+  startupStatus(STARTUP_STATUS.ready)
+  const w = win && !win.isDestroyed() ? win : null
+  if (w) revealWindowed(w)
+  const s = splash
+  splash = null
+  // the dashboard paints first, then the splash goes: no flash of desktop. With no window yet, the splash stays until
+  // createWindow finishes (closing the only window here used to quit the app via 'window-all-closed').
+  const delay = splashCloseDelay(!!w)
+  if (delay == null) splashAwaitingWindow = s
+  else setTimeout(() => s?.close(), delay)
+  send('startup:revealed', { reason })
+}
+/** Windowed fullscreen on the cold-start reveal: a normal (non-kiosk) window filling the display, focused, on top. */
+function revealWindowed(w: BrowserWindow) {
+  if (w.isDestroyed()) return
+  if (w.isMinimized()) w.restore()
+  w.show()
+  pinWindowed(w)
+  w.focus()
+  app.focus({ steal: true })
+}
 let manager: TelemetryManager | null = null
 let settings: Settings
 let sessionAudio: SessionAudioMix | null = null
@@ -116,22 +167,70 @@ async function finishBench(h: BenchHandle, docs: string, fixture: boolean): Prom
 // release-demo: Free Roam miles are integrated here too (main process), so a drive counts even while the window is in the tray
 // and its renderer (which normally counts from the same frames) is gone. The result carries freeRoamMetres.
 let freeRoamOdo: { tagId: string; odo: OdoState } | null = null
+// v1.5.33: the live odometer is checkpointed to disk every 30 s and on quit (freeRoamCheckpoint.ts)
+const odoFile = () => join(dataDir(), 'telemetry', 'freeroam-odometer.json')
+const writeOdo = (cp: OdoCheckpoint | null) => {
+  try {
+    if (!cp) { rmSync(odoFile(), { force: true }); return }
+    mkdirSync(join(dataDir(), 'telemetry'), { recursive: true })
+    writeFileSync(odoFile() + '.tmp', JSON.stringify(cp)); rmSync(odoFile(), { force: true }); writeFileSync(odoFile(), JSON.stringify(cp)); rmSync(odoFile() + '.tmp', { force: true })
+  } catch (e) { log.telem('free roam checkpoint write failed', { message: (e as Error).message }) }
+}
+const readOdo = async (): Promise<OdoCheckpoint | null> => { try { return parseCheckpoint(JSON.parse(await fsp.readFile(odoFile(), 'utf8'))) } catch { return null } }
+const odoCheckpoint = new OdoCheckpointer({ write: writeOdo })
+/** A checkpoint from a drive whose result can never arrive (app quit or crashed mid-drive): claimed once by the renderer. */
+let orphanOdo: OdoCheckpoint | null = null
 // v1.5.4: during a career launch the main process records the car's damage (peak carDamage per zone) and ends the session
 // once the player is back in the pits after the last lap (sessionEnd.ts) — tray or not, window or not.
 // v1.5.5: `frames` counts every AC frame seen for the session, so the career can say when no telemetry arrived at all
-let sessionWatch: { tagId: string; track: string; monitor: SessionEndMonitor | null; damage: DamageTracker; autoEnded: string | null; finishedReason: string | null; closing: boolean; frames: number; loggedAt: number; jump: JumpStartWatch | null; jumpPhase: JumpBanner['phase'] | null; jumpShown: string | null } | null = null
+// v1.5.33: tracker follows laps, times and position from every frame; latch is the finish record written to disk
+// the moment the session is finished, so a later hang, crash or manual quit can never turn it into a DNF.
+let sessionWatch: { tagId: string; kind: string; track: string; car: string; targetLaps: number | null; monitor: SessionEndMonitor | null; damage: DamageTracker; autoEnded: string | null; finishedReason: string | null; closing: boolean; frames: number; loggedAt: number; jump: JumpStartWatch | null; jumpPhase: JumpBanner['phase'] | null; jumpShown: string | null; tracker: LiveRaceTracker; latch: FinishLatch | null; latchVersion: number; latchSavedAt: number } | null = null
+const latchFile = () => join(dataDir(), 'telemetry', 'finish-latch.json')
+async function writeLatch(l: FinishLatch | null) {
+  try {
+    if (!l) { await fsp.rm(latchFile(), { force: true }); return }
+    await fsp.mkdir(join(dataDir(), 'telemetry'), { recursive: true })
+    await atomicWrite(latchFile(), JSON.stringify(l))
+  } catch (e) { log.telem('finish latch write failed', { message: (e as Error).message }) }
+}
+async function readLatch(tagId: string): Promise<FinishLatch | null> {
+  try { return parseLatch(JSON.parse(await fsp.readFile(latchFile(), 'utf8')), tagId) } catch { return null }
+}
+/** Every validated frame (unthrottled), main process, window or not. Never throws. */
+function onRawFrame(f: TelemetryFrame) {
+  try {
+    if (freeRoamOdo && f.sim === 'ac') { freeRoamOdo.odo = stepOdo(freeRoamOdo.odo, f as { time: number; speed: number }); odoCheckpoint.update(freeRoamOdo.odo.metres) }
+  } catch (e) { log.telem('free roam odometer failed', { message: (e as Error).message }) }
+  try { if (sessionWatch) watchFrame(f as unknown as Record<string, unknown>) } catch (e) { log.telem('session watch failed', { message: (e as Error).message, stack: (e as Error).stack?.split('\n').slice(0, 4).join(' | ') }) }
+}
 function watchFrame(f: Record<string, unknown>) {
   const w = sessionWatch
   if (!w || f.sim !== 'ac') return
   if (typeof f.track === 'string' && f.track && !f.track.toLowerCase().startsWith(w.track.toLowerCase())) return
   w.frames++
   if (Array.isArray(f.carDamage)) w.damage.push(f.carDamage as number[])
+  w.tracker.push(f as never)
   const why = w.monitor?.push(f as never)
   for (const note of w.monitor?.drainChanges() ?? []) log.telem('session end check', { note, tag: w.tagId, ...sessionFrameLog(f as never, w.monitor?.waiting() ?? null) })
   // Remember the finish as soon as the flag, the laps or the clock says so. A quit
   // after that is a finish, not a Hardcore DNF, even if the car has not reached the pits yet.
   const fin = w.monitor?.state.finishedReason
-  if (fin && !w.finishedReason) { w.finishedReason = fin; log.telem('session finished', { reason: fin, tag: w.tagId, ...sessionFrameLog(f as never, w.monitor?.waiting() ?? null) }) }
+  if (fin && !w.finishedReason) {
+    w.finishedReason = fin
+    manager?.markFinished() // the results screen and the cool-down lap are not a Hardcore restart
+    w.latch = buildLatch({ tagId: w.tagId, kind: w.kind, reason: fin, track: w.track, car: w.car, targetLaps: w.targetLaps }, w.tracker)
+    w.latchVersion = w.tracker.version
+    w.latchSavedAt = Date.now()
+    writeLatch(w.latch).catch(() => {})
+    log.telem('session finished', { reason: fin, tag: w.tagId, latch: { laps: w.latch.completedLaps, position: w.latch.position, total: w.latch.totalTime, best: w.latch.bestLap }, ...sessionFrameLog(f as never, w.monitor?.waiting() ?? null) })
+  } else if (w.latch && w.tracker.version !== w.latchVersion && Date.now() - w.latchSavedAt > 1000) {
+    // the final lap's official time arrives a few frames after the line: keep the record up to date
+    w.latch = { ...w.latch, ...w.tracker.snapshot() }
+    w.latchVersion = w.tracker.version
+    w.latchSavedAt = Date.now()
+    writeLatch(w.latch).catch(() => {})
+  }
   const now = Date.now()
   if (now - w.loggedAt > 5000) {
     w.loggedAt = now
@@ -167,18 +266,28 @@ function watchFrame(f: Record<string, unknown>) {
     closeAcGracefully().catch(() => false)
   }
 }
+/**
+ * Renderer-bound events. v1.5.33: never throws. A window destroyed by tray mode, a renderer that crashed, or a
+ * webContents torn down mid-send ("Object has been destroyed") is skipped. Capture never goes through here.
+ */
 function send(channel: string, payload: unknown) {
-  if (freeRoamOdo && channel === 'telemetry:frame' && isPlainObject(payload) && payload.sim === 'ac') freeRoamOdo.odo = stepOdo(freeRoamOdo.odo, payload as { time: number; speed: number })
-  if (sessionWatch && channel === 'telemetry:frame' && isPlainObject(payload)) watchFrame(payload as Record<string, unknown>)
-  if (raceTray?.route(channel, payload)) return
-  if (win && !win.isDestroyed()) win.webContents.send(channel, payload)
+  // a restart signal after the session is finished is the results screen or the cool-down lap, not a restart
+  if (channel === 'telemetry:restart' && sessionWatch?.finishedReason) { log.telem('restart signal ignored: session already finished', { tag: sessionWatch.tagId }); return }
+  try { if (raceTray?.route(channel, payload)) return } catch (e) { log.telem('tray route failed', { channel, message: (e as Error).message }); return }
+  const w = win
+  if (!w || w.isDestroyed()) return
+  try {
+    const wc = w.webContents
+    if (!wc || wc.isDestroyed() || wc.isCrashed()) return
+    wc.send(channel, payload)
+  } catch { /* the window went away between the check and the send */ }
 }
 
 let raceTray: RaceTray | null = null
 const snapWaiters = new Map<string, (s: unknown) => void>()
 
 /** Full window, or (peek) the light mid-race window. A full window is remembered in `win`; the peek window never receives app events. */
-async function createWindow(o: { bounds?: Rect | null; maximised?: boolean; peek?: boolean; reopen?: boolean; onClosed?: () => void } = {}): Promise<BrowserWindow> {
+async function createWindow(o: { bounds?: Rect | null; maximised?: boolean; peek?: boolean; reopen?: boolean; holdForIntro?: boolean; onClosed?: () => void } = {}): Promise<BrowserWindow> {
   const peek = !!o.peek
   const fit = peek ? null : fitBounds(o.bounds, screen.getAllDisplays().map((d) => d.workArea))
   const w = new BrowserWindow({
@@ -200,7 +309,8 @@ async function createWindow(o: { bounds?: Rect | null; maximised?: boolean; peek
   w.on('closed', () => { if (win === w) win = null; o.onClosed?.() })
   if (!peek) {
     const pin = () => pinWindowed(w)
-    w.once('ready-to-show', () => { w.show(); pin() })
+    // v1.5.38: on a cold start with the intro playing, stay hidden until the hand-off (revealMainWindow) shows it
+    w.once('ready-to-show', () => { if (o.holdForIntro && startupHeld) return; w.show(); pin() })
     w.on('unmaximize', pin)
     w.on('restore', pin)
   } else {
@@ -212,7 +322,7 @@ async function createWindow(o: { bounds?: Rect | null; maximised?: boolean; peek
   w.webContents.on('render-process-gone', (_e, d) => { console.error('[apex] renderer gone:', d.reason); if (d.reason !== 'clean-exit' && !w.isDestroyed()) w.reload() })
   const dev = process.env.ELECTRON_RENDERER_URL
   // release-demo: the window recreated after a tray race carries ?reopen=tray so narration doesn't re-announce the screen
-  const query: Record<string, string> | null = peek ? { mode: 'peek' } : o.reopen ? { reopen: 'tray' } : null
+  const query: Record<string, string> | null = peek ? { mode: 'peek' } : o.reopen ? { reopen: 'tray' } : o.holdForIntro && startupHeld ? { intro: '1' } : null
   if (dev) await w.loadURL(query ? `${dev}?${new URLSearchParams(query)}` : dev)
   else await w.loadFile(join(__dirname, '../renderer/index.html'), query ? { query } : undefined)
   return w
@@ -274,11 +384,15 @@ function importOldSaves() {
 
 const gotLock = app.requestSingleInstanceLock()
 if (!gotLock) app.quit()
-app.on('second-instance', () => { if (win) bringToFront(win) })
+app.on('second-instance', () => { if (splash && startupHeld) { splash.focus(); return } if (win) bringToFront(win) })
 
 const shotsDir = () => join(homedir(), 'Images', 'ApexCareerScreenshots')
 
 app.whenReady().then(async () => {
+  // v1.5.36: no runtime ElevenLabs requests, from any process, under any setting (netGuard.ts)
+  const blocked = (url: string) => log.warn('Blocked a runtime ElevenLabs request (narration is pre-recorded)', { url: url.replace(/[?#].*$/, '') })
+  installGlobalFetchGuard(globalThis as never, blocked)
+  try { installSessionGuard(eSession.defaultSession, blocked) } catch (e) { log.warn('session network guard failed', { message: (e as Error).message }) }
   await fsp.mkdir(shotsDir(), { recursive: true }).catch(() => {})
   importOldSaves()
   protocol.handle('apexaudio', (req) => {
@@ -325,10 +439,70 @@ app.whenReady().then(async () => {
     const h = new Headers(r.headers); h.set('Access-Control-Allow-Origin', '*'); h.set('Content-Type', 'model/gltf-binary')
     return new Response(r.body, { status: r.status, headers: h })
   })
+  // v1.5.37: Liam's full-detail 3D licence models (meshopt GLB), shipped as extraResources in <resources>/licences/models.
+  // Only the six known model names are served: apexlicence://models/<name>.glb
+  protocol.handle('apexlicence', async (req) => {
+    const u = new URL(req.url)
+    const name = decodeURIComponent(u.pathname.replace(/^\//, ''))
+    if (u.hostname !== 'models' || !/^(rookie|class-d|class-c|class-b|class-a|pro)\.glb$/.test(name)) return new Response('not found', { status: 404 })
+    const roots = app.isPackaged ? [join(process.resourcesPath, 'licences', 'models')] : [join(app.getAppPath(), 'resources', 'licences', 'models'), join(process.cwd(), 'resources', 'licences', 'models')]
+    const file = roots.map((d) => join(d, name)).find((f) => fexists(f))
+    if (!file) return new Response('not found', { status: 404 })
+    const r = await net.fetch(pathToFileURL(file).toString())
+    const h = new Headers(r.headers); h.set('Access-Control-Allow-Origin', '*'); h.set('Content-Type', 'model/gltf-binary')
+    return new Response(r.body, { status: r.status, headers: h })
+  })
+  // v1.5.40: Liam's ten full-detail rare collectible figures (meshopt GLB), shipped as extraResources in <resources>/collectibles,
+  // so the Collectibles Room works in 3D out of the box (no Trophy Pack install needed). Only the ten known names are served.
+  protocol.handle('apexcollectible', async (req) => {
+    const u = new URL(req.url)
+    const name = decodeURIComponent(u.pathname.replace(/^\//, ''))
+    if (u.hostname !== 'models' || !COLLECTIBLE_FILES.includes(name)) return new Response('not found', { status: 404 })
+    const roots = app.isPackaged ? [join(process.resourcesPath, 'collectibles')] : [join(app.getAppPath(), 'resources', 'collectibles'), join(process.cwd(), 'resources', 'collectibles')]
+    const file = roots.map((d) => join(d, name)).find((f) => fexists(f))
+    if (!file) return new Response('not found', { status: 404 })
+    const r = await net.fetch(pathToFileURL(file).toString())
+    const h = new Headers(r.headers); h.set('Access-Control-Allow-Origin', '*'); h.set('Content-Type', 'model/gltf-binary')
+    return new Response(r.body, { status: r.status, headers: h })
+  })
+  // v1.5.38: the cold-start intro video, shipped as extraResources in <resources>/startup (Range requests supported).
+  let introBytes: Buffer | null = null
+  protocol.handle('apexmedia', async (req) => {
+    const u = new URL(req.url)
+    const name = decodeURIComponent(u.pathname.replace(/^\//, ''))
+    if (u.hostname !== INTRO_RESOURCE_DIR || name !== INTRO_FILE) return new Response('not found', { status: 404 })
+    const roots = app.isPackaged ? [join(process.resourcesPath, INTRO_RESOURCE_DIR)] : [join(app.getAppPath(), 'resources', INTRO_RESOURCE_DIR), join(process.cwd(), 'resources', INTRO_RESOURCE_DIR)]
+    const file = roots.map((d) => join(d, name)).find((f) => fexists(f))
+    if (!file) return new Response('not found', { status: 404 })
+    if (!introBytes) introBytes = await fsp.readFile(file)
+    const all = introBytes
+    const range = parseRange(req.headers.get('range'), all.length)
+    const base = { 'Content-Type': 'video/webm', 'Accept-Ranges': 'bytes', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' }
+    if (range === 'invalid') return new Response(null, { status: 416, headers: { ...base, 'Content-Range': 'bytes */' + all.length } })
+    if (!range) return new Response(new Uint8Array(all), { status: 200, headers: { ...base, 'Content-Length': String(all.length) } })
+    const part = all.subarray(range.start, range.end + 1)
+    return new Response(new Uint8Array(part), { status: 206, headers: { ...base, 'Content-Length': String(part.length), 'Content-Range': 'bytes ' + range.start + '-' + range.end + '/' + all.length } })
+  })
+  // v1.5.38: cold start → open the intro splash at once; everything below (saves, telemetry, companion apps, the hidden
+  // dashboard) runs while it plays. A tray reopen never comes through here (raceTray recreates the window directly).
+  {
+    const early = await store.settings().catch(() => null)
+    let osReducedMotion = false
+    try { osReducedMotion = !!systemPreferences.getAnimationSettings?.().prefersReducedMotion } catch { /* older platform: app setting only */ }
+    const mode = introMode({ coldStart: true, settings: early, env: process.env, osReducedMotion })
+    if (mode !== 'none') {
+      startupHeld = true
+      startupRevealed = false
+      startup = new StartupCoordinator({ mode, onReveal: (reason) => { revealMainWindow(reason); introBytes = null }, onPhase: (p) => { if (p === 'waiting-ready') startupStatus(STARTUP_STATUS.finishing) } })
+      try { splash = openSplash({ mode, onEnded: (why) => { log.info('startup', { intro: why }); startup?.videoEnded(why) } }) } catch (err) { log.warn('startup splash failed', { message: (err as Error).message }); startup.videoEnded('error') }
+      startupStatus(STARTUP_STATUS.start)
+    }
+  }
   installYouTubeReferer()
   installCrashHandlers()
   setTrackResolver((s) => tracks.resolve(s))
   await tracks.load()
+  startupStatus(STARTUP_STATUS.saves)
   await store.ensureSeeded() // v1.4.8: only with APEX_SEED_DEMO=1 (dev / screenshots); a normal install is never seeded
   ensureContentManager().then((r) => log.info('content manager', { result: r })).catch(() => {})
   await store.cleanSeededData().then((r) => { if (r && (r.sessionsRemoved.length || r.programmeStartReset || r.progress)) console.log('[apex] removed data seeded by older versions:', JSON.stringify(r)) }).catch((e) => console.error('[apex] seed clean-up failed:', e))
@@ -343,7 +517,7 @@ app.whenReady().then(async () => {
   settings = await store.settings()
   if (settings.t300Fans === 'on' || settings.t300Fans === 'off') rememberT300Fans(settings.t300Fans)
   if (settings.t300Fans === 'on') setT300Fans(true).catch(() => {})
-  const careerNames = await store.career().then((c) => (c.currentSeason?.rivals ?? []).map((r) => r.name)).catch(() => [] as string[])
+  const careerNames = await store.career().then((c) => (c.seasons.find((s) => s.id === c.currentSeason)?.rivals ?? []).map((r) => r.name)).catch(() => [] as string[])
   const profileName = await store.profile().then((p) => p.name).catch(() => settings.driverName)
   syncCrewChiefNames([...careerNames, profileName || settings.driverName])
   ensureCrewChief(settings.crewChief ?? {}).then((r) => log.info('crew chief', { result: r })).catch(() => {})
@@ -358,12 +532,16 @@ app.whenReady().then(async () => {
   sessionAudio.start()
   slotStore = new SlotStore(dataDir())
   await slotStore.migrate((await store.profile()).name || settings.driverName || 'Driver').then((r) => { if (r.migrated) console.log('[apex] career.json moved into save slot 1; backup at', r.backup) }).catch((e) => console.error('[apex] save-slot migration failed:', e))
-  manager = new TelemetryManager(settings, captureEvents({ saveSession: (x) => store.saveSession(x), send, fixtureAllowed: () => fixtureDataAllowed(process.env) }))
+  startupStatus(STARTUP_STATUS.telemetry)
+  manager = new TelemetryManager(settings, captureEvents({ saveSession: (x) => store.saveSession(x), send, fixtureAllowed: () => fixtureDataAllowed(process.env), watch: onRawFrame }))
   manager.start()
+  startupStatus(STARTUP_STATUS.companions)
   // UI-only: nobody is listening while the race tray has no window (paused there). Capture is NOT paused.
   let statusTimer: NodeJS.Timeout | null = setInterval(() => send('telemetry:status', manager?.statuses()), 1000)
   // connected/driving time -> attendance, flushed to progress.json every few seconds (capture: keeps running in tray mode)
   setInterval(() => { flushDriving().catch(() => {}) }, 5000)
+  // v1.5.33: checkpoint the Free Roam odometer even when frames stop (AC paused, hung or closed)
+  setInterval(() => { if (freeRoamOdo) odoCheckpoint.update(freeRoamOdo.odo.metres) }, 30000)
 
   
   ipcMain.handle('log:renderer', (_e, entry: { level?: string; where?: string; message?: string; extra?: unknown }) => {
@@ -477,6 +655,7 @@ app.whenReady().then(async () => {
     if (!harness && Array.isArray((c as { cars?: unknown }).cars)) await syncCspDamageAfterSave(join(app.getPath('documents'), 'Assetto Corsa'), c as never).catch(() => 'none')
     return true
   })
+  registerPhase23Ipc({ win: () => win, cars: async () => (await cars.load()).cars, trophyDir, onAdopt: () => slotsCall(() => slotStore.detach()) })
   ipcMain.handle('career:skins', async (_e, carId: string) => (typeof carId === 'string' ? listAcSkins(carId, (await cars.load()).cars) : []))
   ipcMain.handle('career:carMedia', async (_e, carId: string, skin?: string | null) => (typeof carId === 'string' ? carMedia(carId, (await cars.load()).cars, typeof skin === 'string' ? skin : null) : { skins: [] }))
   ipcMain.handle('career:carBio', async (_e, carId: string) => (typeof carId === 'string' ? carBio(carId, (await cars.load()).cars) : { tags: [], specs: {}, torqueCurve: [], powerCurve: [] }))
@@ -501,16 +680,31 @@ app.whenReady().then(async () => {
     // v1.5.6: the session is over: the CSP damage app goes idle until Apex starts the next career session
     if (!harness) await disableCspDamageState(env.docs).catch(() => false)
     const benchResult = bench ? await finishBench(bench, env.docs, !!spec.tag.fixture).catch(() => null) : null
-    const freeRoamMetres = freeRoamOdo?.tagId === spec.tag.id ? Math.round(freeRoamOdo.odo.metres) : undefined
+    // v1.5.33: the larger of the live odometer and its checkpoint (an app restart mid-drive resets the live one)
+    const odoCp = spec.tag.kind === 'freeroam' ? (odoCheckpoint.current?.tagId === spec.tag.id ? odoCheckpoint.current : await readOdo()) : null
+    const freeRoamMetres = spec.tag.kind === 'freeroam' ? settleMetres(freeRoamOdo?.tagId === spec.tag.id ? freeRoamOdo.odo.metres : undefined, odoCp, spec.tag.id) : undefined
     if (freeRoamOdo?.tagId === spec.tag.id) freeRoamOdo = null
     const sw = sessionWatch?.tagId === spec.tag.id ? sessionWatch : null
     if (sw) sessionWatch = null
     const damage: Zones | null = sw?.damage.result() ?? null
-    const autoEnded = sw?.autoEnded ?? sw?.finishedReason ?? null
+    // v1.5.33: the finish latch (in memory, or on disk after an app restart mid-race) is evidence the session finished
+    if (sw?.latch) { sw.tracker.flushPending(); sw.latch = { ...sw.latch, ...sw.tracker.snapshot() } }
+    const finishLatch = sw?.latch ?? await readLatch(spec.tag.id)
+    const autoEnded = sw?.autoEnded ?? sw?.finishedReason ?? finishLatch?.reason ?? null
+    if (finishLatch) log.telem('settling with finish latch', { tag: spec.tag.id, reason: finishLatch.reason, laps: finishLatch.completedLaps, position: finishLatch.position, resultFile: !!r?.parsed, resultLaps: r?.parsed?.playerLaps.length ?? null })
+    else if (sw) log.telem('settling without a finish', { tag: spec.tag.id, frames: sw.frames, laps: sw.tracker.completedLaps, resultFile: !!r?.parsed, resultLaps: r?.parsed?.playerLaps.length ?? null })
     // v1.5.5: tell the career whether AC telemetry reached Apex (shared memory loads only when koffi's Windows module is bundled)
     const telemetry = sw ? { frames: sw.frames, damageFrames: sw.damage.frames, resets: sw.damage.resets, sharedMemory: SharedMemory.supported() } : undefined
-    const jumpStart = sw?.jump.note ?? null
-    if (watching === h) { watching = null; const crash = await crashHint(env.docs, h.startedAt); send('ac:result', { tag: spec.tag, method: h.method, result: r?.parsed ?? null, file: r?.file ?? null, crash: r || autoEnded ? null : crash, bench: benchResult, ...(freeRoamMetres != null ? { freeRoamMetres } : {}), ...(damage ? { damage } : {}), ...(autoEnded ? { autoEnded } : {}), ...(telemetry ? { telemetry } : {}), ...(jumpStart ? { jumpStart } : {}) }) }
+    // v1.5.33: was `sw?.jump.note`, which threw for every practice, qualifying and stage session (no jump watch),
+    // so their result was never sent and a finished session could only be ended by hand, as a DNF.
+    const jumpStart = sw?.jump?.note ?? null
+    if (watching === h) {
+      watching = null
+      const crash = await crashHint(env.docs, h.startedAt).catch(() => null)
+      send('ac:result', { tag: spec.tag, method: h.method, result: r?.parsed ?? null, file: r?.file ?? null, crash: r || autoEnded ? null : crash, bench: benchResult, ...(freeRoamMetres != null ? { freeRoamMetres } : {}), ...(damage ? { damage } : {}), ...(autoEnded ? { autoEnded } : {}), ...(finishLatch ? { finishLatch } : {}), ...(telemetry ? { telemetry } : {}), ...(jumpStart ? { jumpStart } : {}) })
+      await writeLatch(null)
+      if (spec.tag.kind === 'freeroam') odoCheckpoint.clear() // the miles are in this result now: never counted again
+    }
   }
   ipcMain.handle('ac:launch', async (_e, spec: LaunchSpec, preferDirect?: boolean) => {
     if (!isPlainObject(spec) || !isPlainObject(spec.car) || !isPlainObject(spec.track) || !isPlainObject(spec.tag) || typeof spec.car.model !== 'string' || typeof spec.track.folder !== 'string') return { ok: false, error: 'Invalid launch request.' }
@@ -538,8 +732,12 @@ app.whenReady().then(async () => {
     try {
       const h = harness ? await harness.launch(spec, env) : await launchAc(spec, env, { dataDir: app.getPath('userData'), openExternal: (u) => shell.openExternal(u), preferDirect })
       freeRoamOdo = spec.tag.kind === 'freeroam' ? { tagId: spec.tag.id, odo: newOdo() } : null
-      const endKind = endKindFor(spec)
-      sessionWatch = ['weekend', 'stage', 'cup', 'rival'].includes(spec.tag.kind) ? { tagId: spec.tag.id, track: spec.track.folder, monitor: endKind ? new SessionEndMonitor({ kind: endKind, laps: spec.laps, track: spec.track.folder, car: spec.car.model }) : null, damage: new DamageTracker(), autoEnded: null, finishedReason: null, closing: false, frames: 0, loggedAt: 0, jump: endKind === 'race' ? new JumpStartWatch() : null, jumpPhase: null, jumpShown: null } : null
+      if (spec.tag.kind === 'freeroam') { odoCheckpoint.start(spec.tag.id, { mapKey: spec.freeRoamKey?.mapKey ?? null, carUid: spec.freeRoamKey?.carUid ?? null }); odoCheckpoint.flush() }
+      // v1.5.33: the try-out is a 5-lap race too; it gets the same finish detection and latch
+      const endKind = endKindFor(spec) ?? (spec.tag.kind === 'tryout' && spec.session === 'race' ? 'race' : null)
+      await writeLatch(null) // a latch left by an earlier session never applies to this one
+      sessionWatch = ['weekend', 'stage', 'cup', 'rival', 'tryout'].includes(spec.tag.kind) ? { tagId: spec.tag.id, kind: spec.tag.kind === 'tryout' ? 'tryout' : spec.session, track: spec.track.folder, car: spec.car.model, targetLaps: spec.laps ?? null, monitor: endKind ? new SessionEndMonitor({ kind: endKind, laps: spec.laps, track: spec.track.folder, car: spec.car.model }) : null, damage: new DamageTracker(), autoEnded: null, finishedReason: null, closing: false, frames: 0, loggedAt: 0, jump: endKind === 'race' && spec.tag.kind !== 'tryout' ? new JumpStartWatch() : null, jumpPhase: null, jumpShown: null, tracker: new LiveRaceTracker(), latch: null, latchVersion: 0, latchSavedAt: 0 } : null
+      log.telem('session watch started', { tag: spec.tag.id, kind: spec.tag.kind, session: spec.session, laps: spec.laps ?? null, track: spec.track.folder, endCheck: endKind })
       watching = h
       // v1.5.1: the sponsor try-out (and "Re-run benchmark") also benchmarks the PC while AC runs
       const bench = spec.tag.kind === 'tryout' || spec.tag.kind === 'bench' ? await startBench({ id: spec.tag.id, dir: join(dataDir(), 'bench', 'raw'), presentMonPath: settings.presentMonPath, dataDir: dataDir() }).catch(() => null) : null
@@ -572,6 +770,8 @@ app.whenReady().then(async () => {
     const reason = w.finishedReason ?? w.monitor?.state.finishedReason ?? null
     return { watching: true, finished: !!reason, finishedReason: reason, frames: w.frames, waiting: w.monitor?.waiting() ?? null }
   })
+  // v1.5.33 telemetry health (Settings → Diagnostics and the status line)
+  ipcMain.handle('telemetry:health', () => ({ ...(manager?.healthSnapshot() ?? null), logs: log.dir() }))
   // v1.5.1 benchmark + graphics (bench.ts): nothing is written to AC's cfg until Apply is clicked
   const acDocs = () => join(app.getPath('documents'), 'Assetto Corsa')
   const benchBackups = () => join(dataDir(), 'bench', 'graphics-backups')
@@ -634,13 +834,13 @@ app.whenReady().then(async () => {
   })
   // SimHub
   ipcMain.handle('simhub:test', (_e, host: string, port: number) => (typeof host === 'string' && Number.isInteger(+port) && +port > 0 && +port < 65536 ? testSimHub(host, +port) : { ok: false, status: 'error', error: 'Invalid host or port.' }))
-  ipcMain.handle('crewchief:status', () => crewChiefStatus(store.settings().crewChief?.exe))
+  ipcMain.handle('crewchief:status', () => crewChiefStatus(settings.crewChief?.exe))
   ipcMain.handle('crewchief:calibrate', async (_e, game: string) => {
     const id = typeof game === 'string' ? game : ''
     const picked = crewChiefGame(id)
     const env = harness?.env() ?? await detectEnv((await cars.load()).cars, app.getPath('documents')).catch(() => null)
     const installPath = picked?.pathKey === 'acs_install_path' ? env?.acRoot ?? null : null
-    const r = calibrateCrewChief(id, { exe: store.settings().crewChief?.exe, installPath })
+    const r = calibrateCrewChief(id, { exe: settings.crewChief?.exe, installPath })
     if (r.ok && r.game) {
       settings = { ...settings, crewChief: { ...(settings.crewChief ?? {}), game: r.game, calibrated: true } }
       await store.saveSettings(settings).catch(() => {})
@@ -654,7 +854,8 @@ app.whenReady().then(async () => {
     if (!eleven) {
       const base = join(app.getPath('userData'), 'voice')
       const keys = new ElevenKeyStore(join(base, 'eleven-key.bin'), safeStorage)
-      eleven = { keys, cache: new ElevenVoiceCache({ dir: join(base, 'elevenlabs'), getKey: () => keys.get(), fetch: ((u: string, i: RequestInit) => net.fetch(u, i)) as unknown as ConstructorParameters<typeof ElevenVoiceCache>[0]['fetch'] }) }
+      // v1.5.36: no fetch is handed to the cache: it can only read clips already on disk (zero runtime ElevenLabs calls)
+      eleven = { keys, cache: new ElevenVoiceCache({ dir: join(base, 'elevenlabs'), getKey: () => keys.get() }) }
     }
     return eleven
   }
@@ -665,7 +866,7 @@ app.whenReady().then(async () => {
     if (typeof key !== 'string') return { ok: false, error: 'No key given.' }
     const r = el().keys.set(key)
     if (!r.ok) return r
-    const q = await elevenQuota(key.trim(), ((u: string, i: RequestInit) => net.fetch(u, i)) as unknown as Parameters<typeof elevenQuota>[1])
+    const q = await elevenQuota(key.trim()) // v1.5.36: offline answer only, no request is made
     return q.ok ? { ok: true, tier: q.tier, used: q.used, limit: q.limit } : { ok: true, warning: q.error }
   })
   ipcMain.handle('eleven:clearKey', () => { el().keys.clear(); return true })
@@ -716,16 +917,34 @@ app.whenReady().then(async () => {
       write: async (p) => { if (!p) { await fsp.rm(persistFile(), { force: true }); return } await atomicWrite(persistFile(), JSON.stringify(p)) }
     },
     quit: () => app.quit(),
-    isAcRunning: async () => (harness ? harness.acRunning() : (await processRunning('acs.exe')) || (await processRunning('acs_pro.exe'))),
+    // v1.5.33: a tasklist hiccup is "maybe running", never "AC has gone"
+    isAcRunning: async () => (harness ? harness.acRunning() : (await processState('acs.exe')) !== 'absent' || (await processState('acs_pro.exe')) === 'running'),
     readResult: async (race) => {
-      const r = await (harness ? harness.readResult(race) : readRaceOut(race, race.docs))
-      return { tag: race.spec.tag, method: race.method, result: r?.parsed ?? null, file: r?.file ?? null, crash: r ? null : await crashHint(race.docs, race.startedAt), bench: null }
+      const r = await (harness ? harness.readResult(race) : readRaceOutSettled(race, race.docs, { attempts: 3 }))
+      const finishLatch = await readLatch(race.spec.tag.id)
+      if (finishLatch) await writeLatch(null)
+      // v1.5.33: a Free Roam drive settled after an app restart takes its miles from the checkpoint
+      const cp = race.spec.tag.kind === 'freeroam' ? await readOdo() : null
+      const freeRoamMetres = cp ? settleMetres(undefined, cp, race.spec.tag.id) : undefined
+      if (cp && cp.tagId === race.spec.tag.id) writeOdo(null)
+      return { tag: race.spec.tag, method: race.method, result: r?.parsed ?? null, file: r?.file ?? null, crash: r || finishLatch ? null : await crashHint(race.docs, race.startedAt), bench: null, ...(finishLatch ? { autoEnded: finishLatch.reason, finishLatch } : {}), ...(freeRoamMetres != null ? { freeRoamMetres } : {}) }
     },
     resumeWatch: (race) => { watchRace({ method: race.method, iniPath: race.iniPath, startedAt: race.startedAt, spec: race.spec }, { acRoot: null, docs: race.docs, cmExe: null, steamRunning: false, weathers: [], method: race.method, notes: [] }, null).catch(() => {}) },
     log: (m) => console.log(m)
   })
   if (harness) (globalThis as unknown as Record<string, unknown>).__apexRaceTray = raceTray // harness only
   await raceTray.recover().catch((e) => console.error('[apex] tray recovery failed:', e))
+  // v1.5.33: a Free Roam checkpoint whose drive is not being resumed by the tray is an orphan: the renderer claims it once
+  {
+    const cp = await readOdo()
+    if (cp && raceTray.race?.spec.tag.id !== cp.tagId) { orphanOdo = cp; log.telem('free roam checkpoint recovered', { tag: cp.tagId, metres: Math.round(cp.metres) }) }
+  }
+  ipcMain.handle('freeRoam:claimOrphan', () => {
+    const cp = orphanOdo
+    orphanOdo = null
+    if (cp) writeOdo(null)
+    return cp
+  })
   ipcMain.on('tray:snapshot', (_e, id: string, snap: unknown) => { snapWaiters.get(String(id))?.(isPlainObject(snap) ? snap : null) })
   ipcMain.handle('tray:restore', (e) => (win && e.sender === win.webContents ? raceTray?.takeRestore() ?? null : null))
   ipcMain.handle('tray:ready', async (e) => { if (win && e.sender === win.webContents) await raceTray?.rendererReady(win as WinLike); return true })
@@ -735,7 +954,18 @@ app.whenReady().then(async () => {
     return { ...info, jump: sessionWatch?.jump?.current ?? null }
   })
   ipcMain.handle('tray:closePeek', () => { raceTray?.closePeek(); return true })
-  await createWindow()
+  // v1.5.38: the dashboard renderer reports in once its data has loaded; it keeps music/greeting gated until revealed
+  ipcMain.handle('startup:rendererReady', (e) => { if (win && e.sender === win.webContents) { mainWindowRendered = true; maybeAppReady() } return { revealed: startupRevealed } })
+  ipcMain.handle('startup:state', () => ({ revealed: startupRevealed }))
+  startupStatus(STARTUP_STATUS.dashboard)
+  await createWindow({ holdForIntro: startupHeld })
+  if (splashAwaitingWindow) {
+    // v1.5.38 audit: the reveal already happened while the window was being created; show it, then drop the splash
+    const s = splashAwaitingWindow
+    splashAwaitingWindow = null
+    if (win && !win.isDestroyed()) revealWindowed(win)
+    setTimeout(() => s.close(), splashCloseDelay(true) ?? 120)
+  }
   warmKokoro()
   // v1.4.4: rescan AC/CM cars and tracks at every start-up (background), then tell the renderer so Career can
   // diff against what it last saw ("New content detected"); then watch content/cars + content/tracks.
@@ -836,6 +1066,10 @@ app.whenReady().then(async () => {
   // release-demo: recorded narration/effects stop at once before the window goes (the renderer also ducks on acLaunch);
   // nothing to resume here: the reopened window (?reopen=tray) starts quiet and doesn't re-announce its screen
   raceTray.registerHook({ name: 'voiceover narration', pause: () => { if (win && !win.isDestroyed()) win.webContents.send('voiceover:stop') }, resume: () => {} })
+
+  // v1.5.38: main-process start-up finished (saves, telemetry, companion apps); the intro can hand over once it ends
+  mainInitDone = true
+  maybeAppReady()
 })
 
 let flushing: Promise<void> | null = null
@@ -852,11 +1086,12 @@ async function flushDriving() {
   return flushing
 }
 
-app.on('window-all-closed', () => { if (raceTray?.keepAlive()) return; manager?.stop(); stopKokoro(); app.quit() })
+app.on('window-all-closed', () => { if (startupHeld || splashAwaitingWindow) return; /* v1.5.38: the splash closed before the dashboard was created */ if (raceTray?.keepAlive()) return; manager?.stop(); stopKokoro(); app.quit() })
 let quitFlushed = false
 let quitAutosaved = false
 let quitAudioRestored = false
 app.on('before-quit', (e) => {
+  try { odoCheckpoint.flush() } catch { /* best effort */ } // v1.5.33: a tray quit mid-drive keeps the miles
   if (!quitAudioRestored && sessionAudio) {
     e.preventDefault()
     quitAudioRestored = true

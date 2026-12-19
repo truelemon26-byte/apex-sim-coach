@@ -1,5 +1,5 @@
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
-import { Activity, BarChart3, BookOpen, Brain, Gauge, GraduationCap, History, LayoutDashboard, Map as MapIcon, Settings as Cog, Target, Trophy, UserRound, Volume2, VolumeX, Wrench, Cog as Gears, Medal, Briefcase } from 'lucide-react'
+import { Activity, BarChart3, BookOpen, Brain, Gauge, GraduationCap, History, LayoutDashboard, Map as MapIcon, Settings as Cog, Target, Trophy, UserRound, Volume2, VolumeX, Cog as Gears, Medal, Briefcase } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Background, ease } from './components/ui'
 import { Route, useApp } from './lib/store'
@@ -25,7 +25,6 @@ import Analysis from './pages/Analysis'
 import Coach from './pages/Coach'
 import Programme from './pages/Programme'
 import Tips from './pages/Tips'
-import Garage from './pages/Garage'
 import Goals from './pages/Goals'
 import SettingsPage from './pages/Settings'
 import Legends from './pages/Legends'
@@ -38,12 +37,17 @@ import { installCareer } from './lib/career'
 import { installCup } from './lib/cup'
 import { installTray } from './lib/tray'
 import { CareerToast, CelebrationLayer } from './components/career/parts'
+import { DamageLaunchModal } from './components/career/DamageLaunchModal'
 import { UnlockRevealLayer } from './components/career/fx'
 import { CareerTutorial } from './components/career/CareerTutorial'
 import { Subtitles } from './components/Subtitles'
 import { installCareerNarration } from './lib/careerNarration'
 import { api } from './lib/api'
 import { installSoundtrack, useSoundtrack } from './lib/soundtrack'
+import { installPaddockAmbient } from './lib/paddockAmbient'
+import { SetupWizardHost } from './components/SetupWizard'
+import { KeyboardShortcuts } from './components/KeyboardShortcuts'
+import { installStartupGate, useStartupRevealed } from './lib/startupGate'
 
 const NAV: { section: string; items: { id: Route; label: string; icon: typeof Gauge }[] }[] = [
   { section: 'Drive', items: [
@@ -64,33 +68,38 @@ const NAV: { section: string; items: { id: Route; label: string; icon: typeof Ga
     { id: 'programme', label: '12-Month Programme', icon: GraduationCap },
     { id: 'tips', label: 'Tips Library', icon: BookOpen },
     { id: 'goals', label: 'Goals & Planner', icon: Target },
-    { id: 'mechanics', label: 'Car Mechanics', icon: Gears },
-    { id: 'garage', label: 'Garage & Setup', icon: Wrench }
+    { id: 'mechanics', label: 'Car Mechanics', icon: Gears }
   ] }
 ]
 
-const PAGES: Record<Route, React.ComponentType> = { profile: Profile, tracks: Tracks, track: TrackBreakdown, dashboard: Dashboard, live: Live, sessions: Sessions, analysis: Analysis, coach: Coach, programme: Programme, tips: Tips, garage: Garage, goals: Goals, settings: SettingsPage, legends: Legends, mechanics: Mechanics, challenges: Challenges, career: Career }
+const PAGES: Record<Route, React.ComponentType> = { profile: Profile, tracks: Tracks, track: TrackBreakdown, dashboard: Dashboard, live: Live, sessions: Sessions, analysis: Analysis, coach: Coach, programme: Programme, tips: Tips, goals: Goals, settings: SettingsPage, legends: Legends, mechanics: Mechanics, challenges: Challenges, career: Career }
 
 export default function App() {
   const { route, go, init, ready, settings, saveSettings, detected, statuses, callout, onboarding, profile, sessions, progress } = useApp()
   const [speaking, setSpeaking] = useState(false)
+  // v1.5.38: music, greeting and screen narration wait for the cold-start intro to hand over (lib/startupGate.ts)
+  const revealed = useStartupRevealed()
+  useEffect(() => installStartupGate(api.startup), [])
+  useEffect(() => { if (ready) api.startup?.rendererReady().catch(() => {}) }, [ready])
   useEffect(() => { init(); const off = installNarration(); const off2 = onSpeaking(setSpeaking); const off3 = installA11y(); const off4 = installPerfLog(); return () => { off(); off2(); off3(); off4() } }, [])
   useEffect(() => { if (ready) return installChallenges() }, [ready])
   useEffect(() => { if (ready) { const a = installCareer(), b = installCup(); return () => { a(); b() } } }, [ready])
   useEffect(() => { if (ready) return installCareerNarration() }, [ready]) // v1.5.2 recorded narration + effects
   useEffect(() => { if (ready) return installTray() }, [ready]) // v1.5.2 tray during races
   useEffect(() => {
-    if (!ready) return
+    if (!ready || !revealed) return
     // Screenshot runs show the widget from a FIXTURE track without starting audio. Tray mode still
     // silences the real player via the audio-stop hook before the window is destroyed.
     if (api.screenshotMode) { (window as unknown as { __apexSoundtrack?: typeof useSoundtrack }).__apexSoundtrack = useSoundtrack; return }
     return installSoundtrack()
-  }, [ready])
-  useEffect(() => { if (ready && route !== 'track' && !onboarding) narrateRoute(route) }, [route, ready])
+  }, [ready, revealed])
+  // Phase 2 (B2): ambient paddock bed. One looping element, silent until Liam's file exists, paused while AC runs.
+  useEffect(() => { if (!ready || !revealed || api.screenshotMode) return; return installPaddockAmbient(api.tray) }, [ready, revealed])
+  useEffect(() => { if (ready && revealed && route !== 'track' && !onboarding) narrateRoute(route) }, [route, ready, revealed])
   // greeting + weekly attendance nudge, once per launch (after onboarding)
   const [greeted, setGreeted] = useState(false)
   useEffect(() => {
-    if (!ready || onboarding || greeted || !profile.onboarded) return
+    if (!ready || !revealed || onboarding || greeted || !profile.onboarded) return
     setGreeted(true)
     const name = profile.nickname || profile.name.split(' ')[0] || settings.driverName || 'driver'
     const t = setTimeout(() => {
@@ -110,7 +119,7 @@ export default function App() {
       }
     }, 1400)
     return () => clearTimeout(t)
-  }, [ready, onboarding])
+  }, [ready, onboarding, revealed])
   useEffect(() => {
     if (!callout || !settings.liveCallouts) return
     if (callout.segments?.length) speakSequence(callout.segments, 'callout')
@@ -126,9 +135,10 @@ export default function App() {
   return (
     <MotionConfig reducedMotion={settings.reducedMotion ? 'always' : 'user'}>
       <Background />
+      <a href="#main-content" className="skip-link" onClick={(e) => { e.preventDefault(); document.getElementById('main-content')?.focus() }}>Skip to content</a>
       <div className="titlebar" />
       <div className="app">
-        <motion.aside className="sidebar" initial={{ x: -40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ duration: 0.7, ease }}>
+        <motion.aside className="sidebar" aria-label="Sidebar" initial={{ x: -40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ duration: 0.7, ease }}>
           <div className="brand">
             <div className="brand-mark"><Gauge size={21} color="#fff" strokeWidth={2.4} /></div>
             <div>
@@ -136,14 +146,15 @@ export default function App() {
               <div className="brand-sub">Zero to Pro</div>
             </div>
           </div>
+          <nav aria-label="Main navigation" style={{ display: 'contents' }}>
           {NAV.map((g) => (
-            <div key={g.section} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <div className="nav-section">{g.section}</div>
+            <div key={g.section} role="group" aria-labelledby={`nav-${g.section}`} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <div className="nav-section" id={`nav-${g.section}`}>{g.section}</div>
               {g.items.map((it) => {
                 const Icon = it.icon
                 const active = route === it.id || (it.id === 'tracks' && route === 'track')
                 return (
-                  <motion.button key={it.id} className={`nav-item ${active ? 'active' : ''}`} onClick={() => go(it.id)} whileTap={{ scale: 0.97 }} data-narrate={it.label} data-narrate-key={`menu.${it.id}`}>
+                  <motion.button key={it.id} className={`nav-item ${active ? 'active' : ''}`} onClick={() => go(it.id)} whileTap={{ scale: 0.97 }} aria-current={active ? 'page' : undefined} data-narrate={it.label} data-narrate-key={`menu.${it.id}`}>
                     {active && <motion.span layoutId="nav-bg" className="nav-bg" transition={{ type: 'spring', stiffness: 420, damping: 36 }} />}
                     {active && <motion.span layoutId="nav-bar" className="nav-bar" transition={{ type: 'spring', stiffness: 420, damping: 36 }} />}
                     <Icon size={18} strokeWidth={active ? 2.3 : 1.8} />
@@ -154,6 +165,7 @@ export default function App() {
               })}
             </div>
           ))}
+          </nav>
           <div className="sidebar-foot">
             {profile.onboarded && (
               <button className="row" onClick={() => go('profile')} data-narrate="Your driver profile" style={{ gap: 10, padding: 6, borderRadius: 12, border: '1px solid var(--line)', background: 'rgba(255,255,255,0.02)', cursor: 'pointer', textAlign: 'left' }}>
@@ -179,7 +191,7 @@ export default function App() {
             </div>
           </div>
         </motion.aside>
-        <main className="main">
+        <main className="main" id="main-content" tabIndex={-1} aria-label={NAV.flatMap((g) => g.items).find((i) => i.id === route)?.label ?? (route === 'settings' ? 'Settings' : 'Main content')}>
           <AnimatePresence mode="wait">
             <motion.div key={route} style={{ position: 'absolute', inset: 0 }}
               initial={{ opacity: 0, x: 24, filter: 'blur(8px)' }} animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, x: -24, filter: 'blur(8px)' }}
@@ -191,10 +203,13 @@ export default function App() {
       </div>
       <AnimatePresence>{ready && !onboarding && <ChallengeHud key="hud" />}</AnimatePresence>
       {ready && <RewardCelebration />}
+      <SetupWizardHost />
+      <KeyboardShortcuts />
       {ready && <ChallengeToast />}
       {ready && <CelebrationLayer />}
       {ready && <UnlockRevealLayer />}
       {ready && <CareerToast />}
+      {ready && <DamageLaunchModal />}
       {ready && !onboarding && <CareerTutorial />}
       {ready && !onboarding && <BreakReminder />}
       <Subtitles />

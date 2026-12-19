@@ -11,3 +11,9 @@ tools/headers/off_ams2
 tools/legends/run-bundle.cjs
 tools/commons/cand/
 __pycache__/
+
+# v1.5.35: code-signing secrets must never be committed
+*.key
+*.pfx
+*.p12
+*.pfx.pass

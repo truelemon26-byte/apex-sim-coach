@@ -4,6 +4,8 @@
 // frame. Full-detail files from the user's install are loaded whole (loadTrophyModel never decimates).
 // If WebGL or the model fails, the studio still stays up.
 import { useEffect, useRef, useState } from 'react'
+import { disposeRenderer } from '../../lib/threeDispose'
+import { useCalm } from '../../lib/motion'
 import { clampTrophyOrbit, lerpOrbit, motionFor, trophyPresetOrbit, TROPHY_ORBIT, WEBGL_FALLBACK_NOTE, type Orbit, type TrophyView } from '@shared/career'
 import { TrophyStill, trophyGlbUrl } from './trophies'
 import { disposeObject, loadTrophyModel, type LoaderLibs } from './trophyLoad'
@@ -11,7 +13,7 @@ import { loadThree, roomEnvironment, webglOk } from './TrophyCabinet3D'
 
 type THREE = typeof import('three')
 
-export function TrophyViewer({ file, full, earned, still, name, reduce, view, onViewChange }: {
+export function TrophyViewer({ file, full, earned, still, name, reduce: reduceProp, view, onViewChange }: {
   file: string | null
   /** Installed full-detail model (userData/trophies). Null until that file is installed. */
   full?: { url: string } | null
@@ -22,6 +24,9 @@ export function TrophyViewer({ file, full, earned, still, name, reduce, view, on
   view: TrophyView | null
   onViewChange?: (v: TrophyView | null) => void
 }) {
+  // v1.5.39 full audit: the viewer checks useCalm() itself (OS + Settings → Reduce motion), not only its parent's prop
+  const calm = useCalm()
+  const reduce = reduceProp || calm
   const host = useRef<HTMLDivElement>(null)
   const [webgl] = useState(() => webglOk())
   const [ready, setReady] = useState(false)
@@ -176,7 +181,7 @@ async function createRig(L: LoaderLibs & { OrbitControls: typeof import('three/e
     show, goTo, startIdle: () => { if (motionFor(get().reduce).autoRotate) controls.autoRotate = true },
     dispose: () => {
       disposed = true; cancelAnimationFrame(raf); ro.disconnect(); canvas.removeEventListener('dblclick', reset)
-      controls.dispose(); drop(); envRT.dispose(); renderer.dispose(); renderer.forceContextLoss(); canvas.remove()
+      controls.dispose(); drop(); envRT.dispose(); disposeRenderer(renderer); canvas.remove()
     }
   }
 }

@@ -3,6 +3,7 @@ import { Check, Lock, ShieldCheck } from 'lucide-react'
 import { LICENCES, buyLicence, fmtCr, licenceProgress } from '@shared/career'
 import { Card, CardHead } from '../../components/ui'
 import { LicenceCard } from '../../components/career/fx'
+import { LicenceModelPreview } from '../../components/career/LicenceModelPreview'
 import { useApp } from '../../lib/store'
 import { useCareer } from '../../lib/career'
 import { useChallenges } from '../../lib/challenges'
@@ -13,7 +14,8 @@ export function Licences() {
   const { ask } = useCtx()
   const driverName = useApp((s) => s.profile.name)
   const ch = useChallenges((s) => s.st)
-  const ctx = licenceCtx(ch)
+  const progress = useApp((s) => s.progress)
+  const ctx = licenceCtx(ch, progress)
   const held = LICENCES.filter((l) => st.licences.includes(l.id)).length
   return (
     <div>
@@ -35,6 +37,7 @@ export function Licences() {
         </div>
       </div>
     )}
+    <LicenceModelPreview />
     <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 16 }}>
       {(['circuit', 'rally'] as const).map((path) => (
         <Card key={path} hover={false} style={{ padding: 18 }}>
@@ -65,7 +68,7 @@ export function Licences() {
           })}
         </Card>
       ))}
-      <div className="dim" style={{ fontSize: 11.5, gridColumn: '1 / -1' }}>Progress counts your real Challenge ladder: {ctx.programmeTests} programme tests and {ctx.challenges} stages passed. Clean races and rally stages count career events. Touring and Formula need the Club licence; GT3/GT4 need National; Endurance needs International.</div>
+      <div className="dim" style={{ fontSize: 11.5, gridColumn: '1 / -1' }}>Progress counts your real Challenge ladder: {ctx.programmeTests} programme tests (gate tests or Academy module exams) and {ctx.challenges} stages passed. Clean races and rally stages count career events. Touring and Formula need the Club licence; GT3/GT4 need National; Endurance needs International.</div>
     </div>
     </div>
   )

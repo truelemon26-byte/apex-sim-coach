@@ -27,10 +27,10 @@ const parisEntries: TrackEntry[] = parisMap.layouts.map((l) => ({
 const banned = (t: { folder?: string; name?: string; key?: string; layout?: string | null }) => isRetiredTrack(t) || isNorthTynesideTrack(t)
 
 describe('catalogue ids (not invented)', () => {
-  it('finds Redhall, Beehive Blast and Flookburgh, and only those, as retired', () => {
+  it('finds Redhall, Beehive Blast, Flookburgh and Ipswich (cdcbebf), and only those, as retired', () => {
     const hit = laptop.tracks.filter((t) => isRetiredTrack({ folder: t.folder, name: t.name, layout: t.layout }))
-    expect(hit.map((t) => t.folder).sort()).toEqual(['dm_beehive_blast_f0122a81', 'redhall_2', 'redhall_2_fixed', 's2s_flookburgh_to_f21a00ca'])
-    expect(purgeBadEntries(laptopEntries).removed.map((e) => e.folder).sort()).toEqual(['dm_beehive_blast_f0122a81', 'redhall_2', 'redhall_2_fixed', 's2s_flookburgh_to_f21a00ca'])
+    expect(hit.map((t) => t.folder).sort()).toEqual(['dm_beehive_blast_f0122a81', 'ipswich', 'redhall_2', 'redhall_2_fixed', 's2s_flookburgh_to_f21a00ca'])
+    expect(purgeBadEntries(laptopEntries).removed.map((e) => e.folder).sort()).toEqual(['dm_beehive_blast_f0122a81', 'ipswich', 'redhall_2', 'redhall_2_fixed', 's2s_flookburgh_to_f21a00ca'])
   })
   it('finds two North Tyneside roads, kept in the library but not in a race pool', () => {
     const hit = laptop.tracks.filter((t) => isNorthTynesideTrack({ folder: t.folder, name: t.name, layout: t.layout }))

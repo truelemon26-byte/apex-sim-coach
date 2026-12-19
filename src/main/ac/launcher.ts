@@ -24,6 +24,21 @@ export async function processRunning(image: string) {
   if (process.platform !== 'win32') return false
   return (await run('tasklist', ['/FI', `IMAGENAME eq ${image}`, '/NH'])).toLowerCase().includes(image.toLowerCase())
 }
+/**
+ * v1.5.33: three answers, not two. A tasklist that times out or prints nothing (a busy PC in VR) used to read as
+ * "AC has exited": the watch ended mid-race, the result was read too early and the race was scored without
+ * AC's result. Only tasklist's own "no tasks" answer counts as absent.
+ */
+export function processStateFrom(out: string, image: string): 'running' | 'absent' | 'unknown' {
+  const text = String(out ?? '').toLowerCase()
+  if (text.includes(image.toLowerCase())) return 'running'
+  if (/info:|no tasks|keine aufgaben|aucune t/.test(text)) return 'absent'
+  return 'unknown'
+}
+export async function processState(image: string): Promise<'running' | 'absent' | 'unknown'> {
+  if (process.platform !== 'win32') return 'absent'
+  return processStateFrom(await run('tasklist', ['/FI', `IMAGENAME eq ${image}`, '/NH']), image)
+}
 /** CM's registered handler for acmanager: (see CustomUriSchemeHelper.RegisterClass). */
 export async function findContentManager(): Promise<string | null> {
   if (process.platform !== 'win32') return null
@@ -102,19 +117,41 @@ export async function launchAc(spec: LaunchSpec, env: AcEnv, o: { dataDir: strin
  * Wait for the session to finish and read race_out.json. Resolves null when the game was closed
  * without writing a newer result (the caller then falls back to telemetry-based settling).
  */
-export async function waitForResult(h: LaunchHandle, env: AcEnv, o: { pollMs?: number; maxMs?: number; isCancelled?: () => boolean } = {}): Promise<{ parsed: ParsedResult; file: string } | null> {
+export async function waitForResult(h: LaunchHandle, env: AcEnv, o: { pollMs?: number; maxMs?: number; isCancelled?: () => boolean; state?: (image: string) => Promise<'running' | 'absent' | 'unknown'>; settle?: { attempts?: number; delayMs?: number } } = {}): Promise<{ parsed: ParsedResult; file: string } | null> {
   const poll = o.pollMs ?? 4000, max = o.maxMs ?? 6 * 3600 * 1000
   const exe = env.acRoot && existsSync(join(env.acRoot, 'acs_pro.exe')) ? 'acs_pro.exe' : 'acs.exe'
+  const state = o.state ?? processState
   let seenRunning = false
+  let absent = 0
   const t0 = Date.now()
   while (Date.now() - t0 < max && !o.isCancelled?.()) {
     await new Promise((r) => setTimeout(r, poll))
-    const running = await processRunning(exe)
-    if (running) { seenRunning = true; continue }
+    const s = await state(exe).catch(() => 'unknown' as const)
+    if (s === 'running') { seenRunning = true; absent = 0; continue }
+    if (s === 'unknown') continue // tasklist hiccup: AC is not assumed gone
     if (!seenRunning && Date.now() - t0 < 180000) continue // CM / AC still loading
+    // two "absent" answers in a row: AC has really exited
+    if (++absent < 2) continue
     break
   }
-  return readRaceOut(h, env.docs)
+  return readRaceOutSettled(h, env.docs, o.settle)
+}
+
+/**
+ * v1.5.33: AC (or Content Manager) can write race_out.json a moment after acs.exe exits, and a read can land on a
+ * half-written file. Retry for a few seconds before deciding there is no result; give an empty lap list a little
+ * longer as laps.ini may still be on its way.
+ */
+export async function readRaceOutSettled(h: Pick<LaunchHandle, 'startedAt' | 'spec'>, docs: string, o: { attempts?: number; delayMs?: number } = {}): Promise<{ parsed: ParsedResult; file: string } | null> {
+  const attempts = Math.max(1, o.attempts ?? 10), delay = o.delayMs ?? 1000
+  let last: { parsed: ParsedResult; file: string } | null = null
+  for (let i = 0; i < attempts; i++) {
+    last = await readRaceOut(h, docs)
+    if (last && (!last.parsed.ok || last.parsed.playerLaps.length > 0)) return last
+    if (last && i >= Math.min(3, attempts - 1)) return last // ok but no laps: settled enough
+    if (i < attempts - 1) await new Promise((r) => setTimeout(r, delay))
+  }
+  return last
 }
 
 /** Reads Documents\Assetto Corsa\out\race_out.json when it is newer than the launch. Null = AC wrote nothing for this session. */

@@ -1,8 +1,11 @@
 // Shared career UI bits: credit counter, purchase confirmation, celebration overlay, toasts, labels.
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { AnimatePresence, motion } from 'framer-motion'
+import { useCalm } from '../../lib/motion'
 import { CheckCircle2, Coins, Gamepad2, Sparkles, X, XCircle, Info } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { LICENCES, fmtCr } from '@shared/career'
+import { LICENCES, SPONSORS, SPONSOR_TIER_LABEL, SPONSOR_ARCHETYPE_LABEL, activeDoor, fmtCr, sponsorArchetype, sponsorTier } from '@shared/career'
+import { BayReveal, LicenceStamp, SponsorReveal } from './ceremonies'
+import { CarPhoto } from './media'
 import { celebrationSfx } from '../../lib/careerNarration'
 import { playSfx } from '../../lib/voiceover'
 import { useApp } from '../../lib/store'
@@ -10,7 +13,7 @@ import { LicenceCard } from './fx'
 import { Fireworks, LicenceReveal } from './LicenceReveal'
 import { AnimatedNumber } from '../ui'
 import { useCareer } from '../../lib/career'
-import { DriverPhoto } from './photos'
+import { DriverPhoto, GarageDoorFace } from './photos'
 
 export function Credits({ value, big }: { value: number; big?: boolean }) {
   const prev = useRef(value)
@@ -68,7 +71,7 @@ export function useConfirm() {
 export function CelebrationLayer() {
   const { celebration: c, dismiss, st } = useCareer()
   const driverName = useApp((x) => x.profile.name)
-  const reduce = useReducedMotion()
+  const reduce = useCalm()
   useEffect(() => {
     if (!c) return
     celebrationSfx(c) // v1.5.2 recorded effect (falls back to the synth cue)
@@ -77,11 +80,12 @@ export function CelebrationLayer() {
   }, [c])
   const colours = ['#ff2d55', '#ffb020', '#35f29a', '#22d3ee', '#a78bfa', '#ffffff']
   const lic = c?.licenceId ? LICENCES.find((l) => l.id === c.licenceId) : undefined
+  const carDef = c?.kind === 'car' && c.carId ? useCareer.getState().cars().find((x) => x.id === c.carId) : undefined
   const confetti = useMemo(() => Array.from({ length: 70 }).map((_, i) => ({ x: (((i * 7919) % 1000) / 1000 - 0.5) * 1200, y: (((i * 104729) % 1000) / 1000 - 0.3) * 900, r: (i * 37) % 720, d: 2.4 + ((i * 13) % 10) / 10 })), [c?.title])
   return (
     <AnimatePresence>
       {c && (
-        <motion.div key={c.title} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={dismiss}
+        <motion.div key={c.title} initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={reduce ? undefined : { opacity: 0 }} onClick={dismiss}
           style={{ position: 'fixed', inset: 0, zIndex: 95, display: 'grid', placeItems: 'center', background: 'radial-gradient(circle, rgba(10,12,20,0.75), rgba(5,6,10,0.92))', cursor: 'pointer', overflow: 'hidden' }}>
           {!reduce && c.kind !== 'sponsor' && confetti.slice(0, c.kind === 'purchase' ? 30 : 70).map((p, i) => (
             <motion.span key={i} initial={{ x: 0, y: 0, opacity: 1, rotate: 0 }} animate={{ x: p.x, y: p.y, opacity: 0, rotate: p.r }} transition={{ duration: p.d, ease: 'easeOut' }}
@@ -89,17 +93,22 @@ export function CelebrationLayer() {
           ))}
           {c.kind === 'garage' && !reduce && (
             // roller door lifting to reveal the new garage
-            <motion.div aria-hidden initial={{ y: 0 }} animate={{ y: '-105%' }} transition={{ duration: 1.6, delay: 0.3, ease: [0.6, 0, 0.3, 1] }}
-              style={{ position: 'absolute', inset: 0, zIndex: 2, background: 'repeating-linear-gradient(180deg, #4a5160 0 22px, #2f3541 22px 26px)', boxShadow: '0 20px 40px #000' }}>
-              <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 18, background: '#ffb020' }} />
+            // v1.5.34: in the garage door style the player picked (garageDoors.ts)
+            <motion.div aria-hidden data-testid="celebration-door" data-door={activeDoor(st).id} initial={{ y: 0 }} animate={{ y: '-105%' }} transition={{ duration: 1.6, delay: 0.3, ease: [0.6, 0, 0.3, 1] }}
+              style={{ position: 'absolute', inset: 0, zIndex: 2, background: activeDoor(st).face, boxShadow: '0 20px 40px #000' }}>
+              <GarageDoorFace door={activeDoor(st)} />
             </motion.div>
           )}
-          <motion.div initial={{ scale: 0.6, y: 40 }} animate={{ scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 160, damping: 14 }} style={{ textAlign: 'center', position: 'relative' }}>
+          {/* v1.5.38 audit: the card itself no longer springs in (or the sparkle wobbles) under reduced motion */}
+          <motion.div initial={reduce ? false : { scale: 0.6, y: 40 }} animate={reduce ? undefined : { scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 160, damping: 14 }} style={{ textAlign: 'center', position: 'relative' }}>
             {c.kind === 'podium' && <Podium position={c.position ?? 1} />}
             {c.kind === 'season' && <div style={{ display: 'flex', justifyContent: 'center' }}><DriverPhoto name={driverName || 'Driver'} photo={st.driverPhoto} size={170} /></div>}
             {c.kind === 'licence' && (lic ? <div style={{ position: 'relative' }}><Fireworks colour={['#9aa3b5', '#35f29a', '#3b82f6', '#ffd23f'][Math.min(3, lic.grade - 1)] ?? '#ffd23f'} /><LicenceReveal l={lic} /><div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}><LicenceCard l={lic} name={driverName || 'Driver'} number={st.avatar.number} issued={new Date().toISOString()} animate /></div></div> : <div style={{ display: 'flex', justifyContent: 'center' }}><DriverPhoto name={driverName || 'Driver'} photo={st.driverPhoto} size={170} /></div>)}
-            {c.kind === 'sponsor' && <Contract who={c.who ?? c.title} colour={c.colour ?? '#ffb020'} />}
-            {c.kind === 'purchase' || c.kind === 'garage' || c.kind === 'car' ? <motion.div animate={{ rotate: [0, -10, 10, 0] }} transition={{ duration: 0.6 }}><Sparkles size={64} color="var(--amber)" /></motion.div> : null}
+            {c.kind === 'licence' && lic && <div><LicenceStamp label={lic.name} calm={reduce} sound={false} /></div>}
+            {c.kind === 'sponsor' && <Contract who={c.who ?? c.title} colour={c.colour ?? '#ffb020'} calm={reduce} />}
+            {c.kind === 'sponsor' && (() => { const sp = SPONSORS.find((x) => x.name === (c.who ?? c.title)); return <SponsorReveal name={c.who ?? c.title} colour={c.colour ?? sp?.colour ?? '#ffb020'} tier={sp ? SPONSOR_TIER_LABEL[sponsorTier(sp)] : undefined} archetype={sp ? SPONSOR_ARCHETYPE_LABEL[sponsorArchetype(sp)] : undefined} calm={reduce} /> })()}
+            {c.kind === 'car' && carDef ? <BayReveal title={carDef.name} calm={reduce}><CarPhoto car={carDef} width={400} height={224} label={false} /></BayReveal> : null}
+            {c.kind === 'purchase' || c.kind === 'garage' || (c.kind === 'car' && !carDef) ? <motion.div animate={reduce ? undefined : { rotate: [0, -10, 10, 0] }} transition={{ duration: 0.6 }}><Sparkles size={64} color="var(--amber)" /></motion.div> : null}
             <div className="eyebrow" style={{ marginTop: 10 }}>{c.kind === 'podium' ? 'Podium' : c.kind === 'result' ? 'Round result' : c.kind === 'season' ? 'Season complete' : c.kind === 'licence' ? 'Licence issued' : c.kind === 'sponsor' ? 'Contract signed' : c.kind === 'garage' ? 'Keys collected' : 'Purchased'}</div>
             <div style={{ fontSize: 44, fontWeight: 900, letterSpacing: '-0.02em' }}>{c.title}</div>
             {c.sub && <div className="dim" style={{ fontSize: 15 }}>{c.sub}</div>}
@@ -133,10 +142,12 @@ function Podium({ position }: { position: number }) {
 }
 
 /** Contract sheet slides in, signature draws itself, stamp lands. */
-function Contract({ who, colour }: { who: string; colour: string }) {
+function Contract({ who, colour, calm }: { who: string; colour: string; calm?: boolean }) {
   const { st } = useCareer()
   const driverName = useApp((x) => x.profile.name) || 'Driver'
-  const reduce = useReducedMotion()
+  // v1.5.39 full audit: without a calm prop this used the OS setting only and ignored Settings → Reduce motion
+  const appCalm = useCalm()
+  const reduce = calm ?? appCalm
   return (
     <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 18, marginBottom: 8 }}>
       <DriverPhoto name={driverName} photo={st.driverPhoto} size={150} />

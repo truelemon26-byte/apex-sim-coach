@@ -6,14 +6,21 @@ import { CHALLENGE_BAND, REP_ACCEPT, REP_DECLINE, REP_EXPIRE, REP_WIN } from '@s
 import { Card, CardHead } from '../../components/ui'
 import { ChallengeCard, RivalRoster } from '../../components/career/rivals'
 import { useCareer } from '../../lib/career'
+import { useApp } from '../../lib/store'
+import { RivalFaceOff } from '../../components/career/ceremonies'
 
 export function Rivals() {
   const { st } = useCareer()
   const { go } = useCtx()
   const live = st.challenges.filter((c) => c.status === 'open' || c.status === 'accepted')
   const past = st.challenges.filter((c) => !(c.status === 'open' || c.status === 'accepted')).slice(-8).reverse()
+  const name = useApp((x) => x.profile?.name) || 'You'
+  const top = live[0]
+  const foe = top ? st.rivalRoster.find((p) => p.id === top.rivalId) : undefined
   return (
     <div>
+      {top && <Card hover={false} style={{ padding: 18, marginBottom: 16 }} data-testid="rivals-faceoff"><CardHead icon={<Swords size={16} />} title="Showdown" right={<span className="dim" style={{ fontSize: 11 }}>{top.track.name}</span>} />
+        <RivalFaceOff key={top.id} soundKey={top.id} me={{ name, colour: '#ffffff', sub: 'Reputation ' + st.reputation }} rival={{ name: top.rivalName, colour: '#ff2d55', ...(foe ? { rivalry: foe.rivalry } : {}) }} line={top.rivalName + ' has thrown down the gauntlet at ' + top.track.name + '.'} /></Card>}
       <Card hover={false} style={{ padding: 18 }}>
         <CardHead icon={<Mail size={16} />} title="Challenges" right={<span className="dim" style={{ fontSize: 11 }}>Reputation {st.reputation} · declined or expired challenges cost 1 · a FIXTURE result never pays</span>} />
         <div style={{ display: 'grid', gap: 8 }}>{live.map((c) => <ChallengeCard key={c.id} c={c} />)}</div>

@@ -1,11 +1,12 @@
 // v1.4.2 GT-style garage collection: big real AC skin previews per bay (or a neutral text tile),
 // with stats. The garage hero is a real Commons pit-garage photo. No drawn garage or cars.
-import { motion, useReducedMotion } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { LIVERIES, STAGE_LABEL, type CareerCar, type CarLink, type OwnedCar } from '@shared/career'
 import { CarPhoto } from './media'
+import { useCalm } from '../../lib/motion'
 
 export function GarageCollection({ slots, cars, catalog, links, selected, onSelect, compact = false }: { slots: number; cars: OwnedCar[]; catalog: CareerCar[]; links: Record<string, CarLink>; selected?: string | null; onSelect?: (uid: string) => void; compact?: boolean }) {
-  const reduce = useReducedMotion()
+  const reduce = useCalm() // v1.5.38 audit: OS setting OR Settings → Reduce motion
   const w = compact ? 220 : 300
   return (
     <div data-testid="garage-collection" style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(${w}px, 1fr))`, gap: 12 }}>

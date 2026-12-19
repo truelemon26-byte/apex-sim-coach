@@ -1,13 +1,14 @@
 // v1.5 Career → Trophy Room. Trophies sit in the centre of the page (earned lit, unearned as silhouettes).
 // Click one for an interactive 3D view, the same kind of orbit the helmet shop uses: drag, zoom, and
 // three-quarter / side / rear. Full-detail models come from the install in the app data folder and are
-// never decimated. Awards and collectibles have their own shelves. Real data only.
+// never decimated. Awards have their own shelf; v1.5.40 moved the collectible figures to Career → Collectibles Room
+// (rare career achievements), reached from the quick-jump button here. Real data only.
 import { AnimatePresence, motion } from 'framer-motion'
-import { Award as AwardIcon, Box, Lock, Medal, Trophy as TrophyIcon, X } from 'lucide-react'
+import { Award as AwardIcon, Box, Gem, Lock, Medal, Trophy as TrophyIcon, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
-  AWARD_MODELS, AWARD_RULES, COLLECTIBLES, TROPHY_COLOUR, TROPHY_PERSONAL_USE, TROPHY_TIER_LABEL, TROPHY_VIEW_LABEL, TROPHY_VIEWS, awardSummary, careerFacts, regionById, regionModel, roomTrophies,
+  AWARD_MODELS, AWARD_RULES, COLLECTIBLES, TROPHY_COLOUR, collectibleStatus, TROPHY_PERSONAL_USE, TROPHY_TIER_LABEL, TROPHY_VIEW_LABEL, TROPHY_VIEWS, awardSummary, careerFacts, regionById, regionModel, roomTrophies,
   type Award, type AwardModelDef, type RegionId, type RoomTrophy, type TrophyTier, type TrophyView
 } from '@shared/career'
 import { webglOk } from '../../components/career/TrophyCabinet3D'
@@ -20,13 +21,13 @@ import { useCareer } from '../../lib/career'
 import { useProfileData } from '../../lib/profileData'
 import { useCtx } from './ctx'
 
-type Section = 'achievements' | 'awards' | 'collectibles'
+type Section = 'achievements' | 'awards'
 /** Achievement shelves in the 3D cabinet: tier order (championship first), eight to a shelf. */
 const PER_SHELF = 8
 const date = (iso?: string) => (iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '')
 const SHOW_MAX = 6
 
-interface Entry { id: string; name: string; file: string | null; still: string; earned: boolean; row: number; scale?: number; colour: string; kind: 'trophy' | 'award' | 'collectible'; trophy?: RoomTrophy; awards?: Award[]; model?: AwardModelDef; rule?: string; credit?: string; sub: string }
+interface Entry { id: string; name: string; file: string | null; still: string; earned: boolean; row: number; scale?: number; colour: string; kind: 'trophy' | 'award'; trophy?: RoomTrophy; awards?: Award[]; model?: AwardModelDef; rule?: string; credit?: string; sub: string }
 
 export function TrophyRoom() {
   const { st } = useCareer()
@@ -74,13 +75,13 @@ export function TrophyRoom() {
       : [{ id: 'aw-month-none', name: AWARD_MODELS.month.name, file: AWARD_MODELS.month.file, still: AWARD_MODELS.month.still, earned: false, row: 2, colour: '#22d3ee', kind: 'award', awards: [], model: AWARD_MODELS.month, rule: AWARD_RULES.month.rule, sub: 'Car of the Month' }]
     // Clubman Cup awards (clubman-cup/<series>/<kind> award ids) on their own shelf, shown only once one is earned
     const cupE: Entry[] = awards.cup.map((a) => ({ id: a.id, name: `${a.name}${(a.count ?? 1) > 1 ? ` ×${a.count}` : ''}`, file: a.model.file, still: a.model.still, earned: true, row: 3, colour: '#ff6b9a', kind: 'award', awards: [a], model: a.model, rule: AWARD_RULES.cup.rule, sub: 'Clubman Cup' }))
-    const col: Entry[] = COLLECTIBLES.map((c) => ({ id: c.id, name: c.name, file: c.file, still: c.still, earned: true, row: 0, colour: '#a78bfa', kind: 'collectible', credit: c.credit, sub: 'Collectible figure' }))
-    return { achievements: ach, awards: [...reg, ...circ, ...mon, ...cupE], collectibles: col }
+    return { achievements: ach, awards: [...reg, ...circ, ...mon, ...cupE] }
   }, [trophies, awards])
 
   const list = entries[section]
   const sel = open ? list.find((e) => e.id === open) ?? null : null
   const earnedCount = trophies.filter((t) => t.earned).length
+  const collectiblesEarned = useMemo(() => collectibleStatus(st, facts).filter((c) => c.earned).length, [st, facts])
 
   return (
     <div data-testid="trophy-room" data-reduced={reduce ? '1' : '0'}>
@@ -115,10 +116,11 @@ export function TrophyRoom() {
       )}
 
       <div className="row" role="tablist" aria-label="Trophy Room shelves" style={{ gap: 6, marginBottom: 10 }}>
-        {([['achievements', 'Achievements', <TrophyIcon key="a" size={13} />], ['awards', 'Championships & awards', <Medal key="b" size={13} />], ['collectibles', 'Collectibles', <Box key="c" size={13} />]] as const).map(([id, label, icon]) => (
+        {([['achievements', 'Achievements', <TrophyIcon key="a" size={13} />], ['awards', 'Championships & awards', <Medal key="b" size={13} />]] as const).map(([id, label, icon]) => (
           <button key={id} role="tab" aria-selected={section === id} className="btn sm" data-testid={`room-tab-${id}`} onClick={() => { setSection(id); setOpen(null) }}
             style={{ borderColor: section === id ? 'var(--accent)' : undefined, background: section === id ? 'rgba(255,45,85,0.14)' : undefined }}>{icon} {label}</button>
         ))}
+        <button className="btn sm" data-testid="room-to-collectibles" onClick={() => go('collectibles')} title="The collectible figures are rare career achievements now, in their own room" style={{ marginLeft: 'auto', borderColor: 'rgba(192,132,252,0.6)' }}><Gem size={13} /> Collectibles Room · {collectiblesEarned} / {COLLECTIBLES.length}</button>
       </div>
 
       {!webgl && <div className="dim" data-testid="trophy-room-2d-note" style={{ padding: '8px 2px 4px', fontSize: 11.5 }}>3D view unavailable on this PC, so each trophy is shown as its studio render. Pick one to read how it was earned. Everything else works the same.</div>}
@@ -126,8 +128,7 @@ export function TrophyRoom() {
       {/* shelves sit in the centre of the page: a short row is centred, not pinned to the bottom under a cabinet */}
       <div data-testid="trophy-room-stage" style={{ maxWidth: 1080, margin: '0 auto' }}>
       {(section === 'achievements' ? (['championship', 'special', 'gold', 'silver', 'bronze'] as TrophyTier[]).map((t) => ({ key: t, title: TROPHY_TIER_LABEL[t], colour: TROPHY_COLOUR[t], rows: list.filter((e) => e.trophy?.def.tier === t) }))
-        : section === 'awards' ? [{ key: 'region', title: AWARD_RULES.region.title, colour: '#ffb020', rows: list.filter((e) => e.row === 0) }, { key: 'circuit', title: AWARD_RULES.circuit.title, colour: '#ffd23f', rows: list.filter((e) => e.row === 1) }, { key: 'month', title: AWARD_RULES.month.title, colour: '#22d3ee', rows: list.filter((e) => e.row === 2) }, ...(awards.cup.length ? [{ key: 'cup', title: AWARD_RULES.cup.title, colour: '#ff6b9a', rows: list.filter((e) => e.row === 3) }] : [])]
-        : [{ key: 'co', title: 'Collectibles', colour: '#a78bfa', rows: list }]).map((g) => (
+        : [{ key: 'region', title: AWARD_RULES.region.title, colour: '#ffb020', rows: list.filter((e) => e.row === 0) }, { key: 'circuit', title: AWARD_RULES.circuit.title, colour: '#ffd23f', rows: list.filter((e) => e.row === 1) }, { key: 'month', title: AWARD_RULES.month.title, colour: '#22d3ee', rows: list.filter((e) => e.row === 2) }, ...(awards.cup.length ? [{ key: 'cup', title: AWARD_RULES.cup.title, colour: '#ff6b9a', rows: list.filter((e) => e.row === 3) }] : [])]).map((g) => (
         <div key={g.key} style={{ marginTop: 14 }} data-testid={`room-shelf-${g.key}`}>
           <div className="row" style={{ gap: 8, marginBottom: 6 }}><span style={{ width: 10, height: 10, borderRadius: '50%', background: g.colour, boxShadow: `0 0 10px ${g.colour}` }} /><b>{g.title}</b>
             {section === 'awards' && g.key === 'circuit' && awards.circuit.length > SHOW_MAX && <span className="dim" style={{ fontSize: 11 }}>{awards.circuit.length} venues won · newest {SHOW_MAX} on the shelf</span>}
@@ -141,7 +142,7 @@ export function TrophyRoom() {
                 style={{ width: 168, padding: 10, borderRadius: 12, textAlign: 'center', cursor: 'pointer', color: 'inherit', background: e.earned ? `radial-gradient(circle at 50% 25%, ${e.colour}22, rgba(255,255,255,0.02) 70%)` : 'rgba(255,255,255,0.015)', border: `1px solid ${e.earned ? e.colour + '88' : 'var(--line)'}` }}>
                 <div style={{ display: 'grid', placeItems: 'center' }}><TrophyStill still={e.still} alt={e.name} size={92} locked={!e.earned} /></div>
                 <div style={{ fontWeight: 800, fontSize: 12.5, marginTop: 4 }}>{e.name}</div>
-                <div className="dim" style={{ fontSize: 10.5, minHeight: 26 }}>{e.kind === 'trophy' ? (e.earned ? `Earned ${date(e.trophy!.at)}` : e.trophy!.def.hint) : e.kind === 'award' ? (e.earned ? `${e.awards![e.awards!.length - 1]!.detail}` : 'Not yet won') : 'On display'}</div>
+                <div className="dim" style={{ fontSize: 10.5, minHeight: 26 }}>{e.kind === 'trophy' ? (e.earned ? `Earned ${date(e.trophy!.at)}` : e.trophy!.def.hint) : e.earned ? `${e.awards![e.awards!.length - 1]!.detail}` : 'Not yet won'}</div>
                 {e.kind === 'trophy' && !e.earned && <ProgressBar have={e.trophy!.progress.have} need={e.trophy!.progress.need} reduce={reduce} />}
               </motion.button>
             ))}
@@ -149,7 +150,7 @@ export function TrophyRoom() {
         </div>
       ))}
       </div>
-      <div className="dim" style={{ fontSize: 11, marginTop: 14, lineHeight: 1.5 }}>{section === 'collectibles' ? 'Liam’s figures from Meshy, on display (not awards).' : 'Lit = earned. Dark silhouettes show what’s still to win.'} Click a trophy for the interactive 3D view. {TROPHY_PERSONAL_USE} Full list with the real trophies and their reference photos: <button className="btn sm ghost" onClick={() => go('about')}>About & credits</button></div>
+      <div className="dim" style={{ fontSize: 11, marginTop: 14, lineHeight: 1.5 }}>Lit = earned. Dark silhouettes show what’s still to win. Liam’s collectible figures are rare career achievements in the Collectibles Room. Click a trophy for the interactive 3D view. {TROPHY_PERSONAL_USE} Full list with the real trophies and their reference photos: <button className="btn sm ghost" onClick={() => go('about')}>About & credits</button></div>
 
       <TrophyInstaller open={installOpen} onClose={() => setInstallOpen(false)} />
       <AnimatePresence>{sel && <Inspector key={sel.id} e={sel} reduce={reduce} onClose={() => setOpen(null)} goTrophies={() => go('trophies')} />}</AnimatePresence>
@@ -213,7 +214,6 @@ function Inspector({ e, reduce, onClose, goTrophies }: { e: Entry; reduce: boole
               {e.awards && e.awards.length > 0 && <div className="dim" style={{ fontSize: 11.5, marginTop: 8 }}>{e.rule}</div>}
             </>
           )}
-          {e.kind === 'collectible' && <div className="dim" style={{ fontSize: 12.5 }}>A figure on the shelf, not an award.</div>}
           <div className="dim" style={{ fontSize: 11, marginTop: 14, lineHeight: 1.5 }} data-testid="inspector-credit">
             {m ? <>{TROPHY_PERSONAL_USE} {m.meshy ? <>Model: <span className="mono">{m.meshy}</span>. </> : <>No Meshy model for this one yet: the replica reference image is shown. </>}Reference photo: {m.refAuthor}, {m.refLicence}, Wikimedia Commons.</>
               : e.model ? e.model.credit : e.credit}

@@ -4,7 +4,6 @@ import { join } from 'path'
 import type { DriverProfile, Progress, Session, SessionSummary, Settings } from '../shared/types'
 import { DEFAULT_PROFILE, DEFAULT_SETTINGS } from '../shared/types'
 import { dayKey } from '../shared/profile/levels'
-import { summarise } from '../shared/analysis/laps'
 import { migrateDriving } from '../shared/profile/driving'
 import { normalisePiperId } from '../shared/voice/registry'
 import { demoHistory, isGeneratedDemoSession } from '../shared/sim/synth'
@@ -12,6 +11,9 @@ import { SEED_GOALS, SEED_LESSONS, SEED_PLAN, SEED_PROGRAMME_OFFSET_DAYS, cleanS
 import { EMPTY_STATE, type ChallengeState } from '../shared/challenges/engine'
 import { migrateCareer, CAREER_VERSION, type CareerState } from '../shared/career/engine'
 import { weekForDate } from '../shared/programme/curriculum'
+import { LapStore, toSummary, type IndexedSession } from './lapStore'
+import { CareerBackups } from './careerBackups'
+import { HALL_FILE, addHallEntry, normaliseHall, type HallEntry, type HallState } from '../shared/career/hallOfFame'
 
 const root = () => {
   const dir = process.env.APEX_DATA_DIR || join(app.getPath('userData'), 'apex-data')
@@ -52,6 +54,15 @@ async function writeJson(file: string, data: unknown) {
 }
 
 export const dataDir = () => root()
+/** Phase 3 (C4): append-only lap storage + sessions-index.json (src/main/lapStore.ts). */
+export const lapStore = new LapStore(root)
+/** Phase 3 (C3): rolling career backups in <data>/backups/career. */
+let backupsFor: { dir: string; b: CareerBackups } | null = null
+export function careerBackups(): CareerBackups {
+  const dir = join(root(), 'backups', 'career')
+  if (!backupsFor || backupsFor.dir !== dir) backupsFor = { dir, b: new CareerBackups(dir) }
+  return backupsFor.b
+}
 
 /** Set by the main process: maps a session to its track-library key (creating auto entries). */
 let trackResolver: ((s: Session) => Promise<string | undefined>) | null = null
@@ -118,10 +129,28 @@ export const store = {
     // trophies.json is a sidecar that outlives any career overwrite or migration.
     // On load it is merged back so a podium earned last race cannot vanish.
     if (Array.isArray(c.trophies) && c.trophies.length) await writeJson(join(root(), 'trophies.json'), c.trophies)
+    // Phase 3 (C3): a rolling snapshot after every save (identical saves skipped, newest 10 kept)
+    if (c.started) await careerBackups().snapshot({ ...c, version: CAREER_VERSION }, 'auto').catch((e) => console.warn('[apex] career backup failed', e))
   },
+  /** Phase 2/3: a different career replaces this one (import, backup restore, retirement). Unlike saveCareer the trophy
+   *  sidecar is reset to the new career's own trophies, so the previous career's trophies never bleed into it. */
+  async adoptCareer(c: CareerState) {
+    await writeJson(join(root(), 'career.json'), { ...c, version: CAREER_VERSION })
+    await writeJson(join(root(), 'trophies.json'), Array.isArray(c.trophies) ? c.trophies : [])
+  },
+  /** Phase 2 (A5): the Hall of Fame (retired careers), kept apart from career.json and the save slots. */
+  async hall(): Promise<HallState> { return normaliseHall(await readJson<unknown>(join(root(), HALL_FILE), null)) },
+  async addToHall(entry: HallEntry): Promise<HallState> {
+    const next = addHallEntry(await this.hall(), entry)
+    await writeJson(join(root(), HALL_FILE), next)
+    return next
+  },
+  /** Session summaries from sessions-index.json (built from index.json on first run, never from the lap files). */
   async index(): Promise<SessionSummary[]> {
-    return readJson<SessionSummary[]>(join(root(), 'index.json'), [])
+    return (await lapStore.readIndex()).map(toSummary)
   },
+  /** Phase 3 (C4): summaries with each lap's time and validity, for history queries that don't need traces. */
+  async sessionIndex(): Promise<IndexedSession[]> { return lapStore.readIndex() },
   async profile(): Promise<DriverProfile> {
     const p = await readJson<Partial<DriverProfile>>(join(root(), 'profile.json'), {})
     return { ...DEFAULT_PROFILE, created: p.created ?? new Date().toISOString(), ...p, rig: { ...DEFAULT_PROFILE.rig, ...(p.rig ?? {}) } }
@@ -178,18 +207,13 @@ export const store = {
   },
   async saveSession(s: Session) {
     if (!s.trackKey && trackResolver) { try { s.trackKey = await trackResolver(s) } catch { /* keep unmatched */ } }
-    await writeJson(join(root(), 'sessions', `${s.id}.json`), s)
-    const idx = (await this.index()).filter((x) => x.id !== s.id)
-    idx.push(summarise(s))
-    idx.sort((a, b) => b.date.localeCompare(a.date))
-    await writeJson(join(root(), 'index.json'), idx)
+    await lapStore.save(s)
   },
   async session(id: string): Promise<Session | null> {
-    return readJson<Session | null>(join(root(), 'sessions', `${id}.json`), null)
+    return lapStore.load(id)
   },
   async deleteSession(id: string) {
-    await fs.rm(join(root(), 'sessions', `${id}.json`), { force: true })
-    await writeJson(join(root(), 'index.json'), (await this.index()).filter((x) => x.id !== id))
+    await lapStore.remove(id)
   },
   async allSessions(): Promise<Session[]> {
     const idx = await this.index()

@@ -7,6 +7,8 @@ import { DEFAULT_VOICE_ID, voiceoverSettings, type VoiceoverSettings } from '@sh
 import { clipCount, narrateEvent, playSfx, recordedVoices, stopVoiceover } from '../lib/voiceover'
 import { SOUNDTRACK, SOUNDTRACK_CREDIT, soundtrackSettings, trackArtist, type SoundtrackSettings } from '@shared/soundtrack'
 import { skipTrack, stopSoundtrack, useSoundtrack } from '../lib/soundtrack'
+import { paddockAmbientSettings } from '@shared/voice/paddockAmbient'
+import { paddockAmbientFile } from '../lib/paddockAmbient'
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -23,6 +25,7 @@ export function VoiceoverCard({ settings, save }: { settings: Settings; save: (s
   const recorded = recordedVoices()
   const voiceReady = recorded.includes(vo.voiceId)
   const st = soundtrackSettings(settings)
+  const amb = paddockAmbientSettings(settings)
   const setSt = (p: Partial<SoundtrackSettings>) => save({ ...settings, soundtrack: { ...st, ...p } })
   const now = useSoundtrack((x) => (x.playing ? x.track : null))
   return (
@@ -45,8 +48,14 @@ export function VoiceoverCard({ settings, save }: { settings: Settings; save: (s
         <input type="range" min={0} max={1} step={0.05} value={vo.sfxVolume} onChange={(e) => set({ sfxVolume: +e.target.value })} style={{ width: 180 }} aria-label="Effects volume" />
         <button className="btn sm" onClick={() => playSfx('sfx.podium')} data-testid="sfx-test"><Play size={13} /> Test</button>
       </Row>
+      <Row label="Paddock ambience" hint={paddockAmbientFile() ? 'A quiet paddock bed under the menus. Pauses while Assetto Corsa runs and during the start-up intro. Sound by Liam.' : 'A quiet paddock bed under the menus, silent until Liam\'s file (sfx.paddock_ambient) is added to resources/voiceover/sfx/. Pauses while Assetto Corsa runs and during the start-up intro.'}>
+        <Toggle on={amb.enabled} onChange={(x) => save({ ...settings, paddockAmbient: { ...amb, enabled: x } })} label="Paddock ambience" />
+      </Row>
+      <Row label={`Ambience volume · ${Math.round(amb.volume * 100)}%`}>
+        <input type="range" min={0} max={1} step={0.05} value={amb.volume} disabled={!amb.enabled} data-testid="ambient-volume" onChange={(e) => save({ ...settings, paddockAmbient: { ...amb, volume: +e.target.value } })} style={{ width: 180 }} aria-label="Paddock ambience volume" />
+      </Row>
       <div style={{ paddingTop: 14, display: 'flex', alignItems: 'center', gap: 8, fontWeight: 800, fontSize: 12, letterSpacing: '0.14em', textTransform: 'uppercase' }}><Music size={14} /> Soundtrack</div>
-      <Row label="Soundtrack" hint={`${SOUNDTRACK.length} tracks in menus and career screens. The first three are by Dj Ap3Xxx. The other fifteen use the artist and album printed on their cover. Music dips under narration and voice lines, fades out when a race launches and never plays while Assetto Corsa is running; it comes back after the race.`}>
+      <Row label="Soundtrack" hint={`${SOUNDTRACK.length} tracks in menus and career screens. Six are by Dj Ap3Xxx (three added in 1.5.37). The other twenty-three use the artist and album printed on their cover. Music dips under narration and voice lines, fades out when a race launches and never plays while Assetto Corsa is running; it comes back after the race.`}>
         <Toggle on={st.enabled} onChange={(x) => { if (!x) stopSoundtrack(); setSt({ enabled: x }) }} label="Soundtrack" />
       </Row>
       <Row label={`Music volume · ${Math.round(st.volume * 100)}%`}>
@@ -68,7 +77,7 @@ export function VoiceoverCard({ settings, save }: { settings: Settings; save: (s
         <input className="input mono" style={{ width: 230 }} value={vo.voiceId} onChange={(e) => set({ voiceId: e.target.value.trim() || DEFAULT_VOICE_ID })} aria-label="Voice ID" spellCheck={false} />
         {vo.voiceId !== DEFAULT_VOICE_ID && <button className="btn sm ghost" onClick={() => set({ voiceId: DEFAULT_VOICE_ID })}>Default</button>}
       </Row>
-      <div className="dim" style={{ fontSize: 11.5, marginTop: 8, lineHeight: 1.5 }}>Voice generated with ElevenLabs. Win, podium and purchase sound effects supplied by Liam. {SOUNDTRACK_CREDIT}. The generated voice (Voice · Profile Settings) still covers anything that isn’t recorded, such as names and lap times.</div>
+      <div className="dim" style={{ fontSize: 11.5, marginTop: 8, lineHeight: 1.5 }}>Voice generated with ElevenLabs. All 22 sound effects and the licence ceremony sounds supplied by Liam. {SOUNDTRACK_CREDIT}. The generated voice (Voice · Profile Settings) still covers anything that isn’t recorded, such as names and lap times.</div>
     </Card>
   )
 }

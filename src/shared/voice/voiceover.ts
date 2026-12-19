@@ -34,12 +34,55 @@ export function positionClips(lead: 'frag.finished' | 'frag.qualified', pos: num
   return p >= 1 && p <= MAX_POSITION_CLIP ? [lead, `pos.${p}`] : []
 }
 
-export type SfxId = 'sfx.win' | 'sfx.podium' | 'sfx.trophy' | 'sfx.championship' | 'sfx.sponsor' | 'sfx.purchase' | 'sfx.levelup' | 'sfx.posgain' | 'sfx.poslose' | 'sfx.tryout' | 'sfx.invite' | 'sfx.confirm' | 'sfx.back' | 'sfx.lightsout'
+/** The 14 original slots (v1.5.2) plus the 8 full-release slots (v1.5.36). Liam drops <slot>.<ext> into resources/voiceover/sfx/. */
+export type LegacySfxId = 'sfx.win' | 'sfx.podium' | 'sfx.trophy' | 'sfx.championship' | 'sfx.sponsor' | 'sfx.purchase' | 'sfx.levelup' | 'sfx.posgain' | 'sfx.poslose' | 'sfx.tryout' | 'sfx.invite' | 'sfx.confirm' | 'sfx.back' | 'sfx.lightsout'
+export type NewSfxId = 'sfx.garage_door' | 'sfx.repair' | 'sfx.engine_start' | 'sfx.press_camera' | 'sfx.damage_warn' | 'sfx.rival_alert' | 'sfx.drill_pass' | 'sfx.mail_in'
+export type SfxId = LegacySfxId | NewSfxId
+
+export interface SfxSlot { id: SfxId; label: string; when: string; seconds: string; subtle?: boolean; since: '1.5.2' | '1.5.36' }
+/** Every effect slot, what Liam should record for it, and the moment the app plays it (docs/VOICEOVER.md mirrors this table). */
+export const SFX_SLOTS: readonly SfxSlot[] = [
+  { id: 'sfx.win', label: 'Race win', when: 'Race win celebration', seconds: '2–3', since: '1.5.2' },
+  { id: 'sfx.podium', label: 'Podium', when: 'Podium (P2 / P3) celebration', seconds: '2–3', since: '1.5.2' },
+  { id: 'sfx.trophy', label: 'Trophy', when: 'Trophy or unlockable reveal', seconds: '1.5–2', since: '1.5.2' },
+  { id: 'sfx.championship', label: 'Championship', when: 'Championship title reveal', seconds: '3–4', since: '1.5.2' },
+  { id: 'sfx.sponsor', label: 'Sponsor signed', when: 'Contract signing / sponsor reveal', seconds: '1–1.5', since: '1.5.2' },
+  { id: 'sfx.purchase', label: 'Purchase', when: 'Purchases (garage, livery, kit) and the fallback for a car delivery', seconds: '1', since: '1.5.2' },
+  { id: 'sfx.levelup', label: 'Level up', when: 'Licence promotion stamp and season end', seconds: '1–1.5', since: '1.5.2' },
+  { id: 'sfx.posgain', label: 'Position gained', when: 'Standings row climbs after a round', seconds: '0.3–0.5', subtle: true, since: '1.5.2' },
+  { id: 'sfx.poslose', label: 'Position lost', when: 'Standings row drops after a round', seconds: '0.3–0.5', subtle: true, since: '1.5.2' },
+  { id: 'sfx.tryout', label: 'Try-out passed', when: 'Sponsor try-out result', seconds: '1.5–2', since: '1.5.2' },
+  { id: 'sfx.invite', label: 'Invitation', when: 'Clubman Cup / club invitation card and storyline chapter cards', seconds: '1–1.5', since: '1.5.2' },
+  { id: 'sfx.confirm', label: 'Confirm', when: 'Confirm buttons in career dialogs', seconds: '0.15–0.3', subtle: true, since: '1.5.2' },
+  { id: 'sfx.back', label: 'Back', when: 'Cancel / back buttons in career dialogs', seconds: '0.15–0.3', subtle: true, since: '1.5.2' },
+  { id: 'sfx.lightsout', label: 'Lights out', when: 'Race intro start lights before launching AC', seconds: '2–3', since: '1.5.2' },
+  { id: 'sfx.garage_door', label: 'Garage door', when: 'Garage purchase door reveal and garage door upgrades', seconds: '2–2.5', since: '1.5.36' },
+  { id: 'sfx.repair', label: 'Repair', when: 'Repairs paid in the garage or the damage modal', seconds: '1.5', since: '1.5.36' },
+  { id: 'sfx.engine_start', label: 'Engine start', when: 'Car delivery bay reveal and the race launch stinger', seconds: '2–2.5', since: '1.5.36' },
+  { id: 'sfx.press_camera', label: 'Press cameras', when: 'Press Room opens and each answer given', seconds: '1–1.5', since: '1.5.36' },
+  { id: 'sfx.damage_warn', label: 'Damage warning', when: 'Pre-session damaged-car warning modal', seconds: '0.8–1', since: '1.5.36' },
+  { id: 'sfx.rival_alert', label: 'Rival alert', when: 'Rival showdown face-off and rival storyline chapters', seconds: '1.5', since: '1.5.36' },
+  { id: 'sfx.drill_pass', label: 'Drill passed', when: 'Academy drill recorded as passed and module exam passed', seconds: '1', since: '1.5.36' },
+  { id: 'sfx.mail_in', label: 'Mail in', when: 'New story, team or sponsor email arrives in the inbox', seconds: '0.5', subtle: true, since: '1.5.36' }
+]
+export const SFX_IDS: readonly SfxId[] = SFX_SLOTS.map((s) => s.id)
+export const SUBTLE_SFX: ReadonlySet<SfxId> = new Set(SFX_SLOTS.filter((s) => s.subtle).map((s) => s.id))
+
+/** App moments → effect slot (the renderer plays these through playSfxEvent; a slot with no file stays silent). */
+export type SfxEvent = 'garage.door' | 'garage.repair' | 'car.delivered' | 'race.launch' | 'press.open' | 'press.answer' | 'damage.warning' | 'rival.showdown' | 'story.beat' | 'story.chapter' | 'academy.drill' | 'academy.exam' | 'inbox.mail' | 'standings.up' | 'standings.down' | 'licence.stamp' | 'sponsor.signed' | 'ui.confirm' | 'ui.back'
+export const SFX_EVENTS: Record<SfxEvent, SfxId> = {
+  'garage.door': 'sfx.garage_door', 'garage.repair': 'sfx.repair', 'car.delivered': 'sfx.engine_start', 'race.launch': 'sfx.engine_start',
+  'press.open': 'sfx.press_camera', 'press.answer': 'sfx.press_camera', 'damage.warning': 'sfx.damage_warn', 'rival.showdown': 'sfx.rival_alert',
+  'story.beat': 'sfx.rival_alert', 'story.chapter': 'sfx.invite', 'academy.drill': 'sfx.drill_pass', 'academy.exam': 'sfx.drill_pass', 'inbox.mail': 'sfx.mail_in',
+  'standings.up': 'sfx.posgain', 'standings.down': 'sfx.poslose', 'licence.stamp': 'sfx.levelup', 'sponsor.signed': 'sfx.sponsor', 'ui.confirm': 'sfx.confirm', 'ui.back': 'sfx.back'
+}
+/** File name for a slot in resources/voiceover/sfx/ (any supported extension). */
+export const sfxFileName = (id: SfxId, ext = 'mp3') => `${id}.${ext}`
 
 /** The existing synthesised cues (lib/sfx.ts) and the recorded effect that replaces each one when present. */
 export const CUE_TO_SFX: Record<string, SfxId | null> = { unlock: 'sfx.trophy', trophy: 'sfx.trophy', championship: 'sfx.championship', sign: 'sfx.sponsor', go: 'sfx.lightsout', light: null, install: null }
 
-export interface Announcement { clips: string[]; sfx?: SfxId }
+export interface Announcement { clips: string[]; sfx?: SfxId; /** played instead when the first slot has no file yet */ sfxFallback?: SfxId }
 
 /** A screen inside Career: entry screen, the pre-garage start screen, the try-out gate, or a tab. */
 export function careerScreenClip(o: { entry: boolean; gated: boolean; tryoutPending: boolean; tab: string; activeRound?: boolean }): string {
@@ -47,6 +90,8 @@ export function careerScreenClip(o: { entry: boolean; gated: boolean; tryoutPend
   if (o.tab === 'saves') return 'career.tab.saves'
   if (o.gated) return o.tryoutPending ? 'tryout.intro' : o.tab === 'tryout' ? 'career.tab.tryout' : 'career.start'
   if (o.tab === 'weekend' && o.activeRound) return 'weekend.prerace'
+  // v1.5.40: the Collectibles Room has no recording of its own yet, so it uses the Trophy Room line
+  if (o.tab === 'collectibles') return 'career.tab.trophyroom'
   return `career.tab.${o.tab}`
 }
 
@@ -63,19 +108,23 @@ export function celebrationAnnouncement(c: { kind: string; position?: number; ti
       return { clips: [...positionClips('frag.finished', pos), pos && pos <= 10 ? 'race.points' : 'race.result'], sfx: gained }
     }
     case 'season': return { clips: ['season.end'], sfx: 'sfx.levelup' }
-    case 'garage': return { clips: ['event.garage'], sfx: 'sfx.purchase' }
-    case 'car': return { clips: ['event.car'], sfx: 'sfx.purchase' }
+    case 'garage': return { clips: ['event.garage'], sfx: 'sfx.garage_door', sfxFallback: 'sfx.purchase' }
+    case 'car': return { clips: ['event.car'], sfx: 'sfx.engine_start', sfxFallback: 'sfx.purchase' }
     case 'purchase': return { clips: ['event.purchase'], sfx: 'sfx.purchase' }
     case 'livery': return { clips: ['event.livery'], sfx: 'sfx.purchase' }
     case 'licence': return { clips: ['event.licence'], sfx: 'sfx.levelup' }
     case 'sponsor': {
       const id = c.sponsorId ?? sponsorIdFromTitle(c.title)
-      return { clips: [id ? `sponsor.${id}` : 'sponsor.signed'], sfx: 'sfx.sponsor' }
+      return { clips: [id && VOICED_SPONSORS.has(id) ? `sponsor.${id}` : 'sponsor.signed'], sfx: 'sfx.sponsor' }
     }
+    case 'story': return { clips: [], sfx: 'sfx.rival_alert' }
+    case 'rival': return { clips: [], sfx: 'sfx.rival_alert' }
     default: return { clips: [] }
   }
 }
 
+/** Sponsors with a recorded signing line (the v1.5.2 four). Newer sponsors use the generic "sponsor.signed" clip (no new recordings). */
+export const VOICED_SPONSORS: ReadonlySet<string> = new Set(['gridlock', 'brakeline', 'kerbside', 'dustdevil'])
 const SPONSOR_NAMES: Record<string, string> = { 'Gridlock Insurance': 'gridlock', 'Brakeline Pads': 'brakeline', 'Kerbside Coffee': 'kerbside', 'Dust Devil Tyres': 'dustdevil' }
 export function sponsorIdFromTitle(title?: string): string | undefined {
   if (!title) return undefined

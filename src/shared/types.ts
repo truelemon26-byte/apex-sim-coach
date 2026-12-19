@@ -112,6 +112,83 @@ export interface TelemetryFrame {
   simStatus?: number
   /** AC graphics penaltyTime: seconds left on the current penalty, when the sim publishes it. */
   penaltyTime?: number
+  // ── v1.5.33 coaching channels (AC/ACC shared memory; undefined when the sim does not publish them) ──
+  /** Vertical G (AC physics accG[1]). */
+  vertG?: number
+  /** World velocity vector m/s (AC physics velocity[3]), axes as published by the sim. */
+  velocity?: [number, number, number]
+  /** Car-local velocity m/s (x lateral, y vertical, z forward) where published. */
+  localVelocity?: [number, number, number]
+  /** Car-local angular velocity rad/s (pitch, yaw, roll rates). */
+  angularVelocity?: [number, number, number]
+  /** Body pitch and roll, radians. */
+  pitch?: number
+  roll?: number
+  /** Body slip angle, degrees: the angle between where the car points and where it travels. */
+  slipAngle?: number
+  /** Per wheel FL, FR, RL, RR. */
+  wheelSlip?: [number, number, number, number]
+  slipRatio?: [number, number, number, number]
+  wheelSlipAngle?: [number, number, number, number]
+  /** Vertical load per wheel, N. */
+  wheelLoad?: [number, number, number, number]
+  /** Tyre pressure, psi. */
+  tyrePressure?: [number, number, number, number]
+  /** Tread surface temperatures: inner, middle, outer, °C. */
+  tyreTempInner?: [number, number, number, number]
+  tyreTempMiddle?: [number, number, number, number]
+  tyreTempOuter?: [number, number, number, number]
+  /** Raw tyre wear as the sim publishes it (AC: 100 = new). tyreWear above is 0..1. */
+  tyreWearRaw?: [number, number, number, number]
+  /** Tyre dirt level 0..5 (AC). */
+  tyreDirt?: [number, number, number, number]
+  tyreCompound?: string
+  /** Brake disc temperature, °C. */
+  brakeTemp?: [number, number, number, number]
+  /** Suspension travel, metres. */
+  suspensionTravel?: [number, number, number, number]
+  /** Ride height front, rear, metres. */
+  rideHeight?: [number, number]
+  turboBoost?: number
+  drs?: number
+  drsAvailable?: boolean
+  drsEnabled?: boolean
+  kersCharge?: number
+  kersInput?: number
+  ersRecoveryLevel?: number
+  ersPowerLevel?: number
+  ersCharging?: boolean
+  pitLimiter?: boolean
+  /** Driver aid levels as set (AC physics tc/abs are the in-car setting, not activity). */
+  tcLevel?: number
+  absLevel?: number
+  brakeBias?: number
+  /** Race position (1 = leader) and cars in the session. */
+  position?: number
+  numCars?: number
+  /** Track grip 0..1 (AC graphics surfaceGrip). */
+  surfaceGrip?: number
+  windSpeed?: number
+  windDirection?: number
+  /** AC static isTimedRace / hasExtraLap. */
+  isTimedRace?: boolean
+  hasExtraLap?: boolean
+  /** Physics packet counter, used for stale-data detection. */
+  packetId?: number
+  /** Graphics packet counter. */
+  graphicsPacketId?: number
+  /** Number of sectors and the current split (ms) where published. */
+  splitTime?: number
+  /** Live delta to the best lap, seconds (ACC iDeltaLapTime). */
+  deltaLap?: number
+  /** Penalties enabled for this session (AC static). */
+  penaltiesEnabled?: boolean
+  /** Driver name the sim publishes (AC static playerName + surname). */
+  playerName?: string
+  carSkin?: string
+  /** Ambient and track temperature, °C (AC physics airTemp / roadTemp). */
+  airTemp?: number
+  trackTemp?: number
 }
 
 /** Columnar (struct-of-arrays) lap trace, compact for storage and fast for charts. */
@@ -132,6 +209,52 @@ export interface LapTrace {
   lonG?: number[]
   /** FFB output sent to the wheel, -1..1 (|1| = clipping): AC/ACC finalFF, iRacing SteeringWheelPctTorqueSign */
   ffb?: number[]
+  /** v1.5.33 extra coaching channels (filled where the sim publishes them; NaN where a sample had none). */
+  clutch?: number[]
+  abs?: number[]
+  tc?: number[]
+  vertG?: number[]
+  slipAngle?: number[]
+}
+
+/** v1.5.33 per-lap summary of the coaching channels (only fields the sim published are present). */
+export interface LapStats {
+  samples: number
+  maxSpeed?: number
+  avgSpeed?: number
+  fullThrottlePct?: number
+  brakingPct?: number
+  coastingPct?: number
+  absActivePct?: number
+  tcActivePct?: number
+  maxLatG?: number
+  maxLonG?: number
+  maxBrakeG?: number
+  gearChanges?: number
+  tyreTempAvg?: [number, number, number, number]
+  tyreTempMax?: [number, number, number, number]
+  tyreTempInner?: [number, number, number, number]
+  tyreTempMiddle?: [number, number, number, number]
+  tyreTempOuter?: [number, number, number, number]
+  tyrePressureAvg?: [number, number, number, number]
+  tyrePressureMax?: [number, number, number, number]
+  brakeTempMax?: [number, number, number, number]
+  brakeTempAvg?: [number, number, number, number]
+  wheelSlipMax?: [number, number, number, number]
+  wearStart?: [number, number, number, number]
+  wearEnd?: [number, number, number, number]
+  fuelStart?: number
+  fuelEnd?: number
+  damageEnd?: number[]
+  positionStart?: number
+  positionEnd?: number
+  wheelsOutSamples?: number
+  pitLimiterUsed?: boolean
+  compound?: string
+  maxSlipAngle?: number
+  surfaceGrip?: number
+  airTemp?: number
+  trackTemp?: number
 }
 
 export interface Lap {
@@ -164,6 +287,10 @@ export interface Lap {
   maxWheelsOut?: number
   /** v1.4.4: why this lap doesn't count as a timed lap (out/in-lap, invalid, unreliable timing). */
   exclusion?: string
+  /** v1.5.33: coaching channel summary for the lap. */
+  stats?: LapStats
+  /** v1.5.33: the trace was thinned to stay inside the sample cap (very long laps / free roam). */
+  traceDecimated?: boolean
 }
 
 export type SessionType = 'practice' | 'qualifying' | 'race' | 'drill' | 'hotlap'
@@ -258,6 +385,8 @@ export interface Settings {
   driverName: string
   programmeStart: string // ISO date
   reducedMotion: boolean
+  /** v1.5.38: play Liam's intro video on a cold start (Settings → General). Missing = on. Reduce motion shows a static card instead. */
+  startupIntro?: boolean
   /** v1.4.3: minutes of connected driving before a break reminder (0 = off) */
   breakReminderMin?: number
   /** Career tutorial outcome: set when the guided tour is finished or skipped, so it only auto-starts once. */
@@ -302,6 +431,10 @@ export interface Settings {
   engineVolume?: number
   /** Garage → Wheel: T300 internal fans. Missing = off (automatic). */
   t300Fans?: 'on' | 'off'
+  /** Phase 2 (B2): optional looping ambient paddock bed (Settings → Career → Audio). Missing = on at 25%, silent until Liam's file is installed. */
+  paddockAmbient?: Partial<import('./voice/paddockAmbient').PaddockAmbientSettings>
+  /** Phase 3 (C1): setup wizard state (completed / skipped, the Assetto Corsa folder chosen by hand, last check). */
+  setup?: Partial<import('./setup/wizard').SetupState>
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -345,6 +478,8 @@ export interface Progress {
   drivingMigrated?: boolean
   /** Quiz answers: lesson id -> correct? */
   quizzes?: Record<string, boolean>
+  /** v1.5.36 Apex Motorsport Academy: module exam results (by month), pre-drive checklist ticks (by week id), graduation date */
+  academy?: import('./programme/academy').AcademyProgress
   /** Car Mechanics explainers marked as learned (system ids). */
   mechanicsLearned?: string[]
   /** Programme videos marked watched (YouTube ids). */

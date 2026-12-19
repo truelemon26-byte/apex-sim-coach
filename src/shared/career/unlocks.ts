@@ -5,17 +5,20 @@
 import { LICENCES, LIVERIES, RACEWEAR, type LicenceId } from './catalog'
 import { challengeFacts } from './rivals'
 import { CareerError, type CareerState, type Round, type Season } from './engine'
+import { COLLECTIBLES, rareFacts, type CollectibleRarity, type RareFacts } from './collectibles'
 
-export type UnlockKind = 'trophy' | 'livery' | 'racewear' | 'decor' | 'badge' | 'title' | 'theme'
+export type UnlockKind = 'trophy' | 'livery' | 'racewear' | 'decor' | 'badge' | 'title' | 'theme' | 'collectible'
 export type TrophyTier = 'bronze' | 'silver' | 'gold' | 'championship' | 'special'
-export const UNLOCK_KIND_LABEL: Record<UnlockKind, string> = { trophy: 'Trophy', livery: 'Livery', racewear: 'Racewear', decor: 'Garage décor', badge: 'Car badge', title: 'Driver title', theme: 'Garage theme' }
+export const UNLOCK_KIND_LABEL: Record<UnlockKind, string> = { trophy: 'Trophy', livery: 'Livery', racewear: 'Racewear', decor: 'Garage décor', badge: 'Car badge', title: 'Driver title', theme: 'Garage theme', collectible: 'Rare collectible' }
 
 export interface CareerFacts {
   started: boolean; races: number; wins: number; podiums: number; cleanRaces: number; bestCleanStreak: number; rallyStages: number; rallyWins: number
   seasonsFinished: number; titles: number; rallyTitles: number; topTierTitles: number; perfectSeasons: number; cleanSeasons: number; seriesRaced: number
-  licences: LicenceId[]; garageTier: 'none' | 'lockup' | 'unit' | 'workshop'; carsOwned: number; maxStage: number; prizeMoney: number; highForceRaces: number
+  licences: LicenceId[]; garageTier: 'none' | 'lockup' | 'unit' | 'workshop' | 'compound'; carsOwned: number; maxStage: number; prizeMoney: number; highForceRaces: number
   /** v1.4.2 rival challenges (real results only) */
   challengesWon?: number; rivalsBeaten?: number; bestVsOneRival?: number; cosmeticStakesWon?: number
+  /** v1.5.40 rare collectibles (collectibles.ts): wet/night wins, streaks, Grand Slams, tier titles, nemesis bet */
+  rare?: RareFacts
 }
 
 const realRounds = (s: Season) => s.rounds.filter((r): r is Round & { result: NonNullable<Round['result']> } => r.status === 'done' && !!r.result && !r.result.fixture)
@@ -46,7 +49,8 @@ export function careerFacts(st: CareerState): CareerFacts {
     maxStage: Math.max(0, ...st.cars.map((c) => stageNo(c.stage))),
     prizeMoney: st.ledger.filter((e) => e.kind === 'prize' && e.amount > 0 && e.ref !== 'fixture').reduce((a, e) => a + e.amount, 0),
     highForceRaces: rounds.filter(({ r }) => /high\s*force/i.test(r.track.name)).length,
-    ...(() => { const c = challengeFacts(st); return { challengesWon: c.challengesWon, rivalsBeaten: c.rivalsBeaten, bestVsOneRival: c.bestVsOneRival, cosmeticStakesWon: c.cosmeticStakesWon } })()
+    ...(() => { const c = challengeFacts(st); return { challengesWon: c.challengesWon, rivalsBeaten: c.rivalsBeaten, bestVsOneRival: c.bestVsOneRival, cosmeticStakesWon: c.cosmeticStakesWon } })(),
+    rare: rareFacts(st)
   }
 }
 
@@ -54,6 +58,8 @@ export interface Progress { have: number; need: number }
 export interface UnlockDef {
   id: string; kind: UnlockKind; name: string; detail: string; hint: string
   tier?: TrophyTier
+  /** v1.5.40 rare collectibles: Rare / Epic / Legendary */
+  rarity?: CollectibleRarity
   /** catalogue item this grants: a LIVERIES id, a RACEWEAR id, else a cosmetic id */
   grants?: string
   /** palette for drawing (badges, décor, themes) */
@@ -63,7 +69,7 @@ export interface UnlockDef {
 const n = (have: number, need: number): Progress => ({ have: Math.min(have, need), need })
 const has = (ok: boolean): Progress => ({ have: ok ? 1 : 0, need: 1 })
 const lic = (f: CareerFacts, id: LicenceId) => has(f.licences.includes(id))
-const GT = { none: 0, lockup: 1, unit: 2, workshop: 3 }
+const GT = { none: 0, lockup: 1, unit: 2, workshop: 3, compound: 4 }
 
 export const UNLOCKS: UnlockDef[] = [
   // ── trophies
@@ -120,7 +126,9 @@ export const UNLOCKS: UnlockDef[] = [
   // ── garage themes
   { id: 'th-midnight', kind: 'theme', name: 'Midnight garage', detail: 'Deep blue walls and cyan strip lights.', hint: 'Move up to the Industrial unit.', colour: '#22d3ee', progress: (f) => n(GT[f.garageTier], 2) },
   { id: 'th-paddock', kind: 'theme', name: 'Paddock red', detail: 'Team-red walls and warm lights.', hint: '3 round wins.', colour: '#ff2d55', progress: (f) => n(f.wins, 3) },
-  { id: 'th-gold', kind: 'theme', name: 'Champion gold', detail: 'Black and gold walls.', hint: 'Win a championship.', colour: '#c9a227', progress: (f) => n(f.titles, 1) }
+  { id: 'th-gold', kind: 'theme', name: 'Champion gold', detail: 'Black and gold walls.', hint: 'Win a championship.', colour: '#c9a227', progress: (f) => n(f.titles, 1) },
+  // ── v1.5.40 rare collectibles (Collectibles Room): Liam's Meshy figures, each behind a rare real-career milestone
+  ...COLLECTIBLES.map((c): UnlockDef => ({ id: c.id, kind: 'collectible', rarity: c.rarity, name: c.name, detail: c.rule, hint: c.rule, colour: c.colour, progress: c.progress }))
 ]
 export const unlockById = (id: string) => UNLOCKS.find((u) => u.id === id)
 export const isUnlocked = (st: CareerState, id: string) => st.unlocked.some((u) => u.id === id)

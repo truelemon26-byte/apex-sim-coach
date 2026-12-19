@@ -19,8 +19,11 @@ const CAREER_TABS = ['hub', 'dealer', 'garage', 'driver', 'helmets', 'licences',
 
 describe('narration script', () => {
   it('stays well inside the budget and is written in British English', () => {
-    const chars = lines.lines.reduce((n: number, l: { text: string }) => n + l.text.length, 0)
-    expect(chars).toBeLessThan(60000)
+    // v1.5.34: the narrator variants are a separate budget (≤ 28,000 characters); the rest stays under the original 60,000
+    const len = (g: boolean) => lines.lines.filter((l: { group?: string }) => (l.group === 'narrator') === g).reduce((n: number, l: { text: string }) => n + l.text.length, 0)
+    expect(len(false)).toBeLessThan(60000)
+    expect(len(true)).toBeGreaterThan(0)
+    expect(len(true)).toBeLessThanOrEqual(28000)
     const all = lines.lines.map((l: { text: string }) => l.text).join(' ')
     for (const us of [/\bcolor\b/i, /\bfavorite\b/i, /\bcheckered\b/i, /\btire\b/i, /\bcenter\b/i]) expect(all).not.toMatch(us)
     expect(all).toMatch(/Chequered/)
@@ -36,7 +39,9 @@ describe('narration script', () => {
     for (const t of CAREER_TABS) expect(ids.has(`career.tab.${t}`), t).toBe(true)
     for (const s of TUTORIAL_STEPS) expect(ids.has(`tutorial.${s.id}`), s.id).toBe(true)
     for (const b of Object.keys(TRYOUT_SPONSOR_TIERS)) expect(ids.has(tryoutResultClip(b)), b).toBe(true)
-    for (const sp of SPONSORS) expect(ids.has(`sponsor.${sp.id}`), sp.id).toBe(true)
+    // v1.5.36: the original four sponsors have their own recorded line; newer sponsors use the recorded generic "sponsor.signed" clip (no new recordings)
+    for (const sp of SPONSORS) for (const c of celebrationAnnouncement({ kind: 'sponsor', title: sp.name, sponsorId: sp.id }).clips) expect(ids.has(c), sp.id).toBe(true)
+    for (const id of ['gridlock', 'brakeline', 'kerbside', 'dustdevil']) expect(ids.has(`sponsor.${id}`), id).toBe(true)
     for (let i = 1; i <= 20; i++) expect(ids.has(`pos.${i}`)).toBe(true)
     for (const r of ['dashboard', 'profile', 'live', 'sessions', 'analysis', 'coach', 'programme', 'tracks', 'tips', 'garage', 'goals', 'legends', 'career', 'challenges', 'mechanics', 'settings']) expect(ids.has(`nav.${r}`), r).toBe(true)
   })

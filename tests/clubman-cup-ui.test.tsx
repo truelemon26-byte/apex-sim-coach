@@ -4,6 +4,8 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { describe, expect, it, vi } from 'vitest'
+// heavy renderer modules import cold under a full parallel run: give the mounts room
+vi.setConfig({ testTimeout: 30000 })
 ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 ;(window as unknown as { __apexMute: boolean }).__apexMute = true
@@ -15,6 +17,7 @@ const base = async () => {
   st = E.buyCar(E.tx(st, 100000, 'bonus', 'test'), E.careerCarById('hh-abarth500')!)
   // release-demo: season length by tier → a pro tier-1 season has 8 rounds, so 5 remain for the cup after the invite
   st = E.newSeason(st, { series: 'hothatch', car: E.careerCarById('hh-abarth500')!, carUid: st.cars[0].uid, tier: 1, tracks, fallback: false, level: 'pro', startDate: '2027-01-05T10:00:00Z', seed: 'ui' })
+  st = { ...st, seasons: st.seasons.map((s) => ({ ...s, rounds: s.rounds.slice(0, 8) })) } // v1.5.33: keep the pre-day/night 8-round parent season
   const play = (s: typeof st, i: number) => { const r = s.seasons[0].rounds[i]; const car = E.careerCarById('hh-abarth500')!; s = E.enterRound(s, r.id, car, 'pro', new Date(Date.UTC(2027, 0, 5 + i * 7))); return E.settleRound(s, r.id, { position: 3, cleanLaps: 3, spreadOk: false, incidents: 0, cleanRun: 3, spread: 1 }, car) }
   return { E, tracks, st, play }
 }

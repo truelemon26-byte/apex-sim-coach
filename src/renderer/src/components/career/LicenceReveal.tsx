@@ -1,55 +1,66 @@
 // Licence unlock: a unique 3D model per licence, turning slowly, with fireworks.
 // Drop the model at src/renderer/src/assets/licences/<id>.glb and the sounds at
-// resources/licences/sfx/{reveal,firework,celebrate}.mp3. Missing files fall back
+// resources/licences/sfx/{reveal,firework,celebrate}.mp3 (played by playLicenceCeremony, v1.5.37). Missing files fall back
 // to the flat card and the existing synth cue, so nothing breaks before they arrive.
 import { useEffect, useRef } from 'react'
-import { useReducedMotion } from 'framer-motion'
+import { useCalm } from '../../lib/motion'
+import { disposeObject3D, disposeRenderer } from '../../lib/threeDispose'
 import type { LicenceDef } from '@shared/career'
+import { licenceModelFor, licenceModelUrl } from '@shared/career/licenceModels'
 
 const COLOUR: Record<string, string> = {
   novice: '#9aa3b5', club: '#35f29a', national: '#3b82f6', international: '#ffd23f',
   'rally-novice': '#c4b5a0', 'rally-club': '#f59e0b', 'rally-national': '#ef4444',
 }
 
-const models = import.meta.glob('../../assets/licences/*.glb', { query: '?url', import: 'default', eager: true }) as Record<string, string>
-const modelFor = (id: string) => Object.entries(models).find(([k]) => k.endsWith(`/${id}.glb`))?.[1]
+// v1.5.37: Liam's full-detail models, served by the main process (apexlicence://models/<model>.glb).
+const modelFor = (id: string) => { const m = licenceModelFor(id); return m ? licenceModelUrl(m.model) : undefined }
 
-function play(name: string) {
-  const a = new Audio(`apex-sfx://licences/${name}`)
-  a.volume = 0.8
-  a.play().catch(() => {})
-}
+// v1.5.37: the ceremony sounds (reveal, firework, celebrate) are played once by celebrationSfx → playLicenceCeremony()
+// from Liam's bundled files in resources/licences/sfx/, so the 3D reveal does not play them a second time. The old
+// apex-sfx://licences/ URL was never served (no protocol handler) and would be blocked by the CSP anyway.
 
 export function LicenceReveal({ l, onDone }: { l: LicenceDef; onDone?: () => void }) {
   const ref = useRef<HTMLDivElement>(null)
-  const reduce = useReducedMotion()
+  // v1.5.38 audit: OS reduced motion OR Settings → Reduce motion (it used to follow the OS setting only)
+  const reduce = useCalm()
   const colour = COLOUR[l.id] ?? '#9aa3b5'
   const url = modelFor(l.id)
 
   useEffect(() => {
     const el = ref.current
-    if (!el || !url || reduce) return
+    if (!el || !url) return
     let dead = false
     let raf = 0
+    // v1.5.38 audit: everything created here is released on unmount (the old cleanup hook was never assigned, so each
+    // licence ceremony leaked a WebGL context and the full-detail model's GPU memory)
+    let renderer: { dispose(): void; forceContextLoss?: () => void } | null = null
+    let model: Parameters<typeof disposeObject3D>[0] = null
     ;(async () => {
       const T = await import('three')
       const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js')
       const { MeshoptDecoder } = await import('three/examples/jsm/libs/meshopt_decoder.module.js')
       if (dead) return
-      const renderer = new T.WebGLRenderer({ antialias: true, alpha: true })
-      renderer.setPixelRatio(Math.min(2, devicePixelRatio))
-      renderer.setSize(el.clientWidth, el.clientHeight)
-      renderer.outputColorSpace = T.SRGBColorSpace
-      el.appendChild(renderer.domElement)
+      // no WebGL (e.g. jsdom tests): keep the flat licence card instead of logging a renderer error
+      const probe = document.createElement('canvas')
+      if (!(probe.getContext('webgl2') || probe.getContext('webgl'))) return
+      const r = new T.WebGLRenderer({ antialias: true, alpha: true })
+      renderer = r
+      r.setPixelRatio(Math.min(2, devicePixelRatio || 1))
+      r.setSize(el.clientWidth || 420, el.clientHeight || 320)
+      r.outputColorSpace = T.SRGBColorSpace
+      el.appendChild(r.domElement)
       const scene = new T.Scene()
-      const cam = new T.PerspectiveCamera(32, el.clientWidth / el.clientHeight, 0.01, 20)
+      const cam = new T.PerspectiveCamera(32, (el.clientWidth || 420) / (el.clientHeight || 320), 0.01, 20)
       cam.position.set(0, 0.15, 2.2)
       scene.add(new T.HemisphereLight(0xffffff, 0x222233, 1.1))
       const key = new T.DirectionalLight(0xffffff, 1.6); key.position.set(2, 3, 2); scene.add(key)
       const rim = new T.PointLight(colour, 8, 6); rim.position.set(-1.5, 0.5, -1); scene.add(rim)
       const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder)
-      const gltf = await loader.loadAsync(url)
-      if (dead) return
+      const gltf = await loader.loadAsync(url).catch(() => null)
+      if (!gltf) return // missing / broken file: the flat licence card stays
+      model = gltf.scene
+      if (dead) { disposeObject3D(gltf.scene); return }
       const root = gltf.scene
       const box = new T.Box3().setFromObject(root)
       const size = box.getSize(new T.Vector3()); const centre = box.getCenter(new T.Vector3())
@@ -58,34 +69,31 @@ export function LicenceReveal({ l, onDone }: { l: LicenceDef; onDone?: () => voi
       root.scale.setScalar(s)
       root.position.y = -0.6
       scene.add(root)
-      play('reveal')
       const t0 = performance.now()
       const loop = () => {
         if (dead) return
         const t = (performance.now() - t0) / 1000
-        root.rotation.y = t * 0.45
-        root.position.y = -0.6 + Math.min(0.6, t * 0.8)
-        renderer.render(scene, cam)
-        raf = requestAnimationFrame(loop)
+        root.rotation.y = reduce ? 0.5 : t * 0.45
+        root.position.y = reduce ? 0 : -0.6 + Math.min(0.6, t * 0.8)
+        r.render(scene, cam)
+        if (!reduce) raf = requestAnimationFrame(loop)
       }
       loop()
-      const boom = window.setTimeout(() => play('firework'), 900)
-      const cheer = window.setTimeout(() => play('celebrate'), 1600)
-      ;(el as HTMLDivElement & { __cleanup?: () => void }).__cleanup = () => { clearTimeout(boom); clearTimeout(cheer) }
     })()
     return () => {
       dead = true; cancelAnimationFrame(raf)
-      ;(el as HTMLDivElement & { __cleanup?: () => void }).__cleanup?.()
+      disposeObject3D(model); model = null
+      disposeRenderer(renderer); renderer = null
       el.replaceChildren()
     }
   }, [url, reduce, colour])
 
-  if (!url || reduce) return null
+  if (!url) return null
   return <div ref={ref} data-testid={`licence-reveal-${l.id}`} style={{ width: 420, height: 320, margin: '0 auto' }} />
 }
 
 export function Fireworks({ colour }: { colour: string }) {
-  const reduce = useReducedMotion()
+  const reduce = useCalm() // v1.5.38 audit: Settings → Reduce motion too, not only the OS setting
   if (reduce) return null
   const bursts = Array.from({ length: 3 }).map((_, b) => ({ delay: 0.6 + b * 0.45, x: [-120, 40, 150][b] }))
   return (

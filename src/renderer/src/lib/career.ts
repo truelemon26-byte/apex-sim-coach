@@ -1,11 +1,13 @@
 // Career mode store: loads/saves career.json, wraps every engine action (errors become toasts), runs
 // race-weekend sessions from live laps, and pays challenge/programme-test bonuses.
 import { spokenLine } from '@shared/voice/dialogue'
+import { settleNemesisBet } from '@shared/career/nemesisBet'
 import { sayName } from '@shared/voice/engineerSpeech'
 import { elevenSettings } from '@shared/voice/eleven'
 import { create } from 'zustand'
 import * as careerEngine from '@shared/career'
-import { hasDamage, damageOf, performanceImpact } from '@shared/career'
+import { gateDamagedLaunch } from '@shared/career'
+import { askDamage } from './damagePrompt'
 import {
   CareerError, balanceOptionsFrom, EVENT_TIERS, allCareerCars, autoLinks, careerCarById, classify, claimTraining, emptyCareer, enterRound, findRound, fmtCr, lapAccepted, mapRound, swapRoundTrack, replaceTrackInCalendar, unblockTrack, blockTrack,
   applyUnlocks, outcomeFromRace, referenceFor, referenceFromSession, settleRound, stageTarget, summarise, tx, unlockById,
@@ -16,7 +18,8 @@ import {
   sessionMinutes, DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, eventFormatFor, raceLapsForRound, raceSessionLabel, stageLabel,
   manualEndIsDnf, blindCompleted,
   type UnlockDef, type CareerCar, type CareerLap, type CareerState, type SessionKind, type GridPlan, type ParsedResult, type Season, type Round,
-  syncCalendar, simulateCalendar, advanceCalendarTo, type SimMode, type SimReport
+  syncCalendar, simulateCalendar, advanceCalendarTo, type SimMode, type SimReport,
+  advanceStory
 } from '@shared/career'
 import { acEnv, installedAcCars, pinSkinFor, poolWithSkins, skinsFor, twoRealEnabled, twoRealStatus } from './acCareer'
 import { ALL_CHALLENGES, type ChallengeState } from '@shared/challenges'
@@ -25,6 +28,7 @@ import type { Lap, Progress, Session, SimId } from '@shared/types'
 import { api } from './api'
 import { useApp } from './store'
 import { speak, speakSequence } from './voice'
+import { playSfxEvent } from './voiceover'
 import type { BenchResult } from '@shared/bench'
 
 interface LapEvent { lap: Lap; sessionId: string; sim: SimId; track: string; trackKey?: string; car: string; demo?: boolean }
@@ -65,7 +69,8 @@ interface CareerUI {
   blockTrack: (key: string) => void
   launchRound: (roundId: string, kind: SessionKind, stageIndex?: number) => Promise<void>
   launchChallenge: (id: string) => Promise<void>
-  onAcResult: (r: { tag: { kind: string; id: string; label: string; fixture?: boolean }; method: 'cm' | 'direct'; result: unknown; file: string | null; crash?: string | null; bench?: BenchResult | null; freeRoamMetres?: number; damage?: careerEngine.Zones | null; autoEnded?: string | null; telemetry?: AcTelemetryInfo; jumpStart?: string | null }) => Promise<void>
+  claimFreeRoamOrphan: () => Promise<void>
+  onAcResult: (r: { tag: { kind: string; id: string; label: string; fixture?: boolean }; method: 'cm' | 'direct'; result: unknown; file: string | null; crash?: string | null; bench?: BenchResult | null; freeRoamMetres?: number; damage?: careerEngine.Zones | null; autoEnded?: string | null; finishLatch?: unknown; telemetry?: AcTelemetryInfo; jumpStart?: string | null }) => Promise<void>
   /** v1.4.4 Hardcore: shared memory says the session restarted */
   onRestart: (r: { reasons: string[]; sim: string; track?: string; car?: string }) => Promise<void>
   appeal: () => void
@@ -87,6 +92,17 @@ interface CareerUI {
   simulateTime: (mode: SimMode, o?: { pauseOnMajor?: boolean }) => SimReport | null
 }
 
+const SESSION_WORD: Record<string, string> = { practice: 'Practice', qualifying: 'Qualifying', race: 'Race', stage: 'Rally stage' }
+/** v1.5.34 the pre-session damage gate for launches outside this store (Clubman Cup in Liam's own car). True = go ahead. */
+export async function guardDamagedLaunch(carUid: string | null | undefined, session: string): Promise<boolean> {
+  const C = useCareer.getState()
+  const st = C.st
+  if (!carUid) return true
+  const gate = await gateDamagedLaunch(st, carUid, carFor(st, carUid), askDamage, session)
+  if (gate.state !== st) await C.save(gate.state)
+  if (gate.message) C.setToast(gate.message, gate.proceed ? 'ok' : 'err')
+  return gate.proceed
+}
 const carFor = (st: CareerState, uid: string) => { const o = st.cars.find((c) => c.uid === uid); return o ? allCareerCars(st.modList).find((c) => c.id === o.carId) ?? careerCarById(o.carId) : undefined }
 const driverName = () => useApp.getState().profile.name || 'Driver'
 /** v1.5.7: how the engineer addresses the player (Driver Profile name + pronunciation database / override). */
@@ -131,7 +147,8 @@ export const useCareer = create<CareerUI>((set, get) => ({
     if (rep) {
       set({ toast: { text: rep.message, tone: rep.reason === 'race' || rep.reason === 'email' || rep.reason === 'news' ? 'ok' : 'info' } })
       if (rep.reason === 'race' && rep.stoppedOn) speak(`Race day. ${rep.stoppedOn.title.replace(/·/g, ',')}.`, { priority: 'coach' })
-      else if (rep.reason === 'email' && rep.stoppedOn) speak(`New email: ${rep.stoppedOn.title.replace(/·/g, ',')}.`, { priority: 'coach' })
+      if (rep.reason === 'email') playSfxEvent('inbox.mail') // v1.5.36 paddock inbox ping
+      if (rep.reason === 'email' && rep.stoppedOn) speak(`New email: ${rep.stoppedOn.title.replace(/·/g, ',')}.`, { priority: 'coach' })
     }
     return rep
   },
@@ -139,7 +156,8 @@ export const useCareer = create<CareerUI>((set, get) => ({
   load: async () => {
     const raw = (await api.career.get()) as CareerState
     // v1.5.11: old saves get a career calendar (in-game date + the running season's emails / news) on load
-    const synced = careerEngine.advanceStory(careerEngine.expireStaleInterviews(syncCalendar(raw)))
+    // Story, expired press and the nemesis bet all catch up on load.
+    const synced = settleNemesisBet(advanceStory(careerEngine.expireStaleInterviews(syncCalendar(raw))))
     // unlocks already earned by an older save are recorded quietly (listed in the cabinet, not replayed)
     const { state: st, fresh } = applyUnlocks(synced)
     set({ st, loaded: true })
@@ -148,7 +166,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
   },
   save: async (st0) => {
     const prev = get().st
-    const { state: st, fresh } = applyUnlocks(careerEngine.advanceStory(careerEngine.expireStaleInterviews(syncCalendar(st0))))
+    const { state: st, fresh } = applyUnlocks(settleNemesisBet(advanceStory(careerEngine.expireStaleInterviews(syncCalendar(st0)))))
     set({ st })
     if (fresh.length) {
       const show = fresh.slice(0, 4)
@@ -172,7 +190,8 @@ export const useCareer = create<CareerUI>((set, get) => ({
     }
   },
   replace: async (st0) => {
-    const { state: st } = applyUnlocks(careerEngine.advanceStory(careerEngine.expireStaleInterviews(syncCalendar(st0))))
+    // v1.5.38 audit: a loaded slot / new career catches its storyline up at once (it used to wait for the next save)
+    const { state: st } = applyUnlocks(settleNemesisBet(advanceStory(careerEngine.expireStaleInterviews(syncCalendar(st0)))))
     set({ st, loaded: true, acLaunch: null, lastTable: null, celebration: null, unlockQueue: [] })
     await api.career.set(st)
   },
@@ -373,6 +392,12 @@ export const useCareer = create<CareerUI>((set, get) => ({
         out.outcome = { ...out.outcome, position: acPos, basis: 'ac-result' }
         out.table = acTable(rd.season, acView, true)
         out.order = out.table.filter((x) => !x.me && rd.season.rivals.some((rv) => rv.id === x.id)).map((x) => ({ id: x.id, position: x.position }))
+      } else if (acPos && !acView && o.completed) {
+        // v1.5.33: no result file, but the live telemetry saw the finish and the position: the player keeps it,
+        // the simulated field is arranged around them
+        out.outcome = { ...out.outcome, position: acPos }
+        out.table = careerEngine.placePlayer(out.table, acPos)
+        out.order = out.table.filter((x) => !x.me && rd.season.rivals.some((rv) => rv.id === x.id)).map((x) => ({ id: x.id, position: x.position }))
       }
       try {
         next = settleRound(next, a.roundId, { ...out.outcome, fixture: a.fixture || out.outcome.fixture }, car, out.order)
@@ -479,11 +504,11 @@ export const useCareer = create<CareerUI>((set, get) => ({
     const car = carFor(st, f.season.carUid)
     if (!own || !car) return
     if (st.pendingCrash) { set({ toast: { text: 'Settle the crash prompt first: appeal it or accept the DNF.', tone: 'err' } }); return }
-    const dmg = damageOf(own)
-    if (hasDamage(dmg)) {
-      const pct = Math.round(performanceImpact(dmg).conditionPct)
-      set({ toast: { text: `${car.name} is damaged (${pct}% condition). Repair it in the garage or it will run slower and may not finish.`, tone: 'err' } })
-    }
+    // v1.5.34: a damaged car stops here (before AC launches) until the player picks Repair & Launch, Launch Damaged or Cancel
+    const gate = await gateDamagedLaunch(st, own.uid, car, askDamage, `${f.round.track.name} — ${SESSION_WORD[kind] ?? kind}`)
+    if (gate.state !== st) { await get().save(gate.state); st = gate.state }
+    if (gate.message) set({ toast: { text: gate.message, tone: gate.proceed ? 'ok' : 'err' } })
+    if (!gate.proceed) return
     const model = acModelFor(car, st.links[car.id], f.round.stage ?? own.stage)
     if (!model) { set({ toast: { text: `${car.name} has no Assetto Corsa version linked — link the installed mod in the garage first.`, tone: 'err' } }); return }
     const env = await acEnv(true)
@@ -499,6 +524,12 @@ export const useCareer = create<CareerUI>((set, get) => ({
     const careerSettings = useApp.getState().settings
     try { built = specForRound(st, f.season, f.round, kind, { driverName: driverName(), installed, weathers: env.weathers, pool, model, skin: pin.skin, stageIndex, balance: balanceOptionsFrom(careerSettings?.careerBalance), twoReal, practiceMin: sessionMinutes(careerSettings?.careerPracticeMin, DEFAULT_PRACTICE_MIN), qualifyingMin: sessionMinutes(careerSettings?.careerQualifyingMin, DEFAULT_QUALIFYING_MIN) }) }
     catch (e) { set({ toast: { text: (e as Error).message, tone: 'err' } }); return }
+    // v1.5.34: remember the conditions the race really runs in (the press asks about night / wet races only when they happened)
+    if (kind === 'race' && built.spec.conditions) {
+      const c = built.spec.conditions
+      st = mapRound(st, roundId, (r) => ({ ...r, raceConditions: { weather: c.weather.kind, timeOfDay: c.timeOfDay, at: new Date().toISOString() } }))
+      await get().save(st)
+    }
     if (!st.active || st.active.roundId !== roundId || st.active.kind !== kind || st.active.stageIndex !== stageIndex) get().startSession(roundId, kind, stageIndex)
     set((s) => ({ gridPlans: { ...s.gridPlans, [roundId]: built.grid } }))
     const r = await api.ac.launch(built.spec)
@@ -509,6 +540,12 @@ export const useCareer = create<CareerUI>((set, get) => ({
     let st = get().st
     const fail = (error: string) => { set({ toast: { text: error, tone: 'err' } }); return { ok: false, error } }
     if (!st.started) return fail('Start your career first.')
+    {
+      const gate = await gateDamagedLaunch(st, o.carUid, carFor(st, o.carUid), askDamage, 'a Free Roam drive')
+      if (gate.state !== st) { await get().save(gate.state); st = gate.state }
+      if (gate.message) set({ toast: { text: gate.message, tone: gate.proceed ? 'ok' : 'err' } })
+      if (!gate.proceed) return { ok: false, error: gate.message ?? 'Launch cancelled.' }
+    }
     const env = await acEnv(true)
     if (env.method === 'unavailable') return fail(env.notes.join(' '))
     const entries = useApp.getState().library.entries
@@ -523,7 +560,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
     const fr = freeRoamOf(st)
     st = { ...st, freeRoam: { ...fr, last: { carUid: o.carUid, mapKey: o.mapKey, timeMin: o.timeMin, weather: o.weather, traffic: o.traffic, timeMult: o.timeMult } } }
     await get().save(st)
-    const r = await api.ac.launch(plan.spec)
+    const r = await api.ac.launch({ ...plan.spec, freeRoamKey: { mapKey: o.mapKey, carUid: o.carUid } })
     if (!r.ok) return fail(`Couldn’t launch AC: ${r.error}`)
     odo = newOdo()
     set({ freeRoamLive: 0, acLaunch: { tagId: id, label: plan.spec.tag.label, method: r.method, freeroam: { mapKey: o.mapKey, carUid: o.carUid }, at: new Date().toISOString() }, toast: { text: `Launching ${plan.carName} on ${plan.map!.name} in Assetto Corsa${r.method === 'cm' ? ' through Content Manager' : ''}${r.twoReal && plan.twoReal?.settings ? ` with ${plan.twoReal.settings.TRAFFIC_DENSITY} 2REAL traffic cars` : ''}. No opponents, no clock.`, tone: 'ok' } })
@@ -543,6 +580,12 @@ export const useCareer = create<CareerUI>((set, get) => ({
     if (ch.status !== 'accepted') { set({ toast: { text: 'Accept the challenge first.', tone: 'err' } }); return }
     const own = st.cars.find((c) => c.uid === ch.carUid)
     if (!own) { set({ toast: { text: 'You no longer own the car this challenge needs.', tone: 'err' } }); return }
+    {
+      const gate = await gateDamagedLaunch(st, own.uid, carFor(st, own.uid), askDamage, 'a rival challenge')
+      if (gate.state !== st) { await get().save(gate.state); st = gate.state }
+      if (gate.message) set({ toast: { text: gate.message, tone: gate.proceed ? 'ok' : 'err' } })
+      if (!gate.proceed) return
+    }
     const env = await acEnv(true)
     if (env.method === 'unavailable') { set({ toast: { text: env.notes.join(' '), tone: 'err' } }); return }
     const { pool, installed } = await poolWithSkins(st, ch.series, [ch.carModel, ch.rivalCar.model], carFor(st, ch.carUid)?.grade)
@@ -552,6 +595,17 @@ export const useCareer = create<CareerUI>((set, get) => ({
     const r = await api.ac.launch(spec)
     if (!r.ok) { set({ toast: { text: `Couldn't launch AC: ${r.error}`, tone: 'err' } }); return }
     set({ acLaunch: { tagId: spec.tag.id, label: spec.tag.label, method: r.method, challengeId: id, at: new Date().toISOString() }, toast: { text: `Launching ${spec.tag.label} in Assetto Corsa${r.method === 'cm' ? ' through Content Manager' : ''}.`, tone: 'ok' } })
+  },
+  claimFreeRoamOrphan: async () => {
+    const cp = await api.ac?.claimFreeRoamOrphan?.().catch(() => null)
+    if (!cp || !cp.mapKey || !cp.carUid) return
+    const L = get().acLaunch
+    if (L?.tagId === cp.tagId) set({ acLaunch: null }) // its result can no longer arrive
+    if (useApp.getState().settings?.freeRoamMiles === false) return
+    const done = recordFreeRoam(get().st, { metres: cp.metres, mapKey: cp.mapKey, carUid: cp.carUid })
+    if (done.state === get().st) return
+    await get().save(done.state)
+    set({ toast: { text: `Recovered ${fmtMiles(cp.metres)} from your last Free Roam drive${done.awarded.length ? `. New trophy: ${done.awarded.map((a) => a.title).join(', ')}` : ''}.`, tone: 'ok' } })
   },
   onAcResult: async (msg) => {
     const L = get().acLaunch
@@ -579,6 +633,11 @@ export const useCareer = create<CareerUI>((set, get) => ({
       if (res && res.ok) {
         const acLaps = lapsFromAc(res, `ac-${msg.tag.id}`, !!msg.tag.fixture)
         if (acLaps.length >= live.laps.length) await get().save({ ...st, tryout: { ...st.tryout!, live: { ...live, laps: acLaps } } })
+      } else {
+        // v1.5.33: no result file, but the main process kept the laps it saw live (finish latch)
+        const tl = careerEngine.parseLatch(msg.finishLatch, msg.tag.id)
+        const tLaps = tl ? careerEngine.latchCareerLaps(tl, `latch-${msg.tag.id}`, live.laps[0]?.car ?? tl.car ?? '', !!msg.tag.fixture) : []
+        if (tLaps.length > live.laps.length) await get().save({ ...st, tryout: { ...st.tryout!, live: { ...live, laps: tLaps } } })
       }
       await get().finishTryout()
       return
@@ -605,7 +664,9 @@ export const useCareer = create<CareerUI>((set, get) => ({
     // the race distance → quit = DNF; a result with fewer laps than Apex saw live → restarted
     // v1.5.4: Apex itself closed AC because the session was finished and the player was back in the pits (sessionEnd.ts):
     // that is a completed session, never a Hardcore quit / crash / restart
-    const completed = msg.autoEnded ?? blindCompleted(a.kind, res && res.ok ? res : null, msg.telemetry) ?? null
+    // v1.5.33: the finish latch written by the main process the moment the session finished (laps, position, times)
+    const latch = careerEngine.parseLatch(msg.finishLatch, msg.tag.id)
+    const completed = msg.autoEnded ?? latch?.reason ?? blindCompleted(a.kind, res && res.ok ? res : null, msg.telemetry) ?? null
     if (completed) set({ toast: { text: `Session over (${completed}). Assetto Corsa closed and the result is being settled.`, tone: 'ok' } })
     if (careerEngine.hardcoreRules(st) && a.kind !== 'practice' && !a.fixture && !completed) {
       const chk = careerEngine.resultChecks(res, { kind: a.kind, liveLaps: a.laps.length })
@@ -618,15 +679,20 @@ export const useCareer = create<CareerUI>((set, get) => ({
         return
       }
     }
+    const latchLaps = latch ? careerEngine.latchCareerLaps(latch, `latch-${msg.tag.id}`, a.laps[0]?.car ?? latch.car ?? '', !!a.fixture) : []
     if (!res || !res.ok) {
-      set({ toast: { text: `No matching race_out.json${res?.reason ? ` (${res.reason})` : ''} — settling from telemetry laps instead.`, tone: 'info' } })
-      if (a.laps.length || a.kind === 'practice' || a.kind === 'qualifying') await get().endSession({ damage: msg.damage ?? null, completed, telemetry: msg.telemetry, jumpStart: msg.jumpStart ?? null })
+      set({ toast: { text: latch ? `No matching race_out.json${res?.reason ? ` (${res.reason})` : ''}. The race finished (${latch.reason}), so it is settled from the live telemetry record.` : `No matching race_out.json${res?.reason ? ` (${res.reason})` : ''} — settling from telemetry laps instead.`, tone: 'info' } })
+      // the live laps never reached the window (telemetry dropped, or the tray lost them): use the latch's lap list
+      if (latchLaps.length > a.laps.length) await get().save({ ...get().st, active: { ...a, laps: latchLaps } })
+      const hasLaps = a.laps.length || latchLaps.length
+      if (hasLaps || a.kind === 'practice' || a.kind === 'qualifying') await get().endSession({ acPosition: a.kind === 'race' ? latch?.position ?? null : null, damage: msg.damage ?? null, completed, telemetry: msg.telemetry, jumpStart: msg.jumpStart ?? null })
       return
     }
     const fromFile = lapsFromAc(res, `ac-${msg.tag.id}-${Date.now()}`, a.fixture)
-    const laps = lapsToKeep(fromFile, a.laps)
-    if (fromFile.length > 0) await get().save({ ...st, active: { ...a, laps } })
-    await get().endSession({ acPosition: roundPositionFromAc(a.kind, res), ac: res, damage: msg.damage ?? null, completed, telemetry: msg.telemetry, jumpStart: msg.jumpStart ?? null })
+    // an empty or partial lap list in race_out.json: the latch's live laps fill in (AC's order and position still win)
+    const laps = lapsToKeep(fromFile.length >= latchLaps.length ? fromFile : latchLaps, a.laps)
+    if (fromFile.length > 0 || latchLaps.length > a.laps.length) await get().save({ ...st, active: { ...a, laps } })
+    await get().endSession({ acPosition: roundPositionFromAc(a.kind, res) ?? (a.kind === 'race' ? latch?.position ?? null : null), ac: res, damage: msg.damage ?? null, completed, telemetry: msg.telemetry, jumpStart: msg.jumpStart ?? null })
     await get().refreshChallenges()
   },
   refreshChallenges: async () => {
@@ -777,6 +843,8 @@ export function installCareer() {
     const p = useCareer.getState().st.driverPhoto
     if (p) await api.career?.allowDriverPhoto?.(p)
     if (!api.screenshotMode) setTimeout(() => { useCareer.getState().refreshChallenges().catch(() => {}) }, 4000)
+    // v1.5.33: miles from a Free Roam drive cut short by a tray quit or a crash (checkpointed every 30 s by the main process)
+    if (!api.screenshotMode) await useCareer.getState().claimFreeRoamOrphan().catch(() => {})
   })
   // v1.5.3 Free Roam miles: only while a Free Roam drive launched from Apex is running, only AC frames
   let liveAt = 0

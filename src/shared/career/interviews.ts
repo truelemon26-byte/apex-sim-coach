@@ -4,15 +4,20 @@
 // trade-off; nothing marks the "right" one. Scoring reads the situation (blaming the car after your own crash backfires, a natural
 // sponsor mention while their objective is live pays extra, composure under a rival's jab earns top marks, contradicting the stewards
 // costs you). Each interview pays once (CareerState.interviews), through the ledger.
+// v1.5.34: the bank is 85+ templates (interviewBank.ts), sessions are 4 questions picked by context (outcome, story, people,
+// paddock), and a question asked in any of the previous INTERVIEW_COOLDOWN_ROUNDS press sessions is never asked again until it
+// has rested (chronological plan over every settled round + the persisted CareerState.interviews.recent history).
 import { CAREER_CARS, SPONSORS, TEAMS } from './catalog'
 import { news, rng, tx, type CareerState, type Round, type Season } from './engine'
-import { damageOf, performanceImpact } from './damage'
-import { addDays, dayOf } from './conditions'
+import { performanceImpact } from './damage'
+import { addDays, dayOf, nightPlanFor } from './conditions'
 import { calendarDate } from './calendar'
 import { practiceDay } from './seasonCalendar'
+import { EXTRA_BANK, P, rf, rv, sp, type Tpl } from './interviewBank'
 
 export type InterviewTone = 'own-it' | 'blame-car' | 'blame-crew' | 'sponsor-plug' | 'technical' | 'mind-games' | 'trash-talk' | 'deflect' | 'contradict-stewards' | 'humble' | 'bold' | 'diplomatic'
 export type InterviewContext = 'post-race' | 'win' | 'podium' | 'incident' | 'damage' | 'post-quali' | 'rival' | 'sponsor' | 'team' | 'championship' | 'paddock'
+  | 'points' | 'midfield' | 'backmarker' | 'comeback' | 'dropped' | 'weather' | 'milestone' | 'streak' | 'contract' | 'cup' | 'strategy'
 export interface InterviewFacts {
   track: string; series: string; car: string; round: number
   position?: number; grid?: number; field?: number; dnf?: boolean; dnfReason?: string
@@ -21,14 +26,29 @@ export interface InterviewFacts {
   sponsor?: { name: string; objective: string | null }
   team?: string
   champPos?: number; champGap?: number
+  /** v1.5.34: grid minus finish (positive = places gained) */
+  gained?: number
+  /** v1.5.34: conditions the race really ran in (recorded at launch; time of day falls back to the round's night plan) */
+  wet?: boolean; timeOfDay?: 'day' | 'dusk' | 'night'
+  /** v1.5.34: career milestones from real settled rounds */
+  firstWin?: boolean; firstPodium?: boolean; races?: number; winStreak?: number; podiumStreak?: number
+  /** v1.5.34: rounds still to run in this season, and whether a Clubman Cup season is live */
+  roundsLeft?: number; cupActive?: boolean
 }
 export interface InterviewAnswer { id: string; tone: InterviewTone; text: string }
 export interface InterviewQuestion { id: string; context: InterviewContext; journalist: string; outlet: string; tag: string; text: string; answers: InterviewAnswer[] }
 export interface Interview { id: string; at: string; title: string; tag: string; facts: InterviewFacts; questions: InterviewQuestion[] }
 export interface InterviewScore { points: number; credits: number; sponsorBonus: number; fanBonus: number; fine: number; rep: number; reaction: string }
 export interface InterviewResult { at: string; title: string; answers: Record<string, string>; scores: Record<string, InterviewScore>; credits: number; fine: number; rep: number; breakdown: { label: string; amount: number }[]; headline: string; quote: string }
+export interface InterviewRecent { id: string; roundAt: string; interview: string }
 export interface InterviewMiss { at: string; title: string; status: 'expired' }
-export interface InterviewState { done: Record<string, InterviewResult>; missed?: Record<string, InterviewMiss> }
+export interface InterviewState { done: Record<string, InterviewResult>; missed?: Record<string, InterviewMiss>; /** v1.5.34: question ids asked in recent press sessions (newest last, capped) */ recent?: InterviewRecent[] }
+/** Questions in a press session. */
+export const INTERVIEW_QUESTIONS = 4
+/** A question rests for this many press sessions before it can be asked again. */
+export const INTERVIEW_COOLDOWN_ROUNDS = 8
+/** How many asked questions the save remembers. */
+export const INTERVIEW_RECENT_KEEP = 40
 
 export const MEDIA_BONUS: Record<number, number> = { 3: 200, 2: 130, 1: 60, 0: 0, [-1]: 0, [-2]: 0, [-3]: 0 }
 export const INTERVIEW_CAP = 650
@@ -39,9 +59,11 @@ export function scoreAnswer(tone: InterviewTone, ctx: InterviewContext, f: Inter
   let p = 0, reaction = '', sponsorBonus = 0, fanBonus = 0
   const bad = !!f.dnf || f.damagePct >= 20
   const behindRival = !!f.rival && f.rival.ahead
+  const glory = ctx === 'win' || ctx === 'podium' || ctx === 'milestone' || ctx === 'streak'
+  const techy = ctx === 'post-quali' || ctx === 'damage' || ctx === 'post-race' || ctx === 'strategy' || ctx === 'weather' || ctx === 'dropped' || ctx === 'midfield' || ctx === 'backmarker' || ctx === 'points' || ctx === 'comeback'
   switch (tone) {
     case 'own-it':
-      p = f.fault === 'self' ? 3 : bad ? 2 : ctx === 'win' || ctx === 'podium' ? 0 : 1
+      p = f.fault === 'self' ? 3 : bad ? 2 : glory ? 0 : 1
       reaction = f.fault === 'self' ? 'Owning a mistake the replay already showed earned instant respect in the paddock.' : bad ? 'Taking the hit for the team reads well, even if it was not all on you.' : ctx === 'win' || ctx === 'podium' ? 'Self-criticism on a good day sounded oddly flat; the fans wanted a bit of joy.' : 'Honest and measured. Nobody will quote it, nobody will hold it against you.'
       break
     case 'blame-car':
@@ -57,7 +79,7 @@ export function scoreAnswer(tone: InterviewTone, ctx: InterviewContext, f: Inter
       reaction = f.sponsor ? (f.sponsor.objective ? `${f.sponsor.name} loved hearing their campaign woven in naturally while the objective is live.` : `A tidy mention for ${f.sponsor.name}; it pleased the partner without sounding scripted.`) : 'Name-dropping partners you do not have sounded like an audition for an advert.'
       break
     case 'technical':
-      p = ctx === 'post-quali' || ctx === 'damage' || ctx === 'post-race' ? 2 : 1
+      p = techy ? 2 : 1
       reaction = 'Specific and credible: engineers nodded along and the specialist press ran the detail.'
       break
     case 'mind-games':
@@ -78,8 +100,8 @@ export function scoreAnswer(tone: InterviewTone, ctx: InterviewContext, f: Inter
       p = -3; reaction = 'Publicly contradicting the stewards and the telemetry is a PR own goal and invites a closer look next time.'
       break
     case 'humble':
-      p = ctx === 'win' || ctx === 'podium' ? 2 : 1
-      reaction = ctx === 'win' || ctx === 'podium' ? 'Gracious in victory: the quote people share is the one that thanks the crew.' : 'Grounded and likeable.'
+      p = glory || ctx === 'backmarker' ? 2 : 1
+      reaction = glory ? 'Gracious in victory: the quote people share is the one that thanks the crew.' : 'Grounded and likeable.'
       break
     case 'bold':
       p = f.champPos && f.champPos <= 2 ? 3 : f.champPos && f.champPos > 5 ? -1 : ctx === 'win' ? 2 : 0
@@ -87,8 +109,8 @@ export function scoreAnswer(tone: InterviewTone, ctx: InterviewContext, f: Inter
       reaction = p >= 2 ? 'Confident, backed by the results, and it set the narrative for the next round.' : p < 0 ? 'Big talk from deep in the standings. The odds compilers chuckled.' : 'Bold, but the numbers do not back it up yet.'
       break
     case 'diplomatic':
-      p = ctx === 'team' || ctx === 'sponsor' ? 2 : 1
-      reaction = ctx === 'team' || ctx === 'sponsor' ? 'Diplomatic and smart: doors stay open and nobody inside the team feels slighted.' : 'Careful words. Nobody upset, nobody inspired.'
+      p = ctx === 'team' || ctx === 'sponsor' || ctx === 'contract' ? 2 : 1
+      reaction = ctx === 'team' || ctx === 'sponsor' || ctx === 'contract' ? 'Diplomatic and smart: doors stay open and nobody inside the team feels slighted.' : 'Careful words. Nobody upset, nobody inspired.'
       break
   }
   p = clampPts(p)
@@ -99,14 +121,10 @@ export function scoreAnswer(tone: InterviewTone, ctx: InterviewContext, f: Inter
 
 // ───────────────────────── question bank (every answer: 2–4 sentences, no labels)
 
-const JOURNALISTS: [string, string][] = [['Hollie Brannigan', 'Paddock Wire'], ['Marcus Thewlis', 'Motorsport Gazette'], ['Tom Ashby', 'Clubman Weekly'], ['Ravi Mistry', 'Late Braking Podcast']]
-type Tpl = { id: string; ctx: InterviewContext; tag: string; when: (f: InterviewFacts) => boolean; q: (f: InterviewFacts, v?: number) => string; a: Partial<Record<InterviewTone, (f: InterviewFacts) => string>> }
-const P = (n?: number) => (n ? `P${n}` : 'that result')
-const rv = (f: InterviewFacts) => f.rival?.name ?? 'the driver ahead'
-const rf = (f: InterviewFacts) => (f.rival?.name ?? 'them').split(' ')[0]
-const sp = (f: InterviewFacts) => f.sponsor?.name ?? 'our partners'
+const JOURNALISTS: [string, string][] = [['Hollie Brannigan', 'Paddock Wire'], ['Marcus Thewlis', 'Apex Autosport'], ['Daniela Ferro', 'Circuit Chronicle'], ['Ravi Mistry', 'Grid Talk Radio'], ['Siobhan Kerr', 'StageSide Rally'], ['Tom Ashby', 'Clubman Weekly'],
+  ['Priya Lennox', 'The Pit Straight'], ['Callum Ferris', 'BBC Radio Motorsport'], ['Ingrid Halvorsen', 'Racecraft Monthly'], ['Jamal Okafor', 'Trackside Live'], ['Fiona McAllister', 'The Chequered Post'], ['Dominic Rourke', 'Late Braking Podcast'], ['Elena Vasquez', 'Grid Insider'], ['Gareth Pryce', 'Motorsport Gazette']]
 
-const BANK: Tpl[] = [
+const LEGACY_BANK: Tpl[] = [
   { id: 'race-pace', ctx: 'post-race', tag: 'Post-Race Parc Fermé', when: (f) => !!f.position && !f.dnf,
     q: (f) => `${P(f.position)} at ${f.track}. From the outside the gap to the front seemed to open up in the second half of the race, just as the tyres went off. Was that pace, a tyre call, or something you would rather keep inside the garage?`,
     a: {
@@ -194,193 +212,22 @@ const BANK: Tpl[] = [
       'contradict-stewards': () => `Half of the decisions this weekend were nonsense and the stewards know it. They are inconsistent and everyone in the paddock thinks so. Something has to change.`,
       diplomatic: () => `It is a difficult job for the officials and they apply the same rule to everybody. I would like to see more consistency between tracks, but I trust the process. We will raise it in the drivers' briefing.`,
       humble: () => `I had a couple of laps deleted myself, so I am not in a position to lecture anyone. I just need to be more precise. The rule is fine.`
-    } },
-  { id: 'race-pace-b', ctx: 'post-race', tag: 'Post-Race Parc Fermé', when: (f) => !!f.position && !f.dnf,
-    q: (f) => `After ${P(f.position)} at ${f.track}, where did the race get away from the plan you had on the grid?`,
-    a: {
-      technical: () => `The plan held for the first stint and then the balance moved as the fuel came down. I adapted rather than forcing the original lap time. That is why the result looks steadier than the middle of the race felt.`,
-      humble: () => `I did not execute the plan as cleanly as I wanted, and that is on me more than on the car. The pace was there in patches. I need to join those patches together next time.`,
-      diplomatic: () => `The team gave me a workable plan and I would rather review it with them than rewrite it in public. Some of it worked and some of it did not. We will be honest about both.`,
-      bold: () => `The plan was to be in the fight, and I was. I am not satisfied with the finishing position, and I do not intend to sound satisfied. Next time the same plan gets a sharper driver.`
-    } },
-  { id: 'podium-close-b', ctx: 'podium', tag: 'Podium Pen', when: (f) => !!f.position && f.position > 1 && f.position <= 3,
-    q: (f) => `${P(f.position)} at ${f.track}. What would have had to go differently for that to be a win?`,
-    a: {
-      humble: () => `A win needs a cleaner middle stint than I managed, and I am not going to pretend otherwise on the podium. The team put me close enough to see it. I have to finish the job next time.`,
-      technical: () => `The gap came from one sector where I was protecting the rear. If that sector is cleaner, the last lap looks different. That is the work, not a speech about bad luck.`,
-      bold: () => `I was close enough to know I can win from here. Second or third is not the target I set on Thursday. I will be less patient with the next chance.`,
-      diplomatic: () => `The people ahead of me drove well and I am not going to take that away from them. I will enjoy the podium and keep the frustration for the debrief. Both things can be true.`
-    } },
-  { id: 'incident-b', ctx: 'incident', tag: 'Paddock Mic', when: (f) => !!f.dnf || f.damagePct >= 20,
-    q: (f) => `There is ${Math.round(f.damagePct)}% damage on the car after ${f.track}. Who do you think the paddock will blame by tonight?`,
-    a: {
-      'own-it': () => `If the replay shows me arriving too fast, I will own that before anyone else writes the story. I would rather be the driver who says it first. The crew should not have to carry my mistake.`,
-      diplomatic: () => `I am not going to hand out blame while the footage is still being argued over. Racing close produces damage. We will look at it properly and then speak.`,
-      humble: () => `I do not enjoy seeing the car come back like that, whoever caused it. The mechanics have the hard part now. I will help them however I can.`,
-      deflect: () => `The stewards have the footage and I will wait for them rather than guess in front of a microphone. Anything I say now becomes the headline. I would rather it was accurate.`
-    } },
-  { id: 'repair-bill-b', ctx: 'damage', tag: 'Workshop Briefing', when: (f) => f.damagePct >= 8,
-    q: (f) => `The workshop has ${Math.round(f.damagePct)}% to put right after ${f.track}. Does that bill change the next race?`,
-    a: {
-      technical: () => `The bill is real, but most of it is panels and cooling rather than the parts that set the lap time. We can repair that without rewriting the race plan. I will still be more careful with the kerbs.`,
-      humble: () => `Every damaged panel is money and hours the team did not plan to spend. I feel that, even if the car can be fixed. I will race the next one with that in mind.`,
-      diplomatic: () => `The budget is a team conversation, not something I should settle on a microphone. I will drive to the plan they give me. They know the numbers better than I do.`,
-      bold: () => `A repair bill does not make me lift. If I start racing scared of the invoice, the season is already over. We will fix the car and go again properly.`
-    } },
-  { id: 'quali-b', ctx: 'post-quali', tag: 'Qualifying Mixed Zone', when: (f) => !!f.grid,
-    q: (f) => `Starting ${P(f.grid)}: was that the lap you had, or the lap the traffic allowed?`,
-    a: {
-      technical: () => `The lap was clean enough to trust, and the time I lost was in one braking zone rather than in traffic. I know which corner that was. We will look at it before tomorrow.`,
-      humble: () => `I left a little on the table and I would rather say that than blame the cars around me. The grid slot is mine. I have to race from it.`,
-      bold: () => `The grid is not the result. I have started further back than this and still been in the fight. Tomorrow is the session that counts.`,
-      diplomatic: () => `Qualifying is one lap and the race is another conversation. I am not going to criticise anyone who was on a quick lap near me. We all had the same track.`
-    } },
-  { id: 'rival-jab-b', ctx: 'rival', tag: 'Paddock Mic', when: (f) => !!f.rival,
-    q: (f) => `${rv(f)} has been talking about your racing again. Are you going to answer that before the next start?`,
-    a: {
-      diplomatic: (f) => `I heard what ${rf(f)} said and I am not going to turn it into a feud on a microphone. We can race hard without writing each other off. I would rather leave it there.`,
-      humble: () => `If someone felt crowded, I will look at the footage before I defend myself. I am not above getting that wrong. The next race is a better answer than a quote.`,
-      'mind-games': (f) => `It is useful when ${rf(f)} spends the week talking about me. That is a week they are not talking about their own lap time. I will let them carry on.`,
-      bold: (f) => `I am not going to apologise for racing ${rf(f)} hard. If they want an easier afternoon they are in the wrong series. I will see them on track.`
-    } },
-  { id: 'sponsor-call-b', ctx: 'sponsor', tag: 'Sponsor Press Call', when: (f) => !!f.sponsor,
-    q: (f) => `${sp(f)} are watching this weekend closely. What do you owe them beyond a result?`,
-    a: {
-      'sponsor-plug': (f) => `I owe ${sp(f)} a professional weekend: the car home, the name visible, and no silly headlines. They have backed the programme properly. I want them to feel that was the right call.`,
-      diplomatic: () => `I owe them honesty and a serious effort, not a performance for the cameras. The result will be what it is. The way we go about it is the part I control.`,
-      humble: () => `I owe them more than I have always delivered, and I know that. Support like this is not automatic. I do not take it for granted.`,
-      technical: () => `I owe them consistency, because that is what their targets actually measure. A wild lap and a damaged car helps nobody. I will drive the weekend they planned for.`
-    } },
-  { id: 'team-rumour-b', ctx: 'team', tag: 'Transfer Window', when: () => true,
-    q: (f) => `Paddock talk says other teams have noticed you${f.team ? `, even with ${f.team} still on the contract` : ''}. How seriously should anyone take that?`,
-    a: {
-      diplomatic: () => `People can talk, and I am not going to feed it. I have a job this season and the people who gave it to me deserve my attention. Anything else can wait until the right moment.`,
-      humble: () => `It is flattering and it is also early. I have not done enough yet for anyone to build a story around me. I would rather earn the next step quietly.`,
-      bold: () => `If teams are watching, good, because I intend to give them a reason to keep watching. I am not going to pretend ambition is a secret. The results will decide who calls.`,
-      technical: () => `Rumours do not change the set-up sheet. I will judge any future by whether this car keeps improving. That is the only evidence I trust.`
-    } },
-  { id: 'title-fight-b', ctx: 'championship', tag: 'Championship Desk', when: (f) => !!f.champPos,
-    q: (f) => `The table has you ${P(f.champPos)}. Is the championship still a live conversation in your garage?`,
-    a: {
-      bold: (f) => `Yes, it is live, and I am not going to retire from the conversation while the maths still works. ${P(f.champPos)} is not the end of the story. I intend to keep taking points off the people above me.`,
-      humble: () => `The garage talks about the next race more than the title, and I think that is healthy. If the points add up, we will notice. I am not going to declare a campaign I have not earned.`,
-      technical: () => `We look at the gap in points per round, not in headlines. If our average stays where it is, the table can still move. That is a calculation, not a slogan.`,
-      diplomatic: () => `Everyone still in the fight deserves to be talked about, including the people ahead of me. I am not going to write them off to make my own story louder. The last rounds will sort it.`
-    } },
-  { id: 'track-limits-b', ctx: 'paddock', tag: 'Paddock Mic', when: () => true,
-    q: (f) => `After the deleted laps at ${f.track}, do you want the rule tightened or left alone?`,
-    a: {
-      technical: () => `I want the same rule applied the same way every lap, because that is what drivers can plan around. A tighter rule is fine if it is consistent. An inconsistent one is what causes the arguments.`,
-      diplomatic: () => `The officials have a hard job and I would rather raise this in the briefing than on a microphone. I can live with the rule if the decisions match from one session to the next. That is the ask.`,
-      humble: () => `I lost laps to it myself, so I am not the person to demand a rewrite. I need to be more precise. The rule did what it says on the tin.`,
-      bold: () => `I would rather have a clear penalty than a debate after every session. If the line is the line, police it properly and let us race. Half measures help nobody.`
-    } },
-  { id: 'win-again', ctx: 'win', tag: 'Podium Pen', when: (f) => f.position === 1,
-    q: (f, v = 0) => [
-      `Another look at the win at ${f.track}: was the margin comfortable, or did it only look that way from the grandstand?`,
-      `You won at ${f.track}. What was the moment the race actually turned?`,
-      `Victory at ${f.track}. Which part of that win do you trust enough to repeat?`
-    ][v % 3],
-    a: {
-      humble: () => `The margin on the timing screen is kinder than it felt from the car. I had to work for every lap of that, and the crew gave me something I could trust when the tyres started to go. I will enjoy it tonight and then get back to the ordinary work.`,
-      bold: () => `I came here expecting to be in that fight, and the race went the way I wanted once I got the first stint right. A win like that is not a surprise to me. I intend to be in the same place next time the lights go out.`,
-      technical: () => `The race turned in the middle stint, when the rear stayed with me and the people around me started to slide. I managed the gap instead of chasing a lap record. The data from those laps is what I will take to the next round.`,
-      diplomatic: () => `A lot of people made that win possible, from the garage to the people who backed the weekend. I drove the laps, but I did not do it on my own. I would rather share the credit than pretend otherwise.`
-    } },
-  { id: 'form-streak', ctx: 'post-race', tag: 'Form Guide', when: (f) => !!f.position && !f.dnf,
-    q: (f, v = 0) => [
-      `${P(f.position)} at ${f.track}. Is this a streak you can trust, or one good afternoon?`,
-      `People are starting to talk about your recent form after ${f.track}. How much of that is real pace?`,
-      `After ${P(f.position)} here, what does the last few rounds actually say about you?`
-    ][v % 3],
-    a: {
-      bold: () => `The results are stacking up and I am not going to pretend that is luck. We have been quick for more than one weekend, and the people around me know it. I expect that to continue, and I am not interested in talking it down.`,
-      humble: () => `One result does not make a season, and I know how quickly this field can turn it around. I am pleased with the day, and I am also aware of how much is still left to prove. Ask me again after a few more rounds.`,
-      technical: () => `The lap time is more consistent than it was a month ago, and that is set-up work plus cleaner exits rather than a speech. We are using the tyres in a narrower window now. That is the part I trust, not the headline.`,
-      diplomatic: () => `The team has given me a car I can lean on, and if the form holds it is their work as much as mine. I would rather keep the garage together than start claiming a streak. The next round will say more than I can today.`
-    } },
-  { id: 'dnf-plain', ctx: 'incident', tag: 'Retirement Desk', when: (f) => !!f.dnf,
-    q: (f, v = 0) => [
-      `You did not finish at ${f.track}. What happened, in your own words?`,
-      `A retirement at ${f.track} changes the championship maths. How do you see it tonight?`,
-      `The car stopped at ${f.track}. Was that reliability, a mistake, or racing?`
-    ][v % 3],
-    a: {
-      'own-it': () => `I will look at the data before I dress it up for anyone. If it was my mistake, I will say so in this room rather than hide behind the car. If it was the car, the engineers will say so and I will back them.`,
-      diplomatic: () => `It is a bad day, not a verdict on the season, and I am not going to start blaming people while the car is still warm. We will repair it, reset the plan and go again. That is the only useful thing to say tonight.`,
-      bold: () => `Retirements happen in this series, and they do not change what I think we can do next time out. I would rather lose a Sunday than pretend the pace was not there. We will be back on it at the next round.`,
-      humble: () => `I hate letting the crew down with a car that does not see the flag, because they put the hours in before I ever left the garage. That sits with me tonight. I owe them a cleaner weekend.`
-    } },
-  { id: 'weather-call', ctx: 'paddock', tag: 'Weather Desk', when: () => true,
-    q: (f, v = 0) => [
-      `The forecast for ${f.track} kept changing. How much did the weather decide the race?`,
-      `Was ${f.track} a weather race, or did the pace just come out in the wash?`,
-      `Drivers were split on the conditions at ${f.track}. Where did you stand once the track changed?`
-    ][v % 3],
-    a: {
-      technical: () => `We watched the radar and the tyre temperatures, not the gossip in the paddock. When the track moved, we moved with it, and that is why the last stint held together. The weather was a factor, not an excuse.`,
-      humble: () => `I got one call right and one call late, and the weather does not care about either of those. I would rather admit the late one than pretend I read the sky perfectly. There is a lesson in that for the next wet weekend.`,
-      bold: () => `Changing conditions suit me, and I would rather race a moving track than a procession where nothing happens. I felt comfortable once the grip started to shift. That is the kind of race I want more of.`,
-      diplomatic: () => `Everyone had the same forecast, and the teams that adapted quickest looked clever afterwards. I am not going to criticise anyone who got caught out by it. We will take what we learned and leave the rest.`
     } }
 ]
 
-const PRE_BANK: Tpl[] = [
-  { id: 'pre-title', ctx: 'championship', tag: 'Pre-Race Media Day', when: () => true,
-    q: (f, v = 0) => [
-      `You arrive at ${f.track} ${P(f.champPos)} in the championship. What does this weekend need to do for the title?`,
-      `Media day at ${f.track}: are you racing the championship, or just the next start?`,
-      `${f.track} is next. With the table as it is, where is the pressure?`
-    ][v % 3],
-    a: {
-      bold: (f) => `I am here to take points off the people ahead of me, and I am not going to dress that up as a learning weekend. ${P(f.champPos)} is a position, not a ceiling. Sunday is where that gets tested.`,
-      humble: () => `I will treat it as one weekend and let the table wait until Sunday night. Talking about the championship on Thursday has never made a car faster. I would rather do the practice properly.`,
-      diplomatic: () => `Everyone in the fight has a case, and I would rather talk about the car than the permutations. The people ahead of me have earned that. I will try to make their weekend uncomfortable without making enemies of the paddock.`,
-      'mind-games': (f) => `The people ahead of me have more to lose this weekend than I do, and they know it even if they will not say so. ${f.rival ? `${rf(f)} can spend Thursday checking the table.` : 'They can spend Thursday checking the table.'} I will spend it on the car.`
-    } },
-  { id: 'pre-rival', ctx: 'rival', tag: 'Pre-Race Media Day', when: () => true,
-    q: (f, v = 0) => [
-      `${rv(f)} is the name next to yours on the entry list. Are you expecting a fight?`,
-      `Before ${f.track}, how do you see the battle with ${rf(f)}?`,
-      `The paddock wants a ${rf(f)} versus you story this weekend. Is that fair?`
-    ][v % 3],
-    a: {
-      diplomatic: (f) => `I expect ${rf(f)} to be quick, and that is useful because it keeps me honest. We have raced each other hard before and I expect the same again. I would rather it stayed on the track.`,
-      bold: (f) => `If ${rf(f)} is close, good, because I would rather beat the quick ones than inherit a quiet race. I know where I was stronger last time. I intend to use that on Sunday.`,
-      'trash-talk': (f) => `${rf(f)} has had enough weekends of talking about me, and this one is mine if the car comes to me. I am not interested in a polite little battle for the cameras. They can read the result afterwards.`,
-      humble: () => `I will race whoever is alongside me, because names on a graphic do not change the braking point. If I get that wrong, the other driver will take the place and they will deserve it. That is all I am thinking about.`
-    } },
-  { id: 'pre-track', ctx: 'paddock', tag: 'Pre-Race Media Day', when: () => true,
-    q: (f, v = 0) => [
-      `What does ${f.track} usually ask of you, and what are you changing this time?`,
-      `Media day question: is ${f.track} a track you trust, or one you are still learning?`,
-      `Before practice at ${f.track}, where do you expect the lap time to come from?`
-    ][v % 3],
-    a: {
-      technical: (f) => `${f.track} rewards a stable rear and a clean exit, and that is what we will chase on Friday rather than a headline lap. If the car is nervous on entry, the race will be long. I would rather find that out in practice.`,
-      humble: () => `I have homework to do before I talk about the race, and practice will tell us more than I can today. I would rather sound careful on Thursday than confident and wrong on Sunday. The track will answer soon enough.`,
-      bold: () => `I like this place, and if the car comes to me I expect to be in the fight from the first stint. I am not here to circulate and hope for retirements. Friday will show whether that confidence is earned.`,
-      diplomatic: () => `Every team says the same thing on Thursday, and the stopwatch on Friday is the honest answer. I am not going to promise a result before we have turned a wheel. We will talk again when the times are real.`
-    } },
-  { id: 'pre-sponsor', ctx: 'sponsor', tag: 'Pre-Race Media Day', when: (f) => !!f.sponsor,
-    q: (f, v = 0) => [
-      `${sp(f)} are on the car this weekend. What do they need to see from you?`,
-      `Sponsor day at ${f.track}: how do you balance their targets with the race?`,
-      `${sp(f)} have been visible all week. Does that change how you approach ${f.track}?`
-    ][v % 3],
-    a: {
-      'sponsor-plug': (f) => `${sp(f)} back the work, not just the result, and I want them to see a clean, serious weekend. Their name is on the car for a reason. I intend to drive like that matters.`,
-      diplomatic: () => `Their support matters, and my job on track stays the same whether the cameras are on the sponsor or not. I will not turn a media day into an advert. I will also not pretend the partnership is irrelevant.`,
-      humble: () => `I am grateful for the backing, and the best thanks is a tidy race rather than a speech on Thursday. I know what a bad weekend costs the people who pay for this. That is enough motivation.`,
-      bold: () => `They did not sign up to watch me circulate, and I intend to give them something to shout about. A quiet weekend does nobody any good. I would rather be talked about for the right reasons on Sunday.`
-    } }
-]
+/** Every press question template (v1.5.7 originals + the v1.5.34 expansion). */
+export const BANK: Tpl[] = [...LEGACY_BANK, ...EXTRA_BANK]
+export const INTERVIEW_BANK_SIZE = BANK.length
 
 // ───────────────────────── building sessions from the career
 
-function shuffle<T>(xs: T[], r: () => number): T[] { const a = [...xs]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
 
-export function factsFor(st: CareerState, season: Season, r: Round): InterviewFacts {
+/** Running career history before a round (real settled rounds only), for milestones and streaks. */
+export interface InterviewHistory { races: number; wins: number; podiums: number; winStreak: number; podiumStreak: number }
+const EMPTY_HIST: InterviewHistory = { races: 0, wins: 0, podiums: 0, winStreak: 0, podiumStreak: 0 }
+const WET = new Set(['drizzle', 'light_rain', 'rain'])
+
+export function factsFor(st: CareerState, season: Season, r: Round, hist: InterviewHistory = EMPTY_HIST): InterviewFacts {
   const res = r.result
   const car = st.cars.find((c) => c.uid === season.carUid)
   const zones = r.sessionDamage?.at(-1)?.zones ?? null
@@ -392,14 +239,28 @@ export function factsFor(st: CareerState, season: Season, r: Round): InterviewFa
   const open = spDef?.d?.objectives.find((o) => !spDef.s.met.includes(o.id))
   const tbl = standingsLite(season)
   const mePos = tbl.findIndex((x) => x.id === 'me') + 1
+  const position = res?.dnf ? undefined : res?.position
+  const grid = r.qualifying?.position
+  const win = position === 1, podium = !!position && position <= 3
+  let timeOfDay: InterviewFacts['timeOfDay']
+  try { timeOfDay = r.raceConditions?.timeOfDay ?? nightPlanFor(season, r).timeOfDay } catch { timeOfDay = undefined }
+  const idx = season.rounds.findIndex((x) => x.id === r.id)
   return {
     track: r.track.name, series: st.seriesNames[season.series] ?? season.series, car: (car && CAREER_CARS.find((c) => c.id === car.carId)?.name) || 'the car', round: r.index,
-    position: res?.dnf ? undefined : res?.position, grid: r.qualifying?.position, field: season.rivals.length + 1, dnf: !!res?.dnf, dnfReason: res?.dnf?.reason,
+    position, grid, field: season.rivals.length + 1, dnf: !!res?.dnf, dnfReason: res?.dnf?.reason,
     damagePct, fault, clean: res?.clean,
     rival: rr?.p ? { name: rr.p.name, position: rr.x.position, ahead: rr.x.position < me } : undefined,
     sponsor: spDef?.d ? { name: spDef.d.name, objective: open?.label ?? null } : undefined,
     team: st.team ? TEAMS.find((t) => t.id === st.team!.id)?.name : undefined,
-    champPos: mePos || undefined, champGap: mePos > 1 ? tbl[0].points - (tbl[mePos - 1]?.points ?? 0) : undefined
+    champPos: mePos || undefined, champGap: mePos > 1 ? tbl[0].points - (tbl[mePos - 1]?.points ?? 0) : undefined,
+    gained: position && grid ? grid - position : undefined,
+    wet: r.raceConditions ? WET.has(r.raceConditions.weather) : undefined,
+    timeOfDay,
+    firstWin: win && hist.wins === 0, firstPodium: podium && hist.podiums === 0,
+    races: hist.races + 1,
+    winStreak: win ? hist.winStreak + 1 : 0, podiumStreak: podium ? hist.podiumStreak + 1 : 0,
+    roundsLeft: idx >= 0 ? season.rounds.length - idx - 1 : undefined,
+    cupActive: (st.cup?.seasons ?? []).some((c) => c.rounds.some((x) => x.status !== 'done'))
   }
 }
 function standingsLite(season: Season): { id: string; points: number }[] {
@@ -408,32 +269,101 @@ function standingsLite(season: Season): { id: string; points: number }[] {
   return [...pts].map(([id, points]) => ({ id, points })).sort((a, b) => b.points - a.points)
 }
 
-const CLASSIC = new Set(['race-pace', 'win-real-deal', 'podium-close', 'incident', 'repair-bill', 'quali', 'rival-jab', 'sponsor-call', 'team-rumour', 'title-fight', 'track-limits'])
-const CTX_ORDER = (f: InterviewFacts): InterviewContext[] => [f.position === 1 ? 'win' : f.position && f.position <= 3 ? 'podium' : 'post-race', ...(f.dnf || f.damagePct >= 20 ? ['incident' as const] : []), 'rival', 'championship', 'sponsor', 'damage', 'post-quali', 'team', 'paddock']
+/** Context priority for a session: outcome first, then the story of the race, then the people, then the paddock. */
+export function contextOrder(f: InterviewFacts): InterviewContext[] {
+  const field = f.field ?? 20
+  const outcome: InterviewContext = f.dnf ? 'incident' : f.position === 1 ? 'win' : f.position && f.position <= 3 ? 'podium' : f.position && f.position <= 10 ? 'points' : f.position && f.position > Math.ceil(field * 0.7) ? 'backmarker' : f.position ? 'midfield' : 'post-race'
+  const story: InterviewContext[] = []
+  if (f.firstWin || f.firstPodium || (f.races && [1, 5, 10, 25, 50, 75, 100].includes(f.races))) story.push('milestone')
+  if ((f.winStreak ?? 0) >= 2 || (f.podiumStreak ?? 0) >= 3) story.push('streak')
+  if ((f.gained ?? 0) >= 4) story.push('comeback')
+  if ((f.gained ?? 0) <= -3) story.push('dropped')
+  if (f.wet || (f.timeOfDay && f.timeOfDay !== 'day')) story.push('weather')
+  if (!f.dnf && f.damagePct >= 20) story.push('incident')
+  if (f.damagePct >= 8) story.push('damage')
+  const people: InterviewContext[] = ['rival', 'championship', 'sponsor', ...(f.cupActive ? ['cup' as const] : []), 'team', 'contract']
+  return [...new Set<InterviewContext>([outcome, 'post-race', ...story, 'post-quali', ...people, 'strategy', 'paddock'])]
+}
 
-/** A press session (3 questions) for a settled real round. */
-export function interviewFor(st: CareerState, season: Season, r: Round): Interview | null {
-  if (r.status !== 'done' || !r.result || r.result.fixture) return null
-  const f = factsFor(st, season, r)
-  const rnd = rng(`interview|${season.id}|${r.id}`)
-  const recent = recentQuestionIds(st)
+function shuffle<T>(xs: T[], r: () => number): T[] { const a = [...xs]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
+
+/**
+ * Pick the questions for one session. Candidates already asked in the cooldown window are excluded; one question per context in
+ * priority order (outcome first, at most one "post-race" generic), then any eligible rested question, and only if every eligible
+ * question is resting does the least recently asked one come back.
+ */
+export function pickQuestions(f: InterviewFacts, recentIds: readonly string[], rnd: () => number, n = INTERVIEW_QUESTIONS): Tpl[] {
+  const resting = new Set(recentIds)
+  const eligible = BANK.filter((t) => { try { return t.when(f) } catch { return false } })
   const picked: Tpl[] = []
-  for (const ctx of CTX_ORDER(f)) {
-    const opts = BANK.filter((t) => t.ctx === ctx && t.when(f) && !picked.includes(t))
-    const fresh = opts.filter((t) => !recent.has(t.id))
-    const use = fresh.length ? fresh : opts
-    const classic = use.filter((t) => CLASSIC.has(t.id))
-    const pool = classic.length ? classic : use
-    if (pool.length) picked.push(pool[Math.floor(rnd() * pool.length)])
-    if (picked.length >= 3) break
+  const take = (pool: Tpl[]) => { const opts = pool.filter((t) => !picked.includes(t) && !resting.has(t.id)); if (opts.length) picked.push(opts[Math.floor(rnd() * opts.length)]); return opts.length > 0 }
+  const order = contextOrder(f)
+  // the first question is always about the result itself
+  take(eligible.filter((t) => t.ctx === order[0])) || take(eligible.filter((t) => t.ctx === 'post-race'))
+  for (const ctx of order.slice(1)) {
+    if (picked.length >= n) break
+    if (ctx === 'post-race' && picked.some((t) => t.ctx === order[0])) continue
+    take(eligible.filter((t) => t.ctx === ctx))
   }
-  const journalists = shuffle(JOURNALISTS, rnd)
-  const questions: InterviewQuestion[] = picked.map((t, i) => ({
-    id: t.id, context: t.ctx, tag: t.tag, journalist: journalists[i % journalists.length][0], outlet: journalists[i % journalists.length][1], text: t.q(f, Math.floor(rnd() * 3)),
-    answers: shuffle(Object.entries(t.a).map(([tone, fn]) => ({ id: `${t.id}:${tone}`, tone: tone as InterviewTone, text: fn!(f) })), rnd)
-  }))
-  const tag = questions[0]?.tag ?? 'Paddock Mic'
-  return { id: `iv:${season.id}:${r.id}`, at: r.date, title: `${f.position ? `P${f.position}` : f.dnf ? 'DNF' : 'Result'} · R${r.index} ${f.track}`, tag, facts: f, questions }
+  while (picked.length < n && take(eligible)) { /* any rested eligible question */ }
+  if (picked.length < n) {
+    // everything eligible is resting: bring back the ones asked longest ago
+    const age = (id: string) => { const i = recentIds.lastIndexOf(id); return i < 0 ? -1 : i }
+    const back = eligible.filter((t) => !picked.includes(t)).sort((a, b) => age(a.id) - age(b.id))
+    picked.push(...back.slice(0, n - picked.length))
+  }
+  return picked
+}
+
+const realRound = (r: Round) => r.status === 'done' && !!r.result && !r.result.fixture
+interface Plan { byRound: Map<string, Interview>; order: string[] }
+const PLAN_CACHE = new WeakMap<CareerState, Plan>()
+
+/** Every settled real round in race order, each with its press session; each excludes the questions of the sessions before it. */
+export function interviewPlan(st: CareerState): Plan {
+  const hit = PLAN_CACHE.get(st)
+  if (hit) return hit
+  const rounds: { season: Season; r: Round; si: number }[] = []
+  st.seasons.forEach((season, si) => { for (const r of season.rounds) if (realRound(r)) rounds.push({ season, r, si }) })
+  rounds.sort((a, b) => a.r.date.localeCompare(b.r.date) || a.si - b.si || a.r.index - b.r.index)
+  const saved = st.interviews?.recent ?? []
+  const byRound = new Map<string, Interview>()
+  const order: string[] = []
+  const asked: string[][] = []
+  let hist: InterviewHistory = { ...EMPTY_HIST }
+  for (const { season, r } of rounds) {
+    const f = factsFor(st, season, r, hist)
+    const id = 'iv:' + season.id + ':' + r.id
+    const done = st.interviews?.done?.[id]
+    // questions asked in the previous sessions of this plan + those the save remembers from earlier rounds
+    const window = asked.slice(-INTERVIEW_COOLDOWN_ROUNDS).flat()
+    const remembered = saved.filter((x) => x.roundAt < r.date && x.interview !== id).slice(-INTERVIEW_RECENT_KEEP).map((x) => x.id)
+    const recentIds = [...remembered, ...window]
+    const rnd = rng('interview|' + season.id + '|' + r.id)
+    // an interview already given keeps the questions it was given with (answer keys are question ids)
+    const givenIds = done ? Object.keys(done.answers) : null
+    const picked = givenIds && givenIds.every((q) => BANK.some((t) => t.id === q)) ? givenIds.map((q) => BANK.find((t) => t.id === q)!) : pickQuestions(f, recentIds, rnd)
+    const journalists = shuffle(JOURNALISTS, rnd)
+    const questions: InterviewQuestion[] = picked.map((t, i) => ({
+      id: t.id, context: t.ctx, tag: t.tag, journalist: journalists[i % journalists.length][0], outlet: journalists[i % journalists.length][1], text: t.q(f),
+      answers: shuffle(Object.entries(t.a).map(([tone, fn]) => ({ id: t.id + ':' + tone, tone: tone as InterviewTone, text: fn!(f) })), rnd)
+    }))
+    const tag = questions[0]?.tag ?? 'Paddock Mic'
+    byRound.set(r.id + '|' + season.id, { id, at: r.date, title: (f.position ? 'P' + f.position : f.dnf ? 'DNF' : 'Result') + ' · R' + r.index + ' ' + f.track, tag, facts: f, questions })
+    order.push(r.id + '|' + season.id)
+    asked.push(givenIds ?? picked.map((t) => t.id))
+    const pos = r.result!.dnf ? 0 : r.result!.position
+    hist = { races: hist.races + 1, wins: hist.wins + (pos === 1 ? 1 : 0), podiums: hist.podiums + (pos >= 1 && pos <= 3 ? 1 : 0), winStreak: pos === 1 ? hist.winStreak + 1 : 0, podiumStreak: pos >= 1 && pos <= 3 ? hist.podiumStreak + 1 : 0 }
+  }
+  const plan = { byRound, order }
+  PLAN_CACHE.set(st, plan)
+  return plan
+}
+
+/** A press session (4 questions) for a settled real round. */
+export function interviewFor(st: CareerState, season: Season, r: Round): Interview | null {
+  if (!realRound(r)) return null
+  return interviewPlan(st).byRound.get(r.id + '|' + season.id) ?? null
 }
 
 /** Friday of the next race weekend, or the Friday after a finale. */
@@ -444,28 +374,21 @@ export function postRaceDeadline(season: Season, r: Round): string {
 export function preRaceDeadline(r: Round): string { return practiceDay(r.date) }
 export function preRaceOpens(r: Round): string { return addDays(practiceDay(r.date), -1) }
 
-const recentQuestionIds = (st: CareerState): Set<string> => {
-  const ids = new Set<string>()
-  const done = Object.values(st.interviews?.done ?? {}).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 6)
-  for (const r of done) for (const aid of Object.values(r.answers)) ids.add(aid.split(':')[0])
-  return ids
-}
-
 /** Pre-race media day: Thursday or Friday before the next unfinished round. */
 export function preRaceInterview(st: CareerState, season: Season, r: Round): Interview | null {
   if (r.status === 'done') return null
   const f = factsFor(st, season, r)
   const rnd = rng(`prerace|${season.id}|${r.id}`)
-  const recent = recentQuestionIds(st)
-  const pool = PRE_BANK.filter((t) => t.when(f))
+  const recent = new Set((st.interviews?.recent ?? []).slice(-INTERVIEW_RECENT_KEEP).map((x) => x.id))
+  const pool = BANK.filter((t) => t.when(f) && (t.ctx === 'paddock' || t.ctx === 'team' || t.ctx === 'championship' || t.ctx === 'sponsor' || t.ctx === 'rival'))
   const fresh = pool.filter((t) => !recent.has(t.id))
-  const picked = shuffle(fresh.length >= 3 ? fresh : pool, rnd).slice(0, 3)
+  const picked = (fresh.length >= INTERVIEW_QUESTIONS ? fresh : pool).slice(0, INTERVIEW_QUESTIONS)
   if (!picked.length) return null
-  const journalists = shuffle(JOURNALISTS, rnd)
+  const journalists = [...JOURNALISTS].sort(() => rnd() - 0.5)
   const questions: InterviewQuestion[] = picked.map((t, i) => ({
     id: t.id, context: t.ctx, tag: t.tag, journalist: journalists[i % journalists.length][0], outlet: journalists[i % journalists.length][1],
-    text: t.q(f, Math.floor(rnd() * 3)),
-    answers: shuffle(Object.entries(t.a).map(([tone, fn]) => ({ id: `${t.id}:${tone}`, tone: tone as InterviewTone, text: fn!(f) })), rnd)
+    text: t.q(f),
+    answers: Object.entries(t.a).map(([tone, fn]) => ({ id: `${t.id}:${tone}`, tone: tone as InterviewTone, text: fn!(f) }))
   }))
   return { id: `ivpre:${season.id}:${r.id}`, at: `${preRaceOpens(r)}T09:00:00.000Z`, title: `Media day · R${r.index} ${f.track}`, tag: 'Pre-Race Media Day', facts: f, questions }
 }
@@ -508,12 +431,13 @@ export function expireStaleInterviews(st: CareerState): CareerState {
     }
   }
   if (!changed) return st
-  return { ...st, interviews: { done, missed } }
+  return { ...st, interviews: { done, missed, recent: st.interviews?.recent } }
 }
 export function findInterview(st: CareerState, id: string): Interview | null {
+  for (const iv of interviewPlan(st).byRound.values()) if (iv.id === id) return iv
   for (const s of st.seasons) for (const r of s.rounds) {
-    const iv = interviewFor(st, s, r); if (iv?.id === id) return iv
-    const pre = preRaceInterview(st, s, r); if (pre?.id === id) return pre
+    const pre = preRaceInterview(st, s, r)
+    if (pre?.id === id) return pre
   }
   return null
 }
@@ -555,6 +479,8 @@ export function answerInterview(st: CareerState, id: string, answers: Record<str
   const spiky = Object.entries(answers).some(([, aid]) => /:(trash-talk|mind-games)$/.test(aid))
   s = { ...s, reputation: Math.max(0, (s.reputation ?? 0) + rep), rivalRoster: spiky && rivalName ? s.rivalRoster.map((p) => (p.name === rivalName ? { ...p, rivalry: Math.min(100, p.rivalry + 8) } : p)) : s.rivalRoster }
   const result: InterviewResult = { at, title: iv.title, answers, scores, credits, fine: fineApplied, rep, breakdown, headline, quote: lead.text.split('. ')[0].replace(/\.$/, '') + '.' }
-  s = { ...s, interviews: { done: { ...(s.interviews?.done ?? {}), [id]: result } } }
+  // v1.5.34: remember what was asked so the next sessions rest these questions (persisted in the career save)
+  const recent = [...(s.interviews?.recent ?? []).filter((x) => x.interview !== id), ...iv.questions.map((q) => ({ id: q.id, roundAt: iv.at, interview: id }))].slice(-INTERVIEW_RECENT_KEEP)
+  s = { ...s, interviews: { done: { ...(s.interviews?.done ?? {}), [id]: result }, missed: s.interviews?.missed, recent } }
   return news(s, 'info', `Press: "${headline}". ${credits ? `+${credits} cr in media bonuses.` : 'No media bonus.'}${fineApplied ? ` Fined ${fineApplied} cr.` : ''}`, undefined, at)
 }

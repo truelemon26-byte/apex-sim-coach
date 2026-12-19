@@ -3,11 +3,11 @@
 import { create } from 'zustand'
 import {
   cupLapsFor, acceptCup, activeCup, allCareerCars, buildPool, careerCarById, chooseCupCar, cupInvite, cupLoanFee, declineCup, enterCupRound, ensureRoster, findCupRound, fmtCr, installedState,
-  roundPositionFromAc, settleCupRound, specForCupRound, syncCup, CupError, sessionPayout, paySession, recordCarDamage, hasDamage, blindCompleted, type CareerCar, type CupCarResult, type CupOptions, type ParsedResult, type Zones
+  roundPositionFromAc, settleCupRound, specForCupRound, syncCup, CupError, sessionPayout, paySession, recordCarDamage, hasDamage, blindCompleted, parseLatch, type CareerCar, type CupCarResult, type CupOptions, type ParsedResult, type Zones
 } from '@shared/career'
 import { api } from './api'
 import { useApp } from './store'
-import { useCareer } from './career'
+import { guardDamagedLaunch, useCareer } from './career'
 import { acEnv, installedAcCars, pinSkinFor, poolWithSkins } from './acCareer'
 import { speak } from './voice'
 
@@ -26,7 +26,7 @@ interface CupUI {
   accept: () => Promise<void>
   decline: () => void
   enterAndLaunch: (roundId: string) => Promise<void>
-  onAcResult: (r: { tag: { kind: string; id: string; label: string; fixture?: boolean }; method: 'cm' | 'direct'; result: unknown; file: string | null; damage?: Zones | null; autoEnded?: string | null; telemetry?: { frames: number; sharedMemory: boolean } }) => Promise<void>
+  onAcResult: (r: { tag: { kind: string; id: string; label: string; fixture?: boolean }; method: 'cm' | 'direct'; result: unknown; file: string | null; damage?: Zones | null; autoEnded?: string | null; finishLatch?: unknown; telemetry?: { frames: number; sharedMemory: boolean } }) => Promise<void>
   /** close the cup when its normal season has ended */
   sync: () => void
 }
@@ -61,6 +61,9 @@ export const useCup = create<CupUI>((set, get) => ({
     if (found.round.status === 'upcoming') {
       try { const next = enterCupRound(st, roundId, car, new Date()); await C.save(next); st = next } catch (e) { C.setToast(err(e), 'err'); return }
     }
+    // v1.5.34: Liam's own car in the cup gets the same pre-session damage check (a loaned cup car arrives clean)
+    if (found.cup.car.ownedUid && !(await guardDamagedLaunch(found.cup.car.ownedUid, `${found.round.track?.name ?? 'the'} Clubman Cup round`))) return
+    st = useCareer.getState().st
     const f = findCupRound(st, roundId)!
     const env = await acEnv(true)
     if (env.method === 'unavailable') { C.setToast(`${env.notes.join(' ')} The round is entered; launch it again once Assetto Corsa is available. No second fee.`, 'err'); return }
@@ -88,11 +91,22 @@ export const useCup = create<CupUI>((set, get) => ({
     const found = findCupRound(st, L.roundId)
     if (!found || found.round.status !== 'entered') return
     const res = msg.result as ParsedResult | null
+    // v1.5.33: the finish latch (laps, position) when AC wrote no usable result for a race that did finish
+    const latch = parseLatch(msg.finishLatch, msg.tag.id)
+    if ((!res || !res.ok) && latch?.position) {
+      const car0 = catalog().find((c) => c.id === found.cup.car.carId) ?? careerCarById(found.cup.car.carId)!
+      const ok0 = C.act((s) => settleCupRound(s, L.roundId, { position: latch.position!, finished: true, cleanLaps: latch.laps.filter((l) => l.valid).length, incidents: latch.laps.filter((l) => !l.valid).length, order: [], fixture: !!msg.tag.fixture }, car0))
+      if (ok0) {
+        C.setToast(`No usable Assetto Corsa result, but the race finished (${latch.reason}): settled at P${latch.position} from the live telemetry record.`, 'info')
+        speak(latch.position <= 3 ? `Cup podium. P${latch.position}.` : `P${latch.position} in the Cup.`, { priority: 'coach' })
+      }
+      return
+    }
     if (!res || !res.ok) { C.setToast(`No matching Assetto Corsa result${res?.reason ? ` (${res.reason})` : ''}. The round stays entered: launch it again, no second fee.`, 'err'); return }
     const car = catalog().find((c) => c.id === found.cup.car.carId) ?? careerCarById(found.cup.car.carId)!
-    const pos = roundPositionFromAc('race', res)
+    const pos = roundPositionFromAc('race', res) ?? latch?.position ?? null
     // autoEnded means the session monitor already saw the launched distance. A short race_out is not a DNF.
-    const finished = !!msg.autoEnded || !!blindCompleted('race', res, msg.telemetry) || (pos != null && res.playerLaps.length >= cupLapsFor(found.round.track))
+    const finished = !!msg.autoEnded || !!latch || !!blindCompleted('race', res, msg.telemetry) || (pos != null && res.playerLaps.length >= cupLapsFor(found.round.track))
     const order = res.order.filter((o) => o.position > 0).map((o) => ({ id: found.cup.rivals.find((rv) => rv.name === o.name)?.id ?? '', position: o.position })).filter((x) => x.id)
     const clean = res.playerLaps.filter((l) => l.valid).length
     const ok = C.act((s) => settleCupRound(s, L.roundId, { position: pos ?? found.cup.rivals.length + 1, finished, cleanLaps: clean, incidents: res.playerLaps.filter((l) => !l.valid).length, order, fixture: !!msg.tag.fixture }, car))

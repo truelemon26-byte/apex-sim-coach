@@ -54,7 +54,7 @@ describe('race.ini ends a race on laps and times practice and qualifying', () =>
     const st = weekend()
     const s = st.seasons[0], r = s.rounds[0]
     const ctx = { driverName: 'Liam', installed, weathers: ['3_clear'], pool: ['abarth500'], model: 'abarth500', skin: null as string | null }
-    lapRace(buildRaceIni(specForRound(st, s, r, 'race', ctx).spec), 8)
+    lapRace(buildRaceIni(specForRound(st, s, r, 'race', ctx).spec), 10) // Clubman tier raceLaps is 10
     const practice = specForRound(st, s, r, 'practice', { ...ctx, practiceMin: 40 }).spec
     const quali = specForRound(st, s, r, 'qualifying', { ...ctx, qualifyingMin: 15 }).spec
     expect(parseIni(buildRaceIni(practice)).SESSION_0).toMatchObject({ TYPE: '1', DURATION_MINUTES: '40', SPAWN_SET: 'PIT' })

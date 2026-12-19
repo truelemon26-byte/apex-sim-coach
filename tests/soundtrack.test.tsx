@@ -25,8 +25,8 @@ const setSt = (p: Record<string, unknown>, extra: Record<string, unknown> = {}) 
 
 describe('soundtrack rules', () => {
   it('Dj Ap3Xxx tracks plus the twenty-three supplied songs; defaults on, 35%, shuffle, duck 25%', () => {
-    expect(S.SOUNDTRACK.map((t) => t.title)).toEqual(['Circle in the Smoke', 'Midnight Velocity', 'Midnight Tarmac Chase', 'Born For The Street', 'Fast Lane Crown', 'Fast Lane Heart', 'Full Throttle Heart', 'Green Light Run', 'Aim Higher', 'Big Whip Big Steps', 'Big Whip Big Win', 'Born For This', 'Born To Rise', 'Built For The Top', 'Built To Win', 'Champion Heart', 'Redline Whiskey', 'Steel Machine', 'Redline on the Asphalt', 'Claim We Crown', 'Velocity of Dawn', 'Blue Lights Run', 'Fast Lane Payday', 'Built From The Frame', 'Luxury Cruise', 'Drifting Cars'])
-    expect(S.SOUNDTRACK.filter((t) => t.art === 'webm').map((t) => t.album)).toEqual(['Concrete Rituals', 'Tarmac Theory', 'London Night Velocity'])
+    expect(S.SOUNDTRACK.map((t) => t.title)).toEqual(['Circle in the Smoke', 'Midnight Velocity', 'Midnight Tarmac Chase', 'Empire of One', 'Gravity Left Behind', 'Titanium Bones', 'Born For The Street', 'Fast Lane Crown', 'Fast Lane Heart', 'Full Throttle Heart', 'Green Light Run', 'Aim Higher', 'Big Whip Big Steps', 'Big Whip Big Win', 'Born For This', 'Born To Rise', 'Built For The Top', 'Built To Win', 'Champion Heart', 'Redline Whiskey', 'Steel Machine', 'Redline on the Asphalt', 'Claim We Crown', 'Velocity of Dawn', 'Blue Lights Run', 'Fast Lane Payday', 'Built From The Frame', 'Luxury Cruise', 'Drifting Cars'])
+    expect(S.SOUNDTRACK.filter((t) => t.art === 'webm').map((t) => t.album)).toEqual(['Concrete Rituals', 'Tarmac Theory', 'London Night Velocity', 'Sovereign Reign', 'Velvet Horizon', 'Sovereign Intent'])
     const covers = S.SOUNDTRACK.filter((t) => t.art === 'cover')
     expect(covers.map((t) => [t.id, t.artist, t.album, t.cover])).toEqual([
       ['born-for-the-street', 'Street Kings', 'No Brakes', 'street-kings-no-brakes'],
@@ -57,9 +57,9 @@ describe('soundtrack rules', () => {
     for (const t of S.SOUNDTRACK) { expect(existsSync('resources/soundtrack/' + t.id + '.mp3')).toBe(true); if (t.cover) expect(existsSync('resources/soundtrack/art/' + t.cover + '.webp')).toBe(true) }
     expect(covers.every((t) => t.cover && t.artist && t.album)).toBe(true)
     expect(S.SOUNDTRACK_ARTIST).toBe('Dj Ap3Xxx'); expect(S.SOUNDTRACK_CREDIT).toMatch(/^Music: Dj Ap3Xxx/)
-    expect(S.soundtrackSettings(null)).toEqual({ enabled: true, volume: 0.35, shuffle: true, duck: 0.25 })
+    expect(S.soundtrackSettings(null)).toEqual({ enabled: true, volume: 0.65, shuffle: true, duck: 0.05 }) // 0a6c994: music 65%, ducked to an absolute 5%
     expect(S.soundtrackSettings({ soundtrack: { volume: 7, duck: -1 } })).toMatchObject({ volume: 1, duck: 0 })
-    expect(S.musicTarget({ settings: S.soundtrackSettings({ soundtrack: { volume: 0.4, duck: 0.25 } }), simRunning: false, voiceBusy: true })).toBeCloseTo(0.1)
+    expect(S.musicTarget({ settings: S.soundtrackSettings({ soundtrack: { volume: 0.4, duck: 0.25 } }), simRunning: false, voiceBusy: true })).toBeCloseTo(0.25) // duck is an absolute level since 0a6c994
   })
   it('shuffle is a permutation that never repeats the last track first; rotate plays in order after the last', () => {
     for (let seed = 1; seed < 200; seed++) {
@@ -72,8 +72,8 @@ describe('soundtrack rules', () => {
   })
   it('target volume: off or AC running = silent; ducked under voice lines', () => {
     const s = S.soundtrackSettings(null)
-    expect(S.musicTarget({ settings: s, simRunning: false, voiceBusy: false })).toBe(0.35)
-    expect(S.musicTarget({ settings: s, simRunning: false, voiceBusy: true })).toBeCloseTo(0.35 * S.DUCK_LEVEL)
+    expect(S.musicTarget({ settings: s, simRunning: false, voiceBusy: false })).toBe(0.65)
+    expect(S.musicTarget({ settings: s, simRunning: false, voiceBusy: true })).toBeCloseTo(S.DUCK_LEVEL)
     expect(S.musicTarget({ settings: s, simRunning: true, voiceBusy: false })).toBe(0)
     expect(S.musicTarget({ settings: { ...s, enabled: false }, simRunning: false, voiceBusy: false })).toBe(0)
   })
@@ -139,13 +139,13 @@ describe('player', () => {
   it('starts a track and fades in to the music volume', () => {
     st.tick(); expect(created).toHaveLength(1); expect(audio().paused).toBe(false)
     expect(st.useSoundtrack.getState().track).toBeTruthy(); expect(st.useSoundtrack.getState().playing).toBe(true)
-    vi.advanceTimersByTime(S.FADE_IN_MS + 100); expect(audio().volume).toBeCloseTo(0.35)
+    vi.advanceTimersByTime(S.FADE_IN_MS + 100); expect(audio().volume).toBeCloseTo(0.65)
   })
   it('ducks under narration / a generated voice line and comes back up after', () => {
     st.tick(); vi.advanceTimersByTime(2000)
-    st._setGenSpeaking(true); vi.advanceTimersByTime(S.DUCK_MS + 100); expect(audio().volume).toBeCloseTo(0.35 * S.DUCK_LEVEL)
-    st._setGenSpeaking(false); vi.advanceTimersByTime(S.FADE_IN_MS + 100); expect(audio().volume).toBeCloseTo(0.35)
-    vo.narrateEvent('race.win'); st.tick(); vi.advanceTimersByTime(S.DUCK_MS + 100); expect(audio().volume).toBeCloseTo(0.35 * S.DUCK_LEVEL)
+    st._setGenSpeaking(true); vi.advanceTimersByTime(S.DUCK_MS + 100); expect(audio().volume).toBeCloseTo(S.DUCK_LEVEL)
+    st._setGenSpeaking(false); vi.advanceTimersByTime(S.FADE_IN_MS + 100); expect(audio().volume).toBeCloseTo(0.65)
+    vo.narrateEvent('race.win'); st.tick(); vi.advanceTimersByTime(S.DUCK_MS + 100); expect(audio().volume).toBeCloseTo(S.DUCK_LEVEL)
   })
   it('fades out and stops when AC launches, never plays during the race, resumes after', () => {
     st.tick(); vi.advanceTimersByTime(2000)
@@ -155,7 +155,7 @@ describe('player', () => {
     st.tick(); vi.advanceTimersByTime(3000); expect(audio().paused).toBe(true) // still silent while AC runs
     expect(st.useSoundtrack.getState().playing).toBe(false)
     launch = null; st.tick(); vi.advanceTimersByTime(S.FADE_IN_MS + 100)
-    expect(audio().paused).toBe(false); expect(audio().volume).toBeCloseTo(0.35)
+    expect(audio().paused).toBe(false); expect(audio().volume).toBeCloseTo(0.65)
   })
   it('Settings: off stops it, volume changes the level, skip moves to another track; the tray hand-off stops it at once', () => {
     st.tick(); vi.advanceTimersByTime(2000)
@@ -170,7 +170,7 @@ describe('player', () => {
     setSt({ shuffle: false }); st.tick()
     const ids: string[] = [st.useSoundtrack.getState().track!.id]
     for (let i = 0; i < 3; i++) { created.at(-1)!.onended!(); ids.push(st.useSoundtrack.getState().track!.id) }
-    expect(ids).toEqual(['circle-in-the-smoke', 'midnight-velocity', 'midnight-tarmac-chase', 'born-for-the-street'])
+    expect(ids).toEqual(['circle-in-the-smoke', 'midnight-velocity', 'midnight-tarmac-chase', 'empire-of-one'])
   })
   it('the tray hand-off stops music with narration; tray reopen comes back through tick()', () => {
     const t = readFileSync(join(ROOT, 'src/renderer/src/lib/tray.ts'), 'utf8')
@@ -205,7 +205,8 @@ describe('Now playing widget', () => {
     expect(host.querySelector('[data-testid="now-playing"]')!.getAttribute('data-expanded')).toBe('0')
     expect(host.querySelector('[data-testid="now-playing-title"]')).toBeNull()
     await act(async () => { st.useSoundtrack.setState({ playing: false }) })
-    expect(host.querySelector('[data-testid="now-playing"]')).toBeNull() // hidden while AC runs / music off
+    // 4e4c5b6: the widget stays as a compact chip while paused so one button plays the music again
+    expect(host.querySelector('[data-testid="now-playing-toggle"]')!.getAttribute('aria-label')).toBe('Play music')
     root.unmount()
   })
   it('reduced motion: still poster only, no looping video', async () => {

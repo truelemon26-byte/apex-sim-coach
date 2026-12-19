@@ -32,6 +32,10 @@ export const SOUNDTRACK: SoundtrackTrack[] = [
   { id: 'circle-in-the-smoke', title: 'Circle in the Smoke', album: 'Concrete Rituals', genre: 'UK Drill-Garage Fusion', durationS: 168, art: 'webm' },
   { id: 'midnight-velocity', title: 'Midnight Velocity', album: 'Tarmac Theory', genre: 'Modern Trap', durationS: 163, art: 'webm' },
   { id: 'midnight-tarmac-chase', title: 'Midnight Tarmac Chase', album: 'London Night Velocity', genre: 'Drum and Bass', durationS: 160, art: 'webm' },
+  // v1.5.37: three new tracks from Liam (MP3 + animated artwork MP4). Album and genre from each file's own tags.
+  { id: 'empire-of-one', title: 'Empire of One', album: 'Sovereign Reign', genre: 'Modern Trap', durationS: 162.9, art: 'webm' },
+  { id: 'gravity-left-behind', title: 'Gravity Left Behind', album: 'Velvet Horizon', genre: 'Liquid Drum & Bass', durationS: 176.7, art: 'webm' },
+  { id: 'titanium-bones', title: 'Titanium Bones', album: 'Sovereign Intent', genre: 'Hardcore Trap', durationS: 162.2, art: 'webm' },
   ...SOUNDTRACK_COVERS.map(suppliedTrack)
 ]
 /** Name shown under the song title. A supplied track with no cover yet has no artist, so it is not credited to Dj Ap3Xxx. */

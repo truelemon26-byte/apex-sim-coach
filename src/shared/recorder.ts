@@ -12,7 +12,7 @@
 //    official time (±1%) the trace is flagged, the sim's time still wins.
 //  • the first lap after joining mid-lap or leaving the pits is an OUT lap; a lap ending in the pits
 //    is an IN lap. Neither counts as a timed lap.
-import type { Lap, LapTrace, Session, SimId, TelemetryFrame } from './types'
+import type { Lap, LapStats, LapTrace, Session, SimId, TelemetryFrame } from './types'
 import { sectorSplits } from './sim/synth'
 
 export interface RecorderEvents {
@@ -48,10 +48,108 @@ interface LapState {
   paused: number
   /** in the pit flag at racing speed (mod tracks with pit boxes on the road): ignored, noted */
   pitAtSpeed: boolean
+  /** v1.5.33 coaching channel totals */
+  acc: StatsAcc
+  /** v1.5.33 metres between stored samples (doubles each time the trace is thinned) */
+  minStep: number
 }
 
 /** Above this speed an in-pit flag is treated as a track-data quirk, not a pit visit (pit limiters are 60–80 km/h). */
 export const PIT_SPEED_MAX = 25
+
+/** v1.5.33: samples per lap trace before it is thinned (every other sample dropped, spacing doubled).
+ * Keeps memory bounded on very long laps and hours of free roam; a normal lap never gets near it. */
+export const MAX_TRACE_SAMPLES = 40000
+
+type Q4 = [number, number, number, number]
+interface QuadAcc { sum: number[]; max: number[]; n: number }
+const quadAcc = (): QuadAcc => ({ sum: [0, 0, 0, 0], max: [-Infinity, -Infinity, -Infinity, -Infinity], n: 0 })
+function addQuad(a: QuadAcc, v: readonly number[] | undefined) {
+  if (!v || v.length !== 4) return
+  for (let i = 0; i < 4; i++) { a.sum[i] += v[i]; if (v[i] > a.max[i]) a.max[i] = v[i] }
+  a.n++
+}
+const r1 = (x: number) => Math.round(x * 10) / 10
+const quadAvg = (a: QuadAcc): Q4 | undefined => (a.n ? (a.sum.map((s) => r1(s / a.n)) as Q4) : undefined)
+const quadMax = (a: QuadAcc): Q4 | undefined => (a.n ? (a.max.map((s) => r1(s)) as Q4) : undefined)
+
+/** Running per-lap totals of the coaching channels (every frame, not only stored samples). */
+export interface StatsAcc {
+  n: number; moving: number; speedSum: number; maxSpeed: number; full: number; braking: number; coasting: number; abs: number; tc: number
+  maxLatG: number; maxLonG: number; maxBrakeG: number; gearChanges: number; lastGear: number | null; wheelsOut: number; pitLimiter: boolean
+  tyre: QuadAcc; inner: QuadAcc; middle: QuadAcc; outer: QuadAcc; pressure: QuadAcc; brake: QuadAcc; slip: QuadAcc
+  wearStart?: Q4; wearEnd?: Q4; fuelStart?: number; fuelEnd?: number; damageEnd?: number[]; posStart?: number; posEnd?: number
+  compound?: string; maxSlipAngle: number; grip?: number; airTemp?: number; trackTemp?: number
+}
+export const newStatsAcc = (): StatsAcc => ({ n: 0, moving: 0, speedSum: 0, maxSpeed: 0, full: 0, braking: 0, coasting: 0, abs: 0, tc: 0, maxLatG: 0, maxLonG: 0, maxBrakeG: 0, gearChanges: 0, lastGear: null, wheelsOut: 0, pitLimiter: false, tyre: quadAcc(), inner: quadAcc(), middle: quadAcc(), outer: quadAcc(), pressure: quadAcc(), brake: quadAcc(), slip: quadAcc(), maxSlipAngle: 0 })
+
+export function accumulateStats(a: StatsAcc, f: TelemetryFrame) {
+  a.n++
+  const fin = Number.isFinite
+  if (fin(f.speed)) { a.speedSum += f.speed; if (f.speed > a.maxSpeed) a.maxSpeed = f.speed }
+  const moving = f.speed > 5
+  if (moving) {
+    a.moving++
+    if (f.throttle >= 0.98) a.full++
+    if (f.brake > 0.05) a.braking++
+    if (f.throttle < 0.05 && f.brake < 0.05) a.coasting++
+    if (f.absActive) a.abs++
+    if (f.tcActive) a.tc++
+  }
+  if (f.latG !== undefined && Math.abs(f.latG) > a.maxLatG) a.maxLatG = Math.abs(f.latG)
+  if (f.lonG !== undefined) { if (f.lonG > a.maxLonG) a.maxLonG = f.lonG; if (-f.lonG > a.maxBrakeG) a.maxBrakeG = -f.lonG }
+  if (a.lastGear != null && f.gear !== a.lastGear && f.gear > 0 && a.lastGear > 0) a.gearChanges++
+  a.lastGear = f.gear
+  if (f.wheelsOut !== undefined && f.wheelsOut > 2) a.wheelsOut++
+  if (f.pitLimiter) a.pitLimiter = true
+  addQuad(a.tyre, f.tyreTemp); addQuad(a.inner, f.tyreTempInner); addQuad(a.middle, f.tyreTempMiddle); addQuad(a.outer, f.tyreTempOuter)
+  addQuad(a.pressure, f.tyrePressure); addQuad(a.brake, f.brakeTemp); addQuad(a.slip, f.wheelSlip)
+  const wear = f.tyreWearRaw ?? f.tyreWear
+  if (wear) { if (!a.wearStart) a.wearStart = [...wear] as Q4; a.wearEnd = [...wear] as Q4 }
+  if (f.fuel !== undefined) { if (a.fuelStart === undefined) a.fuelStart = f.fuel; a.fuelEnd = f.fuel }
+  if (f.carDamage) a.damageEnd = f.carDamage.slice()
+  if (f.position !== undefined) { if (a.posStart === undefined) a.posStart = f.position; a.posEnd = f.position }
+  if (f.tyreCompound) a.compound = f.tyreCompound
+  if (f.slipAngle !== undefined && Math.abs(f.slipAngle) > a.maxSlipAngle && moving) a.maxSlipAngle = Math.abs(f.slipAngle)
+  if (f.surfaceGrip !== undefined) a.grip = f.surfaceGrip
+  if (f.airTemp !== undefined) a.airTemp = f.airTemp
+  if (f.trackTemp !== undefined) a.trackTemp = f.trackTemp
+}
+
+export function statsFrom(a: StatsAcc): LapStats | undefined {
+  if (!a.n) return undefined
+  const pct = (k: number) => (a.moving ? Math.round((k / a.moving) * 1000) / 10 : undefined)
+  const s: LapStats = {
+    samples: a.n,
+    maxSpeed: r1(a.maxSpeed * 3.6), avgSpeed: r1((a.speedSum / a.n) * 3.6),
+    fullThrottlePct: pct(a.full), brakingPct: pct(a.braking), coastingPct: pct(a.coasting), absActivePct: pct(a.abs), tcActivePct: pct(a.tc),
+    maxLatG: Math.round(a.maxLatG * 100) / 100, maxLonG: Math.round(a.maxLonG * 100) / 100, maxBrakeG: Math.round(a.maxBrakeG * 100) / 100,
+    gearChanges: a.gearChanges,
+    tyreTempAvg: quadAvg(a.tyre), tyreTempMax: quadMax(a.tyre),
+    tyreTempInner: quadAvg(a.inner), tyreTempMiddle: quadAvg(a.middle), tyreTempOuter: quadAvg(a.outer),
+    tyrePressureAvg: quadAvg(a.pressure), tyrePressureMax: quadMax(a.pressure),
+    brakeTempAvg: quadAvg(a.brake), brakeTempMax: quadMax(a.brake),
+    wheelSlipMax: quadMax(a.slip),
+    wearStart: a.wearStart, wearEnd: a.wearEnd, fuelStart: a.fuelStart, fuelEnd: a.fuelEnd, damageEnd: a.damageEnd,
+    positionStart: a.posStart, positionEnd: a.posEnd, wheelsOutSamples: a.wheelsOut, pitLimiterUsed: a.pitLimiter || undefined,
+    compound: a.compound, maxSlipAngle: a.maxSlipAngle ? r1(a.maxSlipAngle) : undefined, surfaceGrip: a.grip, airTemp: a.airTemp, trackTemp: a.trackTemp
+  }
+  for (const k of Object.keys(s) as (keyof LapStats)[]) if (s[k] === undefined) delete s[k]
+  return s
+}
+
+const OPTIONAL_TRACE = ['lockup', 'wheelspin', 'latG', 'lonG', 'ffb', 'clutch', 'abs', 'tc', 'vertG', 'slipAngle'] as const
+/** Drops every other sample from every channel. */
+export function decimateTrace(tr: LapTrace): void {
+  const keep = <T>(a: T[] | undefined) => { if (!a) return; let j = 0; for (let i = 0; i < a.length; i += 2) a[j++] = a[i]; a.length = j }
+  keep(tr.d); keep(tr.t); keep(tr.speed); keep(tr.throttle); keep(tr.brake); keep(tr.steer); keep(tr.gear); keep(tr.rpm); keep(tr.x); keep(tr.y)
+  for (const k of OPTIONAL_TRACE) keep(tr[k])
+}
+/** Appends to an optional channel, back-filling NaN so it stays aligned with d. */
+function pushOpt(tr: LapTrace, key: 'clutch' | 'abs' | 'tc' | 'vertG' | 'slipAngle', v: number | undefined, len: number) {
+  if (v !== undefined && Number.isFinite(v)) { const arr = tr[key] ?? (tr[key] = new Array(len - 1).fill(NaN)); arr.push(v) }
+  else if (tr[key]) tr[key]!.push(NaN)
+}
 
 interface Pending { lap: LapState; endTime: number; prevLast: number | undefined; next: TelemetryFrame; endedInPit: boolean; waitPaused: number }
 
@@ -74,7 +172,7 @@ export class LapRecorder {
   get currentLapDistance(): number { return this.cur.trace.d[this.cur.trace.d.length - 1] ?? 0 }
 
   private newLap(f: TelemetryFrame | null, clean: boolean): LapState {
-    return { trace: emptyTrace(), startTime: f?.time ?? NaN, invalid: false, startedInPit: !!f?.inPit, sawPit: !!f?.inPit, startedClean: clean, fuelStart: f?.fuel ?? NaN, tempAcc: [0, 0, 0, 0], tempN: 0, splits: [], splitsBroken: false, simLap: f?.lap ?? 0, wx: null, wheelsOutMax: undefined, paused: 0, pitAtSpeed: false }
+    return { trace: emptyTrace(), startTime: f?.time ?? NaN, invalid: false, startedInPit: !!f?.inPit, sawPit: !!f?.inPit, startedClean: clean, fuelStart: f?.fuel ?? NaN, tempAcc: [0, 0, 0, 0], tempN: 0, splits: [], splitsBroken: false, simLap: f?.lap ?? 0, wx: null, wheelsOutMax: undefined, paused: 0, pitAtSpeed: false, acc: newStatsAcc(), minStep: 0.5 }
   }
 
   private ensureSession(f: TelemetryFrame) {
@@ -191,11 +289,12 @@ export class LapRecorder {
       if (w.grip) c.wx.grip.add(w.grip)
     }
     if (f.wheelsOut !== undefined) c.wheelsOutMax = Math.max(c.wheelsOutMax ?? 0, f.wheelsOut)
+    accumulateStats(c.acc, f)
     const tr = c.trace
     const lastD = tr.d[tr.d.length - 1]
     // when the spline jumps we switch to integrated distance; keep samples monotonic in d
     const dd = s.splineUnreliable && lastD !== undefined && d <= lastD ? lastD + Math.max(0.6, f.speed * dt) : d
-    if (lastD === undefined || dd > lastD + 0.5) {
+    if (lastD === undefined || dd > lastD + c.minStep) {
       tr.d.push(Math.round(dd * 10) / 10)
       tr.t.push(r3(f.time - c.startTime - c.paused))
       tr.speed.push(r3(f.speed))
@@ -211,6 +310,13 @@ export class LapRecorder {
       tr.latG!.push(Math.round((f.latG ?? 0) * 100) / 100)
       tr.lonG!.push(Math.round((f.lonG ?? 0) * 100) / 100)
       if (f.ffb !== undefined && isFinite(f.ffb)) { if (!tr.ffb) tr.ffb = new Array(tr.d.length - 1).fill(NaN); tr.ffb.push(Math.round(f.ffb * 1000) / 1000) } else if (tr.ffb) tr.ffb.push(NaN)
+      const n = tr.d.length
+      pushOpt(tr, 'clutch', f.clutch !== undefined ? Math.round(f.clutch * 1000) / 1000 : undefined, n)
+      pushOpt(tr, 'abs', f.absActive === undefined ? undefined : f.absActive ? 1 : 0, n)
+      pushOpt(tr, 'tc', f.tcActive === undefined ? undefined : f.tcActive ? 1 : 0, n)
+      pushOpt(tr, 'vertG', f.vertG !== undefined ? Math.round(f.vertG * 100) / 100 : undefined, n)
+      pushOpt(tr, 'slipAngle', f.slipAngle !== undefined ? Math.round(f.slipAngle * 10) / 10 : undefined, n)
+      if (n >= MAX_TRACE_SAMPLES) { decimateTrace(tr); c.minStep *= 2 }
     }
     this.lastFrame = f
   }
@@ -290,6 +396,8 @@ export class LapRecorder {
       timingNote: notes.length ? notes.join(' ') : undefined,
       conditions: c.wx ? { rainMax: r3(c.wx.rainMax), rainMin: r3(c.wx.rainMin), wetMax: isNaN(c.wx.wetMax) ? undefined : r3(c.wx.wetMax), wetMin: isNaN(c.wx.wetMin) ? undefined : r3(c.wx.wetMin), grip: c.wx.grip.size ? [...c.wx.grip] : undefined, source: c.wx.source } : undefined,
       maxWheelsOut: c.wheelsOutMax,
+      stats: statsFrom(c.acc),
+      traceDecimated: c.minStep > 0.5 || undefined,
       exclusion: isOut ? (c.startedInPit ? 'Out-lap: it started from the pit box / pit lane, so it was a standing start, not a flying lap.' : 'Out-lap: Apex started recording part-way round this lap.')
         : isIn ? 'In-lap: it ended in the pits.'
         : c.invalid ? 'The sim flagged this lap invalid (track limits or a cut).'
