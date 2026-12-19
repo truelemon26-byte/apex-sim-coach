@@ -149,7 +149,7 @@ export function TrackPhoto({ track, height = 120, fly = false, rounded = 12, lab
       )}
       {m.outline && (
         <motion.img src={imgUrl(m.outline)} alt="" aria-hidden initial={{ clipPath: 'inset(0 100% 0 0)' }} animate={{ clipPath: 'inset(0 0% 0 0)' }} transition={{ duration: reduce ? 0 : 1.4, ease: 'easeOut', delay: 0.3 }}
-          style={{ position: 'absolute', right: 8, bottom: 8, height: height * 0.55, filter: 'drop-shadow(0 0 6px rgba(0,0,0,0.9)) invert(1)', opacity: 0.9 }} />
+          style={{ position: 'absolute', left: '50%', bottom: 8, transform: 'translateX(-50%)', height: Math.min(height * 0.32, 120), maxWidth: '28%', objectFit: 'contain', filter: 'drop-shadow(0 0 6px rgba(0,0,0,0.9)) invert(1)', opacity: 0.8, pointerEvents: 'none', zIndex: 1 }} />
       )}
       {m.preview && <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, transparent 45%, rgba(5,6,10,0.75))', pointerEvents: 'none' }} />}
       {label && m.preview && <span className="chip" style={{ position: 'absolute', left: 8, top: 8, fontSize: 9.5, background: 'rgba(10,12,18,0.7)' }}>Your AC track preview</span>}

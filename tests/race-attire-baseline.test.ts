@@ -78,12 +78,12 @@ describe('buying and wearing a 3D piece', () => {
 })
 
 describe('v1.5 driver-model gloves in the shop', () => {
-  it('both pairs are 3D pieces with a still and a personal-use Meshy credit; the Renault pair waits for its driver', () => {
+  it('both pairs are 3D pieces with a still and a personal-use Meshy credit; the Renault pair is in the shop', () => {
     for (const id of DRIVER_KIT) {
       const w = wearById(id)!
       expect(w.slot).toBe('gloves'); expect(existsSync(join(A, 'attire3d', w.model!))).toBe(true); expect(existsSync(join(A, 'attire', w.still!))).toBe(true)
       expect(w.credit).toMatch(/Meshy/); expect(w.credit).not.toMatch(/personal use/i)
     }
-    expect(wearById('g-renault')!.driver).toBe('renault-blue'); expect(wearById('g-white-suit')!.driver).toBeUndefined()
+    expect(wearById('g-renault')!.driver).toBeUndefined(); expect(wearById('g-white-suit')!.driver).toBeUndefined()
   })
 })

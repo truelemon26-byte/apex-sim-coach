@@ -111,11 +111,11 @@ export function Weekend() {
       <AnimatePresence>{intro && <RaceIntro track={round.track} title={intro.title} sub={intro.sub} onDone={() => { const t = intro.then; setIntro(null); t?.() }} />}</AnimatePresence>
       <Card hover={false} style={{ padding: 0, overflow: 'hidden' }}>
         <TrackPhoto track={round.track} height={300} fly rounded={0}>
-          <div style={{ position: 'absolute', left: 24, bottom: 18, zIndex: 2 }}>
+          <div style={{ position: 'absolute', left: 24, top: 16, zIndex: 2, maxWidth: '46%' }}>
             <div className="eyebrow" style={{ color: '#fff', opacity: 0.85 }}>Round {round.index} · {ev.name}</div>
             <div style={{ fontSize: 46, fontWeight: 900, letterSpacing: '-0.03em', lineHeight: 1, textShadow: '0 6px 24px #000' }}>{round.track.name}</div>
           </div>
-          <div style={{ position: 'absolute', right: 16, bottom: 12, zIndex: 2 }}><CarPhoto car={def} link={st.links[def.id]} width={250} /></div>
+          <div style={{ position: 'absolute', right: 16, top: 14, zIndex: 2 }}><CarPhoto car={def} link={st.links[def.id]} width={220} /></div>
         </TrackPhoto>
         <div style={{ padding: 20, background: 'linear-gradient(120deg, rgba(255,45,85,0.12), rgba(10,12,20,0.6))' }}>
         <div className="row spread">

@@ -18,9 +18,9 @@ import { useCtx } from './ctx'
 import { StoryHubCard } from '../../components/career/Storyline'
 import { StandingsJump } from '../../components/career/ceremonies'
 import { standingsJumps } from '@shared/career'
-import { LegendLink, useDriverModels } from '../../components/career/drivers'
-import { DriverStill } from '../../components/career/DriverViewer'
-import { activeDriverModel, calendarDate, fmtDay, nightPlanFor, TIME_OF_DAY_LABEL } from '@shared/career'
+import { LegendLink, lookFor, useDriverModels } from '../../components/career/drivers'
+import { DriverViewer } from '../../components/career/DriverViewer'
+import { activeDriverModel, attireFor, calendarDate, fmtDay, nightPlanFor, TIME_OF_DAY_LABEL, withCleanBaseSuit } from '@shared/career'
 
 export function Hub() {
   const { st, act, cars } = useCareer()
@@ -35,6 +35,7 @@ export function Hub() {
   const driverName = useApp((x) => x.profile.name) || 'Driver'
   const driverRows = useDriverModels()
   const driver3d = activeDriverModel(st.driverModel, (d) => !!driverRows.find((r) => r.def.id === d.id)?.status.unlocked)
+  const hubLook = lookFor(st, driver3d, { suit: st.avatar.suit, gloves: st.avatar.gloves, boots: st.avatar.boots }, withCleanBaseSuit(attireFor({ suit: st.avatar.suit, gloves: st.avatar.gloves, boots: st.avatar.boots })))
   const lockedDrivers = driverRows.filter((r) => !r.status.unlocked)
   const seriesName = (id: string) => st.seriesNames[id as keyof typeof st.seriesNames] ?? seriesById(id)?.name ?? id
   const jumps = standingsJumps(season)
@@ -60,7 +61,7 @@ export function Hub() {
                 </div>
               </div>
               <div style={{ position: 'absolute', right: 18, top: 18, textAlign: 'right', padding: 12, borderRadius: 14, background: 'rgba(5,6,10,0.6)', backdropFilter: 'blur(6px)' }}>
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, alignItems: 'flex-end' }}><button data-testid="hub-driver-3d" onClick={() => go('driver')} title={`${driver3d.name} — open Driver & kit`} style={{ width: 82, height: 124, padding: 0, border: '1px solid rgba(255,255,255,0.15)', borderRadius: 12, background: 'radial-gradient(ellipse at 50% 70%, #5c2a14 0%, #1a0c07 100%)', overflow: 'hidden', cursor: 'pointer' }}><DriverStill def={driver3d} /></button><DriverPhoto name={driverName} photo={st.driverPhoto} size={110} title={team ? `${team.name} driver` : `Privateer · #${st.avatar.number}`} /></div>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, alignItems: 'flex-end' }}><button data-testid="hub-driver-3d" onClick={() => go('driver')} title={`${driver3d.name} — open Driver & kit`} style={{ width: 82, height: 124, padding: 0, border: '1px solid rgba(255,255,255,0.15)', borderRadius: 12, background: 'radial-gradient(ellipse at 50% 70%, #5c2a14 0%, #1a0c07 100%)', overflow: 'hidden', cursor: 'pointer', position: 'relative', zIndex: 3 }}><DriverViewer look={hubLook} moment="idle" aspect="82 / 124" helmetOn={!st.helmetOff} preview /></button><DriverPhoto name={driverName} photo={st.driverPhoto} size={110} title={team ? `${team.name} driver` : `Privateer · #${st.avatar.number}`} /></div>
                 {st.cosmetics.title && <div style={{ fontWeight: 900, color: unlockById(st.cosmetics.title)?.colour, marginTop: 4 }}>{unlockById(st.cosmetics.title)?.name}</div>}
                 <div style={{ marginTop: 16, position: 'relative' }}><Credits value={st.credits} big /></div>
               </div>

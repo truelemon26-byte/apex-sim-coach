@@ -47,7 +47,7 @@ export function DriverStill({ def, height, locked = false }: { def: DriverModelD
     style={{ height: height ?? '100%', width: '100%', objectFit: 'contain', display: 'block', filter: locked ? 'grayscale(0.6) brightness(0.6)' : undefined }} />
 }
 
-export function DriverViewer({ look: lookIn, moment, momentKey = 0, locked = false, aspect = '3 / 4', onClipChange, clip = null, clipKey = 0, helmetOn: helmetOnProp, onHelmetToggle }: { look: DriverLook; moment: DriverMoment; momentKey?: number; locked?: boolean; aspect?: string; onClipChange?: (clip: string | null) => void; /** v1.5.8: an unlocked base-pack clip or bought emote to play now (bump clipKey to replay) */ clip?: string | null; clipKey?: number; /** v1.5.8 Helmet On/Off (controlled); omitted = the viewer keeps its own toggle state */ helmetOn?: boolean; onHelmetToggle?: (on: boolean) => void }) {
+export function DriverViewer({ look: lookIn, moment, momentKey = 0, locked = false, aspect = '3 / 4', onClipChange, clip = null, clipKey = 0, helmetOn: helmetOnProp, onHelmetToggle, preview = false }: { look: DriverLook; moment: DriverMoment; momentKey?: number; locked?: boolean; aspect?: string; onClipChange?: (clip: string | null) => void; /** v1.5.8: an unlocked base-pack clip or bought emote to play now (bump clipKey to replay) */ clip?: string | null; clipKey?: number; /** v1.5.8 Helmet On/Off (controlled); omitted = the viewer keeps its own toggle state */ helmetOn?: boolean; onHelmetToggle?: (on: boolean) => void; /** Small posed preview: no drag, no buttons, pointer events pass through. */ preview?: boolean }) {
   const [helmetOnOwn, setHelmetOnOwn] = useState(true)
   const helmetOn = helmetOnProp ?? helmetOnOwn
   const toggleHelmet = () => { const v = !helmetOn; setHelmetOnOwn(v); onHelmetToggle?.(v) }
@@ -101,15 +101,15 @@ export function DriverViewer({ look: lookIn, moment, momentKey = 0, locked = fal
   return (
     <div data-testid="driver-viewer" data-mode={mode} data-model={look.modelId} data-reduced={reduce ? '1' : '0'} data-helmet={look.helmet ?? 'off'} data-helmet-on={helmetOn ? '1' : '0'}
       data-attire={Object.entries(look.attire).filter(([, v]) => v).map(([k, v]) => `${k}:${v}`).join(',')}
-      style={{ position: 'relative', width: '100%', aspectRatio: aspect, overflow: 'hidden', borderRadius: 14, background: 'radial-gradient(ellipse at 50% 70%, #5c2a14 0%, #2c130b 50%, #0f0605 100%)' }}>
-      {mode !== '3d' && def && <div style={{ position: 'absolute', inset: 0 }}><DriverStill def={def} locked={locked} /></div>}
-      <div ref={host} role="img" aria-label={`Interactive 3D view of your driver${def ? `, ${def.name}` : ''}. Drag to rotate, scroll to zoom, double-click to reset.`} tabIndex={mode === '3d' ? 0 : -1}
-        style={{ position: 'absolute', inset: 0, opacity: mode === '3d' ? 1 : 0, transition: reduce ? 'none' : 'opacity 300ms ease', cursor: mode === '3d' ? 'grab' : 'default', touchAction: 'none', outline: 'none' }} />
-      {mode === 'loading' && <div className="chip" data-testid="driver-3d-loading" style={{ position: 'absolute', right: 10, top: 10 }}>Loading 3D driver…</div>}
-      {mode === '3d' && !touched && <div data-testid="driver-drag-hint" className="chip" style={{ position: 'absolute', left: '50%', bottom: 10, transform: 'translateX(-50%)', background: 'rgba(8,6,6,0.7)', pointerEvents: 'none', whiteSpace: 'nowrap', fontSize: 11 }}>Drag to rotate · scroll to zoom</div>}
-      {lookIn.helmet && <button type="button" className="btn sm" data-testid="driver-helmet-toggle" aria-pressed={helmetOn} onClick={toggleHelmet}
+      style={{ position: 'relative', width: '100%', aspectRatio: aspect, overflow: 'hidden', borderRadius: preview ? 0 : 14, background: preview ? 'transparent' : 'radial-gradient(ellipse at 50% 70%, #5c2a14 0%, #2c130b 50%, #0f0605 100%)' }}>
+      {mode !== '3d' && def && !preview && <div style={{ position: 'absolute', inset: 0 }}><DriverStill def={def} locked={locked} /></div>}
+      <div ref={host} role="img" aria-label={`Interactive 3D view of your driver${def ? `, ${def.name}` : ''}. Drag to rotate, scroll to zoom, double-click to reset.`} tabIndex={mode === '3d' && !preview ? 0 : -1}
+        style={{ position: 'absolute', inset: 0, opacity: mode === '3d' ? 1 : 0, transition: reduce ? 'none' : 'opacity 300ms ease', cursor: mode === '3d' && !preview ? 'grab' : 'default', touchAction: preview ? 'auto' : 'none', outline: 'none', pointerEvents: preview ? 'none' : undefined }} />
+      {mode === 'loading' && !preview && <div className="chip" data-testid="driver-3d-loading" style={{ position: 'absolute', right: 10, top: 10 }}>Loading 3D driver…</div>}
+      {mode === '3d' && !touched && !preview && <div data-testid="driver-drag-hint" className="chip" style={{ position: 'absolute', left: '50%', bottom: 10, transform: 'translateX(-50%)', background: 'rgba(8,6,6,0.7)', pointerEvents: 'none', whiteSpace: 'nowrap', fontSize: 11 }}>Drag to rotate · scroll to zoom</div>}
+      {lookIn.helmet && !preview && <button type="button" className="btn sm" data-testid="driver-helmet-toggle" aria-pressed={helmetOn} onClick={toggleHelmet}
         style={{ position: 'absolute', left: 10, top: 10, background: 'rgba(8,6,6,0.72)', fontSize: 11 }}>Helmet: {helmetOn ? 'On' : 'Off'}</button>}
-      {mode === '3d' && <button type="button" className="btn sm" data-testid="driver-photo" onClick={() => {
+      {mode === '3d' && !preview && <button type="button" className="btn sm" data-testid="driver-photo" onClick={() => {
         const canvas = host.current?.querySelector('canvas')
         if (!canvas) return
         const data = canvas.toDataURL('image/png')
