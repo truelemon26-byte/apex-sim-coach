@@ -28,8 +28,24 @@ export const STAGE_AI_BONUS: Record<Stage, number> = { street: 0, stage1: 0, sta
 export const AI_MIN = 70, AI_MAX = 100
 /** Share of front-runners and backmarkers in a grid. Midfield takes the rest. */
 export const FRONT_SHARE = 0.18, BACK_SHARE = 0.2
-/** Per-event form swing (± AI points). */
-export const FORM_SWING = 1.5
+/** Per-event form swing (± AI points). Small, so one bad day does not open a multi-second gap. */
+export const FORM_SWING = 0.8
+/**
+ * Race AI_LEVEL stays close to the player's measured level.
+ * The app's own scale is 2 AI points per 1% of lap time (try-out and playerLevel).
+ * On Liam's Wales best of 123.916s, 1 AI point is about 0.6s.
+ * Front runners sit about +1 to +2 (sometimes a little faster than him, sometimes not).
+ * The back of the field sits about 3 points behind, roughly 2s, not the old 5s.
+ */
+export const BAND_AI: Record<RivalBand, number> = { front: 1.1, mid: 0, back: -1.8 }
+/** Stored deltas used to run from about -7 to +6. Scale them so an old save stays tight without rewriting it. */
+export const DELTA_SCALE = 0.22
+/** Development and season progress still raise a driver, but only by a little. */
+export const GROWTH_SCALE = 0.18
+export const GROWTH_CAP = 1.4
+/** Win streak strengthens the field; a losing streak eases it. AI points, capped. */
+export const RUBBER_STEP = 0.5
+export const RUBBER_CAP = 2
 /** Development per settled round a rival takes part in (AI points), capped. */
 export const DEV_PER_ROUND = 0.15, DEV_CAP = 3
 /** Rival-challenge eligibility: only rivals whose AI level is within ± this many points of Liam's measured level. */
@@ -146,7 +162,8 @@ export function bandFor(i: number, n: number): RivalBand {
   return i < front ? 'front' : i >= n - back ? 'back' : 'mid'
 }
 export function deltaFor(band: RivalBand, r: () => number) {
-  return band === 'front' ? +(3 + r() * 3).toFixed(1) : band === 'back' ? -(3 + r() * 4).toFixed(1) : +((r() - 0.5) * 4).toFixed(1)
+  // Tight stored skill. aiLevelFor also scales older, wider deltas, so a save made before this change races the same way.
+  return band === 'front' ? +(0.4 + r() * 0.8).toFixed(1) : band === 'back' ? -(0.4 + r() * 0.8).toFixed(1) : +((r() - 0.5) * 1.2).toFixed(1)
 }
 
 /** Make sure every named rival in `names` has a persistent profile for this series. Existing ones keep their ratings. */
@@ -191,9 +208,42 @@ export const careerAggressionOffset = (st: Pick<CareerState, 'aiProfile'>) => (s
 /** Per-event form for a rival: deterministic per (rival, event), so a result can be reproduced. */
 export const formFor = (rivalId: string, eventId: string) => +(((rng(`form-${rivalId}-${eventId}`)() - 0.5) * 2) * FORM_SWING).toFixed(1)
 
-/** AI_LEVEL for this rival at this event. */
+/** AI_LEVEL for this rival at this event. Clustered on `suggested`, which the launch sets from the player's measured pace. */
 export function aiLevelFor(p: RivalProfile, suggested: number, eventId: string) {
-  return Math.round(clamp(suggested + p.delta + p.dev + progressOf(p).pace + formFor(p.id, eventId), AI_MIN, AI_MAX))
+  const skill = clamp(p.delta * DELTA_SCALE, -1.4, 1.2)
+  const growth = Math.min(GROWTH_CAP, (p.dev + progressOf(p).pace) * GROWTH_SCALE)
+  return Math.round(clamp(suggested + BAND_AI[p.band] + skill + growth + formFor(p.id, eventId), AI_MIN, AI_MAX))
+}
+
+/**
+ * Field centre for the next race. Uses the player's recent practice, qualifying and race bests
+ * against each round's reference when those exist, otherwise the try-out / tier level.
+ * A win streak adds up to RUBBER_CAP; a streak of bottom-half finishes subtracts the same.
+ */
+export function fieldAiLevel(st: CareerState, tier: number, stage: Stage = 'street'): number {
+  const suggested = careerAiLevel(st, tier, stage)
+  const measured = playerLevel(st, suggested)
+  const center = measured.samples ? measured.level : suggested
+  return clamp(Math.round((center + rubberBand(st)) * 10) / 10, AI_MIN, AI_MAX)
+}
+
+/** Recent real race results, oldest first. Fixtures and DNFs do not move the field. */
+export function rubberBand(st: CareerState): number {
+  const results: { position: number; field: number }[] = []
+  for (const s of st.seasons) for (const r of s.rounds) {
+    if (r.status !== 'done' || !r.result || r.result.fixture || r.result.dnf || r.result.basis !== 'ac-result') continue
+    results.push({ position: r.result.position, field: s.rivals.length + 1 })
+  }
+  let wins = 0, losses = 0
+  for (let i = results.length - 1; i >= 0; i--) {
+    const row = results[i]
+    if (row.position === 1) { if (losses) break; wins++ }
+    else if (row.position > row.field / 2) { if (wins) break; losses++ }
+    else break
+  }
+  if (wins) return Math.min(RUBBER_CAP, wins * RUBBER_STEP)
+  if (losses) return -Math.min(RUBBER_CAP, losses * RUBBER_STEP)
+  return 0
 }
 
 /**
@@ -205,7 +255,7 @@ export function playerLevel(st: CareerState, suggested: number): { level: number
   const ratios: number[] = []
   for (const s of st.seasons) for (const r of s.rounds) {
     if (r.status !== 'done' || !r.result || r.result.fixture || !r.reference?.lap) continue
-    const best = [r.race, r.qualifying, ...(r.stages ?? [])].filter((x) => x && !x.fixture && x.best).map((x) => x!.best!)
+    const best = [r.practice, r.race, r.qualifying, ...(r.stages ?? [])].filter((x) => x && !x.fixture && x.best).map((x) => x!.best!)
     if (!best.length) continue
     ratios.push(Math.min(...best) / r.reference.lap)
   }
