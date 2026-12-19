@@ -30,6 +30,14 @@ export const STYLE_INFO: Record<DrivingStyle, { label: string; strengths: string
   'tyre-whisperer': { label: 'Tyre Whisperer', strengths: ['Long stints', 'Late-race pace'], weaknesses: ['Out-laps', 'Cold tyres'], tell: 'looks after the tyres and comes alive in the last third of a race' }
 }
 export const DRIVING_STYLES = Object.keys(STYLE_INFO) as DrivingStyle[]
+/** Pace offset so the styles are not all the same car. Small on purpose: the band decides who is faster. */
+export const STYLE_PACE: Record<DrivingStyle, number> = {
+  'late-braker': 1, 'trail-braker': 1, qualifier: 1, 'slipstream-hunter': 0, 'smooth-apex': 0, 'tyre-whisperer': 0, 'wet-specialist': -1,
+}
+/** Aggression offset so a late-braker is not the same driver as a smooth-apex. Applied before the braking map. */
+export const STYLE_AGGRESSION: Record<DrivingStyle, number> = {
+  'late-braker': 16, 'trail-braker': 8, 'slipstream-hunter': 6, 'wet-specialist': -4, qualifier: -8, 'tyre-whisperer': -6, 'smooth-apex': -12,
+}
 export const AGGRESSION_INFO: Record<AggressionType, { label: string; note: string; from: number }> = {
   clean: { label: 'Clean', note: 'gives racing room and never forces a move', from: 0 },
   defensive: { label: 'Defensive', note: 'covers the inside and makes you work for every pass', from: 22 },

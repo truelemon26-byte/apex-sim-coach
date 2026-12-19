@@ -154,7 +154,7 @@ describe('later races use and adapt the AI level', () => {
     // v1.5.4: the offset moves the rival's own (raw) aggression; the value written to race.ini is then braking-capped
     g1.entries.forEach((e, i) => { expect(e.aiAggressionRaw).toBe(Math.min(100, (g0.entries[i].aiAggressionRaw ?? g0.entries[i].aiAggression) + 20)); expect(e.aiAggression).toBeLessThanOrEqual(e.aiAggressionRaw!) })
   })
-  it('adapts from real AC results only: top quarter +1, bottom quarter −1, within ±6 of the try-out', () => {
+  it('adapts from real AC results only: top quarter +1, last −3, and never piles the field at 100', () => {
     let st = seasonWith(85)
     const s = st.seasons[0]
     const field = s.rivals.length + 1
@@ -163,14 +163,14 @@ describe('later races use and adapt the AI level', () => {
     expect(st.aiProfile!.level).toBe(86)
     expect(adaptAiAfterRound(st, s.rounds[0].id)).toBe(st) // once per round
     st = adaptAiAfterRound(settle(st, 1, field), s.rounds[1].id)
-    expect(st.aiProfile!.level).toBe(85)
+    expect(st.aiProfile!.level).toBe(83)
     const fixture = adaptAiAfterRound(settle(st, 2, 1, { fixture: true }), s.rounds[2].id)
-    expect(fixture.aiProfile!.level).toBe(85)
+    expect(fixture.aiProfile!.level).toBe(83)
     const pace = adaptAiAfterRound(settle(st, 2, 1, { basis: 'pace-target' }), s.rounds[2].id)
-    expect(pace.aiProfile!.level).toBe(85)
-    let up: CareerState = { ...st, aiProfile: { ...st.aiProfile!, level: 91, base: 85 } }
+    expect(pace.aiProfile!.level).toBe(83)
+    let up: CareerState = { ...st, aiProfile: { ...st.aiProfile!, level: 92, base: 85 } }
     up = adaptAiAfterRound(settle(up, 3, 1), s.rounds[3].id)
-    expect(up.aiProfile!.level).toBe(91) // at base + 6
+    expect(up.aiProfile!.level).toBe(92) // field cap, so the front can still sit above
     expect(up.aiProfile!.history.at(-1)!.reason).toMatch(/bound/)
   })
 })

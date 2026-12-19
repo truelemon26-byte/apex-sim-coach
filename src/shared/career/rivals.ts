@@ -142,13 +142,14 @@ export const racecraftAggression = (p: Partial<Pick<RivalProfile, 'prog'>>) => M
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 
-/** Delta (AI points vs suggested) for slot i of n, giving ~18% front-runners, ~20% backmarkers, rest midfield. */
+/** Slot i of n: ~18% front-runners, ~20% backmarkers, rest midfield. */
 export function bandFor(i: number, n: number): RivalBand {
   const front = Math.max(1, Math.round(n * FRONT_SHARE)), back = Math.max(1, Math.round(n * BACK_SHARE))
   return i < front ? 'front' : i >= n - back ? 'back' : 'mid'
 }
+/** Delta (AI points vs the player's level). Front is only 1–2 above, so the player can catch them; the back is clearly slower. */
 export function deltaFor(band: RivalBand, r: () => number) {
-  return band === 'front' ? +(3 + r() * 3).toFixed(1) : band === 'back' ? -(3 + r() * 4).toFixed(1) : +((r() - 0.5) * 4).toFixed(1)
+  return band === 'front' ? +(1 + r() * 1).toFixed(1) : band === 'back' ? -(3 + r() * 3).toFixed(1) : +((r() - 0.5) * 2).toFixed(1)
 }
 
 /** Make sure every named rival in `names` has a persistent profile for this series. Existing ones keep their ratings. */
@@ -184,11 +185,15 @@ export const suggestedAiLevel = (tier: number, stage: Stage = 'street', region?:
 export const REGION_AI_STEP: Readonly<Record<string, number>> = { european: 2, international: 4 }
 export const regionAiStep = (region?: string | null) => (region ? REGION_AI_STEP[region] ?? 0 : 0)
 
-/** AI level for a career event: the try-out profile (+1 per event tier above 1, + the car's upgrade-stage bonus), else the tier suggestion. */
+/** The field is centred on the player's level, never on the fastest AI and never on a track reference time.
+ *  A try-out that scores against a top-5% reference used to set this at 98, then tier and region pushed
+ *  every car to the 100 cap. The cap here leaves room for the front runners to sit 1–2 above. */
+export const FIELD_LEVEL_CAP = 92
+/** AI level for a career event: the player's level (+1 per event tier above 1, + the region's step), else the tier suggestion. */
 export function careerAiLevel(st: Pick<CareerState, 'aiProfile'>, tier: number, stage: Stage = 'street', region?: string | null): number {
   const p = st.aiProfile
-  if (!p) return suggestedAiLevel(tier, stage, region)
-  return clamp(Math.round(p.level + (clamp(tier, 1, 4) - 1) + STAGE_AI_BONUS[stage] + regionAiStep(region)), AI_MIN, AI_MAX)
+  if (!p) return Math.min(suggestedAiLevel(tier, stage, region), FIELD_LEVEL_CAP)
+  return clamp(Math.round(p.level + (clamp(tier, 1, 4) - 1) + STAGE_AI_BONUS[stage] + regionAiStep(region)), AI_MIN, FIELD_LEVEL_CAP)
 }
 /** Offset added to each rival's own AI_AGGRESSION (rivals average ~30). */
 export const careerAggressionOffset = (st: Pick<CareerState, 'aiProfile'>) => (st.aiProfile ? st.aiProfile.aggression - 30 : 0)
@@ -196,9 +201,12 @@ export const careerAggressionOffset = (st: Pick<CareerState, 'aiProfile'>) => (s
 /** Per-event form for a rival: deterministic per (rival, event), so a result can be reproduced. */
 export const formFor = (rivalId: string, eventId: string) => +(((rng(`form-${rivalId}-${eventId}`)() - 0.5) * 2) * FORM_SWING).toFixed(1)
 
-/** AI_LEVEL for this rival at this event. */
+/** AI_LEVEL for this rival at this event. Spread around the player's level: front 1–2 above, midfield level, back slower.
+ *  Progress and an old large delta cannot pile the whole grid at the cap. Style is applied by the grid. */
 export function aiLevelFor(p: RivalProfile, suggested: number, eventId: string) {
-  return Math.round(clamp(suggested + p.delta + p.dev + progressOf(p).pace + formFor(p.id, eventId), AI_MIN, AI_MAX))
+  const raw = p.delta + p.dev + Math.min(progressOf(p).pace, 2) + formFor(p.id, eventId)
+  const spread = p.band === 'front' ? Math.min(raw, 2.5) : p.band === 'back' ? Math.min(raw, -2.5) : Math.max(-1.5, Math.min(1.5, raw))
+  return Math.round(clamp(suggested + spread, AI_MIN, Math.min(AI_MAX, suggested + 3)))
 }
 
 /**
