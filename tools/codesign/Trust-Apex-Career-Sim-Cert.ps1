@@ -1,8 +1,9 @@
 <#
-  Trust-Apex-Career-Sim-Cert.ps1  (Apex Career Sim v1.5.39)
+  Trust-Apex-Career-Sim-Cert.ps1  (Apex Career Sim v1.5.42, new signing certificate)
 
   One-time step: tells Windows on THIS PC to trust installers and apps signed with the
-  self-signed "Apex Career Sim" code-signing certificate.
+  new self-signed "Apex Career Sim" code-signing certificate issued for 1.5.42.
+  A PC that trusted the previous certificate must trust this new one once.
 
   What it does
     1. Reads Apex-Career-Sim-CodeSign.cer from the same folder as this script.

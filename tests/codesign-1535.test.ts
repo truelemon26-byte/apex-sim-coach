@@ -1,6 +1,7 @@
 // v1.5.35: Authenticode signing is wired into electron-builder without any secret in the repo, and the one-time
 // Windows trust helper only ever touches the public certificate.
 import { readFileSync, existsSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -46,5 +47,17 @@ describe('v1.5.35 code signing', () => {
     expect(ps).toContain('HasPrivateKey')
     expect(ps).toContain('1.3.6.1.5.5.7.3.3')
     expect(ps).not.toMatch(/\.pfx|\.key\b|BEGIN .*PRIVATE/)
+    expect(ps).toContain('new self-signed')
+  })
+
+  it('ships only the public 1.5.42 certificate, with the Apex Career Sim code-signing subject', () => {
+    const cer = resolve(root, 'tools/codesign/Apex-Career-Sim-CodeSign.cer')
+    expect(existsSync(cer)).toBe(true)
+    const text = execFileSync('openssl', ['x509', '-inform', 'DER', '-in', cer, '-noout', '-subject', '-nameopt', 'RFC2253'], { encoding: 'utf8' })
+    expect(text).toContain('CN=Apex Career Sim')
+    const full = execFileSync('openssl', ['x509', '-inform', 'DER', '-in', cer, '-noout', '-text'], { encoding: 'utf8' })
+    expect(full).toContain('Code Signing')
+    expect(full).toContain('Public-Key: (3072 bit)')
+    expect(readFileSync(cer).includes(Buffer.from('PRIVATE KEY'))).toBe(false)
   })
 })
