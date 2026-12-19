@@ -28,6 +28,8 @@ import { TrackLibraryService } from './tracks/service'
 import { CarLibraryService } from './cars/service'
 import { rememberT300Fans, setT300Fans, t300Status } from './t300'
 import { applyCrewChiefBoost, calibrateCrewChief, crewChiefStatus, ensureCrewChief, syncCrewChiefNames } from './crewchief'
+import { SessionAudioMix, fileMixStore, windowsSessionBackend } from './sessionAudio'
+import { clampEngineVolume } from '../shared/sessionAudio'
 import { crewChiefGame } from '../shared/crewchief'
 import { testSimHub } from './telemetry/simhub'
 import { applyAc, previewAc } from './wheel'
@@ -94,6 +96,7 @@ const wardrobeDir = () => process.env.APEX_WARDROBE_DIR || join(app.getPath('use
 let win: BrowserWindow | null = null
 let manager: TelemetryManager | null = null
 let settings: Settings
+let sessionAudio: SessionAudioMix | null = null
 let slotStore: SlotStore
 
 /** Stop the sampler, read hardware + cfg, store bench.json (latest + last 10). */
@@ -345,6 +348,14 @@ app.whenReady().then(async () => {
   syncCrewChiefNames([...careerNames, profileName || settings.driverName])
   ensureCrewChief(settings.crewChief ?? {}).then((r) => log.info('crew chief', { result: r })).catch(() => {})
   applyCrewChiefBoost(settings.crewChief?.boost ?? 1)
+  sessionAudio = new SessionAudioMix(
+    windowsSessionBackend(dataDir()),
+    fileMixStore(join(dataDir(), 'session-audio.json')),
+    () => settings.engineVolume ?? 0.6,
+    async () => (await processRunning('acs.exe')) || (await processRunning('acs_pro.exe')),
+    (msg) => console.log(msg)
+  )
+  sessionAudio.start()
   slotStore = new SlotStore(dataDir())
   await slotStore.migrate((await store.profile()).name || settings.driverName || 'Driver').then((r) => { if (r.migrated) console.log('[apex] career.json moved into save slot 1; backup at', r.backup) }).catch((e) => console.error('[apex] save-slot migration failed:', e))
   manager = new TelemetryManager(settings, captureEvents({ saveSession: (x) => store.saveSession(x), send, fixtureAllowed: () => fixtureDataAllowed(process.env) }))
@@ -367,11 +378,12 @@ app.whenReady().then(async () => {
   ipcMain.handle('settings:set', async (_e, s: Settings) => {
     if (!isPlainObject(s)) bad('settings')
     const portsChanged = JSON.stringify(s.ports) !== JSON.stringify(settings.ports) || s.gt7Ip !== settings.gt7Ip || s.autoDetect !== settings.autoDetect || JSON.stringify(s.simhub) !== JSON.stringify(settings.simhub)
-    settings = s
-    await store.saveSettings(s)
+    settings = { ...s, engineVolume: clampEngineVolume(s.engineVolume ?? 0.6) }
+    await store.saveSettings(settings)
     applyCrewChiefBoost(s.crewChief?.boost ?? 1)
+    sessionAudio?.tick().catch(() => {})
     if (portsChanged) manager?.restart(s)
-    return s
+    return settings
   })
   ipcMain.handle('sessions:list', async () => store.visible(await store.index()))
   ipcMain.handle('sessions:get', async (_e, id: string) => { if (!isSafeId(id)) return null; const x = await store.session(id); return x && store.visible([x]).length ? x : null })
@@ -843,7 +855,14 @@ async function flushDriving() {
 app.on('window-all-closed', () => { if (raceTray?.keepAlive()) return; manager?.stop(); stopKokoro(); app.quit() })
 let quitFlushed = false
 let quitAutosaved = false
+let quitAudioRestored = false
 app.on('before-quit', (e) => {
+  if (!quitAudioRestored && sessionAudio) {
+    e.preventDefault()
+    quitAudioRestored = true
+    sessionAudio.stop().catch(() => {}).finally(() => app.quit())
+    return
+  }
   raceTray?.flushForQuit().catch(() => {}) // a race still running keeps its hand-off record so the next start can settle it
   // v1.5.1: autosave the career on quit (Settings → Career autosave)
   if (!quitAutosaved && slotStore && settings?.careerAutosave !== false) {

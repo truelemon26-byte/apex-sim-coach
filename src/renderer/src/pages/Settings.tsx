@@ -196,6 +196,9 @@ export default function SettingsPage() {
             <Row label={`Spotify boost · ${Math.round((settings.spotifyBoost ?? 1) * 100)}%`} hint="Raises Spotify’s Windows app volume toward its ceiling. The saved boost can go up to 200%.">
               <input type="range" min={1} max={2} step={0.05} value={settings.spotifyBoost ?? 1} data-testid="spotify-boost" onChange={(e) => set({ spotifyBoost: +e.target.value })} style={{ width: 180 }} aria-label="Spotify boost" />
             </Row>
+            <Row label={`Engine / game volume · ${Math.round((settings.engineVolume ?? 0.6) * 100)}%`} hint="While Assetto Corsa is running, Apex lowers the game’s Windows volume to this level and sets Spotify and Crew Chief to 100%. SpotWheel’s wheel buttons still change Spotify. The original levels come back when the session ends or Apex closes.">
+              <input type="range" min={0.1} max={1} step={0.05} value={settings.engineVolume ?? 0.6} data-testid="engine-volume" onChange={(e) => set({ engineVolume: +e.target.value })} style={{ width: 180 }} aria-label="Engine or game volume" />
+            </Row>
           </Card>
 
           <Card hover={false}>
