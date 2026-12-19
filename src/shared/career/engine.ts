@@ -11,7 +11,7 @@ import type { SimId } from '../types'
 import {
   CLEAN_LAP_BONUS, CONSISTENCY_BONUS, CONSUMABLES, EVENT_TIERS, FACILITIES, GARAGES, LICENCES, LIVERIES, MAINTENANCE_RATE, POINTS, RACEWEAR, REPAIR_PER_INCIDENT,
   HELMET_DEFAULT_OWNED, HELMET_LIVERIES, RESALE, RETIRED_PHOTO_HELMETS, RETIRED_PHOTO_HELMET_IDS, RIVAL_NAMES, RIVAL_NAMES_EXTRA, ROOKIE_LOAN, SERIES, SERIES_TRAVEL, SKIN_UNLOCK_PRICE, SPONSORS, SPONSOR_BAILOUT, STAFF, STAGES, STAGE_COST, STAGE_EVENT_TIER, STAGE_LABEL, STAGE_RIVAL_PACE,
-  STARTING_CREDITS, TEAMS, TRANSPORT, TRAVEL, WEAR_LICENCE_NAME, fmtCr, garageById, licenceById,
+  STARTING_CREDITS, TEAMS, TRANSPORT, TRAVEL, WEAR_LICENCE_NAME, championshipPrize, fmtCr, garageById, licenceById,
   type CareerCar, type FacilityId, type GarageTier, type LicenceDef, type LicenceId, type SeriesId, type Stage, type StaffId, type TransportId, type WearSlot, type WearItem,
   REPAIR_COST_CAP, RETIRED_FLAT_ATTIRE, RETIRED_FLAT_ATTIRE_IDS, STARTER_KIT
 } from './catalog'
@@ -63,7 +63,7 @@ export interface Round {
   /** v1.5.4 damage recorded in each session (damage.ts, % per zone) */
   sessionDamage?: { key: string; zones: import('./damage').Zones }[]
 }
-export interface Season { id: string; number: number; series: SeriesId; carUid: string; tier: 1 | 2 | 3 | 4; startDate: string; rounds: Round[]; rivals: Rival[]; done: boolean; points: number; finalPosition?: number; /** v1.5 regional tier. */ region?: RegionId; /** v1.5.1 team league: teams of 2 (Liam's team = playerTeam); absent = all independents */ teams?: Team[]; playerTeam?: string; /** Year-calendar layout: Sunday races, Friday practice, Saturday qualifying. */ calendarYear?: number }
+export interface Season { id: string; number: number; series: SeriesId; carUid: string; tier: 1 | 2 | 3 | 4; startDate: string; rounds: Round[]; rivals: Rival[]; done: boolean; points: number; finalPosition?: number; /** v1.5 regional tier. */ region?: RegionId; /** v1.5.1 team league: teams of 2 (Liam's team = playerTeam); absent = all independents */ teams?: Team[]; playerTeam?: string; /** Year-calendar layout: Sunday races, Friday practice, Saturday qualifying. */ calendarYear?: number; /** Championship prize paid once when the season ends. */ championshipPrize?: { position: number; amount: number } }
 export interface NewsItem { id: string; at: string; kind: 'result' | 'purchase' | 'contract' | 'sponsor' | 'licence' | 'season' | 'pb' | 'info'; text: string; sessionId?: string }
 export interface Trophy { id: string; at: string; title: string; detail: string; tier: 'gold' | 'silver' | 'bronze' | 'championship' | 'special'; seasonId?: string; /** v1.4.4: earned in a hardcore career */ hardcore?: boolean; /** v1.5.2: award id for the Trophy Room (Clubman Cup awards: clubman-cup/<series>/<kind>, see cup.ts) */ award?: string }
 export interface ActiveSession { seasonId: string; roundId: string; kind: SessionKind; stageIndex?: number; laps: CareerLap[]; startedAt: string; target: number; fixture?: boolean }
@@ -1002,8 +1002,12 @@ export function endSeason(st: CareerState, seasonId: string, at = new Date().toI
   const allDone = season.rounds.every((r) => r.status === 'done')
   // a championship position only counts when at least one real (non-fixture) round was settled
   const settled = season.rounds.some((r) => r.status === 'done' && r.result && !r.result.fixture)
-  const champBonus = pos <= 3 && settled ? Math.round(ev.prize[0] * [2, 1.2, 0.8][pos - 1]) : 0
-  if (champBonus) s = tx(s, champBonus, 'prize', `Season ${season.number} championship: P${pos}`, seasonId, at)
+  // Paid once. A reload cannot pay again: the season is already done, and the amount is stored on the season.
+  const champBonus = pos <= 3 && settled && !season.championshipPrize ? championshipPrize(season.series, season.tier, pos) : 0
+  if (champBonus) {
+    s = tx(s, champBonus, 'prize', `Season ${season.number} championship: P${pos}`, seasonId, at)
+    s = { ...s, seasons: s.seasons.map((x) => (x.id === seasonId ? { ...x, championshipPrize: { position: pos, amount: champBonus } } : x)) }
+  }
   if (allDone) for (const sp of s.sponsors) { const d = SPONSORS.find((x) => x.id === sp.id)!; for (const ob of d.objectives.filter((o) => o.kind === 'all-rounds')) s = tx(s, ob.pay, 'sponsor', `${d.name}: ${ob.label}`, seasonId, at) }
   if (pos <= 3 && settled) { const [id, seq] = nextId(s, 'tr'); s = { ...s, seq, trophies: [...s.trophies, { id, at, hardcore: s.hardcore === true && !s.hardcoreBroken, title: pos === 1 ? `Champion — Season ${season.number}` : `Championship P${pos} — Season ${season.number}`, detail: `${SERIES.find((x) => x.id === season.series)!.name}, ${ev.name} tier (vs pace targets)`, tier: pos === 1 ? 'championship' : pos === 2 ? 'silver' : 'bronze', seasonId }] } }
   // v1.5.9: manufacturer clubs (and the VW Club) award the champion the brand's flagship car
