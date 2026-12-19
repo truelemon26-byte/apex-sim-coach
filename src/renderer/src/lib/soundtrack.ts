@@ -38,6 +38,34 @@ let fadeTimer: ReturnType<typeof setInterval> | undefined
 let target = 0
 let rampMs = FADE_IN_MS
 let installed = false
+let audioCtx: AudioContext | null = null
+let boostGain: GainNode | null = null
+
+/** Route the element through a gain stage and a limiter so boost above 100% does not clip hard. */
+function attachBoost(a: HTMLAudioElement) {
+  boostGain = null
+  if (typeof AudioContext === 'undefined') return
+  try {
+    audioCtx ??= new AudioContext()
+    const src = audioCtx.createMediaElementSource(a)
+    const gain = audioCtx.createGain()
+    const limiter = audioCtx.createDynamicsCompressor()
+    limiter.threshold.value = -2
+    limiter.knee.value = 4
+    limiter.ratio.value = 12
+    limiter.attack.value = 0.003
+    limiter.release.value = 0.12
+    src.connect(gain)
+    gain.connect(limiter)
+    limiter.connect(audioCtx.destination)
+    boostGain = gain
+    applyBoost()
+    if (audioCtx.state === 'suspended') void audioCtx.resume()
+  } catch { boostGain = null }
+}
+function applyBoost() {
+  if (boostGain) boostGain.gain.value = soundtrackSettings(useApp.getState().settings).boost
+}
 /** The listener pressed the one pause/play button. tick() must not resume until they press it again. */
 let userPaused = false
 
@@ -86,6 +114,7 @@ function startTrack(idx: number) {
   a.onended = () => { if (audio === a) { audio = null; tick(true) } }
   a.onerror = () => { if (audio === a) { audio = null; useSoundtrack.setState({ playing: false }) } }
   audio = a
+  attachBoost(a)
   lastIdx = idx
   useSoundtrack.setState((s) => ({ track: t, playing: true, startedSeq: s.startedSeq + 1 }))
   try { const p = a.play(); if (p && typeof p.catch === 'function') p.catch(() => { useSoundtrack.setState({ playing: false }) }) } catch { /* jsdom */ }
@@ -95,6 +124,7 @@ function startTrack(idx: number) {
 export function tick(advance = false) {
   if (userPaused && !advance) return
   const s = settings()
+  applyBoost()
   const want = musicTarget({ settings: s, simRunning: simRunning(), voiceBusy: voiceBusy() })
   if (want === 0) {
     if (!audio || (target === 0 && (audio.paused || fadeTimer))) return

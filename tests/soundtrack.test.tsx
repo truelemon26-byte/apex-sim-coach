@@ -121,6 +121,15 @@ describe('bundled media', () => {
   })
 })
 
+describe('music boost', () => {
+  it('keeps boost between 100% and 200% and defaults to no boost', () => {
+    expect(S.soundtrackSettings({}).boost).toBe(1)
+    expect(S.soundtrackSettings({ soundtrack: { boost: 1.5 } }).boost).toBe(1.5)
+    expect(S.soundtrackSettings({ soundtrack: { boost: 4 } }).boost).toBe(2)
+    expect(S.soundtrackSettings({ soundtrack: { boost: 0.2 } }).boost).toBe(1)
+  })
+})
+
 describe('player', () => {
   let launch: unknown = null
   beforeEach(() => { vi.useFakeTimers(); created.length = 0; st._resetForTests(); vo.stopVoiceover(); launch = null; vo.setLaunchProbe(() => launch); setSt({}); useCareer.setState({ acLaunch: null } as never) })

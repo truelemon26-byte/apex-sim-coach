@@ -27,7 +27,7 @@ import { ensurePiperVoice, synthesizeSpeech } from './tts'
 import { TrackLibraryService } from './tracks/service'
 import { CarLibraryService } from './cars/service'
 import { rememberT300Fans, setT300Fans, t300Status } from './t300'
-import { calibrateCrewChief, crewChiefStatus, ensureCrewChief, syncCrewChiefNames } from './crewchief'
+import { applyCrewChiefBoost, calibrateCrewChief, crewChiefStatus, ensureCrewChief, syncCrewChiefNames } from './crewchief'
 import { crewChiefGame } from '../shared/crewchief'
 import { testSimHub } from './telemetry/simhub'
 import { applyAc, previewAc } from './wheel'
@@ -344,6 +344,7 @@ app.whenReady().then(async () => {
   const profileName = await store.profile().then((p) => p.name).catch(() => settings.driverName)
   syncCrewChiefNames([...careerNames, profileName || settings.driverName])
   ensureCrewChief(settings.crewChief ?? {}).then((r) => log.info('crew chief', { result: r })).catch(() => {})
+  applyCrewChiefBoost(settings.crewChief?.boost ?? 1)
   slotStore = new SlotStore(dataDir())
   await slotStore.migrate((await store.profile()).name || settings.driverName || 'Driver').then((r) => { if (r.migrated) console.log('[apex] career.json moved into save slot 1; backup at', r.backup) }).catch((e) => console.error('[apex] save-slot migration failed:', e))
   manager = new TelemetryManager(settings, captureEvents({ saveSession: (x) => store.saveSession(x), send, fixtureAllowed: () => fixtureDataAllowed(process.env) }))
@@ -368,6 +369,7 @@ app.whenReady().then(async () => {
     const portsChanged = JSON.stringify(s.ports) !== JSON.stringify(settings.ports) || s.gt7Ip !== settings.gt7Ip || s.autoDetect !== settings.autoDetect || JSON.stringify(s.simhub) !== JSON.stringify(settings.simhub)
     settings = s
     await store.saveSettings(s)
+    applyCrewChiefBoost(s.crewChief?.boost ?? 1)
     if (portsChanged) manager?.restart(s)
     return s
   })

@@ -295,7 +295,9 @@ export interface Settings {
   /** v1.5.2: reopen the window (on the results screen) when the race finishes. Missing = on. When off, results wait until Show Apex Coach is clicked. */
   trayReopen?: boolean
   /** Settings → Crew Chief: last simulator chosen for the Calibrate button. Once calibrated, Crew Chief starts with Apex. */
-  crewChief?: { game?: string; exe?: string; calibrated?: boolean }
+  crewChief?: { game?: string; exe?: string; calibrated?: boolean; /** 1..2. Above 1 raises Crew Chief past its normal volume ceiling. */ boost?: number }
+  /** Spotify app volume boost, 1..2. Windows session volume is raised to its ceiling; the saved value is the requested gain. */
+  spotifyBoost?: number
   /** Garage → Wheel: T300 internal fans. Missing = off (automatic). */
   t300Fans?: 'on' | 'off'
 }
