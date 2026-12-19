@@ -1,0 +1,123 @@
+// Sponsor slots, contract terms and season reviews. Offers themselves are written by the inbox.
+import { SPONSORS, type SponsorDef } from './catalog'
+import type { CareerState } from './engine'
+
+export type SponsorDeal = CareerState['sponsors'][number]
+
+/** Clubman 2, Intermediate 3, Expert (national) 3, Masters (international) 5. A higher licence raises the cap the same way. */
+export function sponsorSlotCount(st: Pick<CareerState, 'seasons' | 'currentSeason' | 'licences'> & { licenceGrade?: number }): number {
+  const season = st.seasons.find((s) => s.id === st.currentSeason && !s.done) ?? [...st.seasons].reverse().find((s) => s.done) ?? st.seasons.at(-1)
+  const tier = season?.tier ?? 1
+  const byTier = tier >= 4 ? 5 : tier >= 2 ? 3 : 2
+  return byTier
+}
+
+export type SponsorLengthId = 'trial' | 'season' | 'multi2' | 'multi3'
+
+export interface SponsorLengthOffer {
+  id: SponsorLengthId
+  label: string
+  races: number | null
+  seasons: number | null
+  payFactor: number
+  objectiveEase: number
+  note: string
+}
+
+/** Lengths a sponsor will discuss. Shorter deals pay less and ask less; longer deals pay more and tighten the targets. */
+export function sponsorLengths(sp: SponsorDef): SponsorLengthOffer[] {
+  const level = sp.level ?? 'club'
+  const trial: SponsorLengthOffer = { id: 'trial', label: '5-race deal', races: 5, seasons: null, payFactor: 0.8, objectiveEase: 2, note: 'Trial money. Easier to get, and the targets are softer.' }
+  const season: SponsorLengthOffer = { id: 'season', label: 'Single season', races: null, seasons: 1, payFactor: 1, objectiveEase: 0, note: 'One season at the standard rate and the standard targets.' }
+  const multi2: SponsorLengthOffer = { id: 'multi2', label: '2 seasons', races: null, seasons: 2, payFactor: 1.12, objectiveEase: -1, note: 'Two seasons of security. The finish targets are stricter.' }
+  const multi3: SponsorLengthOffer = { id: 'multi3', label: '3 seasons', races: null, seasons: 3, payFactor: 1.2, objectiveEase: -1, note: 'Three seasons of security. The finish targets are stricter.' }
+  if (level === 'grassroots' || level === 'club') return [trial, season]
+  if (level === 'national') return [season, multi2]
+  return [season, multi2, multi3]
+}
+
+export function sponsorLength(sp: SponsorDef, id: SponsorLengthId | undefined): SponsorLengthOffer {
+  const options = sponsorLengths(sp)
+  return options.find((x) => x.id === id) ?? options.find((x) => x.id === 'season') ?? options[0]
+}
+
+export function sponsorDeal(sp: SponsorDef, since = new Date().toISOString(), lengthId?: SponsorLengthId): SponsorDeal {
+  const length = sponsorLength(sp, lengthId)
+  const pay = (n: number) => Math.round((n * length.payFactor) / 10) * 10
+  return {
+    id: sp.id, since, met: [],
+    lengthId: length.id,
+    lengthRounds: length.races ?? undefined,
+    roundsLeft: length.races ?? undefined,
+    seasonsLeft: length.seasons ?? undefined,
+    retainer: pay(sp.retainer),
+    winBonus: pay(sp.winBonus ?? 0),
+    podiumBonus: pay(sp.podiumBonus ?? 0),
+    category: sp.category,
+    exclusive: !!sp.exclusive,
+    hits: 0, misses: 0,
+    objectiveEase: length.objectiveEase
+  }
+}
+
+export function contractRemaining(deal: SponsorDeal): string {
+  if (deal.lengthId === 'trial' || deal.roundsLeft != null) return `${deal.roundsLeft ?? 0} race${deal.roundsLeft === 1 ? '' : 's'} left`
+  const left = deal.seasonsLeft ?? 0
+  return `${left} season${left === 1 ? '' : 's'} left`
+}
+
+export function contractLabel(deal: SponsorDeal): string {
+  if (deal.lengthId === 'trial') return '5-race deal'
+  if (deal.lengthId === 'multi2') return '2 seasons'
+  if (deal.lengthId === 'multi3') return '3 seasons'
+  return 'Single season'
+}
+
+export function sponsorClash(st: Pick<CareerState, 'sponsors'>, sp: SponsorDef): string | null {
+  const held = st.sponsors.map((s) => ({ deal: s, def: SPONSORS.find((d) => d.id === s.id) }))
+  if (sp.exclusive && held.length) return `${sp.name} wants exclusivity. Drop the other sponsors first.`
+  if (held.some((h) => h.deal.exclusive || h.def?.exclusive)) return `An exclusive sponsor is already on the car. ${sp.name} cannot join that deal.`
+  const category = sp.category
+  if (category && held.some((h) => (h.deal.category ?? h.def?.category) === category)) return `${sp.name} clashes with the ${category} sponsor already signed.`
+  return null
+}
+
+export function migrateSponsors(st: CareerState): CareerState {
+  const sponsors = (st.sponsors ?? []).map((s) => {
+    const def = SPONSORS.find((d) => d.id === s.id)
+    if (!def || s.roundsLeft != null) return s
+    return { ...sponsorDeal(def, s.since), met: s.met ?? [] }
+  })
+  return { ...st, sponsors }
+}
+
+export function sponsorOfferOpen(st: CareerState, sp: SponsorDef): boolean {
+  if (st.sponsors.some((s) => s.id === sp.id)) return false
+  const level = sp.level ?? 'club'
+  const season = st.seasons.find((s) => !s.done) ?? st.seasons.at(-1)
+  const tier = season?.tier ?? 1
+  if (level === 'grassroots') return true
+  if (level === 'club') return st.stats.races >= 1 || st.reputation >= 1 || tier >= 1
+  if (level === 'national') return tier >= 3 || st.stats.podiums >= 2 || st.reputation >= 4
+  return tier >= 4 || st.stats.wins >= 2 || st.reputation >= 8
+}
+
+const OPENERS = [
+  'We have been watching your recent rounds and want a proper conversation.',
+  'Your name came up in our partner meeting this week.',
+  'The results sheet is doing the talking, and we would like to be on the car.',
+  'A short deal first, with room to grow if the objectives land.'
+]
+
+export function sponsorOfferCopy(st: CareerState, sp: SponsorDef): { subject: string; intro: string } {
+  const i = Math.abs(hash(`${sp.id}|${st.stats.races}|${st.reputation}|${st.stats.podiums}`)) % OPENERS.length
+  const last = [...st.seasons].reverse().flatMap((s) => s.rounds).find((r) => r.result)
+  const situation = last?.result?.position === 1 ? 'That win changed the tone of this offer.' : (st.stats.podiums > 0 ? 'The podiums are why this landed now.' : 'We are coming in early, before the bigger names do.')
+  return { subject: `Sponsorship approach · ${sp.name}`, intro: `${OPENERS[i]} ${situation}` }
+}
+
+function hash(s: string): number {
+  let h = 2166136261
+  for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619)
+  return h >>> 0
+}
