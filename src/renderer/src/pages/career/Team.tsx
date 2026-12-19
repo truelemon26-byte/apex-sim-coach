@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
 import { Award, Briefcase, Handshake, Trophy } from 'lucide-react'
-import { SPONSORS, TEAMS, dropSponsor, fmtCr, licenceGrade, signSponsor, signTeam, teamOffers } from '@shared/career'
+import { SPONSORS, TEAMS, contractLabel, contractRemaining, dropSponsor, fmtCr, licenceGrade, signTeam, sponsorSlotCount, teamOffers } from '@shared/career'
 import { Card, CardHead } from '../../components/ui'
 import { DriverPhoto } from '../../components/career/photos'
 import { RaceTrophyModel } from '../../components/career/RaceTrophyModel'
@@ -16,14 +16,15 @@ export function Team() {
     <div>
       <div className="grid" data-tour="sponsors" style={{ gridTemplateColumns: '1fr 1fr', gap: 16 }}>
         <Card hover={false} style={{ padding: 18 }}>
-          <CardHead icon={<Handshake size={16} />} title="Sponsors" right={<span className="dim" style={{ fontSize: 11 }}>Up to 2 at once · retainer paid per round entered</span>} />
+          <CardHead icon={<Handshake size={16} />} title="Sponsors" right={<span className="dim" style={{ fontSize: 11 }}>{st.sponsors.length}/{sponsorSlotCount(st)} slots · offers arrive in the inbox</span>} />
           {SPONSORS.map((s) => {
             const on = st.sponsors.find((x) => x.id === s.id)
             return (
               <div key={s.id} style={{ padding: 12, borderRadius: 12, marginTop: 8, border: `1px solid ${on ? s.colour : 'var(--line)'}`, background: on ? `${s.colour}14` : 'rgba(255,255,255,0.02)' }}>
-                <div className="row spread"><b style={{ color: s.colour }}>{s.name}</b><span className="mono" style={{ fontSize: 12 }}>{fmtCr(s.retainer)}/round</span></div>
+                <div className="row spread"><b style={{ color: s.colour }}>{s.name}</b><span className="mono" style={{ fontSize: 12 }}>{fmtCr(on?.retainer ?? s.retainer)}/round</span></div>
+                {on && <div className="dim" data-testid={`sponsor-length-${s.id}`} style={{ fontSize: 12, marginTop: 4 }}>{contractLabel(on)} · {contractRemaining(on)}</div>}
                 {s.objectives.map((o) => <div key={o.id} className="row spread" style={{ fontSize: 12, marginTop: 4 }}><span>{on?.met.includes(o.id) ? '✓ ' : ''}{o.label}</span><span className="mono dim">+{fmtCr(o.pay)}</span></div>)}
-                <button className="btn sm" style={{ marginTop: 8 }} onClick={() => act((x) => (on ? dropSponsor(x, s.id) : signSponsor(x, s.id)), { ok: on ? `${s.name} dropped.` : undefined, celebrate: on ? undefined : { kind: 'sponsor', who: s.name, colour: s.colour, title: `${s.name} signed`, sub: `${fmtCr(s.retainer)} per round entered + objective bonuses` }, say: on ? undefined : `${s.name} are on board. Hit their objectives and they pay out.` })}>{on ? 'Drop' : 'Sign'}</button>
+                {on ? <button className="btn sm" style={{ marginTop: 8 }} onClick={() => act((x) => dropSponsor(x, s.id), { ok: `${s.name} dropped.` })}>Drop</button> : <div className="dim" style={{ fontSize: 11.5, marginTop: 8 }}>They write to the inbox when your results fit. Accept, decline or counter there.</div>}
               </div>
             )
           })}

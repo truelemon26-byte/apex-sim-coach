@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Archive, Check, Mail, Reply, Rocket, Star, Swords, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useCtx, type CareerTab } from '../../pages/career/ctx'
-import { BAND_LABEL, FORMAT_LABEL, acceptChallenge, declineChallenge, fmtCr, playerLevel, suggestedAiLevel, CHALLENGE_BAND, type RivalChallenge, buildInbox, filterInbox, inboxOf, unreadCount, markRead, markAllRead, toggleStar, toggleArchive, replyTo, negotiateSponsor, acceptSponsorOffer, acceptTeamOffer, declineOffer, acceptInvite, declineInvite, acceptChallengeFromInbox, declineChallengeFromInbox, INBOX_FILTERS, personaOf, promotedDriver, rivalGrowth, progressOf, POTENTIAL_LABEL, STYLE_INFO, AGGRESSION_INFO, type Email, type EmailAction, type InboxFilter } from '@shared/career'
+import { BAND_LABEL, FORMAT_LABEL, acceptChallenge, declineChallenge, fmtCr, playerLevel, suggestedAiLevel, CHALLENGE_BAND, type RivalChallenge, buildInbox, filterInbox, inboxOf, unreadCount, markRead, markAllRead, toggleStar, toggleArchive, replyTo, negotiateSponsor, acceptSponsorOffer, chooseSponsorLength, acceptTeamOffer, declineOffer, acceptInvite, declineInvite, acceptChallengeFromInbox, declineChallengeFromInbox, INBOX_FILTERS, personaOf, promotedDriver, rivalGrowth, progressOf, POTENTIAL_LABEL, STYLE_INFO, AGGRESSION_INFO, type Email, type EmailAction, type InboxFilter } from '@shared/career'
 import { useCareer } from '../../lib/career'
 import { CarPhoto, TrackPhoto } from './media'
 
@@ -62,7 +62,8 @@ export function Inbox({ limit = 6 }: { limit?: number }) {
   const doAction = (m: Email, a: EmailAction) => {
     if (a.kind === 'jump') { act((s) => markRead(s, m.id)); go(a.tab as CareerTab, a.sel); return }
     if (a.kind === 'accept-sponsor') act((s) => acceptSponsorOffer(s, a.id), { ok: 'Sponsor signed.', celebrate: { kind: 'sponsor', title: a.label }, say: 'Deal done. Welcome aboard.' })
-    else if (a.kind === 'negotiate-sponsor') act((s) => { const r = negotiateSponsor(s, a.id); setNeg(r.success ? `They agreed: +${fmtCr(r.bonus)} signing bonus on top.` : 'They held firm. The original terms still stand.'); return r.state })
+    else if (a.kind === 'negotiate-sponsor') act((s) => { const r = negotiateSponsor(s, a.id); setNeg(r.success ? `They agreed: +${fmtCr(r.bonus)} signing bonus, and the length moved on.` : 'They held firm. The original terms still stand.'); return r.state })
+    else if (a.kind === 'choose-sponsor-length') act((s) => chooseSponsorLength(s, a.id, a.length), { ok: `${a.label} selected.` })
     else if (a.kind === 'accept-team') act((s) => acceptTeamOffer(s, a.id), { ok: 'Contract signed.', say: 'Signed. New colours, same hunger.' })
     else if (a.kind === 'decline-offer') act((s) => declineOffer(s, m.id), { ok: 'Offer declined politely.' })
     else if (a.kind === 'accept-challenge') act((s) => acceptChallengeFromInbox(s, a.id), { ok: 'Challenge accepted.' })

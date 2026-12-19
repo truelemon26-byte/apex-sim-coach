@@ -400,12 +400,31 @@ export const TRANSPORT: TransportDef[] = [
   { id: 'transporter', name: 'Team transporter', price: 32000, travelFactor: 0.7, tyreStock: 8, blurb: 'Cuts weekend travel costs by 30%. Carry 8 tyre sets. Professional look and lower running costs.' }
 ]
 
-export interface SponsorDef { id: string; name: string; colour: string; retainer: number; objectives: { id: string; label: string; pay: number; kind: 'clean-run' | 'top-n' | 'spread' | 'all-rounds' | 'stage-target'; n: number }[]; minLicenceGrade: number }
+export type SponsorLevel = 'grassroots' | 'club' | 'national' | 'international'
+export interface SponsorDef {
+  id: string; name: string; colour: string; retainer: number
+  objectives: { id: string; label: string; pay: number; kind: 'clean-run' | 'top-n' | 'spread' | 'all-rounds' | 'stage-target'; n: number }[]
+  minLicenceGrade: number
+  /** Career band this sponsor recruits from. Missing = club. */
+  level?: SponsorLevel
+  category?: string
+  lengthRounds?: number
+  winBonus?: number
+  podiumBonus?: number
+  livery?: string
+  exclusive?: boolean
+  penalty?: string
+}
 export const SPONSORS: SponsorDef[] = [
-  { id: 'brakeline', name: 'Brakeline Pads', colour: '#ff2d55', retainer: 400, minLicenceGrade: 1, objectives: [{ id: 'clean5', label: '5 clean laps in a row in a race', pay: 300, kind: 'clean-run', n: 5 }, { id: 'top5', label: 'Finish top 5 vs pace targets', pay: 400, kind: 'top-n', n: 5 }] },
-  { id: 'kerbside', name: 'Kerbside Coffee', colour: '#c68a62', retainer: 300, minLicenceGrade: 1, objectives: [{ id: 'spread', label: 'Race lap spread under 1.2 s', pay: 350, kind: 'spread', n: 1.2 }, { id: 'all', label: 'Start every round this season', pay: 1200, kind: 'all-rounds', n: 0 }] },
-  { id: 'gridlock', name: 'Gridlock Insurance', colour: '#22d3ee', retainer: 700, minLicenceGrade: 2, objectives: [{ id: 'clean8', label: '8 clean laps in a row in a race', pay: 500, kind: 'clean-run', n: 8 }, { id: 'podium', label: 'Podium vs pace targets', pay: 700, kind: 'top-n', n: 3 }] },
-  { id: 'dustdevil', name: 'Dust Devil Tyres', colour: '#ffb020', retainer: 500, minLicenceGrade: 1, objectives: [{ id: 'stage', label: 'Beat the stage target on every stage of a rally', pay: 600, kind: 'stage-target', n: 0 }, { id: 'top3', label: 'Rally podium vs targets', pay: 600, kind: 'top-n', n: 3 }] }
+  { id: 'pitstop-cafe', name: 'Pitstop Café', colour: '#d97706', retainer: 120, minLicenceGrade: 0, level: 'grassroots', category: 'food', lengthRounds: 4, winBonus: 80, podiumBonus: 40, livery: 'Café sticker on the rear quarter', penalty: 'Miss two finish targets and the café ends the deal.', objectives: [{ id: 'finish', label: 'Finish the race', pay: 60, kind: 'top-n', n: 16 }] },
+  { id: 'village-motors', name: 'Village Motors', colour: '#64748b', retainer: 150, minLicenceGrade: 0, level: 'grassroots', category: 'dealer', lengthRounds: 4, winBonus: 100, podiumBonus: 50, livery: 'Dealer name on the door', penalty: 'A DNF costs the next retainer.', objectives: [{ id: 'top8', label: 'Finish top 8', pay: 80, kind: 'top-n', n: 8 }] },
+  { id: 'local-tyres', name: 'High Street Tyres', colour: '#334155', retainer: 140, minLicenceGrade: 0, level: 'grassroots', category: 'tyres', lengthRounds: 5, winBonus: 90, podiumBonus: 45, livery: 'Tyre logo on both front wings', exclusive: true, penalty: 'No second tyre sponsor while this deal runs.', objectives: [{ id: 'clean3', label: '3 clean laps in a row', pay: 70, kind: 'clean-run', n: 3 }] },
+  { id: 'brakeline', name: 'Brakeline Pads', colour: '#ff2d55', retainer: 400, minLicenceGrade: 1, level: 'club', category: 'brakes', lengthRounds: 8, winBonus: 250, podiumBonus: 120, livery: 'Brakeline mark on the nose', penalty: 'Two missed objectives in a season and they review the deal.', objectives: [{ id: 'clean5', label: '5 clean laps in a row in a race', pay: 300, kind: 'clean-run', n: 5 }, { id: 'top5', label: 'Finish top 5 vs pace targets', pay: 400, kind: 'top-n', n: 5 }] },
+  { id: 'kerbside', name: 'Kerbside Coffee', colour: '#c68a62', retainer: 300, minLicenceGrade: 1, level: 'club', category: 'food', lengthRounds: 8, winBonus: 180, podiumBonus: 90, livery: 'Kerbside cup on the flank', penalty: 'Skipping a round voids that round’s retainer.', objectives: [{ id: 'spread', label: 'Race lap spread under 1.2 s', pay: 350, kind: 'spread', n: 1.2 }, { id: 'all', label: 'Start every round this season', pay: 1200, kind: 'all-rounds', n: 0 }] },
+  { id: 'gridlock', name: 'Gridlock Insurance', colour: '#22d3ee', retainer: 700, minLicenceGrade: 2, level: 'national', category: 'insurance', lengthRounds: 10, winBonus: 400, podiumBonus: 200, livery: 'Gridlock wordmark on the rear wing', exclusive: true, penalty: 'A crash with damage over 40% triggers a formal review.', objectives: [{ id: 'clean8', label: '8 clean laps in a row in a race', pay: 500, kind: 'clean-run', n: 8 }, { id: 'podium', label: 'Podium vs pace targets', pay: 700, kind: 'top-n', n: 3 }] },
+  { id: 'dustdevil', name: 'Dust Devil Tyres', colour: '#ffb020', retainer: 500, minLicenceGrade: 1, level: 'club', category: 'tyres', lengthRounds: 8, winBonus: 280, podiumBonus: 140, livery: 'Dust Devil flash on the rear arch', exclusive: true, penalty: 'Missing the stage target twice ends the rally deal.', objectives: [{ id: 'stage', label: 'Beat the stage target on every stage of a rally', pay: 600, kind: 'stage-target', n: 0 }, { id: 'top3', label: 'Rally podium vs targets', pay: 600, kind: 'top-n', n: 3 }] },
+  { id: 'northline', name: 'Northline Freight', colour: '#2563eb', retainer: 900, minLicenceGrade: 3, level: 'national', category: 'logistics', lengthRounds: 10, winBonus: 500, podiumBonus: 250, livery: 'Northline panel on the roof', penalty: 'Finish outside the top 6 three times and they will not renew.', objectives: [{ id: 'top6', label: 'Finish top 6', pay: 450, kind: 'top-n', n: 6 }, { id: 'all', label: 'Start every round this season', pay: 1600, kind: 'all-rounds', n: 0 }] },
+  { id: 'apexfuel', name: 'Apex Fuel', colour: '#16a34a', retainer: 1400, minLicenceGrade: 4, level: 'international', category: 'fuel', lengthRounds: 12, winBonus: 800, podiumBonus: 400, livery: 'Apex Fuel stripe the length of the car', exclusive: true, penalty: 'A winless season at Masters level ends the partnership.', objectives: [{ id: 'podium', label: 'Podium vs pace targets', pay: 900, kind: 'top-n', n: 3 }, { id: 'clean8', label: '8 clean laps in a row', pay: 600, kind: 'clean-run', n: 8 }] }
 ]
 
 export interface TeamDef { id: string; name: string; colour: string; series: SeriesId[]; minGrade: number; salary: number; coversEntry: boolean; clause: string }

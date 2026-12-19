@@ -8,6 +8,7 @@ import type { LearningLevel } from '../types'
 import { roundsFor } from './seasonLength'
 import { CALENDAR_YEAR_VERSION, championshipSundays } from './seasonCalendar'
 import { parcFermeBlock } from './parcFerme'
+import { migrateSponsors, reviewSponsorSeason, sponsorClash, sponsorDeal, sponsorSlotCount } from './sponsorCareer'
 import type { SimId } from '../types'
 import {
   CLEAN_LAP_BONUS, CONSISTENCY_BONUS, CONSUMABLES, EVENT_TIERS, FACILITIES, GARAGES, LICENCES, LIVERIES, MAINTENANCE_RATE, POINTS, RACEWEAR, REPAIR_PER_INCIDENT,
@@ -103,7 +104,7 @@ export interface CareerState {
   bailouts: { season: number; at: string }[]
   seasons: Season[]
   currentSeason: string | null
-  sponsors: { id: string; since: string; met: string[] }[]
+  sponsors: { id: string; since: string; met: string[]; lengthId?: 'trial' | 'season' | 'multi2' | 'multi3'; lengthRounds?: number; roundsLeft?: number; seasonsLeft?: number; retainer?: number; winBonus?: number; podiumBonus?: number; category?: string; exclusive?: boolean; hits?: number; misses?: number; objectiveEase?: number }[]
   team: { id: string; since: string } | null
   news: NewsItem[]
   trophies: Trophy[]
@@ -270,7 +271,7 @@ export function migrateCareer(raw: unknown): CareerState {
     }
     // v1.5.8: owned emotes are known clip names only
     merged.emotes = [...new Set((Array.isArray(merged.emotes) ? merged.emotes : []).filter((x) => typeof x === 'string' && !!emoteById(x)))]
-    return retireOtherDrivers(retireFlatAttire(retirePhotoHelmets(merged)))
+    return migrateSponsors(retireOtherDrivers(retireFlatAttire(retirePhotoHelmets(merged))))
   }
   if (v === 1) {
     let st: CareerState = { ...base }
@@ -593,15 +594,18 @@ export function buyTyres(st: CareerState, series: SeriesId, n: number): CareerSt
 export function signSponsor(st: CareerState, id: string): CareerState {
   const sp = SPONSORS.find((x) => x.id === id)!
   if (st.sponsors.some((x) => x.id === id)) fail('Already sponsored.')
-  if (st.sponsors.length >= 2) fail('Two sponsors maximum — drop one first.')
+  const slots = sponsorSlotCount(st)
+  if (st.sponsors.length >= slots) fail(`${slots} sponsor slot${slots === 1 ? '' : 's'} at this level — drop one first.`)
   if (licenceGrade(st) < sp.minLicenceGrade) fail(`${sp.name} wants a grade ${sp.minLicenceGrade} licence.`)
+  const clash = sponsorClash(st, sp)
+  if (clash) fail(clash)
   // Cooldown: cannot sign straight back with the same company
   const last = (st as any).lastDroppedSponsor
   if (last && last.id === id) {
     const days = (Date.now() - new Date(last.at).getTime()) / 86400000
     if (days < 14) fail(`You left ${sp.name} recently. Wait a bit or look for other offers.`)
   }
-  return news({ ...st, sponsors: [...st.sponsors, { id, since: new Date().toISOString(), met: [] }] }, 'sponsor', `${sp.name} come on board as a sponsor.`)
+  return news({ ...st, sponsors: [...st.sponsors, sponsorDeal(sp)] }, 'sponsor', `${sp.name} come on board as a sponsor.`)
 }
 export function dropSponsor(st: CareerState, id: string): CareerState {
   const dropped = { ...st, sponsors: st.sponsors.filter((x) => x.id !== id), lastDroppedSponsor: { id, at: new Date().toISOString() } }
@@ -841,7 +845,7 @@ export function enterRound(st: CareerState, roundId: string, car: CareerCar, lev
   const at = now.toISOString()
   for (const l of lines) if (l.amount) s = tx(s, -l.amount, l.kind, `R${round.index} ${round.track.name}: ${l.label}`, round.id, at)
   if (st.tyreStock > 0) s = { ...s, tyreStock: s.tyreStock - 1 }
-  for (const sp of s.sponsors) { const d = SPONSORS.find((x) => x.id === sp.id)!; s = tx(s, d.retainer, 'sponsor', `${d.name} retainer (R${round.index})`, round.id, at) }
+  for (const sp of s.sponsors) { const d = SPONSORS.find((x) => x.id === sp.id)!; s = tx(s, sp.retainer ?? d.retainer, 'sponsor', `${d.name} retainer (R${round.index})`, round.id, at) }
   if (s.team) { const t = TEAMS.find((x) => x.id === s.team!.id)!; s = tx(s, t.salary, 'salary', `${t.name} salary (R${round.index})`, round.id, at) }
   const c = s.cars.find((x) => x.uid === season.carUid)!
   return mapRound({ ...s, cars: s.cars.map((x) => (x.uid === c.uid ? { ...x, events: x.events + 1 } : x)) }, roundId, (r) => ({ ...r, status: 'entered', enteredAt: at, stage: c.stage }))
@@ -936,9 +940,19 @@ export function settleRound(st: CareerState, roundId: string, o: Outcome, car: C
   for (const sp of s.sponsors) {
     const d = SPONSORS.find((x) => x.id === sp.id)!
     for (const ob of d.objectives) {
-      const met = ob.kind === 'clean-run' ? o.cleanRun >= ob.n : ob.kind === 'top-n' ? pos <= ob.n : ob.kind === 'spread' ? (o.spread ?? 99) <= ob.n : ob.kind === 'stage-target' ? !!o.stagesTotal && o.stageTargetsMet === o.stagesTotal : false
+      const target = ob.kind === 'top-n' ? Math.max(1, ob.n + (sp.objectiveEase ?? 0)) : ob.n
+      const met = ob.kind === 'clean-run' ? o.cleanRun >= ob.n : ob.kind === 'top-n' ? pos <= target : ob.kind === 'spread' ? (o.spread ?? 99) <= ob.n : ob.kind === 'stage-target' ? !!o.stagesTotal && o.stageTargetsMet === o.stagesTotal : false
       if (met) s = tx(s, ob.pay, 'sponsor', `${d.name}: ${ob.label}`, roundId, at)
+      s = { ...s, sponsors: s.sponsors.map((x) => x.id !== sp.id ? x : { ...x, met: met && !x.met.includes(ob.id) ? [...x.met, ob.id] : x.met, hits: (x.hits ?? 0) + (met ? 1 : 0), misses: (x.misses ?? 0) + (met ? 0 : 1) }) }
     }
+    s = { ...s, sponsors: s.sponsors.map((x) => x.id !== sp.id || x.roundsLeft == null ? x : { ...x, roundsLeft: Math.max(0, x.roundsLeft - 1) }) }
+    const left = s.sponsors.find((x) => x.id === sp.id)
+    if (left?.roundsLeft === 0) {
+      s = { ...s, sponsors: s.sponsors.filter((x) => x.id !== sp.id) }
+      s = news(s, 'sponsor', `${d.name}: the 5-race deal has run its course.`, roundId, at)
+    }
+    if (pos === 1 && (sp.winBonus ?? d.winBonus)) s = tx(s, sp.winBonus ?? d.winBonus ?? 0, 'sponsor', `${d.name}: win bonus`, roundId, at)
+    else if (pos <= 3 && (sp.podiumBonus ?? d.podiumBonus)) s = tx(s, sp.podiumBonus ?? d.podiumBonus ?? 0, 'sponsor', `${d.name}: podium bonus`, roundId, at)
   }
   const clean = o.incidents === 0
   s = { ...s, stats: { ...s.stats, races: s.stats.races + 1, cleanRaces: s.stats.cleanRaces + (clean ? 1 : 0), podiums: s.stats.podiums + (pos <= 3 ? 1 : 0), wins: s.stats.wins + (pos === 1 ? 1 : 0), rallyStages: s.stats.rallyStages + (rally ? o.stagesTotal ?? 0 : 0) } }
@@ -1014,12 +1028,40 @@ export function endSeason(st: CareerState, seasonId: string, at = new Date().toI
     s = { ...s, seasons: s.seasons.map((x) => (x.id === seasonId ? { ...x, championshipPrize: { position: pos, amount: champBonus } } : x)) }
   }
   if (allDone) for (const sp of s.sponsors) { const d = SPONSORS.find((x) => x.id === sp.id)!; for (const ob of d.objectives.filter((o) => o.kind === 'all-rounds')) s = tx(s, ob.pay, 'sponsor', `${d.name}: ${ob.label}`, seasonId, at) }
+  s = reviewSponsorSeason(s, seasonId, pos, at)
   if (pos <= 3 && settled) { const [id, seq] = nextId(s, 'tr'); s = { ...s, seq, trophies: [...s.trophies, { id, at, hardcore: s.hardcore === true && !s.hardcoreBroken, title: pos === 1 ? `Champion — Season ${season.number}` : `Championship P${pos} — Season ${season.number}`, detail: `${SERIES.find((x) => x.id === season.series)!.name}, ${ev.name} tier (vs pace targets)`, tier: pos === 1 ? 'championship' : pos === 2 ? 'silver' : 'bronze', seasonId }] } }
   // v1.5.9: manufacturer clubs (and the VW Club) award the champion the brand's flagship car
   if (pos === 1 && settled) s = awardPrizeCar(s, season, at)
   // v1.5.7: the top AI drivers move up the ranks with the player
   s = promoteDrivers(s, { ...season, done: true, finalPosition: pos }, table, at)
   s = applyLadder(s, season, pos, table.length, at)
+  return s
+}
+
+/** After a season: sponsors who mostly hit their targets stay and can be renewed; a poor season ends the deal. */
+export function reviewSponsorSeason(st: CareerState, seasonId: string, pos: number, at = new Date().toISOString()): CareerState {
+  let s = st
+  for (const sp of [...s.sponsors]) {
+    const d = SPONSORS.find((x) => x.id === sp.id)
+    if (!d) continue
+    if (sp.roundsLeft != null && sp.roundsLeft > 0) continue
+    if ((sp.seasonsLeft ?? 1) > 1) {
+      s = { ...s, sponsors: s.sponsors.map((x) => x.id === sp.id ? { ...x, seasonsLeft: (x.seasonsLeft ?? 1) - 1, hits: 0, misses: 0, met: [] } : x) }
+      s = news(s, 'sponsor', `${d.name}: ${(sp.seasonsLeft ?? 1) - 1} season${(sp.seasonsLeft ?? 1) - 1 === 1 ? '' : 's'} left on the deal.`, seasonId, at)
+      continue
+    }
+    const hits = sp.hits ?? 0
+    const misses = sp.misses ?? 0
+    const poor = misses > hits + 1 || (pos > 8 && misses > hits)
+    if (poor) {
+      s = { ...s, sponsors: s.sponsors.filter((x) => x.id !== sp.id) }
+      s = news(s, 'sponsor', `${d.name} will not renew. The season objectives were missed too often.`, seasonId, at)
+    } else {
+      s = news(s, 'sponsor', `${d.name} are happy to talk about renewing. The offer is in the inbox.`, seasonId, at)
+      const ib = s.inbox ?? { read: [], starred: [], archived: [], replies: {}, offers: {} }
+      s = { ...s, inbox: { ...ib, offers: { ...ib.offers, [`renew:sponsor:${sp.id}`]: { status: 'firm', at } } } }
+    }
+  }
   return s
 }
 
