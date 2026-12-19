@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.0.13 — 2026-12-19
+
+- The garage has an APEX 3D Showroom button.
+
 ## v1.0.12 — 2026-12-19
 
 - Garage themes and placed décor show in the garage.
