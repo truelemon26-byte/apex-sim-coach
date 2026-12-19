@@ -245,6 +245,12 @@ export const EMOTE_CROSSFADE = 0.35
 // (a bobblehead) and floated them high with a gap under the chin. Now every helmet is ~0.255-0.265 m wide (about 1.4x the
 // driver's 0.18 m head incl. hair and ears, like a real lid) and seated as low as it goes, rim down over the jaw/neck. While a
 // helmet is on, the head bone is shrunk to HELMET_HEAD_SHRINK (it's hidden inside the shell) so nothing pokes through.
+/** Placement shared by every overall. Measured from the Renault blue overall, which fits the driver:
+ *  identity scale, no offset, no extra rotation. The mesh is bound to the driver skeleton by bone name
+ *  and keeps the GLB inverse-bind matrices. Boots and gloves keep their own outward scale. */
+export const SUIT_FIT = { scale: 1, position: [0, 0, 0] as [number, number, number], rotation: [0, 0, 0] as [number, number, number] }
+export const SUIT_REFERENCE = 'suit_renault-blue.glb'
+
 /** Head-bone scale while a helmet is worn (the fit below was solved against the head at exactly this scale). */
 export const HELMET_HEAD_SHRINK = 0.75
 /** Transform of each helmet GLB under the driver's HelmetMount node (glTF axes; scale, position in metres, half turn about Y),
