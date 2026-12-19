@@ -68,6 +68,7 @@ export function PressRoom() {
           {!pending.length && <div className="dim" style={{ fontSize: 13 }}>No journalists waiting. Finish a real race and the media pen opens.</div>}
           {history.length > 0 && <div className="eyebrow" style={{ marginTop: 8 }}>Recent headlines</div>}
           {history.map(([id, r]) => <div key={id} style={{ padding: 10, borderRadius: 12, border: '1px solid var(--line)', fontSize: 13 }}><b style={{ fontFamily: 'Georgia, serif' }}>"{r.headline}"</b><div className="dim" style={{ fontSize: 11.5 }}>{r.title} · +{fmtCr(r.credits)}{r.fine ? ` · fined ${fmtCr(r.fine)}` : ''}</div></div>)}
+          {Object.entries(st.interviews?.missed ?? {}).sort((a, b) => b[1].at.localeCompare(a[1].at)).slice(0, 6).map(([id, m]) => <div key={id} data-testid="interview-missed" style={{ padding: 10, borderRadius: 12, border: '1px solid var(--line)', fontSize: 13 }}><b>Missed</b><div className="dim" style={{ fontSize: 11.5 }}>{m.title} · expired with no penalty</div></div>)}
         </div>
       )}
     </div>

@@ -136,12 +136,13 @@ export function oddsFor(p: number): Odds {
   return { p, dec: dec.toFixed(2), frac }
 }
 /** Title market of the current season from the real points table (form = points share, softened). */
-export function titleMarket(st: CareerState): { id: string; name: string; points: number; odds: Odds }[] {
+export function titleMarket(st: CareerState, playerName?: string): { id: string; name: string; points: number; odds: Odds }[] {
   const season = curSeason(st)
   if (!season) return []
+  const me = (playerName || '').trim() || 'You'
   const pts = new Map<string, number>([['me', season.points]])
   for (const r of season.rounds) for (const x of r.rivalResults ?? []) pts.set(x.id, (pts.get(x.id) ?? 0) + x.points)
-  const rows = [...pts].map(([id, points]) => ({ id, name: id === 'me' ? 'You' : season.rivals.find((v) => v.id === id)?.name ?? id, points }))
+  const rows = [...pts].map(([id, points]) => ({ id, name: id === 'me' ? me : season.rivals.find((v) => v.id === id)?.name ?? id, points }))
   const w = rows.map((r) => Math.pow(r.points + 6, 1.6))
   const tot = w.reduce((a, b) => a + b, 0) || 1
   return rows.map((r, i) => ({ ...r, odds: oddsFor(w[i] / tot) })).sort((a, b) => b.odds.p - a.odds.p)
@@ -182,7 +183,7 @@ export function buildFeed(st: CareerState, playerName?: string): Post[] {
       const rnd = rng(`feed|${r.id}`)
       const recapId = `recap-${r.id}`
       add({ id: recapId, at: minutes(r.date, 25), account: 'circuitchronicle', series: season.series, tags: [tag(sname), tag(r.track.name)], topic: 'result', base: 400,
-        text: res.dnf ? `${sname} R${r.index} at ${r.track.name}: ${winner} takes it, while your car is out with a ${res.dnf.reason === 'ac-closed' ? 'session failure' : 'retirement'}. Full recap and the moment it went wrong.` : `${sname} R${r.index} at ${r.track.name}: ${winner === me ? 'YOU WIN' : `${winner} wins`}. You finish P${res.position}${res.clean ? ' with a clean race' : ''}. Recap, gaps and the overtakes everyone is talking about.`,
+        text: res.dnf ? `${sname} R${r.index} at ${r.track.name}: ${winner} takes it, while ${me}'s car is out with a ${res.dnf.reason === 'ac-closed' ? 'session failure' : 'retirement'}. Full recap and the moment it went wrong.` : `${sname} R${r.index} at ${r.track.name}: ${winner === me ? `${me} wins` : `${winner} wins`}. ${me} finishes P${res.position}${res.clean ? ' with a clean race' : ''}. Recap, gaps and the overtakes everyone is talking about.`,
         card: { kind: res.position <= 3 && !res.dnf ? 'podium' : 'result', title: `R${r.index} · ${r.track.name}`, lines: order.slice(0, 5).map((o) => `P${o.pos}  ${o.name}`), accent: SERIES.find((s) => s.id === season.series)?.colour ?? '#e11d48' } })
       const race = r.race
       if (race?.best) {
@@ -204,15 +205,15 @@ export function buildFeed(st: CareerState, playerName?: string): Post[] {
       if (close) {
         const acc = byName.get(close.name)
         if (acc) add({ id: `drv-${r.id}`, at: minutes(r.date, 50), account: acc.id, series: season.series, tags: [tag(r.track.name)], topic: 'result', base: 160, text: driverVoice(acc.persona, close.position, r.track.name, !res.dnf && res.position < close.position, rnd) })
-        add({ id: `fan-${r.id}`, at: minutes(r.date, 70), account: pickOf(FANS, rnd).id, replyTo: recapId, series: season.series, tags: [], base: 60, text: !res.dnf && res.position < close.position ? `That move on ${close.name} was the best thing I have seen all season. The rivalry is real now.` : `${close.name} had your number today. Rematch next round please, I have already bought tickets.` })
+        add({ id: `fan-${r.id}`, at: minutes(r.date, 70), account: pickOf(FANS, rnd).id, replyTo: recapId, series: season.series, tags: [], base: 60, text: !res.dnf && res.position < close.position ? `That move on ${close.name} was the best thing I have seen all season. The rivalry is real now.` : `${close.name} had ${me}'s number today. Rematch next round please, I have already bought tickets.` })
       }
-      if (res.position <= 3 && !res.dnf) add({ id: `fanhype-${r.id}`, at: minutes(r.date, 40), account: 'flatoutfandom', series: season.series, tags: [tag(sname), '#Podium'], base: 220, text: `P${res.position} at ${r.track.name}!! Our driver is on the box and the grandstand went absolutely mental. ${pickOf(['This is a title charge, change my mind.', 'Someone get this driver a factory seat.', 'Onboard of the final lap is pure cinema.'], rnd)}` })
+      if (res.position <= 3 && !res.dnf) add({ id: `fanhype-${r.id}`, at: minutes(r.date, 40), account: 'flatoutfandom', series: season.series, tags: [tag(sname), '#Podium'], base: 220, text: `P${res.position} at ${r.track.name}!! ${me} is on the box and the grandstand went absolutely mental. ${pickOf(['This is a title charge, change my mind.', 'Someone get this driver a factory seat.', 'Onboard of the final lap is pure cinema.'], rnd)}` })
       const dz = r.sessionDamage?.at(-1)?.zones
       if (dz && Object.values(dz).some((v) => (v ?? 0) >= 25)) add({ id: `dmg-${r.id}`, at: minutes(r.date, 35), account: 'paddockhottakes', series: season.series, tags: ['#RepairBill'], topic: 'damage', base: 90, text: `That car came back to the paddock looking like it had been through a hedge backwards. Mechanics are going to love the night shift. Who is paying for that?` })
     }
     // odds for the next round + title outright
     const nextR = season.rounds.find((r) => r.status !== 'done')
-    const market = titleMarket(st)
+    const market = titleMarket(st, me)
     if (market.length) {
       add({ id: `odds-title-${season.id}-${done.length}`, at: minutes(anchor, 90), account: 'gridbookodds', series: season.series, tags: [tag(sname), '#Outright'], topic: 'odds', base: 140,
         text: `${sname} title outright after R${done.length}: ${market.slice(0, 3).map((m) => `${m.name} ${m.odds.frac}`).join(' · ')}. Prices from the live points table. In-game credits flavour only.`,
@@ -220,8 +221,8 @@ export function buildFeed(st: CareerState, playerName?: string): Post[] {
       const mine = market.find((m) => m.id === 'me')
       const rivalM = market.find((m) => m.id !== 'me')
       if (nextR && mine && rivalM) add({ id: `odds-h2h-${nextR.id}`, at: minutes(anchor, 110), account: 'apexbetracing', series: season.series, tags: ['#H2H', tag(nextR.track.name)], topic: 'odds', base: 80,
-        text: `Head-to-head at ${nextR.track.name}: You ${oddsFor(mine.odds.p / (mine.odds.p + rivalM.odds.p)).frac} vs ${rivalM.name} ${oddsFor(rivalM.odds.p / (mine.odds.p + rivalM.odds.p)).frac}. Podium special for you: ${oddsFor(Math.min(0.85, mine.odds.p * 2.2)).frac}. Fictional in-game market.`,
-        card: { kind: 'odds', title: `R${nextR.index} · ${nextR.track.name}`, lines: [`H2H  You  vs  ${rivalM.name}`, `Podium special  You  ${oddsFor(Math.min(0.85, mine.odds.p * 2.2)).frac}`], accent: '#22c55e' } })
+        text: `Head-to-head at ${nextR.track.name}: ${me} ${oddsFor(mine.odds.p / (mine.odds.p + rivalM.odds.p)).frac} vs ${rivalM.name} ${oddsFor(rivalM.odds.p / (mine.odds.p + rivalM.odds.p)).frac}. Podium special for ${me}: ${oddsFor(Math.min(0.85, mine.odds.p * 2.2)).frac}. Fictional in-game market.`,
+        card: { kind: 'odds', title: `R${nextR.index} · ${nextR.track.name}`, lines: [`H2H  ${me}  vs  ${rivalM.name}`, `Podium special  ${me}  ${oddsFor(Math.min(0.85, mine.odds.p * 2.2)).frac}`], accent: '#22c55e' } })
     }
   }
   // other classes: a seeded weekend per class for every "week" of the player's season
@@ -246,9 +247,9 @@ export function buildFeed(st: CareerState, playerName?: string): Post[] {
     }
   }
   // the player's team world: sponsor signings, promotions, engine upgrades, team
-  for (const sp of st.sponsors) { const d = SPONSORS.find((x) => x.id === sp.id); if (d) add({ id: `sign-${sp.id}`, at: sp.since, account: 'paddockwire', series: season?.series ?? null, tags: [tag(d.name)], topic: 'sponsor', base: 150, text: `DEAL: ${d.name} sign on as a partner of our driver, ${d.retainer} cr retainer plus objective bonuses. "${d.objectives[0]?.label}" is the first target.` }) }
-  for (const d of (st.promotedDrivers ?? []).filter((x) => x.active).slice(0, 3)) add({ id: `promo-${slug(d.name)}-${d.promotions}`, at: d.promotedAt, account: 'apexautosport', series: season?.series ?? null, tags: ['#Promotion', tag(d.name)], topic: 'promotion', base: 210, text: `${d.name} moves up the ladder alongside you after a P${d.history.at(-1)?.position ?? '?'} season. Head-to-head so far: you ahead ${d.h2h.ahead}, ${d.name.split(' ')[0]} ahead ${d.h2h.behind}. The rivalry follows you up.` })
-  for (const c of st.cars) { const lv = ENGINE_PARTS.filter((p) => partLevel(c, p.id) > 0); if (lv.length || c.paddleShiftConverted) add({ id: `upg-${c.uid}-${lv.map((p) => partLevel(c, p.id)).join('')}${c.paddleShiftConverted ? 'p' : ''}`, at: minutes(anchor, -30), account: 'liftoffoversteer', series: season?.series ?? null, tags: ['#EngineBay'], topic: 'upgrade', base: 70, text: `Spotted in the paddock: ${lv.map((p) => `${p.short} L${partLevel(c, p.id)}`).join(', ')}${c.paddleShiftConverted ? ' and a paddle-shift conversion' : ''} on our driver's car. That is going to be quick out of the slow stuff.`, card: { kind: 'telemetry', title: 'Engine bay spy shot', lines: lv.map((p) => `${p.short.padEnd(14, ' ')} L${partLevel(c, p.id)}`), accent: '#f97316' } }) }
+  for (const sp of st.sponsors) { const d = SPONSORS.find((x) => x.id === sp.id); if (d) add({ id: `sign-${sp.id}`, at: sp.since, account: 'paddockwire', series: season?.series ?? null, tags: [tag(d.name)], topic: 'sponsor', base: 150, text: `DEAL: ${d.name} sign on as a partner of ${me}, ${d.retainer} cr retainer plus objective bonuses. "${d.objectives[0]?.label}" is the first target.` }) }
+  for (const d of (st.promotedDrivers ?? []).filter((x) => x.active).slice(0, 3)) add({ id: `promo-${slug(d.name)}-${d.promotions}`, at: d.promotedAt, account: 'apexautosport', series: season?.series ?? null, tags: ['#Promotion', tag(d.name)], topic: 'promotion', base: 210, text: `${d.name} moves up the ladder alongside ${me} after a P${d.history.at(-1)?.position ?? '?'} season. Head-to-head so far: ${me} ahead ${d.h2h.ahead}, ${d.name.split(' ')[0]} ahead ${d.h2h.behind}. The rivalry follows ${me} up.` })
+  for (const c of st.cars) { const lv = ENGINE_PARTS.filter((p) => partLevel(c, p.id) > 0); if (lv.length || c.paddleShiftConverted) add({ id: `upg-${c.uid}-${lv.map((p) => partLevel(c, p.id)).join('')}${c.paddleShiftConverted ? 'p' : ''}`, at: minutes(anchor, -30), account: 'liftoffoversteer', series: season?.series ?? null, tags: ['#EngineBay'], topic: 'upgrade', base: 70, text: `Spotted in the paddock: ${lv.map((p) => `${p.short} L${partLevel(c, p.id)}`).join(', ')}${c.paddleShiftConverted ? ' and a paddle-shift conversion' : ''} on ${me}'s car. That is going to be quick out of the slow stuff.`, card: { kind: 'telemetry', title: 'Engine bay spy shot', lines: lv.map((p) => `${p.short.padEnd(14, ' ')} L${partLevel(c, p.id)}`), accent: '#f97316' } }) }
   // interviews: media coverage + fan / rival replies
   for (const [id, iv] of Object.entries(st.interviews?.done ?? {})) {
     const pid = `iv-${id}`
@@ -261,7 +262,7 @@ export function buildFeed(st: CareerState, playerName?: string): Post[] {
   }
   // sponsor ads, woven in
   for (const [i, s] of SPONSORS.entries()) add({ id: `ad-${s.id}-${weeks}`, at: minutes(anchor, -45 * (i + 1)), account: `sp-${s.id}`, promoted: true, series: null, tags: ['#Ad'], topic: 'ad', base: 40,
-    text: pickOf([`${s.name}: built for the last lap as much as the first. Trusted by club racers across the ladder. Partner drivers earn up to ${s.objectives.reduce((a, o) => a + o.pay, 0)} cr in objective bonuses.`, `When the lights go out you want one less thing to think about. ${s.name}, official partner of grassroots motorsport. Ask your team about our driver programme.`], rng(`ad|${s.id}|${weeks}`)),
+    text: pickOf([`${s.name}: built for the last lap as much as the first. Trusted by club racers across the ladder. Partner drivers earn up to ${s.objectives.reduce((a, o) => a + o.pay, 0)} cr in objective bonuses.`, `When the lights go out you want one less thing to think about. ${s.name}, official partner of grassroots motorsport. Ask your team about our partner driver programme.`], rng(`ad|${s.id}|${weeks}`)),
     card: { kind: 'ad', title: s.name, lines: s.objectives.slice(0, 2).map((o) => `${o.label}: +${o.pay} cr`), accent: s.colour } })
   // v1.5.11: calendar news (headlines, rival breakthroughs, transfer rumours, milestones) lands when simulated time reaches it
   const accIds = new Set(accs.map((a) => a.id))
@@ -282,25 +283,25 @@ export function buildFeed(st: CareerState, playerName?: string): Post[] {
     const r = rng(`buildup|${next.id}`)
     const when = minutes(next.date, -60 * 18)
     const pundit = [
-      `${next.track.name} is coming and the garage has gone quiet. ${rival} has been the one in your mirrors, and nobody in this paddock thinks that is finished.`,
-      `Preview: ${sname} at ${next.track.name}. ${rival} against you is the fight people are buying tickets for. One of you leaves with a point to prove.`,
-      `The tension is already there. ${rival} and our driver have history, and ${next.track.name} is exactly the kind of place it boils over.`
+      `${next.track.name} is coming and the garage has gone quiet. ${rival} has been the one in ${me}'s mirrors, and nobody in this paddock thinks that is finished.`,
+      `Preview: ${sname} at ${next.track.name}. ${rival} against ${me} is the fight people are buying tickets for. One of them leaves with a point to prove.`,
+      `The tension is already there. ${rival} and ${me} have history, and ${next.track.name} is exactly the kind of place it boils over.`
     ]
     const fan = [
-      `I cannot wait for ${next.track.name}. If ${rival} gets you again the timeline will not let it go. This one feels personal.`,
-      `Build-up is doing my head in. ${rival} looked confident in the paddock and you have not said a word. Someone is about to snap.`,
-      `All week I have been thinking about ${next.track.name}. ${rival} versus you, no excuses, no safety car. Just get it done.`
+      `I cannot wait for ${next.track.name}. If ${rival} gets ${me} again the timeline will not let it go. This one feels personal.`,
+      `Build-up is doing my head in. ${rival} looked confident in the paddock and ${me} has not said a word. Someone is about to snap.`,
+      `All week I have been thinking about ${next.track.name}. ${rival} versus ${me}, no excuses, no safety car. Just get it done.`
     ]
     const rivalLine = [
-      `See you at ${next.track.name}. Last time I had you. This time I am not leaving a gap.`,
-      `${next.track.name} next. You know where to find me. I will be the one not moving over.`,
+      `See you at ${next.track.name}. Last time I had ${me}. This time I am not leaving a gap.`,
+      `${next.track.name} next. ${me} knows where to find me. I will be the one not moving over.`,
       `Enjoy the build-up. ${next.track.name} is where we settle it, and I have been waiting for this one.`
     ]
     add({ id: `build-pundit-${next.id}`, at: when, account: 'circuitchronicle', series: season.series, tags: [tag(sname), tag(next.track.name), '#BuildUp'], base: 260, text: pickOf(pundit, r) })
     add({ id: `build-fan-${next.id}`, at: minutes(when, 40), account: pickOf(FANS, r).id, series: season.series, tags: [tag(next.track.name)], base: 90, text: pickOf(fan, r) })
     const rivalAcc = byName.get(rival)
     if (rivalAcc) add({ id: `build-rival-${next.id}`, at: minutes(when, 80), account: rivalAcc.id, series: season.series, tags: [tag(next.track.name)], base: 180, text: pickOf(rivalLine, r) })
-    if (heat) add({ id: `build-heat-${next.id}`, at: minutes(when, 120), account: 'paddockhottakes', series: season.series, tags: ['#Rivalry', tag(rival)], base: 140, text: `${rival} and our driver are not even pretending any more. ${next.track.name} is going to be unpleasant, and I am here for every second of it.` })
+    if (heat) add({ id: `build-heat-${next.id}`, at: minutes(when, 120), account: 'paddockhottakes', series: season.series, tags: ['#Rivalry', tag(rival)], base: 140, text: `${rival} and ${me} are not even pretending any more. ${next.track.name} is going to be unpleasant, and I am here for every second of it.` })
   }
   // Stories about the player, named, alongside the other drivers. Present from the
   // moment a season exists, not only after a race result.
