@@ -15,7 +15,7 @@
 // Everything here is pure. The state lives in CareerState.story (optional: v1.5.35 saves load without it and catch up
 // quietly on first load: earlier beats are marked as seen, only the latest one is shown, and only the current act's
 // dilemmas open). FIXTURE results never move the story.
-import { LICENCES } from './catalog'
+import { EVENT_TIERS, LICENCES } from './catalog'
 import type { CareerState } from './engine'
 
 export type ActId = 1 | 2 | 3 | 4 | 5
@@ -49,6 +49,8 @@ export interface StoryState {
   dilemmas: Record<string, StoryDilemmaRecord>
   /** Phase 2 (B3): the nemesis private bet, recorded on acceptance and settled at the next race you both start (nemesisBet.ts) */
   bet?: import('./nemesisBet').NemesisBet
+  /** An older act save was kept open and result chapters were added beside it. */
+  migratedFromActs?: boolean
 }
 export const DEFAULT_METERS: StoryMeters = { teamTrust: 50, sponsorMorale: 50, rivalIntensity: 30, pressRep: 50 }
 export const emptyStory = (): StoryState => ({ v: 1, act: 1, seen: [], pending: [], flags: {}, meters: { ...DEFAULT_METERS }, dilemmas: {} })
@@ -67,7 +69,8 @@ export function storyOf(st: Pick<CareerState, 'story'>): StoryState {
     flags: s.flags && typeof s.flags === 'object' ? Object.fromEntries(Object.entries(s.flags).filter(([, v]) => v === true)) as Record<string, true> : {},
     meters: { teamTrust: clamp100(m.teamTrust), sponsorMorale: clamp100(m.sponsorMorale), rivalIntensity: clamp100(m.rivalIntensity), pressRep: clamp100(m.pressRep) },
     dilemmas: s.dilemmas && typeof s.dilemmas === 'object' ? { ...s.dilemmas } : {},
-    ...(s.bet && typeof s.bet === 'object' && typeof s.bet.rivalName === 'string' ? { bet: { ...s.bet } } : {})
+    ...(s.bet && typeof s.bet === 'object' && typeof s.bet.rivalName === 'string' ? { bet: { ...s.bet } } : {}),
+    ...(s.migratedFromActs || typeof (s as { act?: number }).act === 'number' ? { migratedFromActs: true } : {})
   }
 }
 
@@ -300,7 +303,57 @@ export function beatView(st: CareerState, id: string, sponsorName?: string): Bea
   const inAct = BEATS.filter((x) => x.act === b.act)
   return { id, act: b.act, chapter: inAct.indexOf(b) + 1, chapters: inAct.length, title: b.title, speaker: castFor(b.speaker, f, sponsorName), line: b.line(f, s), rival: !!b.rival, seenAt: s.seen.find((x) => x.id === id)?.at }
 }
+export interface ResultBeat {
+  id: string
+  kind: 'win' | 'podium' | 'battle' | 'promotion' | 'slump' | 'league'
+  title: string
+  line: string
+  at: string
+  rival?: string
+}
+const leagueName = (tier: number) => EVENT_TIERS.find((t) => t.tier === tier)?.name ?? `Tier ${tier}`
+
+/** Result chapters (wins, podiums, rival battles, slumps, league moves). They sit beside the act chapters and never mark the story finished. */
+export function storyBeats(st: CareerState): ResultBeat[] {
+  const out: ResultBeat[] = []
+  let prevTier = 0
+  for (const season of st.seasons) {
+    if (season.tier !== prevTier) {
+      out.push({
+        id: `league:${season.id}`,
+        kind: prevTier && season.tier > prevTier ? 'promotion' : 'league',
+        title: prevTier && season.tier > prevTier ? `Promoted to ${leagueName(season.tier)}` : `${leagueName(season.tier)} season`,
+        line: prevTier && season.tier > prevTier
+          ? `The ${leagueName(prevTier)} chapter is behind you. ${leagueName(season.tier)} is a different field, and the story carries on from here.`
+          : `Season ${season.number} opens in ${leagueName(season.tier)}. What happens next depends on the results.`,
+        at: season.startDate
+      })
+      prevTier = season.tier
+    }
+    const done = season.rounds.filter((r) => r.status === 'done' && r.result && !r.result.fixture)
+    done.forEach((r, i) => {
+      const res = r.result!
+      const at = r.race?.at ?? r.date
+      if (!res.dnf && res.position === 1) out.push({ id: `win:${season.id}:${r.id}`, kind: 'win', title: `Win at ${r.track.name}`, line: `P1 at ${r.track.name} in ${leagueName(season.tier)}. The paddock will remember this one.`, at })
+      else if (!res.dnf && res.position <= 3) out.push({ id: `podium:${season.id}:${r.id}`, kind: 'podium', title: `Podium at ${r.track.name}`, line: `P${res.position} at ${r.track.name}. Close enough to the win to matter, and the next round is still open.`, at })
+      const me = res.dnf ? 99 : res.position
+      const battle = (r.rivalResults ?? []).map((x) => ({ x, name: season.rivals.find((rv) => rv.id === x.id)?.name ?? x.id })).sort((a, b) => Math.abs(a.x.position - me) - Math.abs(b.x.position - me))[0]
+      if (battle && Math.abs(battle.x.position - me) <= 1) {
+        const ahead = battle.x.position < me
+        out.push({ id: `battle:${season.id}:${r.id}:${battle.x.id}`, kind: 'battle', title: `Battle with ${battle.name}`, line: ahead ? `${battle.name} finished just ahead at ${r.track.name}. That fight is not settled.` : `${battle.name} was held off at ${r.track.name}. Expect them again.`, at, rival: battle.name })
+      }
+      const recent = done.slice(Math.max(0, i - 2), i + 1)
+      if (recent.length === 3 && recent.every((x) => x.result!.dnf || x.result!.position >= 6)) {
+        out.push({ id: `slump:${season.id}:${r.id}`, kind: 'slump', title: 'A hard run of results', line: `Three difficult rounds in ${leagueName(season.tier)}, the latest at ${r.track.name}. The next result can still turn it.`, at })
+      }
+    })
+  }
+  return out
+}
+
 export interface StorySummary {
+  league: string
+  complete: false
   act: ActDef; chapter: number; chapters: number; acts: { act: ActDef; seen: number; total: number; reached: boolean }[]
   cast: CastMember[]; meters: StoryMeters; flags: { id: string; label: string }[]
   recent: BeatView[]; open: DilemmaView[]; answered: DilemmaView[]; pending: BeatView[]; nextHint: string
@@ -313,8 +366,10 @@ export function storySummary(st: CareerState, sponsorName?: string): StorySummar
   const dv = (id: string): DilemmaView | null => { const d = dilemmaById(id); const r = s.dilemmas[id]; return d && r ? { id, act: d.act, from: castFor(d.from, f, sponsorName), subject: d.subject, body: d.body(f), choices: d.choices, at: r.at, choice: r.choice } : null }
   const all = Object.keys(s.dilemmas).map(dv).filter((x): x is DilemmaView => !!x)
   const nextBeat = BEATS.find((b) => b.act === s.act && !seen.has(b.id))
-  const nextHint = nextBeat ? `Next chapter: ${nextBeat.title}` : s.act < 5 ? `Act ${s.act + 1} opens with ${s.act === 1 ? '3 real races' : s.act === 2 ? '6 races and a club licence (or a full season)' : s.act === 3 ? 'a national licence or a tier 3 season' : 'an international licence or a Masters season'}` : 'The story is complete. Every season from here writes its own headlines.'
+  const league = EVENT_TIERS.find((t) => t.tier === (f.season?.tier ?? (f.maxTier || 1)))?.name ?? 'Clubman'
+  const nextHint = `The story follows your results in ${league} and beyond. It does not finish at a fixed chapter.${nextBeat ? ` Next chapter: ${nextBeat.title}.` : ''}`
   return {
+    league, complete: false as const,
     act: cur.act, chapter: cur.seen, chapters: cur.total, acts,
     cast: [STORY_CAST.engineer, STORY_CAST.principal, STORY_CAST.journalist, castFor('nemesis', f)], meters: s.meters,
     flags: Object.keys(s.flags).map((id) => ({ id, label: STORY_FLAG_LABEL[id] ?? id })),

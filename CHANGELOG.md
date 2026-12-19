@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.0.12 — 2026-12-19
+
+- Garage themes and placed décor show in the garage.
+- Sponsor slots scale with the league (2 / 3 / 3 / 5). Deals can be a 5-race trial, one season, or two or three seasons, and they are reviewed when the term ends. Sponsor gifts on real podiums are unchanged.
+- Parc fermé locks the car build from Friday practice until the Sunday race is settled. Repairs, a service, and the engine map stay available.
+- Result chapters (wins, podiums, rival battles, slumps, promotions) are written beside the existing story, and an old act save is not closed.
+- Championship prize for P1–P3 scales with series and tier (a Clubman hot-hatch title is 16,000) and is stored so it cannot be paid twice.
+- AI difficulty is unchanged from 1.0.11.
+
 ## v1.0.11 — 2026-12-19
 
 - Race and championship trophies in the cabinet and the team page use the 3D podium models.

@@ -9,7 +9,7 @@
 import type { SimId } from '../types'
 import type { CarClass } from '../cars'
 import { S_CLASS_CARS } from './sclass'
-import { MAKER_CLUBS, withClubs, type MakerClubId } from './makerClubs'
+import { MAKER_CLUBS, makerClubById, withClubs, type MakerClubId } from './makerClubs'
 
 export const CURRENCY = 'Apex Credits'
 export const CUR = 'AC¢'
@@ -505,6 +505,7 @@ export const SPONSOR_ARCHETYPE_LABEL: Record<SponsorArchetype, string> = { retai
 export type SponsorTier = 1 | 2 | 3 | 4
 export const SPONSOR_TIER_LABEL: Record<SponsorTier, string> = { 1: 'Clubman', 2: 'Intermediate', 3: 'Expert', 4: 'Masters' }
 export interface SponsorObjective { id: string; label: string; pay: number; kind: 'clean-run' | 'top-n' | 'spread' | 'all-rounds' | 'stage-target' | 'clean-race'; n: number }
+export type SponsorLevel = 'grassroots' | 'club' | 'national' | 'international'
 export interface SponsorDef {
   id: string; name: string; colour: string; retainer: number; objectives: SponsorObjective[]; minLicenceGrade: number
   /** v1.5.36 (absent on the original four = derived from minLicenceGrade / objectives, see sponsorTier / sponsorArchetype) */
@@ -514,10 +515,24 @@ export interface SponsorDef {
   requiresFlag?: string
   /** short pitch shown on the Team tab */
   pitch?: string
+  /** Contract band. Missing = club. */
+  level?: SponsorLevel
+  category?: string
+  winBonus?: number
+  podiumBonus?: number
+  livery?: string
+  exclusive?: boolean
+  penalty?: string
 }
 export const SPONSORS: SponsorDef[] = [
-  { id: 'brakeline', name: 'Brakeline Pads', colour: '#ff2d55', retainer: 400, minLicenceGrade: 1, objectives: [{ id: 'clean5', label: '5 clean laps in a row in a race', pay: 300, kind: 'clean-run', n: 5 }, { id: 'top5', label: 'Finish top 5 vs pace targets', pay: 400, kind: 'top-n', n: 5 }] },
-  { id: 'kerbside', name: 'Kerbside Coffee', colour: '#c68a62', retainer: 300, minLicenceGrade: 1, objectives: [{ id: 'spread', label: 'Race lap spread under 1.2 s', pay: 350, kind: 'spread', n: 1.2 }, { id: 'all', label: 'Start every round this season', pay: 1200, kind: 'all-rounds', n: 0 }] },
+  { id: 'pitstop-cafe', name: 'Pitstop Café', colour: '#d97706', retainer: 120, minLicenceGrade: 0, level: 'grassroots', category: 'food', winBonus: 80, podiumBonus: 40, livery: 'Café sticker on the rear quarter', penalty: 'Miss two finish targets and the café ends the deal.', pitch: 'A local café that writes early. A short deal, paid every round you finish.',
+    objectives: [{ id: 'finish', label: 'Finish the race', pay: 60, kind: 'top-n', n: 16 }] },
+  { id: 'village-motors', name: 'Village Motors', colour: '#64748b', retainer: 150, minLicenceGrade: 0, level: 'grassroots', category: 'dealer', winBonus: 100, podiumBonus: 50, livery: 'Dealer name on the door', penalty: 'A DNF costs the next retainer.', pitch: 'The high-street garage. They want the car seen, not a title.',
+    objectives: [{ id: 'top8', label: 'Finish top 8', pay: 80, kind: 'top-n', n: 8 }] },
+  { id: 'local-tyres', name: 'High Street Tyres', colour: '#334155', retainer: 140, minLicenceGrade: 0, level: 'grassroots', category: 'tyres', winBonus: 90, podiumBonus: 45, livery: 'Tyre logo on both front wings', exclusive: true, penalty: 'No second tyre sponsor while this deal runs.', pitch: 'A tyre shop that wants exclusivity on the car.',
+    objectives: [{ id: 'clean3', label: '3 clean laps in a row', pay: 70, kind: 'clean-run', n: 3 }] },
+  { id: 'brakeline', name: 'Brakeline Pads', colour: '#ff2d55', retainer: 400, minLicenceGrade: 1, level: 'club', category: 'brakes', winBonus: 250, podiumBonus: 120, objectives: [{ id: 'clean5', label: '5 clean laps in a row in a race', pay: 300, kind: 'clean-run', n: 5 }, { id: 'top5', label: 'Finish top 5 vs pace targets', pay: 400, kind: 'top-n', n: 5 }] },
+  { id: 'kerbside', name: 'Kerbside Coffee', colour: '#c68a62', retainer: 300, minLicenceGrade: 1, level: 'club', category: 'food', winBonus: 180, podiumBonus: 90, objectives: [{ id: 'spread', label: 'Race lap spread under 1.2 s', pay: 350, kind: 'spread', n: 1.2 }, { id: 'all', label: 'Start every round this season', pay: 1200, kind: 'all-rounds', n: 0 }] },
   { id: 'gridlock', name: 'Gridlock Insurance', colour: '#22d3ee', retainer: 700, minLicenceGrade: 2, objectives: [{ id: 'clean8', label: '8 clean laps in a row in a race', pay: 500, kind: 'clean-run', n: 8 }, { id: 'podium', label: 'Podium vs pace targets', pay: 700, kind: 'top-n', n: 3 }] },
   { id: 'dustdevil', name: 'Dust Devil Tyres', colour: '#ffb020', retainer: 500, minLicenceGrade: 1, objectives: [{ id: 'stage', label: 'Beat the stage target on every stage of a rally', pay: 600, kind: 'stage-target', n: 0 }, { id: 'top3', label: 'Rally podium vs targets', pay: 600, kind: 'top-n', n: 3 }] },
   // v1.5.36 (A4): twelve more fictional sponsors across all four tiers, with distinct contract archetypes
@@ -600,6 +615,20 @@ export const EVENT_TIERS: EventTierDef[] = [
 ]
 /** One-make cup prize money for P1..P12 (moved here from cup.ts in v1.5.6 so the repair cap can see it; cup.ts re-exports it). */
 export const CUP_PRIZE = [1100, 850, 700, 580, 500, 430, 370, 320, 270, 230, 190, 160]
+/** Season championship prize. Clubman hot hatch title is 16,000. P2 is 55% and P3 is 30%. Rounded to 100. */
+export const CHAMPIONSHIP_BASE = 16000
+export const CHAMPIONSHIP_TIER = [1, 1.75, 3, 5.5] as const
+export const CHAMPIONSHIP_PLACE = [1, 0.55, 0.3] as const
+export const SERIES_PRIZE_FACTOR: Record<string, number> = {
+  kart: 0.75, hothatch: 1, vwclub: 1, rally: 1.15, touring: 1.5, gt4: 2.2, formula: 3.2, gt3: 3.6, endurance: 4.2
+}
+export function championshipPrize(series: string, tier: number, position: number): number {
+  if (position < 1 || position > 3) return 0
+  const club = makerClubById(series)
+  const factor = SERIES_PRIZE_FACTOR[club?.parent ?? series] ?? 1
+  const t = CHAMPIONSHIP_TIER[Math.max(0, Math.min(3, Math.round(tier) - 1))]
+  return Math.round((CHAMPIONSHIP_BASE * factor * t * CHAMPIONSHIP_PLACE[position - 1]) / 100) * 100
+}
 /**
  * v1.5.6 (request: "make winning always be more than repairs cap repairs to less than the lowest race win amount"):
  * the smallest prize any race win pays across every career tier and the one-make cups (rally ×1.3 and staff bonuses only add).

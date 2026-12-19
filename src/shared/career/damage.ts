@@ -265,7 +265,7 @@ export function sponsorRepairCover(st: Pick<CareerState, 'sponsors' | 'team' | '
   const reasons = [`Baseline sponsor repair support ${SPONSOR_COVER_BASE}%`]
   const active = (st.sponsors ?? []).map((s) => SPONSORS.find((d) => d.id === s.id)).filter((d): d is NonNullable<typeof d> => !!d)
   let pct = SPONSOR_COVER_BASE
-  const n = Math.min(2, active.length)
+  const n = Math.min(5, active.length)
   if (n) { pct += n * SPONSOR_COVER_STEPS.perSponsor; reasons.push(`${n} active sponsor${n > 1 ? 's' : ''} +${n * SPONSOR_COVER_STEPS.perSponsor}%`) }
   if (active.some((d) => d.minLicenceGrade >= 2)) { pct += SPONSOR_COVER_STEPS.premiumSponsor; reasons.push(`Premium sponsor deal +${SPONSOR_COVER_STEPS.premiumSponsor}%`) }
   if (st.team) { pct += SPONSOR_COVER_STEPS.teamContract; reasons.push(`Team contract +${SPONSOR_COVER_STEPS.teamContract}%`) }

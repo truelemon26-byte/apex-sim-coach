@@ -19,6 +19,7 @@
 import type { CareerCar, Stage, TrackType } from './catalog'
 import { STAGE_LABEL, TRACK_TYPE_LABEL, fmtCr } from './catalog'
 import { CareerError, news, tx, type CareerLap, type CareerState, type OwnedCar, type Season, type SessionKind } from './engine'
+import { parcFermeBlock } from './parcFerme'
 import { ENGINE_PARTS, PADDLE_ACCEL_GAIN, baseStats, effectiveLevel, partCalibration, partLevel, type CarStats, type EnginePartId } from './engineParts'
 import { engineStatsOf, engineWearMul } from './engineTypes'
 import { allCareerCars } from './mapping'
@@ -68,6 +69,8 @@ export function dynoCalibrationCost(own: Pick<OwnedCar, 'parts' | 'calibration'>
   return Math.max(150, Math.round((def.price * 0.012 * n) / 10) * 10)
 }
 export function dynoCalibrate(st: CareerState, uid: string, def: Pick<CareerCar, 'price' | 'name'>, at = new Date().toISOString()): CareerState {
+  const locked = parcFermeBlock(st, 'dyno')
+  if (locked) fail(locked)
   const own = st.cars.find((c) => c.uid === uid) ?? fail('Car not found.')
   const ids = uncalibratedParts(own)
   if (!ids.length) fail('Every fitted part is already calibrated.')
@@ -237,6 +240,8 @@ export function serviceCost(own: Pick<OwnedCar, 'parts' | 'engineMap' | 'cooling
   return Math.max(100, Math.round((rebuildCost({ ...own, wear: 100 }, def) * 0.3) / 10) * 10)
 }
 export function rebuildEngine(st: CareerState, uid: string, def: Pick<CareerCar, 'price' | 'name'>, at = new Date().toISOString()): CareerState {
+  const locked = parcFermeBlock(st, 'rebuild')
+  if (locked) fail(locked)
   const own = st.cars.find((c) => c.uid === uid) ?? fail('Car not found.')
   if (engineWear(own) <= 0) fail('The engine is fresh: nothing to rebuild.')
   const cost = rebuildCost(own, def)
@@ -257,6 +262,8 @@ export function serviceEngine(st: CareerState, uid: string, def: Pick<CareerCar,
   return news(s, 'purchase', def.name + ': engine serviced, wear down to ' + Math.round(after) + '%.', undefined, at)
 }
 export function upgradeCooling(st: CareerState, uid: string, def: Pick<CareerCar, 'price' | 'name'>, at = new Date().toISOString()): CareerState {
+  const locked = parcFermeBlock(st, 'upgrade')
+  if (locked) fail(locked)
   const own = st.cars.find((c) => c.uid === uid) ?? fail('Car not found.')
   const lvl = coolingLevel(own)
   if (lvl >= COOLING_MAX_LEVEL) fail('The cooling package is already at the top level.')

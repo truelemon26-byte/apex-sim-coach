@@ -4,7 +4,7 @@ import { SeriesDepBadge } from '../../components/career/DepBadge'
 import { TrackPackInstaller } from '../../components/tracks/TrackPackInstaller'
 import { useMemo, useState } from 'react'
 import {
-  EVENT_TIERS, SERIES, STAFF, TRACK_TYPE_LABEL, TRANSPORT, EVENT_FORMAT_LABEL, eventFormatFor, buildPool, buyTransport, buyTyres, costTotal, drivable, endSeason, eventCosts, fireStaff, fmtCr, hireStaff,
+  EVENT_TIERS, SERIES, STAFF, TRACK_TYPE_LABEL, TRANSPORT, EVENT_FORMAT_LABEL, eventFormatFor, buildPool, buyTransport, buyTyres, championshipPrize, costTotal, drivable, endSeason, eventCosts, fireStaff, fmtCr, hireStaff, standings,
   CIRCUIT_ONLY_LABEL, RESTRICTED_LABEL, roundBadges, restrictionFor, trackSuitable, installedState, REGIONS, regionStatus, regionsDone, regionById, inRegion, suitableForSeries, seriesTypeFits, missingRecTracksForRegion, countryLabel,
   SERIES_GROUP, MAKER_CLUBS, VW_CLUB_PRIZE_CAR, clubsForCar, eligibleCarsFor, isMakerClub, clubProgress, inboxOf, type CareerCar, CLASS_GROUP_LABEL, CLASS_GROUP_RULE, fmtLen, type RegionId, type PoolTrack, licenceById, maxEventTier, newSeason, seasonPool, travelBand, tyreCapacity, tyreSetPrice, type SeriesId, type TrackType,
   seriesGate, ladderRegionForSeries
@@ -28,6 +28,7 @@ export function Season() {
   return (
     <div data-tour="season">
       {season ? <Calendar /> : <SeasonSetup />}
+      <SeasonHistory />
       <CareerLadderCard />
       <TierLadderCard series={season?.series} />
       <Logistics />
@@ -275,9 +276,30 @@ function Calendar() {
         })}
       </div>
       <div className="row" style={{ gap: 8, marginTop: 10 }}>
-        <button className={`btn sm ${allDone ? 'primary' : ''}`} title={allDone ? undefined : 'Closing early forfeits the championship win, bonus, trophy, prize car and progression.'} onClick={() => act((s) => endSeason(s, season.id), { celebrate: allDone ? { kind: 'season', title: `Season ${season.number} complete` } : undefined, ok: allDone ? undefined : 'Season closed early (championship rewards forfeited).' })}>{allDone ? 'Finish season' : 'Close season early'}</button>
+        <button className={`btn sm ${allDone ? 'primary' : ''}`} title={allDone ? undefined : 'Closing early forfeits the championship win, bonus, trophy, prize car and progression.'} onClick={() => {
+          const pos = standings(season).findIndex((x) => x.id === 'me') + 1
+          const prize = allDone ? championshipPrize(season.series, season.tier, pos) : 0
+          act((s) => endSeason(s, season.id), { celebrate: allDone ? { kind: 'season', title: pos === 1 ? `Season ${season.number} champion` : `Season ${season.number} complete`, sub: prize ? `Championship P${pos} prize ${fmtCr(prize)}` : `Championship P${pos}`, amount: prize || undefined } : undefined, ok: allDone ? undefined : 'Season closed early (championship rewards forfeited).' })
+        }}>{allDone ? 'Finish season' : 'Close season early'}</button>
       </div>
     </Card>
+  )
+}
+
+function SeasonHistory() {
+  const { st } = useCareer()
+  const done = st.seasons.filter((s) => s.done)
+  if (!done.length) return null
+  return (
+    <div style={{ marginTop: 16 }} data-testid="season-history">
+      <div className="eyebrow">Season history</div>
+      {done.map((s) => (
+        <div key={s.id} className="row spread" style={{ fontSize: 12.5, padding: '6px 0', borderTop: '1px solid var(--line)' }}>
+          <span>Season {s.number} · {SERIES.find((x) => x.id === s.series)?.short ?? s.series} · {EVENT_TIERS[s.tier - 1].name} · P{s.finalPosition ?? '—'}</span>
+          <span className="mono">{s.championshipPrize ? fmtCr(s.championshipPrize.amount) : 'No championship prize recorded'}</span>
+        </div>
+      ))}
+    </div>
   )
 }
 

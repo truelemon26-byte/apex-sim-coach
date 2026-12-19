@@ -6,6 +6,7 @@
 // replies, star / archive / read) are pure state transitions here; "jump" actions are navigation done by the UI.
 import { rdPackageText } from './upgradeSystem'
 import { SERIES, SPONSORS, STAGE_LABEL, TEAMS, fmtCr, type SponsorDef } from './catalog'
+import { contractLabel, contractRemaining, sponsorClash, sponsorDeal, sponsorLength, sponsorLengths, sponsorOfferCopy, sponsorOfferOpen, sponsorSlotCount, type SponsorLengthId } from './sponsorCareer'
 import { MAKER_CLUBS, clubProgress, makerClubById } from './makerClubs'
 import { BRANCH_OFFERS, branchOfferStatus, type BranchOfferId } from './branches'
 import { calendarDate } from './calendar'
@@ -41,6 +42,7 @@ export type EmailAction =
   | { kind: 'jump'; tab: CareerJump; label: string; sel?: string }
   | { kind: 'accept-sponsor'; id: string; label: string; disabled?: string }
   | { kind: 'negotiate-sponsor'; id: string; label: string }
+  | { kind: 'choose-sponsor-length'; id: string; length: SponsorLengthId; label: string }
   | { kind: 'accept-team'; id: string; label: string }
   | { kind: 'decline-offer'; label: string }
   | { kind: 'accept-challenge'; id: string; label: string }
@@ -70,7 +72,7 @@ export interface InboxState {
   starred: string[]
   archived: string[]
   replies: Record<string, { text: string; at: string }>
-  offers: Record<string, { status: 'accepted' | 'declined' | 'negotiated' | 'firm'; bonus?: number; at: string }>
+  offers: Record<string, { status: 'open' | 'accepted' | 'declined' | 'negotiated' | 'firm'; bonus?: number; at: string; length?: SponsorLengthId }>
 }
 export const emptyInbox = (): InboxState => ({ read: [], starred: [], archived: [], replies: {}, offers: {} })
 export const inboxOf = (st: Pick<CareerState, 'inbox'>): InboxState => ({ ...emptyInbox(), ...(st.inbox ?? {}) })
@@ -150,19 +152,36 @@ function practiceEmail(st: CareerState, season: Season, r: Round): Email | null 
 
 function sponsorOffer(st: CareerState, d: SponsorDef, ib: InboxState): Email | null {
   if (st.sponsors.some((s) => s.id === d.id) || licenceGrade(st) < d.minLicenceGrade) return null
-  if (d.requiresFlag && !st.story?.flags[d.requiresFlag]) return null // v1.5.36 storyline deals stay hidden until the story choice
+  if (d.requiresFlag && !st.story?.flags[d.requiresFlag]) return null
+  if (d.level && !sponsorOfferOpen(st, d)) return null
   const id = `offer:sponsor:${d.id}`
   const dec = ib.offers[id]
   if (dec?.status === 'declined' || dec?.status === 'accepted') return null
   const cover = sponsorRepairCover({ sponsors: [...st.sponsors, { id: d.id, since: '', met: [] }], team: st.team, licences: st.licences })
   const now = sponsorRepairCover({ sponsors: st.sponsors, team: st.team, licences: st.licences })
-  const full = st.sponsors.length >= 2
-  const terms = [{ label: 'Retainer', value: `${fmtCr(d.retainer)} every round you enter` }, ...d.objectives.map((o) => ({ label: 'Objective', value: `${o.label}: ${fmtCr(o.pay)}` })), { label: 'Repair cover', value: `${now.pct}% → ${cover.pct}% of every repair bill` }]
+  const slots = sponsorSlotCount(st)
+  const full = st.sponsors.length >= slots
+  const clash = sponsorClash(st, d)
+  const copy = sponsorOfferCopy(st, d)
+  const chosen = sponsorLength(d, dec?.length)
+  const deal = sponsorDeal(d, st.startedAt ?? '', chosen.id)
+  const terms = [
+    { label: 'Contract length', value: `${chosen.label}. ${chosen.note}` },
+    { label: 'Choices', value: sponsorLengths(d).map((x) => `${x.label}: ${fmtCr(Math.round(d.retainer * x.payFactor))} a round`).join(' · ') },
+    { label: 'Retainer', value: `${fmtCr(deal.retainer ?? d.retainer)} every round you enter` },
+    { label: 'Win bonus', value: fmtCr(deal.winBonus ?? 0) },
+    { label: 'Podium bonus', value: fmtCr(deal.podiumBonus ?? 0) },
+    ...d.objectives.map((o) => ({ label: 'Objective', value: `${o.kind === 'top-n' ? o.label.replace(String(o.n), String(Math.max(1, o.n + chosen.objectiveEase))) : o.label}: ${fmtCr(o.pay)}` })),
+    { label: 'Repair cover', value: `${now.pct}% → ${cover.pct}% of every repair bill` }
+  ]
+  if (d.livery) terms.push({ label: 'Livery', value: d.livery })
+  if (d.penalty) terms.push({ label: 'Penalty / termination', value: d.penalty })
   if (dec?.status === 'negotiated' && dec.bonus) terms.push({ label: 'Signing bonus (negotiated)', value: fmtCr(dec.bonus) })
   if (dec?.status === 'firm') terms.push({ label: 'Negotiation', value: 'Terms are final: they would not move.' })
-  return { id, at: dec?.at ?? st.startedAt ?? new Date(0).toISOString(), from: { name: d.name, role: 'Sponsorship manager' }, category: 'offer', filters: ['sponsors', 'offers'], subject: `Sponsorship offer · ${d.name}`, preview: `${fmtCr(d.retainer)} a round + objectives · repair cover up to ${cover.pct}%`,
-    sections: [{ kind: 'text', text: `We have been following your results and would like ${d.name} on your car.${full ? ' You already run two sponsors: drop one in Sponsors & teams to take this deal.' : ''}` }, { kind: 'terms', title: 'Terms', rows: terms }],
-    actions: [{ kind: 'accept-sponsor', id: d.id, label: 'Accept', ...(full ? { disabled: 'Two sponsors maximum' } : {}) }, ...(dec ? [] : [{ kind: 'negotiate-sponsor' as const, id: d.id, label: 'Negotiate' }]), { kind: 'decline-offer', label: 'Decline' }, { kind: 'jump', tab: 'team', label: 'Sponsors & teams' }], priority: 'high' }
+  const blocked = full ? `${slots} sponsor slots at this level` : clash ?? undefined
+  return { id, at: dec?.at ?? st.startedAt ?? new Date(0).toISOString(), from: { name: d.name, role: 'Sponsorship manager' }, category: 'offer', filters: ['sponsors', 'offers'], subject: copy.subject, preview: `${chosen.label} · ${fmtCr(deal.retainer ?? d.retainer)} a round · win ${fmtCr(deal.winBonus ?? 0)}`,
+    sections: [{ kind: 'text', text: `${copy.intro} Pick a length, or counter for a different one.${blocked ? ' ' + blocked + '.' : ''}` }, { kind: 'terms', title: 'Terms', rows: terms }],
+    actions: [...sponsorLengths(d).map((x) => ({ kind: 'choose-sponsor-length' as const, id: d.id, length: x.id, label: x.label })), { kind: 'accept-sponsor' as const, id: d.id, label: `Accept ${chosen.label}`, ...(blocked ? { disabled: blocked } : {}) }, ...(dec?.status === 'negotiated' || dec?.status === 'firm' ? [] : [{ kind: 'negotiate-sponsor' as const, id: d.id, label: 'Negotiate length or pay' }]), { kind: 'decline-offer' as const, label: 'Decline' }, { kind: 'jump' as const, tab: 'team' as const, label: 'Sponsors & teams' }], priority: 'high' }
 }
 
 function teamOfferEmail(st: CareerState, t: (typeof TEAMS)[number], ib: InboxState): Email | null {
@@ -304,6 +323,14 @@ export function buildInbox(st: CareerState): Email[] {
       sections: [{ kind: 'text', text: `${done.length} of ${cur.rounds.length} rounds done.${me === 1 ? ' You lead the championship.' : ` ${(table[0]?.points ?? 0) - cur.points} points to the lead.`}` }, standingsTable(cur)], actions: [{ kind: 'jump', tab: 'season', label: 'Full standings' }], priority: 'normal' })
   }
   for (const d of SPONSORS) { const e = sponsorOffer(st, d, ib); if (e) out.push(e) }
+  for (const sp of st.sponsors) {
+    const renew = ib.offers[`renew:sponsor:${sp.id}`]
+    const d = SPONSORS.find((x) => x.id === sp.id)
+    if (!renew || !d || renew.status === 'accepted' || renew.status === 'declined') continue
+    out.push({ id: `renew:sponsor:${sp.id}`, at: renew.at, from: { name: d.name, role: 'Sponsorship manager' }, category: 'offer', filters: ['sponsors', 'offers'], subject: `Renewal · ${d.name}`, preview: `Season review · ${fmtCr(sp.retainer ?? d.retainer)} a round`,
+      sections: [{ kind: 'text', text: `The season is done. We tracked the objectives and we want another term. You can keep ${contractLabel(sp)}, or pick another length they offer.` }, { kind: 'terms', title: 'Renewal', rows: [{ label: 'Current length', value: `${contractLabel(sp)} · ${contractRemaining(sp)}` }, { label: 'Retainer', value: fmtCr(sp.retainer ?? d.retainer) }, { label: 'Objectives hit', value: String(sp.hits ?? 0) }, { label: 'Objectives missed', value: String(sp.misses ?? 0) }] }],
+      actions: [{ kind: 'accept-sponsor', id: d.id, label: 'Renew' }, { kind: 'negotiate-sponsor', id: d.id, label: 'Counter' }, { kind: 'decline-offer', label: 'Decline' }], priority: 'high' })
+  }
   for (const t of teamOffers(st)) { const e = teamOfferEmail(st, t, ib); if (e) out.push(e) }
   // v1.5.45: Two-branch progression Team Offers (earned by winning P1 at National, European & International)
   for (const bo of BRANCH_OFFERS) {
@@ -402,28 +429,50 @@ export function replyTo(st: CareerState, id: string, text: string, at = new Date
 /** Negotiation: one try per offer. Reputation, podiums and wins raise the odds; success adds a signing bonus paid when you sign. */
 export function negotiateSponsor(st: CareerState, sponsorId: string, at = new Date().toISOString()): { state: CareerState; success: boolean; bonus: number } {
   const d = SPONSORS.find((x) => x.id === sponsorId) ?? fail('Unknown sponsor.')
-  const id = `offer:sponsor:${sponsorId}`
-  if (inboxOf(st).offers[id]) fail('You have already negotiated this offer.')
+  const id = st.sponsors.some((x) => x.id === sponsorId) ? `renew:sponsor:${sponsorId}` : `offer:sponsor:${sponsorId}`
+  const already = inboxOf(st).offers[id]
+  if (already && already.status !== 'open') fail('You have already negotiated this offer.')
   const chance = Math.max(0.2, Math.min(0.85, 0.4 + st.reputation * 0.03 + st.stats.podiums * 0.03 + st.stats.wins * 0.04))
   const r = rng(`negotiate|${sponsorId}|${st.stats.races}|${st.reputation}`)
   const success = r() < chance
   const bonus = success ? Math.round((d.retainer * (0.6 + r() * 0.8)) / 10) * 10 : 0
-  const state = withInbox(st, (ib) => ({ ...ib, read: addTo(ib.read, id), offers: { ...ib.offers, [id]: success ? { status: 'negotiated', bonus, at } : { status: 'firm', at } } }))
+  const options = sponsorLengths(d)
+  const current = already?.length ?? st.sponsors.find((x) => x.id === sponsorId)?.lengthId ?? options[0].id
+  const longer = options[Math.min(options.length - 1, Math.max(0, options.findIndex((x) => x.id === current)) + (success ? 1 : 0))]?.id ?? current
+  const state = withInbox(st, (ib) => ({ ...ib, read: addTo(ib.read, id), offers: { ...ib.offers, [id]: success ? { status: 'negotiated', bonus, at, length: longer } : { status: 'firm', at, length: current } } }))
   return { state, success, bonus }
 }
 export function acceptSponsorOffer(st: CareerState, sponsorId: string, at = new Date().toISOString()): CareerState {
   const id = `offer:sponsor:${sponsorId}`
   const prev = inboxOf(st).offers[id]
+  if (st.sponsors.some((x) => x.id === sponsorId)) {
+    const d = SPONSORS.find((x) => x.id === sponsorId)!
+    const current = st.sponsors.find((x) => x.id === sponsorId)!
+    const renewedDeal = sponsorDeal(d, current.since, inboxOf(st).offers[`renew:sponsor:${sponsorId}`]?.length ?? current.lengthId)
+    const renewed = { ...st, sponsors: st.sponsors.map((x) => x.id === sponsorId ? { ...renewedDeal, met: [] } : x) }
+    return withInbox(renewed, (ib) => ({ ...ib, read: addTo(ib.read, `renew:sponsor:${sponsorId}`), offers: { ...ib.offers, [`renew:sponsor:${sponsorId}`]: { status: 'accepted', at }, [id]: { status: 'accepted', bonus: prev?.bonus, at } } }))
+  }
   let s = signSponsor(st, sponsorId)
-  if (prev?.status === 'negotiated' && prev.bonus) s = tx(s, prev.bonus, 'sponsor', `${SPONSORS.find((x) => x.id === sponsorId)!.name}: negotiated signing bonus`, `signing:${sponsorId}`, at)
-  return withInbox(s, (ib) => ({ ...ib, read: addTo(ib.read, id), offers: { ...ib.offers, [id]: { status: 'accepted', bonus: prev?.bonus, at } } }))
+  const d = SPONSORS.find((x) => x.id === sponsorId)!
+  const deal = sponsorDeal(d, s.sponsors.find((x) => x.id === sponsorId)?.since, prev?.length)
+  s = { ...s, sponsors: s.sponsors.map((x) => x.id === sponsorId ? { ...deal, met: x.met } : x) }
+  if (prev?.status === 'negotiated' && prev.bonus) s = tx(s, prev.bonus, 'sponsor', `${d.name}: negotiated signing bonus`, `signing:${sponsorId}`, at)
+  return withInbox(s, (ib) => ({ ...ib, read: addTo(ib.read, id), offers: { ...ib.offers, [id]: { status: 'accepted', bonus: prev?.bonus, at, length: deal.lengthId } } }))
+}
+export function chooseSponsorLength(st: CareerState, sponsorId: string, length: SponsorLengthId, at = new Date().toISOString()): CareerState {
+  const d = SPONSORS.find((x) => x.id === sponsorId) ?? fail('Unknown sponsor.')
+  if (!sponsorLengths(d).some((x) => x.id === length)) fail(`${d.name} is not offering that length.`)
+  const id = st.sponsors.some((x) => x.id === sponsorId) ? `renew:sponsor:${sponsorId}` : `offer:sponsor:${sponsorId}`
+  const prev = inboxOf(st).offers[id]
+  if (prev?.status === 'accepted' || prev?.status === 'declined') fail('That offer is already closed.')
+  return withInbox(st, (ib) => ({ ...ib, offers: { ...ib.offers, [id]: { status: prev?.status && prev.status !== 'open' ? prev.status : 'open', bonus: prev?.bonus, at, length } } }))
 }
 export function acceptTeamOffer(st: CareerState, teamId: string, at = new Date().toISOString()): CareerState {
   const id = `offer:team:${teamId}`
   return withInbox(signTeam(st, teamId), (ib) => ({ ...ib, read: addTo(ib.read, id), offers: { ...ib.offers, [id]: { status: 'accepted', at } } }))
 }
 export function declineOffer(st: CareerState, emailId: string, at = new Date().toISOString()): CareerState {
-  if (!emailId.startsWith('offer:')) fail('Only offers can be declined here.')
+  if (!emailId.startsWith('offer:') && !emailId.startsWith('renew:')) fail('Only offers can be declined here.')
   const s = withInbox(st, (ib) => ({ ...ib, read: addTo(ib.read, emailId), archived: addTo(ib.archived, emailId), offers: { ...ib.offers, [emailId]: { status: 'declined', at } } }))
   return news(s, 'info', `Declined: ${emailId.startsWith('offer:team:') ? TEAMS.find((t) => `offer:team:${t.id}` === emailId)?.name ?? 'team offer' : SPONSORS.find((d) => `offer:sponsor:${d.id}` === emailId)?.name ?? 'sponsor offer'}.`, undefined, at)
 }

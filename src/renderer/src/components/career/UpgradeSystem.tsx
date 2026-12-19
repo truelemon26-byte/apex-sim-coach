@@ -7,7 +7,7 @@ import type { ReactNode } from 'react'
 import {
   BOP_CAPS, COOLING_MAX_LEVEL, COOLING_TIERS, ENGINE_MAPS, ENGINE_MAP_LABEL, ENGINE_PARTS, PHILOSOPHY_BLURB, PHILOSOPHY_LABEL, PHILOSOPHY_SHORT, PI_FORMULA, PI_UPGRADE_ALLOWANCE, SERVICE_WEAR, TRACK_TYPE_LABEL,
   allCareerCars, buildPhilosophy, coolingCost, dynoCalibrate, dynoCalibrationCost, engineHealth, fmtCr, overallCalibration, partCalibration, partLevel, philosophyScores, philosophySynergy, piReport,
-  practiceLapsToCalibrate, rdReliefPct, rebuildCost, rebuildEngine, serviceCost, serviceEngine, setEngineMap, synergyNote, uncalibratedParts, upgradeCooling,
+  parcFermeMessage, practiceLapsToCalibrate, rdReliefPct, rebuildCost, rebuildEngine, serviceCost, serviceEngine, setEngineMap, synergyNote, uncalibratedParts, upgradeCooling,
   type BuildPhilosophy, type CareerCar, type CareerState, type EngineHealth, type OwnedCar, type PiReport, type Round, type Season, type Synergy, type TrackType
 } from '@shared/career'
 import { useCareer } from '../../lib/career'
@@ -131,6 +131,9 @@ export function EngineUpgradePanel({ own, def, track }: { own: OwnedCar; def: Ca
   const report = piReport(own, def, allCareerCars(st.modList))
   const h = engineHealth(own)
   const rb = rebuildCost(own, def), sv = serviceCost(own, def), dyno = dynoCalibrationCost(own, def)
+  const rebuildLock = parcFermeMessage(st, 'rebuild')
+  const dynoLock = parcFermeMessage(st, 'dyno')
+  const upgradeLock = parcFermeMessage(st, 'upgrade')
   const cl = h.cooling < COOLING_MAX_LEVEL ? coolingCost(def, h.cooling + 1) : 0
   const healthActions = (
     <div style={{ display: 'grid', gap: 6 }}>
@@ -139,8 +142,8 @@ export function EngineUpgradePanel({ own, def, track }: { own: OwnedCar; def: Ca
       </div>
       <div className="row" style={{ gap: 4, flexWrap: 'wrap' }}>
         <button className="btn sm" data-testid="engine-service" disabled={!sv || st.credits < sv} onClick={() => ask({ title: 'Engine service: ' + def.name, price: sv, balance: st.credits, detail: 'Takes up to ' + SERVICE_WEAR + ' points of wear off (now ' + Math.round(h.wear) + '%).', onConfirm: () => act((x) => serviceEngine(x, own.uid, def), { ok: 'Engine serviced.' }) })}><Wrench size={12} /> Service{sv ? ' · ' + fmtCr(sv) : ''}</button>
-        <button className="btn sm" data-testid="engine-rebuild" disabled={!rb || st.credits < rb} onClick={() => ask({ title: 'Engine rebuild: ' + def.name, price: rb, balance: st.credits, detail: 'Full rebuild: wear ' + Math.round(h.wear) + '% → 0%, full power and reliability back.', onConfirm: () => act((x) => rebuildEngine(x, own.uid, def), { ok: 'Engine rebuilt.', say: 'Fresh engine. Full power again.' }) })}><Wrench size={12} /> Rebuild{rb ? ' · ' + fmtCr(rb) : ''}</button>
-        <button className="btn primary sm" data-testid="cooling-upgrade" disabled={h.cooling >= COOLING_MAX_LEVEL || st.credits < cl} title={h.cooling < COOLING_MAX_LEVEL ? COOLING_TIERS[h.cooling + 1] : 'Top level fitted'} onClick={() => ask({ title: COOLING_TIERS[h.cooling + 1] + ': ' + def.name, price: cl, balance: st.credits, detail: 'Cooling & reliability L' + (h.cooling + 1) + ': thermal load −9, slower wear, cheaper rebuilds. No PI cost.', onConfirm: () => act((x) => upgradeCooling(x, own.uid, def), { ok: COOLING_TIERS[h.cooling + 1] + ' fitted.' }) })}><Thermometer size={12} /> {h.cooling >= COOLING_MAX_LEVEL ? 'Cooling maxed' : 'Cooling L' + (h.cooling + 1) + ' · ' + fmtCr(cl)}</button>
+        <button className="btn sm" data-testid="engine-rebuild" disabled={!!rebuildLock || !rb || st.credits < rb} title={rebuildLock ?? ''} onClick={() => !rebuildLock && ask({ title: 'Engine rebuild: ' + def.name, price: rb, balance: st.credits, detail: 'Full rebuild: wear ' + Math.round(h.wear) + '% → 0%, full power and reliability back.', onConfirm: () => act((x) => rebuildEngine(x, own.uid, def), { ok: 'Engine rebuilt.', say: 'Fresh engine. Full power again.' }) })}><Wrench size={12} /> Rebuild{rb ? ' · ' + fmtCr(rb) : ''}</button>
+        <button className="btn primary sm" data-testid="cooling-upgrade" disabled={!!upgradeLock || h.cooling >= COOLING_MAX_LEVEL || st.credits < cl} title={upgradeLock ?? (h.cooling < COOLING_MAX_LEVEL ? COOLING_TIERS[h.cooling + 1] : 'Top level fitted')} onClick={() => !upgradeLock && ask({ title: COOLING_TIERS[h.cooling + 1] + ': ' + def.name, price: cl, balance: st.credits, detail: 'Cooling & reliability L' + (h.cooling + 1) + ': thermal load −9, slower wear, cheaper rebuilds. No PI cost.', onConfirm: () => act((x) => upgradeCooling(x, own.uid, def), { ok: COOLING_TIERS[h.cooling + 1] + ' fitted.' }) })}><Thermometer size={12} /> {h.cooling >= COOLING_MAX_LEVEL ? 'Cooling maxed' : 'Cooling L' + (h.cooling + 1) + ' · ' + fmtCr(cl)}</button>
       </div>
     </div>
   )
@@ -149,7 +152,7 @@ export function EngineUpgradePanel({ own, def, track }: { own: OwnedCar; def: Ca
       <PiCapCard r={report} />
       <PhilosophyCard philosophy={buildPhilosophy(own)} scores={philosophyScores(own)} track={track} />
       <EngineHealthCard h={h} rebuild={rb} service={sv} actions={healthActions} />
-      <CalibrationCard own={own} dynoCost={dyno} action={dyno ? <button className="btn sm" data-testid="dyno-calibrate" disabled={st.credits < dyno} onClick={() => ask({ title: 'Dyno calibration: ' + def.name, price: dyno, balance: st.credits, detail: 'Calibrates every fitted part to 100% now, without practice laps.', onConfirm: () => act((x) => dynoCalibrate(x, own.uid, def), { ok: 'Parts calibrated on the dyno.' }) })}><Zap size={12} /> Dyno calibration · {fmtCr(dyno)}</button> : undefined} />
+      <CalibrationCard own={own} dynoCost={dyno} action={dyno ? <button className="btn sm" data-testid="dyno-calibrate" disabled={!!dynoLock || st.credits < dyno} title={dynoLock ?? ''} onClick={() => !dynoLock && ask({ title: 'Dyno calibration: ' + def.name, price: dyno, balance: st.credits, detail: 'Calibrates every fitted part to 100% now, without practice laps.', onConfirm: () => act((x) => dynoCalibrate(x, own.uid, def), { ok: 'Parts calibrated on the dyno.' }) })}><Zap size={12} /> Dyno calibration · {fmtCr(dyno)}</button> : undefined} />
     </div>
   )
 }
