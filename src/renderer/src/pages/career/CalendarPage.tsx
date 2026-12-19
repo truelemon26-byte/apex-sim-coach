@@ -12,7 +12,7 @@ import { useCtx } from './ctx'
 
 const WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const kindIcon = (e: Pick<CalendarEntry, 'kind'>, size = 12) => e.kind === 'race' ? <Flag size={size} /> : e.kind === 'email' ? <Mail size={size} /> : <Newspaper size={size} />
-const catLabel = (e: CalendarEntry) => e.kind === 'race' ? 'Race weekend' : e.kind === 'email' ? EMAIL_CAT_LABEL[e.cat as EmailCat] : NEWS_CAT_LABEL[e.cat as NewsCat]
+const catLabel = (e: CalendarEntry) => e.kind === 'race' ? (e.session === 'practice' ? 'Practice · Friday' : e.session === 'qualifying' ? 'Qualifying · Saturday' : 'Race · Sunday') : e.kind === 'email' ? EMAIL_CAT_LABEL[e.cat as EmailCat] : NEWS_CAT_LABEL[e.cat as NewsCat]
 const raceColour = (e: CalendarEntry) => e.timeOfDay === 'night' ? '#818cf8' : e.timeOfDay === 'dusk' ? '#fb923c' : 'var(--accent)'
 
 function EntryRow({ e, onOpen }: { e: CalendarEntry; onOpen?: () => void }) {

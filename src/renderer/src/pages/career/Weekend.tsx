@@ -101,7 +101,7 @@ export function Weekend() {
   const active = st.active?.roundId === round.id ? st.active : null
   const sessions: { kind: SessionKind; label: string; done: boolean; index?: number }[] = rally
     ? Array.from({ length: ev.stages }, (_, i) => ({ kind: 'stage' as const, label: `SS${i + 1}`, done: !!round.stages?.[i], index: i }))
-    : [{ kind: 'practice', label: 'Practice', done: !!round.practice }, { kind: 'qualifying', label: 'Qualifying', done: !!round.qualifying }, { kind: 'race', label: raceSessionLabel(format), done: !!round.race }]
+    : [{ kind: 'practice', label: 'Friday · Practice', done: !!round.practice }, { kind: 'qualifying', label: 'Saturday · Qualifying', done: !!round.qualifying }, { kind: 'race', label: `Sunday · ${raceSessionLabel(format)}`, done: !!round.race }]
   const table = lastTable?.roundId === round.id ? lastTable.rows : round.qualifying && round.reference && !round.result ? classify(f.season, round, round.reference.lap, round.qualifying, 'qualifying').table : null
   const db = round.result ? debrief({ season: f.season, round, car: def, state: st, ref: round.reference?.lap ?? null }) : null
   const sName = st.seriesNames[f.season.series] ?? SERIES.find((s) => s.id === f.season.series)!.name

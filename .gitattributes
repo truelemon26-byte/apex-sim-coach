@@ -1,0 +1,2 @@
+src/renderer/src/assets/engine3d/crimson_v8.glb filter=lfs diff=lfs merge=lfs -text
+src/renderer/src/assets/engine3d/v12.glb filter=lfs diff=lfs merge=lfs -text

@@ -8,7 +8,7 @@
 // Pure functions over CareerState; the store calls syncCalendar() on load and on every save (old saves migrate there).
 import { SERIES, SPONSORS, TEAMS, type SeriesId } from './catalog'
 import { CareerError, type CareerState, type Round, type Season } from './engine'
-import { addDays, conditionsFor, dayOf, daysBetween, fmtClock, fmtDay, forecastLine, hashStr, nightPlanFor, TIME_OF_DAY_LABEL, type RaceConditions, type TimeOfDay } from './conditions'
+import { addDays, conditionsFor, dayOf, daysBetween, fmtClock, fmtDay, forecastLine, hashStr, nightPlanFor, TIME_OF_DAY_LABEL, weekendSessionDate, WEEKEND_DAY_NAME, type RaceConditions, type TimeOfDay, type WeekendSession } from './conditions'
 
 export type CalendarKind = 'race' | 'email' | 'news'
 export type EmailCat = 'team' | 'offer' | 'sponsor' | 'stewards' | 'league'
@@ -80,6 +80,8 @@ export interface CalendarEntry {
   conditions?: RaceConditions
   /** race: round status; email/news: arrived yet */
   status: 'upcoming' | 'today' | 'arrived' | 'done' | 'entered'
+  /** Race weekends: practice Friday, qualifying Saturday, race Sunday. */
+  session?: 'practice' | 'qualifying' | 'race'
 }
 export type SimMode = { kind: 'day' } | { kind: 'week' } | { kind: 'nextMajor' } | { kind: 'nextRace' } | { kind: 'toDate'; date: string }
 
@@ -133,7 +135,8 @@ export function roundConditions(season: Pick<Season, 'id' | 'series' | 'rounds'>
   const plan = nightPlanFor(season, round)
   const rally = season.series === 'rally'
   const eventId = season.id + '-' + round.id
-  return conditionsFor({ date: round.date, country: round.track.country, timeOfDay: plan.timeOfDay, eventName: plan.eventName, floodlit: plan.floodlit, session, seed: eventId, weathers, dayStartMin: rally ? 10 * 60 + (hashStr(eventId) % 6) * 60 : 14 * 60 })
+  const sessionDay = weekendSessionDate(round.date, session === 'practice' || session === 'qualifying' || session === 'stage' ? session : 'race')
+  return conditionsFor({ date: sessionDay, country: round.track.country, timeOfDay: plan.timeOfDay, eventName: plan.eventName, floodlit: plan.floodlit, session, seed: eventId, weathers, dayStartMin: rally ? 10 * 60 + (hashStr(eventId) % 6) * 60 : session === 'practice' ? 10 * 60 : session === 'qualifying' ? 13 * 60 : 14 * 60 })
 }
 
 const pickOf = <T,>(xs: readonly T[], seed: string): T => xs[hashStr(seed) % xs.length]
@@ -154,10 +157,10 @@ export function seasonSchedule(st: Pick<CareerState, 'seriesNames'>, season: Sea
   add({ id: sid + ':preview', date: addDays(start, -2), kind: 'news', cat: 'headline', major: false, from: 'Paddock Wire', account: 'paddockwire', tags: ['#' + sname.replace(/\W/g, ''), '#SeasonPreview'],
     title: 'Season ' + season.number + ' preview: ' + sname, body: sname + ' Season ' + season.number + ' is ' + n + ' rounds long' + (nights ? ', with ' + nights + ' under the lights or into the dusk' : '') + '. Opening round: ' + (season.rounds[0]?.track.name ?? 'TBC') + '. Pure weather follows the calendar: ' + (plans[0] ? forecastLine(plans[0].c) : '') + '.' })
   add({ id: sid + ':registration', date: addDays(start, -1), kind: 'email', cat: 'league', major: true, from: 'League office', role: 'Series administration', jump: 'calendar',
-    title: 'Championship confirmed · ' + sname + ' Season ' + season.number, body: 'Your entry for Season ' + season.number + ' is confirmed. ' + n + ' rounds, the first on ' + fmtDay(start) + ' at ' + (season.rounds[0]?.track.name ?? 'TBC') + '.' + (nights ? ' ' + nights + ' round' + (nights > 1 ? 's run' : ' runs') + ' at night or dusk: floodlit pit lane, headlights mandatory.' : '') })
+    title: 'Championship confirmed · ' + sname + ' Season ' + season.number, body: 'Your entry for Season ' + season.number + ' is confirmed. ' + n + ' rounds. Practice is Friday, qualifying Saturday, and the race Sunday. The first race is ' + fmtDay(season.rounds[0] ? weekendSessionDate(season.rounds[0].date, 'race') : start) + ' at ' + (season.rounds[0]?.track.name ?? 'TBC') + '.' + (nights ? ' ' + nights + ' round' + (nights > 1 ? 's run' : ' runs') + ' at night or dusk: floodlit pit lane, headlights mandatory.' : '') })
   for (const { r, plan, c } of plans) {
     const d = dayOf(r.date)
-    const when = plan.timeOfDay === 'day' ? 'Day race, ' + fmtClock(c.startMin) + ' local' : TIME_OF_DAY_LABEL[plan.timeOfDay] + ' race, lights out ' + fmtClock(c.startMin) + ' local'
+    const when = 'Practice ' + fmtDay(weekendSessionDate(r.date, 'practice'), { weekday: 'long' }) + ', qualifying ' + fmtDay(weekendSessionDate(r.date, 'qualifying'), { weekday: 'long' }) + ', race ' + fmtDay(d, { weekday: 'long' }) + '. ' + (plan.timeOfDay === 'day' ? 'Day race, ' + fmtClock(c.startMin) + ' local' : TIME_OF_DAY_LABEL[plan.timeOfDay] + ' race, lights out ' + fmtClock(c.startMin) + ' local')
     const title = plan.eventName ? plan.eventName + ' · R' + r.index + ' ' + r.track.name : 'R' + r.index + ' ' + r.track.name
     add({ id: sid + ':' + r.id + ':notice', date: addDays(d, -2), kind: 'email', cat: 'team', major: true, from: 'Sam Hollis', role: 'Race engineer', roundId: r.id, jump: 'weekend', night: plan.timeOfDay,
       title: 'Team notice · ' + title, body: when + ' on ' + fmtDay(d) + '. Pure forecast: ' + forecastLine(c) + '.' + (plan.timeOfDay !== 'day' ? ' Headlights on from the out-lap; the AI switch theirs with the light. Sunset ' + (c.sunset != null ? fmtClock(c.sunset) : '—') + '.' : '') + ' Transporter leaves tomorrow morning.' })
@@ -232,12 +235,17 @@ export function calendarEntries(st: CareerState, from: string, to: string, o: { 
   const today = cal.date
   const out: CalendarEntry[] = []
   for (const s of st.seasons) for (const r of s.rounds) {
-    const d = dayOf(r.date)
-    if (d < from || d > to) continue
     const plan = nightPlanFor(s, r)
-    const c = roundConditions(s, r, 'race', o.weathers ?? [])
-    out.push({ id: 'race:' + r.id, date: d, kind: 'race', major: true, title: (plan.eventName ? plan.eventName + ' · ' : '') + 'R' + r.index + ' ' + r.track.name, detail: seriesName(st, s.series) + ' · Season ' + s.number, seasonId: s.id, roundId: r.id, series: s.series, track: r.track.name, timeOfDay: plan.timeOfDay, eventName: plan.eventName, startMin: c.startMin, forecast: forecastLine(c), conditions: c,
-      status: r.status === 'done' ? 'done' : r.status === 'entered' ? 'entered' : d === today ? 'today' : 'upcoming' })
+    const sessions: WeekendSession[] = s.series === 'rally' ? ['stage'] : ['practice', 'qualifying', 'race']
+    for (const session of sessions) {
+      const d = weekendSessionDate(r.date, session)
+      if (d < from || d > to) continue
+      const kind = session === 'stage' ? 'race' : session
+      const c = roundConditions(s, r, kind === 'race' ? (s.series === 'rally' ? 'stage' : 'race') : kind, o.weathers ?? [])
+      const label = kind === 'practice' ? 'Practice' : kind === 'qualifying' ? 'Qualifying' : (plan.eventName ? plan.eventName : 'Race')
+      out.push({ id: 'race:' + r.id + ':' + kind, date: d, kind: 'race', major: kind === 'race', session: kind, title: label + ' · R' + r.index + ' ' + r.track.name, detail: seriesName(st, s.series) + ' · ' + WEEKEND_DAY_NAME[session] + ' · Season ' + s.number, seasonId: s.id, roundId: r.id, series: s.series, track: r.track.name, timeOfDay: plan.timeOfDay, eventName: plan.eventName, startMin: c.startMin, forecast: forecastLine(c), conditions: c,
+        status: r.status === 'done' ? 'done' : r.status === 'entered' ? 'entered' : d === today ? 'today' : 'upcoming' })
+    }
   }
   for (const x of cal.scheduled) {
     if (x.date < from || x.date > to) continue

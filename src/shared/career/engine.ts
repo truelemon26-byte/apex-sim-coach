@@ -30,6 +30,7 @@ import { hasStoryFlag, moraleRetainerBonus } from './storyline'
 import { contractSalary, podiumBonusFor } from './teamLife'
 import { tierPrizeScale, tierReputation } from './tierProfiles'
 
+import { addDays, dayOf, raceSunday } from './conditions'
 import { ensureRoster, type RivalChallenge, type RivalProfile } from './rivals'
 import { carryFollowers, followersFor, promoteDrivers } from './driverPersona'
 import type { CupState } from './cup'
@@ -840,11 +841,11 @@ export function newSeason(st: CareerState, o: { series: SeriesId; car: CareerCar
   // if the shuffle left the last day track next to the first night track, rotate the night half
   if (nightOrder[0]?.key === dayTracks[dayTracks.length - 1]?.key && nightOrder.length > 1) nightOrder.push(nightOrder.shift()!)
   const tracks = [...dayTracks, ...nightOrder].slice(0, n)
-  const gapDays = Math.round(7 / EVENTS_PER_WEEK[o.level])
-  const start = new Date(o.startDate)
+  // Every round is its own weekend: practice Friday, qualifying Saturday, race Sunday. The stored date is the Sunday.
+  const firstSunday = raceSunday(dayOf(o.startDate))
   const rounds: Round[] = Array.from({ length: n }, (_, i) => ({
     id: `s${number}r${i + 1}`, index: i + 1, track: tracks[i], fallback: o.fallback || !series.trackTypes.includes(tracks[i].type),
-    date: new Date(start.getTime() + i * gapDays * 86400000).toISOString(), status: 'upcoming'
+    date: addDays(firstSunday, i * 7) + 'T12:00:00.000Z', status: 'upcoming'
   }))
   // v1.5.1 field size from the accepted grid (try-out benchmark): drivers include Liam
   const field = gridFor(st, o.series, o.tier)

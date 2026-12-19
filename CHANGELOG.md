@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.0.11 — 2026-12-19
+
+- Race and championship trophies in the cabinet and the team page use the 3D podium models.
+- The paddock feed uses the driver's name.
+- Press conferences include a pre-race media day and a post-race session, and both expire once the weekend has moved on.
+- Crimson V8 and V12 workshop models are the full Meshy GLBs.
+- AI difficulty is unchanged from 1.0.10.
+- Every race weekend is practice on Friday, qualifying on Saturday, and the race on Sunday, on the launch screen and on the calendar.
+
 ## v1.0.10 — 2026-12-19
 
 - Hotfix: AI field damage is no longer written to `Documents\Assetto Corsa\cfg\extension\apex_field_damage.ini`. That folder is watched by CSP, so a write every second was reloading Pure and the cloud cache and flashing the lights. The file now goes to `Documents\Assetto Corsa\out\apex_field_damage.ini`, and only when damage actually changes (at most once every 2 seconds), plus once at session start and once when the app shuts down. A leftover file in `cfg\extension` is deleted.

@@ -37,3 +37,13 @@ export const BUNDLED_TROPHY_FILES = BUNDLED_TROPHIES.map((t) => t.file)
 export const isBundledTrophy = (file?: string | null): boolean => !!file && BUNDLED_TROPHY_FILES.includes(file)
 /** apexaward://models/<file>.glb (the main process serves only these four names from resources/trophies). */
 export const bundledTrophyUrl = (file: string) => `apexaward://models/${file.replace(/\.glb$/i, '')}.glb`
+
+/** Finishing place for a saved race or championship trophy. Wins and championship P1 use 1st. */
+export function podiumPlaceForSavedTrophy(t: { title: string; tier: string }): PodiumPlace {
+  if (/\bP2\b|2nd|runner-up/i.test(t.title) || t.tier === 'silver') return 2
+  if (/\bP3\b|3rd/i.test(t.title) || t.tier === 'bronze') return 3
+  return 1
+}
+export function podiumModelForSavedTrophy(t: { title: string; tier: string }): BundledTrophyDef {
+  return PODIUM_TROPHIES[podiumPlaceForSavedTrophy(t)]
+}
