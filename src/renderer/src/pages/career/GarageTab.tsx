@@ -1,3 +1,4 @@
+import { ShowroomButton } from '../../components/showroom/ShowroomButton'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowUpCircle, Brush, Check, Gauge, Paintbrush, Plus, Wrench } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -42,6 +43,7 @@ export function GarageTab() {
   const def = own ? catalog.find((c) => c.id === own.carId) : undefined
   return (
     <div data-tour="garage">
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}><ShowroomButton /></div>
       <Card hover={false} style={{ padding: 0, overflow: 'hidden', background: look.theme?.wall, boxShadow: look.theme ? `inset 0 0 0 2px ${look.theme.light}` : undefined }} data-testid="garage-themed" data-theme={look.theme?.id ?? 'default'}>
         <GaragePhoto key={`door-${doorReplay}-${activeDoor(st).id}`} height={200} tier={g.id} door={activeDoor(st)}>
           <GarageDressing st={st} />
