@@ -50,7 +50,7 @@ async function carDir(carId: string, cars: CarEntry[]): Promise<string | null> {
   return null
 }
 
-export interface CarMedia { preview?: string; skins: { id: string; preview: string }[] }
+export interface CarMedia { preview?: string; previewStamp?: number; skins: { id: string; preview: string }[] }
 export async function carMedia(carId: string, cars: CarEntry[], skin?: string | null): Promise<CarMedia> {
   const root = await carDir(carId, cars)
   if (!root) return { skins: [] }
@@ -66,7 +66,9 @@ export async function carMedia(carId: string, cars: CarEntry[], skin?: string | 
   const fromUi = fromSkin ? undefined : await matchFile(join(root, 'ui'), PREVIEW_FILE)
   const fromRoot = fromSkin || fromUi ? undefined : await matchFile(root, PREVIEW_FILE)
   const preview = fromSkin ?? (fromUi ? allow(fromUi) : undefined) ?? (fromRoot ? allow(fromRoot) : undefined)
-  return { preview, skins }
+  let previewStamp: number | undefined
+  if (preview) { try { previewStamp = (await fs.stat(preview)).mtimeMs } catch { /* stamp is optional */ } }
+  return { preview, previewStamp, skins }
 }
 
 /** ui/ui_car.json for the Content Manager-style bio. Missing file → an empty bio. */

@@ -2,6 +2,9 @@ import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { pavilion, disposeTree, contactShade } from './pavilion.js'
 import { loadKn5 } from './kn5.js'
+import { classifyPart, categoryMaps } from './parts.js'
+import { canvasRGBA, ddsDataUrl, drawPlateCanvas, plateNormalCanvas } from './plate.js'
+import { decodeDDS } from './dds.js'
 import badge from './assets/apex.svg'
 import './showroom.css'
 import './studio.css'
@@ -24,9 +27,10 @@ export function mountShowroom(parent,close,options={}){
   <label>Exterior <input type="color" data-tint="exterior" value="#ffffff" title="Body paint"></label>
   <label>Interior <input type="color" data-tint="interior" value="#ffffff" title="Seats / dash"></label>
   <label>Alloys <input type="color" data-tint="alloys" value="#ffffff" title="Wheels"></label>
+  <label>Calipers <input type="color" data-tint="calipers" value="#ffffff" title="Brake calipers"></label>
   <label>Trim <input type="color" data-tint="trim" value="#ffffff" title="Plastic / carbon"></label>
-  <label>Glass <input type="color" data-tint="glass" value="#88aacc" title="Windows"></label>
-  <label>Glass opacity <input type="range" data-glass-opacity min="0.15" max="0.85" step="0.05" value="0.55" title="Transparency"></label>
+  <label>Glass <input type="color" data-tint="glass" value="#1a2228" title="Windows"></label>
+  <label>Glass opacity <input type="range" data-glass-opacity min="0.35" max="0.92" step="0.05" value="0.78" title="Darkness"></label>
   <label>Skin name <input data-skin-name placeholder="My colour" maxlength="24"></label>
   <button data-cmd="save-skin">Save as skin</button>
   <button data-cmd="reset-colours">Reset colours</button>
@@ -68,14 +72,16 @@ export function mountShowroom(parent,close,options={}){
  const ro=new ResizeObserver(sized);ro.observe(stage);sized()
  function release(){for(const o of [car,shade])if(o){scene.remove(o);disposeTree(o)}car=null;shade=null}
  function setBusy(v){loading=v;root.classList.toggle('apx-loading',v);for(const b of root.querySelectorAll('[data-cmd="open"],[data-cmd="folder"],[data-cmd="shot"],select'))b.disabled=v}
+ let skinMaps=new Map()
  const shop=openShop(root,env,options.profile,go,message)
  const collectionView=collection(root,options,{busy:setBusy,blocked:()=>capturing,message,
   specs:(info)=>{const p=root.querySelector('.apx-specs');const dl=p.querySelector('dl');const rows=[['Name',info.name],['Brand',info.brand],['Year',info.year],['Class',info.class],['Country',info.country],['Power',info.bhp?info.bhp+' bhp':''],['Weight',info.weight?info.weight+' kg':''],['Torque',info.torque?info.torque+' Nm':'']].filter(([,v])=>v);dl.innerHTML=rows.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('');p.hidden=!rows.length},
   clear(){release();chosen=null;delete root.dataset.loaded;delete root.dataset.triangles;toast.hidden=true;renderer.shadowMap.needsUpdate=true;draw()},
   async mount(buffer,tex,name,key,stale){
+   skinMaps=tex instanceof Map?new Map([...tex].map(([k,v])=>[String(k).toLowerCase(),v])):new Map()
    const obj=await loadKn5(buffer,tex);if(stale()){disposeTree(obj);return}
    const size=new T.Box3().setFromObject(obj,true).getSize(new T.Vector3());if(size.x>6||size.z>7.15||size.y>3.78){disposeTree(obj);throw new Error('This model is larger than the display pad. Choose the car, not the circuit.')}
-   release();car=obj;dim=size;shade=contactShade(car);scene.add(car,shade);renderer.shadowMap.needsUpdate=true;chosen={name};window.__apexShowroomUid=name.replace(/\.kn5$/i,'')
+   release();car=obj;dim=size;shade=contactShade(car);scene.add(car,shade);renderer.shadowMap.needsUpdate=true;chosen={name};window.__apexShowroomUid=(window.__apexCarPath||'').split(/[\\/]/).pop()||name.replace(/\.kn5$/i,'')
    const info=obj.userData.kn5;note.textContent='KN5 v'+info.version+'  /  '+info.triangles.toLocaleString('en-US')+' triangles  /  '+(key?key.replaceAll('_',' ')+' · '+info.skinTextures.length+' skin maps':'Embedded paint');note.title=obj.userData.note
    if(info.warnings.length)message(info.warnings.length+' material notices. Hover over the details to review.',true)
    root.dataset.loaded='true';root.dataset.triangles=String(info.triangles);go(active||'Hero');loadCustom()
@@ -84,22 +90,29 @@ export function mountShowroom(parent,close,options={}){
  for(const input of root.querySelectorAll('input[type=file]'))listen(input,'change',()=>{openFiles(input.files);input.value=''})
  for(const ev of ['dragenter','dragover','dragleave','drop'])listen(root,ev,e=>{e.preventDefault();if(ev==='drop'){drop.hidden=true;openFiles(e.dataTransfer.files)}else if(ev!=='dragleave')drop.hidden=false;else if(!root.contains(e.relatedTarget))drop.hidden=true})
  function hide(){if(shop.visible)shop.close();hidden=!hidden;root.classList.toggle('apx-hidden',hidden);$('.apx-show').hidden=!hidden}
+ async function plateSpec(){
+  const uid=window.__apexShowroomUid||chosen?.name||''
+  const path=window.__apexCarPath||''
+  const skin=window.__apexCarSkin||''
+  try{
+   const info=await window.apex?.career?.skinPlateInfo?.(uid,!!window.__apexShowroomInstalled,path,skin)
+   if(info?.width&&info?.height)return info
+  }catch{}
+  return {diffuse:'Plate_D.dds',normals:'Plate_NM.dds',width:1024,height:256}
+ }
  async function makePlateTexture(){
-  const text=(root.querySelector('[data-plate=text]').value||'APEX').toUpperCase().slice(0,12)
-  const style=root.querySelector('[data-plate=style]').value
-  const bg=root.querySelector('[data-plate=bg]').value
-  const fg=root.querySelector('[data-plate=fg]').value
-  const c=document.createElement('canvas');c.width=1024;c.height=512
-  const ctx=c.getContext('2d')
-  ctx.clearRect(0,0,1024,512)
-  ctx.fillStyle=bg;ctx.fillRect(0,0,1024,512)
-  if(style==='eu'){ctx.fillStyle='#003399';ctx.fillRect(0,0,120,512);ctx.fillStyle='#ffcc00';ctx.font='bold 80px sans-serif';ctx.fillText('EU',10,280)}
-  else if(style==='us'){ctx.strokeStyle='#000';ctx.lineWidth=16;ctx.strokeRect(8,8,1008,496)}
-  else if(style==='jp'){ctx.fillStyle='#1a5f1a';ctx.fillRect(0,0,1024,80);ctx.fillStyle='#fff';ctx.font='40px sans-serif';ctx.fillText('JAPAN',380,55)}
-  ctx.fillStyle=fg;ctx.font='bold 140px monospace';ctx.textAlign='center';ctx.textBaseline='middle'
-  ctx.strokeStyle='#000';ctx.lineWidth=8;ctx.strokeText(text,style==='eu'?560:512,280)
-  ctx.fillText(text,style==='eu'?560:512,280)
-  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true;tex.flipY=false
+  const spec=await plateSpec()
+  const canvas=await drawPlateCanvas({
+   text:root.querySelector('[data-plate=text]').value,
+   style:root.querySelector('[data-plate=style]').value,
+   bg:root.querySelector('[data-plate=bg]').value,
+   fg:root.querySelector('[data-plate=fg]').value,
+   width:spec.width,height:spec.height
+  })
+  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true;tex.flipY=false
+  // AC plate UVs sit in negative V tiles (e.g. -7..-6). Clamp wrapping samples only the edge, so the text never appears.
+  tex.wrapS=tex.wrapT=T.RepeatWrapping
+  tex.userData.spec=spec
   return tex
  }
  async function writeToSkin(filename, dataUrl){
@@ -118,47 +131,98 @@ export function mountShowroom(parent,close,options={}){
   let hit=0
   car.traverse(o=>{
    if(!o.isMesh||!o.material)return
-   const n=((o.name||'')+' '+(o.material.name||'')+' '+(o.material.map?.name||'')).toLowerCase()
-   if(/plate|licence|license|numberplate|number_plate|ext_plate/.test(n)){
-    const old=o.material.map
-    if(old&&old!==tex){old.dispose?.();o.material.map=null}
-    if(o.material.normalMap){o.material.normalMap.dispose?.();o.material.normalMap=null}
+   if(classifyPart(o)==='plate'){
     o.material.map=tex;o.material.color.set(0xffffff);o.material.needsUpdate=true;hit++
    }
   })
   draw()
-  const dataUrl=tex.image.toDataURL('image/png')
-  const wrote=await writeToSkin('Plate_D.png',dataUrl)
-  message(hit?(wrote?'Plate applied and written to AC skin':'Plate applied in showroom — AC write failed (path missing or folder not writable)'):'No plate material found',!hit)
+  const spec=tex.userData.spec||await plateSpec()
+  const diffuse=canvasRGBA(tex.image)
+  const wroteD=await writeToSkin(spec.diffuse,ddsDataUrl(diffuse.data,diffuse.width,diffuse.height))
+  const nm=plateNormalCanvas(tex.image)
+  const nmPix=canvasRGBA(nm)
+  const wroteN=await writeToSkin(spec.normals,ddsDataUrl(nmPix.data,nmPix.width,nmPix.height))
+  const wrote=wroteD&&wroteN
+  message(hit?(wrote?'Plate text written to '+spec.diffuse+' and '+spec.normals:'Plate shown in showroom — AC write failed (path missing or folder not writable)'):'No plate material found',!hit||!wrote)
+  await capturePreview()
   saveCustom()
  }
- function customKey(){return 'apex-custom-'+(chosen?.name||'unknown')}
+ async function previewPlate(){
+  if(!car)return
+  const tex=await makePlateTexture()
+  car.traverse(o=>{
+   if(!o.isMesh||!o.material)return
+   if(classifyPart(o)==='plate'){
+    o.material.map=tex;o.material.color.set(0xffffff);o.material.needsUpdate=true
+   }
+  })
+  draw()
+ }
+ function customKey(){return 'apex-custom-'+((window.__apexCarPath||chosen?.name||'unknown')+'|'+(window.__apexCarSkin||''))}
  function saveCustom(){
   if(!chosen)return
   const data={
    plate:{text:root.querySelector('[data-plate=text]').value,style:root.querySelector('[data-plate=style]').value,bg:root.querySelector('[data-plate=bg]').value,fg:root.querySelector('[data-plate=fg]').value},
-   tints:{}
+   tints:{},
+   glassOpacity:root.querySelector('[data-glass-opacity]')?.value||'0.78'
   }
   for(const t of root.querySelectorAll('[data-tint]'))data.tints[t.dataset.tint]=t.value
   try{
    localStorage.setItem(customKey(),JSON.stringify(data))
    if(data.tints.exterior)localStorage.setItem('apex-ext-'+ (chosen.name||''),data.tints.exterior)
-   capturePreview()
+   stashPreview()
   }catch{}
+  persistCustom(customSpec())
  }
- function capturePreview(){
-  if(!car||!renderer||!chosen)return
+ function customSpec(){
+  const data={
+   plate:{text:root.querySelector('[data-plate=text]')?.value||'',style:root.querySelector('[data-plate=style]')?.value||'eu',bg:root.querySelector('[data-plate=bg]')?.value||'#ffffff',fg:root.querySelector('[data-plate=fg]')?.value||'#000000'},
+   tints:{},
+   maps:{}
+  }
+  for(const t of root.querySelectorAll('[data-tint]'))data.tints[t.dataset.tint]=t.value
+  if(car){
+   for(const cat of ['exterior','interior','alloys','calipers','trim','glass'])data.maps[cat]=categoryMaps(car,cat)
+  }
+  return data
+ }
+ async function persistCustom(data){
+  const uid=window.__apexShowroomUid||chosen?.name||''
+  const path=window.__apexCarPath||''
+  const skin=window.__apexCarSkin||''
+  try{await window.apex?.career?.saveCustomSkin?.(uid,!!window.__apexShowroomInstalled,data||customSpec(),path,skin)}catch{}
+ }
+ function previewKeys(){
+  const keys=new Set()
+  if(chosen?.name)keys.add(chosen.name)
+  if(window.__apexShowroomUid)keys.add(window.__apexShowroomUid)
+  const folder=(window.__apexCarPath||'').split(/[\\/]/).pop()
+  if(folder)keys.add(folder)
+  return [...keys]
+ }
+ function stashPreview(){
+  if(!car||!renderer||!chosen)return ''
   try{
-   const prevSize=renderer.getSize(new T.Vector2())
-   renderer.setSize(320,180,false)
    renderer.render(scene,camera)
-   const url=renderer.domElement.toDataURL('image/jpeg',0.7)
-   localStorage.setItem('apex-preview-'+ (chosen.name||''),url)
-   renderer.setSize(prevSize.x,prevSize.y,false)
-   draw()
+   const canvas=document.createElement('canvas')
+   canvas.width=640;canvas.height=360
+   canvas.getContext('2d').drawImage(renderer.domElement,0,0,canvas.width,canvas.height)
+   const url=canvas.toDataURL('image/jpeg',0.82)
+   const png=canvas.toDataURL('image/png')
+   for(const key of previewKeys())localStorage.setItem('apex-preview-'+key,url)
+   return {url,png}
+  }catch{return null}
+ }
+ async function capturePreview(){
+  const shot=stashPreview()
+  if(!shot)return
+  try{
+   const wrote=await writeToSkin('preview.jpg',shot.url)
+   await writeToSkin('livery.png',shot.png)
+   window.dispatchEvent(new CustomEvent('apex:skin-updated',{detail:{path:window.__apexCarPath||'',skin:window.__apexCarSkin||'',preview:shot.url,wrote}}))
   }catch{}
  }
- function loadCustom(){
+ async function loadCustom(){
   if(!chosen||!car)return
   try{
    const raw=localStorage.getItem(customKey());if(!raw)return
@@ -168,34 +232,21 @@ export function mountShowroom(parent,close,options={}){
     root.querySelector('[data-plate=style]').value=data.plate.style||'eu'
     root.querySelector('[data-plate=bg]').value=data.plate.bg||'#ffffff'
     root.querySelector('[data-plate=fg]').value=data.plate.fg||'#000000'
-    applyPlate()
+    await previewPlate()
+   }
+   if(data.glassOpacity){
+    const op=root.querySelector('[data-glass-opacity]');if(op)op.value=data.glassOpacity
    }
    if(data.tints){
-    // Apply all tints in one controlled pass so order is stable
-    const order=['exterior','interior','alloys','trim','glass']
+    const order=['exterior','interior','alloys','calipers','trim','glass']
     for(const cat of order){
      const v=data.tints[cat];if(!v)continue
      const el=root.querySelector(`[data-tint=${cat}]`);if(el)el.value=v
-     const col=new T.Color(v)
-     car.traverse(o=>{
-      if(!o.isMesh||!o.material)return
-      const n=((o.material.name||'')+' '+(o.name||'')).toLowerCase()
-      const isGlass=/glass|window|windscreen|windshield/.test(n)
-      const isInt=/int(erior)?|seat|cloth|leather|dash|cabin|cockpit/.test(n)
-      const isAlloy=/rim|wheel|alloy|disc|caliper|spoke/.test(n)&&!/tyre|tire/.test(n)
-      const isTrim=/trim|plastic|carbon|chrome|badge|grill|skirt|arch|splitter|aero|surround|frame|bumper|mirror/.test(n)&&!isGlass&&!isInt
-      const isTyre=/tyre|tire/.test(n)
-      let match=false
-      if(cat==='exterior') match=!isGlass&&!isInt&&!isAlloy&&!isTrim&&!isTyre
-      else if(cat==='interior') match=isInt
-      else if(cat==='alloys') match=isAlloy
-      else if(cat==='glass') match=isGlass
-      else match=isTrim
-      if(match){o.material.color.copy(col);if(v!=='#ffffff'&&cat!=='glass')o.material.map=null;o.material.needsUpdate=true}
-     })
+     applyTint(cat,v)
     }
     draw()
    }
+   persistCustom(customSpec())
   }catch{}
  }
  root.querySelector('[data-plate=apply]').onclick=applyPlate
@@ -203,43 +254,83 @@ export function mountShowroom(parent,close,options={}){
   if(!car||!chosen)return message('Load a car first',true)
   const tex=await makePlateTexture()
   const canvas=tex.image
-  canvas.toBlob(async blob=>{
-   if(!blob)return message('Could not generate plate',true)
-   // Best-effort: download for the user to drop into the skin folder as Plate_D.png
-   const url=URL.createObjectURL(blob),a=document.createElement('a')
-   a.download='Plate_D.png';a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)
-   message('Plate_D.png downloaded — drop it into the car skin folder')
-   saveCustom()
-  },'image/png')
+  const spec=tex.userData.spec||await plateSpec()
+  const diffuse=canvasRGBA(canvas)
+  car.traverse(o=>{
+   if(!o.isMesh||!o.material)return
+   if(classifyPart(o)==='plate'){
+    o.material.map=tex;o.material.color.set(0xffffff);o.material.needsUpdate=true
+   }
+  })
+  draw()
+  const wroteD=await writeToSkin(spec.diffuse,ddsDataUrl(diffuse.data,diffuse.width,diffuse.height))
+  const nm=plateNormalCanvas(canvas)
+  const nmPix=canvasRGBA(nm)
+  const wroteN=await writeToSkin(spec.normals,ddsDataUrl(nmPix.data,nmPix.width,nmPix.height))
+  message(wroteD&&wroteN?('Wrote '+spec.diffuse+' and '+spec.normals+' into the AC skin folder'):'Could not write the plate DDS files',!(wroteD&&wroteN))
+  await capturePreview()
+  saveCustom()
+ }
+ const tintCache=new Map()
+ function recolorRGBA(src,hex){
+  const tr=parseInt(hex.slice(1,3),16),tg=parseInt(hex.slice(3,5),16),tb=parseInt(hex.slice(5,7),16)
+  const out=new Uint8Array(src.length)
+  for(let i=0;i<src.length;i+=4){
+   const lum=0.299*src[i]+0.587*src[i+1]+0.114*src[i+2]
+   const shade=Math.max(0.42,Math.min(1,lum/180))
+   out[i]=Math.round(tr*shade);out[i+1]=Math.round(tg*shade);out[i+2]=Math.round(tb*shade);out[i+3]=src[i+3]
+  }
+  return out
+ }
+ function recolorMap(map,hex){
+  const img=map?.image
+  const w=img?.width,h=img?.height
+  if(!img||!w||!h)return map
+  const key=(map.uuid||map.name||'map')+'|'+hex
+  if(tintCache.has(key))return tintCache.get(key)
+  let src=img.data
+  if(!src){
+   const canvas=document.createElement('canvas')
+   canvas.width=w;canvas.height=h
+   const ctx=canvas.getContext('2d')
+   ctx.drawImage(img,0,0)
+   src=ctx.getImageData(0,0,w,h).data
+  }
+  const tex=new T.DataTexture(recolorRGBA(src,hex),w,h)
+  tex.colorSpace=T.SRGBColorSpace;tex.wrapS=map.wrapS;tex.wrapT=map.wrapT;tex.flipY=map.flipY;tex.needsUpdate=true;tex.name=map.name
+  tintCache.set(key,tex)
+  return tex
+ }
+ function applyTint(cat,value){
+  if(!car)return
+  const col=new T.Color(value)
+  car.traverse(o=>{
+   if(!o.isMesh||!o.material)return
+   if(classifyPart(o)!==cat)return
+   const orig=o.userData.paint
+   if(orig){
+    o.material.normalMap=orig.normalMap
+    o.material.map=orig.map
+   }
+   if(cat==='glass'){
+    o.material.color.copy(col)
+   }else if(value==='#ffffff'&&orig){
+    o.material.color.copy(orig.color)
+   }else if(orig?.map){
+    o.material.map=recolorMap(orig.map,value)
+    o.material.color.set(0xffffff)
+   }else o.material.color.copy(col)
+   o.material.needsUpdate=true
+   if(cat==='glass'){
+    const op=parseFloat(root.querySelector('[data-glass-opacity]')?.value||0.78)
+    o.material.transparent=true;o.material.opacity=Math.max(op,0.62);o.material.depthWrite=false
+   }
+  })
  }
  for(const tint of root.querySelectorAll('[data-tint]')){
   tint.oninput=()=>{
    if(!car)return
-   const cat=tint.dataset.tint
-   const col=new T.Color(tint.value)
-   car.traverse(o=>{
-    if(!o.isMesh||!o.material)return
-    const n=((o.material.name||'')+' '+(o.name||'')).toLowerCase()
-    const isGlass=/glass|window|windscreen|windshield|rear.?glass|back.?window|side.?glass/.test(n)
-    const isInt=/int(erior)?|seat|cloth|leather|dash|cabin|cockpit/.test(n)
-    const isAlloy=/rim|wheel|alloy|disc|caliper|spoke/.test(n)&&!/tyre|tire/.test(n)
-    const isTrim=/trim|plastic|carbon|chrome|badge|grill|skirt|arch|splitter|aero|surround|frame|bumper|mirror|side.?skirt/.test(n)&&!isGlass&&!isInt
-    const isTyre=/tyre|tire/.test(n)
-    let match=false
-    if(cat==='exterior') match=!isGlass&&!isInt&&!isAlloy&&!isTrim&&!isTyre
-    else if(cat==='interior') match=isInt
-    else if(cat==='alloys') match=isAlloy
-    else if(cat==='glass') match=isGlass
-    else match=isTrim
-    if(match){
-     o.material.color.copy(col);o.material.needsUpdate=true
-     if(tint.value!=='#ffffff'&&cat!=='glass'){o.material.map=null}
-     if(cat==='glass'){
-      const op=parseFloat(root.querySelector('[data-glass-opacity]')?.value||0.55)
-      o.material.transparent=true;o.material.opacity=op;o.material.depthWrite=false
-     }
-    }
-   })
+   applyTint(tint.dataset.tint,tint.value)
    draw();saveCustom()
   }
  }
@@ -248,70 +339,141 @@ export function mountShowroom(parent,close,options={}){
  })
  const bakeCanvas=document.createElement('canvas')
  const bakeCtx=bakeCanvas.getContext('2d')
- let lastBakeKey=''
  const lastUrls=new Map()
- function solid(color,w,h){
+ function asBytes(buf){
+  if(!buf)return null
+  if(buf instanceof Uint8Array)return buf
+  if(buf instanceof ArrayBuffer)return new Uint8Array(buf)
+  if(buf.buffer)return new Uint8Array(buf.buffer,buf.byteOffset||0,buf.byteLength||buf.length)
+  return new Uint8Array(buf)
+ }
+ function tintRGBA(pixels,hex){
+  const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16)
+  const out=new Uint8Array(pixels)
+  for(let i=0;i<out.length;i+=4){
+   out[i]=Math.round(out[i]*r/255)
+   out[i+1]=Math.round(out[i+1]*g/255)
+   out[i+2]=Math.round(out[i+2]*b/255)
+  }
+  return out
+ }
+ function solidRGBA(hex,w,h){
+  const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16)
+  const out=new Uint8Array(w*h*4)
+  for(let i=0;i<w*h;i++){out[i*4]=r;out[i*4+1]=g;out[i*4+2]=b;out[i*4+3]=255}
+  return out
+ }
+ async function decodeSkinTexture(name,buf){
+  const bytes=asBytes(buf)
+  if(!bytes)return null
+  if(/\.dds$/i.test(name)||(bytes[0]===0x44&&bytes[1]===0x44&&bytes[2]===0x53)){
+   try{return decodeDDS(bytes,4096)}catch{return null}
+  }
+  try{
+   const blob=new Blob([bytes])
+   const bmp=await createImageBitmap(blob)
+   bakeCanvas.width=bmp.width;bakeCanvas.height=bmp.height
+   bakeCtx.drawImage(bmp,0,0)
+   const img=bakeCtx.getImageData(0,0,bmp.width,bmp.height)
+   return {pixels:new Uint8Array(img.data),width:bmp.width,height:bmp.height}
+  }catch{return null}
+ }
+ function pngDataUrl(rgba,w,h){
   bakeCanvas.width=w;bakeCanvas.height=h
-  bakeCtx.fillStyle=color;bakeCtx.fillRect(0,0,w,h)
+  bakeCtx.putImageData(new ImageData(new Uint8ClampedArray(rgba),w,h),0,0)
   return bakeCanvas.toDataURL('image/png')
+ }
+ async function writeTintedMap(mapName,hex){
+  const uid=window.__apexShowroomUid||chosen?.name||''
+  const path=window.__apexCarPath||''
+  const skin=window.__apexCarSkin||''
+  let files=[]
+  try{files=await window.apex?.career?.listSkinFiles?.(uid,!!window.__apexShowroomInstalled,path,skin)||[]}catch{}
+  const file=files.find(n=>n.toLowerCase()===String(mapName).toLowerCase())||mapName
+  const buf=skinMaps.get(String(mapName).toLowerCase())||skinMaps.get(String(file).toLowerCase())
+  const decoded=buf?await decodeSkinTexture(file,buf):null
+  const pixels=decoded?tintRGBA(decoded.pixels,hex):solidRGBA(hex,1024,1024)
+  const w=decoded?.width||1024,h=decoded?.height||1024
+  const url=/\.dds$/i.test(file)?ddsDataUrl(pixels,w,h):pngDataUrl(pixels,w,h)
+  const ok=await writeToSkin(file,url)
+  if(ok)lastUrls.set(file,url)
+  return ok
  }
  async function bakeAndApply(){
   if(!car)return message('Load a car first',true)
-  const plateText=root.querySelector('[data-plate=text]')?.value||''
-  const style=root.querySelector('[data-plate=style]')?.value||'eu'
-  const bg=root.querySelector('[data-plate=bg]')?.value||'#fff'
-  const fg=root.querySelector('[data-plate=fg]')?.value||'#000'
-  const ext=root.querySelector('[data-tint=exterior]')?.value||'#ffffff'
-  const int=root.querySelector('[data-tint=interior]')?.value||'#ffffff'
-  const key=plateText+'|'+style+'|'+bg+'|'+fg+'|'+ext+'|'+int
   message('Baking…')
   const jobs=[]
-  // Plate
   const plateTex=await makePlateTexture()
-  const plateUrl=plateTex.image.toDataURL('image/png')
+  const plate=plateTex.userData.spec||await plateSpec()
+  const diffuse=canvasRGBA(plateTex.image)
+  const plateUrl=ddsDataUrl(diffuse.data,diffuse.width,diffuse.height)
+  const nm=plateNormalCanvas(plateTex.image)
+  const nmPix=canvasRGBA(nm)
+  const nmUrl=ddsDataUrl(nmPix.data,nmPix.width,nmPix.height)
   plateTex.dispose?.()
-  jobs.push(writeToSkin('Plate_D.png',plateUrl).then(ok=>{if(ok)lastUrls.set('Plate_D.png',plateUrl);return ok}))
-  // Exterior
-  if(ext!=='#ffffff'){
-   const url=solid(ext,1024,1024)
-   jobs.push(writeToSkin('Skin_00.png',url).then(ok=>{if(ok)lastUrls.set('Skin_00.png',url);return ok}))
-   jobs.push(writeToSkin('car_paint.png',url).then(ok=>{if(ok)lastUrls.set('car_paint.png',url);return ok}))
-  }
-  // Interior
-  if(int!=='#ffffff'){
-   const url=solid(int,512,512)
-   jobs.push(writeToSkin('interior.png',url).then(ok=>{if(ok)lastUrls.set('interior.png',url);return ok}))
-  }
+  jobs.push(writeToSkin(plate.diffuse,plateUrl).then(ok=>{if(ok)lastUrls.set(plate.diffuse,plateUrl);return ok}))
+  jobs.push(writeToSkin(plate.normals,nmUrl).then(ok=>{if(ok)lastUrls.set(plate.normals,nmUrl);return ok}))
   const results=await Promise.all(jobs)
-  const wrote=results.filter(Boolean).length
-  lastBakeKey=key
-  message(wrote?`Applied ${wrote} texture(s) to the AC skin`:'Write failed — check car is linked and AC folder is writable',!wrote)
+  const spec=customSpec()
+  const uid=window.__apexShowroomUid||chosen?.name||''
+  const path=window.__apexCarPath||''
+  const skin=window.__apexCarSkin||''
+  let painted={ok:false,wrote:[]}
+  try{painted=await window.apex?.career?.applyCustomSkin?.(uid,!!window.__apexShowroomInstalled,spec,path,skin)||painted}catch{}
+  const wrote=results.filter(Boolean).length+(painted.wrote?.length||0)
+  message(wrote?`Applied ${wrote} texture(s) to the AC skin. Launch the career car to spawn these colours.`:'Write failed — check car is linked and AC folder is writable',!wrote)
+  await capturePreview()
   saveCustom()
  }
  root.querySelector('[data-cmd=apply-bake]')?.addEventListener('click',bakeAndApply)
- root.querySelector('[data-cmd=save-skin]')?.addEventListener('click',()=>{
+ root.querySelector('[data-cmd=save-skin]')?.addEventListener('click',async()=>{
   const name=(root.querySelector('[data-skin-name]')?.value||'').trim()
   if(!name)return message('Enter a skin name first',true)
+  const uid=window.__apexShowroomUid||chosen?.name||''
+  const path=window.__apexCarPath||''
+  const skin=window.__apexCarSkin||''
+  const created=await window.apex?.career?.createSkin?.(uid,!!window.__apexShowroomInstalled,name,path,skin)
+  if(!created)return message('Could not create that skin folder. Pick a new name.',true)
+  window.__apexCarSkin=name
   const sel=root.querySelector('select[aria-label=Skin]')
   if(sel){
-   const opt=new Option(name+' (Custom)',name)
-   sel.appendChild(opt);sel.value=name;sel.hidden=false
+   if(![...sel.options].some(o=>o.value===name))sel.appendChild(new Option(name.replaceAll('_',' ')+' (Exterior)',name))
+   sel.value=name;sel.hidden=false
   }
-  try{
-   const key='apex-skins-'+(chosen?.name||'car')
-   const list=JSON.parse(localStorage.getItem(key)||'[]')
-   if(!list.includes(name))list.push(name)
-   localStorage.setItem(key,JSON.stringify(list))
-  }catch{}
-  message('Skin "'+name+'" added to the dropdown')
-  saveCustom()
+  await bakeAndApply()
+  message('Saved skin "'+name+'" into the AC skins folder')
  })
- root.querySelector('[data-cmd=reset-colours]')?.addEventListener('click',()=>{
+ root.querySelector('[data-cmd=reset-colours]')?.addEventListener('click',async()=>{
   if(!car)return
-  car.traverse(o=>{if(o.isMesh&&o.material){o.material.color.set(0xffffff);o.material.needsUpdate=true}})
-  for(const t of root.querySelectorAll('[data-tint]'))t.value='#ffffff'
-  try{localStorage.removeItem(customKey())}catch{}
-  draw();message('Colours reset')
+  const uid=window.__apexShowroomUid||chosen?.name||''
+  const path=window.__apexCarPath||''
+  const skin=window.__apexCarSkin||''
+  try{await window.apex?.career?.restoreSkin?.(uid,!!window.__apexShowroomInstalled,path,skin)}catch{}
+  car.traverse(o=>{
+   if(!o.isMesh||!o.material)return
+   const orig=o.userData.paint
+   if(orig){
+    o.material.color.copy(orig.color)
+    o.material.map=orig.map
+    o.material.normalMap=orig.normalMap
+    o.material.opacity=orig.opacity
+    o.material.transparent=orig.transparent
+    o.material.depthWrite=orig.depthWrite
+   }else o.material.color.set(0xffffff)
+   o.material.needsUpdate=true
+  })
+  for(const t of root.querySelectorAll('[data-tint]'))t.value=t.dataset.tint==='glass'?'#1a2228':'#ffffff'
+  const op=root.querySelector('[data-glass-opacity]');if(op)op.value='0.78'
+  const text=root.querySelector('[data-plate=text]');if(text)text.value='APEX'
+  const style=root.querySelector('[data-plate=style]');if(style)style.value='eu'
+  const bg=root.querySelector('[data-plate=bg]');if(bg)bg.value='#ffffff'
+  const fg=root.querySelector('[data-plate=fg]');if(fg)fg.value='#000000'
+  try{
+   localStorage.removeItem(customKey())
+   for(const key of previewKeys())localStorage.removeItem('apex-preview-'+key)
+  }catch{}
+  window.dispatchEvent(new CustomEvent('apex:skin-updated',{detail:{path,skin,preview:null,wrote:true}}))
+  draw();message('Colours and original skin restored')
  })
  async function capture(){if(capturing||loading||dead)return;await env.ready;if(dead||capturing||loading)return;capturing=true;const size=renderer.getSize(new T.Vector2()),ratio=renderer.getPixelRatio(),fov=camera.fov,aspect=camera.aspect
   try{renderer.setPixelRatio(1);renderer.setSize(3840,2160,false);camera.aspect=16/9;camera.fov=2*Math.atan(Math.tan(fov*Math.PI/360)*Math.min(1.24,Math.max(.68,aspect/camera.aspect)))*180/Math.PI;camera.updateProjectionMatrix();renderer.render(scene,camera)
@@ -319,7 +481,7 @@ export function mountShowroom(parent,close,options={}){
    const url=URL.createObjectURL(png),a=document.createElement('a');a.download='APEX-'+(chosen?.name.replace(/\.kn5$/i,'')||'Trackside')+'-4K.png';a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);message('3840 × 2160 PNG ready')
   }catch{message('4K export unavailable on this graphics device.',true)}finally{if(!dead){renderer.setPixelRatio(ratio);renderer.setSize(size.x,size.y,false);camera.aspect=aspect;camera.fov=fov;camera.updateProjectionMatrix();capturing=false;draw()}}
  }
- listen(root,'click',e=>{const cmd=e.target.closest('button')?.dataset.cmd;if(!cmd)return;if(cmd==='library')collectionView.toggle();else if(cmd==='photo')collectionView.photo();else if(cmd==='shop')shop.toggle();else if(cmd==='buy'){options.purchase?.buy();const b=e.target.closest('button');if(b){b.textContent='Owned';b.disabled=true}}else if(cmd==='prev'||cmd==='next')collectionView.move(cmd==='next'?1:-1);else if(cmd in views)go(cmd);else if(cmd==='spin')spin(!controls.autoRotate);else if(cmd==='clean')hide();else if(cmd==='specs'){const p=root.querySelector('.apx-specs');p.hidden=!p.hidden}else if(cmd==='colours'){const p=root.querySelector('.apx-colours');p.hidden=!p.hidden}else if(cmd==='plate'){const p=root.querySelector('.apx-plate');p.hidden=!p.hidden}else if(cmd==='open')$('[data-files]').click();else if(cmd==='folder')$('[data-dir]').click();else if(cmd==='shot')capture();else if(cmd==='exit')close?.()})
+ listen(root,'click',e=>{const cmd=e.target.closest('button')?.dataset.cmd;if(!cmd)return;if(cmd==='library')collectionView.toggle();else if(cmd==='photo')collectionView.photo();else if(cmd==='shop')shop.toggle();else if(cmd==='buy'){const bought=options.purchase?.buy?.();if(bought===false){message('Could not buy this car. Check credits, garage space, and that a career is open.',true);return}const b=e.target.closest('button');if(b){b.textContent='Owned';b.disabled=true}}else if(cmd==='prev'||cmd==='next')collectionView.move(cmd==='next'?1:-1);else if(cmd in views)go(cmd);else if(cmd==='spin')spin(!controls.autoRotate);else if(cmd==='clean')hide();else if(cmd==='specs'){const p=root.querySelector('.apx-specs');p.hidden=!p.hidden}else if(cmd==='colours'){const p=root.querySelector('.apx-colours');p.hidden=!p.hidden}else if(cmd==='plate'){const p=root.querySelector('.apx-plate');p.hidden=!p.hidden}else if(cmd==='open')$('[data-files]').click();else if(cmd==='folder')$('[data-dir]').click();else if(cmd==='shot')capture();else if(cmd==='exit')close?.()})
  listen(renderer.domElement,'dblclick',()=>go('Hero'));listen(renderer.domElement,'webglcontextlost',e=>{e.preventDefault();message('Graphics context lost. Reopen the showroom if it does not recover.',true)})
  listen(window,'keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey||e.target===sel||e.target.tagName==='INPUT')return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();e.stopPropagation();if(!e.repeat)collectionView.move(e.key==='ArrowRight'?1:-1)}else if(e.key==='Escape'){if(shop.visible)shop.close();else if(hidden)hide();else close?.()}else if(e.key.toLowerCase()==='h')hide();else if(e.key.toLowerCase()==='r')go('Hero')})
  return ()=>{dead=true;collectionView.stop();cancelAnimationFrame(queued);clearTimeout(msgTimer);ctl.abort();ro.disconnect();controls.dispose();env.dispose();release();renderer.dispose();root.remove()}

@@ -392,6 +392,8 @@ export const useCareer = create<CareerUI>((set, get) => ({
       if (acPos && acView) {
         out.outcome = { ...out.outcome, position: acPos, basis: 'ac-result' }
         out.table = acTable(rd.season, acView, true)
+        const tablePos = out.table.find((x) => x.me)?.position
+        if (tablePos !== acPos) out.table = careerEngine.placePlayer(out.table, acPos)
         out.order = out.table.filter((x) => !x.me && rd.season.rivals.some((rv) => rv.id === x.id)).map((x) => ({ id: x.id, position: x.position }))
       } else if (acPos && !acView && o.completed) {
         // v1.5.33: no result file, but the live telemetry saw the finish and the position: the player keeps it,
@@ -534,6 +536,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
     set((s) => ({ gridPlans: { ...s.gridPlans, [roundId]: built.grid } }))
     const r = await api.ac.launch(built.spec)
     if (!r.ok) { set({ toast: { text: `Couldn't launch AC: ${r.error}. The session stays live — laps from telemetry still count.`, tone: 'err' } }); return }
+    set({ st: (await api.career.get()) as CareerState })
     set({ acLaunch: { tagId: built.spec.tag.id, label: built.spec.tag.label, method: r.method, roundId, kind, at: new Date().toISOString() }, toast: { text: `Launching ${built.spec.tag.label} in Assetto Corsa ${r.method === 'cm' ? 'through Content Manager' : 'directly (race.ini, original backed up)'}${r.twoReal && built.twoReal?.settings ? ` with ${built.twoReal.settings.TRAFFIC_DENSITY} 2REAL traffic cars` : ''}.`, tone: 'ok' } })
   },
   launchFreeRoam: async (o) => {
@@ -562,6 +565,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
     await get().save(st)
     const r = await api.ac.launch({ ...plan.spec, freeRoamKey: { mapKey: o.mapKey, carUid: o.carUid } })
     if (!r.ok) return fail(`Couldn’t launch AC: ${r.error}`)
+    set({ st: (await api.career.get()) as CareerState })
     odo = newOdo()
     set({ freeRoamLive: 0, acLaunch: { tagId: id, label: plan.spec.tag.label, method: r.method, freeroam: { mapKey: o.mapKey, carUid: o.carUid }, at: new Date().toISOString() }, toast: { text: `Launching ${plan.carName} on ${plan.map!.name} in Assetto Corsa${r.method === 'cm' ? ' through Content Manager' : ''}${r.twoReal && plan.twoReal?.settings ? ` with ${plan.twoReal.settings.TRAFFIC_DENSITY} 2REAL traffic cars` : ''}. No opponents, no clock.`, tone: 'ok' } })
     return { ok: true }
@@ -596,6 +600,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
     catch (e) { set({ toast: { text: (e as Error).message, tone: 'err' } }); return }
     const r = await api.ac.launch(spec)
     if (!r.ok) { set({ toast: { text: `Couldn't launch AC: ${r.error}`, tone: 'err' } }); return }
+    set({ st: (await api.career.get()) as CareerState })
     set({ acLaunch: { tagId: spec.tag.id, label: spec.tag.label, method: r.method, challengeId: id, at: new Date().toISOString() }, toast: { text: `Launching ${spec.tag.label} in Assetto Corsa${r.method === 'cm' ? ' through Content Manager' : ''}.`, tone: 'ok' } })
   },
   claimFreeRoamOrphan: async () => {
@@ -700,7 +705,9 @@ export const useCareer = create<CareerUI>((set, get) => ({
     // an empty or partial lap list in race_out.json: the latch's live laps fill in (AC's order and position still win)
     const laps = lapsToKeep(fromFile.length >= latchLaps.length ? fromFile : latchLaps, a.laps)
     if (fromFile.length > 0 || latchLaps.length > a.laps.length) await get().save({ ...st, active: { ...a, laps } })
-    await get().endSession({ acPosition: roundPositionFromAc(a.kind, res) ?? (a.kind === 'race' ? latch?.position ?? null : null), ac: res, damage: msg.damage ?? null, fieldDamage: msg.fieldDamage ?? null, completed, telemetry: msg.telemetry, jumpStart: msg.jumpStart ?? null })
+    const filePos = roundPositionFromAc(a.kind, res)
+    const acPosition = filePos ?? (a.kind === 'race' ? latch?.position ?? null : null)
+    await get().endSession({ acPosition, ac: res, damage: msg.damage ?? null, fieldDamage: msg.fieldDamage ?? null, completed, telemetry: msg.telemetry, jumpStart: msg.jumpStart ?? null })
     await get().refreshChallenges()
   },
   refreshChallenges: async () => {

@@ -125,6 +125,65 @@ export function briefing(o: { season: Season; round: Round; car: CareerCar; stag
   return { lines, speech, inSim }
 }
 
+export interface BriefingBoard {
+  roundLabel: string
+  trackName: string
+  tier: string
+  fallback: boolean
+  format: 'circuit' | 'sprint' | 'rally'
+  practiceMin: number
+  qualifyingMin: number
+  raceLaps: number
+  stages: number
+  invalidSec: number
+  stageLabel: string
+  ref: Reference | null
+  fastest: number | null
+  slowest: number | null
+  setupFocus: string
+  setupSystems: string[]
+  setupTips: { title: string; direction: string }[]
+  engineerMissing: boolean
+  carId: string | null
+  skin: string | null
+  sim: string
+}
+
+/** Structured weekend facts for the visual briefing. Speech and the older line list stay on `briefing`. */
+export function briefingBoard(o: Parameters<typeof briefing>[0]): BriefingBoard {
+  const ev = EVENT_TIERS[o.season.tier - 1]
+  const rally = o.season.series === 'rally'
+  const sim = o.round.track.sim
+  const m = o.car.sims.find((x) => x.sim === sim)
+  const carId = o.link?.sim === sim ? o.link.carId : m ? idForStage(m, o.stage) : null
+  const sprint = !rally && eventFormatFor(o.season.series, o.round.track) === 'sprint'
+  const focus = STAGE_SETUP_FOCUS[o.stage]
+  const f = STAGE_RIVAL_PACE[o.stage]
+  return {
+    roundLabel: `${rally ? 'Rally' : 'Round'} ${o.round.index}`,
+    trackName: o.round.track.name,
+    tier: ev.name,
+    fallback: !!o.round.fallback,
+    format: rally ? 'rally' : sprint ? 'sprint' : 'circuit',
+    practiceMin: o.practiceMin ?? DEFAULT_PRACTICE_MIN,
+    qualifyingMin: o.qualifyingMin ?? DEFAULT_QUALIFYING_MIN,
+    raceLaps: sprint ? SPRINT_LAPS : raceLapsForRound(o.season, o.round, ev.raceLaps),
+    stages: ev.stages,
+    invalidSec: rally ? 10 : 5,
+    stageLabel: STAGE_LABEL[o.stage],
+    ref: o.ref,
+    fastest: o.ref ? o.ref.lap * 0.975 * f : null,
+    slowest: o.ref ? o.ref.lap * 1.05 * f : null,
+    setupFocus: rally ? focus.rally : focus.circuit,
+    setupSystems: focus.systems,
+    setupTips: o.hasEngineer ? (o.setup ?? []).slice(0, 3) : [],
+    engineerMissing: !o.hasEngineer,
+    carId,
+    skin: o.skin ?? null,
+    sim
+  }
+}
+
 export function debrief(o: { season: Season; round: Round; car: CareerCar; state: CareerState; findings?: string[]; ref: number | null }): { lines: string[]; speech: string; recommendUpgrade: boolean } {
   const r = o.round
   const res = r.result

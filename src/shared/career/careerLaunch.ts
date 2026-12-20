@@ -252,7 +252,13 @@ export function challengeResult(ch: RivalChallenge, r: ParsedResult): { won: boo
 /** Weekend results from AC: qualifying position by best lap, race position from raceResult. */
 export function roundPositionFromAc(kind: SessionKind, r: ParsedResult): number | null {
   if (!r.ok) return null
-  if (kind === 'race') return r.position
+  if (kind === 'race') {
+    // AC sometimes writes raceResult without car 0. finishOrder then appends the player last,
+    // which turned a live P1 into P12. An unclassified player is not a result: the finish latch wins.
+    const me = r.drivers.find((d) => d.index === 0)
+    if (me && me.classified === false) return null
+    return r.position
+  }
   if (kind === 'qualifying') return rankByBest(r).find((x) => x.index === 0)?.position ?? null
   return null
 }

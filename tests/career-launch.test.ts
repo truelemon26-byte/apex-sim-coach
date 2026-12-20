@@ -68,6 +68,13 @@ describe('career → AC launch specs', () => {
   it('weekend positions from AC: race from raceResult, quali by best lap (FIXTURE)', () => {
     const r = parseRaceOut(fx('race_out.race.FIXTURE.json'), { car: 'abarth500', track: 'magione' })
     expect(roundPositionFromAc('race', r)).toBe(2)
+    const omitted = parseRaceOut({
+      track: 'magione',
+      players: [{ name: 'Liam', car: 'abarth500' }, { name: 'AI 1', car: 'abarth500' }, { name: 'AI 2', car: 'abarth500' }],
+      sessions: [{ type: 3, lapsCount: 1, laps: [], raceResult: [1, 2] }]
+    }, { car: 'abarth500', track: 'magione' })
+    expect(omitted.drivers[0].classified).toBe(false)
+    expect(roundPositionFromAc('race', omitted)).toBeNull()
     expect(roundPositionFromAc('qualifying', r)).toBe(1)
     expect(roundPositionFromAc('practice', r)).toBeNull()
   })

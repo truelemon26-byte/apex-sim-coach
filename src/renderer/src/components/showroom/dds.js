@@ -115,3 +115,43 @@ export function decodeDDS(bytes, maxSize = 2048, pixelBudget = 16777216) {
   }
   return { pixels, width: w, height: h }
 }
+
+/** Uncompressed 32-bit BGRA DDS. Assetto Corsa loads this in skin folders as Plate_D.dds. */
+export function encodeDDS(rgba, width, height) {
+  const w = width | 0, h = height | 0
+  if (w < 1 || h < 1 || w > 4096 || h > 4096) throw new Error('DDS size out of range')
+  if (!rgba || rgba.length < w * h * 4) throw new Error('DDS pixel buffer too small')
+  const out = new Uint8Array(128 + w * h * 4)
+  const view = new DataView(out.buffer)
+  view.setUint32(0, 0x20534444, true) // 'DDS '
+  view.setUint32(4, 124, true)
+  view.setUint32(8, 0x1 | 0x2 | 0x4 | 0x8 | 0x1000 | 0x20000, true) // caps, height, width, pitch, pixelformat, mipmaps
+  view.setUint32(12, h, true)
+  view.setUint32(16, w, true)
+  view.setUint32(20, w * 4, true)
+  view.setUint32(28, 1, true) // one mip: AC rejects a zero mip count on some loads
+  view.setUint32(76, 32, true)
+  view.setUint32(80, 0x40 | 0x1, true) // RGB + alpha
+  view.setUint32(88, 32, true)
+  view.setUint32(92, 0x00ff0000, true)
+  view.setUint32(96, 0x0000ff00, true)
+  view.setUint32(100, 0x000000ff, true)
+  view.setUint32(104, 0xff000000, true)
+  view.setUint32(108, 0x1000, true)
+  let dst = 128
+  for (let i = 0; i < w * h; i++) {
+    const src = i * 4
+    out[dst++] = rgba[src + 2]
+    out[dst++] = rgba[src + 1]
+    out[dst++] = rgba[src]
+    out[dst++] = rgba[src + 3]
+  }
+  return out
+}
+
+export function ddsSize(bytes) {
+  if (!bytes || bytes.length < 20) return null
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  if (view.getUint32(0, true) !== 0x20534444) return null
+  return { height: view.getUint32(12, true), width: view.getUint32(16, true) }
+}

@@ -42,6 +42,9 @@ export const AI_CALIBRATION_RACES = 2
 export const AI_SMOOTH_RACES = 3
 /** A larger lap-time gap is a crash, a damaged car, or a mismatch — not a new difficulty. */
 export const AI_SPIKE_GAP = 0.03
+/** Clean sessions where the player is well clear may close more of the gap, still short of matching them in one race. */
+export const AI_CATCHUP_GAP = 0.08
+export const AI_CATCHUP_STEP = 6
 export const AI_TRIM_MIN = -10
 export const AI_TRIM_MAX = 10
 /**
@@ -149,6 +152,33 @@ export interface DifficultyReport {
   races: number
 }
 
+export interface DifficultyPoint {
+  label: string
+  level: number
+  delta: number
+  reason: string
+  roundId: string
+}
+
+/** Class AI level after each recorded change, for the briefing chart. Untagged older races stay on the chart until a class has its own tagged history and another class has been raced. */
+export function classDifficultySeries(st: Pick<CareerState, 'aiProfile'>, series: string): DifficultyPoint[] {
+  const hist = st.aiProfile?.history ?? []
+  const classes = st.aiProfile?.classes ?? {}
+  const tagged = hist.filter((h) => h.series === series)
+  const onlyThisClass = Object.keys(classes).length <= 1
+  const rows = tagged.length && !onlyThisClass ? tagged : hist.filter((h) => !h.series || h.series === series)
+  const played = difficultyReport(st, series).played
+  const base = st.aiProfile?.base
+  const out: DifficultyPoint[] = []
+  if (base != null && Number.isFinite(base) && (!rows.length || rows[0].level !== Math.round(base))) {
+    out.push({ label: 'Try-out', level: Math.round(base), delta: 0, reason: 'Try-out set the starting level.', roundId: '' })
+  }
+  for (const h of rows) out.push({ label: h.roundId || 'Race', level: h.level, delta: h.delta, reason: h.reason, roundId: h.roundId })
+  if (!out.length) out.push({ label: 'Now', level: played, delta: 0, reason: difficultyReport(st, series).note, roundId: '' })
+  else if (out[out.length - 1].level !== played) out.push({ label: 'Now', level: played, delta: played - out[out.length - 1].level, reason: difficultyReport(st, series).note, roundId: '' })
+  return out
+}
+
 export function difficultyReport(st: Pick<CareerState, 'aiProfile'>, series: string, lapSec = 120): DifficultyReport {
   const cls = ensureClass(st, series)
   const played = playedLevel(cls)
@@ -188,6 +218,7 @@ export interface PaceDecision {
   /** 'pace' uses laps; 'position' is the small fallback when AC wrote no AI laps; 'none' changes nothing. */
   basis: 'pace' | 'position' | 'none'
   detail: string
+  catchUp?: boolean
 }
 
 const isClean = (l: PaceLap) => l.valid !== false && l.timing !== 'unreliable' && !(l.cuts && l.cuts > 0) && l.time > 20 && Number.isFinite(l.time)
@@ -251,12 +282,16 @@ export function paceDecision(round: Round, field: number): PaceDecision {
       return { proposal: 0, anomalous: true, gapPct: gap, basis: 'pace', detail: `Lap-time gap ${(gap * 100).toFixed(1)}% from only ${mine.n} clean lap${mine.n === 1 ? '' : 's'}. Treated as a bad lap, not a difficulty change.` }
     }
     if (mine.n >= 2) {
-      const capped = clamp(gap, -AI_SPIKE_GAP, AI_SPIKE_GAP)
+      // A clean quali/race where the player is more than 5% clear is a real pace gap, not a spike.
+      // Catch up by at most 8% so the next field is closer without jumping straight onto the player.
+      const catchUp = mine.n >= 3 && gap < -0.05
+      const limit = catchUp ? AI_CATCHUP_GAP : AI_SPIKE_GAP
+      const capped = clamp(gap, -limit, AI_SPIKE_GAP)
       const proposal = -capped / AC_LAP_FRACTION_PER_POINT
       const where = useQuali ? 'qualifying' : 'the race'
-      const clipped = Math.abs(gap) > AI_SPIKE_GAP ? ` The raw gap was ${(gap * 100).toFixed(1)}%, clamped to ${AI_SPIKE_GAP * 100}% so it cannot jump the field.` : ''
+      const clipped = Math.abs(gap) > limit ? ` The raw gap was ${(gap * 100).toFixed(1)}%, clamped to ${limit * 100}% so it cannot jump the field.` : Math.abs(gap) > AI_SPIKE_GAP ? ` The raw gap was ${(gap * 100).toFixed(1)}%, clamped to ${limit * 100}% so the field closes without matching you in one race.` : ''
       return {
-        proposal, anomalous: false, gapPct: gap, basis: 'pace',
+        proposal, anomalous: false, gapPct: gap, basis: 'pace', catchUp,
         detail: `Clean pace ${mine.pace.toFixed(2)} s vs the top-3 edge ${ai.toFixed(2)} s in ${where} (${(gap * 100).toFixed(1)}%).${clipped}`
       }
     }
@@ -275,11 +310,11 @@ export function paceDecision(round: Round, field: number): PaceDecision {
 export interface AppliedStep { step: number; level: number; cap: number; smoothed: number; proposals: number[] }
 
 /** Average the new proposal with the previous ones, then cap the step. Symmetric up and down. */
-export function smoothStep(cls: Pick<ClassAi, 'level' | 'races' | 'proposals'>, proposal: number, apply: boolean): AppliedStep {
+export function smoothStep(cls: Pick<ClassAi, 'level' | 'races' | 'proposals'>, proposal: number, apply: boolean, catchUp = false): AppliedStep {
   const proposals = apply ? [...cls.proposals, proposal].slice(-AI_SMOOTH_RACES) : cls.proposals
   const window = proposals.length ? proposals : [0]
   const smoothed = window.reduce((a, b) => a + b, 0) / window.length
-  const cap = cls.races < AI_CALIBRATION_RACES ? AI_CALIBRATION_STEP : AI_ADAPT_STEP
+  const cap = catchUp ? AI_CATCHUP_STEP : cls.races < AI_CALIBRATION_RACES ? AI_CALIBRATION_STEP : AI_ADAPT_STEP
   // Below 0.75 the average is a leftover from an older race, not a new signal. Stops a win from still adding a point on the next midfield finish.
   const step = apply && Math.abs(smoothed) >= 0.75 ? clamp(Math.sign(smoothed) * Math.round(Math.abs(smoothed)), -cap, cap) : 0
   return { step, level: clampAiLevel(cls.level + step), cap, smoothed, proposals }
@@ -304,7 +339,7 @@ export function applyClassAdaptation(st: CareerState, series: string, round: Rou
   }
   // A top-half finish with no lap times is "no new information", not a zero to average in. Averaging those zeros hid a real pace gap.
   const apply = !decision.anomalous && decision.basis !== 'none' && !(decision.basis === 'position' && decision.proposal === 0)
-  const smoothed = smoothStep(cls, decision.proposal, apply)
+  const smoothed = smoothStep(cls, decision.proposal, apply, !!decision.catchUp)
   const delta = smoothed.level - cls.level
   const played = playedLevel({ ...cls, level: smoothed.level })
   let note: string

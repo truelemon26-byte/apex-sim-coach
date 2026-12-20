@@ -10,7 +10,7 @@ import { api } from '../../lib/api'
 import { useCalm } from '../../lib/motion'
 import { useApp } from '../../lib/store'
 
-export const imgUrl = (p: string) => `apeximg://img/?f=${encodeURIComponent(p)}`
+export const imgUrl = (p: string, stamp?: number) => `apeximg://img/?f=${encodeURIComponent(p)}${stamp ? `&t=${stamp}` : ''}`
 
 /** AC folder for a career car: a scanner/manual link wins, else the stock mapping for the stage. */
 export function acIdFor(car: CareerCar, link?: CarLink, stage: Stage = 'street'): string | null {
@@ -41,15 +41,21 @@ export function watchCarInstall() {
   rescanCars()
 }
 export function useCarMedia(acId: string | null, skin?: string | null) {
-  const [m, setM] = useState<{ preview?: string; skins: { id: string; preview: string }[] }>({ skins: [] })
+  const [m, setM] = useState<{ preview?: string; previewStamp?: number; skins: { id: string; preview: string }[] }>({ skins: [] })
+  const [tick, setTick] = useState(0)
+  useEffect(() => {
+    const onSkin = () => { clearCarMediaCache(); setTick((n) => n + 1) }
+    window.addEventListener('apex:skin-updated', onSkin)
+    return () => window.removeEventListener('apex:skin-updated', onSkin)
+  }, [])
   useEffect(() => {
     if (!acId || !api?.career?.carMedia) { setM({ skins: [] }); return }
-    const k = `${acId}|${skin ?? ''}`
+    const k = `${acId}|${skin ?? ''}|${tick}`
     if (!carCache.has(k)) carCache.set(k, api.career.carMedia(acId, skin).catch(() => ({ skins: [] })))
     let live = true
     carCache.get(k)!.then((x) => live && setM(x))
     return () => { live = false }
-  }, [acId, skin])
+  }, [acId, skin, tick])
   return m
 }
 const trackCache = new Map<string, Promise<{ preview?: string; outline?: string }>>()
@@ -122,7 +128,7 @@ export function CarPhoto({ car, link, stage = 'street', skin, width = 300, heigh
     <Tilt max={media.preview && !reduce ? 6 : 0}>
       <div data-testid="car-photo" data-reduced={reduce ? '1' : '0'} style={{ position: 'relative', width, height: h, overflow: 'hidden', borderRadius: 14, background: '#0c0f17' }}>
         {media.preview ? (
-          <motion.img src={imgUrl(media.preview)} alt={`${car.name} — your installed AC skin preview`} initial={reduce ? false : { opacity: 0, scale: 1.08 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: reduce ? 0 : 0.6 }}
+          <motion.img src={imgUrl(media.preview, media.previewStamp)} alt={`${car.name} — your installed AC skin preview`} initial={reduce ? false : { opacity: 0, scale: 1.08 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: reduce ? 0 : 0.6 }}
             style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
         ) : (
           <NoImageTile name={car.name} url={modUrl ?? car.modUrl} compact={h < 140} car={car} />

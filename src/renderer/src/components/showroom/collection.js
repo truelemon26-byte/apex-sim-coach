@@ -3,7 +3,7 @@ const base=name=>name.split(/[\\/]/).pop().toLowerCase()
 const shortName=n=>n.replace(/\.kn5$/i,'').replace(/[_-]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase())
 export function collection(root,options,actions){
  const career=Array.isArray(options?.cars),personal=career?[...options.cars]:[], $=q=>root.querySelector(q),back=$('[data-cmd=prev]'),next=$('[data-cmd=next]'),caption=$('.apx-cap'),title=$('.apx-car'),note=$('.apx-note'),select=$('select')
- let installed=[],rows=personal,index=Math.max(0,rows.findIndex(c=>c.uid===options?.selected)),serial=0,request=null,processing=false,alive=true,loadingList=false,photoURL='',current=null
+ let installed=[],rows=personal,index=Math.max(0,rows.findIndex(c=>c.uid===options?.selected||c.id===options?.selected)),serial=0,request=null,processing=false,alive=true,loadingList=false,photoURL='',current=null
  const positions=[index,0];const panel=document.createElement('aside');panel.className='apx-library';panel.hidden=true;panel.setAttribute('aria-label','Browse cars');panel.innerHTML=`<div class="al-header"><strong>Car library</strong><button data-lib="close" aria-label="Close car library">✕</button></div><div class="al-types"><button data-lib="personal">${career?'Owned':'Imported'}</button><button data-lib="installed">Installed</button><button data-lib="rescan" title="Refresh installed cars">${career?'Refresh':'Choose folder'}</button></div><input type="search" aria-label="Find car" placeholder="Search name or folder…"><p role="status"></p><div class="al-rows"></div><input type="file" data-bulk webkitdirectory multiple hidden>`;root.appendChild(panel)
  const search=$('.apx-library [type=search]'),list=$('.al-rows'),trigger=$('[data-cmd=library]'),status=$('.apx-library p'),photoBtn=$('[data-cmd=photo]')
  const photo=document.createElement('figure');photo.className='apx-photo';photo.hidden=true;photo.innerHTML='<img alt="Local car preview"><figcaption>CONTENT MANAGER &nbsp; / &nbsp; PHOTO</figcaption>';root.appendChild(photo)
@@ -35,7 +35,7 @@ export function collection(root,options,actions){
      if(files.reduce((v,f)=>v+f.size,0)>384*1024*1024)throw new Error('Skin data exceeds 384 MB.')
      for(const f of files){if(stale())break;maps.set(base(f.name),await f.arrayBuffer())}if(stale())continue
      bytes=await src.file.arrayBuffer()
-    }else{bytes=src.model;for(const t of src.textures||[])maps.set(base(t.name),t.data);if(src.path)window.__apexCarPath=src.path;if(src.skin)window.__apexCarSkin=src.skin}
+    }else{bytes=src.model;for(const t of src.textures||[])maps.set(base(t.name),t.data);if(src.path)window.__apexCarPath=src.path;if(src.skin)window.__apexCarSkin=src.skin;window.__apexShowroomInstalled=!!row.installed||rows===installed}
     if(stale())continue
     const key=src.file?row.key:src.skin
     await actions.mount(bytes,maps,src.file?.name||src.name,key,stale)
@@ -43,32 +43,10 @@ export function collection(root,options,actions){
     const styles=src.styles||new Map();const skinList=src.skins||[...styles.keys()]
     select.replaceChildren(new Option('Embedded paint',''),...skinList.map(s=>{
       const label=s.replaceAll('_',' ')
-      const kind=/int(erior)?|cockpit|cabin|inside|dash/i.test(s)?' (Interior)':' (Exterior)'
+      const kind=/(^|[^a-z0-9])int([^a-z0-9]|$)|interior|cockpit|cabin|inside|(^|[^a-z0-9])dash/i.test(s)?' (Interior)':' (Exterior)'
       return new Option(label+kind,s)
     }));select.hidden=!skinList.length;select.value=key||''
-    const colourPanel=root.querySelector('.apx-colours')
-    if(colourPanel){
-      const cats={exterior:/skin|paint|livery|body|carpaint|diffuse/i,interior:/int|seat|cloth|leather|dash|cabin|cockpit/i,alloys:/rim|wheel|alloy|disc|caliper/i,trim:/trim|plastic|carbon|chrome|metal|badge/i}
-      for(const [cat,re] of Object.entries(cats)){
-        const sel=colourPanel.querySelector(`[data-cat="${cat}"]`)
-        if(!sel)continue
-        const opts=skinList.filter(s=>re.test(s)||(cat==='exterior'&&!/int|cockpit|cabin/i.test(s)))
-        sel.replaceChildren(new Option('Default',''),...opts.map(s=>new Option(s.replaceAll('_',' '),s)))
-        sel.onchange=async()=>{
-          const chosen=sel.value
-          if(!chosen)return
-          // Start from the full current skin textures so the car doesn't go white
-          const full=new Map(maps)
-          const skinData=src.styles?.get(chosen)||src.textures||[]
-          for(const t of skinData){
-            const n=base(t.name||t)
-            if(re.test(n))full.set(n,t.data||t)
-          }
-          await actions.mount(bytes,full,src.file?.name||src.name,chosen,stale)
-        }
-      }
-    }
-    const applySkin=async s=>{if(row.skin){const next=await row.skin(s);if(next&&!stale()){const m=new Map();for(const t of next.textures||[])m.set(base(t.name),t.data);await actions.mount(next.model,m,next.name,s,stale)}}else if(row.local){row.key=s;requestRow(index)}}
+    const applySkin=async s=>{if(row.skin){const next=await row.skin(s);if(next&&!stale()){const m=new Map();for(const t of next.textures||[])m.set(base(t.name),t.data);if(next.path)window.__apexCarPath=next.path;window.__apexCarSkin=s;window.__apexShowroomInstalled=!!row.installed||rows===installed;await actions.mount(next.model,m,next.name,s,stale)}}else if(row.local){row.key=s;window.__apexCarSkin=s;requestRow(index)}}
     select.onchange=()=>{if(select.value){const ext=root.querySelector('[data-tint=exterior]');if(ext)ext.value='#ffffff'};applySkin(select.value)}
     if(actions.specs&&row.specs)row.specs().then(info=>{if(!stale())actions.specs(info)}).catch(()=>{})
     if(justPhoto)actions.message('No local preview photo. Showing 3D instead.')

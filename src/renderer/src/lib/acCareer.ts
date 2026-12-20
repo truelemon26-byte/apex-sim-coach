@@ -18,7 +18,6 @@ export async function acEnv(force = false): Promise<AcEnvInfo> {
 
 const skinCache = new Map<string, string[]>()
 async function skinsOf(id: string): Promise<string[]> {
-  if (skinCache.has(id)) return skinCache.get(id)!
   const s = api?.career?.skins ? (await api.career.skins(id).catch(() => [])).map((x) => x.id) : []
   skinCache.set(id, s)
   return s

@@ -193,6 +193,12 @@ describe('empty race_out still classifies the field', () => {
     expect(parsed.order.at(-1)?.name).toBe('AI 10')
     expect(parsed.drivers.find((d) => d.index === 10)?.classified).toBe(false)
     expect(parsed.position).toBe(1)
+    const omitted = parseRaceOut({
+      track: 'magione', players,
+      sessions: [{ type: 3, lapsCount: 1, laps: [], lapstotal: Array(12).fill(0), raceResult: [1, -1, 4, 2, 3, 6, 8, 7, 9, 11, 10, 5] }]
+    }, { car: 'abarth500', track: 'magione' })
+    expect(omitted.drivers.find((d) => d.index === 0)?.classified).toBe(false)
+    expect(omitted.position).toBe(12)
     const withLaps = applyLapsIni(parsed, [{ n: 1, timeSec: 123.916, cuts: 0, valid: true }, { n: 2, timeSec: 124.1, cuts: 0, valid: true }])
     expect(withLaps.allLaps?.filter((l) => l.car === 0).map((l) => l.timeSec)).toEqual([123.916, 124.1])
     expect(withLaps.drivers[0].totalSec).toBeCloseTo(248.016)
@@ -240,6 +246,6 @@ describe('reported version', () => {
   it('matches package.json', () => {
     const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }
     expect(APP_VERSION).toBe(pkg.version)
-    expect(APP_VERSION).toBe('1.0.14')
+    expect(APP_VERSION).toBe('1.0.51')
   })
 })

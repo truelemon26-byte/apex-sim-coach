@@ -215,10 +215,11 @@ function textureSource(embedded, skins, notes, overrides) {
     const key = (normal ? 'n:' : 'c:') + name
     if (cache.has(key)) return cache.get(key)
     let map = null
-    const base = name.split(/[\\/]/).pop().toLowerCase().replace(/\.[^.]+$/, '').replace(/[_-]+/g, '')
+    const base = name.split(/[\\/]/).pop().toLowerCase()
+    const stem = base.replace(/\.[^.]+$/, '')
     const hit = skins.get(name) ?? skins.get(base) ?? [...skins.entries()].find(([k]) => {
-      const b = k.toLowerCase().replace(/\.[^.]+$/, '').replace(/[_-]+/g, '')
-      return b === base || b.includes(base) || base.includes(b) || (base.length > 3 && (b.includes(base.slice(0, 6)) || base.includes(b.slice(0, 6))))
+      const file = k.toLowerCase().split(/[\\/]/).pop()
+      return file === base || file.replace(/\.[^.]+$/, '') === stem
     })?.[1]
     if (hit) {
       try {
@@ -252,12 +253,13 @@ function detailTint(texture) {
 async function makeMaterial(record, transparent, texture) {
   const { name, shader, blend, cutout, props, maps } = record
   const paint = /body[_ ]?paint|car[_ ]?paint|^paint|^carpaint|^body$|livery/i.test(name) || /carpaint/i.test(shader)
-  const glass = (transparent || blend === 1) && /glass|window|windscreen|windshield/i.test(name + ' ' + shader)
+  const lens = /light|lamp|lens|detail_glass|headlight|taillight|head_light/i.test(name + ' ' + shader)
+  const glass = !lens && (transparent || blend === 1) && /glass|window|windscreen|windshield/i.test(name + ' ' + shader)
   const redLens = glass && /red/i.test(name)
   const opaque = !glass && !transparent && blend !== 1
   const rim = /rim/i.test(name), rubber = /tyre|tire|rubber/i.test(name)
   const metallic = /chrome|mirror/i.test(name), dark = /plastic|cloth|leather|carpet|seat|carbon/i.test(name)
-  let map = glass ? null : await texture(maps.txDiffuse)
+  let map = await texture(maps.txDiffuse)
   if (paint && !map) {
     const candidates = ['Skin_00','Skin00','car_paint','livery','body','paint','diffuse','base','skin','carpaint','bodypaint','Skin_01']
     for (const n of candidates) { map = await texture(n); if (map) break }
@@ -266,9 +268,9 @@ async function makeMaterial(record, transparent, texture) {
   const color = new THREE.Color(map ? 0xffffff : dark || rubber ? 0x26272b : 0x999999)
   let metalness = 0.05, roughness = 0.52, opacity = 1
   if (glass) {
-    color.set(redLens ? 0xb5080d : 0x526973)
+    color.set(map ? 0xffffff : redLens ? 0xb5080d : 0x526973)
     roughness = 0.095
-    opacity = redLens ? 0.62 : /int_|windscreen/i.test(name + ' ' + shader) ? 0.10 : /window/i.test(name) ? 0.32 : 0.17
+    opacity = map ? 1 : redLens ? 0.62 : /int_|windscreen/i.test(name + ' ' + shader) ? 0.10 : /window/i.test(name) ? 0.32 : 0.17
   } else if (paint || rim || /caliper|cage/i.test(name)) {
     if (props.useDetail && maps.txDetail) color.multiply(detailTint(await texture(maps.txDetail)))
     metalness = rim ? 0.56 : 0.23
@@ -315,7 +317,20 @@ export async function loadKn5(arrayBuffer, skins = new Map()) {
   for (const { mesh, id, transparent, shadow } of meshes) {
     const key = id + ':' + transparent
     if (!materials.has(key)) materials.set(key, await makeMaterial(records[id], transparent, texture))
-    mesh.material = materials.get(key)
+    // Clone so Interior / Exterior / Trim can recolour one surface without painting a shared material.
+    const mat = materials.get(key).clone()
+    mesh.material = mat
+    mesh.userData.diffuse = records[id]?.maps?.txDiffuse || mat.map?.name || ''
+    mesh.userData.shader = records[id]?.shader || ''
+    mesh.material.shader = records[id]?.shader || ''
+    mesh.userData.paint = {
+      color: mat.color.clone(),
+      map: mat.map,
+      normalMap: mat.normalMap,
+      opacity: mat.opacity,
+      transparent: mat.transparent,
+      depthWrite: mat.depthWrite
+    }
     mesh.castShadow = shadow && !mesh.material.transparent
     mesh.receiveShadow = !mesh.material.transparent
   }

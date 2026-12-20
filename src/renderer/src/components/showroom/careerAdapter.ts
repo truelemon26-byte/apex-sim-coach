@@ -35,15 +35,15 @@ export function careerOptions(selected?:string|null):ShowOptions{
   return result
  }}
  const toBuf=(u:Uint8Array)=>u.buffer.slice(u.byteOffset,u.byteOffset+u.byteLength) as ArrayBuffer
- const row=(uid:string,name:string,installed:boolean,id:string)=>({uid,id,name,load:async()=>{
+ const row=(uid:string,name:string,installed:boolean,id:string)=>({uid,id,name,installed,load:async()=>{
   const r=await api.career.showroomCar(uid,installed);if(!r)return null
   const skins=await api.career.listShowroomSkins(uid,installed)
-  return {name:r.name,model:toBuf(r.model),textures:r.textures.map(t=>({name:t.name,data:toBuf(t.data)})),skin:r.skin,skins}
+  return {name:r.name,model:toBuf(r.model),textures:r.textures.map(t=>({name:t.name,data:toBuf(t.data)})),skin:r.skin,path:r.path,skins}
  },photo:async()=>{
   const p=await api.career.showroomPhoto(uid,installed);return p?new Blob([new Uint8Array(p.data)],{type:p.type}):null
  },skin:async(name:string)=>{
   const r=await api.career.showroomSkin(uid,installed,name);if(!r)return null
-  return {name:r.name,model:toBuf(r.model),textures:r.textures.map(t=>({name:t.name,data:toBuf(t.data)})),skin:r.skin}
+  return {name:r.name,model:toBuf(r.model),textures:r.textures.map(t=>({name:t.name,data:toBuf(t.data)})),skin:r.skin,path:r.path}
  },specs:async()=>{
   const bio=await api.career.carBio(id)
   return {name,id,brand:bio.brand,year:bio.year,class:bio.class,country:bio.country,bhp:bio.specs?.bhp,weight:bio.specs?.weight,torque:bio.specs?.torque,tags:bio.tags}
@@ -51,22 +51,22 @@ export function careerOptions(selected?:string|null):ShowOptions{
  const cars=start.st.cars.map(c=>row(c.uid,catalog.get(c.carId)??c.carId,false,c.carId))
  let focus=selected??start.st.activeCar
  if(selected&&!cars.some(c=>c.id===selected)){
-  const car=careerCarById(selected)
+  const car=start.cars().find(c=>c.id===selected)??careerCarById(selected)
   const link=start.st.links?.[selected]
-  const acId=car?acModelFor(car,link,'street'):selected
-  cars.unshift(row(acId??selected,catalog.get(selected)??selected,true,selected))
-  focus=acId??selected
+  const acId=(link?.sim==='ac'&&link.carId)||(car?acModelFor(car,link,'street'):null)||car?.acFolderGuess||selected
+  cars.unshift(row(acId,catalog.get(selected)??selected,true,selected))
+  focus=acId
  }
  return {profile,selected:focus,cars,
   installed:async()=>(await api.career.listShowroomCars()).map(c=>row(c.uid,c.name+(c.disabled?' · Disabled':''),true,c.id)),
   purchase:selected?(()=>{
-   const car=careerCarById(selected);if(!car)return null
+   const car=start.cars().find(c=>c.id===selected)??careerCarById(selected);if(!car)return null
    const st=useCareer.getState().st
    const owned=st.cars.some(c=>c.carId===selected)
    const bay=carBayCheck(st,car.price)
    return {id:car.id,name:car.name,price:car.price,owned,label:owned?'Owned':!bay.ok?(bay.reason?.includes('free bay')?'No free bay':'Buy'):`Buy · ${fmtCr(car.price)}`,disabled:owned||!bay.ok,buy:()=>{
-    if(owned||!bay.ok)return
-    useCareer.getState().act(s=>buyCar(s,car),{celebrate:{kind:'car',title:car.name,sub:'Delivered to your garage',carId:car.id},say:`The ${car.name} is in the garage. Nice choice.`})
+    if(owned||!bay.ok)return false
+    return useCareer.getState().act(s=>buyCar(s,car),{celebrate:{kind:'car',title:car.name,sub:'Delivered to your garage',carId:car.id},say:`The ${car.name} is in the garage. Nice choice.`})
    }}
   })():null}
 }

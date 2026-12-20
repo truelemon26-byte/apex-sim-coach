@@ -7,7 +7,7 @@ import { ContentWatcher } from './contentWatch'
 import { crashHint } from './ac/crash'
 import { installCrashHandlers, log } from './log'
 import { installGlobalFetchGuard, installSessionGuard } from './netGuard'
-import { join } from 'path'
+import { basename, join } from 'path'
 import { homedir } from 'os'
 import { existsSync, readdirSync } from 'fs'
 import { pathToFileURL } from 'url'
@@ -37,7 +37,9 @@ import { crewChiefGame } from '../shared/crewchief'
 import { testSimHub } from './telemetry/simhub'
 import { applyAc, previewAc } from './wheel'
 import { allowUserImage, carBio, carMedia, isAllowedImage, trackMedia } from './cars/media'
-import { loadShowroomModel, loadShowroomPhoto, listSkins } from './cars/showroom'
+import { loadShowroomModel, loadShowroomPhoto, listSkins, skinPlateInfo, backupSkin, restoreSkin, createSkinFolder, listSkinFiles } from './cars/showroom'
+import { applyCustomSkin, applyCustomSkinForLaunch, writeCustomSkin, type CustomSkinSpec } from './cars/customSkin'
+import { pinSkin } from '../shared/career/engine'
 import { acModelFor } from '../shared/career/careerLaunch'
 import { allCareerCars, type CarLink } from '../shared/career/mapping'
 import { careerCarById } from '../shared/career/catalog'
@@ -660,32 +662,46 @@ app.whenReady().then(async () => {
     const lib = await cars.load()
     return lib.cars.filter((c) => c.sim === 'ac' && c.path).map((c) => ({ uid: c.id, id: c.id, name: c.name, disabled: false }))
   })
+  const resolveShowroomAcId = async (uid: string, installed: boolean) => {
+    const lib = await cars.load()
+    const direct = lib.cars.find((c) => c.sim === 'ac' && c.id.toLowerCase() === uid.toLowerCase() && c.path)
+    if (direct) {
+      const career = await store.career()
+      const owned = career.cars?.find((c) => {
+        const catalog = allCareerCars(career.modList).find((row) => row.id === c.carId) ?? careerCarById(c.carId)
+        const link = career.links?.[c.carId] as CarLink | undefined
+        const acId = (link?.sim === 'ac' ? link.carId : null) ?? (catalog ? acModelFor(catalog, link, c.stage) : null) ?? c.carId
+        return String(acId).toLowerCase() === direct.id.toLowerCase()
+      })
+      return { acId: direct.id, skin: owned?.activeSkin ?? null, lib }
+    }
+    const career = await store.career()
+    let carId = uid, skin: string | null = null, stage: 'street' | 'stage1' | 'stage2' | 'race' = 'street'
+    if (!installed) {
+      const owned = career.cars?.find((c) => c.uid === uid)
+      if (!owned) return { acId: uid, skin: null as string | null, lib }
+      carId = owned.carId
+      skin = owned.activeSkin ?? null
+      stage = owned.stage
+    }
+    const catalog = allCareerCars(career.modList).find((c) => c.id === carId) ?? careerCarById(carId)
+    const link = career.links?.[carId] as CarLink | undefined
+    const primary = (link?.sim === 'ac' ? link.carId : null) ?? (catalog ? acModelFor(catalog, link, stage) : null) ?? catalog?.acFolderGuess ?? carId
+    const extras = catalog?.sims?.find((s) => s.sim === 'ac')?.ids ?? []
+    for (const id of [primary, ...extras, carId].filter(Boolean)) {
+      const hit = lib.cars.find((c) => c.sim === 'ac' && c.id.toLowerCase() === String(id).toLowerCase() && c.path)
+      if (hit) return { acId: hit.id, skin, lib }
+    }
+    return { acId: primary, skin, lib }
+  }
   ipcMain.handle('career:showroomCar', async (_e, uid: string, installed: boolean) => {
     if (typeof uid !== 'string') return null
-    const lib = await cars.load()
-    let acId = uid, skin: string | null = null
-    if (!installed) {
-      const career = await store.career()
-      const owned = career.cars?.find((c) => c.uid === uid)
-      if (!owned) return null
-      const catalog = allCareerCars(career.modList).find((c) => c.id === owned.carId) ?? careerCarById(owned.carId)
-      const link = career.links?.[owned.carId] as CarLink | undefined
-      const primary = (catalog ? acModelFor(catalog, link, owned.stage) : null) ?? owned.carId
-      const extras = catalog?.sims?.find((s) => s.sim === 'ac')?.ids ?? []
-      const candidates = [primary, ...extras, owned.carId].filter(Boolean)
-      for (const id of candidates) {
-        const hit = lib.cars.find((c) => c.sim === 'ac' && c.id.toLowerCase() === id.toLowerCase() && c.path)
-        if (hit) { acId = hit.id; break }
-      }
-      skin = owned.activeSkin
-    }
+    const { acId, skin, lib } = await resolveShowroomAcId(uid, installed)
     const entry = lib.cars.find((c) => c.sim === 'ac' && c.id.toLowerCase() === acId.toLowerCase() && c.path)
-      ?? lib.cars.find((c) => c.sim === 'ac' && c.path && (c.id.toLowerCase().includes(acId.toLowerCase()) || acId.toLowerCase().includes(c.id.toLowerCase()) || c.name.toLowerCase().includes(acId.toLowerCase())))
     if (!entry?.path) return null
     return loadShowroomModel(entry.path, entry.id, skin)
   })
-  ipcMain.handle('career:writeSkinTexture', async (_e, uid: string, installed: boolean, filename: string, base64: string, explicitPath?: string, explicitSkin?: string) => {
-    if (typeof filename !== 'string' || typeof base64 !== 'string') return false
+  const resolveSkinDir = async (uid: string, installed: boolean, explicitPath?: string, explicitSkin?: string) => {
     let entryPath = typeof explicitPath === 'string' && explicitPath ? explicitPath : null
     let skin = typeof explicitSkin === 'string' ? explicitSkin : null
     if (!entryPath) {
@@ -701,72 +717,96 @@ app.whenReady().then(async () => {
           skin = skin || owned.activeSkin
         }
       }
-      const entry = lib.cars.find((c) => c.sim === 'ac' && c.id.toLowerCase() === String(acId).toLowerCase() && c.path)
-        ?? lib.cars.find((c) => c.sim === 'ac' && c.path && (c.id.toLowerCase().includes(String(acId).toLowerCase()) || String(acId).toLowerCase().includes(c.id.toLowerCase()) || c.name.toLowerCase().includes(String(acId).toLowerCase())))
+      const resolved = await resolveShowroomAcId(uid, installed)
+      const entry = lib.cars.find((c) => c.sim === 'ac' && c.id.toLowerCase() === String(resolved.acId).toLowerCase() && c.path)
       entryPath = entry?.path || null
+      skin = skin || resolved.skin
     }
-    if (!entryPath) return false
+    if (!entryPath) return null
     const skins = await listSkins(entryPath)
-    const skinDir = skin && skins.includes(skin) ? join(entryPath, 'skins', skin) : join(entryPath, 'skins', skins[0] || 'default')
+    const skinName = skin && skins.includes(skin) ? skin : (skins[0] || 'default')
+    return { entryPath, skin: skinName, skinDir: join(entryPath, 'skins', skinName) }
+  }
+  ipcMain.handle('career:skinPlateInfo', async (_e, uid: string, installed: boolean, explicitPath?: string, explicitSkin?: string) => {
+    const resolved = await resolveSkinDir(uid, installed, explicitPath, explicitSkin)
+    if (!resolved) return null
+    return skinPlateInfo(resolved.skinDir)
+  })
+  ipcMain.handle('career:writeSkinTexture', async (_e, uid: string, installed: boolean, filename: string, base64: string, explicitPath?: string, explicitSkin?: string) => {
+    if (typeof filename !== 'string' || typeof base64 !== 'string') return false
+    const safeName = basename(filename)
+    if (!safeName || safeName !== filename.replace(/\\/g, '/').split('/').pop()) return false
+    if (!/^[a-z0-9._ -]+$/i.test(safeName)) return false
+    const resolved = await resolveSkinDir(uid, installed, explicitPath, explicitSkin)
+    if (!resolved) return false
     try {
-      await fsp.mkdir(skinDir, { recursive: true })
-      const buf = Buffer.from(base64.replace(/^data:image\/\w+;base64,/, ''), 'base64')
-      await fsp.writeFile(join(skinDir, filename), buf)
+      await fsp.mkdir(resolved.skinDir, { recursive: true })
+      await backupSkin(resolved.skinDir)
+      const buf = Buffer.from(base64.replace(/^data:[^;]+;base64,/, ''), 'base64')
+      if (!buf.length) return false
+      await fsp.writeFile(join(resolved.skinDir, safeName), buf)
       return true
     } catch { return false }
   })
   ipcMain.handle('career:showroomPhoto', async (_e, uid: string, installed: boolean) => {
     if (typeof uid !== 'string') return null
-    const lib = await cars.load()
-    let acId = uid, skin: string | null = null
-    if (!installed) {
-      const career = await store.career()
-      const owned = career.cars?.find((c) => c.uid === uid)
-      if (!owned) return null
-      const catalog = allCareerCars(career.modList).find((c) => c.id === owned.carId) ?? careerCarById(owned.carId)
-      const link = career.links?.[owned.carId] as CarLink | undefined
-      const primary = (catalog ? acModelFor(catalog, link, owned.stage) : null) ?? owned.carId
-      const extras = catalog?.sims?.find((s) => s.sim === 'ac')?.ids ?? []
-      const candidates = [primary, ...extras, owned.carId].filter(Boolean)
-      for (const id of candidates) {
-        const hit = lib.cars.find((c) => c.sim === 'ac' && c.id.toLowerCase() === id.toLowerCase() && c.path)
-        if (hit) { acId = hit.id; break }
-      }
-      skin = owned.activeSkin
-    }
+    const { acId, skin, lib } = await resolveShowroomAcId(uid, installed)
     return loadShowroomPhoto(acId, lib.cars, skin)
   })
   ipcMain.handle('career:listShowroomSkins', async (_e, uid: string, installed: boolean) => {
     if (typeof uid !== 'string') return []
     const lib = await cars.load()
-    let acId = uid
-    if (!installed) {
-      const career = await store.career()
-      const owned = career.cars?.find((c) => c.uid === uid)
-      if (!owned) return []
-      const catalog = allCareerCars(career.modList).find((c) => c.id === owned.carId) ?? careerCarById(owned.carId)
-      const link = career.links?.[owned.carId] as CarLink | undefined
-      acId = (catalog ? acModelFor(catalog, link, owned.stage) : null) ?? owned.carId
-    }
+    const { acId } = await resolveShowroomAcId(uid, installed)
     const entry = lib.cars.find((c) => c.sim === 'ac' && c.id.toLowerCase() === acId.toLowerCase() && c.path)
     return entry?.path ? listSkins(entry.path) : []
   })
   ipcMain.handle('career:showroomSkin', async (_e, uid: string, installed: boolean, skin: string) => {
     if (typeof uid !== 'string' || typeof skin !== 'string') return null
     const lib = await cars.load()
-    let acId = uid
-    if (!installed) {
-      const career = await store.career()
-      const owned = career.cars?.find((c) => c.uid === uid)
-      if (!owned) return null
-      const catalog = allCareerCars(career.modList).find((c) => c.id === owned.carId) ?? careerCarById(owned.carId)
-      const link = career.links?.[owned.carId] as CarLink | undefined
-      acId = (catalog ? acModelFor(catalog, link, owned.stage) : null) ?? owned.carId
-    }
+    const resolved = await resolveShowroomAcId(uid, installed)
+    const acId = resolved.acId
     const entry = lib.cars.find((c) => c.sim === 'ac' && c.id.toLowerCase() === acId.toLowerCase() && c.path)
-      ?? lib.cars.find((c) => c.sim === 'ac' && c.path && (c.id.toLowerCase().includes(acId.toLowerCase()) || acId.toLowerCase().includes(c.id.toLowerCase()) || c.name.toLowerCase().includes(acId.toLowerCase())))
     if (!entry?.path) return null
     return loadShowroomModel(entry.path, entry.id, skin)
+  })
+  ipcMain.handle('career:restoreSkin', async (_e, uid: string, installed: boolean, explicitPath?: string, explicitSkin?: string) => {
+    const resolved = await resolveSkinDir(uid, installed, explicitPath, explicitSkin)
+    return resolved ? restoreSkin(resolved.skinDir) : false
+  })
+  ipcMain.handle('career:createSkin', async (_e, uid: string, installed: boolean, newSkin: string, explicitPath?: string, explicitSkin?: string) => {
+    if (typeof newSkin !== 'string') return null
+    const resolved = await resolveSkinDir(uid, installed, explicitPath, explicitSkin)
+    if (!resolved) return null
+    return createSkinFolder(resolved.entryPath, resolved.skin, newSkin)
+  })
+  ipcMain.handle('career:listSkinFiles', async (_e, uid: string, installed: boolean, explicitPath?: string, explicitSkin?: string) => {
+    const resolved = await resolveSkinDir(uid, installed, explicitPath, explicitSkin)
+    return resolved ? listSkinFiles(resolved.skinDir) : []
+  })
+  const pinCareerSkin = async (carRoot: string, skin: string) => {
+    const folder = basename(carRoot).toLowerCase()
+    const career = await store.career()
+    const owned = career.cars?.find((c) => {
+      const catalog = allCareerCars(career.modList).find((row) => row.id === c.carId) ?? careerCarById(c.carId)
+      const link = career.links?.[c.carId] as CarLink | undefined
+      const acId = (link?.sim === 'ac' ? link.carId : null) ?? (catalog ? acModelFor(catalog, link, c.stage) : null) ?? c.carId
+      return String(acId).toLowerCase() === folder
+    })
+    if (!owned || !skin) return
+    const next = pinSkin(career, owned.uid, skin)
+    if (next !== career) await store.saveCareer(next)
+  }
+  ipcMain.handle('career:saveCustomSkin', async (_e, uid: string, installed: boolean, spec: CustomSkinSpec, explicitPath?: string, explicitSkin?: string) => {
+    const resolved = await resolveSkinDir(uid, installed, explicitPath, explicitSkin)
+    if (!resolved || !spec || typeof spec !== 'object') return false
+    return writeCustomSkin(resolved.skinDir, { ...spec, skin: resolved.skin })
+  })
+  ipcMain.handle('career:applyCustomSkin', async (_e, uid: string, installed: boolean, spec: CustomSkinSpec, explicitPath?: string, explicitSkin?: string) => {
+    const resolved = await resolveSkinDir(uid, installed, explicitPath, explicitSkin)
+    if (!resolved) return { ok: false, wrote: [] as string[], skin: explicitSkin || '' }
+    const result = await applyCustomSkin(resolved.entryPath, resolved.skin, spec && typeof spec === 'object' ? spec : null)
+    if (result.ok) await pinCareerSkin(resolved.entryPath, resolved.skin)
+    return result
   })
   ipcMain.handle('career:carBio', async (_e, carId: string) => (typeof carId === 'string' ? carBio(carId, (await cars.load()).cars) : { tags: [], specs: {}, torqueCurve: [], powerCurve: [] }))
   ipcMain.handle('career:trackMedia', async (_e, folder: string, layout?: string) => (typeof folder === 'string' ? trackMedia(folder, typeof layout === 'string' ? layout : undefined, (await tracks.load()).entries) : {}))
@@ -820,8 +860,21 @@ app.whenReady().then(async () => {
   }
   ipcMain.handle('ac:launch', async (_e, spec: LaunchSpec, preferDirect?: boolean) => {
     if (!isPlainObject(spec) || !isPlainObject(spec.car) || !isPlainObject(spec.track) || !isPlainObject(spec.tag) || typeof spec.car.model !== 'string' || typeof spec.track.folder !== 'string') return { ok: false, error: 'Invalid launch request.' }
-    const env = harness?.env() ?? await detectEnv((await cars.load()).cars, app.getPath('documents'))
+    const lib = await cars.load()
+    const env = harness?.env() ?? await detectEnv(lib.cars, app.getPath('documents'))
     if (env.method === 'unavailable') return { ok: false, error: env.notes.join(' ') }
+    const launchCar = lib.cars.find((c) => c.sim === 'ac' && c.id.toLowerCase() === spec.car.model.toLowerCase() && c.path)
+    const launchPath = launchCar?.path || (env.acRoot ? join(env.acRoot, 'content', 'cars', spec.car.model) : '')
+    if (launchPath && spec.car.skin && existsSync(launchPath)) {
+      try {
+        await applyCustomSkinForLaunch(launchPath, spec.car.skin)
+        await pinCareerSkin(launchPath, spec.car.skin)
+        log.info('custom skin ready for launch', { car: spec.car.model, skin: spec.car.skin })
+      } catch (err) {
+        log.info('custom skin launch bake failed', { car: spec.car.model, skin: spec.car.skin, error: (err as Error).message })
+        return { ok: false, error: 'Custom colours could not be written to the AC skin before launch.' }
+      }
+    }
     // v1.5.2 2REAL traffic: re-checked here (the renderer's plan is only a request); anything doubtful = no 2REAL
     let twoRealApplied = false
     const twoBackup = join(dataDir(), '2real-backup')

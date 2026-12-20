@@ -1,11 +1,13 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { BriefingExtras } from '../../components/career/BriefingExtras'
+import { BriefingBoard } from '../../components/career/BriefingBoard'
+import { AiDifficultyChart } from '../../components/career/AiDifficultyChart'
 import { Skull } from 'lucide-react'
 import { HARDCORE_BANNER, hardcoreRules, roundBadges, CIRCUIT_ONLY_LABEL, restrictionFor, CSP_DAMAGE_NOTE, buildPool, SERIES_GROUP, isCompleteCircuit } from '@shared/career'
 import { isRetiredTrack } from '@shared/tracklib/retired'
 import { Car, Flag, Gamepad2, Headphones, Play, Rocket, Square, Timer, Users, Volume2 } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { BAND_LABEL, ENGINEER, EVENT_TIERS, NO_TWO_REAL, SERIES, TWO_REAL, twoRealPlanFor, acModelFor, briefing, buildGrid, classify, debrief, ensureRoster, findRound, fmtCr, suggestedAiLevel, careerAiLevel, difficultyReport, fitToPitboxes, balanceOptionsFrom, stageNoteFor, stageSpecFor, sessionMinutes, fieldSetupFor, DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, EVENT_FORMAT_LABEL, SPRINT_LAPS, eventFormatFor, raceLapsForRound, raceSessionLabel, stageLabel, type GridPlan, type SessionKind } from '@shared/career'
+import { BAND_LABEL, ENGINEER, EVENT_TIERS, NO_TWO_REAL, SERIES, TWO_REAL, twoRealPlanFor, acModelFor, briefing, briefingBoard, buildGrid, classify, debrief, ensureRoster, findRound, fmtCr, careerAiLevel, fitToPitboxes, balanceOptionsFrom, stageNoteFor, stageSpecFor, sessionMinutes, fieldSetupFor, DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, EVENT_FORMAT_LABEL, eventFormatFor, raceSessionLabel, stageLabel, type GridPlan, type SessionKind } from '@shared/career'
 import { Card, CardHead } from '../../components/ui'
 import { DriverPhoto } from '../../components/career/photos'
 import { HowLaunching } from '../../components/career/launch'
@@ -94,10 +96,11 @@ export function Weekend() {
   const stage = round.stage ?? own.stage
   // v1.5.3: rally cars run timed stages; Clubman cars on street / rally roads run a full-length sprint vs the AI
   const format = eventFormatFor(f.season.series, round.track)
-  const raceLaps = raceLapsForRound(f.season, round, ev.raceLaps)
   const practiceMin = sessionMinutes(settings?.careerPracticeMin, DEFAULT_PRACTICE_MIN)
   const qualifyingMin = sessionMinutes(settings?.careerQualifyingMin, DEFAULT_QUALIFYING_MIN)
-  const b = briefing({ season: f.season, round, car: def, stage, level: profile.level, ref: round.reference ?? null, skin: own.activeSkin, link: st.links[def.id], setup: setup?.items.map((i) => ({ title: i.title, direction: i.direction })), hasEngineer: st.staff.includes('engineer'), hasCodriver: st.staff.includes('codriver'), practiceMin, qualifyingMin })
+  const briefIn = { season: f.season, round, car: def, stage, level: profile.level, ref: round.reference ?? null, skin: own.activeSkin, link: st.links[def.id], setup: setup?.items.map((i) => ({ title: i.title, direction: i.direction })), hasEngineer: st.staff.includes('engineer'), hasCodriver: st.staff.includes('codriver'), practiceMin, qualifyingMin }
+  const b = briefing(briefIn)
+  const board = briefingBoard(briefIn)
   const active = st.active?.roundId === round.id ? st.active : null
   const sessions: { kind: SessionKind; label: string; done: boolean; index?: number }[] = rally
     ? Array.from({ length: ev.stages }, (_, i) => ({ kind: 'stage' as const, label: `SS${i + 1}`, done: !!round.stages?.[i], index: i }))
@@ -122,7 +125,7 @@ export function Weekend() {
           <div>
             <div className="eyebrow">{sName} · Round {round.index} · {ev.name}</div>
             <h2 style={{ margin: '4px 0', fontSize: 28 }}>{round.track.name}</h2>
-            <div className="dim" style={{ fontSize: 12.5 }}>{def.name} · {stage === 'street' ? 'Street' : stage} spec · <span className="chip" data-testid="event-format" style={{ fontSize: 10 }}>{EVENT_FORMAT_LABEL[format]}</span> · {rally ? `${ev.stages} timed stages · solo against the clock, no AI` : format === 'sprint' ? `${practiceMin} min practice / ${qualifyingMin} min qualifying / sprint: ${SPRINT_LAPS} lap of the full layout vs AI, standing start` : `${practiceMin} min practice / ${qualifyingMin} min qualifying / ${raceLaps} race laps`} · launches in Assetto Corsa · classified from AC's result file</div>
+            <div className="dim" style={{ fontSize: 12.5 }}>{def.name} · {stage === 'street' ? 'Street' : stage} spec · <span className="chip" data-testid="event-format" style={{ fontSize: 10 }}>{EVENT_FORMAT_LABEL[format]}</span> · launches in Assetto Corsa</div>
           </div>
           <div className="row" style={{ gap: 8 }}>{fixture && <FixtureBadge />}{roundBadges(round).map((b) => <span key={b} className={`chip ${b === 'DNF' ? 'red' : 'amber'}`} data-testid="round-badge">{b}</span>)}<span className={`chip ${round.status === 'done' ? 'green' : round.status === 'entered' ? 'red' : ''}`}>{round.status}</span><button className="btn sm" onClick={() => setIntro({ title: round.track.name, sub: `Round ${round.index} · race weekend` })}><Play size={12} /> Intro</button></div>
         </div>
@@ -135,16 +138,13 @@ export function Weekend() {
       {/* v1.5.43 upgrade system preview: PI vs class cap / BoP, build philosophy synergy, calibration, engine health, field R&D */}
       <div style={{ marginTop: 16 }}><WeekendUpgradeStrip st={st} own={own} def={def} season={f.season} round={round} /></div>
 
-      <div className="grid" style={{ gridTemplateColumns: '1.1fr 1fr', gap: 16, marginTop: 16 }}>
+      <div style={{ display: 'grid', gap: 16, marginTop: 16 }}>
         <Card hover={false} style={{ padding: 18 }}>
           <CardHead icon={<Headphones size={16} />} title={`Briefing · ${ENGINEER.name}${rally && st.staff.includes('codriver') ? ' & co-driver' : ''}`} right={<button className="btn sm" onClick={() => speak(b.speech, { priority: 'coach' })}><Volume2 size={13} /> Play</button>} />
-          {b.lines.map((l, i) => <motion.div key={i} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} style={{ fontSize: 13, padding: '4px 0', lineHeight: 1.5 }}>{l}</motion.div>)}
-          <div style={{ marginTop: 10, padding: 12, borderRadius: 12, background: 'rgba(53,242,154,0.06)', border: '1px solid rgba(53,242,154,0.25)' }}>
-            <div className="row" style={{ gap: 6, fontWeight: 700, fontSize: 12.5 }}><Gamepad2 size={14} color="var(--green)" /> Set up in the sim</div>
-            {b.inSim.map((l, i) => <div key={i} style={{ fontSize: 12.5, marginTop: 4 }}>• {l}</div>)}
-            <div style={{ fontSize: 12.5, marginTop: 4 }} data-testid="briefing-csp-damage">• {CSP_DAMAGE_NOTE}</div>
+          <BriefingBoard board={board} track={round.track} car={def} link={st.links[def.id]} stage={stage} skin={own.activeSkin} yourBest={round.qualifying?.best ?? round.practice?.best ?? null} />
+          <div style={{ marginTop: 10, padding: '8px 10px', borderRadius: 12, background: 'rgba(53,242,154,0.06)', border: '1px solid rgba(53,242,154,0.25)' }} data-testid="briefing-csp-damage" title={CSP_DAMAGE_NOTE}>
+            <div className="row" style={{ gap: 6, fontWeight: 700, fontSize: 12.5 }}><Gamepad2 size={14} color="var(--green)" /> Damage carries in from the Garage until you repair it</div>
           </div>
-          <div className="dim" style={{ fontSize: 11, marginTop: 8 }}>Reference: {round.reference ? `${fmtLap(round.reference.lap)} (${round.reference.note})` : 'none yet — practice/qualifying sets it'}</div>
           <BriefingExtras season={season} own={own} />
           <PracticeBreakdownPanel round={round} carName={def.name} />
         </Card>
@@ -237,14 +237,23 @@ export function Weekend() {
         )
       })()}
 
+      {!rally && <AiDifficultyChart series={f.season.series} lapSec={round.reference?.lap ?? round.qualifying?.best ?? round.practice?.best ?? 120} playerBest={round.qualifying?.best ?? round.practice?.best ?? null} rivalFast={board.fastest} />}
+
       {!rally && (gridPlans[round.id] ?? gridPrev) && (() => {
         const g = (gridPlans[round.id] ?? gridPrev)!
         const bandColour = { front: 'var(--accent)', mid: 'var(--cyan)', back: 'var(--text-3)' } as const
         return (
           <Card hover={false} style={{ padding: 18, marginTop: 16 }}>
             <CardHead icon={<Users size={16} />} title="The grid" right={<span className="dim" style={{ fontSize: 11 }}>Same class only · AI level per driver from their rating ± form · {g.distinctModels} car model{g.distinctModels === 1 ? '' : 's'}</span>} />
-            {(() => { const d = difficultyReport(st, f.season.series); return <div className="dim" data-testid="ai-difficulty-note" style={{ fontSize: 12.5, marginBottom: 10, lineHeight: 1.45 }}>Class AI <b className="mono">{d.played}</b>, leader at most <b className="mono">{d.leader}</b> ({d.leaderGapSec} s on a 2:00 lap). {d.note}</div> })()}
             {g.hint && <div className="chip amber" style={{ marginBottom: 10, whiteSpace: 'normal' }}>{g.hint} <button className="btn sm" style={{ marginLeft: 8 }} onClick={() => go('dealer')}>Mod list</button></div>}
+            <div style={{ display: 'flex', alignItems: 'flex-end', gap: 3, height: 54, marginBottom: 10 }} data-testid="grid-ai-bars" title="AI level for each car on the grid">
+              {(() => { const lo = Math.min(...g.entries.map((e) => e.aiLevel)); const hi = Math.max(...g.entries.map((e) => e.aiLevel)); const span = Math.max(1, hi - lo); return g.entries.map((e) => (
+                <div key={e.rivalId} title={`${e.driverName} · AI ${e.aiLevel}`} style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', height: '100%' }}>
+                  <motion.div initial={{ height: 0 }} animate={{ height: `${28 + ((e.aiLevel - lo) / span) * 72}%` }} transition={{ duration: 0.6 }}
+                    style={{ width: '100%', minHeight: 4, borderRadius: '4px 4px 1px 1px', background: e.band === 'front' ? 'var(--accent)' : e.band === 'mid' ? 'var(--cyan)' : 'rgba(255,255,255,0.28)' }} />
+                </div>
+              )) })()}
+            </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: 6 }} data-testid="grid-briefing">
               {g.entries.map((e) => (
                 <div key={e.rivalId} className="row spread" style={{ fontSize: 12.5, padding: '6px 8px', borderRadius: 8, background: 'rgba(255,255,255,0.02)', borderLeft: `3px solid ${bandColour[e.band]}`, gap: 8, alignItems: 'center' }}>

@@ -1,6 +1,6 @@
 // v1.5.11 night races + Pure seasonal weather: badges and the briefing's Conditions card.
 import { CloudSun, Lightbulb, Moon, Sun, Sunset, Thermometer, Wind } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { NO_PURE, SEASON_LABEL, TIME_OF_DAY_LABEL, fmtClock, fmtDay, type PureStatus, type RaceConditions, type TimeOfDay } from '@shared/career'
 import { api } from '../../lib/api'
 import { Card, CardHead } from '../ui'
@@ -42,27 +42,23 @@ export function usePureStatus(): PureStatus | null {
 export function ConditionsCard({ c, practice, qualifying, sessionLabel, pureOn }: { c: RaceConditions; practice?: RaceConditions; qualifying?: RaceConditions; sessionLabel: string; pureOn: boolean }) {
   const pure = usePureStatus()
   const night = c.timeOfDay !== 'day'
-  const row = (label: string, value: React.ReactNode, testid?: string) => <><span>{label}</span><span data-testid={testid}>{value}</span></>
   return (
     <Card hover={false} style={{ padding: 18, marginTop: 16, ...(night ? { background: 'linear-gradient(135deg, rgba(30,27,75,0.75), rgba(10,12,20,0.85))', border: '1px solid rgba(129,140,248,0.35)' } : {}) }} data-testid="conditions-card" data-tod={c.timeOfDay}>
       <CardHead icon={night ? <Moon size={16} /> : <CloudSun size={16} />} title={'Conditions · Pure weather · ' + SEASON_LABEL[c.season]} right={<span className="row" style={{ gap: 6 }}><TimeBadge tod={c.timeOfDay} startMin={c.startMin} testid="briefing-time-badge" />{c.eventName && <span className="chip violet" style={{ fontSize: 10.5 }} data-testid="briefing-event-name">{c.eventName}</span>}</span>} />
-      <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-        <div className="kv" style={{ fontSize: 12.5 }}>
-          {row('Race day', fmtDay(c.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), 'briefing-date')}
-          {practice && row('Practice', fmtDay(practice.date, { weekday: 'long', day: 'numeric', month: 'short' }), 'briefing-practice-day')}
-          {qualifying && row('Qualifying', fmtDay(qualifying.date, { weekday: 'long', day: 'numeric', month: 'short' }), 'briefing-qualifying-day')}
-          {row('Season', SEASON_LABEL[c.season] + ' · ' + (c.hemisphere === 'south' ? 'Southern' : 'Northern') + ' hemisphere (' + c.geo.place + ')', 'briefing-season')}
-          {row(sessionLabel + ' start', fmtClock(c.startMin) + ' local' + (c.timeMult !== 1 ? ' · ' + c.timeMult + '× time' : ''), 'briefing-start')}
-          {practice && row('Session clocks', fmtClock(practice.startMin) + ' practice · ' + fmtClock((qualifying ?? practice).startMin) + ' qualifying')}
-          {row('Sunset / dark', (c.sunset != null ? fmtClock(c.sunset) : '—') + ' / ' + (c.nightfall != null ? fmtClock(c.nightfall) : 'no full dark'))}
-        </div>
-        <div className="kv" style={{ fontSize: 12.5 }}>
-          {row('Pure weather', <b>{c.weather.label}</b>, 'briefing-weather')}
-          {row('Air / track', <span className="row" style={{ gap: 4 }}><Thermometer size={12} /> {c.ambientC}°C / {c.roadC}°C</span>)}
-          {row('Wind / humidity', <span className="row" style={{ gap: 4 }}><Wind size={12} /> {c.windKmh[0]}–{c.windKmh[1]} km/h · {c.humidity}%</span>)}
-          {row('Live weather', <span className="chip green" style={{ fontSize: 10 }} data-testid="briefing-live-weather">Off · seasonal, matches the calendar</span>)}
-          {row('Preset sent', <span className="mono" style={{ fontSize: 11 }}>{c.weather.preset ?? 'closest installed'} · CSP type {c.weather.cspType}</span>)}
-        </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 8, marginBottom: 12 }} data-testid="conditions-tiles">
+        <CondTile icon={night ? <Moon size={14} /> : <Sun size={14} />} label={sessionLabel} value={fmtClock(c.startMin)} sub={fmtDay(c.date, { weekday: 'short', day: 'numeric', month: 'short' })} testid="briefing-date" />
+        <CondTile icon={<CloudSun size={14} />} label="Weather" value={c.weather.label} sub={pureOn ? 'Pure, calendar season' : 'Seasonal'} testid="briefing-weather" />
+        <CondTile icon={<Thermometer size={14} />} label="Air / track" value={`${c.ambientC}° / ${c.roadC}°`} sub="Celsius" bar={Math.max(0, Math.min(1, (c.ambientC + 5) / 45))} />
+        <CondTile icon={<Wind size={14} />} label="Wind" value={`${c.windKmh[0]}–${c.windKmh[1]}`} sub={`km/h · ${c.humidity}% humidity`} bar={Math.max(0, Math.min(1, c.windKmh[1] / 40))} />
+      </div>
+      <div className="row" style={{ gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
+        {practice && <span className="chip" data-testid="briefing-practice-day" style={{ fontSize: 10.5 }}>Practice · {fmtDay(practice.date, { weekday: 'short', day: 'numeric', month: 'short' })} · {fmtClock(practice.startMin)}</span>}
+        {qualifying && <span className="chip" data-testid="briefing-qualifying-day" style={{ fontSize: 10.5 }}>Qualifying · {fmtDay(qualifying.date, { weekday: 'short', day: 'numeric', month: 'short' })} · {fmtClock(qualifying.startMin)}</span>}
+        <span className="chip" data-testid="briefing-season" style={{ fontSize: 10.5 }}>{SEASON_LABEL[c.season]} · {c.geo.place}</span>
+        <span className="chip" data-testid="briefing-start" style={{ fontSize: 10.5 }}>{sessionLabel} · {fmtClock(c.startMin)}{c.timeMult !== 1 ? ` · ${c.timeMult}×` : ''}</span>
+        <span className="chip" style={{ fontSize: 10.5 }}>Sunset {c.sunset != null ? fmtClock(c.sunset) : '—'} · dark {c.nightfall != null ? fmtClock(c.nightfall) : '—'}</span>
+        <span className="chip green" data-testid="briefing-live-weather" style={{ fontSize: 10.5 }}>Live weather off</span>
+        <span className="chip mono" style={{ fontSize: 10.5 }}>{c.weather.preset ?? 'closest installed'} · CSP {c.weather.cspType}</span>
       </div>
       {night && <div className="row" style={{ gap: 8, marginTop: 10, fontSize: 12.5, padding: '8px 10px', borderRadius: 10, background: 'rgba(99,102,241,0.12)', border: '1px solid rgba(129,140,248,0.3)' }} data-testid="briefing-night-note"><Lightbulb size={14} color="#fde68a" /> {c.timeOfDay === 'night' ? (c.floodlit ? 'Floodlit night race.' : 'Night race.') : 'Dusk-to-night: lights out in the last daylight, the sun sets during the race.'} Headlights on (AC default key L / your wheel button); the AI switch theirs with the light. Night lighting needs Custom Shaders Patch (24-hour conditions).{c.note ? ' ' + c.note : ''}</div>}
       <div className="dim" style={{ fontSize: 11.5, marginTop: 8, lineHeight: 1.5 }} data-testid="briefing-pure-line">
@@ -70,5 +66,16 @@ export function ConditionsCard({ c, practice, qualifying, sessionLabel, pureOn }
         {pure ? pure.note : 'Checking Pure…'}
       </div>
     </Card>
+  )
+}
+
+function CondTile({ icon, label, value, sub, bar, testid }: { icon: ReactNode; label: string; value: string; sub: string; bar?: number; testid?: string }) {
+  return (
+    <div data-testid={testid} style={{ padding: '10px 10px 8px', borderRadius: 12, background: 'rgba(255,255,255,0.03)', border: '1px solid var(--line)' }}>
+      <div className="row dim" style={{ gap: 5, fontSize: 11 }}>{icon}{label}</div>
+      <div style={{ fontWeight: 900, fontSize: 16, marginTop: 3, lineHeight: 1.15 }}>{value}</div>
+      <div className="dim" style={{ fontSize: 10.5, marginTop: 2 }}>{sub}</div>
+      {bar != null && <div style={{ height: 4, borderRadius: 2, background: 'rgba(255,255,255,0.08)', marginTop: 6, overflow: 'hidden' }}><div style={{ width: `${bar * 100}%`, height: '100%', background: 'var(--grad)' }} /></div>}
+    </div>
   )
 }

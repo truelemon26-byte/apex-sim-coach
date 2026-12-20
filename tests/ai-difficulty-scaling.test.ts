@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  AC_AI_MAX, AC_AI_MIN, AC_LAP_FRACTION_PER_POINT, AI_ADAPT_STEP, AI_ANCHOR_RANGE, AI_CALIBRATION_STEP, AI_SPIKE_GAP, AI_TRIM_MAX, AI_TRIM_MIN,
+  AC_AI_MAX, AC_AI_MIN, AC_LAP_FRACTION_PER_POINT, AI_ADAPT_STEP, AI_ANCHOR_RANGE, AI_CALIBRATION_STEP, AI_CATCHUP_GAP, AI_CATCHUP_STEP, AI_SPIKE_GAP, AI_TRIM_MAX, AI_TRIM_MIN,
   FRONT_LEAD_MAX, BACK_LAG_MAX, ZTA_FRACTION_PER_POINT, adaptAiAfterRound, aiLevelFor, aiPointSeconds, anchoredLevel, applyClassAdaptation,
   buildGrid, buildRaceIni, buyCar, buyGarage, careerAiLevel, careerCarById, clampToField, cleanPace, difficultyReport, emptyCareer, ensureRoster,
   gridAiLevel, newSeason, paceDecision, parseIni, playedLevel, relatedSeries, seedClassLevel, setClassLock, setClassTrim, smoothStep, startCareer,
@@ -144,6 +144,19 @@ describe('pace target, symmetric steps, and the spike guard', () => {
     }), 16)
     expect(thin.anomalous).toBe(true)
     expect(thin.proposal).toBe(0)
+  })
+
+  it('a clean qualifying gap over 5% faster catches up without matching the player in one race', () => {
+    const fast = paceDecision(round({
+      qualifying: { kind: 'qualifying', laps: laps([90, 90.2, 90.1, 90.4]), best: 90, avg: 90.2, spread: 0.3, invalid: 0, cleanRun: 4, total: 360, at: '' },
+      standings: [stand('qualifying', [100, 100.4, 101])]
+    }), 16)
+    expect(fast.anomalous).toBe(false)
+    expect(fast.gapPct!).toBeLessThan(-0.05)
+    expect(fast.proposal).toBeCloseTo(AI_CATCHUP_GAP / AC_LAP_FRACTION_PER_POINT, 5)
+    const step = smoothStep(cls(2), fast.proposal, true, true)
+    expect(step.step).toBe(AI_CATCHUP_STEP)
+    expect(step.step).toBeLessThan(fast.proposal)
   })
 
   it('one huge proposal cannot move the field by that many points, and a top-half finish adds nothing', () => {

@@ -4,10 +4,28 @@ import { motion } from 'framer-motion'
 import { LIVERIES, STAGE_LABEL, type CareerCar, type CarLink, type OwnedCar } from '@shared/career'
 import { CarPhoto } from './media'
 import { useCalm } from '../../lib/motion'
+import { useCareer } from '../../lib/career'
+import { pinSkin } from '@shared/career'
+import { useEffect } from 'react'
 
 export function GarageCollection({ slots, cars, catalog, links, selected, onSelect, compact = false }: { slots: number; cars: OwnedCar[]; catalog: CareerCar[]; links: Record<string, CarLink>; selected?: string | null; onSelect?: (uid: string) => void; compact?: boolean }) {
   const reduce = useCalm() // v1.5.38 audit: OS setting OR Settings → Reduce motion
   const w = compact ? 220 : 300
+  useEffect(() => {
+    const onSkin = (ev: Event) => {
+      const skin = (ev as CustomEvent).detail?.skin
+      if (!skin) return
+      const path = String((ev as CustomEvent).detail?.path || '')
+      const folder = path.split(/[\\/]/).pop()?.toLowerCase()
+      useCareer.getState().act((st) => {
+        const own = st.cars.find((c) => (st.links?.[c.carId]?.carId || '').toLowerCase() === folder)
+          ?? (selected ? st.cars.find((c) => c.uid === selected) : undefined)
+        return own ? pinSkin(st, own.uid, skin) : st
+      })
+    }
+    window.addEventListener('apex:skin-updated', onSkin)
+    return () => window.removeEventListener('apex:skin-updated', onSkin)
+  }, [selected])
   return (
     <div data-testid="garage-collection" style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(${w}px, 1fr))`, gap: 12 }}>
       {Array.from({ length: slots }).map((_, i) => {
@@ -20,7 +38,7 @@ export function GarageCollection({ slots, cars, catalog, links, selected, onSele
           <motion.button key={own.uid} onClick={() => onSelect?.(own.uid)} initial={{ opacity: 0, y: reduce ? 0 : 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: reduce ? 0 : i * 0.06 }} whileHover={reduce ? undefined : { y: -4 }}
             style={{ padding: 0, textAlign: 'left', borderRadius: 14, overflow: 'hidden', cursor: 'pointer', color: 'inherit', background: 'rgba(255,255,255,0.02)', border: `1.5px solid ${selected === own.uid ? 'var(--accent)' : 'var(--line)'}` }} data-narrate={def.name}>
             <div style={{ display: 'flex', justifyContent: 'center', padding: 8, position: 'relative' }}>
-              {(() => { try { const p = localStorage.getItem('apex-preview-' + def.name) || localStorage.getItem('apex-preview-' + def.id); if (p) return <img src={p} alt={def.name} style={{ width: Math.min(w, 296), height: 'auto', borderRadius: 8, display: 'block' }} /> } catch {} return <CarPhoto car={def} link={links[def.id]} width={Math.min(w, 296)} /> })()}
+              <CarPhoto car={def} link={links[def.id]} skin={own.activeSkin} width={Math.min(w, 296)} />
             </div>
             <div style={{ padding: '8px 10px' }}>
               <div className="row spread"><b style={{ fontSize: 14 }}>{def.name}</b><span className="chip" style={{ fontSize: 10 }}>{STAGE_LABEL[own.stage]}</span></div>
