@@ -700,7 +700,8 @@ app.whenReady().then(async () => {
     const entry = lib.cars.find((c) => c.sim === 'ac' && c.id.toLowerCase() === acId.toLowerCase() && c.path)
       ?? lib.cars.find((c) => c.sim === 'ac' && c.path && (c.id.toLowerCase().includes(acId.toLowerCase()) || acId.toLowerCase().includes(c.id.toLowerCase()) || c.name.toLowerCase().includes(acId.toLowerCase())))
     if (!entry?.path) return false
-    const skinDir = skin ? join(entry.path, 'skins', skin) : join(entry.path, 'skins', (await listSkins(entry.path))[0] || 'default')
+    const skins = await listSkins(entry.path)
+    const skinDir = skin && skins.includes(skin) ? join(entry.path, 'skins', skin) : join(entry.path, 'skins', skins[0] || 'default')
     try {
       await fsp.mkdir(skinDir, { recursive: true })
       const buf = Buffer.from(base64.replace(/^data:image\/\w+;base64,/, ''), 'base64')

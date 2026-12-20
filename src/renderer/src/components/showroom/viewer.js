@@ -73,7 +73,7 @@ export function mountShowroom(parent,close,options={}){
   async mount(buffer,tex,name,key,stale){
    const obj=await loadKn5(buffer,tex);if(stale()){disposeTree(obj);return}
    const size=new T.Box3().setFromObject(obj,true).getSize(new T.Vector3());if(size.x>6||size.z>7.15||size.y>3.78){disposeTree(obj);throw new Error('This model is larger than the display pad. Choose the car, not the circuit.')}
-   release();car=obj;dim=size;shade=contactShade(car);scene.add(car,shade);renderer.shadowMap.needsUpdate=true;chosen={name}
+   release();car=obj;dim=size;shade=contactShade(car);scene.add(car,shade);renderer.shadowMap.needsUpdate=true;chosen={name};window.__apexShowroomUid=name.replace(/\.kn5$/i,'')
    const info=obj.userData.kn5;note.textContent='KN5 v'+info.version+'  /  '+info.triangles.toLocaleString('en-US')+' triangles  /  '+(key?key.replaceAll('_',' ')+' · '+info.skinTextures.length+' skin maps':'Embedded paint');note.title=obj.userData.note
    if(info.warnings.length)message(info.warnings.length+' material notices. Hover over the details to review.',true)
    root.dataset.loaded='true';root.dataset.triangles=String(info.triangles);go(active||'Hero');loadCustom()
@@ -94,16 +94,17 @@ export function mountShowroom(parent,close,options={}){
   if(style==='eu'){ctx.fillStyle='#003399';ctx.fillRect(0,0,120,512);ctx.fillStyle='#ffcc00';ctx.font='bold 80px sans-serif';ctx.fillText('EU',10,280)}
   else if(style==='us'){ctx.strokeStyle='#000';ctx.lineWidth=16;ctx.strokeRect(8,8,1008,496)}
   else if(style==='jp'){ctx.fillStyle='#1a5f1a';ctx.fillRect(0,0,1024,80);ctx.fillStyle='#fff';ctx.font='40px sans-serif';ctx.fillText('JAPAN',380,55)}
-  ctx.fillStyle=fg;ctx.font='bold 160px monospace';ctx.textAlign='center';ctx.textBaseline='middle'
+  ctx.fillStyle=fg;ctx.font='bold 140px monospace';ctx.textAlign='center';ctx.textBaseline='middle'
+  ctx.strokeStyle='#000';ctx.lineWidth=8;ctx.strokeText(text,style==='eu'?560:512,280)
   ctx.fillText(text,style==='eu'?560:512,280)
   const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true;tex.flipY=false
   return tex
  }
  async function writeToSkin(filename, dataUrl){
-  if(!chosen||!window.apex?.career?.writeSkinTexture)return false
+  if(!window.apex?.career?.writeSkinTexture)return false
   try{
-   const uid=chosen.name||''
-   const ok=await window.apex.career.writeSkinTexture(uid,false,filename,dataUrl)
+   const uid=window.__apexShowroomUid||chosen?.name||''
+   const ok=await window.apex.career.writeSkinTexture(uid,!!window.__apexShowroomInstalled,filename,dataUrl)
    return !!ok
   }catch{return false}
  }
@@ -114,7 +115,7 @@ export function mountShowroom(parent,close,options={}){
   car.traverse(o=>{
    if(!o.isMesh||!o.material)return
    const n=((o.name||'')+' '+(o.material.name||'')+' '+(o.material.map?.name||'')).toLowerCase()
-   if(/plate|licence|license|numberplate/.test(n)){
+   if(/plate|licence|license|numberplate|number_plate|ext_plate/.test(n)){
     const old=o.material.map
     if(old&&old!==tex){old.dispose?.();o.material.map=null}
     if(o.material.normalMap){o.material.normalMap.dispose?.();o.material.normalMap=null}
@@ -176,7 +177,7 @@ export function mountShowroom(parent,close,options={}){
       if(!o.isMesh||!o.material)return
       const n=((o.material.name||'')+' '+(o.name||'')).toLowerCase()
       let match=false
-      if(cat==='exterior') match=/paint|body|livery|carpaint|skin|exterior/.test(n)&&!/int|seat|dash|cabin|rim|wheel|alloy|plastic|trim|grill|skirt|bumper|glass|window|interior|door|handle/.test(n)
+      if(cat==='exterior') match=/paint|body|livery|carpaint|skin|exterior|ext_|car_paint|bodypaint/.test(n)&&!/int|seat|dash|cabin|rim|wheel|alloy|plastic|trim|grill|skirt|bumper|glass|window|interior|door|handle|light|lamp/.test(n)
       else if(cat==='interior') match=/int(erior)?|seat|cloth|leather|dash|cabin|cockpit/.test(n)&&!/paint|body|livery|carpaint|exterior/.test(n)
       else if(cat==='alloys') match=/rim|wheel|alloy|disc|caliper|spoke/.test(n)
       else if(cat==='glass') match=/glass|window|windscreen|windshield/.test(n)
@@ -211,7 +212,7 @@ export function mountShowroom(parent,close,options={}){
     if(!o.isMesh||!o.material)return
     const n=((o.material.name||'')+' '+(o.name||'')).toLowerCase()
     let match=false
-    if(cat==='exterior') match=/paint|body|livery|carpaint|skin|exterior/.test(n)&&!/int|seat|dash|cabin|rim|wheel|alloy|plastic|trim|grill|skirt|bumper|glass|window|interior|door|handle/.test(n)
+    if(cat==='exterior') match=/paint|body|livery|carpaint|skin|exterior|ext_|car_paint|bodypaint/.test(n)&&!/int|seat|dash|cabin|rim|wheel|alloy|plastic|trim|grill|skirt|bumper|glass|window|interior|door|handle|light|lamp/.test(n)
     else if(cat==='interior') match=/int(erior)?|seat|cloth|leather|dash|cabin|cockpit/.test(n)&&!/paint|body|livery|carpaint|exterior/.test(n)
     else if(cat==='alloys') match=/rim|wheel|alloy|disc|caliper|spoke/.test(n)
     else if(cat==='glass') match=/glass|window|windscreen|windshield|rear.?glass|back.?window|side.?glass/.test(n)
