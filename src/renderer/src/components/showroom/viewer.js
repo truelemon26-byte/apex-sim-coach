@@ -219,7 +219,7 @@ export function mountShowroom(parent,close,options={}){
     else match=/trim|plastic|carbon|chrome|badge|grill|skirt|bumper|mirror/.test(n)&&!/paint|body|livery|carpaint|glass|window|int|seat/.test(n)
     if(match){
      o.material.color.copy(col);o.material.needsUpdate=true
-     if(cat==='exterior'){if(o.material.map){o.material.map=null} } // solid colour matches picker
+     if(cat==='exterior'&&tint.value!=='#ffffff'){if(o.material.map){o.material.map=null}}
      if(cat==='glass'){
       const op=parseFloat(root.querySelector('[data-glass-opacity]')?.value||0.55)
       o.material.transparent=true;o.material.opacity=op;o.material.depthWrite=false
