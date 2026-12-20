@@ -73,41 +73,86 @@ export function mountShowroom(parent,close,options={}){
    release();car=obj;dim=size;shade=contactShade(car);scene.add(car,shade);renderer.shadowMap.needsUpdate=true;chosen={name}
    const info=obj.userData.kn5;note.textContent='KN5 v'+info.version+'  /  '+info.triangles.toLocaleString('en-US')+' triangles  /  '+(key?key.replaceAll('_',' ')+' · '+info.skinTextures.length+' skin maps':'Embedded paint');note.title=obj.userData.note
    if(info.warnings.length)message(info.warnings.length+' material notices. Hover over the details to review.',true)
-   root.dataset.loaded='true';root.dataset.triangles=String(info.triangles);go(active||'Hero')
+   root.dataset.loaded='true';root.dataset.triangles=String(info.triangles);go(active||'Hero');loadCustom()
   }})
  const openFiles=collectionView.add
  for(const input of root.querySelectorAll('input[type=file]'))listen(input,'change',()=>{openFiles(input.files);input.value=''})
  for(const ev of ['dragenter','dragover','dragleave','drop'])listen(root,ev,e=>{e.preventDefault();if(ev==='drop'){drop.hidden=true;openFiles(e.dataTransfer.files)}else if(ev!=='dragleave')drop.hidden=false;else if(!root.contains(e.relatedTarget))drop.hidden=true})
  function hide(){if(shop.visible)shop.close();hidden=!hidden;root.classList.toggle('apx-hidden',hidden);$('.apx-show').hidden=!hidden}
  async function makePlateTexture(){
-  const text=root.querySelector('[data-plate=text]').value||'APEX'
+  const text=(root.querySelector('[data-plate=text]').value||'APEX').toUpperCase().slice(0,12)
   const style=root.querySelector('[data-plate=style]').value
   const bg=root.querySelector('[data-plate=bg]').value
   const fg=root.querySelector('[data-plate=fg]').value
-  const c=document.createElement('canvas');c.width=512;c.height=256
+  const c=document.createElement('canvas');c.width=1024;c.height=512
   const ctx=c.getContext('2d')
-  ctx.fillStyle=bg;ctx.fillRect(0,0,512,256)
-  if(style==='eu'){ctx.fillStyle='#003399';ctx.fillRect(0,0,60,256);ctx.fillStyle='#ffcc00';ctx.font='bold 40px sans-serif';ctx.fillText('EU',8,140)}
-  else if(style==='us'){ctx.strokeStyle='#000';ctx.lineWidth=8;ctx.strokeRect(4,4,504,248)}
-  else if(style==='jp'){ctx.fillStyle='#1a5f1a';ctx.fillRect(0,0,512,40);ctx.fillStyle='#fff';ctx.font='20px sans-serif';ctx.fillText('JAPAN',180,28)}
-  ctx.fillStyle=fg;ctx.font='bold 72px monospace';ctx.textAlign='center';ctx.textBaseline='middle'
-  ctx.fillText(text.toUpperCase(),style==='eu'?280:256,140)
-  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true
+  ctx.fillStyle=bg;ctx.fillRect(0,0,1024,512)
+  if(style==='eu'){ctx.fillStyle='#003399';ctx.fillRect(0,0,120,512);ctx.fillStyle='#ffcc00';ctx.font='bold 80px sans-serif';ctx.fillText('EU',10,280)}
+  else if(style==='us'){ctx.strokeStyle='#000';ctx.lineWidth=16;ctx.strokeRect(8,8,1008,496)}
+  else if(style==='jp'){ctx.fillStyle='#1a5f1a';ctx.fillRect(0,0,1024,80);ctx.fillStyle='#fff';ctx.font='40px sans-serif';ctx.fillText('JAPAN',380,55)}
+  ctx.fillStyle=fg;ctx.font='bold 160px monospace';ctx.textAlign='center';ctx.textBaseline='middle'
+  ctx.fillText(text,style==='eu'?560:512,280)
+  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true;tex.flipY=false
   return tex
  }
  async function applyPlate(){
   if(!car)return message('Load a car first',true)
   const tex=await makePlateTexture()
+  let hit=0
   car.traverse(o=>{
-   if(o.isMesh&&/plate/i.test(o.name+ (o.material?.name||''))){
-    if(o.material.map)o.material.map.dispose()
-    o.material.map=tex;o.material.needsUpdate=true
+   if(!o.isMesh||!o.material)return
+   const n=((o.name||'')+' '+(o.material.name||'')+' '+(o.material.map?.name||'')).toLowerCase()
+   if(/plate|licence|license|numberplate/.test(n)){
+    if(o.material.map&&o.material.map!==tex)o.material.map.dispose?.()
+    o.material.map=tex;o.material.color.set(0xffffff);o.material.needsUpdate=true;hit++
    }
   })
-  draw();message('Plate applied')
+  draw();message(hit?'Plate applied to '+hit+' material(s)':'No plate material found on this car',!hit)
+  saveCustom()
+ }
+ function customKey(){return 'apex-custom-'+(chosen?.name||'unknown')}
+ function saveCustom(){
+  if(!chosen)return
+  const data={
+   plate:{text:root.querySelector('[data-plate=text]').value,style:root.querySelector('[data-plate=style]').value,bg:root.querySelector('[data-plate=bg]').value,fg:root.querySelector('[data-plate=fg]').value},
+   tints:{}
+  }
+  for(const t of root.querySelectorAll('[data-tint]'))data.tints[t.dataset.tint]=t.value
+  try{localStorage.setItem(customKey(),JSON.stringify(data))}catch{}
+ }
+ function loadCustom(){
+  if(!chosen)return
+  try{
+   const raw=localStorage.getItem(customKey());if(!raw)return
+   const data=JSON.parse(raw)
+   if(data.plate){
+    root.querySelector('[data-plate=text]').value=data.plate.text||''
+    root.querySelector('[data-plate=style]').value=data.plate.style||'eu'
+    root.querySelector('[data-plate=bg]').value=data.plate.bg||'#ffffff'
+    root.querySelector('[data-plate=fg]').value=data.plate.fg||'#000000'
+    applyPlate()
+   }
+   if(data.tints){
+    for(const [k,v] of Object.entries(data.tints)){
+     const el=root.querySelector(`[data-tint=${k}]`);if(el){el.value=v;el.dispatchEvent(new Event('input'))}
+    }
+   }
+  }catch{}
  }
  root.querySelector('[data-plate=apply]').onclick=applyPlate
- root.querySelector('[data-plate=install]').onclick=()=>message('Install writes Plate_D.png to the active skin folder (coming in next build)')
+ root.querySelector('[data-plate=install]').onclick=async()=>{
+  if(!car||!chosen)return message('Load a car first',true)
+  const tex=await makePlateTexture()
+  const canvas=tex.image
+  canvas.toBlob(async blob=>{
+   if(!blob)return message('Could not generate plate',true)
+   // Best-effort: download for the user to drop into the skin folder as Plate_D.png
+   const url=URL.createObjectURL(blob),a=document.createElement('a')
+   a.download='Plate_D.png';a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)
+   message('Plate_D.png downloaded — drop it into the car skin folder')
+   saveCustom()
+  },'image/png')
+ }
  for(const tint of root.querySelectorAll('[data-tint]')){
   tint.oninput=()=>{
    if(!car)return
@@ -116,19 +161,21 @@ export function mountShowroom(parent,close,options={}){
    car.traverse(o=>{
     if(!o.isMesh||!o.material)return
     const n=((o.material.name||'')+' '+(o.name||'')).toLowerCase()
-    const match=cat==='exterior'?/paint|body|livery|carpaint|skin|exterior/.test(n):
-                cat==='interior'?/int|seat|cloth|leather|dash|cabin|cockpit|interior/.test(n):
-                cat==='alloys'?/rim|wheel|alloy|disc|caliper|spoke/.test(n):
-                /trim|plastic|carbon|chrome|badge|metal|mirror/.test(n)
+    let match=false
+    if(cat==='exterior') match=/paint|body|livery|carpaint|skin|exterior/.test(n)&&!/int|seat|dash|cabin|rim|wheel|alloy|plastic|trim|grill|skirt|bumper/.test(n)
+    else if(cat==='interior') match=/int|seat|cloth|leather|dash|cabin|cockpit|interior/.test(n)
+    else if(cat==='alloys') match=/rim|wheel|alloy|disc|caliper|spoke/.test(n)
+    else match=/trim|plastic|carbon|chrome|badge|grill|skirt|bumper|mirror/.test(n)&&!/paint|body|livery|carpaint/.test(n)
     if(match){o.material.color.copy(col);o.material.needsUpdate=true}
    })
-   draw()
+   draw();saveCustom()
   }
  }
  root.querySelector('[data-cmd=reset-colours]')?.addEventListener('click',()=>{
   if(!car)return
   car.traverse(o=>{if(o.isMesh&&o.material){o.material.color.set(0xffffff);o.material.needsUpdate=true}})
   for(const t of root.querySelectorAll('[data-tint]'))t.value='#ffffff'
+  try{localStorage.removeItem(customKey())}catch{}
   draw();message('Colours reset')
  })
  async function capture(){if(capturing||loading||dead)return;await env.ready;if(dead||capturing||loading)return;capturing=true;const size=renderer.getSize(new T.Vector2()),ratio=renderer.getPixelRatio(),fov=camera.fov,aspect=camera.aspect
