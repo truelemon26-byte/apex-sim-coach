@@ -19,6 +19,8 @@ export function mountShowroom(parent,close,options={}){
  <div class="apx-bottom"><div class="apx-details"><div class="apx-cap">DISPLAY &nbsp; / &nbsp; 01</div><div class="apx-car">Trackside Pavilion</div><div class="apx-note" role="status">Choose a car folder or drop an extracted .kn5 here.</div></div>
  <div class="apx-controls"><select aria-label="Skin" hidden></select><div class="apx-strip">${Object.keys(views).map(v=>`<button data-cmd="${v}">${v}</button>`).join('')}</div><button data-cmd="spin" aria-pressed="false">Orbit</button><button data-cmd="clean" title="Toggle interface (H)">Hide UI</button>${options.purchase?'<button data-cmd="buy" class="apx-hot"'+(options.purchase.disabled?' disabled':'')+'>'+options.purchase.label+'</button>':''}</div></div>
  <div class="apx-drop" hidden>Drop a KN5 with optional DDS skin files</div><div class="apx-toast" role="alert" hidden></div>
+ <aside class="apx-liveries" hidden><div class="al-header"><strong>Liveries</strong></div><div class="al-rows"></div></aside>
+ <aside class="apx-specs" hidden><div class="al-header"><strong>Specs</strong></div><dl></dl></aside>
  <input type="file" accept=".kn5,.dds,.png" multiple hidden data-files><input type="file" webkitdirectory multiple hidden data-dir>
  <button class="apx-show" data-cmd="clean" hidden>Show UI</button>`
  parent.appendChild(root);root.focus();const $=q=>root.querySelector(q);$('img').src=badge
@@ -49,6 +51,8 @@ export function mountShowroom(parent,close,options={}){
  function setBusy(v){loading=v;root.classList.toggle('apx-loading',v);for(const b of root.querySelectorAll('[data-cmd="open"],[data-cmd="folder"],[data-cmd="shot"],select'))b.disabled=v}
  const shop=openShop(root,env,options.profile,go,message)
  const collectionView=collection(root,options,{busy:setBusy,blocked:()=>capturing,message,
+  liveries:(skins,current,apply)=>{const p=root.querySelector('.apx-liveries');const list=p.querySelector('.al-rows');list.replaceChildren(...skins.map(s=>{const b=document.createElement('button');b.textContent=s.replaceAll('_',' ');b.dataset.skin=s;if(s===current)b.setAttribute('aria-pressed','true');b.onclick=()=>apply(s);return b}));p.hidden=!skins.length},
+  specs:(info)=>{const p=root.querySelector('.apx-specs');const dl=p.querySelector('dl');const rows=[['Name',info.name],['Brand',info.brand],['Year',info.year],['Class',info.class],['Country',info.country],['Power',info.bhp?info.bhp+' bhp':''],['Weight',info.weight?info.weight+' kg':''],['Torque',info.torque?info.torque+' Nm':'']].filter(([,v])=>v);dl.innerHTML=rows.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('');p.hidden=!rows.length},
   clear(){release();chosen=null;delete root.dataset.loaded;delete root.dataset.triangles;toast.hidden=true;renderer.shadowMap.needsUpdate=true;draw()},
   async mount(buffer,tex,name,key,stale){
    const obj=await loadKn5(buffer,tex);if(stale()){disposeTree(obj);return}

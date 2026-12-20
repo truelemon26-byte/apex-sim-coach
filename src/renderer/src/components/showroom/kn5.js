@@ -215,9 +215,11 @@ function textureSource(embedded, skins, notes, overrides) {
     const key = (normal ? 'n:' : 'c:') + name
     if (cache.has(key)) return cache.get(key)
     let map = null
-    if (skins.has(name)) {
+    const base = name.split(/[\\/]/).pop().toLowerCase()
+    const hit = skins.get(name) ?? skins.get(base) ?? [...skins.entries()].find(([k]) => k.toLowerCase() === base)?.[1]
+    if (hit) {
       try {
-        map = await decode(new Uint8Array(skins.get(name)), name, normal)
+        map = await decode(new Uint8Array(hit), name, normal)
         overrides.add(name)
       } catch (error) { notes.add('Skin ' + name + ': ' + error.message + '; trying embedded texture.') }
     }

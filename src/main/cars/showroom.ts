@@ -36,6 +36,17 @@ async function skinTextures(skinDir: string): Promise<{ name: string; data: Buff
   return out
 }
 
+/** List skin folder names for a car. */
+export async function listSkins(root: string): Promise<string[]> {
+  const skins = join(root, 'skins')
+  if (!existsSync(skins)) return []
+  const out: string[] = []
+  for (const d of await names(skins)) {
+    try { if ((await fs.stat(join(skins, d))).isDirectory()) out.push(d) } catch { /* skip */ }
+  }
+  return out
+}
+
 /** First skin folder name under the car. */
 async function firstSkin(root: string): Promise<string | null> {
   const skins = join(root, 'skins')

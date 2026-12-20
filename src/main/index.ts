@@ -37,7 +37,7 @@ import { crewChiefGame } from '../shared/crewchief'
 import { testSimHub } from './telemetry/simhub'
 import { applyAc, previewAc } from './wheel'
 import { allowUserImage, carBio, carMedia, isAllowedImage, trackMedia } from './cars/media'
-import { loadShowroomModel, loadShowroomPhoto } from './cars/showroom'
+import { loadShowroomModel, loadShowroomPhoto, listSkins } from './cars/showroom'
 import { acModelFor } from '../shared/career/careerLaunch'
 import { allCareerCars, type CarLink } from '../shared/career/mapping'
 import { careerCarById } from '../shared/career/catalog'
@@ -703,6 +703,37 @@ app.whenReady().then(async () => {
       skin = owned.activeSkin
     }
     return loadShowroomPhoto(acId, lib.cars, skin)
+  })
+  ipcMain.handle('career:listShowroomSkins', async (_e, uid: string, installed: boolean) => {
+    if (typeof uid !== 'string') return []
+    const lib = await cars.load()
+    let acId = uid
+    if (!installed) {
+      const career = await store.career()
+      const owned = career.cars?.find((c) => c.uid === uid)
+      if (!owned) return []
+      const catalog = allCareerCars(career.modList).find((c) => c.id === owned.carId) ?? careerCarById(owned.carId)
+      const link = career.links?.[owned.carId] as CarLink | undefined
+      acId = (catalog ? acModelFor(catalog, link, owned.stage) : null) ?? owned.carId
+    }
+    const entry = lib.cars.find((c) => c.sim === 'ac' && c.id.toLowerCase() === acId.toLowerCase() && c.path)
+    return entry?.path ? listSkins(entry.path) : []
+  })
+  ipcMain.handle('career:showroomSkin', async (_e, uid: string, installed: boolean, skin: string) => {
+    if (typeof uid !== 'string' || typeof skin !== 'string') return null
+    const lib = await cars.load()
+    let acId = uid
+    if (!installed) {
+      const career = await store.career()
+      const owned = career.cars?.find((c) => c.uid === uid)
+      if (!owned) return null
+      const catalog = allCareerCars(career.modList).find((c) => c.id === owned.carId) ?? careerCarById(owned.carId)
+      const link = career.links?.[owned.carId] as CarLink | undefined
+      acId = (catalog ? acModelFor(catalog, link, owned.stage) : null) ?? owned.carId
+    }
+    const entry = lib.cars.find((c) => c.sim === 'ac' && c.id.toLowerCase() === acId.toLowerCase() && c.path)
+    if (!entry?.path) return null
+    return loadShowroomModel(entry.path, entry.id, skin)
   })
   ipcMain.handle('career:carBio', async (_e, carId: string) => (typeof carId === 'string' ? carBio(carId, (await cars.load()).cars) : { tags: [], specs: {}, torqueCurve: [], powerCurve: [] }))
   ipcMain.handle('career:trackMedia', async (_e, folder: string, layout?: string) => (typeof folder === 'string' ? trackMedia(folder, typeof layout === 'string' ? layout : undefined, (await tracks.load()).entries) : {}))

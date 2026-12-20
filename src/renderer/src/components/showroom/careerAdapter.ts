@@ -37,9 +37,16 @@ export function careerOptions(selected?:string|null):ShowOptions{
  const toBuf=(u:Uint8Array)=>u.buffer.slice(u.byteOffset,u.byteOffset+u.byteLength) as ArrayBuffer
  const row=(uid:string,name:string,installed:boolean,id:string)=>({uid,id,name,load:async()=>{
   const r=await api.career.showroomCar(uid,installed);if(!r)return null
-  return {name:r.name,model:toBuf(r.model),textures:r.textures.map(t=>({name:t.name,data:toBuf(t.data)})),skin:r.skin}
+  const skins=await api.career.listShowroomSkins(uid,installed)
+  return {name:r.name,model:toBuf(r.model),textures:r.textures.map(t=>({name:t.name,data:toBuf(t.data)})),skin:r.skin,skins}
  },photo:async()=>{
   const p=await api.career.showroomPhoto(uid,installed);return p?new Blob([new Uint8Array(p.data)],{type:p.type}):null
+ },skin:async(name:string)=>{
+  const r=await api.career.showroomSkin(uid,installed,name);if(!r)return null
+  return {name:r.name,model:toBuf(r.model),textures:r.textures.map(t=>({name:t.name,data:toBuf(t.data)})),skin:r.skin}
+ },specs:async()=>{
+  const bio=await api.career.carBio(id)
+  return {name,id,brand:bio.brand,year:bio.year,class:bio.class,country:bio.country,bhp:bio.specs?.bhp,weight:bio.specs?.weight,torque:bio.specs?.torque,tags:bio.tags}
  }})
  const cars=start.st.cars.map(c=>row(c.uid,catalog.get(c.carId)??c.carId,false,c.carId))
  let focus=selected??start.st.activeCar
