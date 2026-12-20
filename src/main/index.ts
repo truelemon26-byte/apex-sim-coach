@@ -684,24 +684,30 @@ app.whenReady().then(async () => {
     if (!entry?.path) return null
     return loadShowroomModel(entry.path, entry.id, skin)
   })
-  ipcMain.handle('career:writeSkinTexture', async (_e, uid: string, installed: boolean, filename: string, base64: string) => {
-    if (typeof uid !== 'string' || typeof filename !== 'string' || typeof base64 !== 'string') return false
-    const lib = await cars.load()
-    let acId = uid, skin: string | null = null
-    if (!installed) {
-      const career = await store.career()
-      const owned = career.cars?.find((c) => c.uid === uid)
-      if (!owned) return false
-      const catalog = allCareerCars(career.modList).find((c) => c.id === owned.carId) ?? careerCarById(owned.carId)
-      const link = career.links?.[owned.carId] as CarLink | undefined
-      acId = (catalog ? acModelFor(catalog, link, owned.stage) : null) ?? owned.carId
-      skin = owned.activeSkin
+  ipcMain.handle('career:writeSkinTexture', async (_e, uid: string, installed: boolean, filename: string, base64: string, explicitPath?: string, explicitSkin?: string) => {
+    if (typeof filename !== 'string' || typeof base64 !== 'string') return false
+    let entryPath = typeof explicitPath === 'string' && explicitPath ? explicitPath : null
+    let skin = typeof explicitSkin === 'string' ? explicitSkin : null
+    if (!entryPath) {
+      const lib = await cars.load()
+      let acId = uid
+      if (!installed && typeof uid === 'string') {
+        const career = await store.career()
+        const owned = career.cars?.find((c) => c.uid === uid)
+        if (owned) {
+          const catalog = allCareerCars(career.modList).find((c) => c.id === owned.carId) ?? careerCarById(owned.carId)
+          const link = career.links?.[owned.carId] as CarLink | undefined
+          acId = (catalog ? acModelFor(catalog, link, owned.stage) : null) ?? owned.carId
+          skin = skin || owned.activeSkin
+        }
+      }
+      const entry = lib.cars.find((c) => c.sim === 'ac' && c.id.toLowerCase() === String(acId).toLowerCase() && c.path)
+        ?? lib.cars.find((c) => c.sim === 'ac' && c.path && (c.id.toLowerCase().includes(String(acId).toLowerCase()) || String(acId).toLowerCase().includes(c.id.toLowerCase()) || c.name.toLowerCase().includes(String(acId).toLowerCase())))
+      entryPath = entry?.path || null
     }
-    const entry = lib.cars.find((c) => c.sim === 'ac' && c.id.toLowerCase() === acId.toLowerCase() && c.path)
-      ?? lib.cars.find((c) => c.sim === 'ac' && c.path && (c.id.toLowerCase().includes(acId.toLowerCase()) || acId.toLowerCase().includes(c.id.toLowerCase()) || c.name.toLowerCase().includes(acId.toLowerCase())))
-    if (!entry?.path) return false
-    const skins = await listSkins(entry.path)
-    const skinDir = skin && skins.includes(skin) ? join(entry.path, 'skins', skin) : join(entry.path, 'skins', skins[0] || 'default')
+    if (!entryPath) return false
+    const skins = await listSkins(entryPath)
+    const skinDir = skin && skins.includes(skin) ? join(entryPath, 'skins', skin) : join(entryPath, 'skins', skins[0] || 'default')
     try {
       await fsp.mkdir(skinDir, { recursive: true })
       const buf = Buffer.from(base64.replace(/^data:image\/\w+;base64,/, ''), 'base64')

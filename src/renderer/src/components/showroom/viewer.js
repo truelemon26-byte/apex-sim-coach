@@ -104,7 +104,9 @@ export function mountShowroom(parent,close,options={}){
   if(!window.apex?.career?.writeSkinTexture)return false
   try{
    const uid=window.__apexShowroomUid||chosen?.name||''
-   const ok=await window.apex.career.writeSkinTexture(uid,!!window.__apexShowroomInstalled,filename,dataUrl)
+   const path=window.__apexCarPath||''
+   const skin=window.__apexCarSkin||''
+   const ok=await window.apex.career.writeSkinTexture(uid,!!window.__apexShowroomInstalled,filename,dataUrl,path,skin)
    return !!ok
   }catch{return false}
  }

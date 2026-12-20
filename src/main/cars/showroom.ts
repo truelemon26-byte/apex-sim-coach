@@ -63,6 +63,7 @@ export interface ShowroomModel {
   model: Buffer
   textures: { name: string; data: Buffer }[]
   skin: string | null
+  path: string
 }
 
 /** Load KN5 + skin textures for an installed AC car folder. */
@@ -72,7 +73,7 @@ export async function loadShowroomModel(root: string, id: string, skin?: string 
   const model = await fs.readFile(kn5)
   const skinName = skin || await firstSkin(root)
   const textures = skinName ? await skinTextures(join(root, 'skins', skinName)) : []
-  return { name: basename(kn5), model, textures, skin: skinName }
+  return { name: basename(kn5), model, textures, skin: skinName, path: root }
 }
 
 /** Preview photo for a car, as bytes + mime. */

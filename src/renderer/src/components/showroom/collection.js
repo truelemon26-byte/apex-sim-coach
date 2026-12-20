@@ -35,7 +35,7 @@ export function collection(root,options,actions){
      if(files.reduce((v,f)=>v+f.size,0)>384*1024*1024)throw new Error('Skin data exceeds 384 MB.')
      for(const f of files){if(stale())break;maps.set(base(f.name),await f.arrayBuffer())}if(stale())continue
      bytes=await src.file.arrayBuffer()
-    }else{bytes=src.model;for(const t of src.textures||[])maps.set(base(t.name),t.data)}
+    }else{bytes=src.model;for(const t of src.textures||[])maps.set(base(t.name),t.data);if(src.path)window.__apexCarPath=src.path;if(src.skin)window.__apexCarSkin=src.skin}
     if(stale())continue
     const key=src.file?row.key:src.skin
     await actions.mount(bytes,maps,src.file?.name||src.name,key,stale)
