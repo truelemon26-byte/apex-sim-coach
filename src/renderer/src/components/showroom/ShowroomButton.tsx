@@ -9,6 +9,8 @@ export function ShowroomButton() {
   React.useEffect(() => {
     const openFor = (e: Event) => { const id = (e as CustomEvent).detail?.carId ?? (window as unknown as Record<string, unknown>).__apexShowroomCar; setFocusCar(typeof id === 'string' ? id : null); setOpen(true) }
     window.addEventListener('apex:open-showroom', openFor)
+    const pending = (window as unknown as Record<string, unknown>).__apexShowroomCar
+    if (typeof pending === 'string') { setFocusCar(pending); setOpen(true); delete (window as unknown as Record<string, unknown>).__apexShowroomCar }
     return () => window.removeEventListener('apex:open-showroom', openFor)
   }, [])
   React.useEffect(() => {
