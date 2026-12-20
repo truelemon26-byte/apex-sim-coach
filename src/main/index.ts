@@ -680,6 +680,7 @@ app.whenReady().then(async () => {
       skin = owned.activeSkin
     }
     const entry = lib.cars.find((c) => c.sim === 'ac' && c.id.toLowerCase() === acId.toLowerCase() && c.path)
+      ?? lib.cars.find((c) => c.sim === 'ac' && c.path && (c.id.toLowerCase().includes(acId.toLowerCase()) || acId.toLowerCase().includes(c.id.toLowerCase()) || c.name.toLowerCase().includes(acId.toLowerCase())))
     if (!entry?.path) return null
     return loadShowroomModel(entry.path, entry.id, skin)
   })
@@ -732,6 +733,7 @@ app.whenReady().then(async () => {
       acId = (catalog ? acModelFor(catalog, link, owned.stage) : null) ?? owned.carId
     }
     const entry = lib.cars.find((c) => c.sim === 'ac' && c.id.toLowerCase() === acId.toLowerCase() && c.path)
+      ?? lib.cars.find((c) => c.sim === 'ac' && c.path && (c.id.toLowerCase().includes(acId.toLowerCase()) || acId.toLowerCase().includes(c.id.toLowerCase()) || c.name.toLowerCase().includes(acId.toLowerCase())))
     if (!entry?.path) return null
     return loadShowroomModel(entry.path, entry.id, skin)
   })

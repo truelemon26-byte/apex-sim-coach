@@ -215,8 +215,11 @@ function textureSource(embedded, skins, notes, overrides) {
     const key = (normal ? 'n:' : 'c:') + name
     if (cache.has(key)) return cache.get(key)
     let map = null
-    const base = name.split(/[\\/]/).pop().toLowerCase().replace(/\.[^.]+$/, '')
-    const hit = skins.get(name) ?? skins.get(base) ?? [...skins.entries()].find(([k]) => { const b = k.toLowerCase().replace(/\.[^.]+$/, ''); return b === base || b.includes(base) || base.includes(b) })?.[1]
+    const base = name.split(/[\\/]/).pop().toLowerCase().replace(/\.[^.]+$/, '').replace(/[_-]+/g, '')
+    const hit = skins.get(name) ?? skins.get(base) ?? [...skins.entries()].find(([k]) => {
+      const b = k.toLowerCase().replace(/\.[^.]+$/, '').replace(/[_-]+/g, '')
+      return b === base || b.includes(base) || base.includes(b) || (base.length > 3 && (b.includes(base.slice(0, 6)) || base.includes(b.slice(0, 6))))
+    })?.[1]
     if (hit) {
       try {
         map = await decode(new Uint8Array(hit), name, normal)
@@ -256,7 +259,8 @@ async function makeMaterial(record, transparent, texture) {
   const metallic = /chrome|mirror/i.test(name), dark = /plastic|cloth|leather|carpet|seat|carbon/i.test(name)
   let map = glass ? null : await texture(maps.txDiffuse)
   if (paint && !map) {
-    for (const n of ['Skin_00','car_paint','livery','body','paint','diffuse','base']) { map = await texture(n); if (map) break }
+    const candidates = ['Skin_00','Skin00','car_paint','livery','body','paint','diffuse','base','skin','carpaint','bodypaint','Skin_01']
+    for (const n of candidates) { map = await texture(n); if (map) break }
   }
   const normalMap = !glass && maps.txNormal && !/flat/i.test(maps.txNormal) ? await texture(maps.txNormal, true) : null
   const color = new THREE.Color(map ? 0xffffff : dark || rubber ? 0x26272b : 0x999999)

@@ -26,11 +26,11 @@ export async function findKn5(root: string, id: string): Promise<string | null> 
   return join(root, best)
 }
 
-/** Skin texture files (dds/png) for a skin folder. Skips livery.png. */
+/** Skin texture files (dds/png) for a skin folder. Includes livery.png. */
 async function skinTextures(skinDir: string): Promise<{ name: string; data: Buffer }[]> {
   const out: { name: string; data: Buffer }[] = []
   for (const n of await names(skinDir)) {
-    if (!TEX.test(n) || /^livery\.png$/i.test(n)) continue
+    if (!TEX.test(n)) continue
     try { out.push({ name: n, data: await fs.readFile(join(skinDir, n)) }) } catch { /* skip */ }
   }
   return out
