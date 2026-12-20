@@ -684,6 +684,30 @@ app.whenReady().then(async () => {
     if (!entry?.path) return null
     return loadShowroomModel(entry.path, entry.id, skin)
   })
+  ipcMain.handle('career:writeSkinTexture', async (_e, uid: string, installed: boolean, filename: string, base64: string) => {
+    if (typeof uid !== 'string' || typeof filename !== 'string' || typeof base64 !== 'string') return false
+    const lib = await cars.load()
+    let acId = uid, skin: string | null = null
+    if (!installed) {
+      const career = await store.career()
+      const owned = career.cars?.find((c) => c.uid === uid)
+      if (!owned) return false
+      const catalog = allCareerCars(career.modList).find((c) => c.id === owned.carId) ?? careerCarById(owned.carId)
+      const link = career.links?.[owned.carId] as CarLink | undefined
+      acId = (catalog ? acModelFor(catalog, link, owned.stage) : null) ?? owned.carId
+      skin = owned.activeSkin
+    }
+    const entry = lib.cars.find((c) => c.sim === 'ac' && c.id.toLowerCase() === acId.toLowerCase() && c.path)
+      ?? lib.cars.find((c) => c.sim === 'ac' && c.path && (c.id.toLowerCase().includes(acId.toLowerCase()) || acId.toLowerCase().includes(c.id.toLowerCase()) || c.name.toLowerCase().includes(acId.toLowerCase())))
+    if (!entry?.path) return false
+    const skinDir = skin ? join(entry.path, 'skins', skin) : join(entry.path, 'skins', (await listSkins(entry.path))[0] || 'default')
+    try {
+      await fsp.mkdir(skinDir, { recursive: true })
+      const buf = Buffer.from(base64.replace(/^data:image\/\w+;base64,/, ''), 'base64')
+      await fsp.writeFile(join(skinDir, filename), buf)
+      return true
+    } catch { return false }
+  })
   ipcMain.handle('career:showroomPhoto', async (_e, uid: string, installed: boolean) => {
     if (typeof uid !== 'string') return null
     const lib = await cars.load()

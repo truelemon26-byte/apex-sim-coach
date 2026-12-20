@@ -97,6 +97,14 @@ export function mountShowroom(parent,close,options={}){
   const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true;tex.flipY=false
   return tex
  }
+ async function writeToSkin(filename, dataUrl){
+  if(!chosen||!window.apex?.career?.writeSkinTexture)return false
+  try{
+   const uid=chosen.name||''
+   const ok=await window.apex.career.writeSkinTexture(uid,false,filename,dataUrl)
+   return !!ok
+  }catch{return false}
+ }
  async function applyPlate(){
   if(!car)return message('Load a car first',true)
   const tex=await makePlateTexture()
@@ -111,7 +119,10 @@ export function mountShowroom(parent,close,options={}){
     o.material.map=tex;o.material.color.set(0xffffff);o.material.needsUpdate=true;hit++
    }
   })
-  draw();message(hit?'Plate applied to '+hit+' material(s)':'No plate material found on this car',!hit)
+  draw()
+  const dataUrl=tex.image.toDataURL('image/png')
+  const wrote=await writeToSkin('Plate_D.png',dataUrl)
+  message(hit?(wrote?'Plate applied and written to AC skin':'Plate applied (AC write failed)'):'No plate material found',!hit||!wrote)
   saveCustom()
  }
  function customKey(){return 'apex-custom-'+(chosen?.name||'unknown')}

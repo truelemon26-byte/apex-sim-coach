@@ -130,6 +130,7 @@ const api = {
     showroomPhoto: (uid: string, installed: boolean) => ipcRenderer.invoke('career:showroomPhoto', uid, installed) as Promise<{ data: Uint8Array; type: string } | null>,
     listShowroomSkins: (uid: string, installed: boolean) => ipcRenderer.invoke('career:listShowroomSkins', uid, installed) as Promise<string[]>,
     showroomSkin: (uid: string, installed: boolean, skin: string) => ipcRenderer.invoke('career:showroomSkin', uid, installed, skin) as Promise<{ name: string; model: Uint8Array; textures: { name: string; data: Uint8Array }[]; skin: string | null } | null>,
+    writeSkinTexture: (uid: string, installed: boolean, filename: string, base64: string) => ipcRenderer.invoke('career:writeSkinTexture', uid, installed, filename, base64) as Promise<boolean>,
     carBio: (carId: string) => ipcRenderer.invoke('career:carBio', carId) as Promise<import('../shared/cars/uiBio').CarBio>,
     trackMedia: (folder: string, layout?: string) => ipcRenderer.invoke('career:trackMedia', folder, layout) as Promise<{ preview?: string; outline?: string }>,
     pickDriverPhoto: () => ipcRenderer.invoke('career:pickDriverPhoto') as Promise<string | null>,
