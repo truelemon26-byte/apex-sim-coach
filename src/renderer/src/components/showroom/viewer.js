@@ -27,6 +27,8 @@ export function mountShowroom(parent,close,options={}){
   <label>Trim <input type="color" data-tint="trim" value="#ffffff" title="Plastic / carbon"></label>
   <label>Glass <input type="color" data-tint="glass" value="#88aacc" title="Windows"></label>
   <label>Glass opacity <input type="range" data-glass-opacity min="0.15" max="0.85" step="0.05" value="0.55" title="Transparency"></label>
+  <label>Skin name <input data-skin-name placeholder="My colour" maxlength="24"></label>
+  <button data-cmd="save-skin">Save as skin</button>
   <button data-cmd="reset-colours">Reset colours</button>
   <button data-cmd="apply-bake">Apply to AC</button>
  </aside>
@@ -179,7 +181,7 @@ export function mountShowroom(parent,close,options={}){
       if(!o.isMesh||!o.material)return
       const n=((o.material.name||'')+' '+(o.name||'')).toLowerCase()
       let match=false
-      if(cat==='exterior') match=(/paint|body|livery|carpaint|skin|exterior|ext_|car_paint|bodypaint|body_paint/.test(n)||(!/int|seat|dash|cabin|rim|wheel|alloy|glass|window|interior|door|handle|light|lamp|skirt|arch|splitter|aero|surround|frame|plastic|trim|bumper|grill|badge|mirror|caliper|spoke|disc/.test(n)))&&!/int|seat|dash|cabin|rim|wheel|alloy|glass|window|interior|door|handle|light|lamp|skirt|arch|splitter|aero|surround|frame|plastic|trim|bumper/.test(n)
+      if(cat==='exterior') match=/paint|body|livery|carpaint|skin|exterior|ext_|car_paint|bodypaint|body_paint/.test(n)&&!/int|seat|dash|cabin|rim|wheel|alloy|glass|window|interior|door|handle|light|lamp|skirt|arch|splitter|aero|surround|frame|plastic|trim|bumper|grill|badge|mirror|caliper|spoke|disc|tyre|tire/.test(n)
       else if(cat==='interior') match=/int(erior)?|seat|cloth|leather|dash|cabin|cockpit/.test(n)&&!/paint|body|livery|carpaint|exterior/.test(n)
       else if(cat==='alloys') match=/rim|wheel|alloy|disc|caliper|spoke/.test(n)
       else if(cat==='glass') match=/glass|window|windscreen|windshield|rear.?glass|back.?window|side.?glass/.test(n)
@@ -218,11 +220,11 @@ export function mountShowroom(parent,close,options={}){
     if(!o.isMesh||!o.material)return
     const n=((o.material.name||'')+' '+(o.name||'')).toLowerCase()
     let match=false
-    if(cat==='exterior') match=/paint|body|livery|carpaint|skin|exterior|ext_|car_paint|bodypaint|body_paint|diffuse/.test(n)||(!/int|seat|dash|cabin|rim|wheel|alloy|glass|window|interior|door|handle|light|lamp|skirt|arch|splitter|aero|surround|frame|plastic|trim|bumper|grill|badge|mirror|caliper|spoke|disc|tyre|tire/.test(n))
+    if(cat==='exterior') match=/paint|body|livery|carpaint|skin|exterior|ext_|car_paint|bodypaint|body_paint|diffuse/.test(n)&&!/int|seat|dash|cabin|rim|wheel|alloy|glass|window|interior|door|handle|light|lamp|skirt|arch|splitter|aero|surround|frame|plastic|trim|bumper|grill|badge|mirror|caliper|spoke|disc|tyre|tire/.test(n)
     else if(cat==='interior') match=/int(erior)?|seat|cloth|leather|dash|cabin|cockpit/.test(n)&&!/paint|body|livery|carpaint|exterior/.test(n)
-    else if(cat==='alloys') match=/rim|wheel|alloy|disc|caliper|spoke/.test(n)
+    else if(cat==='alloys') match=/rim|wheel|alloy|disc|caliper|spoke/.test(n)&&!/tyre|tire/.test(n)
     else if(cat==='glass') match=/glass|window|windscreen|windshield|rear.?glass|back.?window|side.?glass/.test(n)
-    else match=/trim|plastic|carbon|chrome|badge|grill|skirt|arch|splitter|aero|surround|frame|bumper|mirror|side.?skirt/.test(n)&&!/paint|body|livery|carpaint|glass|window|int|seat/.test(n)
+    else match=/trim|plastic|carbon|chrome|badge|grill|skirt|arch|splitter|aero|surround|frame|bumper|mirror|side.?skirt/.test(n)&&!/paint|body|livery|carpaint|glass|window|int|seat|tyre|tire/.test(n)
     if(match){
      o.material.color.copy(col);o.material.needsUpdate=true
      if(cat==='exterior'&&tint.value!=='#ffffff'){o.material.map=null;o.material.needsUpdate=true}
@@ -281,6 +283,23 @@ export function mountShowroom(parent,close,options={}){
   saveCustom()
  }
  root.querySelector('[data-cmd=apply-bake]')?.addEventListener('click',bakeAndApply)
+ root.querySelector('[data-cmd=save-skin]')?.addEventListener('click',()=>{
+  const name=(root.querySelector('[data-skin-name]')?.value||'').trim()
+  if(!name)return message('Enter a skin name first',true)
+  const sel=root.querySelector('select[aria-label=Skin]')
+  if(sel){
+   const opt=new Option(name+' (Custom)',name)
+   sel.appendChild(opt);sel.value=name;sel.hidden=false
+  }
+  try{
+   const key='apex-skins-'+(chosen?.name||'car')
+   const list=JSON.parse(localStorage.getItem(key)||'[]')
+   if(!list.includes(name))list.push(name)
+   localStorage.setItem(key,JSON.stringify(list))
+  }catch{}
+  message('Skin "'+name+'" added to the dropdown')
+  saveCustom()
+ })
  root.querySelector('[data-cmd=reset-colours]')?.addEventListener('click',()=>{
   if(!car)return
   car.traverse(o=>{if(o.isMesh&&o.material){o.material.color.set(0xffffff);o.material.needsUpdate=true}})
