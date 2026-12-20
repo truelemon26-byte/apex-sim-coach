@@ -256,7 +256,7 @@ async function makeMaterial(record, transparent, texture) {
   const metallic = /chrome|mirror/i.test(name), dark = /plastic|cloth|leather|carpet|seat|carbon/i.test(name)
   let map = glass ? null : await texture(maps.txDiffuse)
   if (paint && !map) {
-    for (const n of ['Skin_00.dds','car_paint.dds','livery.dds','body.dds','paint.dds']) { map = await texture(n); if (map) break }
+    for (const n of ['Skin_00','car_paint','livery','body','paint','diffuse','base']) { map = await texture(n); if (map) break }
   }
   const normalMap = !glass && maps.txNormal && !/flat/i.test(maps.txNormal) ? await texture(maps.txNormal, true) : null
   const color = new THREE.Color(map ? 0xffffff : dark || rubber ? 0x26272b : 0x999999)
