@@ -180,17 +180,18 @@ export function mountShowroom(parent,close,options={}){
      car.traverse(o=>{
       if(!o.isMesh||!o.material)return
       const n=((o.material.name||'')+' '+(o.name||'')).toLowerCase()
+      const isGlass=/glass|window|windscreen|windshield/.test(n)
+      const isInt=/int(erior)?|seat|cloth|leather|dash|cabin|cockpit/.test(n)
+      const isAlloy=/rim|wheel|alloy|disc|caliper|spoke/.test(n)&&!/tyre|tire/.test(n)
+      const isTrim=/trim|plastic|carbon|chrome|badge|grill|skirt|arch|splitter|aero|surround|frame|bumper|mirror/.test(n)&&!isGlass&&!isInt
+      const isTyre=/tyre|tire/.test(n)
       let match=false
-      if(cat==='exterior') match=/paint|body|livery|carpaint|skin|exterior|ext_|car_paint|bodypaint|body_paint/.test(n)&&!/int|seat|dash|cabin|rim|wheel|alloy|glass|window|interior|door|handle|light|lamp|skirt|arch|splitter|aero|surround|frame|plastic|trim|bumper|grill|badge|mirror|caliper|spoke|disc|tyre|tire/.test(n)
-      else if(cat==='interior') match=/int(erior)?|seat|cloth|leather|dash|cabin|cockpit/.test(n)&&!/paint|body|livery|carpaint|exterior/.test(n)
-      else if(cat==='alloys') match=/rim|wheel|alloy|disc|caliper|spoke/.test(n)
-      else if(cat==='glass') match=/glass|window|windscreen|windshield|rear.?glass|back.?window|side.?glass/.test(n)
-      else match=/trim|plastic|carbon|chrome|badge|grill|skirt|arch|splitter|aero|surround|frame|bumper|mirror|side.?skirt/.test(n)&&!/paint|body|livery|carpaint|glass|window|int|seat/.test(n)
-      else if(cat==='interior') match=/int(erior)?|seat|cloth|leather|dash|cabin|cockpit/.test(n)&&!/paint|body|livery|carpaint|exterior/.test(n)
-      else if(cat==='alloys') match=/rim|wheel|alloy|disc|caliper|spoke/.test(n)
-      else if(cat==='glass') match=/glass|window|windscreen|windshield/.test(n)
-      else match=/trim|plastic|carbon|chrome|badge|grill|skirt|bumper|mirror/.test(n)&&!/paint|body|livery|carpaint|glass|window|int|seat/.test(n)
-      if(match){o.material.color.copy(col);o.material.needsUpdate=true}
+      if(cat==='exterior') match=!isGlass&&!isInt&&!isAlloy&&!isTrim&&!isTyre
+      else if(cat==='interior') match=isInt
+      else if(cat==='alloys') match=isAlloy
+      else if(cat==='glass') match=isGlass
+      else match=isTrim
+      if(match){o.material.color.copy(col);if(v!=='#ffffff'&&cat!=='glass')o.material.map=null;o.material.needsUpdate=true}
      })
     }
     draw()
@@ -219,15 +220,20 @@ export function mountShowroom(parent,close,options={}){
    car.traverse(o=>{
     if(!o.isMesh||!o.material)return
     const n=((o.material.name||'')+' '+(o.name||'')).toLowerCase()
+    const isGlass=/glass|window|windscreen|windshield|rear.?glass|back.?window|side.?glass/.test(n)
+    const isInt=/int(erior)?|seat|cloth|leather|dash|cabin|cockpit/.test(n)
+    const isAlloy=/rim|wheel|alloy|disc|caliper|spoke/.test(n)&&!/tyre|tire/.test(n)
+    const isTrim=/trim|plastic|carbon|chrome|badge|grill|skirt|arch|splitter|aero|surround|frame|bumper|mirror|side.?skirt/.test(n)&&!isGlass&&!isInt
+    const isTyre=/tyre|tire/.test(n)
     let match=false
-    if(cat==='exterior') match=/paint|body|livery|carpaint|skin|exterior|ext_|car_paint|bodypaint|body_paint|diffuse/.test(n)&&!/int|seat|dash|cabin|rim|wheel|alloy|glass|window|interior|door|handle|light|lamp|skirt|arch|splitter|aero|surround|frame|plastic|trim|bumper|grill|badge|mirror|caliper|spoke|disc|tyre|tire/.test(n)
-    else if(cat==='interior') match=/int(erior)?|seat|cloth|leather|dash|cabin|cockpit/.test(n)&&!/paint|body|livery|carpaint|exterior/.test(n)
-    else if(cat==='alloys') match=/rim|wheel|alloy|disc|caliper|spoke/.test(n)&&!/tyre|tire/.test(n)
-    else if(cat==='glass') match=/glass|window|windscreen|windshield|rear.?glass|back.?window|side.?glass/.test(n)
-    else match=/trim|plastic|carbon|chrome|badge|grill|skirt|arch|splitter|aero|surround|frame|bumper|mirror|side.?skirt/.test(n)&&!/paint|body|livery|carpaint|glass|window|int|seat|tyre|tire/.test(n)
+    if(cat==='exterior') match=!isGlass&&!isInt&&!isAlloy&&!isTrim&&!isTyre
+    else if(cat==='interior') match=isInt
+    else if(cat==='alloys') match=isAlloy
+    else if(cat==='glass') match=isGlass
+    else match=isTrim
     if(match){
      o.material.color.copy(col);o.material.needsUpdate=true
-     if(cat==='exterior'&&tint.value!=='#ffffff'){o.material.map=null;o.material.needsUpdate=true}
+     if(tint.value!=='#ffffff'&&cat!=='glass'){o.material.map=null}
      if(cat==='glass'){
       const op=parseFloat(root.querySelector('[data-glass-opacity]')?.value||0.55)
       o.material.transparent=true;o.material.opacity=op;o.material.depthWrite=false
