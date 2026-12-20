@@ -229,33 +229,38 @@ export function mountShowroom(parent,close,options={}){
  root.querySelector('[data-glass-opacity]')?.addEventListener('input',()=>{
   const glass=root.querySelector('[data-tint=glass]');if(glass)glass.dispatchEvent(new Event('input'))
  })
+ const bakeCanvas=document.createElement('canvas')
+ const bakeCtx=bakeCanvas.getContext('2d')
+ let lastBake=''
  async function bakeAndApply(){
   if(!car)return message('Load a car first',true)
-  message('Baking textures…')
+  const plateText=root.querySelector('[data-plate=text]')?.value||''
+  const ext=root.querySelector('[data-tint=exterior]')?.value||'#ffffff'
+  const int=root.querySelector('[data-tint=interior]')?.value||'#ffffff'
+  const key=plateText+'|'+ext+'|'+int
+  if(key===lastBake)return message('No changes since last Apply')
+  message('Baking…')
   let wrote=0
-  // Bake plate
+  // Plate
   const plateTex=await makePlateTexture()
-  const plateUrl=plateTex.image.toDataURL('image/png')
-  if(await writeToSkin('Plate_D.png',plateUrl))wrote++
-  // Bake exterior colour as a simple tinted body texture
-  const ext=root.querySelector('[data-tint=exterior]')?.value
-  if(ext&&ext!=='#ffffff'){
-   const c=document.createElement('canvas');c.width=512;c.height=512
-   const ctx=c.getContext('2d')
-   ctx.fillStyle=ext;ctx.fillRect(0,0,512,512)
-   const url=c.toDataURL('image/png')
+  if(await writeToSkin('Plate_D.png',plateTex.image.toDataURL('image/png')))wrote++
+  plateTex.dispose?.()
+  // Exterior (reuse canvas)
+  if(ext!=='#ffffff'){
+   bakeCanvas.width=1024;bakeCanvas.height=1024
+   bakeCtx.fillStyle=ext;bakeCtx.fillRect(0,0,1024,1024)
+   const url=bakeCanvas.toDataURL('image/png')
    if(await writeToSkin('Skin_00.png',url))wrote++
    if(await writeToSkin('car_paint.png',url))wrote++
   }
-  // Bake interior
-  const int=root.querySelector('[data-tint=interior]')?.value
-  if(int&&int!=='#ffffff'){
-   const c=document.createElement('canvas');c.width=256;c.height=256
-   const ctx=c.getContext('2d')
-   ctx.fillStyle=int;ctx.fillRect(0,0,256,256)
-   if(await writeToSkin('interior.png',c.toDataURL('image/png')))wrote++
+  // Interior
+  if(int!=='#ffffff'){
+   bakeCanvas.width=512;bakeCanvas.height=512
+   bakeCtx.fillStyle=int;bakeCtx.fillRect(0,0,512,512)
+   if(await writeToSkin('interior.png',bakeCanvas.toDataURL('image/png')))wrote++
   }
-  message(wrote?`Baked ${wrote} texture(s) into the AC skin folder`:'Nothing to bake or write failed',!wrote)
+  lastBake=key
+  message(wrote?`Applied ${wrote} texture(s) to the AC skin`:'Nothing written',!wrote)
   saveCustom()
  }
  root.querySelector('[data-cmd=apply-bake]')?.addEventListener('click',bakeAndApply)
