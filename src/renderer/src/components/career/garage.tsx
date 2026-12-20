@@ -20,8 +20,7 @@ export function GarageCollection({ slots, cars, catalog, links, selected, onSele
           <motion.button key={own.uid} onClick={() => onSelect?.(own.uid)} initial={{ opacity: 0, y: reduce ? 0 : 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: reduce ? 0 : i * 0.06 }} whileHover={reduce ? undefined : { y: -4 }}
             style={{ padding: 0, textAlign: 'left', borderRadius: 14, overflow: 'hidden', cursor: 'pointer', color: 'inherit', background: 'rgba(255,255,255,0.02)', border: `1.5px solid ${selected === own.uid ? 'var(--accent)' : 'var(--line)'}` }} data-narrate={def.name}>
             <div style={{ display: 'flex', justifyContent: 'center', padding: 8, position: 'relative' }}>
-              <CarPhoto car={def} link={links[def.id]} width={Math.min(w, 296)} />
-              {(() => { try { const c = localStorage.getItem('apex-ext-' + def.id) || localStorage.getItem('apex-ext-' + def.name); if (!c) return null; return <div style={{ position: 'absolute', inset: 8, background: c, mixBlendMode: 'multiply', opacity: 0.45, pointerEvents: 'none', borderRadius: 8 }} /> } catch { return null } })()}
+              {(() => { try { const p = localStorage.getItem('apex-preview-' + def.name) || localStorage.getItem('apex-preview-' + def.id); if (p) return <img src={p} alt={def.name} style={{ width: Math.min(w, 296), height: 'auto', borderRadius: 8, display: 'block' }} /> } catch {} return <CarPhoto car={def} link={links[def.id]} width={Math.min(w, 296)} /> })()}
             </div>
             <div style={{ padding: '8px 10px' }}>
               <div className="row spread"><b style={{ fontSize: 14 }}>{def.name}</b><span className="chip" style={{ fontSize: 10 }}>{STAGE_LABEL[own.stage]}</span></div>

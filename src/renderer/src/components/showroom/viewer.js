@@ -122,7 +122,23 @@ export function mountShowroom(parent,close,options={}){
    tints:{}
   }
   for(const t of root.querySelectorAll('[data-tint]'))data.tints[t.dataset.tint]=t.value
-  try{localStorage.setItem(customKey(),JSON.stringify(data));if(data.tints.exterior)localStorage.setItem('apex-ext-'+ (chosen.name||''),data.tints.exterior)}catch{}
+  try{
+   localStorage.setItem(customKey(),JSON.stringify(data))
+   if(data.tints.exterior)localStorage.setItem('apex-ext-'+ (chosen.name||''),data.tints.exterior)
+   capturePreview()
+  }catch{}
+ }
+ function capturePreview(){
+  if(!car||!renderer||!chosen)return
+  try{
+   const prevSize=renderer.getSize(new T.Vector2())
+   renderer.setSize(320,180,false)
+   renderer.render(scene,camera)
+   const url=renderer.domElement.toDataURL('image/jpeg',0.7)
+   localStorage.setItem('apex-preview-'+ (chosen.name||''),url)
+   renderer.setSize(prevSize.x,prevSize.y,false)
+   draw()
+  }catch{}
  }
  function loadCustom(){
   if(!chosen||!car)return
