@@ -15,4 +15,13 @@
 .apx-colours select{width:100%;padding:4px 6px;background:#0d121a;border:1px solid #ffffff22;border-radius:4px;color:#fff;font-size:11px}
 .apx-hidden .apx-colours{display:none!important}
 
+.apx-plate{position:absolute;bottom:80px;right:12px;width:240px;max-height:calc(100vh - 200px);z-index:3;background:#0d141cbb;border:1px solid #ffffff20;border-radius:8px;overflow:auto;font-family:Inter,'Segoe UI',sans-serif;scrollbar-width:thin;backdrop-filter:blur(8px);padding:4px 0}
+.apx-plate .al-header{padding:8px 10px 4px;display:flex;justify-content:space-between;align-items:center}
+.apx-plate .al-header strong{font-size:11px;letter-spacing:.4px}
+.apx-plate .al-header button{width:18px;height:18px;padding:0;font-size:10px;border:none;background:#ffffff15;border-radius:4px}
+.apx-plate label{display:flex;flex-direction:column;gap:4px;padding:6px 10px;font-size:10px;color:#8a9aaa;letter-spacing:.6px;text-transform:uppercase}
+.apx-plate input,.apx-plate select{width:100%;padding:4px 6px;background:#0d121a;border:1px solid #ffffff22;border-radius:4px;color:#fff;font-size:11px}
+.apx-plate button{margin:4px 10px;padding:6px;background:#e67e22;border:none;border-radius:4px;color:#fff;font-size:11px;cursor:pointer}
+.apx-hidden .apx-plate{display:none!important}
+
 .apx-buy{display:block;width:calc(100% - 16px);margin:6px 8px 8px;padding:6px 8px;background:#e67e22;border:none;border-radius:6px;color:#fff;font-size:11px;font-weight:600;cursor:pointer}.apx-buy:disabled{background:#e67e2290;cursor:default}.apx-buy:not(:disabled):hover{background:#d35400}

@@ -17,14 +17,22 @@ export function mountShowroom(parent,close,options={}){
  <div class="apx-actions"><button data-cmd="library" aria-expanded="false">Library</button><button data-cmd="photo" hidden>Photo</button><button data-cmd="shop" class="apx-hot" aria-expanded="false">Customise</button><button data-cmd="open">＋ Open KN5</button><button data-cmd="folder">Car folder</button><button data-cmd="shot" title="Save 3840 × 2160 PNG">4K PNG</button>${close?'<button data-cmd="exit" aria-label="Close showroom">✕</button>':''}</div></div>
  <button class="apx-nav apx-prev" data-cmd="prev" title="Previous car (←)" aria-label="Previous car">‹</button><button class="apx-nav apx-next" data-cmd="next" title="Next car (→)" aria-label="Next car">›</button>
  <div class="apx-bottom"><div class="apx-details"><div class="apx-cap">DISPLAY &nbsp; / &nbsp; 01</div><div class="apx-car">Trackside Pavilion</div><div class="apx-note" role="status">Choose a car folder or drop an extracted .kn5 here.</div></div>
- <div class="apx-controls"><button data-cmd="specs">Specifications</button><button data-cmd="colours">Colours</button><select aria-label="Skin" hidden></select><div class="apx-strip">${Object.keys(views).map(v=>`<button data-cmd="${v}">${v}</button>`).join('')}</div><button data-cmd="spin" aria-pressed="false">Orbit</button><button data-cmd="clean" title="Toggle interface (H)">Hide UI</button></div></div>
+ <div class="apx-controls"><button data-cmd="specs">Specifications</button><button data-cmd="colours">Colours</button><button data-cmd="plate">Plate</button><select aria-label="Skin" hidden></select><div class="apx-strip">${Object.keys(views).map(v=>`<button data-cmd="${v}">${v}</button>`).join('')}</div><button data-cmd="spin" aria-pressed="false">Orbit</button><button data-cmd="clean" title="Toggle interface (H)">Hide UI</button></div></div>
  <div class="apx-drop" hidden>Drop a KN5 with optional DDS skin files</div><div class="apx-toast" role="alert" hidden></div>
  <aside class="apx-specs" hidden><div class="al-header"><strong>Specifications</strong><button data-cmd="specs" aria-label="Close specs">✕</button></div><dl></dl>${options.purchase?`<button data-cmd="buy" class="apx-buy" ${options.purchase.disabled?'disabled':''}>${options.purchase.label}</button>`:''}</aside>
  <aside class="apx-colours" hidden><div class="al-header"><strong>Colours</strong><button data-cmd="colours" aria-label="Close colours">✕</button></div>
-  <label>Exterior <select data-cat="exterior"></select></label>
-  <label>Interior <select data-cat="interior"></select></label>
-  <label>Alloys <select data-cat="alloys"></select></label>
-  <label>Trim <select data-cat="trim"></select></label>
+  <label>Exterior <select data-cat="exterior"></select><input type="color" data-tint="exterior" value="#ffffff"></label>
+  <label>Interior <select data-cat="interior"></select><input type="color" data-tint="interior" value="#ffffff"></label>
+  <label>Alloys <select data-cat="alloys"></select><input type="color" data-tint="alloys" value="#ffffff"></label>
+  <label>Trim <select data-cat="trim"></select><input type="color" data-tint="trim" value="#ffffff"></label>
+ </aside>
+ <aside class="apx-plate" hidden><div class="al-header"><strong>License Plate</strong><button data-cmd="plate" aria-label="Close plate">✕</button></div>
+  <label>Text <input data-plate="text" maxlength="12" placeholder="ABC 123" value="APEX"></label>
+  <label>Style <select data-plate="style"><option value="eu">European</option><option value="us">US</option><option value="jp">Japanese</option><option value="plain">Plain</option></select></label>
+  <label>Bg <input type="color" data-plate="bg" value="#ffffff"></label>
+  <label>Text colour <input type="color" data-plate="fg" value="#000000"></label>
+  <button data-plate="apply">Apply plate</button>
+  <button data-plate="install">Install to AC skin</button>
  </aside>
  <input type="file" accept=".kn5,.dds,.png" multiple hidden data-files><input type="file" webkitdirectory multiple hidden data-dir>
  <button class="apx-show" data-cmd="clean" hidden>Show UI</button>`
@@ -70,13 +78,59 @@ export function mountShowroom(parent,close,options={}){
  for(const input of root.querySelectorAll('input[type=file]'))listen(input,'change',()=>{openFiles(input.files);input.value=''})
  for(const ev of ['dragenter','dragover','dragleave','drop'])listen(root,ev,e=>{e.preventDefault();if(ev==='drop'){drop.hidden=true;openFiles(e.dataTransfer.files)}else if(ev!=='dragleave')drop.hidden=false;else if(!root.contains(e.relatedTarget))drop.hidden=true})
  function hide(){if(shop.visible)shop.close();hidden=!hidden;root.classList.toggle('apx-hidden',hidden);$('.apx-show').hidden=!hidden}
+ async function makePlateTexture(){
+  const text=root.querySelector('[data-plate=text]').value||'APEX'
+  const style=root.querySelector('[data-plate=style]').value
+  const bg=root.querySelector('[data-plate=bg]').value
+  const fg=root.querySelector('[data-plate=fg]').value
+  const c=document.createElement('canvas');c.width=512;c.height=256
+  const ctx=c.getContext('2d')
+  ctx.fillStyle=bg;ctx.fillRect(0,0,512,256)
+  if(style==='eu'){ctx.fillStyle='#003399';ctx.fillRect(0,0,60,256);ctx.fillStyle='#ffcc00';ctx.font='bold 40px sans-serif';ctx.fillText('EU',8,140)}
+  else if(style==='us'){ctx.strokeStyle='#000';ctx.lineWidth=8;ctx.strokeRect(4,4,504,248)}
+  else if(style==='jp'){ctx.fillStyle='#1a5f1a';ctx.fillRect(0,0,512,40);ctx.fillStyle='#fff';ctx.font='20px sans-serif';ctx.fillText('JAPAN',180,28)}
+  ctx.fillStyle=fg;ctx.font='bold 72px monospace';ctx.textAlign='center';ctx.textBaseline='middle'
+  ctx.fillText(text.toUpperCase(),style==='eu'?280:256,140)
+  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true
+  return tex
+ }
+ async function applyPlate(){
+  if(!car)return message('Load a car first',true)
+  const tex=await makePlateTexture()
+  car.traverse(o=>{
+   if(o.isMesh&&/plate/i.test(o.name+ (o.material?.name||''))){
+    if(o.material.map)o.material.map.dispose()
+    o.material.map=tex;o.material.needsUpdate=true
+   }
+  })
+  draw();message('Plate applied')
+ }
+ root.querySelector('[data-plate=apply]').onclick=applyPlate
+ root.querySelector('[data-plate=install]').onclick=()=>message('Install writes Plate_D.png to the active skin folder (coming in next build)')
+ for(const tint of root.querySelectorAll('[data-tint]')){
+  tint.oninput=()=>{
+   if(!car)return
+   const cat=tint.dataset.tint
+   const col=new T.Color(tint.value)
+   car.traverse(o=>{
+    if(!o.isMesh||!o.material)return
+    const n=(o.material.name||'')+(o.name||'')
+    const match=cat==='exterior'?/paint|body|livery|carpaint/i.test(n):
+                cat==='interior'?/int|seat|cloth|leather|dash/i.test(n):
+                cat==='alloys'?/rim|wheel|alloy|disc/i.test(n):
+                /trim|plastic|carbon|chrome|badge/i.test(n)
+    if(match){o.material.color.copy(col);o.material.needsUpdate=true}
+   })
+   draw()
+  }
+ }
  async function capture(){if(capturing||loading||dead)return;await env.ready;if(dead||capturing||loading)return;capturing=true;const size=renderer.getSize(new T.Vector2()),ratio=renderer.getPixelRatio(),fov=camera.fov,aspect=camera.aspect
   try{renderer.setPixelRatio(1);renderer.setSize(3840,2160,false);camera.aspect=16/9;camera.fov=2*Math.atan(Math.tan(fov*Math.PI/360)*Math.min(1.24,Math.max(.68,aspect/camera.aspect)))*180/Math.PI;camera.updateProjectionMatrix();renderer.render(scene,camera)
    const png=await new Promise(r=>renderer.domElement.toBlob(r,'image/png'));if(!png)throw new Error('No PNG returned');if(dead)return
    const url=URL.createObjectURL(png),a=document.createElement('a');a.download='APEX-'+(chosen?.name.replace(/\.kn5$/i,'')||'Trackside')+'-4K.png';a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);message('3840 × 2160 PNG ready')
   }catch{message('4K export unavailable on this graphics device.',true)}finally{if(!dead){renderer.setPixelRatio(ratio);renderer.setSize(size.x,size.y,false);camera.aspect=aspect;camera.fov=fov;camera.updateProjectionMatrix();capturing=false;draw()}}
  }
- listen(root,'click',e=>{const cmd=e.target.closest('button')?.dataset.cmd;if(!cmd)return;if(cmd==='library')collectionView.toggle();else if(cmd==='photo')collectionView.photo();else if(cmd==='shop')shop.toggle();else if(cmd==='buy'){options.purchase?.buy();const b=e.target.closest('button');if(b){b.textContent='Owned';b.disabled=true}}else if(cmd==='prev'||cmd==='next')collectionView.move(cmd==='next'?1:-1);else if(cmd in views)go(cmd);else if(cmd==='spin')spin(!controls.autoRotate);else if(cmd==='clean')hide();else if(cmd==='specs'){const p=root.querySelector('.apx-specs');p.hidden=!p.hidden}else if(cmd==='colours'){const p=root.querySelector('.apx-colours');p.hidden=!p.hidden}else if(cmd==='open')$('[data-files]').click();else if(cmd==='folder')$('[data-dir]').click();else if(cmd==='shot')capture();else if(cmd==='exit')close?.()})
+ listen(root,'click',e=>{const cmd=e.target.closest('button')?.dataset.cmd;if(!cmd)return;if(cmd==='library')collectionView.toggle();else if(cmd==='photo')collectionView.photo();else if(cmd==='shop')shop.toggle();else if(cmd==='buy'){options.purchase?.buy();const b=e.target.closest('button');if(b){b.textContent='Owned';b.disabled=true}}else if(cmd==='prev'||cmd==='next')collectionView.move(cmd==='next'?1:-1);else if(cmd in views)go(cmd);else if(cmd==='spin')spin(!controls.autoRotate);else if(cmd==='clean')hide();else if(cmd==='specs'){const p=root.querySelector('.apx-specs');p.hidden=!p.hidden}else if(cmd==='colours'){const p=root.querySelector('.apx-colours');p.hidden=!p.hidden}else if(cmd==='plate'){const p=root.querySelector('.apx-plate');p.hidden=!p.hidden}else if(cmd==='open')$('[data-files]').click();else if(cmd==='folder')$('[data-dir]').click();else if(cmd==='shot')capture();else if(cmd==='exit')close?.()})
  listen(renderer.domElement,'dblclick',()=>go('Hero'));listen(renderer.domElement,'webglcontextlost',e=>{e.preventDefault();message('Graphics context lost. Reopen the showroom if it does not recover.',true)})
  listen(window,'keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey||e.target===sel||e.target.tagName==='INPUT')return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();e.stopPropagation();if(!e.repeat)collectionView.move(e.key==='ArrowRight'?1:-1)}else if(e.key==='Escape'){if(shop.visible)shop.close();else if(hidden)hide();else close?.()}else if(e.key.toLowerCase()==='h')hide();else if(e.key.toLowerCase()==='r')go('Hero')})
  return ()=>{dead=true;collectionView.stop();cancelAnimationFrame(queued);clearTimeout(msgTimer);ctl.abort();ro.disconnect();controls.dispose();env.dispose();release();renderer.dispose();root.remove()}
