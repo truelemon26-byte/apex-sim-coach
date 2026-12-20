@@ -18,8 +18,8 @@ export function ShowroomButton() {
       else if (!event.shiftKey && document.activeElement===els[els.length-1]) { event.preventDefault(); els[0].focus() }
     }
     host.addEventListener('keydown',prevent)
-    import('./viewer.js').then(({mountShowroom})=>{
-      if (!canceled) dispose=mountShowroom(host,close)
+    Promise.all([import('./viewer.js'),import('./careerAdapter')]).then(([{mountShowroom},{careerOptions}])=>{
+      if (!canceled) dispose=mountShowroom(host,close,careerOptions())
     }).catch(()=>{
       if (canceled) return
       const b=document.createElement('button');b.className='btn';b.textContent='Showroom unavailable — return to Garage';b.onclick=close;host.appendChild(b)

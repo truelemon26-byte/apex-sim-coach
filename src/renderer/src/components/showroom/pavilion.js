@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {makeFurniture} from './furniture.js'
+import {lookup} from './upgrades.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import circuit from './assets/circuit.jpg'
 import stone from './assets/basalt.jpg'
@@ -91,7 +93,31 @@ export function pavilion(scene,renderer,changed){
  const ready=Promise.all(loads).then(ok=>{
   if(!alive)return false
   const probe=new T.Scene();probe.background=scene.background;const shell=room.clone();probe.add(shell);probe.add(hemi.clone(),sun.clone());const boxLight=new T.MeshBasicMaterial({color:new T.Color(4.6,4.8,5.1)});const windowLight=new T.MeshBasicMaterial({color:new T.Color(1.5,1.65,1.85),side:T.BackSide});shell.traverse(o=>{if(o.material===light)o.material=boxLight;if(o.material===horizon)o.material=windowLight})
-  env=pm.fromScene(probe,.008,.1,65,{size:256,position:new T.Vector3(0,1,0)});scene.environment=env.texture;scene.environmentIntensity=.76;boxLight.dispose();windowLight.dispose();pm.dispose();changed();return ok.every(Boolean)
+  env=pm.fromScene(probe,.008,.1,65,{size:256,position:new T.Vector3(0,1,0)});scene.environment=env.texture;boxLight.dispose();windowLight.dispose();pm.dispose();changed();return ok.every(Boolean)
  })
- return {ready,dispose(){alive=false;sun.shadow.dispose();env?.dispose();if(!env)pm.dispose();scene.environment=null;disposeTree(room);room.removeFromParent()}}
+ const furniture=makeFurniture(room)
+ const tiles=drawn(1024,1024,(c,w)=>{for(let i=0;i<12;i++)for(let j=0;j<12;j++){c.fillStyle=(i+j)%2?'#35383c':'#e7e8e8';c.fillRect(i*w/12,j*w/12,w/12+1,w/12+1);c.strokeStyle='#888a8c';c.lineWidth=1.6;c.strokeRect(i*w/12,j*w/12,w/12,w/12)}})
+ const white=new T.Color(0xffffff),wall=new T.Color(),shine=new T.Color(),edgeTint=new T.Color()
+ function apply(look){
+  const t=lookup(look.theme),l=lookup(look.light),f=lookup(look.floor)
+  wall.set(look.theme==='bespoke'?look.wall:t.color);const trim=look.theme==='bespoke'?look.trim:t.accent
+  carbon.color.copy(wall);dark.color.copy(wall).multiplyScalar(.54);iron.color.copy(wall).lerp(white,.082)
+  ember.color.set(trim);accent.color.set(trim)
+  const custom=look.light==='rgb',power=custom?look.intensity/100:1
+  shine.set(custom?look.beam:l.color);edgeTint.set(custom?look.rim:l.color)
+  light.color.copy(shine).multiplyScalar(power);sun.color.copy(shine).lerp(white,custom?.24:.38);sun.intensity=1.75*power
+  edge.color.copy(edgeTint).lerp(white,.12);edge.intensity=(look.light==='day'?1.3:2.7)*power
+  hemi.color.copy(shine).lerp(white,.53);hemi.intensity=.69*Math.sqrt(power)
+  scene.environmentIntensity=.76*(.48+.52*power)
+  const floor=look.floor==='resin'?look.resin:f.color, grid=look.floor==='grid'
+  for(const m of [diskMat,basalt]){
+   const map=grid?tiles:color;if(m.map!==map){m.map=map;m.needsUpdate=true}
+   m.color.set(grid?'#ffffff':floor);if(!grid&&m===basalt)m.color.multiplyScalar(1.47)
+   m.roughness=look.floor==='resin'?.92-.79*look.finish/100:look.floor==='slate'?.39:grid?.43:m===basalt?.85:.64
+   m.metalness=look.floor==='copper'?.74:look.floor==='resin'?.36:m===basalt?.06:.24
+  }
+  for(const [key,group] of Object.entries(furniture))group.visible=look.furniture.includes(key)
+  renderer.shadowMap.needsUpdate=true;changed()
+ }
+ return {ready,apply,dispose(){alive=false;tiles.dispose();color.dispose();sun.shadow.dispose();env?.dispose();if(!env)pm.dispose();scene.environment=null;disposeTree(room);room.removeFromParent()}}
 }

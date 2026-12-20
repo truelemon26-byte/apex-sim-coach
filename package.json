@@ -1,7 +1,7 @@
 {
   "name": "apex-sim-coach",
   "productName": "Apex Career Sim",
-  "version": "1.0.14",
+  "version": "1.0.15",
   "description": "Zero-to-pro sim racing coach: multi-sim telemetry, lap analysis, AI coaching and a 12-month programme.",
   "main": "out/main/index.js",
   "author": "Liam Gate",
