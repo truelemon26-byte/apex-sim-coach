@@ -69,7 +69,7 @@ export function collection(root,options,actions){
       }
     }
     const applySkin=async s=>{if(row.skin){const next=await row.skin(s);if(next&&!stale()){const m=new Map();for(const t of next.textures||[])m.set(base(t.name),t.data);await actions.mount(next.model,m,next.name,s,stale)}}else if(row.local){row.key=s;requestRow(index)}}
-    select.onchange=()=>applySkin(select.value)
+    select.onchange=()=>{if(select.value){const ext=root.querySelector('[data-tint=exterior]');if(ext)ext.value='#ffffff'};applySkin(select.value)}
     if(actions.specs&&row.specs)row.specs().then(info=>{if(!stale())actions.specs(info)}).catch(()=>{})
     if(justPhoto)actions.message('No local preview photo. Showing 3D instead.')
    }catch(err){if(stale())continue;const reason=err.message||'Could not open car.';note.textContent=reason;note.title=note.textContent;root.dataset.loaded='unavailable';actions.message(note.textContent,true);hidePhoto()}

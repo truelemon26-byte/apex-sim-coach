@@ -127,7 +127,7 @@ export function mountShowroom(parent,close,options={}){
   draw()
   const dataUrl=tex.image.toDataURL('image/png')
   const wrote=await writeToSkin('Plate_D.png',dataUrl)
-  message(hit?(wrote?'Plate applied and written to AC skin':'Plate applied (AC write failed)'):'No plate material found',!hit||!wrote)
+  message(hit?(wrote?'Plate applied and written to AC skin':'Plate applied in showroom — AC write failed (path missing or folder not writable)'):'No plate material found',!hit)
   saveCustom()
  }
  function customKey(){return 'apex-custom-'+(chosen?.name||'unknown')}
@@ -218,18 +218,14 @@ export function mountShowroom(parent,close,options={}){
     if(!o.isMesh||!o.material)return
     const n=((o.material.name||'')+' '+(o.name||'')).toLowerCase()
     let match=false
-    if(cat==='exterior') match=(/paint|body|livery|carpaint|skin|exterior|ext_|car_paint|bodypaint|body_paint/.test(n)||(!/int|seat|dash|cabin|rim|wheel|alloy|glass|window|interior|door|handle|light|lamp|skirt|arch|splitter|aero|surround|frame|plastic|trim|bumper|grill|badge|mirror|caliper|spoke|disc/.test(n)))&&!/int|seat|dash|cabin|rim|wheel|alloy|glass|window|interior|door|handle|light|lamp|skirt|arch|splitter|aero|surround|frame|plastic|trim|bumper/.test(n)
+    if(cat==='exterior') match=/paint|body|livery|carpaint|skin|exterior|ext_|car_paint|bodypaint|body_paint|diffuse/.test(n)||(!/int|seat|dash|cabin|rim|wheel|alloy|glass|window|interior|door|handle|light|lamp|skirt|arch|splitter|aero|surround|frame|plastic|trim|bumper|grill|badge|mirror|caliper|spoke|disc|tyre|tire/.test(n))
     else if(cat==='interior') match=/int(erior)?|seat|cloth|leather|dash|cabin|cockpit/.test(n)&&!/paint|body|livery|carpaint|exterior/.test(n)
     else if(cat==='alloys') match=/rim|wheel|alloy|disc|caliper|spoke/.test(n)
     else if(cat==='glass') match=/glass|window|windscreen|windshield|rear.?glass|back.?window|side.?glass/.test(n)
     else match=/trim|plastic|carbon|chrome|badge|grill|skirt|arch|splitter|aero|surround|frame|bumper|mirror|side.?skirt/.test(n)&&!/paint|body|livery|carpaint|glass|window|int|seat/.test(n)
-    else if(cat==='interior') match=/int(erior)?|seat|cloth|leather|dash|cabin|cockpit/.test(n)&&!/paint|body|livery|carpaint|exterior/.test(n)
-    else if(cat==='alloys') match=/rim|wheel|alloy|disc|caliper|spoke/.test(n)
-    else if(cat==='glass') match=/glass|window|windscreen|windshield|rear.?glass|back.?window|side.?glass/.test(n)
-    else match=/trim|plastic|carbon|chrome|badge|grill|skirt|bumper|mirror/.test(n)&&!/paint|body|livery|carpaint|glass|window|int|seat/.test(n)
     if(match){
      o.material.color.copy(col);o.material.needsUpdate=true
-     if(cat==='exterior'&&tint.value!=='#ffffff'){if(o.material.map){o.material.map=null}}
+     if(cat==='exterior'&&tint.value!=='#ffffff'){o.material.map=null;o.material.needsUpdate=true}
      if(cat==='glass'){
       const op=parseFloat(root.querySelector('[data-glass-opacity]')?.value||0.55)
       o.material.transparent=true;o.material.opacity=op;o.material.depthWrite=false
