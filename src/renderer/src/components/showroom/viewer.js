@@ -25,7 +25,8 @@ export function mountShowroom(parent,close,options={}){
   <label>Interior <input type="color" data-tint="interior" value="#ffffff" title="Seats / dash"></label>
   <label>Alloys <input type="color" data-tint="alloys" value="#ffffff" title="Wheels"></label>
   <label>Trim <input type="color" data-tint="trim" value="#ffffff" title="Plastic / carbon"></label>
-  <label>Glass <input type="color" data-tint="glass" value="#88aacc" title="Windows"> <input type="range" data-glass-opacity min="0.2" max="0.9" step="0.05" value="0.65" title="Transparency"></label>
+  <label>Glass <input type="color" data-tint="glass" value="#88aacc" title="Windows"></label>
+  <label>Glass opacity <input type="range" data-glass-opacity min="0.15" max="0.85" step="0.05" value="0.55" title="Transparency"></label>
   <button data-cmd="reset-colours">Reset colours</button>
   <button data-cmd="apply-bake">Apply to AC</button>
  </aside>
@@ -175,7 +176,7 @@ export function mountShowroom(parent,close,options={}){
       if(!o.isMesh||!o.material)return
       const n=((o.material.name||'')+' '+(o.name||'')).toLowerCase()
       let match=false
-      if(cat==='exterior') match=/paint|body|livery|carpaint/.test(n)&&!/int|seat|dash|cabin|rim|wheel|alloy|plastic|trim|grill|skirt|bumper|glass|window|interior/.test(n)
+      if(cat==='exterior') match=/paint|body|livery|carpaint|skin|exterior/.test(n)&&!/int|seat|dash|cabin|rim|wheel|alloy|plastic|trim|grill|skirt|bumper|glass|window|interior|door|handle/.test(n)
       else if(cat==='interior') match=/int(erior)?|seat|cloth|leather|dash|cabin|cockpit/.test(n)&&!/paint|body|livery|carpaint|exterior/.test(n)
       else if(cat==='alloys') match=/rim|wheel|alloy|disc|caliper|spoke/.test(n)
       else if(cat==='glass') match=/glass|window|windscreen|windshield/.test(n)
@@ -210,16 +211,17 @@ export function mountShowroom(parent,close,options={}){
     if(!o.isMesh||!o.material)return
     const n=((o.material.name||'')+' '+(o.name||'')).toLowerCase()
     let match=false
-    if(cat==='exterior') match=/^(body[_ ]?paint|car[_ ]?paint|paint|carpaint|livery|skin)/.test(n)||(/paint|body|livery|carpaint/.test(n)&&!/int|seat|dash|cabin|rim|wheel|alloy|plastic|trim|grill|skirt|bumper|glass|window|interior/.test(n))
+    if(cat==='exterior') match=/paint|body|livery|carpaint|skin|exterior/.test(n)&&!/int|seat|dash|cabin|rim|wheel|alloy|plastic|trim|grill|skirt|bumper|glass|window|interior|door|handle/.test(n)
     else if(cat==='interior') match=/int(erior)?|seat|cloth|leather|dash|cabin|cockpit/.test(n)&&!/paint|body|livery|carpaint|exterior/.test(n)
     else if(cat==='alloys') match=/rim|wheel|alloy|disc|caliper|spoke/.test(n)
-    else if(cat==='glass') match=/glass|window|windscreen|windshield/.test(n)
+    else if(cat==='glass') match=/glass|window|windscreen|windshield|rear.?glass|back.?window|side.?glass/.test(n)
     else match=/trim|plastic|carbon|chrome|badge|grill|skirt|bumper|mirror/.test(n)&&!/paint|body|livery|carpaint|glass|window|int|seat/.test(n)
     if(match){
      o.material.color.copy(col);o.material.needsUpdate=true
+     if(cat==='exterior'){if(o.material.map){o.material.map=null} } // solid colour matches picker
      if(cat==='glass'){
-      const op=parseFloat(root.querySelector('[data-glass-opacity]')?.value||0.65)
-      o.material.transparent=true;o.material.opacity=op;o.material.depthWrite=op>0.7
+      const op=parseFloat(root.querySelector('[data-glass-opacity]')?.value||0.55)
+      o.material.transparent=true;o.material.opacity=op;o.material.depthWrite=false
      }
     }
    })
@@ -247,29 +249,28 @@ export function mountShowroom(parent,close,options={}){
   const ext=root.querySelector('[data-tint=exterior]')?.value||'#ffffff'
   const int=root.querySelector('[data-tint=interior]')?.value||'#ffffff'
   const key=plateText+'|'+style+'|'+bg+'|'+fg+'|'+ext+'|'+int
-  if(key===lastBakeKey)return message('No changes since last Apply')
   message('Baking…')
   const jobs=[]
   // Plate
   const plateTex=await makePlateTexture()
   const plateUrl=plateTex.image.toDataURL('image/png')
   plateTex.dispose?.()
-  if(plateUrl!==lastUrls.get('Plate_D.png'))jobs.push(writeToSkin('Plate_D.png',plateUrl).then(ok=>ok&&lastUrls.set('Plate_D.png',plateUrl)))
+  jobs.push(writeToSkin('Plate_D.png',plateUrl).then(ok=>{if(ok)lastUrls.set('Plate_D.png',plateUrl);return ok}))
   // Exterior
   if(ext!=='#ffffff'){
    const url=solid(ext,1024,1024)
-   if(url!==lastUrls.get('Skin_00.png'))jobs.push(writeToSkin('Skin_00.png',url).then(ok=>ok&&lastUrls.set('Skin_00.png',url)))
-   if(url!==lastUrls.get('car_paint.png'))jobs.push(writeToSkin('car_paint.png',url).then(ok=>ok&&lastUrls.set('car_paint.png',url)))
+   jobs.push(writeToSkin('Skin_00.png',url).then(ok=>{if(ok)lastUrls.set('Skin_00.png',url);return ok}))
+   jobs.push(writeToSkin('car_paint.png',url).then(ok=>{if(ok)lastUrls.set('car_paint.png',url);return ok}))
   }
   // Interior
   if(int!=='#ffffff'){
    const url=solid(int,512,512)
-   if(url!==lastUrls.get('interior.png'))jobs.push(writeToSkin('interior.png',url).then(ok=>ok&&lastUrls.set('interior.png',url)))
+   jobs.push(writeToSkin('interior.png',url).then(ok=>{if(ok)lastUrls.set('interior.png',url);return ok}))
   }
   const results=await Promise.all(jobs)
   const wrote=results.filter(Boolean).length
   lastBakeKey=key
-  message(wrote?`Applied ${wrote} texture(s) to the AC skin`:'Nothing new to write',!wrote)
+  message(wrote?`Applied ${wrote} texture(s) to the AC skin`:'Write failed — check car is linked and AC folder is writable',!wrote)
   saveCustom()
  }
  root.querySelector('[data-cmd=apply-bake]')?.addEventListener('click',bakeAndApply)
