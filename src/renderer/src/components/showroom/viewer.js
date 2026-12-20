@@ -21,10 +21,11 @@ export function mountShowroom(parent,close,options={}){
  <div class="apx-drop" hidden>Drop a KN5 with optional DDS skin files</div><div class="apx-toast" role="alert" hidden></div>
  <aside class="apx-specs" hidden><div class="al-header"><strong>Specifications</strong><button data-cmd="specs" aria-label="Close specs">✕</button></div><dl></dl>${options.purchase?`<button data-cmd="buy" class="apx-buy" ${options.purchase.disabled?'disabled':''}>${options.purchase.label}</button>`:''}</aside>
  <aside class="apx-colours" hidden><div class="al-header"><strong>Colours</strong><button data-cmd="colours" aria-label="Close colours">✕</button></div>
-  <label>Exterior <select data-cat="exterior"></select><input type="color" data-tint="exterior" value="#ffffff"></label>
-  <label>Interior <select data-cat="interior"></select><input type="color" data-tint="interior" value="#ffffff"></label>
-  <label>Alloys <select data-cat="alloys"></select><input type="color" data-tint="alloys" value="#ffffff"></label>
-  <label>Trim <select data-cat="trim"></select><input type="color" data-tint="trim" value="#ffffff"></label>
+  <label>Exterior <input type="color" data-tint="exterior" value="#ffffff" title="Body paint"></label>
+  <label>Interior <input type="color" data-tint="interior" value="#ffffff" title="Seats / dash"></label>
+  <label>Alloys <input type="color" data-tint="alloys" value="#ffffff" title="Wheels"></label>
+  <label>Trim <input type="color" data-tint="trim" value="#ffffff" title="Plastic / carbon"></label>
+  <button data-cmd="reset-colours">Reset colours</button>
  </aside>
  <aside class="apx-plate" hidden><div class="al-header"><strong>License Plate</strong><button data-cmd="plate" aria-label="Close plate">✕</button></div>
   <label>Text <input data-plate="text" maxlength="12" placeholder="ABC 123" value="APEX"></label>
@@ -114,16 +115,22 @@ export function mountShowroom(parent,close,options={}){
    const col=new T.Color(tint.value)
    car.traverse(o=>{
     if(!o.isMesh||!o.material)return
-    const n=(o.material.name||'')+(o.name||'')
-    const match=cat==='exterior'?/paint|body|livery|carpaint/i.test(n):
-                cat==='interior'?/int|seat|cloth|leather|dash/i.test(n):
-                cat==='alloys'?/rim|wheel|alloy|disc/i.test(n):
-                /trim|plastic|carbon|chrome|badge/i.test(n)
+    const n=((o.material.name||'')+' '+(o.name||'')).toLowerCase()
+    const match=cat==='exterior'?/paint|body|livery|carpaint|skin|exterior/.test(n):
+                cat==='interior'?/int|seat|cloth|leather|dash|cabin|cockpit|interior/.test(n):
+                cat==='alloys'?/rim|wheel|alloy|disc|caliper|spoke/.test(n):
+                /trim|plastic|carbon|chrome|badge|metal|mirror/.test(n)
     if(match){o.material.color.copy(col);o.material.needsUpdate=true}
    })
    draw()
   }
  }
+ root.querySelector('[data-cmd=reset-colours]')?.addEventListener('click',()=>{
+  if(!car)return
+  car.traverse(o=>{if(o.isMesh&&o.material){o.material.color.set(0xffffff);o.material.needsUpdate=true}})
+  for(const t of root.querySelectorAll('[data-tint]'))t.value='#ffffff'
+  draw();message('Colours reset')
+ })
  async function capture(){if(capturing||loading||dead)return;await env.ready;if(dead||capturing||loading)return;capturing=true;const size=renderer.getSize(new T.Vector2()),ratio=renderer.getPixelRatio(),fov=camera.fov,aspect=camera.aspect
   try{renderer.setPixelRatio(1);renderer.setSize(3840,2160,false);camera.aspect=16/9;camera.fov=2*Math.atan(Math.tan(fov*Math.PI/360)*Math.min(1.24,Math.max(.68,aspect/camera.aspect)))*180/Math.PI;camera.updateProjectionMatrix();renderer.render(scene,camera)
    const png=await new Promise(r=>renderer.domElement.toBlob(r,'image/png'));if(!png)throw new Error('No PNG returned');if(dead)return
