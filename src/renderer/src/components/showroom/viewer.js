@@ -231,36 +231,45 @@ export function mountShowroom(parent,close,options={}){
  })
  const bakeCanvas=document.createElement('canvas')
  const bakeCtx=bakeCanvas.getContext('2d')
- let lastBake=''
+ let lastBakeKey=''
+ const lastUrls=new Map()
+ function solid(color,w,h){
+  bakeCanvas.width=w;bakeCanvas.height=h
+  bakeCtx.fillStyle=color;bakeCtx.fillRect(0,0,w,h)
+  return bakeCanvas.toDataURL('image/png')
+ }
  async function bakeAndApply(){
   if(!car)return message('Load a car first',true)
   const plateText=root.querySelector('[data-plate=text]')?.value||''
+  const style=root.querySelector('[data-plate=style]')?.value||'eu'
+  const bg=root.querySelector('[data-plate=bg]')?.value||'#fff'
+  const fg=root.querySelector('[data-plate=fg]')?.value||'#000'
   const ext=root.querySelector('[data-tint=exterior]')?.value||'#ffffff'
   const int=root.querySelector('[data-tint=interior]')?.value||'#ffffff'
-  const key=plateText+'|'+ext+'|'+int
-  if(key===lastBake)return message('No changes since last Apply')
+  const key=plateText+'|'+style+'|'+bg+'|'+fg+'|'+ext+'|'+int
+  if(key===lastBakeKey)return message('No changes since last Apply')
   message('Baking…')
-  let wrote=0
+  const jobs=[]
   // Plate
   const plateTex=await makePlateTexture()
-  if(await writeToSkin('Plate_D.png',plateTex.image.toDataURL('image/png')))wrote++
+  const plateUrl=plateTex.image.toDataURL('image/png')
   plateTex.dispose?.()
-  // Exterior (reuse canvas)
+  if(plateUrl!==lastUrls.get('Plate_D.png'))jobs.push(writeToSkin('Plate_D.png',plateUrl).then(ok=>ok&&lastUrls.set('Plate_D.png',plateUrl)))
+  // Exterior
   if(ext!=='#ffffff'){
-   bakeCanvas.width=1024;bakeCanvas.height=1024
-   bakeCtx.fillStyle=ext;bakeCtx.fillRect(0,0,1024,1024)
-   const url=bakeCanvas.toDataURL('image/png')
-   if(await writeToSkin('Skin_00.png',url))wrote++
-   if(await writeToSkin('car_paint.png',url))wrote++
+   const url=solid(ext,1024,1024)
+   if(url!==lastUrls.get('Skin_00.png'))jobs.push(writeToSkin('Skin_00.png',url).then(ok=>ok&&lastUrls.set('Skin_00.png',url)))
+   if(url!==lastUrls.get('car_paint.png'))jobs.push(writeToSkin('car_paint.png',url).then(ok=>ok&&lastUrls.set('car_paint.png',url)))
   }
   // Interior
   if(int!=='#ffffff'){
-   bakeCanvas.width=512;bakeCanvas.height=512
-   bakeCtx.fillStyle=int;bakeCtx.fillRect(0,0,512,512)
-   if(await writeToSkin('interior.png',bakeCanvas.toDataURL('image/png')))wrote++
+   const url=solid(int,512,512)
+   if(url!==lastUrls.get('interior.png'))jobs.push(writeToSkin('interior.png',url).then(ok=>ok&&lastUrls.set('interior.png',url)))
   }
-  lastBake=key
-  message(wrote?`Applied ${wrote} texture(s) to the AC skin`:'Nothing written',!wrote)
+  const results=await Promise.all(jobs)
+  const wrote=results.filter(Boolean).length
+  lastBakeKey=key
+  message(wrote?`Applied ${wrote} texture(s) to the AC skin`:'Nothing new to write',!wrote)
   saveCustom()
  }
  root.querySelector('[data-cmd=apply-bake]')?.addEventListener('click',bakeAndApply)
