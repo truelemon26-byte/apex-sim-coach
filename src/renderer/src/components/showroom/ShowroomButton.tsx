@@ -18,9 +18,7 @@ export function ShowroomButton({selected}:{selected?:string|null}) {
       else if (!event.shiftKey && document.activeElement===els[els.length-1]) { event.preventDefault(); els[0].focus() }
     }
     host.addEventListener('keydown',prevent)
-    Promise.all([import('./viewer.js'),import('./careerAdapter')]).then(([{
-mountShowroom},{
-careerOptions}])=>{
+    Promise.all([import('./viewer.js'),import('./careerAdapter')]).then(([{mountShowroom},{careerOptions}])=>{
       if (!canceled) dispose=mountShowroom(host,close,careerOptions(selected))
     }).catch(()=>{
       if (canceled) return

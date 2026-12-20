@@ -1,0 +1,75 @@
+import * as T from 'three'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { pavilion, disposeTree, contactShade } from './pavilion.js'
+import { loadKn5 } from './kn5.js'
+import badge from './assets/apex.svg'
+import './showroom.css'
+import './studio.css'
+
+const views={Hero:[.81,.164],Front:[0,.119],Side:[Math.PI/2,.113],Rear:[Math.PI,.128],High:[-.64,.51]}
+import {openShop} from './shop.js'
+import {collection} from './collection.js'
+const furnitureViews={cabinet:.81,bench:2.53,racks:-.415,lounge:1.75}
+export function mountShowroom(parent,close,options={}){
+ const root=document.createElement('section');root.className='apx-studio';root.setAttribute('aria-label','APEX trackside showroom');root.tabIndex=-1
+ root.innerHTML=`<div class="apx-stage"></div>
+ <div class="apx-top"><div class="apx-title"><img alt="APEX"/><div><strong>APEX</strong><span>TRACKSIDE &nbsp; / &nbsp; SHOWROOM</span></div></div>
+ <div class="apx-actions"><button data-cmd="shop" class="apx-hot" aria-expanded="false">Customise</button><button data-cmd="open">＋ Open KN5</button><button data-cmd="folder">Car folder</button><button data-cmd="shot" title="Save 3840 × 2160 PNG">4K PNG</button>${close?'<button data-cmd="exit" aria-label="Close showroom">✕</button>':''}</div></div>
+ <button class="apx-nav apx-prev" data-cmd="prev" title="Previous car (←)" aria-label="Previous car">‹</button><button class="apx-nav apx-next" data-cmd="next" title="Next car (→)" aria-label="Next car">›</button>
+ <div class="apx-bottom"><div class="apx-details"><div class="apx-cap">DISPLAY &nbsp; / &nbsp; 01</div><div class="apx-car">Trackside Pavilion</div><div class="apx-note" role="status">Choose a car folder or drop an extracted .kn5 here.</div></div>
+ <div class="apx-controls"><select aria-label="Skin" hidden></select><div class="apx-strip">${Object.keys(views).map(v=>`<button data-cmd="${v}">${v}</button>`).join('')}</div><button data-cmd="spin" aria-pressed="false">Orbit</button><button data-cmd="clean" title="Toggle interface (H)">Hide UI</button></div></div>
+ <div class="apx-drop" hidden>Drop a KN5 with optional DDS skin files</div><div class="apx-toast" role="alert" hidden></div>
+ <input type="file" accept=".kn5,.dds,.png" multiple hidden data-files><input type="file" webkitdirectory multiple hidden data-dir>
+ <button class="apx-show" data-cmd="clean" hidden>Show UI</button>`
+ parent.appendChild(root);root.focus();const $=q=>root.querySelector(q);$('img').src=badge
+ const stage=$('.apx-stage'),note=$('.apx-note'),sel=$('select'),toast=$('.apx-toast'),drop=$('.apx-drop');const ctl=new AbortController();const listen=(el,ev,fn)=>el.addEventListener(ev,fn,{signal:ctl.signal});let msgTimer
+ function message(txt,error=false){clearTimeout(msgTimer);toast.textContent=txt;toast.hidden=false;toast.classList.toggle('apx-error',error);msgTimer=setTimeout(()=>toast.hidden=true,error?10000:3200)}
+ let renderer
+ try{renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:false})}catch(e){stage.textContent='WebGL 2 is unavailable. Enable hardware acceleration and reopen the showroom.';if(close)listen($('[data-cmd="exit"]'),'click',close);return ()=>{ctl.abort();root.remove()}}
+ renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.06;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true
+ stage.appendChild(renderer.domElement);const scene=new T.Scene(), camera=new T.PerspectiveCamera(32,1,.044,95);camera.position.set(4,1.9,5)
+ const controls=new OrbitControls(camera,renderer.domElement);controls.enablePan=false;controls.enableDamping=true;controls.dampingFactor=.095;controls.autoRotateSpeed=.56;controls.minDistance=1.15;controls.maxDistance=8.53;controls.maxPolarAngle=1.565;controls.minPolarAngle=1.18
+ let dead=false,queued=0,dirty=true,car=null,shade=null,loading=false,capturing=false,active='Hero',dim=new T.Vector3(2,1.52,4.35),chosen=null,hidden=false
+ function update(){if(dead||capturing||queued)return;queued=requestAnimationFrame(tick)}
+ function draw(){dirty=true;update()}
+ function tick(){queued=0;if(dead||capturing)return;const moved=controls.update();if(dirty||moved||controls.autoRotate){renderer.render(scene,camera);dirty=false}if(moved||controls.autoRotate)update()}
+ const env=pavilion(scene,renderer,draw)
+ env.ready.then(ok=>{if(!dead&&!ok)message('Some pavilion maps failed to load.',true)}).catch(e=>{if(!dead)message(e.message,true)})
+ function sized(){const w=Math.max(2,stage.clientWidth),h=Math.max(2,stage.clientHeight);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2,3840/w,2160/h));renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(active)go(active);else draw()}
+ function spin(on){controls.autoRotate=on;$('[data-cmd="spin"]').setAttribute('aria-pressed',String(on));if(on){active='';pressed()}draw()}
+ function pressed(){for(const b of root.querySelectorAll('.apx-strip button'))b.setAttribute('aria-pressed',String(b.dataset.cmd===active))}
+ function go(v){spin(false);active=v;pressed();const furnishing=v in furnitureViews;const [az,alt]=furnishing?[furnitureViews[v],.105]:views[v],aspect=camera.aspect
+  const width=dim.x*Math.abs(Math.cos(az))+dim.z*Math.abs(Math.sin(az));const depth=dim.z*Math.abs(Math.cos(az))+dim.x*Math.abs(Math.sin(az));const gap=Math.max(5.12,Math.min(8.3,(width+.5)/(.84*aspect)+depth*.39+1.31,7.68));const targetY=T.MathUtils.clamp(dim.y*.45,.58,1.09)
+  const dist=furnishing?7.15:car?gap:7.25;camera.fov=furnishing?Math.min(83,Math.max(33,54/Math.max(.5,aspect))):T.MathUtils.clamp(2*Math.atan(Math.max((width*1.28)/Math.max(aspect,.26),(dim.y+Math.sin(alt)*depth)*1.52)/(2*(dist-.59)))*180/Math.PI,car?29:35,80)
+  camera.updateProjectionMatrix();controls.target.set(0,targetY,0);const elev=Math.min(alt,Math.asin(Math.min(.99,(3.61-targetY)/dist)));camera.position.set(dist*Math.sin(az)*Math.cos(elev),targetY+dist*Math.sin(elev),dist*Math.cos(az)*Math.cos(elev));controls.minPolarAngle=Math.acos(Math.min(.97,(3.68-targetY)/controls.maxDistance));controls.update();draw()
+ }
+ controls.addEventListener('start',()=>{spin(false);active='';pressed()});controls.addEventListener('change',draw)
+ const ro=new ResizeObserver(sized);ro.observe(stage);sized()
+ function release(){for(const o of [car,shade])if(o){scene.remove(o);disposeTree(o)}car=null;shade=null}
+ function setBusy(v){loading=v;root.classList.toggle('apx-loading',v);for(const b of root.querySelectorAll('[data-cmd="open"],[data-cmd="folder"],[data-cmd="shot"],select'))b.disabled=v}
+ const shop=openShop(root,env,options.profile,go,message)
+ const collectionView=collection(root,options,{busy:setBusy,blocked:()=>capturing,message,
+  clear(){release();chosen=null;delete root.dataset.loaded;delete root.dataset.triangles;toast.hidden=true;renderer.shadowMap.needsUpdate=true;draw()},
+  async mount(buffer,tex,name,key,stale){
+   const obj=await loadKn5(buffer,tex);if(stale()){disposeTree(obj);return}
+   const size=new T.Box3().setFromObject(obj,true).getSize(new T.Vector3());if(size.x>6||size.z>7.15||size.y>3.78){disposeTree(obj);throw new Error('This model is larger than the display pad. Choose the car, not the circuit.')}
+   release();car=obj;dim=size;shade=contactShade(car);scene.add(car,shade);renderer.shadowMap.needsUpdate=true;chosen={name}
+   const info=obj.userData.kn5;note.textContent='KN5 v'+info.version+'  /  '+info.triangles.toLocaleString('en-US')+' triangles  /  '+(key?key.replaceAll('_',' ')+' · '+info.skinTextures.length+' skin maps':'Embedded paint');note.title=obj.userData.note
+   if(info.warnings.length)message(info.warnings.length+' material notices. Hover over the details to review.',true)
+   root.dataset.loaded='true';root.dataset.triangles=String(info.triangles);go(active||'Hero')
+  }})
+ const openFiles=collectionView.add
+ for(const input of root.querySelectorAll('input[type=file]'))listen(input,'change',()=>{openFiles(input.files);input.value=''})
+ for(const ev of ['dragenter','dragover','dragleave','drop'])listen(root,ev,e=>{e.preventDefault();if(ev==='drop'){drop.hidden=true;openFiles(e.dataTransfer.files)}else if(ev!=='dragleave')drop.hidden=false;else if(!root.contains(e.relatedTarget))drop.hidden=true})
+ function hide(){if(shop.visible)shop.close();hidden=!hidden;root.classList.toggle('apx-hidden',hidden);$('.apx-show').hidden=!hidden}
+ async function capture(){if(capturing||loading||dead)return;await env.ready;if(dead||capturing||loading)return;capturing=true;const size=renderer.getSize(new T.Vector2()),ratio=renderer.getPixelRatio(),fov=camera.fov,aspect=camera.aspect
+  try{renderer.setPixelRatio(1);renderer.setSize(3840,2160,false);camera.aspect=16/9;camera.fov=2*Math.atan(Math.tan(fov*Math.PI/360)*Math.min(1.24,Math.max(.68,aspect/camera.aspect)))*180/Math.PI;camera.updateProjectionMatrix();renderer.render(scene,camera)
+   const png=await new Promise(r=>renderer.domElement.toBlob(r,'image/png'));if(!png)throw new Error('No PNG returned');if(dead)return
+   const url=URL.createObjectURL(png),a=document.createElement('a');a.download='APEX-'+(chosen?.name.replace(/\.kn5$/i,'')||'Trackside')+'-4K.png';a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);message('3840 × 2160 PNG ready')
+  }catch{message('4K export unavailable on this graphics device.',true)}finally{if(!dead){renderer.setPixelRatio(ratio);renderer.setSize(size.x,size.y,false);camera.aspect=aspect;camera.fov=fov;camera.updateProjectionMatrix();capturing=false;draw()}}
+ }
+ listen(root,'click',e=>{const cmd=e.target.closest('button')?.dataset.cmd;if(!cmd)return;if(cmd==='shop')shop.toggle();else if(cmd==='prev'||cmd==='next')collectionView.move(cmd==='next'?1:-1);else if(cmd in views)go(cmd);else if(cmd==='spin')spin(!controls.autoRotate);else if(cmd==='clean')hide();else if(cmd==='open')$('[data-files]').click();else if(cmd==='folder')$('[data-dir]').click();else if(cmd==='shot')capture();else if(cmd==='exit')close?.()})
+ listen(renderer.domElement,'dblclick',()=>go('Hero'));listen(renderer.domElement,'webglcontextlost',e=>{e.preventDefault();message('Graphics context lost. Reopen the showroom if it does not recover.',true)})
+ listen(window,'keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey||e.target===sel||e.target.tagName==='INPUT')return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();e.stopPropagation();if(!e.repeat)collectionView.move(e.key==='ArrowRight'?1:-1)}else if(e.key==='Escape'){if(shop.visible)shop.close();else if(hidden)hide();else close?.()}else if(e.key.toLowerCase()==='h')hide();else if(e.key.toLowerCase()==='r')go('Hero')})
+ return ()=>{dead=true;collectionView.stop();cancelAnimationFrame(queued);clearTimeout(msgTimer);ctl.abort();ro.disconnect();controls.dispose();env.dispose();release();renderer.dispose();root.remove()}
+}
