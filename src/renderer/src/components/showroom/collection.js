@@ -41,12 +41,16 @@ export function collection(root,options,actions){
     await actions.mount(bytes,maps,src.file?.name||src.name,key,stale)
     if(stale())continue
     const styles=src.styles||new Map();const skinList=src.skins||[...styles.keys()]
-    select.replaceChildren(new Option('Embedded paint',''),...skinList.map(s=>new Option(s.replaceAll('_',' '),s)));select.hidden=!skinList.length;select.value=key||''
+    select.replaceChildren(new Option('Embedded paint',''),...skinList.map(s=>{
+      const label=s.replaceAll('_',' ')
+      const kind=/int(erior)?|cockpit|cabin|inside|dash/i.test(s)?' (Interior)':' (Exterior)'
+      return new Option(label+kind,s)
+    }));select.hidden=!skinList.length;select.value=key||''
     const applySkin=async s=>{if(row.skin){const next=await row.skin(s);if(next&&!stale()){const m=new Map();for(const t of next.textures||[])m.set(base(t.name),t.data);await actions.mount(next.model,m,next.name,s,stale)}}else if(row.local){row.key=s;requestRow(index)}}
     select.onchange=()=>applySkin(select.value)
     if(actions.specs&&row.specs)row.specs().then(info=>{if(!stale())actions.specs(info)}).catch(()=>{})
     if(justPhoto)actions.message('No local preview photo. Showing 3D instead.')
-   }catch(err){if(stale())continue;const reason=err.message||'Could not open car.';if(await tryPhoto(row,stale,reason).catch(()=>false)||stale())continue;note.textContent=reason;note.title=note.textContent;root.dataset.loaded='unavailable';actions.message(note.textContent,true)}
+   }catch(err){if(stale())continue;const reason=err.message||'Could not open car.';note.textContent=reason;note.title=note.textContent;root.dataset.loaded='unavailable';actions.message(note.textContent,true);hidePhoto()}
   }}finally{processing=false;if(alive)actions.busy(false)}
  }
  function activate(group){if(actions.blocked())return;rows=group;search.value='';index=Math.min(positions[Number(rows===installed)],Math.max(0,rows.length-1));renderList();if(rows.length){requestRow(index);return}serial++;request=null;current=null;hidePhoto();actions.clear();label();select.hidden=true;note.textContent=career?'No owned cars. Browse Installed to display local cars.':'Choose a car folder or open a KN5.'}

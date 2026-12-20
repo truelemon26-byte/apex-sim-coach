@@ -36,29 +36,26 @@ async function skinTextures(skinDir: string): Promise<{ name: string; data: Buff
   return out
 }
 
-/** List skin folder names for a car. Prefer exterior liveries (folders containing Skin_00, car_paint, livery, body, paint, diffuse). */
+/** List all skin folder names for a car (exterior and interior). */
 export async function listSkins(root: string): Promise<string[]> {
   const skins = join(root, 'skins')
   if (!existsSync(skins)) return []
   const out: string[] = []
-  const exterior: string[] = []
   for (const d of await names(skins)) {
-    try {
-      const dir = join(skins, d)
-      if (!(await fs.stat(dir)).isDirectory()) continue
-      const files = await names(dir)
-      const hasExterior = files.some(f => /skin[_-]?0|car[_-]?paint|livery|body|paint|diffuse|carpaint/i.test(f))
-      if (hasExterior) exterior.push(d)
-      else if (!/int(erior)?|cockpit|cabin|inside|dash/i.test(d)) out.push(d)
-    } catch { /* skip */ }
+    try { if ((await fs.stat(join(skins, d))).isDirectory()) out.push(d) } catch { /* skip */ }
   }
-  return exterior.length ? exterior : out
+  return out
 }
 
-/** First exterior skin folder name under the car. */
+/** First skin folder name under the car. */
 async function firstSkin(root: string): Promise<string | null> {
-  const skins = await listSkins(root)
-  return skins[0] ?? null
+  const skins = join(root, 'skins')
+  if (!existsSync(skins)) return null
+  const dirs = (await names(skins))
+  for (const d of dirs) {
+    try { if ((await fs.stat(join(skins, d))).isDirectory()) return d } catch { /* skip */ }
+  }
+  return null
 }
 
 export interface ShowroomModel {
