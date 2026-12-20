@@ -57,13 +57,14 @@ export function collection(root,options,actions){
         sel.onchange=async()=>{
           const chosen=sel.value
           if(!chosen)return
-          const filtered=new Map()
+          // Start from the full current skin textures so the car doesn't go white
+          const full=new Map(maps)
           const skinData=src.styles?.get(chosen)||src.textures||[]
           for(const t of skinData){
             const n=base(t.name||t)
-            if(re.test(n))filtered.set(n,t.data||t)
+            if(re.test(n))full.set(n,t.data||t)
           }
-          if(filtered.size)await actions.mount(bytes,filtered,src.file?.name||src.name,chosen,stale)
+          await actions.mount(bytes,full,src.file?.name||src.name,chosen,stale)
         }
       }
     }
