@@ -34,7 +34,11 @@ export function careerOptions(selected?:string|null):ShowOptions{
   if(!ok||!result)throw new Error('Not saved. Check your career balance and garage.')
   return result
  }}
- const row=(uid:string,name:string,installed:boolean,id:string)=>({uid,id,name,load:()=>api.career.showroomCar(uid,installed),photo:async()=>{
+ const toBuf=(u:Uint8Array)=>u.buffer.slice(u.byteOffset,u.byteOffset+u.byteLength) as ArrayBuffer
+ const row=(uid:string,name:string,installed:boolean,id:string)=>({uid,id,name,load:async()=>{
+  const r=await api.career.showroomCar(uid,installed);if(!r)return null
+  return {name:r.name,model:toBuf(r.model),textures:r.textures.map(t=>({name:t.name,data:toBuf(t.data)})),skin:r.skin}
+ },photo:async()=>{
   const p=await api.career.showroomPhoto(uid,installed);return p?new Blob([new Uint8Array(p.data)],{type:p.type}):null
  }})
  return {profile,selected:selected??start.st.activeCar,cars:start.st.cars.map(c=>row(c.uid,catalog.get(c.carId)??c.carId,false,c.carId)),
