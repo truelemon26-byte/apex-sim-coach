@@ -157,7 +157,7 @@ export function Dealer() {
                   const lockedGate = !gate.open ? gate : !carGate.open ? carGate : null
                   return (
                 <div className="row" style={{ gap: 8, marginTop: 12 }}>
-                  <button className="btn primary sm" data-testid={`dealer-view-${c.id}`} onClick={() => { (window as unknown as Record<string, unknown>).__apexShowroomCar = c.id; go('hub'); setTimeout(() => window.dispatchEvent(new CustomEvent('apex:open-showroom', { detail: { carId: c.id } })), 100) }} style={{ background: 'linear-gradient(90deg,#ff6041,#de4c24)', borderColor: '#ff6041' }}>View in dealership</button>
+                  <button className="btn primary sm" data-testid={`dealer-view-${c.id}`} onClick={() => { (window as unknown as Record<string, unknown>).__apexShowroomCar = c.id; go('garage'); setTimeout(() => window.dispatchEvent(new CustomEvent('apex:open-showroom', { detail: { carId: c.id } })), 200) }} style={{ background: 'linear-gradient(90deg,#ff6041,#de4c24)', borderColor: '#ff6041' }}>View in dealership</button>
                   <button className="btn sm" onClick={() => setLinking(linking === c.id ? null : c.id)} disabled={!acScanned.length} title={acScanned.length ? '' : 'Scan your AC cars first (Cars page)'}><Link2 size={13} /> {st.links[c.id] ? 'Relink' : 'Link car'}</button>
                   {owned > 0 && <span className="chip green" style={{ fontSize: 10 }}>Owned ×{owned}</span>}
                 </div>
