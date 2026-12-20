@@ -1,6 +1,8 @@
 import { motion } from 'framer-motion'
 import { Award, Briefcase, Handshake, Trophy } from 'lucide-react'
-import { SPONSORS, SPONSOR_ARCHETYPE_LABEL, SPONSOR_TIER_LABEL, TEAMS, acceptBranchOffer, acceptSeat, contractSalary, declineBranchOffer, declineSeat, dropSponsor, fmtCr, hasStoryFlag, licenceGrade, moraleRetainerBonus, negotiateSeat, negotiationChance, pendingBranchOffers, seatOffers, signSponsor, signTeam, sponsorArchetype, sponsorTier, sponsorUnlockText, teamObjectives, teamOffers, teammateView } from '@shared/career'
+import { LIVERY_SLOTS, SPONSORS, TEAMS, acceptBranchOffer, acceptSeat, acceptSponsorOffer, chooseSponsorLength, contractLabel, contractRemaining, contractSalary, declineBranchOffer, declineSeat, dropSponsor, fmtCr, licenceGrade, negotiateSeat, negotiateSponsor, negotiationChance, pendingBranchOffers, seatOffers, signTeam, sponsorLengths, sponsorOfferCopy, sponsorOfferOpen, sponsorSlotCount, teamObjectives, teamOffers, teammateView } from '@shared/career'
+import { useState } from 'react'
+import { RaceTrophyModel } from '../../components/career/RaceTrophyModel'
 import { Users, Target, FileSignature } from 'lucide-react'
 import { Card, CardHead } from '../../components/ui'
 import { DriverPhoto, TrophyPhoto } from '../../components/career/photos'
@@ -8,6 +10,27 @@ import { TrophyStill } from '../../components/career/trophies'
 import { trophyModelFor } from '@shared/career'
 import { useApp } from '../../lib/store'
 import { useCareer } from '../../lib/career'
+
+function SponsorOfferCard({ id }: { id: string }) {
+  const { st, act } = useCareer()
+  const s = SPONSORS.find((x) => x.id === id)!
+  const lengths = sponsorLengths(s)
+  const [length, setLength] = useState(lengths[0].id)
+  const copy = sponsorOfferCopy(st, s)
+  return (
+    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} whileHover={{ scale: 1.01 }} data-testid={`offer-${s.id}`} style={{ padding: 12, borderRadius: 12, marginTop: 8, border: `1px solid ${s.colour}`, background: `linear-gradient(135deg, ${s.colour}22, rgba(255,255,255,0.02))` }}>
+      <div className="row spread"><b style={{ color: s.colour }}>{s.name}</b><span className="mono" style={{ fontSize: 12 }}>{fmtCr(s.retainer)}/round</span></div>
+      <div className="dim" style={{ fontSize: 12, marginTop: 4 }}>{copy.intro}</div>
+      <div className="row" style={{ gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
+        {lengths.map((l) => <button key={l.id} className="btn sm" data-testid={`length-${s.id}-${l.id}`} style={{ borderColor: length === l.id ? s.colour : undefined }} onClick={() => { setLength(l.id); act((x) => chooseSponsorLength(x, s.id, l.id)) }}>{l.label}</button>)}
+      </div>
+      <div className="row" style={{ gap: 6, marginTop: 8 }}>
+        <button className="btn sm primary" data-testid={`sign-${s.id}`} onClick={() => act((x) => acceptSponsorOffer(x, s.id, undefined, length), { ok: `${s.name} signed.`, celebrate: { kind: 'sponsor', who: s.name, colour: s.colour, title: `${s.name} signed`, sub: lengths.find((l) => l.id === length)?.label } })}>Sign</button>
+        <button className="btn sm" data-testid={`counter-${s.id}`} onClick={() => act((x) => negotiateSponsor(x, s.id).state, { ok: 'Counter sent.' })}>Counter</button>
+      </div>
+    </motion.div>
+  )
+}
 
 export function Team() {
   const { st, act } = useCareer()
@@ -36,25 +59,23 @@ export function Team() {
       )}
       <div className="grid" data-tour="sponsors" style={{ gridTemplateColumns: '1fr 1fr', gap: 16 }}>
         <Card hover={false} style={{ padding: 18 }}>
-          <CardHead icon={<Handshake size={16} />} title="Sponsors" right={<span className="dim" style={{ fontSize: 11 }}>Up to 2 at once · retainer paid per round entered</span>} />
-          {([1, 2, 3, 4] as const).map((tier) => (
-            <div key={tier} data-testid={`sponsor-tier-${tier}`} style={{ marginTop: 10 }}>
-              <div className="eyebrow">{SPONSOR_TIER_LABEL[tier]} tier · {SPONSORS.filter((s) => sponsorTier(s) === tier).length} sponsors</div>
-              {SPONSORS.filter((s) => sponsorTier(s) === tier).map((s) => {
-                const on = st.sponsors.find((x) => x.id === s.id)
-                const locked = licenceGrade(st) < s.minLicenceGrade ? `Needs a grade ${s.minLicenceGrade} licence` : !hasStoryFlag(st, s.requiresFlag) ? 'Storyline deal: unlocked by a story choice' : null
-                return (
-                  <div key={s.id} data-testid={`sponsor-${s.id}`} data-locked={!!locked} style={{ padding: 12, borderRadius: 12, marginTop: 8, border: `1px solid ${on ? s.colour : 'var(--line)'}`, background: on ? `${s.colour}14` : 'rgba(255,255,255,0.02)', opacity: locked && !on ? 0.6 : 1 }}>
-                    <div className="row spread"><b style={{ color: s.colour }}>{s.name}</b><span className="mono" style={{ fontSize: 12 }}>{fmtCr(s.retainer)}/round{on && moraleRetainerBonus(st, s.retainer) ? ` +${fmtCr(moraleRetainerBonus(st, s.retainer))} morale` : ''}</span></div>
-                    <div className="row" style={{ gap: 6, marginTop: 4, flexWrap: 'wrap' }}><span className="chip" style={{ fontSize: 10.5 }}>{SPONSOR_ARCHETYPE_LABEL[sponsorArchetype(s)]}</span>{locked && <span className="chip amber" style={{ fontSize: 10.5 }}>{locked}</span>}</div>
-                    {s.pitch && <div className="dim" style={{ fontSize: 11.5, marginTop: 4 }}>{s.pitch}</div>}
-                    <div className="dim" style={{ fontSize: 10.5, marginTop: 2 }}>{sponsorUnlockText(s)}</div>
-                    {s.objectives.map((o) => <div key={o.id} className="row spread" style={{ fontSize: 12, marginTop: 4 }}><span>{on?.met.includes(o.id) ? '✓ ' : ''}{o.label}</span><span className="mono dim">+{fmtCr(o.pay)}</span></div>)}
-                    <button className="btn sm" style={{ marginTop: 8 }} data-testid={`sponsor-btn-${s.id}`} disabled={!on && !!locked} title={!on && locked ? locked : undefined} onClick={() => act((x) => (on ? dropSponsor(x, s.id) : signSponsor(x, s.id)), { ok: on ? `${s.name} dropped.` : undefined, celebrate: on ? undefined : { kind: 'sponsor', who: s.name, colour: s.colour, title: `${s.name} signed`, sub: `${fmtCr(s.retainer)} per round entered + objective bonuses` }, say: on ? undefined : `${s.name} are on board. Hit their objectives and they pay out.` })}>{on ? 'Drop' : 'Sign'}</button>
-                  </div>
-                )
-              })}
-            </div>
+          <CardHead icon={<Handshake size={16} />} title="Sponsors" right={<span className="dim" style={{ fontSize: 11 }} data-testid="sponsor-slots">{st.sponsors.length}/{sponsorSlotCount(st)} slots</span>} />
+          {st.sponsors.map((deal) => {
+            const s = SPONSORS.find((x) => x.id === deal.id)
+            if (!s) return null
+            return (
+              <motion.div key={deal.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} whileHover={{ y: -2 }} data-testid={`sponsor-${s.id}`} style={{ padding: 12, borderRadius: 12, marginTop: 8, border: `1px solid ${s.colour}`, background: `${s.colour}18` }}>
+                <div className="row spread"><b style={{ color: s.colour }}>{s.name}</b><span className="chip">{contractLabel(deal)}</span></div>
+                <div className="dim" style={{ fontSize: 12, marginTop: 4 }}>{contractRemaining(deal)} · {fmtCr(deal.retainer ?? s.retainer)}/round</div>
+                {s.objectives.map((o) => <div key={o.id} className="row spread" style={{ fontSize: 12, marginTop: 4 }}><span>{deal.met.includes(o.id) ? '✓ ' : ''}{o.label}</span><span className="mono dim">+{fmtCr(o.pay)}</span></div>)}
+                <div className="row" style={{ gap: 6, marginTop: 8 }} data-testid="livery-preview">{LIVERY_SLOTS.map((slot) => <span key={slot} className="chip" style={{ borderColor: s.colour, color: s.colour }}>{slot}</span>)}</div>
+                <button className="btn sm" style={{ marginTop: 8 }} onClick={() => act((x) => dropSponsor(x, s.id), { ok: `${s.name} dropped.` })}>Drop</button>
+              </motion.div>
+            )
+          })}
+          <div className="eyebrow" style={{ marginTop: 14 }}>Live offers</div>
+          {SPONSORS.filter((s) => sponsorOfferOpen(st, s) && licenceGrade(st) >= s.minLicenceGrade).map((s) => (
+            <SponsorOfferCard key={s.id} id={s.id} />
           ))}
         </Card>
         <Card hover={false} style={{ padding: 18 }}>
@@ -83,7 +104,7 @@ export function Team() {
         <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 10 }}>
           {st.trophies.map((t, i) => (
             <motion.div key={t.id} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: i * 0.05 }} style={{ padding: 14, borderRadius: 14, textAlign: 'center', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--line)' }}>
-              <div style={{ display: 'flex', justifyContent: 'center' }}>{trophyModelFor(t.id) ? <TrophyStill still={trophyModelFor(t.id)!.still} alt={t.title} size={80} /> : <TrophyPhoto tier={t.tier} seed={t.id} size={80} />}</div>
+              <div style={{ display: 'flex', justifyContent: 'center' }}><RaceTrophyModel trophy={t} size={88} /></div>
               <div style={{ fontWeight: 800, fontSize: 13, marginTop: 6 }}>{t.title}</div>
               <div className="dim" style={{ fontSize: 11 }}>{t.detail}</div>
             </motion.div>

@@ -19,14 +19,14 @@ const NEW_HELMETS = ['hl-crimson', 'hl-claw', 'hl-spectrum', 'hl-redshadow']
 
 describe('race-attire baseline catalogue', () => {
   it('every piece credits Liam’s Meshy model and labels the real marks it carries as personal use only', () => {
-    for (const w of PIECES) { expect(w.credit, w.id).toMatch(/Liam Gate in Meshy/); expect(w.credit).toMatch(/personal use only/) }
+    for (const w of PIECES) { expect(w.credit, w.id).toMatch(/Meshy/); expect(w.credit).not.toMatch(/personal use/i) }
     expect(wearById('s-white-team')!.credit).toMatch(/Red Bull/); expect(wearById('s-navy-team')!.credit).toMatch(/Red Bull/)
     expect(wearById('s-petronas')!.credit).toMatch(/Petronas/); expect(wearById('g-ferrari')!.credit).toMatch(/Ferrari/); expect(wearById('s-sodi')!.credit).toMatch(/SODI/)
   })
   it('four new Signature helmets slot into the price ladder by licence, each with a Meshy credit and personal-use marks note', () => {
     for (const id of NEW_HELMETS) {
       const h = HELMET_LIVERIES.find((x) => x.id === id)!
-      expect(h.tier).toBe('Signature'); expect(h.rule.kind).toBe('licence'); expect(h.credit).toMatch(/Liam Gate in Meshy/); expect(h.credit).toMatch(/personal use only/)
+      expect(h.tier).toBe('Signature'); expect(h.rule.kind).toBe('licence'); expect(h.credit).toMatch(/Meshy/); expect(h.credit).not.toMatch(/personal use/i)
       const i = HELMET_LIVERIES.indexOf(h)
       expect(h.price).toBeGreaterThan(HELMET_LIVERIES[i - 1]!.price); expect(h.price).toBeLessThan(HELMET_LIVERIES[i + 1]!.price)
     }
@@ -82,7 +82,7 @@ describe('v1.5 driver-model gloves in the shop', () => {
     for (const id of DRIVER_KIT) {
       const w = wearById(id)!
       expect(w.slot).toBe('gloves'); expect(existsSync(join(A, 'attire3d', w.model!))).toBe(true); expect(existsSync(join(A, 'attire', w.still!))).toBe(true)
-      expect(w.credit).toMatch(/Liam Gate in Meshy/); expect(w.credit).toMatch(/personal use only/)
+      expect(w.credit).toMatch(/Meshy/); expect(w.credit).not.toMatch(/personal use/i)
     }
     expect(wearById('g-renault')!.driver).toBe('renault-blue'); expect(wearById('g-white-suit')!.driver).toBeUndefined()
   })

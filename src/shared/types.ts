@@ -424,7 +424,11 @@ export interface Settings {
   /** v1.5.2: reopen the window (on the results screen) when the race finishes. Missing = on. When off, results wait until Show Apex Coach is clicked. */
   trayReopen?: boolean
   /** Settings → Crew Chief: last simulator chosen for the Calibrate button. Once calibrated, Crew Chief starts with Apex. */
-  crewChief?: { game?: string; exe?: string; calibrated?: boolean }
+  crewChief?: { game?: string; exe?: string; calibrated?: boolean; boost?: number }
+  /** Spotify boost tied to SpotWheel. 1..2. Session volume is raised to 100%; values above 1 are a gain request. */
+  spotifyBoost?: number
+  /** acs.exe session volume while a race session runs. */
+  engineVolume?: number
   /** Garage → Wheel: T300 internal fans. Missing = off (automatic). */
   t300Fans?: 'on' | 'off'
   /** Phase 2 (B2): optional looping ambient paddock bed (Settings → Career → Audio). Missing = on at 25%, silent until Liam's file is installed. */
@@ -443,7 +447,7 @@ export const DEFAULT_SETTINGS: Settings = {
   autoDetect: true,
   ports: { f1: 20777, forza: 5300, gt7: 33740, outgauge: 4444, dirt: 20778 },
   gt7Ip: '192.168.1.50',
-  driverName: 'Liam',
+  driverName: 'Driver',
   programmeStart: new Date().toISOString(),
   reducedMotion: false,
   breakReminderMin: 60

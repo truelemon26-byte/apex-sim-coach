@@ -12,6 +12,8 @@ import { news, rng, tx, type CareerState, type Round, type Season } from './engi
 import { performanceImpact } from './damage'
 import { nightPlanFor } from './conditions'
 import { EXTRA_BANK, P, rf, rv, sp, type Tpl } from './interviewBank'
+import { addDays, dayOf } from './conditions'
+import { practiceDay } from './seasonCalendar'
 
 export type InterviewTone = 'own-it' | 'blame-car' | 'blame-crew' | 'sponsor-plug' | 'technical' | 'mind-games' | 'trash-talk' | 'deflect' | 'contradict-stewards' | 'humble' | 'bold' | 'diplomatic'
 export type InterviewContext = 'post-race' | 'win' | 'podium' | 'incident' | 'damage' | 'post-quali' | 'rival' | 'sponsor' | 'team' | 'championship' | 'paddock'
@@ -39,7 +41,7 @@ export interface Interview { id: string; at: string; title: string; tag: string;
 export interface InterviewScore { points: number; credits: number; sponsorBonus: number; fanBonus: number; fine: number; rep: number; reaction: string }
 export interface InterviewResult { at: string; title: string; answers: Record<string, string>; scores: Record<string, InterviewScore>; credits: number; fine: number; rep: number; breakdown: { label: string; amount: number }[]; headline: string; quote: string }
 export interface InterviewRecent { id: string; roundAt: string; interview: string }
-export interface InterviewState { done: Record<string, InterviewResult>; /** v1.5.34: question ids asked in recent press sessions (newest last, capped) */ recent?: InterviewRecent[] }
+export interface InterviewState { done: Record<string, InterviewResult>; /** v1.5.34: question ids asked in recent press sessions (newest last, capped) */ recent?: InterviewRecent[]; /** Missed press, expired with no penalty. */ expired?: Record<string, string> }
 /** Questions in a press session. */
 export const INTERVIEW_QUESTIONS = 4
 /** A question rests for this many press sessions before it can be asked again. */
@@ -364,12 +366,40 @@ export function interviewFor(st: CareerState, season: Season, r: Round): Intervi
 }
 
 /** Every interview that can still be given: settled real rounds of the current and previous season, newest first. */
+export function postRaceDeadline(season: Season, r: Round): string {
+  const next = season.rounds.find((x) => x.index === r.index + 1)
+  return next ? practiceDay(next.date) : addDays(dayOf(r.date), 5)
+}
+export function preRaceDeadline(r: Round): string { return practiceDay(r.date) }
+export function preRaceOpens(r: Round): string { return addDays(practiceDay(r.date), -1) }
+
 export function pendingInterviews(st: CareerState): Interview[] {
   const done = st.interviews?.done ?? {}
+  const expired = st.interviews?.expired ?? {}
+  const today = st.calendar?.date ?? new Date().toISOString().slice(0, 10)
   const seasons = st.seasons.slice(-2)
   const out: Interview[] = []
-  for (const s of seasons) for (const r of s.rounds) { const iv = interviewFor(st, s, r); if (iv && !done[iv.id]) out.push(iv) }
+  for (const s of seasons) for (const r of s.rounds) {
+    const iv = interviewFor(st, s, r)
+    if (iv && !done[iv.id] && !expired[iv.id] && today <= postRaceDeadline(s, r)) out.push(iv)
+  }
   return out.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 4)
+}
+
+/** Stale press expires on the Friday of the next race weekend. No penalty. */
+export function expireStaleInterviews(st: CareerState): CareerState {
+  const today = st.calendar?.date
+  if (!today) return st
+  const done = st.interviews?.done ?? {}
+  const expired = { ...(st.interviews?.expired ?? {}) }
+  let changed = false
+  for (const s of st.seasons) for (const r of s.rounds) {
+    const iv = interviewFor(st, s, r)
+    if (!iv || done[iv.id] || expired[iv.id]) continue
+    if (today > postRaceDeadline(s, r)) { expired[iv.id] = today; changed = true }
+  }
+  if (!changed) return st
+  return { ...st, interviews: { done, recent: st.interviews?.recent, expired } }
 }
 export function findInterview(st: CareerState, id: string): Interview | null {
   for (const iv of interviewPlan(st).byRound.values()) if (iv.id === id) return iv

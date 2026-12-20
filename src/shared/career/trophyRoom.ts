@@ -31,7 +31,7 @@ export interface TrophyModelDef {
   bundled?: boolean
 }
 
-export const TROPHY_PERSONAL_USE = 'Personal use only. A replica of a real motorsport trophy: 3D model made by Liam Gate in Meshy from a reference image of the real trophy. The design belongs to its owners; not affiliated with or endorsed by them.'
+export const TROPHY_PERSONAL_USE = 'A replica of a real motorsport trophy: 3D model made by Liam Gate in Meshy from a reference image of the real trophy. The design belongs to its owners; not affiliated with or endorsed by them.'
 export const trophyModelFor = (id: string): TrophyModelDef | undefined => ACHIEVEMENT_TROPHY_MODELS.find((m) => m.id === id)
 
 // ───────────────────────────── extra award models
@@ -40,7 +40,7 @@ export type AwardKind = 'region' | 'circuit' | 'month' | 'cup' | 'podium'
 export type PodiumModelKey = 'podium-1st' | 'podium-2nd' | 'podium-3rd'
 export type AwardModelKey = 'region-british' | 'region-european' | 'region-international' | 'circuit' | 'month'
 export interface AwardModelDef { key: AwardModelKey | PodiumModelKey; file: string; still: string; meshy: string; name: string; look: string; credit: string }
-const MESHY_AWARD = (model: string, extra = '') => `3D model made by Liam Gate in Meshy (${model}).${extra} Personal use only.`
+const MESHY_AWARD = (model: string, extra = '') => `3D model made by Liam Gate in Meshy (${model}).${extra}`
 export const AWARD_MODELS: Record<AwardModelKey, AwardModelDef> = {
   'region-british': { key: 'region-british', file: 'award_british-lion.glb', still: 'award_british-lion.webp', meshy: 'Meshy_AI_Lion_Shield_Globe_Trophy_20261203', name: 'British Championship trophy', look: 'Gold globe over a Union Flag shield held by a lion', credit: MESHY_AWARD('Lion Shield Globe Trophy') },
   'region-european': { key: 'region-european', file: 'award_european-winged-victory.glb', still: 'award_european-winged-victory.webp', meshy: 'Meshy_AI_Winged_Victory_Trophy_20261128', name: 'European Championship trophy', look: 'Gilt winged Victory on a red-and-gold column', credit: MESHY_AWARD('Winged Victory Trophy') },

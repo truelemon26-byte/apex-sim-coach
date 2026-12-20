@@ -383,7 +383,7 @@ describe('recommended list', () => {
   it('later-career series need their licence', () => {
     let st = started()
     const gt4 = recCars().find((c) => c.series === 'gt4')!
-    st = { ...st, credits: 1e6, garage: { tier: 'workshop', slots: 6, facilities: [] } }
+    st = { ...st, credits: 1e6, garage: { tier: 'workshop', slots: 6, facilities: [] }, inbox: { ...(st.inbox ?? { read: [], starred: [], archived: [], replies: {}, offers: {} }), offers: { ...(st.inbox?.offers ?? {}), 'branch:hothatch-pro': { status: 'accepted' as const, at: '2027-01-01T00:00:00Z' } } } }
     st = buyCar(st, gt4)
     const uid = st.cars[st.cars.length - 1].uid
     expect(() => newSeason(st, { series: 'gt4', car: gt4, carUid: uid, tier: 1, tracks: STOCK_TRACKS.slice(0, 3), fallback: false, level: 'casual', startDate: '2027-01-04' })).toThrow(/licence/i)

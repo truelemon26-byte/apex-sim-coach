@@ -9,6 +9,8 @@ import {
 import { Card, CardHead, Tabs, swap } from '../../components/ui'
 import { GarageCollection } from '../../components/career/garage'
 import { GarageDoorFace, GaragePhoto, garagePhotoFor, photoUrl } from '../../components/career/photos'
+import { GarageRoom } from '../../components/career/GarageDressing'
+import { garageLook } from '@shared/career'
 import { Credits, Effect } from '../../components/career/parts'
 import { useCareer } from '../../lib/career'
 import { CarPhoto, imgUrl, useCarMedia } from '../../components/career/media'
@@ -40,7 +42,7 @@ export function GarageTab() {
   return (
     <div data-tour="garage">
       <Card hover={false} style={{ padding: 0, overflow: 'hidden' }}>
-        <GaragePhoto key={`door-${doorReplay}-${activeDoor(st).id}`} height={200} tier={g.id} door={activeDoor(st)}>
+        <GaragePhoto key={`door-${doorReplay}-${activeDoor(st).id}`} height={200} tier={g.id} door={activeDoor(st)} room={garageLook(st).theme ? <GarageRoom st={st} /> : undefined}>
           <div style={{ position: 'absolute', left: 22, bottom: 16 }}>
             <div className="eyebrow" style={{ color: '#fff', opacity: 0.85 }}>{g.name}</div>
             <div style={{ fontSize: 40, fontWeight: 900, letterSpacing: '-0.03em', lineHeight: 1 }}>Garage</div>
