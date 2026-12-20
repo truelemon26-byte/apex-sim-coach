@@ -37,6 +37,10 @@ import { crewChiefGame } from '../shared/crewchief'
 import { testSimHub } from './telemetry/simhub'
 import { applyAc, previewAc } from './wheel'
 import { allowUserImage, carBio, carMedia, isAllowedImage, trackMedia } from './cars/media'
+import { loadShowroomModel, loadShowroomPhoto, listSkins } from './cars/showroom'
+import { acModelFor } from '../shared/career/careerLaunch'
+import { allCareerCars, type CarLink } from '../shared/career/mapping'
+import { careerCarById } from '../shared/career/catalog'
 import { closeAcGracefully, detectEnv, ensureContentManager, launchAc, processRunning, processState, readRaceOut, readRaceOutSettled, waitForResult, type AcEnv, type LaunchHandle } from './ac/launcher'
 import { LiveRaceTracker, buildLatch, parseLatch, type FinishLatch } from '../shared/career/finishLatch'
 import { OdoCheckpointer, parseCheckpoint, settleMetres, type OdoCheckpoint } from '../shared/career/freeRoamCheckpoint'
@@ -651,6 +655,86 @@ app.whenReady().then(async () => {
   registerPhase23Ipc({ win: () => win, cars: async () => (await cars.load()).cars, trophyDir, onAdopt: () => slotsCall(() => slotStore.detach()) })
   ipcMain.handle('career:skins', async (_e, carId: string) => (typeof carId === 'string' ? listAcSkins(carId, (await cars.load()).cars) : []))
   ipcMain.handle('career:carMedia', async (_e, carId: string, skin?: string | null) => (typeof carId === 'string' ? carMedia(carId, (await cars.load()).cars, typeof skin === 'string' ? skin : null) : { skins: [] }))
+  // Showroom: list installed AC cars, load KN5 + skin for owned or installed, and preview photo.
+  ipcMain.handle('career:listShowroomCars', async () => {
+    const lib = await cars.load()
+    return lib.cars.filter((c) => c.sim === 'ac' && c.path).map((c) => ({ uid: c.id, id: c.id, name: c.name, disabled: false }))
+  })
+  ipcMain.handle('career:showroomCar', async (_e, uid: string, installed: boolean) => {
+    if (typeof uid !== 'string') return null
+    const lib = await cars.load()
+    let acId = uid, skin: string | null = null
+    if (!installed) {
+      const career = await store.career()
+      const owned = career.cars?.find((c) => c.uid === uid)
+      if (!owned) return null
+      const catalog = allCareerCars(career.modList).find((c) => c.id === owned.carId) ?? careerCarById(owned.carId)
+      const link = career.links?.[owned.carId] as CarLink | undefined
+      const primary = (catalog ? acModelFor(catalog, link, owned.stage) : null) ?? owned.carId
+      const extras = catalog?.sims?.find((s) => s.sim === 'ac')?.ids ?? []
+      const candidates = [primary, ...extras, owned.carId].filter(Boolean)
+      for (const id of candidates) {
+        const hit = lib.cars.find((c) => c.sim === 'ac' && c.id.toLowerCase() === id.toLowerCase() && c.path)
+        if (hit) { acId = hit.id; break }
+      }
+      skin = owned.activeSkin
+    }
+    const entry = lib.cars.find((c) => c.sim === 'ac' && c.id.toLowerCase() === acId.toLowerCase() && c.path)
+    if (!entry?.path) return null
+    return loadShowroomModel(entry.path, entry.id, skin)
+  })
+  ipcMain.handle('career:showroomPhoto', async (_e, uid: string, installed: boolean) => {
+    if (typeof uid !== 'string') return null
+    const lib = await cars.load()
+    let acId = uid, skin: string | null = null
+    if (!installed) {
+      const career = await store.career()
+      const owned = career.cars?.find((c) => c.uid === uid)
+      if (!owned) return null
+      const catalog = allCareerCars(career.modList).find((c) => c.id === owned.carId) ?? careerCarById(owned.carId)
+      const link = career.links?.[owned.carId] as CarLink | undefined
+      const primary = (catalog ? acModelFor(catalog, link, owned.stage) : null) ?? owned.carId
+      const extras = catalog?.sims?.find((s) => s.sim === 'ac')?.ids ?? []
+      const candidates = [primary, ...extras, owned.carId].filter(Boolean)
+      for (const id of candidates) {
+        const hit = lib.cars.find((c) => c.sim === 'ac' && c.id.toLowerCase() === id.toLowerCase() && c.path)
+        if (hit) { acId = hit.id; break }
+      }
+      skin = owned.activeSkin
+    }
+    return loadShowroomPhoto(acId, lib.cars, skin)
+  })
+  ipcMain.handle('career:listShowroomSkins', async (_e, uid: string, installed: boolean) => {
+    if (typeof uid !== 'string') return []
+    const lib = await cars.load()
+    let acId = uid
+    if (!installed) {
+      const career = await store.career()
+      const owned = career.cars?.find((c) => c.uid === uid)
+      if (!owned) return []
+      const catalog = allCareerCars(career.modList).find((c) => c.id === owned.carId) ?? careerCarById(owned.carId)
+      const link = career.links?.[owned.carId] as CarLink | undefined
+      acId = (catalog ? acModelFor(catalog, link, owned.stage) : null) ?? owned.carId
+    }
+    const entry = lib.cars.find((c) => c.sim === 'ac' && c.id.toLowerCase() === acId.toLowerCase() && c.path)
+    return entry?.path ? listSkins(entry.path) : []
+  })
+  ipcMain.handle('career:showroomSkin', async (_e, uid: string, installed: boolean, skin: string) => {
+    if (typeof uid !== 'string' || typeof skin !== 'string') return null
+    const lib = await cars.load()
+    let acId = uid
+    if (!installed) {
+      const career = await store.career()
+      const owned = career.cars?.find((c) => c.uid === uid)
+      if (!owned) return null
+      const catalog = allCareerCars(career.modList).find((c) => c.id === owned.carId) ?? careerCarById(owned.carId)
+      const link = career.links?.[owned.carId] as CarLink | undefined
+      acId = (catalog ? acModelFor(catalog, link, owned.stage) : null) ?? owned.carId
+    }
+    const entry = lib.cars.find((c) => c.sim === 'ac' && c.id.toLowerCase() === acId.toLowerCase() && c.path)
+    if (!entry?.path) return null
+    return loadShowroomModel(entry.path, entry.id, skin)
+  })
   ipcMain.handle('career:carBio', async (_e, carId: string) => (typeof carId === 'string' ? carBio(carId, (await cars.load()).cars) : { tags: [], specs: {}, torqueCurve: [], powerCurve: [] }))
   ipcMain.handle('career:trackMedia', async (_e, folder: string, layout?: string) => (typeof folder === 'string' ? trackMedia(folder, typeof layout === 'string' ? layout : undefined, (await tracks.load()).entries) : {}))
   // v1.4.2 Launch in Assetto Corsa (Content Manager preferred, direct race.ini fallback)
