@@ -42,7 +42,8 @@ export function collection(root,options,actions){
     if(stale())continue
     const styles=src.styles||new Map();const skinList=src.skins||[...styles.keys()]
     select.replaceChildren(new Option('Embedded paint',''),...skinList.map(s=>new Option(s.replaceAll('_',' '),s)));select.hidden=!skinList.length;select.value=key||''
-    const applySkin=async s=>{if(row.skin){const next=await row.skin(s);if(next&&!stale()){const m=new Map();for(const t of next.textures||[])m.set(base(t.name),t.data);await actions.mount(next.model,m,next.name,s,stale);if(actions.liveries)actions.liveries(skinList,s,applySkin)}}else if(row.local){row.key=s;requestRow(index)}}
+    const applySkin=async s=>{if(row.skin){const next=await row.skin(s);if(next&&!stale()){const m=new Map();for(const t of next.textures||[])m.set(base(t.name),t.data);await actions.mount(next.model,m,next.name,s,stale)}}else if(row.local){row.key=s;requestRow(index)}}
+    select.onchange=()=>applySkin(select.value)
     if(actions.specs&&row.specs)row.specs().then(info=>{if(!stale())actions.specs(info)}).catch(()=>{})
     if(justPhoto)actions.message('No local preview photo. Showing 3D instead.')
    }catch(err){if(stale())continue;const reason=err.message||'Could not open car.';if(await tryPhoto(row,stale,reason).catch(()=>false)||stale())continue;note.textContent=reason;note.title=note.textContent;root.dataset.loaded='unavailable';actions.message(note.textContent,true)}
@@ -74,7 +75,6 @@ export function collection(root,options,actions){
   const first=personal.length;for(const file of folder?[models[0]]:models){const useStyles=folder||models.length===1?styles:new Map();personal.push({uid:String(personal.length),name:shortName(file.name),local:{file,styles:useStyles},key:useStyles.keys().next().value||'',photo:cover?()=>cover:null})}rows=personal;requestRow(first)
  }
  const move=delta=>{if(rows.length>1)requestRow(index+delta)}
- select.onchange=()=>{if(rows[index]?.local){rows[index].key=select.value;requestRow(index)}}
  label();if(rows.length)requestRow(index);else note.textContent=career?'Choose Library → Installed to browse local cars.':'Library → Installed: select assettocorsa\\content\\cars.'
  return {move,add,toggle:()=>show(panel.hidden),get visible(){return !panel.hidden},close:()=>show(false),photo:()=>{if(current)requestRow(index,photo.hidden)},stop(){alive=false;serial++;request=null;select.onchange=null;hidePhoto();personal.length=0;installed.length=0}}
 }
