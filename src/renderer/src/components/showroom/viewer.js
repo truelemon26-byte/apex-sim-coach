@@ -122,10 +122,10 @@ export function mountShowroom(parent,close,options={}){
    tints:{}
   }
   for(const t of root.querySelectorAll('[data-tint]'))data.tints[t.dataset.tint]=t.value
-  try{localStorage.setItem(customKey(),JSON.stringify(data))}catch{}
+  try{localStorage.setItem(customKey(),JSON.stringify(data));if(data.tints.exterior)localStorage.setItem('apex-ext-'+ (chosen.name||''),data.tints.exterior)}catch{}
  }
  function loadCustom(){
-  if(!chosen)return
+  if(!chosen||!car)return
   try{
    const raw=localStorage.getItem(customKey());if(!raw)return
    const data=JSON.parse(raw)
@@ -137,9 +137,25 @@ export function mountShowroom(parent,close,options={}){
     applyPlate()
    }
    if(data.tints){
-    for(const [k,v] of Object.entries(data.tints)){
-     const el=root.querySelector(`[data-tint=${k}]`);if(el){el.value=v;el.dispatchEvent(new Event('input'))}
+    // Apply all tints in one controlled pass so order is stable
+    const order=['exterior','interior','alloys','trim','glass']
+    for(const cat of order){
+     const v=data.tints[cat];if(!v)continue
+     const el=root.querySelector(`[data-tint=${cat}]`);if(el)el.value=v
+     const col=new T.Color(v)
+     car.traverse(o=>{
+      if(!o.isMesh||!o.material)return
+      const n=((o.material.name||'')+' '+(o.name||'')).toLowerCase()
+      let match=false
+      if(cat==='exterior') match=/paint|body|livery|carpaint/.test(n)&&!/int|seat|dash|cabin|rim|wheel|alloy|plastic|trim|grill|skirt|bumper|glass|window|interior/.test(n)
+      else if(cat==='interior') match=/int(erior)?|seat|cloth|leather|dash|cabin|cockpit/.test(n)&&!/paint|body|livery|carpaint|exterior/.test(n)
+      else if(cat==='alloys') match=/rim|wheel|alloy|disc|caliper|spoke/.test(n)
+      else if(cat==='glass') match=/glass|window|windscreen|windshield/.test(n)
+      else match=/trim|plastic|carbon|chrome|badge|grill|skirt|bumper|mirror/.test(n)&&!/paint|body|livery|carpaint|glass|window|int|seat/.test(n)
+      if(match){o.material.color.copy(col);o.material.needsUpdate=true}
+     })
     }
+    draw()
    }
   }catch{}
  }
