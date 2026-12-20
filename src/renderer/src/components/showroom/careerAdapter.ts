@@ -1,4 +1,4 @@
-import {tx,type CareerState} from '@shared/career'
+import {tx,type CareerState,buyCar,carBayCheck,fmtCr,careerCarById,acModelFor} from '@shared/career'
 import {useCareer} from '../../lib/career'
 import {api} from '../../lib/api'
 import {normalize,transact,type StudioState,type Upgrade} from './upgrades.js'
@@ -41,6 +41,25 @@ export function careerOptions(selected?:string|null):ShowOptions{
  },photo:async()=>{
   const p=await api.career.showroomPhoto(uid,installed);return p?new Blob([new Uint8Array(p.data)],{type:p.type}):null
  }})
- return {profile,selected:selected??start.st.activeCar,cars:start.st.cars.map(c=>row(c.uid,catalog.get(c.carId)??c.carId,false,c.carId)),
-  installed:async()=>(await api.career.listShowroomCars()).map(c=>row(c.uid,c.name+(c.disabled?' · Disabled':''),true,c.id))}
+ const cars=start.st.cars.map(c=>row(c.uid,catalog.get(c.carId)??c.carId,false,c.carId))
+ let focus=selected??start.st.activeCar
+ if(selected&&!cars.some(c=>c.id===selected)){
+  const car=careerCarById(selected)
+  const link=start.st.links?.[selected]
+  const acId=car?acModelFor(car,link,'street'):selected
+  cars.unshift(row(acId??selected,catalog.get(selected)??selected,true,selected))
+  focus=acId??selected
+ }
+ return {profile,selected:focus,cars,
+  installed:async()=>(await api.career.listShowroomCars()).map(c=>row(c.uid,c.name+(c.disabled?' · Disabled':''),true,c.id)),
+  purchase:selected?(()=>{
+   const car=careerCarById(selected);if(!car)return null
+   const st=useCareer.getState().st
+   const owned=st.cars.some(c=>c.carId===selected)
+   const bay=carBayCheck(st,car.price)
+   return {id:car.id,name:car.name,price:car.price,owned,label:owned?'Owned':!bay.ok?(bay.reason?.includes('free bay')?'No free bay':'Buy'):`Buy · ${fmtCr(car.price)}`,disabled:owned||!bay.ok,buy:()=>{
+    if(owned||!bay.ok)return
+    useCareer.getState().act(s=>buyCar(s,car),{celebrate:{kind:'car',title:car.name,sub:'Delivered to your garage',carId:car.id},say:`The ${car.name} is in the garage. Nice choice.`})
+   }}
+  })():null}
 }
