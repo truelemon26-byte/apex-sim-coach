@@ -46,6 +46,27 @@ export function collection(root,options,actions){
       const kind=/int(erior)?|cockpit|cabin|inside|dash/i.test(s)?' (Interior)':' (Exterior)'
       return new Option(label+kind,s)
     }));select.hidden=!skinList.length;select.value=key||''
+    const colourPanel=root.querySelector('.apx-colours')
+    if(colourPanel){
+      const cats={exterior:/skin|paint|livery|body|carpaint|diffuse/i,interior:/int|seat|cloth|leather|dash|cabin|cockpit/i,alloys:/rim|wheel|alloy|disc|caliper/i,trim:/trim|plastic|carbon|chrome|metal|badge/i}
+      for(const [cat,re] of Object.entries(cats)){
+        const sel=colourPanel.querySelector(`[data-cat="${cat}"]`)
+        if(!sel)continue
+        const opts=skinList.filter(s=>re.test(s)||(cat==='exterior'&&!/int|cockpit|cabin/i.test(s)))
+        sel.replaceChildren(new Option('Default',''),...opts.map(s=>new Option(s.replaceAll('_',' '),s)))
+        sel.onchange=async()=>{
+          const chosen=sel.value
+          if(!chosen)return
+          const filtered=new Map()
+          const skinData=src.styles?.get(chosen)||src.textures||[]
+          for(const t of skinData){
+            const n=base(t.name||t)
+            if(re.test(n))filtered.set(n,t.data||t)
+          }
+          if(filtered.size)await actions.mount(bytes,filtered,src.file?.name||src.name,chosen,stale)
+        }
+      }
+    }
     const applySkin=async s=>{if(row.skin){const next=await row.skin(s);if(next&&!stale()){const m=new Map();for(const t of next.textures||[])m.set(base(t.name),t.data);await actions.mount(next.model,m,next.name,s,stale)}}else if(row.local){row.key=s;requestRow(index)}}
     select.onchange=()=>applySkin(select.value)
     if(actions.specs&&row.specs)row.specs().then(info=>{if(!stale())actions.specs(info)}).catch(()=>{})
