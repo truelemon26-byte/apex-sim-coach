@@ -25,7 +25,7 @@ export function mountShowroom(parent,close,options={}){
   <label>Interior <input type="color" data-tint="interior" value="#ffffff" title="Seats / dash"></label>
   <label>Alloys <input type="color" data-tint="alloys" value="#ffffff" title="Wheels"></label>
   <label>Trim <input type="color" data-tint="trim" value="#ffffff" title="Plastic / carbon"></label>
-  <label>Glass <input type="color" data-tint="glass" value="#88aacc" title="Windows"></label>
+  <label>Glass <input type="color" data-tint="glass" value="#88aacc" title="Windows"> <input type="range" data-glass-opacity min="0.2" max="0.9" step="0.05" value="0.65" title="Transparency"></label>
   <button data-cmd="reset-colours">Reset colours</button>
  </aside>
  <aside class="apx-plate" hidden><div class="al-header"><strong>License Plate</strong><button data-cmd="plate" aria-label="Close plate">✕</button></div>
@@ -107,6 +107,7 @@ export function mountShowroom(parent,close,options={}){
    if(/plate|licence|license|numberplate/.test(n)){
     const old=o.material.map
     if(old&&old!==tex){old.dispose?.();o.material.map=null}
+    if(o.material.normalMap){o.material.normalMap.dispose?.();o.material.normalMap=null}
     o.material.map=tex;o.material.color.set(0xffffff);o.material.needsUpdate=true;hit++
    }
   })
@@ -165,16 +166,25 @@ export function mountShowroom(parent,close,options={}){
     if(!o.isMesh||!o.material)return
     const n=((o.material.name||'')+' '+(o.name||'')).toLowerCase()
     let match=false
-    if(cat==='exterior') match=/paint|body|livery|carpaint|skin|exterior/.test(n)&&!/int|seat|dash|cabin|rim|wheel|alloy|plastic|trim|grill|skirt|bumper|glass|window/.test(n)
-    else if(cat==='interior') match=/int|seat|cloth|leather|dash|cabin|cockpit|interior/.test(n)
+    if(cat==='exterior') match=/^(body[_ ]?paint|car[_ ]?paint|paint|carpaint|livery|skin)/.test(n)||(/paint|body|livery|carpaint/.test(n)&&!/int|seat|dash|cabin|rim|wheel|alloy|plastic|trim|grill|skirt|bumper|glass|window|interior/.test(n))
+    else if(cat==='interior') match=/int(erior)?|seat|cloth|leather|dash|cabin|cockpit/.test(n)&&!/paint|body|livery|carpaint|exterior/.test(n)
     else if(cat==='alloys') match=/rim|wheel|alloy|disc|caliper|spoke/.test(n)
     else if(cat==='glass') match=/glass|window|windscreen|windshield/.test(n)
-    else match=/trim|plastic|carbon|chrome|badge|grill|skirt|bumper|mirror/.test(n)&&!/paint|body|livery|carpaint|glass|window/.test(n)
-    if(match){o.material.color.copy(col);o.material.needsUpdate=true;if(cat==='glass'){o.material.transparent=true;o.material.opacity=Math.max(0.15,Math.min(0.6,col.getHSL({}).l||0.35))}}
+    else match=/trim|plastic|carbon|chrome|badge|grill|skirt|bumper|mirror/.test(n)&&!/paint|body|livery|carpaint|glass|window|int|seat/.test(n)
+    if(match){
+     o.material.color.copy(col);o.material.needsUpdate=true
+     if(cat==='glass'){
+      const op=parseFloat(root.querySelector('[data-glass-opacity]')?.value||0.65)
+      o.material.transparent=true;o.material.opacity=op;o.material.depthWrite=op>0.7
+     }
+    }
    })
    draw();saveCustom()
   }
  }
+ root.querySelector('[data-glass-opacity]')?.addEventListener('input',()=>{
+  const glass=root.querySelector('[data-tint=glass]');if(glass)glass.dispatchEvent(new Event('input'))
+ })
  root.querySelector('[data-cmd=reset-colours]')?.addEventListener('click',()=>{
   if(!car)return
   car.traverse(o=>{if(o.isMesh&&o.material){o.material.color.set(0xffffff);o.material.needsUpdate=true}})
