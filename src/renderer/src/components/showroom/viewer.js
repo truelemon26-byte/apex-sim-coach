@@ -50,7 +50,6 @@ export function mountShowroom(parent,close,options={}){
  function setBusy(v){loading=v;root.classList.toggle('apx-loading',v);for(const b of root.querySelectorAll('[data-cmd="open"],[data-cmd="folder"],[data-cmd="shot"],select'))b.disabled=v}
  const shop=openShop(root,env,options.profile,go,message)
  const collectionView=collection(root,options,{busy:setBusy,blocked:()=>capturing,message,
-  liveries:(skins,current,apply)=>{const p=root.querySelector('.apx-liveries');const list=p.querySelector('.al-rows');list.replaceChildren(...skins.map(s=>{const b=document.createElement('button');b.textContent=s.replaceAll('_',' ');b.dataset.skin=s;if(s===current)b.setAttribute('aria-pressed','true');b.onclick=()=>apply(s);return b}));p.hidden=!skins.length},
   specs:(info)=>{const p=root.querySelector('.apx-specs');const dl=p.querySelector('dl');const rows=[['Name',info.name],['Brand',info.brand],['Year',info.year],['Class',info.class],['Country',info.country],['Power',info.bhp?info.bhp+' bhp':''],['Weight',info.weight?info.weight+' kg':''],['Torque',info.torque?info.torque+' Nm':'']].filter(([,v])=>v);dl.innerHTML=rows.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('');p.hidden=!rows.length},
   clear(){release();chosen=null;delete root.dataset.loaded;delete root.dataset.triangles;toast.hidden=true;renderer.shadowMap.needsUpdate=true;draw()},
   async mount(buffer,tex,name,key,stale){
