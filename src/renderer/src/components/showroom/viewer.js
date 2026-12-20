@@ -25,6 +25,7 @@ export function mountShowroom(parent,close,options={}){
   <label>Interior <input type="color" data-tint="interior" value="#ffffff" title="Seats / dash"></label>
   <label>Alloys <input type="color" data-tint="alloys" value="#ffffff" title="Wheels"></label>
   <label>Trim <input type="color" data-tint="trim" value="#ffffff" title="Plastic / carbon"></label>
+  <label>Glass <input type="color" data-tint="glass" value="#88aacc" title="Windows"></label>
   <button data-cmd="reset-colours">Reset colours</button>
  </aside>
  <aside class="apx-plate" hidden><div class="al-header"><strong>License Plate</strong><button data-cmd="plate" aria-label="Close plate">✕</button></div>
@@ -86,6 +87,7 @@ export function mountShowroom(parent,close,options={}){
   const fg=root.querySelector('[data-plate=fg]').value
   const c=document.createElement('canvas');c.width=1024;c.height=512
   const ctx=c.getContext('2d')
+  ctx.clearRect(0,0,1024,512)
   ctx.fillStyle=bg;ctx.fillRect(0,0,1024,512)
   if(style==='eu'){ctx.fillStyle='#003399';ctx.fillRect(0,0,120,512);ctx.fillStyle='#ffcc00';ctx.font='bold 80px sans-serif';ctx.fillText('EU',10,280)}
   else if(style==='us'){ctx.strokeStyle='#000';ctx.lineWidth=16;ctx.strokeRect(8,8,1008,496)}
@@ -103,7 +105,8 @@ export function mountShowroom(parent,close,options={}){
    if(!o.isMesh||!o.material)return
    const n=((o.name||'')+' '+(o.material.name||'')+' '+(o.material.map?.name||'')).toLowerCase()
    if(/plate|licence|license|numberplate/.test(n)){
-    if(o.material.map&&o.material.map!==tex)o.material.map.dispose?.()
+    const old=o.material.map
+    if(old&&old!==tex){old.dispose?.();o.material.map=null}
     o.material.map=tex;o.material.color.set(0xffffff);o.material.needsUpdate=true;hit++
    }
   })
@@ -162,11 +165,12 @@ export function mountShowroom(parent,close,options={}){
     if(!o.isMesh||!o.material)return
     const n=((o.material.name||'')+' '+(o.name||'')).toLowerCase()
     let match=false
-    if(cat==='exterior') match=/paint|body|livery|carpaint|skin|exterior/.test(n)&&!/int|seat|dash|cabin|rim|wheel|alloy|plastic|trim|grill|skirt|bumper/.test(n)
+    if(cat==='exterior') match=/paint|body|livery|carpaint|skin|exterior/.test(n)&&!/int|seat|dash|cabin|rim|wheel|alloy|plastic|trim|grill|skirt|bumper|glass|window/.test(n)
     else if(cat==='interior') match=/int|seat|cloth|leather|dash|cabin|cockpit|interior/.test(n)
     else if(cat==='alloys') match=/rim|wheel|alloy|disc|caliper|spoke/.test(n)
-    else match=/trim|plastic|carbon|chrome|badge|grill|skirt|bumper|mirror/.test(n)&&!/paint|body|livery|carpaint/.test(n)
-    if(match){o.material.color.copy(col);o.material.needsUpdate=true}
+    else if(cat==='glass') match=/glass|window|windscreen|windshield/.test(n)
+    else match=/trim|plastic|carbon|chrome|badge|grill|skirt|bumper|mirror/.test(n)&&!/paint|body|livery|carpaint|glass|window/.test(n)
+    if(match){o.material.color.copy(col);o.material.needsUpdate=true;if(cat==='glass'){o.material.transparent=true;o.material.opacity=Math.max(0.15,Math.min(0.6,col.getHSL({}).l||0.35))}}
    })
    draw();saveCustom()
   }
