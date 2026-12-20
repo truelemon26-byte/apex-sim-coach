@@ -179,7 +179,11 @@ export function mountShowroom(parent,close,options={}){
       if(!o.isMesh||!o.material)return
       const n=((o.material.name||'')+' '+(o.name||'')).toLowerCase()
       let match=false
-      if(cat==='exterior') match=/paint|body|livery|carpaint|skin|exterior|ext_|car_paint|bodypaint/.test(n)&&!/int|seat|dash|cabin|rim|wheel|alloy|plastic|trim|grill|skirt|bumper|glass|window|interior|door|handle|light|lamp/.test(n)
+      if(cat==='exterior') match=(/paint|body|livery|carpaint|skin|exterior|ext_|car_paint|bodypaint|body_paint/.test(n)||(!/int|seat|dash|cabin|rim|wheel|alloy|glass|window|interior|door|handle|light|lamp|skirt|arch|splitter|aero|surround|frame|plastic|trim|bumper|grill|badge|mirror|caliper|spoke|disc/.test(n)))&&!/int|seat|dash|cabin|rim|wheel|alloy|glass|window|interior|door|handle|light|lamp|skirt|arch|splitter|aero|surround|frame|plastic|trim|bumper/.test(n)
+      else if(cat==='interior') match=/int(erior)?|seat|cloth|leather|dash|cabin|cockpit/.test(n)&&!/paint|body|livery|carpaint|exterior/.test(n)
+      else if(cat==='alloys') match=/rim|wheel|alloy|disc|caliper|spoke/.test(n)
+      else if(cat==='glass') match=/glass|window|windscreen|windshield|rear.?glass|back.?window|side.?glass/.test(n)
+      else match=/trim|plastic|carbon|chrome|badge|grill|skirt|arch|splitter|aero|surround|frame|bumper|mirror|side.?skirt/.test(n)&&!/paint|body|livery|carpaint|glass|window|int|seat/.test(n)
       else if(cat==='interior') match=/int(erior)?|seat|cloth|leather|dash|cabin|cockpit/.test(n)&&!/paint|body|livery|carpaint|exterior/.test(n)
       else if(cat==='alloys') match=/rim|wheel|alloy|disc|caliper|spoke/.test(n)
       else if(cat==='glass') match=/glass|window|windscreen|windshield/.test(n)
@@ -214,7 +218,11 @@ export function mountShowroom(parent,close,options={}){
     if(!o.isMesh||!o.material)return
     const n=((o.material.name||'')+' '+(o.name||'')).toLowerCase()
     let match=false
-    if(cat==='exterior') match=/paint|body|livery|carpaint|skin|exterior|ext_|car_paint|bodypaint/.test(n)&&!/int|seat|dash|cabin|rim|wheel|alloy|plastic|trim|grill|skirt|bumper|glass|window|interior|door|handle|light|lamp/.test(n)
+    if(cat==='exterior') match=(/paint|body|livery|carpaint|skin|exterior|ext_|car_paint|bodypaint|body_paint/.test(n)||(!/int|seat|dash|cabin|rim|wheel|alloy|glass|window|interior|door|handle|light|lamp|skirt|arch|splitter|aero|surround|frame|plastic|trim|bumper|grill|badge|mirror|caliper|spoke|disc/.test(n)))&&!/int|seat|dash|cabin|rim|wheel|alloy|glass|window|interior|door|handle|light|lamp|skirt|arch|splitter|aero|surround|frame|plastic|trim|bumper/.test(n)
+    else if(cat==='interior') match=/int(erior)?|seat|cloth|leather|dash|cabin|cockpit/.test(n)&&!/paint|body|livery|carpaint|exterior/.test(n)
+    else if(cat==='alloys') match=/rim|wheel|alloy|disc|caliper|spoke/.test(n)
+    else if(cat==='glass') match=/glass|window|windscreen|windshield|rear.?glass|back.?window|side.?glass/.test(n)
+    else match=/trim|plastic|carbon|chrome|badge|grill|skirt|arch|splitter|aero|surround|frame|bumper|mirror|side.?skirt/.test(n)&&!/paint|body|livery|carpaint|glass|window|int|seat/.test(n)
     else if(cat==='interior') match=/int(erior)?|seat|cloth|leather|dash|cabin|cockpit/.test(n)&&!/paint|body|livery|carpaint|exterior/.test(n)
     else if(cat==='alloys') match=/rim|wheel|alloy|disc|caliper|spoke/.test(n)
     else if(cat==='glass') match=/glass|window|windscreen|windshield|rear.?glass|back.?window|side.?glass/.test(n)
