@@ -27,6 +27,7 @@ export function mountShowroom(parent,close,options={}){
   <label>Trim <input type="color" data-tint="trim" value="#ffffff" title="Plastic / carbon"></label>
   <label>Glass <input type="color" data-tint="glass" value="#88aacc" title="Windows"> <input type="range" data-glass-opacity min="0.2" max="0.9" step="0.05" value="0.65" title="Transparency"></label>
   <button data-cmd="reset-colours">Reset colours</button>
+  <button data-cmd="apply-bake">Apply to AC</button>
  </aside>
  <aside class="apx-plate" hidden><div class="al-header"><strong>License Plate</strong><button data-cmd="plate" aria-label="Close plate">✕</button></div>
   <label>Text <input data-plate="text" maxlength="12" placeholder="ABC 123" value="APEX"></label>
@@ -228,6 +229,36 @@ export function mountShowroom(parent,close,options={}){
  root.querySelector('[data-glass-opacity]')?.addEventListener('input',()=>{
   const glass=root.querySelector('[data-tint=glass]');if(glass)glass.dispatchEvent(new Event('input'))
  })
+ async function bakeAndApply(){
+  if(!car)return message('Load a car first',true)
+  message('Baking textures…')
+  let wrote=0
+  // Bake plate
+  const plateTex=await makePlateTexture()
+  const plateUrl=plateTex.image.toDataURL('image/png')
+  if(await writeToSkin('Plate_D.png',plateUrl))wrote++
+  // Bake exterior colour as a simple tinted body texture
+  const ext=root.querySelector('[data-tint=exterior]')?.value
+  if(ext&&ext!=='#ffffff'){
+   const c=document.createElement('canvas');c.width=512;c.height=512
+   const ctx=c.getContext('2d')
+   ctx.fillStyle=ext;ctx.fillRect(0,0,512,512)
+   const url=c.toDataURL('image/png')
+   if(await writeToSkin('Skin_00.png',url))wrote++
+   if(await writeToSkin('car_paint.png',url))wrote++
+  }
+  // Bake interior
+  const int=root.querySelector('[data-tint=interior]')?.value
+  if(int&&int!=='#ffffff'){
+   const c=document.createElement('canvas');c.width=256;c.height=256
+   const ctx=c.getContext('2d')
+   ctx.fillStyle=int;ctx.fillRect(0,0,256,256)
+   if(await writeToSkin('interior.png',c.toDataURL('image/png')))wrote++
+  }
+  message(wrote?`Baked ${wrote} texture(s) into the AC skin folder`:'Nothing to bake or write failed',!wrote)
+  saveCustom()
+ }
+ root.querySelector('[data-cmd=apply-bake]')?.addEventListener('click',bakeAndApply)
  root.querySelector('[data-cmd=reset-colours]')?.addEventListener('click',()=>{
   if(!car)return
   car.traverse(o=>{if(o.isMesh&&o.material){o.material.color.set(0xffffff);o.material.needsUpdate=true}})
