@@ -1,0 +1,35 @@
+appId: com.liamgate.apexwardrobecreator
+productName: Apex Wardrobe Creator
+directories:
+  output: release
+  buildResources: build
+files:
+  - out/**/*
+  - package.json
+extraResources:
+  - from: resources/models
+    to: models
+    filter: ["*.glb"]
+  - from: resources/blender
+    to: blender
+  - from: build/icon.png
+    to: icon.png
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: build/icon.ico
+  signtoolOptions:
+    sign: scripts/sign-win.cjs
+    signingHashAlgorithms: [sha256]
+    publisherName: Apex Career Sim
+toolsets:
+  wine: "1.0.1"
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Apex Wardrobe Creator
+  uninstallDisplayName: Apex Wardrobe Creator
+  artifactName: Apex-Wardrobe-Creator-Setup-${version}.${ext}

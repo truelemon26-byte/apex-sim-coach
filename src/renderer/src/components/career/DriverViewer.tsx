@@ -13,6 +13,7 @@ import {
   type AttireSlot, type DriverModelDef, type DriverMoment, type WearSlot
 } from '@shared/career'
 import { glbUrl as helmetGlbUrl, studioEnvironment, webglAvailable } from './HelmetViewer'
+import { CUSTOM_FILE_PREFIX, catalogToWearItems, setCustomWearItems, type CatalogItem } from '@shared/career'
 
 const assets = import.meta.glob('../../assets/drivers3d/*', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
 export const driverAsset = (file: string) => assets[`../../assets/drivers3d/${file}`]
@@ -23,7 +24,11 @@ export const ATTIRE_FILES: Record<string, string> = Object.fromEntries(Object.en
 export async function loadWardrobeOverrides(): Promise<number> {
   const list = await (window as unknown as { apex?: { wardrobe?: { list: () => Promise<{ name: string; url: string }[]> } } }).apex?.wardrobe?.list().catch(() => []) ?? []
   for (const item of list) ATTIRE_FILES[item.name] = item.url
-  return list.length
+  // Apex Wardrobe Creator items: register their full-detail GLBs and remember the published listings for the shop
+  const custom = await (window as unknown as { apex?: { customStore?: { list: () => Promise<CatalogItem[]> } } }).apex?.customStore?.list().catch(() => []) ?? []
+  for (const it of custom) ATTIRE_FILES[CUSTOM_FILE_PREFIX + it.glbFile] = 'apexcustom://store/' + it.glbFile
+  setCustomWearItems(catalogToWearItems(custom))
+  return list.length + custom.length
 }
 const attireMasks = import.meta.glob('../../assets/attire3d/masks/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
 /** Recolour mask URL for an attire GLB (race-attire baseline pieces have one; the driver-split pieces don't). */
@@ -36,6 +41,8 @@ export interface DriverLook {
   kit: Partial<Record<WearSlot, string>>
   /** Attire file names per slot (from ATTIRE_FILES); they replace that slot's baked mesh. */
   attire: Partial<Record<WearSlot, string>>
+  /** Apex Wardrobe Creator helmet / paddock-wear items worn on top (custom-store file keys). */
+  customExtras?: string[]
 }
 type THREE = typeof import('three')
 interface Rig { setLook: (l: DriverLook) => Promise<void>; play: (m: DriverMoment) => void; playClip: (clip: string) => void; setLocked: (l: boolean) => void; dispose: () => void }
@@ -337,6 +344,48 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
   /** Bind an attire GLB's skinned meshes to the driver's skeleton by bone name (mixamorig names; prefixes ignored). */
   // v1.5.10: every request for a slot gets a token; a load that finishes after a newer request is thrown away, so a stale
   // overall can never be left bound on top of the body (the 1.5.9 "suit still showing with nothing equipped" bug).
+  // Apex Wardrobe Creator helmet / paddock items worn on top of the kit: skinned GLBs rebound to this driver's bones by name
+  // (finger bones this driver lacks fold into the matching hand).
+  let customExtraMeshes: { file: string; meshes: O3[] }[] = []
+  let customExtraReq = 0
+  const setCustomExtras = async (files: string[]) => {
+    if (!base) return
+    const key = files.join('|')
+    if (key === customExtraMeshes.map((x) => x.file).join('|')) return
+    const req = ++customExtraReq
+    for (const x of customExtraMeshes) for (const m of x.meshes) { m.parent?.remove(m); disposeTree(m) }
+    customExtraMeshes = []
+    const byKey = new Map(base.bones.map((b) => [boneKey(b.name), b]))
+    const resolve = (name: string) => {
+      const k = boneKey(name)
+      const direct = byKey.get(k)
+      if (direct) return direct
+      const side = k.startsWith('left') ? 'lefthand' : k.startsWith('right') ? 'righthand' : ''
+      if (side && /hand(index|middle|ring|pinky|thumb)/.test(k)) return byKey.get(side)
+      return undefined
+    }
+    for (const file of files) {
+      const url = ATTIRE_FILES[file]
+      if (!url) continue
+      try {
+        const g = await loader.loadAsync(url)
+        if (disposed || req !== customExtraReq) { disposeTree(g.scene); return }
+        const found: import('three').SkinnedMesh[] = []
+        g.scene.traverse((o) => { const m = o as import('three').SkinnedMesh; if (m.isSkinnedMesh) found.push(m) })
+        const meshes: O3[] = []
+        const parent = base.root.getObjectByName('Driver') ?? base.root
+        for (const m of found) {
+          const bones = m.skeleton.bones.map((b) => resolve(b.name) ?? byKey.get('hips'))
+          if (bones.some((b) => !b)) continue
+          m.bind(new T.Skeleton(bones as import('three').Bone[], m.skeleton.boneInverses.map((x) => x.clone())), m.bindMatrix.clone())
+          m.frustumCulled = false
+          meshes.push(m)
+        }
+        for (const m of meshes) parent.add(m)
+        customExtraMeshes.push({ file, meshes })
+      } catch (e) { console.warn('[driver-3d] custom item failed to load', file, e) }
+    }
+  }
   const attireReq: Partial<Record<WearSlot, number>> = {}
   const setAttire = async (slot: WearSlot, file: string | undefined) => {
     if (!base) return
@@ -444,6 +493,7 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
       applyKit(look.kit)
       await setHelmet(look.helmet)
       for (const s of ['suit', 'gloves', 'boots'] as WearSlot[]) await setAttire(s, look.attire[s])
+      await setCustomExtras(look.customExtras ?? [])
       applyVisibility()
   }
   const rigObj: Rig & { modelId?: string } = {

@@ -172,7 +172,9 @@ const api = {
   },
   app: { info: () => ipcRenderer.invoke('app:info'), openData: () => ipcRenderer.invoke('app:openData'), openExternal: (url: string) => ipcRenderer.invoke('app:openExternal', url) as Promise<boolean> },
   /** grok/apex-sim-coach-FIX: pieces sent from the wardrobe tool, overriding bundled attire of the same name. */
-  wardrobe: { list: () => ipcRenderer.invoke('wardrobe:list') as Promise<{ name: string; url: string }[]> }
+  wardrobe: { list: () => ipcRenderer.invoke('wardrobe:list') as Promise<{ name: string; url: string }[]> },
+  /** Apex Wardrobe Creator items published to <userData>\\custom-store. */
+  customStore: { list: () => ipcRenderer.invoke('customStore:list') as Promise<import('../shared/career/customStoreFormat').CatalogItem[]> }
 }
 
 contextBridge.exposeInMainWorld('apex', api)

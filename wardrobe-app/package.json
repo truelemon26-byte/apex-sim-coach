@@ -1,0 +1,16 @@
+{
+  "name": "apex-wardrobe-creator",
+  "productName": "Apex Wardrobe Creator",
+  "version": "1.0.0",
+  "description": "Apex Wardrobe Creator: rig, fit, bake and animate driver clothing, then publish it to the Apex Career Sim Driver & Kit Store.",
+  "main": "out/main/index.js",
+  "author": "Liam Gate",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "build": "electron-vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "dist:win": "electron-vite build && electron-builder --win nsis --x64"
+  }
+}

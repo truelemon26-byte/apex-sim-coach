@@ -17,3 +17,6 @@ __pycache__/
 *.pfx
 *.p12
 *.pfx.pass
+
+# Apex Wardrobe Creator desktop app build output
+wardrobe-app/release/

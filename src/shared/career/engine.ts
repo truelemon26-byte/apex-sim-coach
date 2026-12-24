@@ -1,3 +1,4 @@
+import { customWearById, equipCustomWear, isCustomItemId, customEquipSlot, type CustomWearItem } from './customStore'
 // Career engine: pure functions over CareerState. Every credit movement goes through tx(), so the
 // ledger always replays to the balance (verifyLedger). Race results are scored against pace targets
 // built from Liam's own recorded laps (or a record-based estimate), never against an invented AI race.
@@ -337,11 +338,11 @@ export function retireFlatAttire(st: CareerState): CareerState {
   for (const w of bought) s = tx(s, w.price, 'refund', 'Racewear retired, refund: ' + w.name, 'attire-refund:' + w.id)
   if (bought.length) s = news(s, 'info', 'Racewear without a 3D model was retired from the shop. Refunded ' + fmtCr(bought.reduce((a, w) => a + w.price, 0)) + ' for ' + bought.map((w) => w.name).join(', ') + '.')
   const known = new Set(RACEWEAR.map((w) => w.id))
-  const wardrobe = [...new Set([...s.wardrobe.filter((id) => !RETIRED_FLAT_ATTIRE_IDS.includes(id) && (known.has(id) || id.startsWith('h-'))), ...Object.values(STARTER_KIT)])]
+  const wardrobe = [...new Set([...s.wardrobe.filter((id) => !RETIRED_FLAT_ATTIRE_IDS.includes(id) && (known.has(id) || id.startsWith('h-') || isCustomItemId(id))), ...Object.values(STARTER_KIT)])]
   const avatar = { ...s.avatar }
   for (const slot of ['suit', 'gloves', 'boots'] as WearSlot[]) {
-    const w = RACEWEAR.find((x) => x.id === avatar[slot])
-    if (!w || w.slot !== slot || !wardrobe.includes(w.id)) avatar[slot] = STARTER_KIT[slot]
+    const w = RACEWEAR.find((x) => x.id === avatar[slot]) ?? customWearById(avatar[slot])
+    if (!w || !wardrobe.includes(w.id) || (isCustomItemId(w.id) ? customEquipSlot((w as CustomWearItem).category) !== slot && !(slot === 'suit' && (w as CustomWearItem).category === 'kit') : w.slot !== slot)) avatar[slot] = STARTER_KIT[slot]
   }
   return { ...s, wardrobe, avatar }
 }
@@ -539,7 +540,7 @@ export function setSkin(st: CareerState, uid: string, skin: string | null): Care
 }
 
 export function buyWear(st: CareerState, id: string, opts: { driverUnlocked?: (driverId: string) => boolean } = {}): CareerState {
-  const w = RACEWEAR.find((x) => x.id === id) ?? fail('Unknown item.')
+  const w = RACEWEAR.find((x) => x.id === id) ?? customWearById(id) ?? fail('Unknown item.')
   if (st.wardrobe.includes(id)) fail('Already in your kit bag.')
   // v1.5: a driver model's own kit is sold once that driver is unlocked (Legends challenge for the Renault racer)
   if (w.driver && !opts.driverUnlocked?.(w.driver)) fail(`${w.name} is part of the Blue Renault kit: complete the Oulton Park Island Legends challenge first (Driver & kit links to it).`)
@@ -564,6 +565,7 @@ export const licenceGradeHeld = (st: CareerState) => Math.max(0, ...st.licences.
 export const wearLicenceOk = (st: CareerState, w: WearItem) => !w.licence || licenceGradeHeld(st) >= w.licence
 export function equip(st: CareerState, slot: WearSlot, id: string): CareerState {
   if (!st.wardrobe.includes(id)) fail('Buy it first.')
+  if (customWearById(id)) return equipCustomWear(st, id)
   return { ...st, avatar: { ...st.avatar, [slot]: id } }
 }
 

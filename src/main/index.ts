@@ -17,6 +17,7 @@ import { applyGraphics, detectHardware, listGraphicsBackups, readGraphics, rever
 import { steamLibraries } from './tracks/scanner'
 import { recommendGraphics, type BenchResult } from '../shared/bench'
 import { emptyCareer } from '../shared/career/engine'
+import { parseCatalog } from '../shared/career/customStoreFormat'
 import { COLLECTIBLE_FILES } from '../shared/career/collectibles'
 import { BUNDLED_TROPHY_FILES } from '../shared/career/bundledTrophies'
 import { chat, ChatMessage } from './llm'
@@ -92,12 +93,14 @@ function installYouTubeReferer() {
   })
 }
 
-protocol.registerSchemesAsPrivileged([{ scheme: 'apexaudio', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apeximg', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true } }, { scheme: 'apextrophy', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apexwardrobe', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apexlicence', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apexcollectible', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apexaward', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apexmedia', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: true, corsEnabled: true } }])
+protocol.registerSchemesAsPrivileged([{ scheme: 'apexaudio', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apeximg', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true } }, { scheme: 'apextrophy', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apexwardrobe', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apexlicence', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apexcollectible', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apexaward', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apexcustom', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true, corsEnabled: true } }, { scheme: 'apexmedia', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: true, corsEnabled: true } }])
 
 /** Where the full-detail trophy models live: <userData>\\trophies (APEX_TROPHY_DIR overrides it for screenshots and tests). */
 const trophyDir = () => process.env.APEX_TROPHY_DIR || join(app.getPath('userData'), 'trophies')
 /** Sent-from-wardrobe pieces: <userData>\\wardrobe\\<slot>_<name>.glb. Overrides the bundled attire of the same name. */
 const wardrobeDir = () => process.env.APEX_WARDROBE_DIR || join(app.getPath('userData'), 'wardrobe')
+/** Apex Wardrobe Creator items: <userData>\\custom-store (APEX_CUSTOM_STORE_DIR overrides it for tests). */
+const customStoreDir = () => process.env.APEX_CUSTOM_STORE_DIR || join(app.getPath('userData'), 'custom-store')
 
 let win: BrowserWindow | null = null
 // ── v1.5.38 cold-start intro: the splash plays while start-up runs; the dashboard waits hidden until both are done ──
@@ -424,6 +427,18 @@ app.whenReady().then(async () => {
     const h = new Headers(r.headers); h.set('Access-Control-Allow-Origin', '*'); h.set('Content-Type', 'model/gltf-binary')
     return new Response(r.body, { status: r.status, headers: h })
   })
+  // Apex Wardrobe Creator items: <userData>\custom-store\ (custom-store-catalog.json, <id>.glb, <id>.webp, <id>.spec.json)
+  protocol.handle('apexcustom', async (req) => {
+    const u = new URL(req.url)
+    const name = decodeURIComponent(u.pathname.replace(/^\//, ''))
+    if (u.hostname !== 'store' || !/^wc-[a-z0-9-]+\.(glb|webp|png|spec\.json)$/i.test(name)) return new Response('not found', { status: 404 })
+    const file = join(customStoreDir(), name)
+    if (!fexists(file)) return new Response('not found', { status: 404 })
+    const r = await net.fetch(pathToFileURL(file).toString())
+    const h = new Headers(r.headers); h.set('Access-Control-Allow-Origin', '*')
+    h.set('Content-Type', name.endsWith('.glb') ? 'model/gltf-binary' : name.endsWith('.webp') ? 'image/webp' : name.endsWith('.png') ? 'image/png' : 'application/json')
+    return new Response(r.body, { status: r.status, headers: h })
+  })
   // v1.5.37: Liam's full-detail 3D licence models (meshopt GLB), shipped as extraResources in <resources>/licences/models.
   // Only the six known model names are served: apexlicence://models/<name>.glb
   protocol.handle('apexlicence', async (req) => {
@@ -648,6 +663,9 @@ app.whenReady().then(async () => {
   ipcMain.handle('career:carBio', async (_e, carId: string) => (typeof carId === 'string' ? carBio(carId, (await cars.load()).cars) : { tags: [], specs: {}, torqueCurve: [], powerCurve: [] }))
   ipcMain.handle('career:trackMedia', async (_e, folder: string, layout?: string) => (typeof folder === 'string' ? trackMedia(folder, typeof layout === 'string' ? layout : undefined, (await tracks.load()).entries) : {}))
   // v1.4.2 Launch in Assetto Corsa (Content Manager preferred, direct race.ini fallback)
+  ipcMain.handle('customStore:list', async () => {
+    try { return parseCatalog(await fsp.readFile(join(customStoreDir(), 'custom-store-catalog.json'), 'utf8')).items } catch { return [] }
+  })
   ipcMain.handle('wardrobe:list', async () => {
     const dir = wardrobeDir()
     try {
