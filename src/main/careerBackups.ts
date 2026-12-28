@@ -12,6 +12,7 @@ export const sha256 = (text: string) => createHash('sha256').update(text).digest
 
 export class CareerBackups {
   private lastHash: string | null = null
+  private lastAutoAt = 0
   private chain: Promise<unknown> = Promise.resolve()
   constructor(private dir: string, private now: () => Date = () => new Date(), private keep = BACKUP_KEEP, private safetyKeep = SAFETY_KEEP) {}
   private ensure() { if (!existsSync(this.dir)) mkdirSync(this.dir, { recursive: true }) }
@@ -22,10 +23,13 @@ export class CareerBackups {
     const run = async () => {
       if (!career || typeof career !== 'object') return null
       const body = JSON.stringify(career)
-      const h = sha256(body)
+      // updatedAt (and nested copies of it) change on saves that are otherwise identical and were writing a new file every tick
+      const h = sha256(JSON.stringify(career, (key, value) => (key === 'updatedAt' ? undefined : value)))
       if (kind === 'auto') {
         if (h === this.lastHash) return null
-        if (this.lastHash === null) { const newest = (await this.list()).find((b) => b.kind === 'auto'); if (newest) { try { if (sha256(await fs.readFile(join(this.dir, newest.file), 'utf8')) === h) { this.lastHash = h; return null } } catch { /* unreadable: write a new one */ } } }
+        const nowMs = this.now().getTime()
+        if (this.lastAutoAt && nowMs - this.lastAutoAt < 30_000) return null
+        if (this.lastHash === null) { const newest = (await this.list()).find((b) => b.kind === 'auto'); if (newest) { try { const prev = JSON.parse(await fs.readFile(join(this.dir, newest.file), 'utf8')); if (sha256(JSON.stringify(prev, (key, value) => (key === 'updatedAt' ? undefined : value))) === h) { this.lastHash = h; this.lastAutoAt = nowMs; return null } } catch { /* unreadable: write a new one */ } } }
       }
       this.ensure()
       let name = backupFileName(kind, this.now())
@@ -33,7 +37,7 @@ export class CareerBackups {
       const tmp = join(this.dir, `.${name}.${process.pid}.tmp`)
       await fs.writeFile(tmp, body)
       await fs.rename(tmp, join(this.dir, name))
-      if (kind === 'auto') this.lastHash = h
+      if (kind === 'auto') { this.lastHash = h; this.lastAutoAt = this.now().getTime() }
       for (const f of backupsToPrune(await this.files(), this.keep, this.safetyKeep)) await fs.rm(join(this.dir, f), { force: true })
       return name
     }

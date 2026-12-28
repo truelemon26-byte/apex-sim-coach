@@ -166,8 +166,10 @@ export class SessionEndMonitor {
     const tele = f.numberOfLaps && f.numberOfLaps > 0 ? f.numberOfLaps : 0
     const target = this.spec.kind === 'race' ? (this.targetLaps() || tele) : 0
     const onFinalLap = target > 0 && completed > 0 && completed + 1 >= target
-    // The flag has to already be out. The frame that first shows it is not itself a crossing.
-    if (f.flag === AC_FLAG_CHECKERED && this.sawCheckered && rose) this.crossedUnderFlag = true
+    // A lap that ticks up while the flag is already showing is the line. The same
+    // frame can be the first one that shows the flag (Assetto Corsa often sets both
+    // together). A flag with no new lap is still just the flag, not the finish.
+    if (f.flag === AC_FLAG_CHECKERED && rose) this.crossedUnderFlag = true
     if (f.flag === AC_FLAG_CHECKERED) this.sawCheckered = true
     if (!this.s.finished) {
       const lapsDone = target > 0 && this.maxCompleted >= target

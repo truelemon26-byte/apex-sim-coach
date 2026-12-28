@@ -169,8 +169,20 @@ export function matchRecCar(car: Pick<CareerCar, 'name' | 'acFolderGuess' | 'rec
   const g = exact(car.acFolderGuess); if (g) return { car: g, how: 'folder-guess' }
   const h = exact(car.rec?.thumbHint); if (h) return { car: h, how: 'thumbnail-hint' }
   const pool = car.rec?.stock ? ac : ac.filter((c) => c.isMod !== false)
-  const n = looseBest(car.rec?.listName.replace(/\s*\(stock\)\s*$/i, '') ?? car.name, pool, (c) => `${c.name} ${c.id} ${c.brand ?? ''}`)
-  return n ? { car: n, how: 'name' } : null
+  const label = (c: CarEntry) => `${c.name} ${c.id} ${c.brand ?? ''}`
+  const n = looseBest(car.rec?.listName.replace(/\s*\(stock\)\s*$/i, '') ?? car.name, pool, label)
+  if (n) return { car: n, how: 'name' }
+  const guess = car.acFolderGuess?.toLowerCase().replace(/_+$/g, '')
+  if (guess && guess.length >= 4) {
+    const hit = ac.find((c) => {
+      const id = c.id.toLowerCase()
+      return id === guess || id.startsWith(guess) || guess.startsWith(id) || id.includes(guess)
+    })
+    if (hit) return { car: hit, how: 'folder-guess' }
+  }
+  const stripped = (car.rec?.listName ?? car.name).replace(/\([^)]*\)/g, ' ').replace(/\b(19|20)\d{2}\b/g, ' ').replace(/\bmk\.?\s*[ivx0-9]+\b/gi, ' ')
+  const n2 = stripped.trim() === (car.rec?.listName ?? car.name).trim() ? undefined : looseBest(stripped, pool, label)
+  return n2 ? { car: n2, how: 'name' } : null
 }
 
 // ---------- tracks ----------

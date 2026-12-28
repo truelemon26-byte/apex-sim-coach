@@ -1,0 +1,48 @@
+name: Windows installer
+
+on:
+  push:
+    branches: [add-transit-4x4-and-fixes]
+  workflow_dispatch:
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Build NSIS installer
+        run: npm run dist:win
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Apex-Career-Sim-installer
+          path: release-artifacts/*.exe
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+      - name: Publish GitHub release
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem release-artifacts -Filter *.exe | Select-Object -First 1
+          if (-not $exe) { throw "no installer" }
+          $mb = [math]::Round($exe.Length / 1MB, 1)
+          Write-Host "Installer $($exe.Name) ${mb} MB"
+          if ($exe.Length -gt 1900MB) {
+            Write-Host "Over the 2 GB release limit. Artifact only."
+            exit 0
+          }
+          gh release delete v1.5.46-fixes --yes --cleanup-tag 2>$null
+          gh release create v1.5.46-fixes $exe.FullName --title "Apex Career Sim 1.5.46 fixes" --notes "Backup throttle, race-end detection, Transit and 4x4 cars, looser installed-car matching. Unsigned build."
+        env:
+          GH_TOKEN: ${{ github.token }}
