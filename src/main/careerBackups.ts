@@ -12,6 +12,7 @@ export const sha256 = (text: string) => createHash('sha256').update(text).digest
 
 export class CareerBackups {
   private lastHash: string | null = null
+  private lastAutoAt = 0
   private chain: Promise<unknown> = Promise.resolve()
   constructor(private dir: string, private now: () => Date = () => new Date(), private keep = BACKUP_KEEP, private safetyKeep = SAFETY_KEEP) {}
   private ensure() { if (!existsSync(this.dir)) mkdirSync(this.dir, { recursive: true }) }
@@ -24,8 +25,14 @@ export class CareerBackups {
       const body = JSON.stringify(career)
       const h = sha256(body)
       if (kind === 'auto') {
-        if (h === this.lastHash) return null
-        if (this.lastHash === null) { const newest = (await this.list()).find((b) => b.kind === 'auto'); if (newest) { try { if (sha256(await fs.readFile(join(this.dir, newest.file), 'utf8')) === h) { this.lastHash = h; return null } } catch { /* unreadable: write a new one */ } } }
+        const nowMs = this.now().getTime()
+        if (nowMs - this.lastAutoAt < 30000) return null // at most one auto backup every 30s
+        // Stable hash: ignore volatile timestamps so identical career state is skipped
+        const stable = JSON.stringify({ ...career, updatedAt: undefined, version: undefined })
+        const hs = sha256(stable)
+        if (hs === this.lastHash) return null
+        if (this.lastHash === null) { const newest = (await this.list()).find((b) => b.kind === 'auto'); if (newest) { try { if (sha256(JSON.stringify({ ...JSON.parse(await fs.readFile(join(this.dir, newest.file), 'utf8')), updatedAt: undefined, version: undefined })) === hs) { this.lastHash = hs; return null } } catch { /* unreadable: write a new one */ } } }
+        this.lastAutoAt = nowMs
       }
       this.ensure()
       let name = backupFileName(kind, this.now())
@@ -33,7 +40,7 @@ export class CareerBackups {
       const tmp = join(this.dir, `.${name}.${process.pid}.tmp`)
       await fs.writeFile(tmp, body)
       await fs.rename(tmp, join(this.dir, name))
-      if (kind === 'auto') this.lastHash = h
+      if (kind === 'auto') this.lastHash = (kind === 'auto' ? sha256(JSON.stringify({ ...career, updatedAt: undefined, version: undefined })) : h)
       for (const f of backupsToPrune(await this.files(), this.keep, this.safetyKeep)) await fs.rm(join(this.dir, f), { force: true })
       return name
     }
