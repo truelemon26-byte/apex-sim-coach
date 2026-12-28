@@ -1,0 +1,19 @@
+// Transit and 4x4 Off-Road dealer cars extracted from the packaged build.
+// Added so they appear in the career catalog and can be linked after install.
+export const TRANSIT_DEALER_CARS = [
+  { id: "transit-mk6", series: "hothatch", tier: 1, name: "Ford Transit Mk.6 (2005)", era: "2005", price: 8500, drivetrain: "RWD", class: "road", body: "hatch", sims: [], acFolderGuess: "ford_transit", modUrl: "https://www.assettoworld.com/car/ford-transit-1", modNote: "Free mod on Assetto World — install it, then rescan cars." },
+  { id: "transit-2020", series: "hothatch", tier: 2, name: "Ford Transit (2020)", era: "2020", price: 16500, drivetrain: "FWD", class: "road", body: "hatch", sims: [], acFolderGuess: "Fox_Ford_Transit_", modUrl: "https://www.assettoworld.com/car/ford-transit", modNote: "Free mod on Assetto World — install it, then rescan cars." },
+  { id: "transit-mk1", series: "hothatch", tier: 1, name: "Ford Transit Mark I (1969)", era: "1969", price: 6500, drivetrain: "RWD", class: "road", body: "hatch", sims: [], acFolderGuess: "street_ford_transit_69", modUrl: "https://www.assettoworld.com/car/ford-transit-mark-i", modNote: "Free mod on Assetto World — install it, then rescan cars." }
+] as const
+
+export const OFFROAD_4X4_DEALER_CARS = [
+  { id: "offroad-ford-ranger-raptor", series: "rally", tier: 1, name: "Ford Ranger Raptor", era: "2019", price: 24000, drivetrain: "AWD", class: "road", body: "rally", surfaces: ["tarmac", "gravel"], sims: [], modUrl: "https://www.assettoworld.com/car/ford-ranger-raptor", modNote: "Free mod on Assetto World — install it, then rescan cars." },
+  { id: "offroad-ford-f150-raptor-r", series: "rally", tier: 3, name: "Ford F-150 Raptor R", era: "2024", price: 54000, drivetrain: "AWD", class: "road-sport", body: "rally", surfaces: ["tarmac", "gravel"], sims: [], modUrl: "https://www.assettoworld.com/car/ford-f-150-raptor-r", modNote: "Free mod on Assetto World — install it, then rescan cars." },
+  { id: "offroad-toyota-hilux-revo", series: "rally", tier: 1, name: "Toyota Hilux Revo GRS", era: "2023", price: 22500, drivetrain: "RWD", class: "road", body: "rally", surfaces: ["tarmac", "gravel"], sims: [], modUrl: "https://www.assettoworld.com/car/toyota-hilux-revo-grs", modNote: "Free mod on Assetto World — install it, then rescan cars." },
+  { id: "offroad-defender-2021", series: "rally", tier: 2, name: "Land Rover Defender 2021", era: "2020", price: 36000, drivetrain: "AWD", class: "road", body: "rally", surfaces: ["tarmac", "gravel"], sims: [], acFolderGuess: "rkm_landrover_def", modUrl: "https://www.assettoworld.com/car/land-rover-defender-2021-1", modNote: "Free mod on Assetto World — install it, then rescan cars." },
+  { id: "offroad-range-rover-svr", series: "rally", tier: 3, name: "Land Rover Range Rover Sport SVR", era: "2017", price: 48000, drivetrain: "AWD", class: "road-sport", body: "rally", surfaces: ["tarmac", "gravel"], sims: [], modUrl: "https://www.assettoworld.com/car/tgn-range-rover-sport-svr", modNote: "Free mod on Assetto World — install it, then rescan cars." },
+  { id: "offroad-land-rover-velar", series: "rally", tier: 2, name: "Land Rover Velar", era: "2020", price: 42000, drivetrain: "AWD", class: "road-sport", body: "rally", surfaces: ["tarmac", "gravel"], sims: [], modUrl: "https://www.assettoworld.com/car/land-rover-velar", modNote: "Free mod on Assetto World — install it, then rescan cars." },
+  { id: "offroad-jeep-wrangler-rubicon", series: "rally", tier: 2, name: "Jeep Wrangler Rubicon (2012)", era: "2012", price: 29000, drivetrain: "AWD", class: "road", body: "rally", surfaces: ["tarmac", "gravel"], sims: [], modUrl: "https://www.assettoworld.com/car/jeep-wrangler-rubicon-1", modNote: "Free mod on Assetto World — install it, then rescan cars." }
+] as const
+
+export const SPECIAL_SERIES_DEALER_CARS = [...TRANSIT_DEALER_CARS, ...OFFROAD_4X4_DEALER_CARS]
