@@ -80,7 +80,11 @@ export function mountShowroom(parent,close,options={}){
   async mount(buffer,tex,name,key,stale){
    skinMaps=tex instanceof Map?new Map([...tex].map(([k,v])=>[String(k).toLowerCase(),v])):new Map()
    const obj=await loadKn5(buffer,tex);if(stale()){disposeTree(obj);return}
-   const size=new T.Box3().setFromObject(obj,true).getSize(new T.Vector3());if(size.x>6||size.z>7.15||size.y>3.78){disposeTree(obj);throw new Error('This model is larger than the display pad. Choose the car, not the circuit.')}
+   const size=new T.Box3().setFromObject(obj,true).getSize(new T.Vector3())
+   // A circuit KN5 is tens of metres. A car that is only longer than the pad (trucks, prototypes, open-wheelers) must still be shown.
+   if(!(size.x>0&&size.y>0&&size.z>0)||size.x>80||size.z>80||size.y>30){disposeTree(obj);throw new Error('This model is larger than a car. Choose the car KN5, not the circuit.')}
+   const fit=Math.min(1,6/size.x,7.15/size.z,3.78/size.y)
+   if(fit<0.999){obj.scale.setScalar(fit);obj.updateMatrixWorld(true);size.multiplyScalar(fit)}
    release();car=obj;dim=size;shade=contactShade(car);scene.add(car,shade);renderer.shadowMap.needsUpdate=true;chosen={name};window.__apexShowroomUid=(window.__apexCarPath||'').split(/[\\/]/).pop()||name.replace(/\.kn5$/i,'')
    const info=obj.userData.kn5;note.textContent='KN5 v'+info.version+'  /  '+info.triangles.toLocaleString('en-US')+' triangles  /  '+(key?key.replaceAll('_',' ')+' · '+info.skinTextures.length+' skin maps':'Embedded paint');note.title=obj.userData.note
    if(info.warnings.length)message(info.warnings.length+' material notices. Hover over the details to review.',true)

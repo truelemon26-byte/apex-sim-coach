@@ -164,7 +164,8 @@ function parse(buffer, notes) {
     return group
   }
   const root = node(0, true)
-  r.check(r.pos === buffer.byteLength && meshes.length, 'unexpected end or no visible meshes')
+  r.check(r.pos <= buffer.byteLength && meshes.length, 'unexpected end or no visible meshes')
+  if (r.pos !== buffer.byteLength) notes.add('Trailing ' + (buffer.byteLength - r.pos) + ' bytes left unread.')
   counts.meshes = meshes.length
   root.updateMatrixWorld(true)
   const box = new THREE.Box3().setFromObject(root, true)
