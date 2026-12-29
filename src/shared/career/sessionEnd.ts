@@ -166,8 +166,10 @@ export class SessionEndMonitor {
     const tele = f.numberOfLaps && f.numberOfLaps > 0 ? f.numberOfLaps : 0
     const target = this.spec.kind === 'race' ? (this.targetLaps() || tele) : 0
     const onFinalLap = target > 0 && completed > 0 && completed + 1 >= target
-    // The flag has to already be out. The frame that first shows it is not itself a crossing.
-    if (f.flag === AC_FLAG_CHECKERED && this.sawCheckered && rose) this.crossedUnderFlag = true
+    // A lap that ticks up on the first frame of the chequered flag is still a crossing,
+    // unless that tick only puts the car onto the final lap or it is the first sample.
+    const singleLap = rose && before > 0 && this.maxCompleted === before + 1
+    if (f.flag === AC_FLAG_CHECKERED && singleLap && (this.sawCheckered || (!paused && !onFinalLap))) this.crossedUnderFlag = true
     if (f.flag === AC_FLAG_CHECKERED) this.sawCheckered = true
     if (!this.s.finished) {
       const lapsDone = target > 0 && this.maxCompleted >= target

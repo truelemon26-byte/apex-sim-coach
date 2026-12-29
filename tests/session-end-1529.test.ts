@@ -60,6 +60,15 @@ describe('1.5.29 session end', () => {
     expect(m.push(fr(6, 4, { simStatus: 2, inPitLane: true, speed: 0 }))).toMatch(/chequered flag, stopped in the pit lane/)
   })
 
+  it('a lap completed on the first chequered frame finishes a lapped race', () => {
+    const m = new SessionEndMonitor({ kind: 'race', laps: 8 })
+    expect(m.push(fr(1, 3, { simStatus: 2, flag: 0, speed: 50 }))).toBeNull()
+    expect(m.state.finished).toBe(false)
+    expect(m.push(fr(2, 4, { simStatus: 2, flag: 5, speed: 48 }))).toBeNull()
+    expect(m.state.finishedReason).toBe('chequered flag')
+    expect(m.state.ended).toBe(false)
+  })
+
   it('manual End after the clock or the flag is a finish, and before that it is a DNF', () => {
     expect(manualEndIsDnf('practice', {})).toBe(true)
     expect(manualEndIsDnf('qualifying', {})).toBe(true)
@@ -246,6 +255,6 @@ describe('reported version', () => {
   it('matches package.json', () => {
     const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }
     expect(APP_VERSION).toBe(pkg.version)
-    expect(APP_VERSION).toBe('1.0.51')
+    expect(APP_VERSION).toBe('1.0.54')
   })
 })

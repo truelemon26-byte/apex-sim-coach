@@ -46,7 +46,6 @@ import { careerCarById } from '../shared/career/catalog'
 import { closeAcGracefully, detectEnv, ensureContentManager, launchAc, processRunning, processState, readRaceOut, readRaceOutSettled, waitForResult, type AcEnv, type LaunchHandle } from './ac/launcher'
 import { LiveRaceTracker, buildLatch, parseLatch, type FinishLatch } from '../shared/career/finishLatch'
 import { OdoCheckpointer, parseCheckpoint, settleMetres, type OdoCheckpoint } from '../shared/career/freeRoamCheckpoint'
-import { writeFileSync, rmSync, mkdirSync } from 'fs'
 import { JumpStartWatch, SessionEndMonitor, endKindFor, sessionFrameLog, type JumpBanner } from '../shared/career/sessionEnd'
 import { DamageTracker, type Zones } from '../shared/career/damage'
 import { SharedMemory } from './telemetry/shm'
@@ -175,11 +174,14 @@ let freeRoamOdo: { tagId: string; odo: OdoState } | null = null
 // v1.5.33: the live odometer is checkpointed to disk every 30 s and on quit (freeRoamCheckpoint.ts)
 const odoFile = () => join(dataDir(), 'telemetry', 'freeroam-odometer.json')
 const writeOdo = (cp: OdoCheckpoint | null) => {
-  try {
-    if (!cp) { rmSync(odoFile(), { force: true }); return }
-    mkdirSync(join(dataDir(), 'telemetry'), { recursive: true })
-    writeFileSync(odoFile() + '.tmp', JSON.stringify(cp)); rmSync(odoFile(), { force: true }); writeFileSync(odoFile(), JSON.stringify(cp)); rmSync(odoFile() + '.tmp', { force: true })
-  } catch (e) { log.telem('free roam checkpoint write failed', { message: (e as Error).message }) }
+  const run = async () => {
+    if (!cp) { await fsp.rm(odoFile(), { force: true }); return }
+    await fsp.mkdir(join(dataDir(), 'telemetry'), { recursive: true })
+    const tmp = odoFile() + '.tmp'
+    await fsp.writeFile(tmp, JSON.stringify(cp))
+    await fsp.rename(tmp, odoFile()).catch(async () => { await fsp.rm(odoFile(), { force: true }); await fsp.rename(tmp, odoFile()) })
+  }
+  return run().catch((e) => { log.telem('free roam checkpoint write failed', { message: (e as Error).message }) })
 }
 const readOdo = async (): Promise<OdoCheckpoint | null> => { try { return parseCheckpoint(JSON.parse(await fsp.readFile(odoFile(), 'utf8'))) } catch { return null } }
 const odoCheckpoint = new OdoCheckpointer({ write: writeOdo })
