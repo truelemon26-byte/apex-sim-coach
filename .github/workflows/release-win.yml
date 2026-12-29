@@ -22,7 +22,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Build installer
-        run: npm run dist:win
+        run: |
+          node scripts/ensure-sharp-stub.mjs
+          node scripts/ensure-win-natives.mjs
+          npx electron-vite build
+          npx electron-builder --win nsis --x64 --publish never
         env:
           APEX_CODESIGN_DIR: ${{ secrets.APEX_CODESIGN_DIR }}
       - name: Upload artifact
