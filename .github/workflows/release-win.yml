@@ -1,0 +1,33 @@
+name: Build Windows Installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'src/**'
+      - 'package.json'
+      - 'electron-builder.yml'
+      - '.github/workflows/release-win.yml'
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Build installer
+        run: npm run dist:win
+        env:
+          APEX_CODESIGN_DIR: ${{ secrets.APEX_CODESIGN_DIR }}
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Apex-Career-Sim-Installer
+          path: release-artifacts/*.exe
+          retention-days: 30
