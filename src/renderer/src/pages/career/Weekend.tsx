@@ -20,7 +20,7 @@ import { useCareer } from '../../lib/career'
 import { useApp } from '../../lib/store'
 import { speak } from '../../lib/voice'
 import { stageSetup, useCtx } from './ctx'
-import { roundConditions } from '@shared/career'
+import { roundConditions, skipPractice } from '@shared/career'
 import { ConditionsCard } from '../../components/career/conditions'
 import { WeekendUpgradeStrip } from '../../components/career/UpgradeSystem'
 import { PHILOSOPHY_SHORT } from '@shared/career'
@@ -29,7 +29,7 @@ import { acEnv } from '../../lib/acCareer'
 const fmtLap = (t: number | null | undefined) => (t == null ? '—' : `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, '0')}`)
 
 export function Weekend() {
-  const { st, cars, startSession, endSession, lastTable, enter, launchRound, acLaunch, gridPlans } = useCareer()
+  const { st, cars, startSession, endSession, lastTable, enter, launchRound, acLaunch, gridPlans, act } = useCareer()
   const { sel, go } = useCtx()
   const carLib = useApp((s) => s.carLibrary)
   const { profile, library, settings } = useApp()
@@ -101,7 +101,7 @@ export function Weekend() {
   const active = st.active?.roundId === round.id ? st.active : null
   const sessions: { kind: SessionKind; label: string; done: boolean; index?: number }[] = rally
     ? Array.from({ length: ev.stages }, (_, i) => ({ kind: 'stage' as const, label: `SS${i + 1}`, done: !!round.stages?.[i], index: i }))
-    : [{ kind: 'practice', label: 'Practice', done: !!round.practice }, { kind: 'qualifying', label: 'Qualifying', done: !!round.qualifying }, { kind: 'race', label: raceSessionLabel(format), done: !!round.race }]
+    : [{ kind: 'practice', label: 'Practice', done: !!round.practice || !!round.practiceSkipped }, { kind: 'qualifying', label: 'Qualifying', done: !!round.qualifying }, { kind: 'race', label: raceSessionLabel(format), done: !!round.race }]
   const table = lastTable?.roundId === round.id ? lastTable.rows : round.qualifying && round.reference && !round.result ? classify(f.season, round, round.reference.lap, round.qualifying, 'qualifying').table : null
   const db = round.result ? debrief({ season: f.season, round, car: def, state: st, ref: round.reference?.lap ?? null }) : null
   const sName = st.seriesNames[f.season.series] ?? SERIES.find((s) => s.id === f.season.series)!.name
@@ -130,7 +130,7 @@ export function Weekend() {
         </div>
       </Card>
 
-      <ConditionsCard c={roundConditions(f.season, round, rally ? 'stage' : 'race', weathers)} practice={rally ? undefined : roundConditions(f.season, round, 'practice', weathers)} qualifying={rally ? undefined : roundConditions(f.season, round, 'qualifying', weathers)} sessionLabel={rally ? 'Stages' : raceSessionLabel(format)} pureOn={settings?.pureWeather !== false} />
+      <ConditionsCard c={roundConditions(f.season, round, rally ? 'stage' : 'race', weathers)} practice={rally ? undefined : roundConditions(f.season, round, 'practice', weathers)} qualifying={rally ? undefined : roundConditions(f.season, round, 'qualifying', weathers)} sessionLabel={rally ? 'Stages' : raceSessionLabel(format)} pureOn={settings?.pureWeather !== false} calendarDate={st.calendar?.date} />
 
       {/* v1.5.43 upgrade system preview: PI vs class cap / BoP, build philosophy synergy, calibration, engine health, field R&D */}
       <div style={{ marginTop: 16 }}><WeekendUpgradeStrip st={st} own={own} def={def} season={f.season} round={round} /></div>
@@ -175,7 +175,7 @@ export function Weekend() {
           <div style={{ display: 'grid', gap: 8 }}>
             {sessions.map((s, i) => {
               const live = active && active.kind === s.kind && (s.kind !== 'stage' || active.stageIndex === s.index)
-              const prevDone = i === 0 || sessions[i - 1].done || (s.kind === 'race' && !!round.qualifying) || s.kind === 'qualifying'
+              const prevDone = i === 0 || sessions[i - 1].done || (s.kind === 'race' && !!round.qualifying) || (s.kind === 'qualifying' && (!!round.practice || !!round.practiceSkipped))
               const disabled = round.status !== 'entered' || s.done || (!!active && !live) || (!prevDone && s.kind === 'stage')
               const launching = acLaunch?.roundId === round.id && acLaunch.kind === s.kind
               return (
@@ -194,6 +194,7 @@ export function Weekend() {
               )
             })}
           </div>
+          {round.status === 'entered' && !round.practice && !round.practiceSkipped && <button className="btn sm" style={{ marginTop: 8 }} data-testid="skip-practice" onClick={() => act((s) => skipPractice(s, round.id), { ok: 'Practice skipped. The calendar moves to Saturday qualifying.' })}>Skip practice</button>}
           <AnimatePresence>
             {active && (
               <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} style={{ marginTop: 12 }}>

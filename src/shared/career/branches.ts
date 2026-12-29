@@ -132,9 +132,10 @@ export function levelLabel(level: ChampionshipLevel, home: RegionId = 'british')
   return level === 'european' ? 'European' : 'International'
 }
 
-/** True only when a finished season has at least one real (non-fixture) settled round AND the player finished P1. */
+/** True only when every scheduled round of a finished season was completed (not closed early), at least one real (non-fixture) round was settled, AND the player finished P1. */
 export function isSeasonChampionshipWin(season: Season): boolean {
-  if (!season.done) return false
+  if (!season.done || season.closedEarly) return false
+  if (!season.rounds.length || !season.rounds.every((r) => r.status === 'done')) return false
   const settled = season.rounds.some((r) => r.status === 'done' && r.result && !r.result.fixture)
   if (!settled) return false
   const pos = season.finalPosition ?? (standings(season).findIndex((x) => x.id === 'me') + 1)
@@ -243,6 +244,17 @@ export function reopenBranchOffer(st: CareerState, offerId: BranchOfferId): Care
 /** Find the branch offer that gates a given series (or null if ungated: hothatch, kart, rally, vwclub, hatch clubs). */
 export function requiredOfferForSeries(seriesId: SeriesId): BranchOfferDef | null {
   return BRANCH_OFFERS.find((o) => o.unlocks.includes(seriesId)) ?? null
+}
+
+/**
+ * v1.5.47: a car whose own class is still locked by the career path (e.g. an Endurance prototype won early as a
+ * manufacturer club prize) may only be driven in Free Roam. Returns why it cannot be used outside Free Roam, or null.
+ */
+export function freeRoamOnlyReason(st: CareerState, car: { name: string; series: SeriesId } | null | undefined): string | null {
+  if (!car) return null
+  if (seriesGate(st, car.series).open) return null
+  const name = SERIES.find((x) => x.id === car.series)?.short ?? car.series
+  return `The ${car.name} is a ${name} car and can only be used in Free Roam until ${name} is unlocked through the career progression path.`
 }
 
 export interface SeriesGateResult {

@@ -3,7 +3,7 @@ import { spawn } from 'child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'fs'
 import { homedir } from 'os'
 import { join } from 'path'
-import { crewChiefGame, nameMappings, patchCrewChiefConfig, type CrewChiefGame } from '../shared/crewchief'
+import { crewChiefBoostUpdates, crewChiefGame, nameMappings, patchCrewChiefConfig, type CrewChiefGame } from '../shared/crewchief'
 import { processRunning } from './ac/launcher'
 
 export interface CrewChiefStatus { exe: string | null; configs: string[] }
@@ -88,6 +88,21 @@ export async function ensureCrewChief(o: { game?: string; exe?: string; calibrat
 function driverNamesDir(): string {
   const local = process.env.LOCALAPPDATA || join(homedir(), 'AppData', 'Local')
   return join(local, 'CrewChiefV4', 'sounds', 'driver_names')
+}
+
+/** Raise Crew Chief past its normal volume ceiling. */
+export function applyCrewChiefBoost(boost: number): string[] {
+  if (process.platform !== 'win32') return []
+  const updates = crewChiefBoostUpdates(boost)
+  const wrote: string[] = []
+  for (const cfg of findCrewChiefConfigs()) {
+    try {
+      const before = readFileSync(cfg, 'utf8')
+      const after = patchCrewChiefConfig(before, updates)
+      if (after !== before) { writeFileSync(cfg, after); wrote.push(cfg) }
+    } catch { /* config locked until Crew Chief closes */ }
+  }
+  return wrote
 }
 
 /** Write the season's driver names into Crew Chief's additional_names.txt and turn on name + TTS speech. */

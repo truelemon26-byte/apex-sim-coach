@@ -12,7 +12,7 @@ describe('v1.5.35 code signing', () => {
     const yml = read('electron-builder.yml')
     expect(yml).toMatch(/signtoolOptions:\s*\n\s+sign: \.\/scripts\/sign-win\.cjs/)
     expect(yml).toMatch(/signingHashAlgorithms: \[sha256\]/)
-    expect(yml).toContain('artifactName: Apex-Career-Sim-1.5.46.')
+    expect(yml).toContain('artifactName: Apex-Career-Sim-Beta-${version}-Setup.')
     expect(yml).not.toMatch(/certificatePassword|CSC_LINK|\.pfx|\.p12/)
   })
 

@@ -122,7 +122,7 @@ describe('every route renders without errors and with content', () => {
       expect(len, `career ${t}: content`).toBeGreaterThan(600)
       if (t === 'about') {
         const txt = host.querySelector('.main')!.textContent ?? ''
-        expect(host.querySelector('[data-testid="app-version"]')?.textContent).toContain('Apex Sim Coach v')
+        expect(host.querySelector('[data-testid="app-version"]')?.textContent).toContain('Apex Career Sim Beta 1.0')
         expect(host.querySelector('[data-testid="demo-badge"]')).toBeNull()
         expect(txt).not.toContain('Demo build')
         expect(txt).toContain('Music: Dj Ap3Xxx')

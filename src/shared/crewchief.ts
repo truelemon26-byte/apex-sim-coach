@@ -25,6 +25,16 @@ export const CREW_CHIEF_GAMES: CrewChiefGame[] = [
 
 export const crewChiefGame = (id: string | undefined): CrewChiefGame | undefined => CREW_CHIEF_GAMES.find((g) => g.id === id)
 
+export function clampCrewChiefBoost(n: unknown): number {
+  return Math.max(1, Math.min(2.5, typeof n === 'number' && Number.isFinite(n) ? n : 1.4))
+}
+/** messages_volume tops out at 1. Boost above that raises TTS and spotter scale. Default 1.4 so Crew Chief cuts through engine noise. */
+export function crewChiefBoostUpdates(boost: number): Record<string, string> {
+  const b = clampCrewChiefBoost(boost)
+  const round = (n: number) => String(Math.round(n * 100) / 100)
+  return { messages_volume: '1', tts_volume_boost: round(2.4 * b), spotter_volume_boost: round(1.2 * b) }
+}
+
 const esc = (v: string) => v.replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>')
 
 /** Set named string settings inside a Crew Chief user.config. Unknown files are returned unchanged. */

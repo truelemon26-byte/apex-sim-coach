@@ -98,7 +98,7 @@ export function CollectiblesRoom() {
       </div>
 
       <div className="dim" data-testid="collectibles-personal-use" style={{ fontSize: 11, marginTop: 16, lineHeight: 1.5 }}>
-        <b>Personal use only.</b> {COLLECTIBLES_PERSONAL_USE} Full-detail models (every Meshy triangle kept). Credits: <button className="btn sm ghost" data-testid="collectibles-credits" onClick={() => go('about')}>About & credits</button>
+        {COLLECTIBLES_PERSONAL_USE} Full-detail models (every Meshy triangle kept). Credits: <button className="btn sm ghost" data-testid="collectibles-credits" onClick={() => go('about')}>About & credits</button>
       </div>
       <AnimatePresence>{sel && <CollectibleInspector key={sel.def.id} c={sel} reduce={reduce} onClose={() => setOpen(null)} />}</AnimatePresence>
     </div>

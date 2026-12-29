@@ -79,8 +79,8 @@ export interface CollectibleDef {
   colour: string
 }
 
-const FIGURE = (who: string, marks: string) => `Figure made by Liam Gate in Meshy (Funko Pop style${who ? `, likeness of ${who}` : ''}). Funko${marks ? `, ${marks}` : ''} and sponsor marks${who ? ' and the driver’s likeness' : ''} belong to their owners; not affiliated with or endorsed by them. Personal use only.`
-export const COLLECTIBLES_PERSONAL_USE = 'Personal use only. Every collectible is a Funko Pop–style figure made by Liam Gate in Meshy. Driver likenesses and the Funko, Formula 1, Ferrari, Mercedes-AMG Petronas, Red Bull Racing, Lotus, McLaren-era and sponsor marks belong to their owners; not affiliated with or endorsed by them.'
+const FIGURE = (who: string, marks: string) => `Figure made by Liam Gate in Meshy (Funko Pop style${who ? `, likeness of ${who}` : ''}). Funko${marks ? `, ${marks}` : ''} and sponsor marks${who ? ' and the driver’s likeness' : ''} belong to their owners; not affiliated with or endorsed by them.`
+export const COLLECTIBLES_PERSONAL_USE = 'Every collectible is a Funko Pop–style figure made by Liam Gate in Meshy. Driver likenesses and the Funko, Formula 1, Ferrari, Mercedes-AMG Petronas, Red Bull Racing, Lotus, McLaren-era and sponsor marks belong to their owners; not affiliated with or endorsed by them.'
 
 export const COLLECTIBLES: CollectibleDef[] = [
   { id: 'co-senna', name: 'Ayrton Senna figure', file: 'collectible_funko-senna.glb', still: 'collectible_funko-senna.webp', meshy: 'Meshy_AI_Ayrton_Senna_Funko_Pop_20261114', look: 'Senna in red-and-white overalls with his yellow helmet tucked under one arm', credit: FIGURE('Ayrton Senna', 'McLaren-era team'),

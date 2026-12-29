@@ -39,7 +39,7 @@ export function usePureStatus(): PureStatus | null {
 }
 
 /** Pre-race briefing: date, season, time of day and the Pure weather the launch will send to AC / CSP. */
-export function ConditionsCard({ c, practice, qualifying, sessionLabel, pureOn }: { c: RaceConditions; practice?: RaceConditions; qualifying?: RaceConditions; sessionLabel: string; pureOn: boolean }) {
+export function ConditionsCard({ c, practice, qualifying, sessionLabel, pureOn, calendarDate }: { c: RaceConditions; practice?: RaceConditions; qualifying?: RaceConditions; sessionLabel: string; pureOn: boolean; calendarDate?: string }) {
   const pure = usePureStatus()
   const night = c.timeOfDay !== 'day'
   const row = (label: string, value: React.ReactNode, testid?: string) => <><span>{label}</span><span data-testid={testid}>{value}</span></>
@@ -48,7 +48,7 @@ export function ConditionsCard({ c, practice, qualifying, sessionLabel, pureOn }
       <CardHead icon={night ? <Moon size={16} /> : <CloudSun size={16} />} title={'Conditions · Pure weather · ' + SEASON_LABEL[c.season]} right={<span className="row" style={{ gap: 6 }}><TimeBadge tod={c.timeOfDay} startMin={c.startMin} testid="briefing-time-badge" />{c.eventName && <span className="chip violet" style={{ fontSize: 10.5 }} data-testid="briefing-event-name">{c.eventName}</span>}</span>} />
       <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 16 }}>
         <div className="kv" style={{ fontSize: 12.5 }}>
-          {row('Calendar date', fmtDay(c.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), 'briefing-date')}
+          {row('Calendar date', fmtDay(calendarDate ?? c.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), 'briefing-date')}
           {row('Season', SEASON_LABEL[c.season] + ' · ' + (c.hemisphere === 'south' ? 'Southern' : 'Northern') + ' hemisphere (' + c.geo.place + ')', 'briefing-season')}
           {row(sessionLabel + ' start', fmtClock(c.startMin) + ' local' + (c.timeMult !== 1 ? ' · ' + c.timeMult + '× time' : ''), 'briefing-start')}
           {practice && row('Practice / qualifying', fmtClock(practice.startMin) + ' / ' + fmtClock((qualifying ?? practice).startMin))}

@@ -9,6 +9,7 @@
 import { SERIES, SPONSORS, TEAMS, type SeriesId } from './catalog'
 import { CareerError, type CareerState, type Round, type Season } from './engine'
 import { addDays, conditionsFor, dayOf, daysBetween, fmtClock, fmtDay, forecastLine, hashStr, nightPlanFor, TIME_OF_DAY_LABEL, type RaceConditions, type TimeOfDay } from './conditions'
+import { migrateSeasonCalendar, practiceDay, qualifyingDay, repairWeekendClock, weekendClockDay, weekendDays } from './seasonCalendar'
 
 export type CalendarKind = 'race' | 'email' | 'news'
 export type EmailCat = 'team' | 'offer' | 'sponsor' | 'stewards' | 'league'
@@ -124,7 +125,14 @@ export const calendarOf = (st: Pick<CareerState, 'calendar' | 'seasons' | 'start
 /** The career's in-game date. */
 export const calendarDate = (st: Pick<CareerState, 'calendar' | 'seasons' | 'startedAt'>): string => (st.calendar && isDay(st.calendar.date) ? st.calendar.date : calendarOf(st).date)
 /** First round of a new season: three days after the in-game date (a short pre-season for the previews and registration mail). */
-export const seasonStartDay = (st: Pick<CareerState, 'calendar' | 'seasons' | 'startedAt'>): string => addDays(calendarDate(st), 3)
+export const seasonStartDay = (st: Pick<CareerState, 'calendar' | 'seasons' | 'startedAt'>): string => {
+  const soon = addDays(calendarDate(st), 3)
+  const last = st.seasons.at(-1)
+  if (!last?.done) return soon
+  const finale = last.rounds.length ? dayOf(last.rounds[last.rounds.length - 1].date) : dayOf(last.startDate)
+  const nextYear = String(Number(finale.slice(0, 4)) + 1) + '-03-01'
+  return soon > nextYear ? soon : nextYear
+}
 
 // ───────────────────────── the schedule a season publishes
 
@@ -133,7 +141,10 @@ export function roundConditions(season: Pick<Season, 'id' | 'series' | 'rounds'>
   const plan = nightPlanFor(season, round)
   const rally = season.series === 'rally'
   const eventId = season.id + '-' + round.id
-  return conditionsFor({ date: round.date, country: round.track.country, timeOfDay: plan.timeOfDay, eventName: plan.eventName, floodlit: plan.floodlit, session, seed: eventId, weathers, dayStartMin: rally ? 10 * 60 + (hashStr(eventId) % 6) * 60 : 14 * 60 })
+  const race = dayOf(round.date)
+  const date = rally || session === 'race' || session === 'stage' || session === 'other' ? race : session === 'practice' ? practiceDay(race) : qualifyingDay(race)
+  const dayStart = rally ? 10 * 60 + (hashStr(eventId) % 6) * 60 : session === 'practice' ? 10 * 60 : session === 'qualifying' ? 13 * 60 : 14 * 60
+  return conditionsFor({ date, country: round.track.country, timeOfDay: session === 'race' || session === 'stage' ? plan.timeOfDay : 'day', eventName: plan.eventName, floodlit: plan.floodlit, session, seed: eventId, weathers, dayStartMin: dayStart })
 }
 
 const pickOf = <T,>(xs: readonly T[], seed: string): T => xs[hashStr(seed) % xs.length]
@@ -200,11 +211,23 @@ export function offSeasonSchedule(key: string, from: string): ScheduledItem[] {
  */
 export function syncCalendar<T extends CareerState>(st: T, today = todayReal()): T {
   if (!st.started) return st
+  const before = st
+  st = migrateSeasonCalendar(st) as T
+  st = repairWeekendClock(st) as T
+  if (st !== before && st.calendar) {
+    const moved = new Set(st.seasons.map((s) => s.id))
+    st = { ...st, calendar: { ...st.calendar, scheduled: st.calendar.scheduled.filter((x) => !x.seasonId || !moved.has(x.seasonId)), seeded: st.calendar.seeded.filter((id) => !moved.has(id)) } }
+  }
   const had = st.calendar
   const cal = migrateCalendar(had, st, today)
-  // a settled race weekend puts the calendar on (at least) its race day
+  // a settled race weekend puts the calendar on (at least) its race day, but never past the open weekend's current session day
   const lastRaced = st.seasons.flatMap((s) => s.rounds).filter((r) => r.status === 'done').map((r) => dayOf(r.date)).sort().at(-1)
   if (lastRaced && lastRaced > cal.date) cal.date = lastRaced
+  const openNow = (st.seasons.find((s) => !s.done)?.rounds ?? []).find((r) => r.status !== 'done')
+  if (openNow) {
+    const clock = weekendClockDay(openNow)
+    if (cal.date > clock && cal.date <= dayOf(openNow.date)) cal.date = clock
+  }
   let changed = !had || JSON.stringify(had) !== JSON.stringify(cal)
   const seeded = new Set(cal.seeded)
   const add: ScheduledItem[] = []
@@ -232,12 +255,19 @@ export function calendarEntries(st: CareerState, from: string, to: string, o: { 
   const today = cal.date
   const out: CalendarEntry[] = []
   for (const s of st.seasons) for (const r of s.rounds) {
-    const d = dayOf(r.date)
-    if (d < from || d > to) continue
+    const days = weekendDays(r)
     const plan = nightPlanFor(s, r)
-    const c = roundConditions(s, r, 'race', o.weathers ?? [])
-    out.push({ id: 'race:' + r.id, date: d, kind: 'race', major: true, title: (plan.eventName ? plan.eventName + ' · ' : '') + 'R' + r.index + ' ' + r.track.name, detail: seriesName(st, s.series) + ' · Season ' + s.number, seasonId: s.id, roundId: r.id, series: s.series, track: r.track.name, timeOfDay: plan.timeOfDay, eventName: plan.eventName, startMin: c.startMin, forecast: forecastLine(c), conditions: c,
-      status: r.status === 'done' ? 'done' : r.status === 'entered' ? 'entered' : d === today ? 'today' : 'upcoming' })
+    const sessions: { key: 'practice' | 'qualifying' | 'race'; date: string; title: string }[] = [
+      { key: 'practice', date: days.practice, title: 'Friday practice · R' + r.index + ' ' + r.track.name },
+      { key: 'qualifying', date: days.qualifying, title: 'Saturday qualifying · R' + r.index + ' ' + r.track.name },
+      { key: 'race', date: days.race, title: (plan.eventName ? plan.eventName + ' · ' : '') + 'Sunday race · R' + r.index + ' ' + r.track.name }
+    ]
+    for (const ses of sessions) {
+      if (ses.date < from || ses.date > to) continue
+      const c = roundConditions(s, r, ses.key, o.weathers ?? [])
+      out.push({ id: 'race:' + r.id + ':' + ses.key, date: ses.date, kind: 'race', major: ses.key === 'race', title: ses.title, detail: seriesName(st, s.series) + ' · Season ' + s.number, seasonId: s.id, roundId: r.id, series: s.series, track: r.track.name, timeOfDay: ses.key === 'race' ? plan.timeOfDay : 'day', eventName: plan.eventName, startMin: c.startMin, forecast: forecastLine(c), conditions: c,
+        status: r.status === 'done' ? 'done' : r.status === 'entered' ? 'entered' : ses.date === today ? 'today' : 'upcoming' })
+    }
   }
   for (const x of cal.scheduled) {
     if (x.date < from || x.date > to) continue
@@ -284,11 +314,14 @@ export function simulateCalendar<T extends CareerState>(st0: T, mode: SimMode, o
   const cal = calendarOf(st)
   const from = cal.date
   const open = openRounds(st)
-  const blocking = open.find((r) => dayOf(r.date) <= from)
-  if (blocking) throw new CareerError('Race day: R' + blocking.index + ' at ' + blocking.track.name + ' is on ' + fmtDay(dayOf(blocking.date)) + '. Race it in Race weekend (or close the season early) before time moves on.')
-  const nextRace = open[0] ? dayOf(open[0].date) : null
+  const weekend = open[0]
+  const clock = weekend ? weekendClockDay(weekend) : null
+  const friday = weekend ? practiceDay(weekend.date) : null
+  if (weekend && clock && from >= clock) throw new CareerError('Race weekend: R' + weekend.index + ' at ' + weekend.track.name + ' is on ' + fmtDay(clock) + '. Finish or skip that day’s session before the calendar moves on.')
+  const nextRace = weekend && friday ? (from < friday ? friday : clock) : null
   if (mode.kind === 'nextRace' && !nextRace) throw new CareerError('No race on the calendar yet: start a season in Season planner & logistics first.')
-  const target = mode.kind === 'day' ? addDays(from, 1) : mode.kind === 'week' ? addDays(from, 7) : mode.kind === 'toDate' ? dayOf(mode.date) : mode.kind === 'nextRace' ? nextRace! : addDays(from, MAX_SIM_DAYS)
+  let target = mode.kind === 'day' ? addDays(from, 1) : mode.kind === 'week' ? addDays(from, 7) : mode.kind === 'toDate' ? dayOf(mode.date) : mode.kind === 'nextRace' ? nextRace! : addDays(from, MAX_SIM_DAYS)
+  if (clock && target > clock) target = clock
   if (target <= from) throw new CareerError('Pick a day after ' + fmtDay(from) + ': the calendar only moves forward.')
   const pause = o.pauseOnMajor ?? (mode.kind === 'week' || mode.kind === 'toDate' || mode.kind === 'nextMajor')
   const triggered = { ...cal.triggered }
@@ -301,13 +334,15 @@ export function simulateCalendar<T extends CareerState>(st0: T, mode: SimMode, o
     d = addDays(d, 1)
     const due = pending.filter((x) => !triggered[x.id] && x.date <= d)
     for (const x of due) { triggered[x.id] = d; arrived.push({ id: x.id, kind: x.kind, title: x.title, date: d, major: x.major }) }
-    if (nextRace && d === nextRace) {
+    if (clock && d === clock) {
       const r = open[0]
       const s = runningSeason(st)!
       const plan = nightPlanFor(s, r)
-      const c = roundConditions(s, r)
+      const session = d === practiceDay(r.date) ? 'practice' : d === qualifyingDay(r.date) ? 'qualifying' : 'race'
+      const c = roundConditions(s, r, session)
       reason = 'race'
-      stoppedOn = { id: 'race:' + r.id, date: d, kind: 'race', major: true, title: (plan.eventName ? plan.eventName + ' · ' : '') + 'R' + r.index + ' ' + r.track.name, detail: seriesName(st, s.series), seasonId: s.id, roundId: r.id, series: s.series, track: r.track.name, timeOfDay: plan.timeOfDay, eventName: plan.eventName, startMin: c.startMin, forecast: forecastLine(c), conditions: c, status: 'today' }
+      const title = session === 'practice' ? 'Friday practice · R' + r.index + ' ' + r.track.name : session === 'qualifying' ? 'Saturday qualifying · R' + r.index + ' ' + r.track.name : 'Sunday race · R' + r.index + ' ' + r.track.name
+      stoppedOn = { id: 'race:' + r.id, date: d, kind: 'race', major: true, title, detail: seriesName(st, s.series), seasonId: s.id, roundId: r.id, series: s.series, track: r.track.name, timeOfDay: c.timeOfDay, eventName: plan.eventName, startMin: c.startMin, forecast: forecastLine(c), conditions: c, status: 'today' }
       break
     }
     const major = due.find((x) => x.major)
@@ -336,6 +371,23 @@ export function advanceCalendarTo<T extends CareerState>(st: T, day: string): { 
   // the round being entered is the target, so the race-day stop lands exactly on it
   const r = simulateCalendar({ ...s, seasons: s.seasons }, { kind: 'toDate', date: dayOf(day) }, { pauseOnMajor: false })
   return { state: r.state, report: r.report }
+}
+
+/** After a session finishes, the calendar moves to the next session day. The race itself leaves the clock on Sunday. */
+export function calendarAfterSession<T extends CareerState>(st: T, roundId: string): T {
+  const found = st.seasons.flatMap((s) => s.rounds).find((r) => r.id === roundId)
+  if (!found || !st.calendar) return st
+  const clock = weekendClockDay(found)
+  return clock > st.calendar.date ? { ...st, calendar: { ...st.calendar, date: clock } } : repairWeekendClock(st) as T
+}
+
+/** Skip optional Friday practice and move the calendar to Saturday qualifying. */
+export function skipPractice<T extends CareerState>(st: T, roundId: string): T {
+  const found = st.seasons.flatMap((s) => s.rounds).find((r) => r.id === roundId)
+  if (!found) throw new CareerError('Round not found.')
+  if (found.practice || found.practiceSkipped) throw new CareerError('Practice is already done or skipped.')
+  const next = { ...st, seasons: st.seasons.map((s) => ({ ...s, rounds: s.rounds.map((r) => r.id === roundId ? { ...r, practiceSkipped: true } : r) })) }
+  return calendarAfterSession(next, roundId)
 }
 
 /** After a race weekend is settled the calendar sits on (at least) its race day. */

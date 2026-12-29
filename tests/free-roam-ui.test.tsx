@@ -72,7 +72,7 @@ describe('Free Roam screen', () => {
     const text = host.textContent ?? ''
     expect(text).toContain('Open map · no race route')
     expect(host.querySelector('[data-testid="fr-verdict"]')!.textContent).toMatch(/No AI line, no start grid, no timing line/)
-    expect(host.querySelector('[data-testid="fr-credit"]')!.textContent).toMatch(/Horizon Life.*patreon\.com\/Horizon_Life.*Personal use only/s)
+    expect(host.querySelector('[data-testid="fr-credit"]')!.textContent).toMatch(/Horizon Life.*patreon\.com\/Horizon_Life/s)
     expect(host.querySelector('[data-testid="fr-hrl"]')!.textContent).toMatch(/doesn’t need the app/)
     expect(host.querySelector('[data-testid="fr-traffic-plan"]')!.textContent).toMatch(/\d+ traffic cars on the road/)
     const btn = host.querySelector('[data-testid="fr-launch"]') as HTMLButtonElement

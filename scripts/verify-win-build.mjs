@@ -76,3 +76,13 @@ expectDir('src/renderer/src/assets/trophies', /^collectible_.+\.webp$/, 10, 'col
 expectDir('src/renderer/src/assets/trophies', /^trophy_(podium-(1st|2nd|3rd)|lights-out)\.webp$/, 4, 'bundled trophy stills (v1.5.42 podium + Lights Out)')
 if (!packed.some((p) => p.startsWith('/node_modules/phonemizer/'))) { console.error('[verify-win] phonemizer is missing from app.asar'); process.exit(1) }
 console.log('[verify-win] phonemizer OK')
+
+// v1.5.47: verify LICENSE, THIRD-PARTY-NOTICES.txt and README.md are packaged, and Crew Chief / Content Manager are NOT shipped
+for (const doc of ['LICENSE', 'THIRD-PARTY-NOTICES.txt', 'README.md']) {
+  const p = 'release-artifacts/win-unpacked/resources/' + doc
+  if (!existsSync(p) || statSync(p).size < 100) { console.error('[verify-win] missing or empty ' + p); process.exit(1) }
+}
+console.log('[verify-win] LICENSE, THIRD-PARTY-NOTICES.txt and README.md OK')
+const forbidden = packed.filter((p) => /crew.?chief.*\.(exe|msi)|content.?manager.*\.(exe|msi|zip)/i.test(p))
+if (forbidden.length) { console.error('[verify-win] forbidden third-party installer packaged: ' + forbidden.join(', ')); process.exit(1) }
+console.log('[verify-win] no Crew Chief or Content Manager installers packaged OK')

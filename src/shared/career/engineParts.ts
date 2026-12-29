@@ -16,6 +16,8 @@ import type { CareerCar, Stage } from './catalog'
 import { STAGES, fmtCr } from './catalog'
 import { CareerError, news, tx, type CareerState, type OwnedCar } from './engine'
 import { DAMAGE_NOISE, damageOf, performanceImpact, repairCar, repairQuote, type DamageZone, type Zones } from './damage'
+import { enginePartDiscount, engineStatsOf } from './engineTypes'
+import { assertParcFermeOpen } from './parcFerme'
 import type { InstalledAcCar } from './grid'
 
 export type EnginePartId = 'turbo' | 'head' | 'exhaust' | 'block' | 'gearbox' | 'ancillary'
@@ -97,6 +99,13 @@ const LEVEL_PRICE = [0, 0.05, 0.08, 0.12]
 export function partUpgradeCost(def: Pick<CareerCar, 'price'>, id: EnginePartId, level: number): number {
   return Math.max(150, Math.round((def.price * enginePart(id).costFactor * (LEVEL_PRICE[clamp(level, 1, 3)] ?? 0.12)) / 10) * 10)
 }
+/** Part price after the fitted engine's workshop discount. Base price if no engine discount applies. */
+export function discountedPartCost(def: Pick<CareerCar, 'price'>, own: Pick<OwnedCar, 'engineType'> | null | undefined, id: EnginePartId, level: number): number {
+  const base = partUpgradeCost(def, id, level)
+  const d = enginePartDiscount(own, enginePart(id).stat)
+  if (!d) return base
+  return Math.max(100, Math.round(base * (1 - d) / 10) * 10)
+}
 
 /** Condition of a part (0..100) from the damage the car carries in the zones that feed it. */
 export function partCondition(z: Zones, id: EnginePartId): number {
@@ -151,6 +160,7 @@ export function convertToPaddle(st: CareerState, uid: string, def: CareerCar, ki
 // ───────────────────────── upgrades & repairs
 
 export function upgradeEnginePart(st: CareerState, uid: string, def: CareerCar, id: EnginePartId, at = new Date().toISOString()): CareerState {
+  assertParcFermeOpen(st, 'Upgrades')
   const own = st.cars.find((c) => c.uid === uid) ?? fail('Car not found.')
   const lvl = partLevel(own, id)
   const p = enginePart(id)
@@ -158,9 +168,11 @@ export function upgradeEnginePart(st: CareerState, uid: string, def: CareerCar, 
   const next = lvl + 1
   if (!partLevelAllowed(own.stage, next)) fail(`Level ${next} parts need the car at ${next === 2 ? 'Stage 1' : 'Stage 2'} or higher first.`)
   if (partCondition(damageOf(own), id) < 60) fail(`Repair the ${p.short.toLowerCase()} first: it is below 60% condition.`)
-  const cost = partUpgradeCost(def, id, next)
+  const list = partUpgradeCost(def, id, next)
+  const cost = discountedPartCost(def, own, id, next)
   if (st.credits < cost) fail(`${p.tiers[next]} costs ${fmtCr(cost)} and you have ${fmtCr(st.credits)}.`)
-  let s = tx(st, -cost, 'upgrade', `${def.name}: ${p.short} L${next} (${p.tiers[next]})`, `part:${uid}:${id}:${next}`, at)
+  const deal = list > cost ? ` (${Math.round((1 - cost / list) * 100)}% engine discount)` : ''
+  let s = tx(st, -cost, 'upgrade', `${def.name}: ${p.short} L${next} (${p.tiers[next]})${deal}`, `part:${uid}:${id}:${next}`, at)
   // v1.5.43: the new level starts uncalibrated (practice laps, race laps or a dyno session calibrate it)
   s = { ...s, cars: s.cars.map((c) => (c.uid === uid ? { ...c, parts: { ...(c.parts ?? {}), [id]: next }, calibration: { ...(c.calibration ?? {}), [id]: 0 }, spent: c.spent + cost } : c)) }
   return news(s, 'purchase', `${def.name}: ${p.tiers[next]} fitted (${PERF_STAT_LABEL[p.stat]} +${p.gainPerLevel} once calibrated: clean practice laps bring it to 100%).`, undefined, at)
@@ -180,7 +192,7 @@ export function repairEnginePart(st: CareerState, uid: string, def: Pick<CareerC
 // ───────────────────────── stats
 
 export interface CarStats { acceleration: number; topSpeed: number; handling: number }
-export interface StatBreakdown { base: CarStats; stage: CarStats; parts: CarStats; paddle: CarStats; damage: CarStats; total: CarStats; shiftMs: number | null; reliefPct: number }
+export interface StatBreakdown { base: CarStats; stage: CarStats; parts: CarStats; engine: CarStats; paddle: CarStats; damage: CarStats; total: CarStats; shiftMs: number | null; reliefPct: number }
 const ZERO = (): CarStats => ({ acceleration: 0, topSpeed: 0, handling: 0 })
 export const PERF_STATS: PerfStat[] = ['acceleration', 'topSpeed', 'handling']
 
@@ -214,14 +226,15 @@ export function carStats(own: OwnedCar, def: Pick<CareerCar, 'tier' | 'specs' | 
   const base = baseStats(def)
   const stage = STAGE_GAIN[own.stage] ?? ZERO()
   const parts = partsGains(own)
+  const engine = engineStatsOf(own)
   const paddle = own.paddleShiftConverted ? { acceleration: PADDLE_ACCEL_GAIN, topSpeed: 0, handling: 1 } : ZERO()
   const imp = performanceImpact(damageOf(own))
   const damage = { acceleration: -Math.round(imp.topSpeedPct * 1.5 + imp.coolingPct / 12), topSpeed: -Math.round(imp.topSpeedPct * 3), handling: -Math.round(imp.corneringGripPct * 2.5 + imp.pullDeg * 2) }
   const total = ZERO()
-  for (const k of PERF_STATS) total[k] = clamp(Math.round(base[k] + stage[k] + parts[k] + paddle[k] + damage[k]), 0, 100)
+  for (const k of PERF_STATS) total[k] = clamp(Math.round(base[k] + stage[k] + parts[k] + engine[k] + paddle[k] + damage[k]), 0, 100)
   const kind = o.gearbox ?? 'unknown'
   const shiftMs = kind === 'none' ? null : own.paddleShiftConverted || kind === 'paddle' || kind === 'sequential' ? SHIFT_MS.paddle : kind === 'h-pattern' ? SHIFT_MS['h-pattern'] : null
-  return { base, stage, parts, paddle, damage, total, shiftMs, reliefPct: partsReliefPct(own, o.stageRestrictorPct ?? 12) }
+  return { base, stage, parts, engine, paddle, damage, total, shiftMs, reliefPct: partsReliefPct(own, o.stageRestrictorPct ?? 12) }
 }
 
 /**

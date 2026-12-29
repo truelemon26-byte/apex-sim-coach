@@ -91,7 +91,7 @@ export function landingFor(snap: RendererSnapshot | null, kind: string, outcome:
 
 /** Menu text. Plain strings so the tray (and the tests) never depend on Electron. */
 export const TRAY_TEXT = {
-  tooltip: 'Apex Sim Coach — race in progress',
+  tooltip: 'Apex Career Sim — race in progress',
   show: 'Show Apex Coach',
   quit: 'Quit',
   status: (label: string) => `Race in progress — ${label}`.slice(0, 80),

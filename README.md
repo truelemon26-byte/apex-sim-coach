@@ -1,4 +1,4 @@
-# Apex Sim Coach
+# Apex Career Sim Beta 1.0
 
 **Zero to pro sim racing driver in 12 months.** *(v1.1)* A desktop app that reads live telemetry from your sim, records every lap, breaks each session down corner by corner, and coaches you with specific advice based on the data. A 48-week programme with drills that are checked automatically keeps you progressing.
 
@@ -11,6 +11,401 @@
 | ![Onboarding](screenshots-1.1/01-onboarding.png) | ![Lap analysis](screenshots-final/02-lap-analysis.png) |
 
 Screenshots come from the real built app (`npm run screenshots` for v1.0's set in `screenshots-final/`, `scripts/screenshots-1.1.mjs` for `screenshots-1.1/`). The data is the seeded demo history; the AC mod tracks shown in the library are a **generated fixture folder** (“Fixture Raceway”/“Fixture Park”), because the build machine has no sims installed.
+
+---
+
+## Required Software (Not Bundled)
+
+Apex Career Sim **does not ship** Content Manager or Crew Chief. Both must be installed separately on your Windows PC for Career Mode to work correctly:
+
+- **Assetto Corsa** (Steam) — required for all career races, benchmarks, and live telemetry.
+- **Content Manager** — required; Apex Career Sim launches every career session through Content Manager (including VR when configured there). Download from the official site: <https://acstuff.club/app/>
+- **Crew Chief** — required for live spotter / race engineer callouts and driver-name calibration. Download from the official site: <https://thecrewchief.org/>
+- **Custom Shaders Patch (CSP)** — required for Pure weather, damage persistence, and optional traffic. Install directly inside Content Manager (`Settings → Custom Shaders Patch`).
+- **Pure (WeatherFX)** — required for calendar-driven career weather and time-of-day lighting.
+- **2REAL Traffic** *(optional)* — adds road traffic on street/rally rounds and Free Roam: <https://2real.ac/>
+- **Horizon Life Free Roam Maps** *(optional)* — open-world maps used from your own Assetto Corsa install: <https://patreon.com/Horizon_Life>
+
+## Career Car & Track Download Links
+
+The career catalogue uses stock Assetto Corsa content plus **107 mod cars** and **193 mod tracks** from Assetto World (plus the optional S-class hot hatch mods below). Download the cars and tracks for the series you want to race and install them via Content Manager (drag-and-drop the archives into Content Manager, or use **Settings → Install track packs** for track archives).
+
+### Additional S-Class Hot Hatch Mod Sources
+
+- **Volkswagen Golf 8 R** (MNBA Assetto Modding Group): <https://www.facebook.com/groups/243673457111563>
+- **Toyota GR Yaris 1st Edition RZ High Performance '20** (Adriaan Suy / MNBA): <https://www.patreon.com/mnba>
+
+### Karts
+
+**Cars (6)**
+
+- [Kart 125 Shifter](https://www.assettoworld.com/car/kart-125-shifter)
+- [Kart 125](https://www.assettoworld.com/car/kart-125-1)
+- [Rental Kart Outdoor](https://www.assettoworld.com/car/rental-kart-outdoor)
+- [Shifter Kart 125](https://www.assettoworld.com/car/shifter-kart-125)
+- [Modular Kart Class 3 - DD2](https://www.assettoworld.com/car/modular-kart-class-3-dd2)
+- [Superkart 250cc International](https://www.assettoworld.com/car/superkart-250cc-international-1)
+
+**Tracks (7)**
+
+- [Lutech Karting Arena](https://www.assettoworld.com/track/lutech-karting-arena) *(GB, british)*
+- [Kart - Green Kart Echirolles](https://www.assettoworld.com/track/kart-green-kart-echirolles) *(FR, european)*
+- [Adria kart](https://www.assettoworld.com/track/adria-kart) *(IT, european)*
+- [Wackersdorf Karting Indoor](https://www.assettoworld.com/track/wackersdorf-karting-indoor) *(DE, european)*
+- [Karting Genk](https://www.assettoworld.com/track/karting_genk) *(BE, european)*
+- [Vallelunga (Club layout) (stock)](https://traxion.gg/complete-assetto-corsa-track-list/) *(IT, european)*
+- [Highlands (Short layout) (stock)](https://traxion.gg/complete-assetto-corsa-track-list/) *(GB, british)*
+
+### Hot hatch street
+
+**Cars (18)**
+
+- [Honda Civic Type-R (FL5)](https://www.assettoworld.com/car/honda-civic-type-r-fl5-1) *(Hot hatch - modern)*
+- [Volkswagen Golf GTI DSG MrN](https://www.assettoworld.com/car/volkswagen-golf-gti-dsg-mrn-desings) *(Hot hatch - modern)*
+- [Hyundai i20N](https://www.assettoworld.com/car/hyundai-i20n) *(Hot hatch - modern)*
+- [Renault Clio IV RS EDC Trophy 2016 Track](https://www.assettoworld.com/car/renault-clio-iv-rs-edc-trophy-2016-track) *(Hot hatch - modern)*
+- [Peugeot 208 GTi by Peugeot Sport 2016](https://www.assettoworld.com/car/peugeot-208-gti-by-peugeot-sport-2016) *(Hot hatch - modern)*
+- [Ford Focus RS MK2](https://www.assettoworld.com/car/ford-focus-rs-mk2) *(Hot hatch - modern)*
+- [Peugeot 106 Rallye S2](https://www.assettoworld.com/car/peugeot-106-rallye-s2) *(Hot hatch - 90s/00s)*
+- [Renault Clio Williams](https://www.assettoworld.com/car/renault-clio-williams) *(Hot hatch - 90s/00s)*
+- [Renault Clio III RS Track Spec](https://www.assettoworld.com/car/renault-clio-iii-rs-track-spec) *(Hot hatch - 90s/00s)*
+- [Honda Civic Type R EP3 Track](https://www.assettoworld.com/car/honda-civic-type-r-ep3-track) *(Hot hatch - 90s/00s)*
+- [Fiat Uno Turbo i.e 1985](https://www.assettoworld.com/car/fiat-uno-turbo-ie-1985-1) *(Hot hatch - 90s/00s)*
+- [GA Opel Corsa B 1.4i 16v](https://www.assettoworld.com/car/ga-opel-corsa-b-14i-16v) *(Hot hatch - 90s/00s)*
+- [Peugeot 206 GTI Turbo](https://www.assettoworld.com/car/peugeot-206-gti-turbo) *(Hot hatch - 90s/00s)*
+- [Abarth 500 EsseEsse / 595 EsseEsse (stock)](https://solox.gg/assetto-corsa-cars-list/) *(Hot hatch - modern)*
+- [Audi S1 (stock)](https://solox.gg/assetto-corsa-cars-list/) *(Hot hatch - modern)*
+- [BMW 1M (stock)](https://solox.gg/assetto-corsa-cars-list/) *(Hot hatch - modern)*
+- [Alfa Romeo Giulietta QV (stock)](https://solox.gg/assetto-corsa-cars-list/) *(Hot hatch - modern)*
+- [Abarth 500 Assetto Corse (stock)](https://solox.gg/assetto-corsa-cars-list/) *(Hot hatch - 90s/00s)*
+
+**Tracks (10)**
+
+- [High Force - Hotel](https://www.assettoworld.com/track/high-force-hotel) *(GB, british)*
+- [High Force - Langdon Beck](https://www.assettoworld.com/track/high-force-langdon-beck) *(GB, british)*
+- [WINTER - High Force - Hotel](https://www.assettoworld.com/track/winter-high-force-hotel) *(GB, british)*
+- [Tamworth UK Streets](https://www.assettoworld.com/track/tamworth-uk-streets-full) *(GB, british)*
+- [Yorkshire Moors](https://www.assettoworld.com/track/yorkshire-moors) *(GB, british)*
+- [west yorkshire loop](https://www.assettoworld.com/track/west-yorkshire-loop) *(GB, british)*
+- [Okawa Touge Outbound](https://www.assettoworld.com/track/okawa-touge-outbound) *(JP, fareast)*
+- [Highlands (Normal / Long) (stock)](https://traxion.gg/complete-assetto-corsa-track-list/) *(GB, british)*
+- [Black Cat County (stock)](https://traxion.gg/complete-assetto-corsa-track-list/) *(US, americas)*
+- [Trento-Bondone Hill Climb (stock)](https://traxion.gg/complete-assetto-corsa-track-list/) *(IT, european)*
+
+### VW Club Classic
+
+**Cars (7)**
+
+- [VOLKSWAGEN GOLF GTI MK1](https://www.assettoworld.com/car/volkswagen-golf-gti-mk1-1)
+- [Volkswagen Golf Mk2 GTI](https://www.assettoworld.com/car/volkswagen-golf-mk2-gti)
+- [Volkswagen Golf Mk2 Tuned](https://www.assettoworld.com/car/volkswagen-golf-mk2-tuned)
+- [Volkswagen Scirocco MK1 Street](https://www.assettoworld.com/car/volkswagen-scirocco-mk1-street-1)
+- [Volkswagen Corrado 2.9 VR6 Rieger](https://www.assettoworld.com/car/volkswagen-corrado-29-vr6-rieger)
+- [Volkswagen Polo 6N](https://www.assettoworld.com/car/volkswagen-polo-6n-1)
+- [Volkswagen Golf Mk2 GTI Rallye Turbo Quattro](https://www.assettoworld.com/car/volkswagen-golf-mk2-gti-rallye-turbo-quattro)
+
+**Tracks (16)**
+
+- [Cadwell Park 2022](https://www.assettoworld.com/track/cadwell-park-2022) *(GB, british)*
+- [Thruxton 1990s](https://www.assettoworld.com/track/thruxton-1990s) *(GB, british)*
+- [Oulton Park - International 2022](https://www.assettoworld.com/track/oulton-park-international-2022-2) *(GB, british)*
+- [Donington Park GP](https://www.assettoworld.com/track/donington-park-gp-1) *(GB, british)*
+- [Lydden Hill Race Circuit](https://www.assettoworld.com/track/lydden-hill-race-circuit) *(GB, british)*
+- [Brands Hatch (Indy / GP) (stock)](https://traxion.gg/complete-assetto-corsa-track-list/) *(GB, british)*
+- [Silverstone National (stock)](https://traxion.gg/complete-assetto-corsa-track-list/) *(GB, british)*
+- [Magione (stock)](https://traxion.gg/complete-assetto-corsa-track-list/) *(IT, european)*
+- [Goodwood](https://www.assettoworld.com/track/goodwood-2) *(GB, british)*
+- [Mallory Park 2022 - Car Circuit](https://www.assettoworld.com/track/mallory-park-2022-car-circuit) *(GB, british)*
+- [Anglesey Coastal](https://www.assettoworld.com/track/anglesey-coastal) *(GB, british)*
+- [Varano](https://www.assettoworld.com/track/varano) *(IT, european)*
+- [Circuit Jules Tacheny Mettet](https://www.assettoworld.com/track/circuit-jules-tacheny-mettet) *(BE, european)*
+- [Knutstorp](https://www.assettoworld.com/track/knutstorp) *(SE, european)*
+- [Tsukuba Circuit Full](https://www.assettoworld.com/track/tsukuba-circuit-full) *(JP, fareast)*
+- [Shanghai Tianma Circuit](https://www.assettoworld.com/track/shanghai-tianma-circuit) *(CN, fareast)*
+
+### Rally
+
+**Cars (19)**
+
+- [Peugeot 208 R2](https://www.assettoworld.com/car/peugeot-208-r2) *(Rally - R2 / starter)*
+- [R2 Opel Adam Sport](https://www.assettoworld.com/car/r2-opel-adam-sport) *(Rally - R2 / starter)*
+- [Peugeot 106 Rallye S2](https://www.assettoworld.com/car/peugeot-106-rallye-s2) *(Rally - R2 / starter)*
+- [Citroen Saxo KitCar](https://www.assettoworld.com/car/citroen-saxo-kitcar) *(Rally - R2 / starter)*
+- [Peugeot 208 Rally 4](https://www.assettoworld.com/car/peugeot-208-rally-4-1) *(Rally - Rally4/Rally3)*
+- [R2 Ford Fiesta Rally3](https://www.assettoworld.com/car/r2-ford-fiesta-rally3) *(Rally - Rally4/Rally3)*
+- [Citroen C3 R5 Rally](https://www.assettoworld.com/car/citroen-c3-r5-rally) *(Rally - R5/Rally2)*
+- [Peugeot 208 R5 Track Edition](https://www.assettoworld.com/car/peugeot-208-r5-track-edition) *(Rally - R5/Rally2)*
+- [R5 Hyundai i20](https://www.assettoworld.com/car/r5-hyundai-i20) *(Rally - R5/Rally2)*
+- [Skoda fabia R5](https://www.assettoworld.com/car/skoda-fabia-r5) *(Rally - R5/Rally2)*
+- [Ford Fiesta Rally2](https://www.assettoworld.com/car/ford-fiesta-rally2-1) *(Rally - R5/Rally2)*
+- [WRC Subaru Impreza 99](https://www.assettoworld.com/car/wrc-subaru-impreza-99) *(Rally - WRC / Rally1)*
+- [Subaru Impreza S12 WRC](https://www.assettoworld.com/car/subaru-impreza-s12-wrc) *(Rally - WRC / Rally1)*
+- [Toyota Yaris 2017 WRC](https://www.assettoworld.com/car/toyota-yaris-2017-wrc-2) *(Rally - WRC / Rally1)*
+- [Ford Fiesta WRC+ 2019 / Extralights](https://www.assettoworld.com/car/ford-fiesta-wrc-2019-extralights) *(Rally - WRC / Rally1)*
+- [Audi Sport quattro S1 E2 (stock)](https://solox.gg/assetto-corsa-cars-list/) *(Rally - WRC / Rally1)*
+- [Ford Escort RS1600 (stock)](https://solox.gg/assetto-corsa-cars-list/) *(Rally - R2 / starter)*
+- [Toyota Celica ST185 Turbo (stock)](https://solox.gg/assetto-corsa-cars-list/) *(Rally - R5/Rally2)*
+- [Opel Astra GSi 16v Gr.A](https://www.assettoworld.com/car/opel-astra-gsi-16v-gra) *(Rally - R2 / starter)*
+
+**Tracks (9)**
+
+- [Alpine Rally](https://www.assettoworld.com/track/alpine-rally)
+- [Shakedown Rally La Nucia](https://www.assettoworld.com/track/shakedown-rally-la-nucia) *(ES, european)*
+- [Rally Islas Canarias - Las Vallas](https://www.assettoworld.com/track/rally-islas-canarias-las-vallas) *(ES, european)*
+- [Puy du Lac / Rally 2 (SIM TRAXX)](https://www.assettoworld.com/track/puy-du-lac-rally-2-sim-traxx) *(FR, european)*
+- [Forest Rally: Stage 2](https://www.assettoworld.com/track/fr-s2)
+- [Goodwood Hillclimb HQ](https://www.assettoworld.com/track/goodwood-hillclimb-hq) *(GB, british)*
+- [Batang Kali Hillclimb](https://www.assettoworld.com/track/batang-kali-hillclimb) *(MY, fareast)*
+- [Transfagarasan North DN7C / Hill Climb](https://www.assettoworld.com/track/transfagarasan-north-dn7c-hill-climb) *(RO, european)*
+- [Trento-Bondone Hill Climb (stock)](https://traxion.gg/complete-assetto-corsa-track-list/) *(IT, european)*
+
+### Touring / BTCC
+
+**Cars (12)**
+
+- [Renault Laguna BTCC](https://www.assettoworld.com/car/renault-laguna-btcc)
+- [Ford Mondeo BTCC](https://www.assettoworld.com/car/btcc-ford-mondeo)
+- [Honda Accord BTCC](https://www.assettoworld.com/car/honda-accord-btcc)
+- [Volvo 850 BTCC](https://www.assettoworld.com/car/volvo-850-btcc)
+- [Ford Sierra RS500 Cosworth BTCC](https://www.assettoworld.com/car/ford-sierra-rs500-cosworth-btcc)
+- [Honda Civic Type R](https://www.assettoworld.com/car/honda-civic-type-r-5)
+- [BMW M3 E30 Group A (stock)](https://solox.gg/assetto-corsa-cars-list/)
+- [BMW M3 E30 DTM (stock)](https://solox.gg/assetto-corsa-cars-list/)
+- [Alfa Romeo 155 Ti V6 1993 (stock)](https://solox.gg/assetto-corsa-cars-list/)
+- [Mercedes-Benz 190E Evo II (stock)](https://solox.gg/assetto-corsa-cars-list/)
+- [BMW M235i Racing (stock)](https://solox.gg/assetto-corsa-cars-list/)
+- [Hyundai i30 N TCR](https://www.assettoworld.com/car/hyundai-i30-n-tcr-4)
+
+**Tracks (40)**
+
+- [Oulton Park - International 2022](https://www.assettoworld.com/track/oulton-park-international-2022-2) *(GB, british)*
+- [Donington Park GP](https://www.assettoworld.com/track/donington-park-gp-1) *(GB, british)*
+- [Thruxton](https://www.assettoworld.com/track/thruxton) *(GB, british)*
+- [Knockhill 2017](https://www.assettoworld.com/track/knockhill2017) *(GB, british)*
+- [Snetterton 200](https://www.assettoworld.com/track/snetterton-200-2) *(GB, british)*
+- [Brands Hatch (GP / Indy) (stock)](https://traxion.gg/complete-assetto-corsa-track-list/) *(GB, british)*
+- [Silverstone (International / National) (stock)](https://traxion.gg/complete-assetto-corsa-track-list/) *(GB, british)*
+- [Croft 2019](https://www.assettoworld.com/track/croft-2019) *(GB, british)*
+- [castle combe](https://www.assettoworld.com/track/castle-combe) *(GB, british)*
+- [Ledenon 2011](https://www.assettoworld.com/track/ledenon-2011) *(FR, european)*
+- [Circuit de PAU - 31 pits](https://www.assettoworld.com/track/circuit-de-pau-31-pits) *(FR, european)*
+- [Lausitzring DTM](https://www.assettoworld.com/track/lausitzring-dtm) *(DE, european)*
+- [Norisring](https://www.assettoworld.com/track/norisring) *(DE, european)*
+- [Sachsenring 2022](https://www.assettoworld.com/track/sachsenring-2022) *(DE, european)*
+- [Circuito del Jarama](https://www.assettoworld.com/track/circuito-del-jarama) *(ES, european)*
+- [Navarra](https://www.assettoworld.com/track/navarra) *(ES, european)*
+- [Circuito Internacional de Vila Real](https://www.assettoworld.com/track/circuito-internacional-de-vila-real-1) *(PT, european)*
+- [Salzburgring](https://www.assettoworld.com/track/salzburgring) *(AT, european)*
+- [Autodrom Most 2019](https://www.assettoworld.com/track/autodrom-most-2019) *(CZ, european)*
+- [Mantorp Park](https://www.assettoworld.com/track/mantorp-park) *(SE, european)*
+- [Mondello Park](https://www.assettoworld.com/track/mondello-park) *(IE, european)*
+- [Tor Poznań](https://www.assettoworld.com/track/tor-poznan-1) *(PL, european)*
+- [Ahvenisto Race Circuit](https://www.assettoworld.com/track/ahvenisto-race-circuit-1) *(FI, european)*
+- [Jyllands-Ringen GP](https://www.assettoworld.com/track/acf-jyllands-ringen-gp) *(DK, european)*
+- [Vålerbanen F1](https://www.assettoworld.com/track/valerbanen-f1) *(NO, european)*
+- [Sonoma Raceway Indy Circuit](https://www.assettoworld.com/track/sonoma-raceway-indy-circuit) *(US, americas)*
+- [Circuit de Trois-Rivières](https://www.assettoworld.com/track/circuit-de-trois-rivieres) *(CA, americas)*
+- [Parque Fundidora Monterrey](https://www.assettoworld.com/track/parque-fundidora-monterrey) *(MX, americas)*
+- [Goiânia](https://www.assettoworld.com/track/goiania) *(BR, americas)*
+- [Cascavel](https://www.assettoworld.com/track/cascavel) *(BR, americas)*
+- [Ningbo International Speedpark](https://www.assettoworld.com/track/ningbo-international-speedpark-1) *(CN, fareast)*
+- [Macau Grand Prix](https://www.assettoworld.com/track/macau-grand-prix-1) *(MO, fareast)*
+- [Adelaide 2021](https://www.assettoworld.com/track/adelaide-2021) *(AU, oceania)*
+- [Sandown Raceway](https://www.assettoworld.com/track/sandown-raceway) *(AU, oceania)*
+- [Surfers Paradise 2004](https://www.assettoworld.com/track/surfers-paradise-2004) *(AU, oceania)*
+- [Taupo Motorsport Park](https://www.assettoworld.com/track/taupo-motorsport-park) *(NZ, oceania)*
+- [Pukekohe Park 2013](https://www.assettoworld.com/track/pukekohe-park-2013) *(NZ, oceania)*
+- [Zwartkops Raceway](https://www.assettoworld.com/track/zwartkops-raceway) *(ZA, africa)*
+- [Killarney RaceTrack FREE VERSION](https://www.assettoworld.com/track/free_version_killarney_racetrack) *(ZA, africa)*
+- [Marrakech 2010](https://www.assettoworld.com/track/marrakech-2010-1) *(MA, africa)*
+
+### GT4
+
+**Cars (10)**
+
+- [Ford Mustang GT4](https://www.assettoworld.com/car/ford-mustang-gt4-2)
+- [BMW M4 GT4 Evo](https://www.assettoworld.com/car/bmw-m4-gt4-evo)
+- [Lotus LM GT4 Emira 2024](https://www.assettoworld.com/car/lotus-lm-gt4-emira-2024)
+- [McLaren 570S GT4](https://www.assettoworld.com/car/mclaren-570s-gt4)
+- [Ginetta GT4 SuperCup](https://www.assettoworld.com/car/ginetta-gt4-supercup-1)
+- [Mercedes-Benz AMG GT4](https://www.assettoworld.com/car/mercedes-benz-amg-gt4-1)
+- [Porsche Cayman GT4 (stock)](https://solox.gg/assetto-corsa-cars-list/)
+- [Porsche Cayman GT4 Clubsport (stock)](https://solox.gg/assetto-corsa-cars-list/)
+- [Lotus 2-Eleven GT4 (stock)](https://solox.gg/assetto-corsa-cars-list/)
+- [Maserati GranTurismo MC GT4 (stock)](https://solox.gg/assetto-corsa-cars-list/)
+
+**Tracks (37)**
+
+- [Suzuka International Circuit GP - GT4](https://www.assettoworld.com/track/suzuka-international-circuit-gp-gt4) *(JP, fareast)*
+- [Donington Park GP](https://www.assettoworld.com/track/donington-park-gp-1) *(GB, british)*
+- [Oulton Park - International 2022](https://www.assettoworld.com/track/oulton-park-international-2022-2) *(GB, british)*
+- [Snetterton 200](https://www.assettoworld.com/track/snetterton-200-2) *(GB, british)*
+- [Thruxton](https://www.assettoworld.com/track/thruxton) *(GB, british)*
+- [Brands Hatch (GP / Indy) (stock)](https://traxion.gg/complete-assetto-corsa-track-list/) *(GB, british)*
+- [Silverstone (GP / International / National) (stock)](https://traxion.gg/complete-assetto-corsa-track-list/) *(GB, british)*
+- [Zandvoort (stock)](https://traxion.gg/complete-assetto-corsa-track-list/) *(NL, european)*
+- [Dijon-Prenois GP](https://www.assettoworld.com/track/dijon-prenois-gp) *(FR, european)*
+- [Paul Armagnac Nogaro 2024](https://www.assettoworld.com/track/paul-armagnac-nogaro-2024) *(FR, european)*
+- [Oschersleben GP](https://www.assettoworld.com/track/oschersleben-gp) *(DE, european)*
+- [Bilster Berg](https://www.assettoworld.com/track/bilster-berg) *(DE, european)*
+- [Circuit Ricardo Tormo 2023](https://www.assettoworld.com/track/circuit-ricardo-tormo-2023) *(ES, european)*
+- [Jerez GP](https://www.assettoworld.com/track/jerez-gp-1) *(ES, european)*
+- [Estoril](https://www.assettoworld.com/track/estoril) *(PT, european)*
+- [Assen TT Circuit](https://www.assettoworld.com/track/assen-tt-circuit) *(NL, european)*
+- [Balaton Park Circuit](https://www.assettoworld.com/track/balaton-park-circuit-1) *(HU, european)*
+- [Pannonia-ring 2019 final version](https://www.assettoworld.com/track/pannonia-ring-2019-final-version) *(HU, european)*
+- [Anderstorp 2007](https://www.assettoworld.com/track/anderstorp-2007) *(SE, european)*
+- [Silesia Ring](https://www.assettoworld.com/track/silesia-ring) *(PL, european)*
+- [Botniaring](https://www.assettoworld.com/track/botniaring) *(FI, european)*
+- [Rudskogen Motorsenter](https://www.assettoworld.com/track/rudskogen-motorsenter) *(NO, european)*
+- [Laguna Seca](https://www.assettoworld.com/track/laguna-seca-2) *(US, americas)*
+- [Mont Tremblant GP](https://www.assettoworld.com/track/mont-tremblant-gp) *(CA, americas)*
+- [Autódromo Monterrey - Full Circuit](https://www.assettoworld.com/track/autodromo-monterrey-full-circuit) *(MX, americas)*
+- [Curitiba](https://www.assettoworld.com/track/curitiba) *(BR, americas)*
+- [Villicum](https://www.assettoworld.com/track/villicum) *(AR, americas)*
+- [Okayama Grand Prix](https://www.assettoworld.com/track/okayama-grand-prix-2) *(JP, fareast)*
+- [Sportsland SUGO](https://www.assettoworld.com/track/sportsland_sugo) *(JP, fareast)*
+- [Zhuhai International Circuit](https://www.assettoworld.com/track/zhuhai) *(CN, fareast)*
+- [Inje Speedium](https://www.assettoworld.com/track/inje-speedium) *(KR, fareast)*
+- [Sentul International Circuit](https://www.assettoworld.com/track/sentul-international-circuit-1) *(ID, fareast)*
+- [Hampton Downs](https://www.assettoworld.com/track/hampton-downs) *(NZ, oceania)*
+- [Highlands Motorsport Park GT Layout](https://www.assettoworld.com/track/highlands-motorsport-park-gt-layout) *(NZ, oceania)*
+- [Manfeild - Full](https://www.assettoworld.com/track/manfeild-full) *(NZ, oceania)*
+- [East London Grand Prix Circuit](https://www.assettoworld.com/track/east-london-grand-prix-circuit) *(ZA, africa)*
+- [Phakisa Freeway Grand Prix Circuit](https://www.assettoworld.com/track/phakisa-freeway-grand-prix-circuit) *(ZA, africa)*
+
+### GT3
+
+**Cars (13)**
+
+- [BMW M4 GT3 EVO](https://www.assettoworld.com/car/bmw-m4-gt3-evo)
+- [Porsche 992 GT3 R](https://www.assettoworld.com/car/porsche-992-gt3-r-2)
+- [Ferrari 296 GT3](https://www.assettoworld.com/car/ferrari-296-gt3-1)
+- [McLaren 720S GT3](https://www.assettoworld.com/car/mclaren-720s-gt3-2)
+- [Mercedes-AMG GT3 EVO](https://www.assettoworld.com/car/mercedes-amg-gt3-evo)
+- [Chevrolet Corvette Z06 GT3R 2024](https://www.assettoworld.com/car/chevrolet-corvette-z06-gt3r-2024)
+- [BMW M4 GT3](https://www.assettoworld.com/car/bmw-m4-gt3-5)
+- [Mercedes SLS GT3 (stock)](https://solox.gg/assetto-corsa-cars-list/)
+- [BMW Z4 GT3 (stock)](https://solox.gg/assetto-corsa-cars-list/)
+- [McLaren MP4-12C GT3 (stock)](https://solox.gg/assetto-corsa-cars-list/)
+- [Ferrari 488 GT3 (stock)](https://solox.gg/assetto-corsa-cars-list/)
+- [Lamborghini Huracan GT3 (stock)](https://solox.gg/assetto-corsa-cars-list/)
+- [Porsche 911 GT3 R 2016 (stock)](https://solox.gg/assetto-corsa-cars-list/)
+
+**Tracks (30)**
+
+- [Bathurst (Mount Panorama)](https://www.assettoworld.com/track/bathurst-mount-panorama) *(AU, oceania)*
+- [ACF Portimao 2021](https://www.assettoworld.com/track/acf-portimao-2021) *(PT, european)*
+- [Circuit of The Americas](https://www.assettoworld.com/track/circuit-of-the-americas-national) *(US, americas)*
+- [Interlagos - National](https://www.assettoworld.com/track/interlagos-national) *(BR, americas)*
+- [Suzuka International Circuit GP - GT4](https://www.assettoworld.com/track/suzuka-international-circuit-gp-gt4) *(JP, fareast)*
+- [Spa-Francorchamps (stock)](https://traxion.gg/complete-assetto-corsa-track-list/) *(BE, european)*
+- [Nurburgring GP (stock)](https://traxion.gg/complete-assetto-corsa-track-list/) *(DE, european)*
+- [Monza (stock)](https://traxion.gg/complete-assetto-corsa-track-list/) *(IT, european)*
+- [Barcelona-Catalunya (stock)](https://traxion.gg/complete-assetto-corsa-track-list/) *(ES, european)*
+- [Brands Hatch - GP](https://www.assettoworld.com/track/brands-hatch-gp-1) *(GB, british)*
+- [Paul Ricard 2021](https://www.assettoworld.com/track/paul-ricard-2021) *(FR, european)*
+- [Magny Cours](https://www.assettoworld.com/track/magny-cours) *(FR, european)*
+- [Misano World Circuit](https://www.assettoworld.com/track/misano-world-circuit-3) *(IT, european)*
+- [Autodromo del Mugello](https://www.assettoworld.com/track/mugello) *(IT, european)*
+- [Motorland Aragon Speed](https://www.assettoworld.com/track/motorland-aragon-speed-1) *(ES, european)*
+- [Zolder](https://www.assettoworld.com/track/zolder-1) *(BE, european)*
+- [Automotodrom Brno](https://www.assettoworld.com/track/automotodrom-brno-1) *(CZ, european)*
+- [Road America](https://www.assettoworld.com/track/blckbox-road-america) *(US, americas)*
+- [Watkins Glen Boot](https://www.assettoworld.com/track/watkins-glen-boot) *(US, americas)*
+- [Mosport](https://www.assettoworld.com/track/mosport) *(CA, americas)*
+- [Potrero de los Funes Circuit](https://www.assettoworld.com/track/potrero-de-los-funes-circuit) *(AR, americas)*
+- [Autódromo Internacional de Termas de Río Hondo](https://www.assettoworld.com/track/autodromo-internacional-de-termas-de-rio-hondo) *(AR, americas)*
+- [motegi](https://www.assettoworld.com/track/motegi) *(JP, fareast)*
+- [Fuji Speedway - GP 2017](https://www.assettoworld.com/track/fuji_speedway-gp_2017) *(JP, fareast)*
+- [Autopolis International Racing Course - Full Course](https://www.assettoworld.com/track/autopolis-international-racing-course-full-course) *(JP, fareast)*
+- [Chang International Circuit](https://www.assettoworld.com/track/chang-international-circuit-1) *(TH, fareast)*
+- [Mandalika International Circuit](https://www.assettoworld.com/track/mandalika-international-circuit) *(ID, fareast)*
+- [Sydney Motorsport Park - Gardner GP Circuit](https://www.assettoworld.com/track/blckbox-sydney-motorsport-park-gardner-gp-circuit) *(AU, oceania)*
+- [Phillip Island Circuit](https://www.assettoworld.com/track/phillip-island-circuit) *(AU, oceania)*
+- [Kyalami 2022](https://www.assettoworld.com/track/kyalami-2022-2) *(ZA, africa)*
+
+### Endurance / prototype
+
+**Cars (11)**
+
+- [Adess Nissan 03 LMP3](https://www.assettoworld.com/car/adess-nissan-03-lmp3)
+- [Oreca 07 LMP2](https://www.assettoworld.com/car/oreca-07-lmp2)
+- [Ferrari 499P LMH 2023](https://www.assettoworld.com/car/ferrari-499p-lmh-2023)
+- [D_Peugeot 9X8 2022 LMH](https://www.assettoworld.com/car/d_peugeot-9x8-2022-lmh)
+- [Toyota GR010 Hybrid](https://www.assettoworld.com/car/toyota-gr010-hybrid)
+- [Cadillac V-LMDh](https://www.assettoworld.com/car/cadillac-v-lmdh)
+- [Audi R18 e-tron quattro (stock)](https://solox.gg/assetto-corsa-cars-list/)
+- [Toyota TS040 Hybrid (stock)](https://solox.gg/assetto-corsa-cars-list/)
+- [Porsche 919 Hybrid 2015 / 2016 (stock)](https://solox.gg/assetto-corsa-cars-list/)
+- [Mazda 787B (stock)](https://solox.gg/assetto-corsa-cars-list/)
+- [Mercedes-Benz C9 (stock)](https://solox.gg/assetto-corsa-cars-list/)
+
+**Tracks (12)**
+
+- [Circuit de la Sarthe - Le Mans](https://www.assettoworld.com/track/circuit-de-la-sarthe-le-mans) *(FR, european)*
+- [Le Mans 24h ACF](https://www.assettoworld.com/track/acf-le-mans-24h) *(FR, european)*
+- [Spa-Francorchamps - Endurance](https://www.assettoworld.com/track/spa-francorchamps-endurance) *(BE, european)*
+- [Daytona 2024 - Nascar Road Course](https://www.assettoworld.com/track/daytona-2024-nascar-road-course) *(US, americas)*
+- [ACF Portimao 2021](https://www.assettoworld.com/track/acf-portimao-2021) *(PT, european)*
+- [Nurburgring Nordschleife (stock)](https://traxion.gg/complete-assetto-corsa-track-list/) *(DE, european)*
+- [Spa-Francorchamps (stock)](https://traxion.gg/complete-assetto-corsa-track-list/) *(BE, european)*
+- [Monza (stock)](https://traxion.gg/complete-assetto-corsa-track-list/) *(IT, european)*
+- [Sebring International Raceway (Raceday)](https://www.assettoworld.com/track/sebring-international-raceway-raceday) *(US, americas)*
+- [Road Atlanta](https://www.assettoworld.com/track/road-atlanta) *(US, americas)*
+- [Bahrain International Circuit Endurance Circuit](https://www.assettoworld.com/track/bahrain-international-circuit-endurance-circuit) *(BH, middleeast)*
+- [Dubai Autodrome GP](https://www.assettoworld.com/track/dubai-autodrome-gp) *(AE, middleeast)*
+
+### Formula ladder
+
+**Cars (11)**
+
+- [Tatuus SMP Formula 4](https://www.assettoworld.com/car/smp-formula-4) *(Formula - F4)*
+- [Mygale-21 Formule 4 GEN 2](https://www.assettoworld.com/car/mygale-21-formule-4-gen-2) *(Formula - F4)*
+- [Skip Barber Formula 2000 (Regional)](https://www.assettoworld.com/car/skip-barber-formula-2000-regional-1) *(Formula - F4)*
+- [Dallara 320](https://www.assettoworld.com/car/dallara-320-1) *(Formula - F3)*
+- [Dallara F2 2018](https://www.assettoworld.com/car/dallara-f2-2018) *(Formula - F2/F1)*
+- [Ferrari SF-25](https://www.assettoworld.com/car/f1-2025-ferrari-sf-25) *(Formula - F2/F1)*
+- [Tatuus FA01 (stock)](https://solox.gg/assetto-corsa-cars-list/) *(Formula - F4)*
+- [Lotus Exos T125 (stock)](https://solox.gg/assetto-corsa-cars-list/) *(Formula - F3)*
+- [Ferrari SF15-T (stock)](https://solox.gg/assetto-corsa-cars-list/) *(Formula - F2/F1)*
+- [Ferrari F2004 (stock)](https://solox.gg/assetto-corsa-cars-list/) *(Formula - F2/F1)*
+- [Ferrari SF70H (stock)](https://solox.gg/assetto-corsa-cars-list/) *(Formula - F2/F1)*
+
+**Tracks (32)**
+
+- [Monaco F1 Grand Prix 2022](https://www.assettoworld.com/track/2022-monaco-f1-grand-prix) *(MC, european)*
+- [Suzuka F1 2023](https://www.assettoworld.com/track/suzuka-f1-2023) *(JP, fareast)*
+- [Interlagos - GP](https://www.assettoworld.com/track/interlagos-gp) *(BR, americas)*
+- [Circuit of The Americas](https://www.assettoworld.com/track/circuit-of-the-americas-national) *(US, americas)*
+- [Silverstone 2005 Grand Prix](https://www.assettoworld.com/track/silverstone-2005-grand-prix) *(GB, british)*
+- [Silverstone GP (stock)](https://traxion.gg/complete-assetto-corsa-track-list/) *(GB, british)*
+- [Monza GP (stock)](https://traxion.gg/complete-assetto-corsa-track-list/) *(IT, european)*
+- [Red Bull Ring (stock)](https://traxion.gg/complete-assetto-corsa-track-list/) *(AT, european)*
+- [Hockenheim - GP](https://www.assettoworld.com/track/hockenheim-gp) *(DE, european)*
+- [Imola Circuit 2024](https://www.assettoworld.com/track/imola-circuit-2024) *(IT, european)*
+- [Barcelona 2023](https://www.assettoworld.com/track/barcelona-2023-1) *(ES, european)*
+- [Dutch GP - Zandvoort](https://www.assettoworld.com/track/dutch-gp-zandvoort) *(NL, european)*
+- [Red bull Ring 2021](https://www.assettoworld.com/track/red-bull-ring-2021) *(AT, european)*
+- [Hungaroring ACC 2024](https://www.assettoworld.com/track/hungaroring-acc-2024-1) *(HU, european)*
+- [Istanbul Park 2021 - GP Circuit](https://www.assettoworld.com/track/istanbul-park-2021-gp-circuit) *(TR, european)*
+- [Bremgarten](https://www.assettoworld.com/track/bremgarten) *(CH, european)*
+- [Miami International Autodrome](https://www.assettoworld.com/track/miami-international-autodrome-2) *(US, americas)*
+- [Las Vegas 2023](https://www.assettoworld.com/track/las-vegas-2023) *(US, americas)*
+- [Montreal](https://www.assettoworld.com/track/montreal) *(CA, americas)*
+- [Mexico 2026](https://www.assettoworld.com/track/mexico-2026) *(MX, americas)*
+- [Jacarepagua (GP Layout)](https://www.assettoworld.com/track/jacarepagua-gp-layout) *(BR, americas)*
+- [Buenos Aires 1979](https://www.assettoworld.com/track/buenos-aires-1979) *(AR, americas)*
+- [Bahrain International Circuit Grand Prix Circuit](https://www.assettoworld.com/track/bahrain-international-circuit-grand-prix-circuit) *(BH, middleeast)*
+- [Abu Dhabi 2022](https://www.assettoworld.com/track/abu-dhabi-2022) *(AE, middleeast)*
+- [Jeddah Corniche Circuit](https://www.assettoworld.com/track/jeddah-corniche-circuit) *(SA, middleeast)*
+- [Losail 2021](https://www.assettoworld.com/track/losail-2021) *(QA, middleeast)*
+- [Baku GP 2022](https://www.assettoworld.com/track/baku-gp-2022) *(AZ, middleeast)*
+- [Shanghai International Circuit](https://www.assettoworld.com/track/blckbox-shanghai-international-circuit-advanced) *(CN, fareast)*
+- [Singapore Grand Prix 2020](https://www.assettoworld.com/track/singapore-grand-prix-2020) *(SG, fareast)*
+- [Sepang International Circuit](https://www.assettoworld.com/track/sepang-international-circuit) *(MY, fareast)*
+- [Korea 2024 - Grand Prix Circuit](https://www.assettoworld.com/track/korea-2024-grand-prix-circuit) *(KR, fareast)*
+- [Albert Park - Melbourne F1 2025](https://www.assettoworld.com/track/albert-park-melbourne-f1-2025) *(AU, oceania)*
 
 ---
 
@@ -44,11 +439,11 @@ Screenshots come from the real built app (`npm run screenshots` for v1.0's set i
 ## New in 1.4.9: 3D Meshy driver, unlockable Renault driver, attire, Iridium Charger helmet
 
 - **Your driver in 3D.** Career Hub and Driver & kit now show a skinned, animated 3D racing driver in a white suit (drag to rotate, scroll to zoom). He greets you on reveal, breathes and looks around on an idle loop, and plays a fist pump once after each new win. With reduced motion (the OS setting or Settings → Reduce motion) he holds a still pose and nothing plays on its own.
-- **One driver body.** Driver & kit shows Liam’s finger-rigged Apex driver (`driver_158.glb`) only. Suits, gloves, boots and helmets are worn on that body.
+- **One driver body.** Driver & kit shows the finger-rigged Apex driver (`driver_158.glb`) only. Suits, gloves, boots and helmets are worn on that body.
 - **One-file default.** The default driver is `DEFAULT_DRIVER_MODEL_ID` in `src/shared/career/driver3d.ts`; changing that one line swaps it.
 - **Attire (prototype).** Suit, gloves, boots and helmet are separate pieces on the shared Mixamo skeleton, bound by bone name, so pieces from either driver can be mixed. The equipped livery helmet sits on the driver's head, and racewear bought in the shop recolours his kit. How to make new pieces in Meshy and drop them in: [docs/MESHY-ATTIRE-GUIDE.md](docs/MESHY-ATTIRE-GUIDE.md).
 - **Iridium Charger helmet.** A seventh 3D helmet (Signature tier, 6,500 AC¢, needs the Apex National Licence): gloss white with red and navy flashes and an iridium gold-to-red mirrored visor.
-- **Credits.** Both driver models and the Iridium Charger helmet were made by Liam Gate in Meshy. The Renault suit and the Iridium Charger paint carry real sponsor marks, so they are for personal use only.
+- **Credits.** Both driver models and the Iridium Charger helmet were made by Liam Gate in Meshy. The Renault suit and the Iridium Charger paint carry real sponsor marks.
 
 ## New in 1.4.8: honest Dashboard, per-sim tabs, broadcast-style motion
 
@@ -358,10 +753,10 @@ npm run dist:linux   # Linux x64 AppImage          -> release-artifacts/ApexSimC
 npm run screenshots  # builds, launches the app under xvfb with a temp data dir, saves PNGs to screenshots-final/
 ```
 
-## Installing on Windows (for Liam)
+## Installing on Windows
 
-1. Run `release-artifacts/ApexSimCoach-Setup-1.1.0.exe`. The installer is unsigned, so SmartScreen will warn: click **More info → Run anyway**.
-2. Choose an install folder and launch **Apex Sim Coach** from the desktop shortcut.
+1. Run `release-artifacts/Apex-Career-Sim-Beta-1.0.0-Setup.exe`. The installer is unsigned, so SmartScreen will warn: click **More info → Run anyway**.
+2. Choose an install folder and launch **Apex Career Sim** from the desktop shortcut.
 3. When Windows Firewall asks, **allow private networks**. UDP sims (F1, Forza, GT7, BeamNG, DiRT) need this.
 4. Fill in the driver-profile onboarding (or skip it and come back from Driver Profile → Edit profile).
 5. Settings → Voice → Kokoro → **Download** to install the offline British voice (one-off, ~92 MB). Until then the app uses the Windows voice.
@@ -403,7 +798,7 @@ You can change every port in Settings → Telemetry.
 | SimHub (any SimHub game) | Real (`/api/getgamedata` JSON; TimeSpan/percent/gear normalisation) | Unit tests on a sample body; connection test against a closed port | **Untested** against a running SimHub |
 | EA SPORTS WRC | Not specifically supported | — | Only the legacy Codemasters format, or via SimHub |
 
-The Windows installer was cross-built on Linux. Under Wine, the packaged `Apex Sim Coach.exe` started: the main process loaded, including koffi's Windows binary, and created and seeded its data folder. Wine can't render Electron's window, though, so the first real Windows launch is on you.
+The Windows installer was cross-built on Linux. Under Wine, the packaged `Apex Career Sim.exe` started: the main process loaded, including koffi's Windows binary, and created and seeded its data folder. Wine can't render Electron's window, though, so the first real Windows launch is on you.
 
 All of this was developed on Linux without the games. The decoders follow the official SDKs and specs and pass tests on independently built fixtures. Even so, expect to fix the odd field on first contact with a real game. Process auto-detection (`tasklist`) runs on Windows only.
 
@@ -487,4 +882,4 @@ release-artifacts/  installers (git-ignored)
 
 ## Licences
 
-App code © Liam Gate. Kokoro-82M: Apache-2.0; kokoro-js, Transformers.js, phonemizer.js: Apache-2.0; ONNX Runtime: MIT; eSpeak NG (inside phonemizer): GPL-3.0. Piper engine: MIT. Voices: see above. Flags: country-flag-icons (MIT). YouTube videos belong to their creators and are embedded, not downloaded. Fonts: Inter, Barlow Condensed and JetBrains Mono (SIL OFL). Icons: Lucide (ISC). rF2 and AMS2 headers in `tools/headers` belong to their respective authors and are used only to verify struct offsets.
+Apex Career Sim is proprietary software (see `LICENSE`, All Rights Reserved). Full third-party open-source dependency licences are listed in `THIRD-PARTY-NOTICES.txt`. Kokoro-82M: Apache-2.0; kokoro-js, Transformers.js, phonemizer.js: Apache-2.0; ONNX Runtime: MIT; eSpeak NG (inside phonemizer): GPL-3.0. Piper engine: MIT. Voices: see above. Flags: country-flag-icons (MIT). YouTube videos belong to their creators and are embedded, not downloaded. Fonts: Inter, Barlow Condensed and JetBrains Mono (SIL OFL). Icons: Lucide (ISC). rF2 and AMS2 headers in `tools/headers` belong to their respective authors and are used only to verify struct offsets.

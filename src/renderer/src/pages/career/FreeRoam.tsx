@@ -172,7 +172,7 @@ export function FreeRoam() {
           {map && (
             <div className="dim" style={{ fontSize: 11.5, lineHeight: 1.55, marginTop: 10 }}>
               {map.description ? <div style={{ marginBottom: 6 }}>{map.description}</div> : null}
-              <div data-testid="fr-credit"><b>Credit:</b> {map.credit}. {map.licence} <b>Personal use only.</b></div>
+              <div data-testid="fr-credit"><b>Credit:</b> {map.credit}. {map.licence}</div>
             </div>
           )}
         </Card>
@@ -270,7 +270,7 @@ function Credits() {
   return (
     <Card hover={false} style={{ padding: 14, marginTop: 16 }} data-testid="fr-credits">
       <div className="dim" style={{ fontSize: 11.5, lineHeight: 1.6 }}>
-        Maps are third-party content from your own Assetto Corsa install and are credited to their authors on each map (for example Horizon Life, patreon.com/Horizon_Life). Personal use only. Apex Sim Coach does not bundle, edit or share any map. Traffic is 2REAL Traffic (not bundled); see About &amp; credits. Preview pictures are the maps’ own ui/preview.png and outline.png.
+        Maps are third-party content from your own Assetto Corsa install and are credited to their authors on each map (for example Horizon Life, patreon.com/Horizon_Life). Apex Sim Coach does not bundle, edit or share any map. Traffic is 2REAL Traffic (not bundled); see About &amp; credits. Preview pictures are the maps’ own ui/preview.png and outline.png.
       </div>
     </Card>
   )

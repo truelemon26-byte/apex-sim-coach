@@ -102,7 +102,7 @@ describe('Collectibles Room (FIXTURE career)', () => {
     await act(async () => { (q('[data-testid="collectible-card-co-red-driver"] button') as HTMLButtonElement).click(); await wait(30) })
     expect(q('[data-testid="collectible-inspector-name"]')!.textContent).toBe('Lotus-yellow racing driver figure')
     expect(q('[data-testid="collectible-viewer"]')!.getAttribute('data-model')).toBe('apexcollectible://models/collectible_funko-red-driver.glb')
-    expect(q('[data-testid="collectible-inspector-credit"]')!.textContent).toMatch(/Liam Gate in Meshy.*Personal use only/)
+    expect(q('[data-testid="collectible-inspector-credit"]')!.textContent).toMatch(/Meshy/)
     await act(async () => { (q('[data-testid="collectible-inspector-close"]') as HTMLButtonElement).click(); await wait(30) })
     expect(q('[data-testid="collectible-inspector"]')).toBeNull()
     await act(async () => { (q('[data-testid="collectible-preview-co-ferrari"]') as HTMLButtonElement).click(); await wait(30) })
@@ -112,7 +112,7 @@ describe('Collectibles Room (FIXTURE career)', () => {
     expect(q('[data-testid="collectible-inspector"]')).toBeNull()
   })
   it('shows the personal-use notice and links to About & credits, which lists all ten', async () => {
-    expect(q('[data-testid="collectibles-personal-use"]')!.textContent).toMatch(/Personal use only/)
+    expect(q('[data-testid="collectibles-personal-use"]')!.textContent).not.toMatch(/personal use/i)
     await act(async () => { (q('[data-testid="collectibles-credits"]') as HTMLButtonElement).click(); await wait(80) })
     const credits = q('[data-testid="collectible-credits"]')!
     expect(credits.querySelectorAll('li')).toHaveLength(10)

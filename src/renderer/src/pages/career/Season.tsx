@@ -275,7 +275,7 @@ function Calendar() {
         })}
       </div>
       <div className="row" style={{ gap: 8, marginTop: 10 }}>
-        <button className={`btn sm ${allDone ? 'primary' : ''}`} onClick={() => act((s) => endSeason(s, season.id), { celebrate: allDone ? { kind: 'season', title: `Season ${season.number} complete` } : undefined, ok: allDone ? undefined : 'Season closed early.' })}>{allDone ? 'Finish season' : 'Close season early'}</button>
+        <button className={`btn sm ${allDone ? 'primary' : ''}`} title={allDone ? undefined : 'Closing early forfeits the championship win, bonus, trophy, prize car and progression.'} onClick={() => act((s) => endSeason(s, season.id), { celebrate: allDone ? { kind: 'season', title: `Season ${season.number} complete` } : undefined, ok: allDone ? undefined : 'Season closed early (championship rewards forfeited).' })}>{allDone ? 'Finish season' : 'Close season early'}</button>
       </div>
     </Card>
   )

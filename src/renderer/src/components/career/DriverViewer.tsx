@@ -9,7 +9,7 @@ import { useCalm } from '../../lib/motion'
 import { disposeObject3D, disposeRenderer } from '../../lib/threeDispose'
 import { slotScale } from '@shared/attire/attireFit'
 import {
-  ATTIRE_RECOLOUR, DRIVER_CAMERA, DRIVER_CLIPS, EMOTE_CROSSFADE, HELMET_FIT, HELMET_HEAD_SHRINK, HELMET_MOUNT_NODE, IDLE_CLIPS, IDLE_CROSSFADE, helmetShown, idleHold, nextIdle, attireMaskFile, WEBGL_FALLBACK_NOTE, boneKey, clipFor, driverModelById, driverMotion, kitColours, modelFor, slotMeshName, slotVisibility, viewerMode,
+  ATTIRE_RECOLOUR, DRIVER_CAMERA, DRIVER_CLIPS, EMOTE_CROSSFADE, HELMET_FIT, HELMET_HEAD_SHRINK, HELMET_MOUNT_NODE, IDLE_CLIPS, IDLE_CROSSFADE, SUIT_FIT, helmetShown, idleHold, nextIdle, attireMaskFile, WEBGL_FALLBACK_NOTE, boneKey, clipFor, driverModelById, driverMotion, kitColours, modelFor, slotMeshName, slotVisibility, viewerMode,
   type AttireSlot, type DriverModelDef, type DriverMoment, type WearSlot
 } from '@shared/career'
 import { glbUrl as helmetGlbUrl, studioEnvironment, webglAvailable } from './HelmetViewer'
@@ -369,8 +369,9 @@ async function createDriverRig(el: HTMLDivElement, get: () => { look: DriverLook
           mat.roughness = slot === 'suit' ? 0.55 : 0.7
           mat.metalness = 0.02
         }
-        const k = slotScale(slot) // ATTIRE_SLOT_SCALE: boots 1.04, gloves 1.03, suit 1 (src/shared/attire/attireFit.ts)
-        if (k !== 1) m.scale.setScalar(k)
+        const k = slot === 'suit' ? SUIT_FIT.scale : slotScale(slot) // suit uses the Renault blue fit
+        if (slot === 'suit') { m.scale.setScalar(SUIT_FIT.scale); m.position.set(...SUIT_FIT.position); m.rotation.set(...SUIT_FIT.rotation) }
+        else if (k !== 1) m.scale.setScalar(k)
         meshes.push(m)
       }
       for (const m of meshes) parent.add(m)

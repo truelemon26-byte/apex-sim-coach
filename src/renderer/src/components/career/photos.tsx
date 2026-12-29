@@ -119,15 +119,15 @@ export function GarageDoorFace({ door, rail = 18 }: { door: DoorStyle; rail?: nu
 }
 
 /** A real garage photo (Commons) for the garage hero, with a shutter-up reveal in the chosen door style (v1.5.34). `tier` picks the tier's own photo. */
-export function GaragePhoto({ height = 260, tier, door, children }: { height?: number; tier?: string; door?: DoorStyle; children?: ReactNode }) {
+export function GaragePhoto({ height = 260, tier, door, room, children }: { height?: number; tier?: string; door?: DoorStyle; room?: ReactNode; children?: ReactNode }) {
   const reduce = useCalm()
   const c = garagePhotoFor(tier)
   const d = door ?? doorById(DEFAULT_DOOR)!
   const what = (tier && TIER_ALT[tier] && c?.use === tier) ? TIER_ALT[tier] : 'Pit garage'
   return (
-    <div data-testid="garage-photo" data-photo={c?.id} data-door={d.id} style={{ position: 'relative', height, borderRadius: 16, overflow: 'hidden', background: '#0b0d12' }}>
-      {c && <img src={photoUrl(c)} alt={`${what} — photo: ${c.author}, ${c.licence}`} title={`Photo: ${c.author} · ${c.licence} · Wikimedia Commons`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
-      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(5,6,10,0.15), rgba(5,6,10,0.85))' }} />
+    <div data-testid="garage-photo" data-photo={room ? undefined : c?.id} data-door={d.id} style={{ position: 'relative', height, borderRadius: 16, overflow: 'hidden', background: '#0b0d12' }}>
+      {room ?? (c && <img src={photoUrl(c)} alt={`${what} — photo: ${c.author}, ${c.licence}`} title={`Photo: ${c.author} · ${c.licence} · Wikimedia Commons`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />)}
+      {!room && <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(5,6,10,0.15), rgba(5,6,10,0.85))' }} />}
       {!reduce && <motion.div aria-hidden data-testid="garage-door" data-door={d.id} initial={{ y: 0 }} animate={{ y: '-100%' }} transition={{ duration: 1.1, ease: [0.7, 0, 0.3, 1], delay: 0.15 }}
         style={{ position: 'absolute', inset: 0, background: d.face }}><GarageDoorFace door={d} rail={10} /></motion.div>}
       {children}

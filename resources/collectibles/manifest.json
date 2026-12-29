@@ -1,5 +1,5 @@
 {
- "note": "Full-detail collectible figures (v1.5.40). Every source triangle kept (no decimation, no simplification, no quantisation); vertices = every source vertex plus the copies glTF needs along UV seams. EXT_meshopt_compression (FILTER, float attributes). 2048x2048 maps. Models made by Liam Gate in Meshy. Personal use only.",
+ "note": "Full-detail collectible figures (v1.5.40). Every source triangle kept (no decimation, no simplification, no quantisation); vertices = every source vertex plus the copies glTF needs along UV seams. EXT_meshopt_compression (FILTER, float attributes). 2048x2048 maps. Models made by Liam Gate in Meshy.",
  "models": {
   "collectible_funko-senna.glb": {
    "source": "Meshy_AI_Ayrton_Senna_Funko_Pop_20261114_texture.zip",

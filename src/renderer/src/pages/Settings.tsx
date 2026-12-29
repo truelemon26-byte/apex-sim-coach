@@ -1,3 +1,4 @@
+import { APP_TITLE } from '@shared/appVersion'
 import { DEFAULT_EXPRESSIVENESS, DEFAULT_REVERB, EXPRESSIVENESS_LABEL, REVERB_LABEL, type Expressiveness, type ReverbLevel } from '@shared/voice/expression'
 import { motion } from 'framer-motion'
 import { Skull } from 'lucide-react'
@@ -163,7 +164,7 @@ export default function SettingsPage() {
 
           <Card hover={false} data-testid="settings-track-packs">
             <CardHead icon={<PackagePlus size={16} />} title="Assetto Corsa track packs" />
-            <Row label="Install track packs" hint="Reads the .zip, .7z and .rar packs in a folder (Desktop\Asseto\Tracks by default), shows the tracks inside with their lengths, and installs the ones you tick into AC. Stock files are never replaced; anything overwritten is backed up first.">
+            <Row label="Install track packs" hint="Reads the .zip, .7z and .rar packs in a folder you choose, shows the tracks inside with their lengths, and installs the ones you tick into AC. Stock files are never replaced; anything overwritten is backed up first.">
               <button className="btn primary" onClick={() => setPacksOpen(true)} data-narrate="Install track packs"><PackagePlus size={14} /> Install track packs</button>
             </Row>
             {settings.trackPackFolder && <div className="dim" style={{ fontSize: 11.5, paddingTop: 8 }}>Last folder: {settings.trackPackFolder}</div>}
@@ -193,6 +194,15 @@ export default function SettingsPage() {
             </label>
             <button className="btn primary" style={{ marginTop: 10 }} disabled={ccBusy} onClick={calibrateCrew} data-testid="crewchief-calibrate" data-narrate="Calibrate Crew Chief">{ccBusy ? 'Calibrating…' : 'Calibrate'}</button>
             <div className="dim" style={{ fontSize: 11.5, marginTop: 8 }}>{ccExe ? `Found ${ccExe}` : 'CrewChiefV4.exe was not found in the usual install folder.'}</div>
+            <Row label={`Crew Chief boost · ${Math.round((settings.crewChief?.boost ?? 1.4) * 100)}%`} hint="Crew Chief’s own volume stops at 100%. This raises messages to that ceiling and scales speech and spotter calls further, up to 250%.">
+              <input type="range" min={1} max={2.5} step={0.05} value={settings.crewChief?.boost ?? 1.4} data-testid="crewchief-boost" onChange={(e) => set({ crewChief: { ...(settings.crewChief ?? {}), boost: +e.target.value } })} style={{ width: 180 }} aria-label="Crew Chief boost" />
+            </Row>
+            <Row label={`SpotWheel Spotify boost · ${Math.round((settings.spotifyBoost ?? 1.3) * 100)}%`} hint="Tied to SpotWheel and the wheel buttons in spotwheel.ini. At the start of a session Apex sets the Spotify Windows volume to 100% and lowers Assetto Corsa. SpotWheel can still change Spotify afterwards. Windows cannot push one app past 100% by itself.">
+              <input type="range" min={1} max={2} step={0.05} value={settings.spotifyBoost ?? 1.3} data-testid="spotify-boost" onChange={(e) => set({ spotifyBoost: +e.target.value })} style={{ width: 180 }} aria-label="SpotWheel Spotify boost" />
+            </Row>
+            <Row label={`Engine / game volume · ${Math.round((settings.engineVolume ?? 0.45) * 100)}%`} hint="While Assetto Corsa is running, the game’s Windows volume is lowered to this level so Spotify and Crew Chief stay audible.">
+              <input type="range" min={0.15} max={1} step={0.05} value={settings.engineVolume ?? 0.45} data-testid="engine-volume" onChange={(e) => set({ engineVolume: +e.target.value })} style={{ width: 180 }} aria-label="Engine volume" />
+            </Row>
             <Row label="CrewChiefV4.exe" hint="Only needed if Crew Chief is installed somewhere else.">
               <input className="input" style={{ width: 260 }} placeholder="C:\Program Files (x86)\Britton IT Ltd\CrewChiefV4\CrewChiefV4.exe" value={settings.crewChief?.exe ?? ''} onChange={(e) => set({ crewChief: { ...(settings.crewChief ?? {}), game: ccGame, exe: e.target.value } })} aria-label="Crew Chief executable" />
             </Row>
@@ -213,7 +223,7 @@ export default function SettingsPage() {
               <button className="btn sm" onClick={async () => { await api.sessions.removeDemo(); refreshSessions() }} data-narrate="Remove demo data"><Trash2 size={14} /> Remove</button>
               {api.fixtureData && <button className="btn sm" onClick={async () => { await api.sessions.restoreDemo(); refreshSessions() }} data-narrate="Restore demo data"><Sparkles size={14} /> Add FIXTURE demo data (dev)</button>}
             </Row>
-            <div className="dim" style={{ fontSize: 12, marginTop: 12, lineHeight: 1.6 }}>Apex Sim Coach {info?.version} · {info?.platform}<br />Data folder: <span className="mono" style={{ userSelect: 'text' }}>{info?.dataDir}</span></div>
+            <div className="dim" style={{ fontSize: 12, marginTop: 12, lineHeight: 1.6 }}>{APP_TITLE} · {info?.platform}<br />Data folder: <span className="mono" style={{ userSelect: 'text' }}>{info?.dataDir}</span></div>
             <div className="row" style={{ gap: 8, marginTop: 10 }}><button className="btn sm" onClick={() => api.app.openData()} data-narrate="Open data folder"><FolderOpen size={14} /> Open data folder</button><span className="dim" style={{ fontSize: 11.5 }}>Back this folder up to keep your sessions, career and progress.</span></div>
           </Card>
           <div className="row dim" style={{ gap: 8, fontSize: 11.5 }}><Volume2 size={13} />Voices: Kokoro-82M (Apache-2.0, hexgrad) via kokoro-js; Piper voices Cori (public domain), Northern English Male (CC BY-SA 4.0), Alba (CC BY 4.0), Jenny (Dioco) (attribution required, commercial use OK) and Alan (Mycroft AI, all rights reserved — non-commercial). Phonemes by espeak-ng (GPL-3.0).</div>
@@ -330,7 +340,7 @@ function TrophyModelsCard() {
   return (
     <Card hover={false} data-testid="settings-trophy-models">
       <CardHead icon={<Box size={16} />} title="Career · Trophies" right={<span className={`chip ${n >= TROPHY_SOURCES.length ? 'green' : n ? 'amber' : ''}`}>{status ? `${n} of ${TROPHY_SOURCES.length} at full detail` : 'Checking…'}</span>} />
-      <Row label="Install trophy models" hint="Builds the full-detail 3D trophies (every triangle, original 4096² maps) from your original Meshy downloads in Desktop\Asseto\trophy, with progress, Cancel and a SHA-256 check. Until a model is installed the Trophy Room shows the lower-detail copy bundled with the app. Your downloads are only read, never changed.">
+      <Row label="Install trophy models" hint="Builds the full-detail 3D trophies (every triangle, original 4096² maps) from your downloaded 3D trophy models folder, with progress, Cancel and a SHA-256 check. Until a model is installed the Trophy Room shows the lower-detail copy bundled with the app. Your downloads are only read, never changed.">
         <button className="btn primary" onClick={() => setOpen(true)} data-testid="settings-trophy-install"><Box size={14} /> Install trophy models</button>
       </Row>
       {status && n > 0 && <div className="dim" style={{ fontSize: 11.5, paddingTop: 8 }}>Installed in {status.dir} · {(triangles / 1e6).toFixed(1)} M triangles in total.</div>}

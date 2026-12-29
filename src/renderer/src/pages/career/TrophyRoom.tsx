@@ -230,7 +230,7 @@ function Inspector({ e, reduce, onClose, goTrophies }: { e: Entry; reduce: boole
             </>
           )}
           <div className="dim" style={{ fontSize: 11, marginTop: 14, lineHeight: 1.5 }} data-testid="inspector-credit">
-            {m ? (m.replicaOf ? <>{TROPHY_PERSONAL_USE} {m.meshy ? <>Model: <span className="mono">{m.meshy}</span>. </> : <>No Meshy model for this one yet: the replica reference image is shown. </>}Reference photo: {m.refAuthor}, {m.refLicence}, Wikimedia Commons.</> : <>3D model made by Liam Gate in Meshy{m.meshy ? <> (<span className="mono">{m.meshy}</span>)</> : null}. Full detail, bundled with the app. Personal use only.</>)
+            {m ? (m.replicaOf ? <>{TROPHY_PERSONAL_USE} {m.meshy ? <>Model: <span className="mono">{m.meshy}</span>. </> : <>No Meshy model for this one yet: the replica reference image is shown. </>}Reference photo: {m.refAuthor}, {m.refLicence}, Wikimedia Commons.</> : <>3D model made by Liam Gate in Meshy{m.meshy ? <> (<span className="mono">{m.meshy}</span>)</> : null}. Full detail, bundled with the app.</>)
               : e.model ? e.model.credit : e.credit}
           </div>
           {t && <button className="btn sm" style={{ marginTop: 12 }} onClick={goTrophies}><AwardIcon size={13} /> All unlocks</button>}

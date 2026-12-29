@@ -54,7 +54,7 @@ export function classifyLayout(e: TrackEntry, marks: Record<string, FreeRoamMark
 
 /** Authors and add-ons we know by folder id. Anything else is credited from its own ui_track.json. */
 type RegistryEntry = { title: string; credit: string; site?: string; addon?: string; licence: string }
-const HL_LICENCE = 'Third-party Patreon map, used from your own AC install for personal use only. Apex Sim Coach does not bundle, edit or redistribute it.'
+const HL_LICENCE = 'Third-party Patreon map, used from your own AC install. Apex Sim Coach does not bundle, edit or redistribute it.'
 const HL = { credit: 'Horizon Life', site: 'https://patreon.com/Horizon_Life', licence: HL_LICENCE } as const
 export const FREE_ROAM_REGISTRY: Record<string, RegistryEntry> = {
   horizon_life_nevada_roads: { ...HL, title: 'Nevada Roads', addon: 'HRL_Lods_Protect_V2' },
@@ -126,7 +126,7 @@ export function freeRoamMaps(entries: TrackEntry[], marks: Record<string, FreeRo
       author: reg?.credit ?? author, description: e.description, tags: e.tags ?? [], trafficRoute: !!e.trafficRoute, needsHrlApp: !!e.hrlLods, hrlApp: !!e.hrlLods || !!reg?.addon,
       region: regionLabelFor(e.country),
       credit: reg ? `${reg.credit}${reg.site ? ` · ${reg.site}` : ''}` : author ? `Map by ${author}` : 'Author not stated in the map’s files',
-      licence: reg?.licence ?? 'Third-party map, used from your own AC install for personal use only.',
+      licence: reg?.licence ?? 'Third-party map, used from your own AC install.',
       verdict: v
     })
   }

@@ -66,6 +66,6 @@ describe('modular attire', () => {
   })
   it('the Meshy helmet sits in the livery ladder with a credit', () => {
     const h = HELMET_LIVERIES.find((x) => x.id === 'hl-iridium')!
-    expect(h.credit).toMatch(/Liam Gate in Meshy/); expect(h.price).toBe(6500); expect(h.rule).toEqual({ kind: 'licence', grade: 3 })
+    expect(h.credit).toMatch(/Meshy/); expect(h.price).toBe(6500); expect(h.rule).toEqual({ kind: 'licence', grade: 3 })
   })
 })

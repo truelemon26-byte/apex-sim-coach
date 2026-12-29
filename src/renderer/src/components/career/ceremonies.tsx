@@ -122,14 +122,13 @@ export function RivalFaceOff({ me, rival, line, calm, sound = true, soundKey }: 
 
 export function StoryBeatCard({ beat, actTitle, actColour = '#ff2d55', onClose, calm, children }: { beat: BeatView; actTitle: string; actColour?: string; onClose?: () => void; calm?: boolean; children?: ReactNode }) {
   const c = useCeremonyCalm(calm)
-  const roman = ['I', 'II', 'III', 'IV', 'V'][beat.act - 1]
   return (
-    <motion.div data-testid="story-beat-card" data-calm={c} role="dialog" aria-modal="true" aria-label={'Act ' + roman + ', chapter ' + beat.chapter + ': ' + beat.title}
+    <motion.div data-testid="story-beat-card" data-calm={c} role="dialog" aria-modal="true" aria-label={beat.title}
       initial={c ? false : { opacity: 0, scale: 0.96 }} animate={c ? undefined : { opacity: 1, scale: 1 }} exit={c ? undefined : { opacity: 0 }} onClick={(e) => e.stopPropagation()}
       className="card" style={{ position: 'relative', width: 560, maxWidth: '92vw', padding: '28px 30px', overflow: 'hidden', borderColor: actColour }}>
       {!c && <motion.div aria-hidden initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.9, ease: 'easeOut' }} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 4, background: actColour, transformOrigin: 'left' }} />}
       {c && <div aria-hidden style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 4, background: actColour }} />}
-      <div className="eyebrow" style={{ color: actColour }}>Act {roman} · {actTitle} · Chapter {beat.chapter} of {beat.chapters}</div>
+      <div className="eyebrow" style={{ color: actColour }}>{actTitle}</div>
       <motion.h2 initial={c ? false : { opacity: 0, y: 10 }} animate={c ? undefined : { opacity: 1, y: 0 }} transition={{ delay: 0.25 }} style={{ margin: '6px 0 14px', fontSize: 30, fontWeight: 900, letterSpacing: '-0.02em' }}>{beat.title}</motion.h2>
       <motion.div initial={c ? false : { opacity: 0 }} animate={c ? undefined : { opacity: 1 }} transition={{ delay: 0.55 }} className="row" style={{ gap: 12, alignItems: 'flex-start' }}>
         <div aria-hidden style={{ width: 44, height: 44, flex: '0 0 44px', borderRadius: '50%', background: beat.speaker.colour, display: 'grid', placeItems: 'center', fontWeight: 900, color: '#0b0d12' }}>{beat.speaker.name.split(' ').map((w) => w[0]).join('').slice(0, 2)}</div>
