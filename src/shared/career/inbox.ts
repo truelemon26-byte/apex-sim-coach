@@ -188,7 +188,7 @@ function teamOfferEmail(st: CareerState, t: (typeof TEAMS)[number], ib: InboxSta
   const id = `offer:team:${t.id}`
   if (ib.offers[id]) return null
   return { id, at: st.startedAt ?? new Date(0).toISOString(), from: { name: t.name, role: 'Team principal' }, category: 'offer', filters: ['team', 'offers'], subject: `Contract offer · ${t.name}`, preview: `${fmtCr(t.salary)} a round${t.coversEntry ? ' · entry fees covered' : ''}`,
-    sections: [{ kind: 'text', text: `Your average finishes have caught our eye. We want you in our car for the coming rounds.` }, { kind: 'terms', title: 'Contract', rows: [{ label: 'Salary', value: `${fmtCr(t.salary)} per round` }, { label: 'Entry fees', value: t.coversEntry ? 'Covered by the team' : 'Paid by you' }, { label: 'Clause', value: t.clause }, { label: 'Repair cover', value: '+10% sponsor repair cover with a team contract' }] }],
+    sections: [{ kind: 'text', text: `Your average finishes have caught our eye. We want you in our car for the coming rounds.` }, { kind: 'terms', title: 'Contract', rows: [{ label: 'Car', value: t.series.join(', ') }, { label: 'Salary', value: `${fmtCr(t.salary)} per round` }, { label: 'Podium bonus', value: `${fmtCr(Math.round(t.salary * 0.5))} per podium` }, { label: 'Target', value: t.clause }, { label: 'Entry fees', value: t.coversEntry ? 'Covered by the team' : 'Paid by you' }, { label: 'Repair cover', value: '+10% sponsor repair cover with a team contract' }] }],
     actions: [{ kind: 'accept-team', id: t.id, label: 'Sign' }, { kind: 'decline-offer', label: 'Decline' }, { kind: 'jump', tab: 'team', label: 'Sponsors & teams' }], priority: 'high' }
 }
 

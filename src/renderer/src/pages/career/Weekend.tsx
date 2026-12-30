@@ -7,7 +7,7 @@ import { HARDCORE_BANNER, hardcoreRules, roundBadges, CIRCUIT_ONLY_LABEL, restri
 import { isRetiredTrack } from '@shared/tracklib/retired'
 import { Car, Flag, Gamepad2, Headphones, Play, Rocket, Square, Timer, Users, Volume2 } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { BAND_LABEL, ENGINEER, EVENT_TIERS, NO_TWO_REAL, SERIES, TWO_REAL, twoRealPlanFor, acModelFor, briefing, briefingBoard, buildGrid, classify, debrief, ensureRoster, findRound, fmtCr, careerAiLevel, fitToPitboxes, balanceOptionsFrom, stageNoteFor, stageSpecFor, sessionMinutes, fieldSetupFor, DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, EVENT_FORMAT_LABEL, eventFormatFor, raceSessionLabel, stageLabel, type GridPlan, type SessionKind } from '@shared/career'
+import { BAND_LABEL, ENGINEER, EVENT_TIERS, NO_TWO_REAL, SERIES, TWO_REAL, twoRealPlanFor, acModelFor, briefing, briefingBoard, buildGrid, classify, debrief, ensureRoster, findRound, fmtCr, careerAiLevel, fitToPitboxes, balanceForSeries, juniorRoundModel, stageNoteFor, stageSpecFor, sessionMinutes, fieldSetupFor, DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, EVENT_FORMAT_LABEL, eventFormatFor, raceSessionLabel, stageLabel, type GridPlan, type SessionKind } from '@shared/career'
 import { Card, CardHead } from '../../components/ui'
 import { DriverPhoto } from '../../components/career/photos'
 import { HowLaunching } from '../../components/career/launch'
@@ -34,7 +34,9 @@ export function Weekend() {
   const { st, cars, startSession, endSession, lastTable, enter, launchRound, acLaunch, gridPlans } = useCareer()
   const { sel, go } = useCtx()
   const carLib = useApp((s) => s.carLibrary)
-  const { profile, library, settings } = useApp()
+  const profile = useApp((s) => s.profile)
+  const library = useApp((s) => s.library)
+  const settings = useApp((s) => s.settings)
   const season = st.seasons.find((s) => !s.done) ?? st.seasons[st.seasons.length - 1]
   const round = (sel && findRound(st, sel)?.round) || season?.rounds.find((r) => r.status === 'entered') || season?.rounds.find((r) => r.status !== 'done') || season?.rounds[season.rounds.length - 1]
   const f = round ? findRound(st, round.id) : null
@@ -63,7 +65,12 @@ export function Weekend() {
       const sorted = [...f.season.rivals].sort((a, b) => (a.teamId === f.season.playerTeam ? -1 : 0) - (b.teamId === f.season.playerTeam ? -1 : 0) || (Number(a.teamId?.slice(2)) || 0) - (Number(b.teamId?.slice(2)) || 0))
       const paired = sorted.map((r) => ({ p: rs.rivalRoster.find((p) => p.series === f.season.series && p.name === r.name)!, teamId: r.teamId })).filter((x) => !!x.p)
       const rivals = paired.map((x) => x.p)
-      setGridPrev(buildGrid({ series: f.season.series, playerModel: model, playerSkin: own.activeSkin, pool, installed, rivals, size: Math.min(rivals.length, fitToPitboxes(f.season.rivals.length + 1, f.round.track.pitboxes, !!f.season.teams) - 1), suggested: careerAiLevel(st, f.season.tier, f.round.stage ?? own.stage, f.season.region), eventId: `${f.season.id}-${f.round.id}`, trackType: f.round.track.type, balance: balanceOptionsFrom(settings?.careerBalance), teamIds: f.season.teams ? paired.map((x) => x.teamId) : undefined, playerTeam: f.season.playerTeam, stageNote: stageNoteFor(st, f.season, f.round.stage ?? own.stage, model), stageModel: stageSpecFor(st, f.round.stage ?? own.stage, model).stageModel, ...fieldSetupFor(st, f.season, stageSpecFor(st, f.round.stage ?? own.stage, model).stageRestrictorPct) }))
+      const junior = f.season.series === 'f2' || f.season.series === 'f3'
+      const gridModel = junior ? juniorRoundModel(f.season.series, Math.max(0, (f.round.index ?? 1) - 1), model, installed.map((c) => c.id)) : model
+      const mate = f.season.playerTeam ? f.season.rivals.find((r) => r.teamId === f.season.playerTeam) : undefined
+      const teammateStance = mate ? (f.season.points >= mate.points ? 'lead' as const : 'chase' as const) : undefined
+      const suggested = careerAiLevel(st, f.season.tier, f.round.stage ?? own.stage, f.season.region)
+      setGridPrev(buildGrid({ series: f.season.series, playerModel: gridModel, playerSkin: own.activeSkin, pool: junior ? [gridModel] : pool, installed, rivals, size: Math.min(rivals.length, fitToPitboxes(f.season.rivals.length + 1, f.round.track.pitboxes, !!f.season.teams) - 1), suggested: f.season.series === 'f3' ? Math.max(70, suggested - 2) : suggested, eventId: `${f.season.id}-${f.round.id}`, trackType: f.round.track.type, balance: balanceForSeries(f.season.series, settings?.careerBalance), teamIds: f.season.teams ? paired.map((x) => x.teamId) : undefined, playerTeam: f.season.playerTeam, teammateStance, oneMake: junior || undefined, stageNote: stageNoteFor(st, f.season, f.round.stage ?? own.stage, gridModel), stageModel: stageSpecFor(st, f.round.stage ?? own.stage, gridModel).stageModel, ...fieldSetupFor(st, f.season, stageSpecFor(st, f.round.stage ?? own.stage, gridModel).stageRestrictorPct) }))
     }).catch(() => {})
     return () => { live = false }
   }, [round?.id, own?.uid, own?.activeSkin, settings?.careerBalance?.enabled, settings?.careerBalance?.tolerancePct, settings?.careerBalance?.ballast, settings?.careerBalance?.restrictor, settings?.careerBalance?.equalisePlayer])

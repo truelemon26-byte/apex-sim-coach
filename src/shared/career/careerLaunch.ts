@@ -9,7 +9,8 @@ import type { CarLink } from './mapping'
 import type { SimMapping } from './catalog'
 import { idForStage } from './mapping'
 import type { PoolTrack } from './tracks'
-import type { BalanceOptions } from './balance'
+import { balanceForSeries, type BalanceOptions } from './balance'
+import { juniorRoundModel, juniorSeries } from './juniorSpec'
 import { buildGrid, type GridEntry, type GridPlan, type InstalledAcCar } from './grid'
 import { activeRivalName, isAwayRegion } from './fieldSetup'
 import { aiLevelFor, careerAggressionOffset, careerAiLevel, rosterFor, type RivalChallenge, profileByName } from './rivals'
@@ -152,7 +153,11 @@ export function specForRound(st: CareerState, season: Season, round: Round, kind
   const solo = kind === 'stage'
   // v1.5.5: the whole field runs the player's upgrade-stage spec (stageSpec.ts); AI strength does not move with the stage
   const ss = stageSpecFor(st, stage, o.model)
-  const grid = solo ? { entries: [], distinctModels: 0, duplicated: false, poolSize: o.pool.length } : buildGrid({ series: season.series, playerModel: o.model, playerSkin: o.skin, pool: o.pool, installed: o.installed, rivals, size: Math.min(maxAi, rivals.length), suggested, eventId, aggressionOffset: careerAggressionOffset(st), trackType: round.track.type, balance: o.balance, teamIds: season.teams ? paired.map((x) => x.teamId) : undefined, playerTeam: season.playerTeam, stageNote: stageNoteFor(st, season, stage, o.model), stageModel: ss.stageModel, ...fieldSetupFor(st, season, ss.stageRestrictorPct, o.fixture) })
+  const junior = juniorSeries(season.series)
+  const gridModel = junior ? juniorRoundModel(season.series, Math.max(0, (round.index ?? 1) - 1), o.model, o.installed.map((c) => c.id)) : o.model
+  const mate = season.playerTeam ? season.rivals.find((r) => r.teamId === season.playerTeam) : undefined
+  const teammateStance = mate ? (season.points >= mate.points ? 'lead' as const : 'chase' as const) : undefined
+  const grid = solo ? { entries: [], distinctModels: 0, duplicated: false, poolSize: o.pool.length } : buildGrid({ series: season.series, playerModel: gridModel, playerSkin: o.skin, pool: junior ? [gridModel] : o.pool, installed: o.installed, rivals, size: Math.min(maxAi, rivals.length), suggested: season.series === 'f3' ? Math.max(70, suggested - 2) : suggested, eventId, aggressionOffset: careerAggressionOffset(st), trackType: round.track.type, balance: balanceForSeries(season.series, o.balance), teamIds: season.teams ? paired.map((x) => x.teamId) : undefined, playerTeam: season.playerTeam, teammateStance, oneMake: junior || undefined, stageNote: stageNoteFor(st, season, stage, gridModel), stageModel: ss.stageModel, ...fieldSetupFor(st, season, ss.stageRestrictorPct, o.fixture) })
   // v1.5.11: the round's calendar date sets the season; Pure renders the season's weather (CSP weather type), lit for day / dusk / night.
   const cond = roundConditions(season, round, kind, o.weathers)
   const weather = cond.weather.preset ?? pickWeather(o.weathers, eventId, season.series === 'rally')
@@ -173,7 +178,7 @@ export function specForRound(st: CareerState, season: Season, round: Round, kind
   const startingPosition = kind === 'race' ? (round.qualiForfeit ? grid.entries.length + 1 : round.qualifying?.position ?? grid.entries.length + 1) : undefined
   const tag = { kind: (solo ? 'stage' : 'weekend') as 'stage' | 'weekend', id: `${round.id}:${kind}${solo ? `:${o.stageIndex ?? 0}` : ''}`, label: `${round.track.name} — ${solo ? stageLabel(o.stageIndex ?? 0) : kind === 'race' ? raceSessionLabel(format) : kind}`, fixture: o.fixture }
   const spec: LaunchSpec = {
-    tag, session: weekendSessionKind(kind), car: { model: o.model, skin: o.skin }, track: { folder: round.track.folder, layout: round.track.layout ?? null }, driverName: o.driverName,
+    tag, session: weekendSessionKind(kind), car: { model: gridModel, skin: o.skin }, track: { folder: round.track.folder, layout: round.track.layout ?? null }, driverName: o.driverName,
     grid: grid.entries, aiLevel: suggested, laps: kind === 'race' ? raceLapsForRound(season, round, ev.raceLaps) : undefined,
     sessionName: solo ? EVENT_SESSION_NAME.stage : kind === 'race' ? EVENT_SESSION_NAME[format] : undefined,
     durationMin: kind === 'practice' ? sessionMinutes(o.practiceMin, DEFAULT_PRACTICE_MIN) : kind === 'qualifying' ? sessionMinutes(o.qualifyingMin, DEFAULT_QUALIFYING_MIN) : solo ? 10 : undefined,

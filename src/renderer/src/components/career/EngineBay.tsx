@@ -449,6 +449,7 @@ async function createEngineRig(el: HTMLDivElement, pinEls: Record<string, HTMLBu
   let raf = 0, last = performance.now()
   const loop = (t: number) => {
     raf = requestAnimationFrame(loop)
+    if (document.hidden) return
     const dt = Math.min(0.05, (t - last) / 1000); last = t
     uniforms.uTime.value += dt
     uniforms.uGlow.value += ((activeId ? 1 : 0) - uniforms.uGlow.value) * Math.min(1, dt * 10)

@@ -8,6 +8,7 @@
 // scanned mod car. Series names are editable placeholders (see SERIES[].editableName).
 import type { SimId } from '../types'
 import type { CarClass } from '../cars'
+import { DRIVE_DEALER_CARS } from './driveCars'
 import { S_CLASS_CARS } from './sclass'
 import { MAKER_CLUBS, makerClubById, withClubs, type MakerClubId } from './makerClubs'
 
@@ -311,6 +312,8 @@ export const CAREER_CARS: CareerCar[] = [
 ]
 // v1.5.2: S-class hot hatches (Liam's mod cars) join the dealership as tier 4 of the Hot Hatch series.
 CAREER_CARS.push(...S_CLASS_CARS)
+// Drive desktop builds added Transit vans and 4x4 / off-road dealer cars. Keep them in the catalogue.
+CAREER_CARS.push(...DRIVE_DEALER_CARS)
 export const careerCarById = (id: string) => CAREER_CARS.find((c) => c.id === id)
 
 // ───────────────────────────── garages & facilities

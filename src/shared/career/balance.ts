@@ -14,6 +14,8 @@ import { indexAfter, type CarRating } from './perf'
 
 export interface BalanceOptions { enabled: boolean; tolerancePct: number; ballast: boolean; restrictor: boolean; equalisePlayer: boolean }
 export const BALANCE_DEFAULTS: BalanceOptions = { enabled: true, tolerancePct: 4, ballast: true, restrictor: true, equalisePlayer: false }
+/** Formula 1 grids stay within 1% of the reference car. */
+export const F1_TOLERANCE_PCT = 1
 export const TOLERANCE_CHOICES = [2, 3, 4, 6, 8]
 export const BALANCE_CAPS = { ballastKg: 100, ballastFrac: 0.08, ballastStep: 5, restrictorPct: 12, restrictorStep: 1, /** a gap smaller than this (% of PI) is left alone */ minGapPct: 0.5 }
 export const WIDEN_STEPS = [1, 1.5, 2, 3]
@@ -23,6 +25,11 @@ export const MIN_VARIETY = 3
 export function balanceOptionsFrom(s?: Partial<BalanceOptions> | null): BalanceOptions {
   const t = Number(s?.tolerancePct)
   return { enabled: s?.enabled !== false, tolerancePct: Number.isFinite(t) && t > 0 ? Math.min(12, Math.max(1, t)) : BALANCE_DEFAULTS.tolerancePct, ballast: s?.ballast !== false, restrictor: s?.restrictor !== false, equalisePlayer: s?.equalisePlayer === true }
+}
+/** F1 never uses a band wider than 1%, even if Settings asks for more. Other series keep the chosen band. */
+export function balanceForSeries(series: string, s?: Partial<BalanceOptions> | null): BalanceOptions {
+  const b = balanceOptionsFrom(s)
+  return series === 'f1' ? { ...b, tolerancePct: Math.min(b.tolerancePct, F1_TOLERANCE_PCT) } : b
 }
 
 export const ballastCap = (massKg: number) => Math.floor(Math.min(BALANCE_CAPS.ballastKg, BALANCE_CAPS.ballastFrac * massKg) / BALANCE_CAPS.ballastStep) * BALANCE_CAPS.ballastStep

@@ -5,7 +5,7 @@ import { ElevenKeyStore, ElevenVoiceCache, elevenQuota } from './elevenlabs'
 import { elevenSettings, elevenUsable, type ElevenKind } from '../shared/voice/eleven'
 import { ContentWatcher } from './contentWatch'
 import { crashHint } from './ac/crash'
-import { installCrashHandlers, log } from './log'
+import { flushLogs, installCrashHandlers, log } from './log'
 import { installGlobalFetchGuard, installSessionGuard } from './netGuard'
 import { basename, join } from 'path'
 import { homedir } from 'os'
@@ -239,7 +239,7 @@ function watchFrame(f: Record<string, unknown>) {
     writeLatch(w.latch).catch(() => {})
   }
   const now = Date.now()
-  if (now - w.loggedAt > 5000) {
+  if (now - w.loggedAt > 30000) {
     w.loggedAt = now
     log.telem('session watch', { tag: w.tagId, frames: w.frames, ...sessionFrameLog(f as never, w.monitor?.waiting() ?? 'no end check') })
   }
@@ -840,6 +840,7 @@ app.whenReady().then(async () => {
     if (freeRoamOdo?.tagId === spec.tag.id) freeRoamOdo = null
     const sw = sessionWatch?.tagId === spec.tag.id ? sessionWatch : null
     if (sw) sessionWatch = null
+    manager?.setSessionLive(false)
     const damage: Zones | null = sw?.damage.result() ?? null
     // v1.5.33: the finish latch (in memory, or on disk after an app restart mid-race) is evidence the session finished
     if (sw?.latch) { sw.tracker.flushPending(); sw.latch = { ...sw.latch, ...sw.tracker.snapshot() } }
@@ -905,6 +906,7 @@ app.whenReady().then(async () => {
       await writeLatch(null) // a latch left by an earlier session never applies to this one
       sessionWatch = ['weekend', 'stage', 'cup', 'rival', 'tryout'].includes(spec.tag.kind) ? { tagId: spec.tag.id, kind: spec.tag.kind === 'tryout' ? 'tryout' : spec.session, track: spec.track.folder, car: spec.car.model, targetLaps: spec.laps ?? null, monitor: endKind ? new SessionEndMonitor({ kind: endKind, laps: spec.laps, track: spec.track.folder, car: spec.car.model }) : null, damage: new DamageTracker(), autoEnded: null, finishedReason: null, closing: false, frames: 0, loggedAt: 0, jump: endKind === 'race' && spec.tag.kind !== 'tryout' ? new JumpStartWatch() : null, jumpPhase: null, jumpShown: null, tracker: new LiveRaceTracker(), latch: null, latchVersion: 0, latchSavedAt: 0 } : null
       log.telem('session watch started', { tag: spec.tag.id, kind: spec.tag.kind, session: spec.session, laps: spec.laps ?? null, track: spec.track.folder, endCheck: endKind })
+      manager?.setSessionLive(true)
       watching = h
       // v1.5.1: the sponsor try-out (and "Re-run benchmark") also benchmarks the PC while AC runs
       const bench = spec.tag.kind === 'tryout' || spec.tag.kind === 'bench' ? await startBench({ id: spec.tag.id, dir: join(dataDir(), 'bench', 'raw'), presentMonPath: settings.presentMonPath, dataDir: dataDir() }).catch(() => null) : null
@@ -1259,6 +1261,7 @@ let quitFlushed = false
 let quitAutosaved = false
 app.on('before-quit', (e) => {
   try { odoCheckpoint.flush() } catch { /* best effort */ } // v1.5.33: a tray quit mid-drive keeps the miles
+  try { flushLogs() } catch { /* best effort */ }
   raceTray?.flushForQuit().catch(() => {}) // a race still running keeps its hand-off record so the next start can settle it
   // v1.5.1: autosave the career on quit (Settings → Career autosave)
   if (!quitAutosaved && slotStore && settings?.careerAutosave !== false) {

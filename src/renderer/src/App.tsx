@@ -75,7 +75,19 @@ const NAV: { section: string; items: { id: Route; label: string; icon: typeof Ga
 const PAGES: Record<Route, React.ComponentType> = { profile: Profile, tracks: Tracks, track: TrackBreakdown, dashboard: Dashboard, live: Live, sessions: Sessions, analysis: Analysis, coach: Coach, programme: Programme, tips: Tips, goals: Goals, settings: SettingsPage, legends: Legends, mechanics: Mechanics, challenges: Challenges, career: Career }
 
 export default function App() {
-  const { route, go, init, ready, settings, saveSettings, detected, statuses, callout, onboarding, profile, sessions, progress } = useApp()
+  const route = useApp((s) => s.route)
+  const go = useApp((s) => s.go)
+  const init = useApp((s) => s.init)
+  const ready = useApp((s) => s.ready)
+  const settings = useApp((s) => s.settings)
+  const saveSettings = useApp((s) => s.saveSettings)
+  const detected = useApp((s) => s.detected)
+  const statuses = useApp((s) => s.statuses)
+  const callout = useApp((s) => s.callout)
+  const onboarding = useApp((s) => s.onboarding)
+  const profile = useApp((s) => s.profile)
+  const sessions = useApp((s) => s.sessions)
+  const progress = useApp((s) => s.progress)
   const [speaking, setSpeaking] = useState(false)
   // v1.5.38: music, greeting and screen narration wait for the cold-start intro to hand over (lib/startupGate.ts)
   const revealed = useStartupRevealed()
