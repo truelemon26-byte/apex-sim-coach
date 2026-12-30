@@ -154,7 +154,7 @@ export interface CareerState {
   driverPhoto: string | null
   seq: number
   /** Drive-19 stewards' log. Contact moves sum to 0; cut deductions are not awarded. */
-  penaltyLog?: { roundId: string; at: string; offences: import('./stewards').StewardOffence[]; moves: import('./stewards').PointsMove[] }[]
+  penaltyLog?: { roundId: string; at: string; offences: import('./stewards').StewardOffence[]; moves: import('./stewards').PointsMove[]; playerName?: string; playerNumber?: number | null; parties?: { car: number; name: string; number: number | null }[]; session?: string; placeBefore?: number; placeAfter?: number; pointsBefore?: number; pointsAfter?: number }[]
   /** v1.4.4: what the last content rescan saw (AC car folders + track keys) */
   contentSeen?: ContentSnapshot
   /** v1.4.4: latest "New content detected" notice */
@@ -1140,10 +1140,13 @@ export function standings(season: Season): { id: string; name: string; points: n
 }
 
 /** Move league points after the race. Contact awards and deductions cancel; cut deductions do not. */
-export function applyStewards(st: CareerState, roundId: string, offences: import('./stewards').StewardOffence[], idFor: (car: number) => string | null, at = new Date().toISOString()): CareerState {
+export function applyStewards(st: CareerState, roundId: string, offences: import('./stewards').StewardOffence[], idFor: (car: number) => string | null, at = new Date().toISOString(), record?: { playerName?: string; playerNumber?: number | null; parties?: { car: number; name: string; number: number | null }[]; session?: string }): CareerState {
   const found = findRound(st, roundId)
   if (!found || !offences.length) return st
   const { season } = found
+  const before = standings(season)
+  const placeBefore = before.findIndex((r) => r.id === 'me') + 1
+  const pointsBefore = season.points
   const moves = (awaitImportMoves(offences, idFor))
   const delta = new Map(moves.map((m) => [m.id, m.delta]))
   const seasons = st.seasons.map((ss) => {
@@ -1158,7 +1161,9 @@ export function applyStewards(st: CareerState, roundId: string, offences: import
       rounds: ss.rounds.map((r) => (r.id === roundId ? { ...r, stewards: offences } : r))
     }
   })
-  const log = [...(st.penaltyLog ?? []), { roundId, at, offences, moves }]
+  const afterSeason = seasons.find((ss) => ss.id === season.id) ?? season
+  const after = standings(afterSeason)
+  const log = [...(st.penaltyLog ?? []), { roundId, at, offences, moves, playerName: record?.playerName, playerNumber: record?.playerNumber ?? st.avatar?.number ?? null, parties: record?.parties, session: record?.session ?? 'race', placeBefore, placeAfter: after.findIndex((r) => r.id === 'me') + 1, pointsBefore, pointsAfter: afterSeason.points }]
   return news({ ...st, seasons, penaltyLog: log }, 'result', `Stewards: ${offences.length} offence${offences.length === 1 ? '' : 's'} after the race. League points moved.`, undefined, at)
 }
 

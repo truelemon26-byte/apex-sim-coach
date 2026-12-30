@@ -416,7 +416,10 @@ export const useCareer = create<CareerUI>((set, get) => ({
             const name = acView?.drivers.find((d) => d.index === car)?.name
             return rd.season.rivals.find((rv) => rv.name === name)?.id ?? null
           }
-          if (offences.length) next = careerEngine.applyStewards(next, a.roundId, offences, idFor)
+          if (offences.length) {
+            const parties = (acView?.drivers ?? []).map((d) => ({ car: d.index, name: d.index === 0 ? (engName() || d.name || 'You') : d.name, number: d.index === 0 ? (next.avatar?.number ?? null) : null }))
+            next = careerEngine.applyStewards(next, a.roundId, offences, idFor, undefined, { playerName: engName() || 'You', playerNumber: next.avatar?.number ?? null, parties, session: acView?.session?.name || 'Race' })
+          }
         }
         settledOk = true
       } catch (e) { set({ toast: { text: (e as Error).message, tone: 'err' } }) }

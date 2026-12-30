@@ -24,6 +24,7 @@ import { arrivedItems, EMAIL_CAT_LABEL, type EmailCat } from './calendar'
 import { fmtDay } from './conditions'
 import { resolveDilemma, storyFacts, storyOf, storySummary } from './storyline'
 import { betHeadline } from './nemesisBet'
+import { buildStewardDecision } from './stewardDecision'
 
 export type InboxCategory = 'team' | 'sponsor' | 'rival' | 'offer' | 'league'
 export type InboxFilter = 'all' | 'unread' | 'team' | 'sponsors' | 'rivals' | 'offers' | 'workshop' | 'starred' | 'archived'
@@ -38,6 +39,7 @@ export type EmailSection =
   | { kind: 'table'; title: string; head: string[]; rows: string[][]; highlight?: number; note?: string }
   | { kind: 'list'; title: string; items: string[]; tone?: Tone }
   | { kind: 'terms'; title: string; rows: { label: string; value: string }[] }
+  | { kind: 'steward-doc'; doc: import('./stewardDecision').StewardDecisionDoc }
 export type EmailAction =
   | { kind: 'jump'; tab: CareerJump; label: string; sel?: string }
   | { kind: 'accept-sponsor'; id: string; label: string; disabled?: string }
@@ -400,14 +402,12 @@ export function buildInbox(st: CareerState): Email[] {
       sections: [{ kind: 'text', text: x.body }, { kind: 'terms', title: 'Career calendar', rows: [{ label: 'Arrived', value: fmtDay(x.arrivedOn) }, { label: 'Type', value: EMAIL_CAT_LABEL[cat] + (x.major ? ' · major' : '') }] }], actions, priority: x.major ? 'high' : 'normal' })
   }
   for (const entry of st.penaltyLog ?? []) {
-    const rows = entry.offences.map((o) => [`Lap ${o.lap}`, o.note, `Car ${o.offender}`, o.victim == null ? '—' : `Car ${o.victim}`, String(o.points)])
+    const doc = buildStewardDecision(st, entry.roundId)
+    if (!doc) continue
     out.push({
-      id: `stewards:${entry.roundId}`, at: entry.at, from: { name: 'Race stewards', role: 'Championship office' }, category: 'league', filters: ['team'],
-      subject: 'Stewards’ report', preview: `${entry.offences.length} offence${entry.offences.length === 1 ? '' : 's'} judged after the race. League points have been adjusted.`,
-      sections: [
-        { kind: 'text', text: 'No drive-through or time penalty was given during the race. The jump-start pit hold is unchanged. These points were moved on the league table after the flag.' },
-        { kind: 'table', title: 'Offences', head: ['Lap', 'Offence', 'Offender', 'Victim', 'Points'], rows }
-      ],
+      id: `stewards:${entry.roundId}`, at: entry.at, from: { name: doc.body, role: 'Stewards' }, category: 'league', filters: ['team'],
+      subject: `${doc.title} · ${doc.doc}`, preview: `${doc.series} · ${doc.track} · ${doc.standing}`,
+      sections: [{ kind: 'steward-doc', doc }],
       actions: [{ kind: 'jump', tab: 'season', label: 'League table' }], priority: 'high'
     })
   }

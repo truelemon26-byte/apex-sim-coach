@@ -9,6 +9,53 @@ import { useCareer } from '../../lib/career'
 import { answerStoryEmail } from '@shared/career'
 import { CarPhoto, TrackPhoto } from './media'
 import { useCalm } from '../../lib/motion'
+import { brandLogo } from '../../lib/brandLogos'
+import type { StewardDecisionDoc } from '@shared/career'
+
+function StewardDoc({ doc }: { doc: StewardDecisionDoc }) {
+  const body = brandLogo(doc.bodyLogo)
+  const series = brandLogo(doc.seriesLogo)
+  return (
+    <article data-testid="steward-decision" style={{ border: '1px solid rgba(255,255,255,0.14)', borderRadius: 12, padding: 16, background: 'linear-gradient(180deg, rgba(18,22,32,0.96), rgba(8,10,16,0.98))' }}>
+      <div className="row" style={{ gap: 12, alignItems: 'center' }}>
+        {body && <img src={body} alt="" width={42} height={42} style={{ objectFit: 'contain' }} />}
+        {series && <img src={series} alt="" width={42} height={42} style={{ objectFit: 'contain' }} />}
+        <div>
+          <div className="eyebrow">{doc.body}</div>
+          <div style={{ fontWeight: 800 }}>{doc.series}</div>
+        </div>
+      </div>
+      <h3 style={{ margin: '12px 0 4px', letterSpacing: '0.04em' }}>{doc.title}</h3>
+      <div className="dim" style={{ fontSize: 12 }}>{doc.doc} · {doc.date} · {doc.time}</div>
+      <dl style={{ display: 'grid', gridTemplateColumns: '120px 1fr', gap: '4px 10px', fontSize: 12.5, marginTop: 12 }}>
+        <dt className="dim">Event</dt><dd style={{ margin: 0 }}>{doc.event}</dd>
+        <dt className="dim">Round</dt><dd style={{ margin: 0 }}>{doc.round}</dd>
+        <dt className="dim">Track</dt><dd style={{ margin: 0 }}>{doc.track}</dd>
+        <dt className="dim">Session</dt><dd style={{ margin: 0 }}>{doc.session}</dd>
+      </dl>
+      {doc.incidents.map((inc, i) => (
+        <div key={i} style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--line)', fontSize: 12.5, lineHeight: 1.5 }}>
+          <div><b>{inc.lap}</b> · {inc.time}</div>
+          <div>{inc.parties}</div>
+          <div>{inc.type}. {inc.evidence}</div>
+          <div>{inc.article}</div>
+          <div><b>Decision.</b> {inc.decision}</div>
+        </div>
+      ))}
+      <p style={{ fontSize: 12.5, lineHeight: 1.5 }}>{doc.standing}</p>
+      <p className="dim" style={{ fontSize: 12, lineHeight: 1.45 }}>{doc.appeal}</p>
+      <div style={{ marginTop: 12, fontSize: 12.5 }}>
+        <div>The Stewards</div>
+        <div>{doc.panel.join(', ')}</div>
+        <div>Chairman: {doc.chairman}</div>
+      </div>
+      <div className="row" style={{ gap: 8, marginTop: 12, opacity: 0.9 }}>
+        {body && <img src={body} alt="" width={28} height={28} style={{ objectFit: 'contain' }} />}
+        <span className="eyebrow">{doc.stamp}</span>
+      </div>
+    </article>
+  )
+}
 
 const stakeText = (c: RivalChallenge) => (c.stake.kind === 'credits' ? `${fmtCr(c.stake.amount)} stake` : c.stake.kind === 'reputation' ? `Reputation ±${c.stake.amount}` : 'Winner takes the “Giant Killer” title')
 const daysLeft = (c: RivalChallenge) => Math.max(0, Math.ceil((new Date(c.expiresAt).getTime() - Date.now()) / 86400000))
@@ -95,26 +142,27 @@ export function Inbox({ limit: _limit = 6 }: { limit?: number }) {
         <button className="btn ghost sm" data-testid="inbox-delete-selected" disabled={!picked.length} onClick={() => remove(picked, picked)}>Delete selected</button>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(220px, 0.9fr) minmax(240px, 1.1fr)', gap: 10, height: 420, minHeight: 280 }}>
-      <div style={{ display: 'grid', gap: 6, overflow: 'auto', alignContent: 'start', paddingRight: 4 }}>
-        <AnimatePresence initial={false}>
-          {list.map((m, i) => {
+      <div data-testid="inbox-list" style={{ display: 'flex', flexDirection: 'column', gap: 6, overflow: 'auto', minHeight: 0, paddingRight: 4 }}>
+          {list.map((m) => {
             const isUn = !ib.read.includes(m.id), star = ib.starred.includes(m.id)
+            const sender = typeof m.from === 'string' ? m.from : (m.from?.name || 'Paddock')
+            const subject = m.subject || m.preview || 'Message'
+            const when = m.at && !Number.isNaN(new Date(m.at).getTime()) ? new Date(m.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''
             return (
-              <motion.div key={m.id} layout initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 30, height: 0 }} transition={{ delay: Math.min(i, 10) * 0.035 }} data-testid={`mail-${m.id}`}
-                style={{ borderRadius: 12, border: `1px solid ${openId === m.id ? 'var(--accent)' : 'var(--line)'}`, background: isUn ? 'rgba(255,255,255,0.035)' : 'transparent', overflow: 'hidden' }}>
-                <div className="row" style={{ gap: 10, padding: '9px 12px', cursor: 'pointer' }} onClick={() => { setOpenId(m.id); setNeg(null); if (isUn) act((s) => markRead(s, m.id)) }}>
-                  <input type="checkbox" aria-label={`Select ${m.subject}`} checked={picked.includes(m.id)} onClick={(e) => e.stopPropagation()} onChange={() => setPicked((xs) => xs.includes(m.id) ? xs.filter((x) => x !== m.id) : [...xs, m.id])} />
-                  {isUn ? <motion.span animate={{ opacity: [1, 0.35, 1] }} transition={{ repeat: Infinity, duration: 1.6 }} style={{ width: 8, height: 8, borderRadius: 4, background: 'var(--accent)', flex: 'none' }} /> : <Mail size={13} style={{ flex: 'none', opacity: 0.5 }} />}
-                  <span className="chip" style={{ fontSize: 9.5, flex: 'none' }}>{m.from.name}</span>
-                  <div style={{ minWidth: 0, flex: 1 }}><div style={{ fontWeight: isUn ? 800 : 600, fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.priority === 'high' ? '● ' : ''}{m.subject}</div><div className="dim" style={{ fontSize: 11.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.preview}</div></div>
+              <div key={m.id} data-testid={`mail-${m.id}`}
+                style={{ flex: 'none', minHeight: 58, borderRadius: 12, border: `1px solid ${openId === m.id ? 'var(--accent)' : 'var(--line)'}`, background: isUn ? 'rgba(255,255,255,0.035)' : 'transparent' }}>
+                <div className="row" style={{ gap: 10, padding: '9px 12px', cursor: 'pointer', minHeight: 58 }} onClick={() => { setOpenId(m.id); setNeg(null); if (isUn) act((s) => markRead(s, m.id)) }}>
+                  <input type="checkbox" aria-label={`Select ${subject}`} checked={picked.includes(m.id)} onClick={(e) => e.stopPropagation()} onChange={() => setPicked((xs) => xs.includes(m.id) ? xs.filter((x) => x !== m.id) : [...xs, m.id])} />
+                  {isUn ? <span data-testid={`unread-${m.id}`} style={{ width: 8, height: 8, borderRadius: 4, background: 'var(--accent)', flex: 'none' }} /> : <Mail size={13} style={{ flex: 'none', opacity: 0.5 }} />}
+                  <span className="chip" style={{ fontSize: 9.5, flex: 'none' }}>{sender}</span>
+                  <div style={{ minWidth: 0, flex: 1 }}><div style={{ fontWeight: isUn ? 800 : 600, fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.priority === 'high' ? '● ' : ''}{subject}</div><div className="dim" style={{ fontSize: 11.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.preview}</div></div>
                   <button className="btn ghost sm" aria-label="Star" onClick={(e) => { e.stopPropagation(); act((s) => toggleStar(s, m.id)) }} style={{ color: star ? '#facc15' : undefined }}><Star size={13} fill={star ? '#facc15' : 'none'} /></button>
                   <button className="btn ghost sm" aria-label="Archive" onClick={(e) => { e.stopPropagation(); act((s) => toggleArchive(s, m.id)) }}><Archive size={13} /></button>
-                  <span className="dim mono" style={{ fontSize: 10.5, flex: 'none' }}>{new Date(m.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
+                  <span className="dim mono" style={{ fontSize: 10.5, flex: 'none' }}>{when}</span>
                 </div>
-              </motion.div>
+              </div>
             )
           })}
-        </AnimatePresence>
         {!list.length && <div className="dim" style={{ fontSize: 13 }}>{f === 'all' ? 'Inbox empty. Your engineer, sponsors and rivals write after your first real race.' : 'Nothing in this folder.'}</div>}
       </div>
       <div data-testid="inbox-reading-pane" style={{ overflow: 'auto', border: '1px solid var(--line)', borderRadius: 12, padding: 14 }}>
@@ -125,7 +173,7 @@ export function Inbox({ limit: _limit = 6 }: { limit?: number }) {
             <div className="dim" style={{ fontSize: 11 }}>From {open.from.name}, {open.from.role}</div>
             {open.sections.map((s, k) => (
               <div key={k}>
-                {s.kind === 'text' ? <p style={{ margin: 0, fontSize: 13, lineHeight: 1.55 }}>{s.text}</p>
+                {s.kind === 'steward-doc' ? <StewardDoc doc={s.doc} /> : s.kind === 'text' ? <p style={{ margin: 0, fontSize: 13, lineHeight: 1.55 }}>{s.text}</p>
                   : s.kind === 'stats' ? <div><div className="eyebrow">{s.title}</div><div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: 6, marginTop: 4 }}>{s.rows.map((r) => <div key={r.label} style={{ padding: 8, borderRadius: 8, border: '1px solid var(--line)' }}><div className="dim" style={{ fontSize: 10.5 }}>{r.label}</div><b className="mono" style={{ color: toneCol(r.tone) }}>{r.value}</b></div>)}</div></div>
                   : s.kind === 'table' ? <div><div className="eyebrow">{s.title}</div><table style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse', marginTop: 4 }}><thead><tr>{s.head.map((h) => <th key={h} style={{ textAlign: 'left', opacity: 0.6, fontWeight: 600 }}>{h}</th>)}</tr></thead><tbody>{s.rows.map((r, ri) => <tr key={ri} style={{ background: ri === s.highlight ? 'rgba(255,120,40,0.12)' : undefined, fontWeight: ri === s.highlight ? 800 : 400 }}>{r.map((c, ci) => <td key={ci} style={{ padding: '3px 4px', borderTop: '1px solid var(--line)' }}>{c}</td>)}</tr>)}</tbody></table>{s.note && <div className="dim" style={{ fontSize: 11 }}>{s.note}</div>}</div>
                   : s.kind === 'list' ? <div><div className="eyebrow" style={{ color: toneCol(s.tone) }}>{s.title}</div><ul style={{ margin: '4px 0 0', paddingLeft: 18, fontSize: 12.5, lineHeight: 1.5 }}>{s.items.map((x) => <li key={x}>{x}</li>)}</ul></div>

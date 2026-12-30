@@ -188,6 +188,10 @@ export function Driver() {
               <div className="dim" style={{ fontSize: 11 }}>{a.basis} · training XP {xp[a.id]} ({TRAINING_PER_ATTR} per +1)</div>
             </div>
           ))}
+          <div data-testid="attitude-skill" style={{ padding: '8px 0', borderTop: '1px solid var(--line)' }}>
+            <div className="row spread" style={{ fontSize: 13 }}><b>Attitude</b><span className="mono">{ATTITUDE_LABEL[currentAttitude(st)]}</span></div>
+            <div className="dim" style={{ fontSize: 11, marginTop: 4 }}>{attitudeNote(currentAttitude(st), st.team ? teamAttitude(st.team.id) : currentAttitude(st), st.team ? 'Your team' : 'The paddock')}</div>
+          </div>
           <div className="dim" style={{ fontSize: 11, marginTop: 8 }}>Training XP comes from programme lessons and drills (racecraft/consistency), challenges (pace; wet/endurance ones train wet/fitness) and career practice sessions (fitness). A sim & data room and a trainer boost XP.</div>
         </Card>
       </div>

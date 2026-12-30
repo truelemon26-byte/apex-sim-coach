@@ -76,7 +76,7 @@ export function Tournaments() {
   } : {
     kind: "home"
   };
-  return /* @__PURE__ */<div data-testid="tournaments-page"> /* @__PURE__ */<AnimatePresence mode="wait"> /* @__PURE__ */<motion.div initial={{
+  return <div data-testid="tournaments-page"> <AnimatePresence mode="wait"> <motion.div initial={{
         opacity: 0,
         x: 28
       }} animate={{
@@ -87,15 +87,15 @@ export function Tournaments() {
         x: -18
       }} transition={{
         duration: .28
-      }}>{view.kind !== "home" && /* @__PURE__ */<button className="btn sm" style={{
+      }}>{view.kind !== "home" && <button className="btn sm" style={{
           marginBottom: 12
-        }} onClick={() => setView(back)}> /* @__PURE__ */<ChevronLeft size={14} /> Back</button>}{view.kind === "home" && /* @__PURE__ */<Home onOpen={setView} />}{view.kind === "cup" && /* @__PURE__ */<ClubmanMenu onOpen={setView} />}{view.kind === "vintage" && /* @__PURE__ */<VintageMenu onOpen={id => setView({
+        }} onClick={() => setView(back)}> <ChevronLeft size={14} /> Back</button>}{view.kind === "home" && <Home onOpen={setView} />}{view.kind === "cup" && <ClubmanMenu onOpen={setView} />}{view.kind === "vintage" && <VintageMenu onOpen={id => setView({
           kind: "decade",
           id
-        })} />}{view.kind === "decade" && /* @__PURE__ */<DecadeMenu id={view.id} />}{view.kind === "maker" && /* @__PURE__ */<MakerDetail id={view.id} />}{view.kind === "endurance" && /* @__PURE__ */<EnduranceMenu onOpen={id => setView({
+        })} />}{view.kind === "decade" && <DecadeMenu id={view.id} />}{view.kind === "maker" && <MakerDetail id={view.id} />}{view.kind === "endurance" && <EnduranceMenu onOpen={id => setView({
           kind: "endurance-cup",
           id
-        })} />}{view.kind === "endurance-cup" && /* @__PURE__ */<EnduranceCupMenu id={view.id} />}{view.kind === "transit" && /* @__PURE__ */<SpecialTournamentMenu series={TRANSIT_SERIES} />}{view.kind === "offroad4x4" && /* @__PURE__ */<SpecialTournamentMenu series={OFFROAD_4X4_SERIES} />}</motion.div></AnimatePresence></div>;
+        })} />}{view.kind === "endurance-cup" && <EnduranceCupMenu id={view.id} />}{view.kind === "transit" && <SpecialTournamentMenu series={TRANSIT_SERIES} />}{view.kind === "offroad4x4" && <SpecialTournamentMenu series={OFFROAD_4X4_SERIES} />}</motion.div></AnimatePresence></div>;
 }
 export function Home({
   onOpen
@@ -105,18 +105,18 @@ export function Home({
   } = useCareer();
   const cup = cupInvite(st);
   const vintageOpen = VINTAGE_CUPS.some(c => vintageEligible(st, c.id).ok);
-  return /* @__PURE__ */<div style={{
+  return <div style={{
     display: "grid",
     gap: 14
-  }}> /* @__PURE__ */<SeriesHero heroKey="hero-cup" testid="hero-cup" kicker="Identical cars" title="Clubman Cup" line={cup.state === "pending" || activeCup(st) ? "Entry open" : "Manufacturer clubs"} colour="#ff2d55" trackName="Brands Hatch" onClick={() => onOpen({
+  }}> <SeriesHero heroKey="hero-cup" testid="hero-cup" kicker="Identical cars" title="Clubman Cup" line={cup.state === "pending" || activeCup(st) ? "Entry open" : "Manufacturer clubs"} colour="#ff2d55" trackName="Brands Hatch" onClick={() => onOpen({
       kind: "cup"
-    })} /> /* @__PURE__ */<SeriesHero heroKey="hero-vintage" testid="hero-vintage" kicker="1950s to 1990s" title="Vintage Cup" line={vintageOpen ? "A decade cup is open" : "Own a car from the decade"} colour="#d6b25e" trackName="Monza" onClick={() => onOpen({
+    })} /> <SeriesHero heroKey="hero-vintage" testid="hero-vintage" kicker="1950s to 1990s" title="Vintage Cup" line={vintageOpen ? "A decade cup is open" : "Own a car from the decade"} colour="#d6b25e" trackName="Monza" onClick={() => onOpen({
       kind: "vintage"
-    })} /> /* @__PURE__ */<SeriesHero heroKey="hero-endurance" testid="hero-endurance" kicker="BTCC and GT" title="Endurance Series" line="24, 48 and 72 hour cups · pit every hour" colour="#c084fc" trackName="Spa" onClick={() => onOpen({
+    })} /> <SeriesHero heroKey="hero-endurance" testid="hero-endurance" kicker="BTCC and GT" title="Endurance Series" line="24, 48 and 72 hour cups · pit every hour" colour="#c084fc" trackName="Spa" onClick={() => onOpen({
       kind: "endurance"
-    })} /> /* @__PURE__ */<SeriesHero heroKey="hero-transit" testid="hero-transit" kicker={TRANSIT_SERIES.kicker} title={TRANSIT_SERIES.name} classBadge={TRANSIT_SERIES.classBadge} line={activeTransit(st) ? "Series underway" : transitEligible(st).ok ? "Entry open" : "Own a Ford Transit van"} colour={TRANSIT_SERIES.colour} trackName={TRANSIT_SERIES.heroTrackName} onClick={() => onOpen({
+    })} /> <SeriesHero heroKey="hero-transit" testid="hero-transit" kicker={TRANSIT_SERIES.kicker} title={TRANSIT_SERIES.name} classBadge={TRANSIT_SERIES.classBadge} line={activeTransit(st) ? "Series underway" : transitEligible(st).ok ? "Entry open" : "Own a Ford Transit van"} colour={TRANSIT_SERIES.colour} trackName={TRANSIT_SERIES.heroTrackName} onClick={() => onOpen({
       kind: "transit"
-    })} /> /* @__PURE__ */<SeriesHero heroKey="hero-offroad4x4" testid="hero-offroad4x4" kicker={OFFROAD_4X4_SERIES.kicker} title={OFFROAD_4X4_SERIES.name} classBadge={OFFROAD_4X4_SERIES.classBadge} line={activeOffroad4x4(st) ? "Series underway" : offroad4x4Eligible(st).ok ? "Entry open" : "Own a 4x4 pickup or SUV"} colour={OFFROAD_4X4_SERIES.colour} trackName={OFFROAD_4X4_SERIES.heroTrackName} onClick={() => onOpen({
+    })} /> <SeriesHero heroKey="hero-offroad4x4" testid="hero-offroad4x4" kicker={OFFROAD_4X4_SERIES.kicker} title={OFFROAD_4X4_SERIES.name} classBadge={OFFROAD_4X4_SERIES.classBadge} line={activeOffroad4x4(st) ? "Series underway" : offroad4x4Eligible(st).ok ? "Entry open" : "Own a 4x4 pickup or SUV"} colour={OFFROAD_4X4_SERIES.colour} trackName={OFFROAD_4X4_SERIES.heroTrackName} onClick={() => onOpen({
       kind: "offroad4x4"
     })} /></div>;
 }
@@ -136,11 +136,7 @@ export function SeriesHero({
   const media = useTrackMedia(STOCK_TRACKS.find(t => trackName && t.name.toLowerCase().includes(trackName.toLowerCase())) ?? STOCK_TRACKS[0]);
   const hero = tournamentHero(heroKey ?? testid);
   const preview = hero ?? media.preview;
-  return /* @__PURE__ */<motion.button data-testid={testid} onClick={onClick} whileHover={calm ? void 0 : {
-    scale: 1.01
-  }} whileTap={{
-    scale: .985
-  }} style={{
+  return <motion.button className="tourney-hero" data-testid={testid} onClick={onClick} style={{
     position: "relative",
     display: "block",
     width: "100%",
@@ -153,30 +149,24 @@ export function SeriesHero({
     color: "#fff",
     textAlign: "left",
     background: "#0b0d13"
-  }}>{preview && /* @__PURE__ */<motion.img src={hero ?? imgUrl(media.preview)} alt="" animate={calm ? void 0 : {
-      scale: [1.04, 1.1, 1.04]
-    }} transition={{
-      duration: 16,
-      repeat: 1e400,
-      ease: "easeInOut"
-    }} style={{
+  }}>{preview && <img className={calm ? undefined : 'ken'} src={hero ?? imgUrl(media.preview)} alt="" style={{
       position: "absolute",
       inset: 0,
       width: "100%",
       height: "100%",
       objectFit: "cover"
-    }} />}{media.outline && /* @__PURE__ */<img src={imgUrl(media.outline)} alt="" style={{
+    }} />}{media.outline && <img src={imgUrl(media.outline)} alt="" style={{
       position: "absolute",
       right: 28,
       bottom: 18,
       height: 78,
       opacity: .9,
       filter: "invert(1)"
-    }} />} /* @__PURE__ */<div style={{
+    }} />} <div style={{
       position: "absolute",
       inset: 0,
       background: "linear-gradient(90deg, rgba(5,6,10,0.62), rgba(5,6,10,0.05) 68%)"
-    }} />{classBadge && /* @__PURE__ */<span data-testid={testid + "-class-badge"} className="chip" style={{
+    }} />{classBadge && <span data-testid={testid + "-class-badge"} className="chip" style={{
       position: "absolute",
       top: 14,
       right: 16,
@@ -186,19 +176,19 @@ export function SeriesHero({
       color: colour,
       borderColor: colour,
       background: "rgba(10,12,20,0.82)"
-    }}>{classBadge}</span>} /* @__PURE__ */<div style={{
+    }}>{classBadge}</span>} <div style={{
       position: "absolute",
       left: 22,
       bottom: 18,
       right: 22
-    }}> /* @__PURE__ */<div className="eyebrow" style={{
+    }}> <div className="eyebrow" style={{
         color: colour
-      }}>{kicker}</div> /* @__PURE__ */<div style={{
+      }}>{kicker}</div> <div style={{
         fontSize: compact ? 28 : 42,
         fontWeight: 900,
         letterSpacing: "-0.03em",
         lineHeight: .95
-      }}>{title}</div> /* @__PURE__ */<div style={{
+      }}>{title}</div> <div style={{
         marginTop: 8,
         fontSize: 13,
         opacity: .85
@@ -217,13 +207,13 @@ export function ClubmanMenu({
     colour: "#35f29a",
     cars: []
   }, ...MAKER_CLUBS];
-  return /* @__PURE__ */<div style={{
+  return <div style={{
     display: "grid",
     gap: 12
-  }} data-testid="clubman-menu">{currentInviteClub(st) === null && (activeCup(st) || cupOf(st).seasons.length > 0 || ["pending", "declined", "late", "accepted"].includes(cupInvite(st, cupOptionsNow()).state)) && /* @__PURE__ */<div data-testid="clubman-invite-cup"> /* @__PURE__ */<CupPage embedded /></div>} /* @__PURE__ */<div style={BRAND_HERO_GRID} data-testid="maker-menu">{clubs.map((c, i) => {
+  }} data-testid="clubman-menu">{currentInviteClub(st) === null && (activeCup(st) || cupOf(st).seasons.length > 0 || ["pending", "declined", "late", "accepted"].includes(cupInvite(st, cupOptionsNow()).state)) && <div data-testid="clubman-invite-cup"> <CupPage embedded /></div>} <div style={BRAND_HERO_GRID} data-testid="maker-menu">{clubs.map((c, i) => {
         const cars = c.id === "vwclub" ? allCareerCars(st.modList).filter(car => car.series === "vwclub").map(car => car.id) : c.cars;
         const p = clubProgress(st, c.id, cars);
-        return /* @__PURE__ */<BrandHero id={c.id} brand={c.brand} title={c.short} line={p.open ? "Invitation earned" : "Locked"} colour={c.colour} locked={!p.open} delay={i * .03} testid={"maker-" + c.id} onClick={() => onOpen({
+        return <BrandHero id={c.id} brand={c.brand} title={c.short} line={p.open ? "Invitation earned" : "Locked"} colour={c.colour} locked={!p.open} delay={i * .03} testid={"maker-" + c.id} onClick={() => onOpen({
           kind: "maker",
           id: c.id
         })} />;
@@ -235,26 +225,26 @@ export function VintageMenu({
   const {
     st
   } = useCareer();
-  return /* @__PURE__ */<div style={{
+  return <div style={{
     display: "grid",
     gap: 12
-  }} data-testid="vintage-menu"> /* @__PURE__ */<div style={{
+  }} data-testid="vintage-menu"> <div style={{
       display: "grid",
       gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
       gap: 10
-    }}>{VINTAGE_CUPS.map((cup, i) => /* @__PURE__ */<DecadeHero cup={cup} delay={i * .05} onClick={() => onOpen(cup.id)} owned={ownedEraCars(st, cup.id).length > 0} won={vintageWon(st, cup.id)} />)}</div> /* @__PURE__ */<div className="row" style={{
+    }}>{VINTAGE_CUPS.map((cup, i) => <DecadeHero cup={cup} delay={i * .05} onClick={() => onOpen(cup.id)} owned={ownedEraCars(st, cup.id).length > 0} won={vintageWon(st, cup.id)} />)}</div> <div className="row" style={{
       gap: 8,
       flexWrap: "wrap"
-    }} data-testid="vintage-trophy-slots">{VINTAGE_CUPS.map(cup => /* @__PURE__ */<span className="chip" style={{
+    }} data-testid="vintage-trophy-slots">{VINTAGE_CUPS.map(cup => <span className="chip" style={{
         opacity: vintageWon(st, cup.id) ? 1 : .45
-      }}> /* @__PURE__ */<Trophy size={12} /> {cup.name}</span>)}</div></div>;
+      }}> <Trophy size={12} /> {cup.name}</span>)}</div></div>;
 }
 export function DecadeArt({
   name
 }) {
   const media = useTrackMedia(STOCK_TRACKS.find(t => t.folder === name) ?? STOCK_TRACKS[0]);
   if (!media.preview) return null;
-  return /* @__PURE__ */<img src={imgUrl(media.preview)} alt="" style={{
+  return <img src={imgUrl(media.preview)} alt="" style={{
     position: "absolute",
     inset: 0,
     width: "100%",
@@ -270,7 +260,7 @@ export function DecadeHero({
   delay
 }) {
   const calm = useCalm();
-  return /* @__PURE__ */<motion.button data-testid={"decade-" + cup.id} onClick={onClick} initial={calm ? false : {
+  return <motion.button data-testid={"decade-" + cup.id} onClick={onClick} initial={calm ? false : {
     opacity: 0,
     y: 12
   }} animate={{
@@ -290,7 +280,7 @@ export function DecadeHero({
     color: "#fff",
     textAlign: "left",
     background: `linear-gradient(145deg, ${cup.colour}66, #10131b)`
-  }}>{tournamentHero(cup.id) ? /* @__PURE__ */<img src={tournamentHero(cup.id)} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : /* @__PURE__ */<DecadeArt name={cup.tracks[0]?.folder} />} /* @__PURE__ */<div style={{
+  }}>{tournamentHero(cup.id) ? <img src={tournamentHero(cup.id)} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : <DecadeArt name={cup.tracks[0]?.folder} />} <div style={{
       position: "absolute",
       inset: 0,
       padding: 14,
@@ -298,13 +288,13 @@ export function DecadeHero({
       flexDirection: "column",
       justifyContent: "flex-end",
       background: "linear-gradient(180deg, transparent, rgba(5,6,10,0.78))"
-    }}> /* @__PURE__ */<div className="eyebrow">{cup.years}</div> /* @__PURE__ */<div style={{
+    }}> <div className="eyebrow">{cup.years}</div> <div style={{
         fontSize: 26,
         fontWeight: 900
-      }}>{cup.name}</div> /* @__PURE__ */<div className="row" style={{
+      }}>{cup.name}</div> <div className="row" style={{
         gap: 6,
         marginTop: 6
-      }}>{owned ? /* @__PURE__ */<Flag size={13} /> : /* @__PURE__ */<Lock size={13} />} /* @__PURE__ */<span style={{
+      }}>{owned ? <Flag size={13} /> : <Lock size={13} />} <span style={{
           fontSize: 12
         }}>{won ? "Won" : owned ? "Car owned" : "Need a car"}</span></div></div></motion.button>;
 }
@@ -322,30 +312,30 @@ export function DecadeMenu({
   const tracks = useApp(s => s.library.entries);
   const catalog = useMemo(() => allCareerCars(st.modList), [st.modList]);
   const running = activeVintage(st);
-  return /* @__PURE__ */<div style={{
+  return <div style={{
     display: "grid",
     gap: 14
-  }} data-testid={"decade-menu-" + cup.id}> /* @__PURE__ */<SeriesHero heroKey={cup.id} testid="decade-hero" kicker={cup.years + " · " + cup.driver} title={cup.name} line={gate.reason} colour={cup.colour} trackName={cup.tracks[0]?.name} onClick={() => {}} /> /* @__PURE__ */<div className="row" style={{
+  }} data-testid={"decade-menu-" + cup.id}> <SeriesHero heroKey={cup.id} testid="decade-hero" kicker={cup.years + " · " + cup.driver} title={cup.name} line={gate.reason} colour={cup.colour} trackName={cup.tracks[0]?.name} onClick={() => {}} /> <div className="row" style={{
       gap: 8,
       flexWrap: "wrap"
-    }}>{owned.map(c => /* @__PURE__ */<span className="chip green">{c.name}</span>)}{!owned.length && /* @__PURE__ */<span className="chip amber">No {cup.years} car in the garage</span>}</div> /* @__PURE__ */<NeedGrid title="Cars" items={cup.cars} catalog={catalog} installed={n => lib.cars.some(c => c.sim === "ac" && c.name.toLowerCase().includes(n.toLowerCase()))} /> /* @__PURE__ */<NeedGrid title="Tracks" items={cup.tracks} installed={n => tracks.some(t => t.sim === "ac" && t.name.toLowerCase().includes(n.toLowerCase()))} />{!gate.ok && gate.reason.startsWith("Clashes with") && /* @__PURE__ */<div className="chip amber" data-testid="tournament-clash-reason" style={{
+    }}>{owned.map(c => <span className="chip green">{c.name}</span>)}{!owned.length && <span className="chip amber">No {cup.years} car in the garage</span>}</div> <NeedGrid title="Cars" items={cup.cars} catalog={catalog} installed={n => lib.cars.some(c => c.sim === "ac" && c.name.toLowerCase().includes(n.toLowerCase()))} /> <NeedGrid title="Tracks" items={cup.tracks} installed={n => tracks.some(t => t.sim === "ac" && t.name.toLowerCase().includes(n.toLowerCase()))} />{!gate.ok && gate.reason.startsWith("Clashes with") && <div className="chip amber" data-testid="tournament-clash-reason" style={{
       whiteSpace: "normal",
       justifySelf: "start"
-    }}>{gate.reason}</div>} /* @__PURE__ */<button className="btn primary" data-testid="vintage-enter" disabled={!gate.ok} onClick={() => act(s => startVintage(s, cup.id), {
+    }}>{gate.reason}</div>} <button className="btn primary" data-testid="vintage-enter" disabled={!gate.ok} onClick={() => act(s => startVintage(s, cup.id), {
       ok: cup.name + " entered."
-    })}>{gate.ok ? "Enter " + cup.name : "Entry locked"}</button>{running?.decade === cup.id && /* @__PURE__ */<VintageRounds seasonId={running.id} />} /* @__PURE__ */<div data-testid="vintage-trophies" style={{
+    })}>{gate.ok ? "Enter " + cup.name : "Entry locked"}</button>{running?.decade === cup.id && <VintageRounds seasonId={running.id} />} <div data-testid="vintage-trophies" style={{
       display: "grid",
       gap: 8
-    }}> /* @__PURE__ */<div className="eyebrow">Vintage trophies</div> /* @__PURE__ */<div className="row" style={{
+    }}> <div className="eyebrow">Vintage trophies</div> <div className="row" style={{
         gap: 10,
         flexWrap: "wrap"
-      }}>{[1, 2, 3].map(p => /* @__PURE__ */<div style={{
+      }}>{[1, 2, 3].map(p => <div style={{
           textAlign: "center"
-        }}> /* @__PURE__ */<TrophyStill still={VINTAGE_PODIUM_TROPHIES[p].still} alt={VINTAGE_PODIUM_TROPHIES[p].name} size={64} /> /* @__PURE__ */<div className="dim" style={{
+        }}> <TrophyStill still={VINTAGE_PODIUM_TROPHIES[p].still} alt={VINTAGE_PODIUM_TROPHIES[p].name} size={64} /> <div className="dim" style={{
             fontSize: 11
-          }}>{VINTAGE_PODIUM_TROPHIES[p].name}</div></div>)} /* @__PURE__ */<div style={{
+          }}>{VINTAGE_PODIUM_TROPHIES[p].name}</div></div>)} <div style={{
           textAlign: "center"
-        }}> /* @__PURE__ */<TrophyStill still={VINTAGE_SEASON_TROPHIES[cup.id].still} alt={VINTAGE_SEASON_TROPHIES[cup.id].name} size={64} /> /* @__PURE__ */<div className="dim" style={{
+        }}> <TrophyStill still={VINTAGE_SEASON_TROPHIES[cup.id].still} alt={VINTAGE_SEASON_TROPHIES[cup.id].name} size={64} /> <div className="dim" style={{
             fontSize: 11
           }}>{VINTAGE_SEASON_TROPHIES[cup.id].name}</div></div></div></div></div>;
 }
@@ -359,17 +349,17 @@ export function VintageRounds({
   const season = st.vintage?.seasons.find(s => s.id === seasonId);
   if (!season) return null;
   const next = season.rounds.find(r => r.status !== "done");
-  return /* @__PURE__ */<div data-testid="vintage-rounds" style={{
+  return <div data-testid="vintage-rounds" style={{
     display: "grid",
     gap: 8
-  }}> /* @__PURE__ */<div className="chip green">This cup is underway · {season.rounds.filter(r => r.status === "done").length} / {season.rounds.length} rounds</div>{season.rounds.map(r => /* @__PURE__ */<div className="row spread" style={{
+  }}> <div className="chip green">This cup is underway · {season.rounds.filter(r => r.status === "done").length} / {season.rounds.length} rounds</div>{season.rounds.map(r => <div className="row spread" style={{
       gap: 8,
       padding: "8px 10px",
       borderRadius: 10,
       border: "1px solid var(--line)"
-    }}> /* @__PURE__ */<span>Round {r.index} · {r.track.name}{r.laps ? ` · ${r.laps} lap${r.laps === 1 ? "" : "s"}` : ""}{r.position ? ` · P${r.position}` : ""}</span>{next?.id === r.id && /* @__PURE__ */<span className="row" style={{
+    }}> <span>Round {r.index} · {r.track.name}{r.laps ? ` · ${r.laps} lap${r.laps === 1 ? "" : "s"}` : ""}{r.position ? ` · P${r.position}` : ""}</span>{next?.id === r.id && <span className="row" style={{
         gap: 6
-      }}>{[1, 2, 3, 4].map(p => /* @__PURE__ */<button className="btn sm" data-testid={`vintage-finish-${p}`} onClick={() => act(s => settleVintageRound(s, r.id, p), {
+      }}>{[1, 2, 3, 4].map(p => <button className="btn sm" data-testid={`vintage-finish-${p}`} onClick={() => act(s => settleVintageRound(s, r.id, p), {
           ok: `Round ${r.index} recorded as P${p}.`
         })}>P{p}</button>)}</span>}</div>)}</div>;
 }
@@ -382,12 +372,12 @@ export function NeedGrid({
   const {
     st
   } = useCareer();
-  if (!items.length) return /* @__PURE__ */<div className="dim" style={{
+  if (!items.length) return <div className="dim" style={{
     fontSize: 13
   }}>{title}: a car from this decade has to be owned. No catalogue car from these years is listed yet.</div>;
-  return /* @__PURE__ */<div> /* @__PURE__ */<div className="eyebrow" style={{
+  return <div> <div className="eyebrow" style={{
       marginBottom: 8
-    }}>{title}</div> /* @__PURE__ */<div style={{
+    }}>{title}</div> <div style={{
       display: "grid",
       gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))",
       gap: 10
@@ -395,9 +385,9 @@ export function NeedGrid({
         const car = item.carId ? catalog?.find(c => c.id === item.carId) : void 0;
         const track = item.folder ? STOCK_TRACKS.find(t => t.folder === item.folder && (!item.layout || t.layout === item.layout)) : void 0;
         const have = item.kind === "car" ? installed(item.name) || !!item.carId && st.cars.some(c => c.carId === item.carId) : installed(item.name);
-        return /* @__PURE__ */<div className="card" style={{
+        return <div className="card" style={{
           padding: 8
-        }}>{car ? /* @__PURE__ */<CarPhoto car={car} link={st.links[car.id]} width="100%" height={92} label={false} /> : track ? /* @__PURE__ */<TrackPhoto track={track} height={92} label={false} /> : /* @__PURE__ */<div style={{
+        }}>{car ? <CarPhoto car={car} link={st.links[car.id]} width="100%" height={92} label={false} /> : track ? <TrackPhoto track={track} height={92} label={false} /> : <div style={{
             height: 92,
             borderRadius: 12,
             display: "grid",
@@ -406,20 +396,20 @@ export function NeedGrid({
             fontWeight: 800,
             padding: 8,
             textAlign: "center"
-          }}>{item.name}</div>} /* @__PURE__ */<div style={{
+          }}>{item.name}</div>} <div style={{
             fontWeight: 800,
             fontSize: 12.5,
             marginTop: 6
-          }}>{item.name}</div> /* @__PURE__ */<div className="row spread" style={{
+          }}>{item.name}</div> <div className="row spread" style={{
             marginTop: 4
-          }}> /* @__PURE__ */<span className="dim" style={{
+          }}> <span className="dim" style={{
               fontSize: 11
-            }}>{item.discipline}</span>{have ? /* @__PURE__ */<span className="chip green" style={{
+            }}>{item.discipline}</span>{have ? <span className="chip green" style={{
               fontSize: 10
-            }}>Ready</span> : item.url ? /* @__PURE__ */<a href={item.url} target="_blank" rel="noreferrer" style={{
+            }}>Ready</span> : item.url ? <a href={item.url} target="_blank" rel="noreferrer" style={{
               fontSize: 11,
               color: "var(--cyan)"
-            }}>Install</a> : /* @__PURE__ */<span className="chip" style={{
+            }}>Install</a> : <span className="chip" style={{
               fontSize: 10
             }}>Needed</span>}</div></div>;
       })}</div></div>;
@@ -450,12 +440,12 @@ export function MakerDetail({
   const p = clubProgress(st, club.id, club.cars);
   const catalog = allCareerCars(st.modList);
   const won = st.trophies.some(t => (t.award ?? "").includes(club.id) || (t.title + t.detail).toLowerCase().includes(club.brand.toLowerCase()));
-  return /* @__PURE__ */<div style={{
+  return <div style={{
     display: "grid",
     gap: 12
-  }} data-testid={"maker-detail-" + club.id}> /* @__PURE__ */<BrandHero id={club.id} brand={club.brand} title={club.name} line="Same model for every driver" colour={club.colour} locked={!p.open} testid="maker-hero" tall onClick={() => {}} /> /* @__PURE__ */<div className="row" style={{
+  }} data-testid={"maker-detail-" + club.id}> <BrandHero id={club.id} brand={club.brand} title={club.name} line="Same model for every driver" colour={club.colour} locked={!p.open} testid="maker-hero" tall onClick={() => {}} /> <div className="row" style={{
       gap: 8
-    }}> /* @__PURE__ */<span className="chip">{won ? "Trophy won" : "Not won yet"}</span> /* @__PURE__ */<span className="chip">{p.open ? "Invitation earned" : p.text}</span></div> /* @__PURE__ */<NeedGrid title="Cars" items={club.cars.map(carId => {
+    }}> <span className="chip">{won ? "Trophy won" : "Not won yet"}</span> <span className="chip">{p.open ? "Invitation earned" : p.text}</span></div> <NeedGrid title="Cars" items={club.cars.map(carId => {
       const c = catalog.find(x => x.id === carId);
       return {
         kind: "car",
@@ -465,7 +455,7 @@ export function MakerDetail({
         stock: !c?.modUrl,
         carId
       };
-    })} catalog={catalog} installed={() => false} /> /* @__PURE__ */<button className="btn primary" disabled={!p.open} onClick={() => go("season")}>{p.open ? "Open season planner" : "Invitation locked"}</button>{hostsInviteCup(st, club.id) && /* @__PURE__ */<div data-testid={"maker-invite-cup-" + club.id}> /* @__PURE__ */<CupPage embedded /></div>}</div>;
+    })} catalog={catalog} installed={() => false} /> <button className="btn primary" disabled={!p.open} onClick={() => go("season")}>{p.open ? "Open season planner" : "Invitation locked"}</button>{hostsInviteCup(st, club.id) && <div data-testid={"maker-invite-cup-" + club.id}> <CupPage embedded /></div>}</div>;
 }
 export function EnduranceMenu({
   onOpen
@@ -473,10 +463,10 @@ export function EnduranceMenu({
   const {
     st
   } = useCareer();
-  return /* @__PURE__ */<div style={{
+  return <div style={{
     display: "grid",
     gap: 14
-  }} data-testid="endurance-menu">{ENDURANCE_CUPS.map(cup => /* @__PURE__ */<SeriesHero heroKey={cup.id} testid={"hero-endurance-" + cup.id} kicker={`${cup.hours} hours · ${cup.rounds} races`} title={cup.name} line={`${cup.raceHours} hour races · entry ${fmtCr(cup.entryFee)} · win ${fmtCr(cup.winPrize)}`} colour={cup.colour} trackName={cup.trackName} onClick={() => onOpen(cup.id)} />)}{!ownedEnduranceCars(st).length && /* @__PURE__ */<div className="chip amber">Own a BTCC or GT car to enter.</div>}</div>;
+  }} data-testid="endurance-menu">{ENDURANCE_CUPS.map(cup => <SeriesHero heroKey={cup.id} testid={"hero-endurance-" + cup.id} kicker={`${cup.hours} hours · ${cup.rounds} races`} title={cup.name} line={`${cup.raceHours} hour races · entry ${fmtCr(cup.entryFee)} · win ${fmtCr(cup.winPrize)}`} colour={cup.colour} trackName={cup.trackName} onClick={() => onOpen(cup.id)} />)}{!ownedEnduranceCars(st).length && <div className="chip amber">Own a BTCC or GT car to enter.</div>}</div>;
 }
 export function EnduranceCupMenu({
   id
@@ -491,27 +481,27 @@ export function EnduranceCupMenu({
   const running = activeEndurance(st);
   const season = running?.cup === cup.id ? running : st.endurance?.seasons.filter(s => s.cup === cup.id).at(-1);
   const pits = endurancePitWindows(cup.raceMinutes, cup.pitIntervalMin);
-  return /* @__PURE__ */<div style={{
+  return <div style={{
     display: "grid",
     gap: 14
-  }} data-testid={"endurance-cup-" + cup.id}> /* @__PURE__ */<SeriesHero heroKey={cup.id} testid="endurance-cup-hero" kicker={`${cup.hours} hour series`} title={cup.name} line={gate.reason} colour={cup.colour} trackName={cup.trackName} onClick={() => {}} /> /* @__PURE__ */<div className="row" style={{
+  }} data-testid={"endurance-cup-" + cup.id}> <SeriesHero heroKey={cup.id} testid="endurance-cup-hero" kicker={`${cup.hours} hour series`} title={cup.name} line={gate.reason} colour={cup.colour} trackName={cup.trackName} onClick={() => {}} /> <div className="row" style={{
       gap: 8,
       flexWrap: "wrap"
-    }}>{cars.map(c => /* @__PURE__ */<span className="chip green">{c.name}</span>)} /* @__PURE__ */<span className="chip">Entry {fmtCr(cup.entryFee)}</span> /* @__PURE__ */<span className="chip">Race win {fmtCr(cup.winPrize)}</span> /* @__PURE__ */<span className="chip">Season prize {fmtCr(cup.seasonPrize)}</span></div> /* @__PURE__ */<div className="dim" style={{
+    }}>{cars.map(c => <span className="chip green">{c.name}</span>)} <span className="chip">Entry {fmtCr(cup.entryFee)}</span> <span className="chip">Race win {fmtCr(cup.winPrize)}</span> <span className="chip">Season prize {fmtCr(cup.seasonPrize)}</span></div> <div className="dim" style={{
       fontSize: 13
-    }}>Each race lasts {cup.raceHours} hours. Ten races make the full {cup.hours} hours. A pit break is required every hour of racing ({pits.length} stops). The AI takes the same pit windows, so the race stays fair.</div> /* @__PURE__ */<div data-testid="endurance-trophy" className="row" style={{
+    }}>Each race lasts {cup.raceHours} hours. Ten races make the full {cup.hours} hours. A pit break is required every hour of racing ({pits.length} stops). The AI takes the same pit windows, so the race stays fair.</div> <div data-testid="endurance-trophy" className="row" style={{
       gap: 10,
       alignItems: "center"
-    }}> /* @__PURE__ */<TrophyStill still={ENDURANCE_TROPHY.still} alt={ENDURANCE_TROPHY.name} size={72} /> /* @__PURE__ */<div> /* @__PURE__ */<div className="eyebrow">Championship trophy</div> /* @__PURE__ */<div style={{
+    }}> <TrophyStill still={ENDURANCE_TROPHY.still} alt={ENDURANCE_TROPHY.name} size={72} /> <div> <div className="eyebrow">Championship trophy</div> <div style={{
           fontWeight: 800
-        }}>{ENDURANCE_TROPHY.name}</div> /* @__PURE__ */<div className="dim" style={{
+        }}>{ENDURANCE_TROPHY.name}</div> <div className="dim" style={{
           fontSize: 12
-        }}>Win the {cup.hours} hour cup to earn this trophy.</div></div></div>{!gate.ok && gate.reason.startsWith("Clashes with") && /* @__PURE__ */<div className="chip amber" data-testid="tournament-clash-reason" style={{
+        }}>Win the {cup.hours} hour cup to earn this trophy.</div></div></div>{!gate.ok && gate.reason.startsWith("Clashes with") && <div className="chip amber" data-testid="tournament-clash-reason" style={{
       whiteSpace: "normal",
       justifySelf: "start"
-    }}>{gate.reason}</div>} /* @__PURE__ */<button className="btn primary" data-testid="endurance-enter" disabled={!gate.ok} onClick={() => act(s => startEndurance(s, cup.id), {
+    }}>{gate.reason}</div>} <button className="btn primary" data-testid="endurance-enter" disabled={!gate.ok} onClick={() => act(s => startEndurance(s, cup.id), {
       ok: cup.name + " entered."
-    })}>{gate.ok ? "Enter " + cup.name : "Entry locked"}</button>{season && /* @__PURE__ */<EnduranceRounds seasonId={season.id} />}</div>;
+    })}>{gate.ok ? "Enter " + cup.name : "Entry locked"}</button>{season && <EnduranceRounds seasonId={season.id} />}</div>;
 }
 export function EnduranceRounds({
   seasonId
@@ -524,17 +514,17 @@ export function EnduranceRounds({
   if (!season) return null;
   const cup = enduranceCupById(season.cup);
   const next = season.rounds.find(r => r.status !== "done");
-  return /* @__PURE__ */<div data-testid="endurance-rounds" style={{
+  return <div data-testid="endurance-rounds" style={{
     display: "grid",
     gap: 8
-  }}> /* @__PURE__ */<div className="chip green">{season.rounds.filter(r => r.status === "done").length} / {season.rounds.length} races · {cup.raceHours} hours each · pit every hour</div>{season.rounds.map(r => /* @__PURE__ */<div className="row spread" style={{
+  }}> <div className="chip green">{season.rounds.filter(r => r.status === "done").length} / {season.rounds.length} races · {cup.raceHours} hours each · pit every hour</div>{season.rounds.map(r => <div className="row spread" style={{
       gap: 8,
       padding: "8px 10px",
       borderRadius: 10,
       border: "1px solid var(--line)"
-    }}> /* @__PURE__ */<span>Race {r.index} · {cup.raceMinutes} min{r.position ? ` · P${r.position}` : ""}</span>{next?.id === r.id && !season.done && /* @__PURE__ */<span className="row" style={{
+    }}> <span>Race {r.index} · {cup.raceMinutes} min{r.position ? ` · P${r.position}` : ""}</span>{next?.id === r.id && !season.done && <span className="row" style={{
         gap: 6
-      }}>{[1, 2, 3, 4].map(p => /* @__PURE__ */<button className="btn sm" data-testid={`endurance-finish-${p}`} onClick={() => act(s => settleEnduranceRound(s, r.id, p), {
+      }}>{[1, 2, 3, 4].map(p => <button className="btn sm" data-testid={`endurance-finish-${p}`} onClick={() => act(s => settleEnduranceRound(s, r.id, p), {
           ok: `Race ${r.index} recorded as P${p}.`
         })}>P{p}</button>)}</span>}</div>)}</div>;
 }
@@ -553,34 +543,34 @@ export function SpecialTournamentMenu({
   const tracks = useApp(s => s.library.entries);
   const catalog = useMemo(() => allCareerCars(st.modList), [st.modList]);
   const slot = series.trophySlot;
-  return /* @__PURE__ */<div style={{
+  return <div style={{
     display: "grid",
     gap: 14
-  }} data-testid={series.id + "-menu"}> /* @__PURE__ */<SeriesHero heroKey={series.id === "transit" ? "hero-transit" : "hero-offroad4x4"} testid={series.id + "-hero"} kicker={series.kicker} title={series.name} classBadge={series.classBadge} line={gate.reason} colour={series.colour} trackName={series.heroTrackName} onClick={() => {}} /> /* @__PURE__ */<div className="dim" style={{
+  }} data-testid={series.id + "-menu"}> <SeriesHero heroKey={series.id === "transit" ? "hero-transit" : "hero-offroad4x4"} testid={series.id + "-hero"} kicker={series.kicker} title={series.name} classBadge={series.classBadge} line={gate.reason} colour={series.colour} trackName={series.heroTrackName} onClick={() => {}} /> <div className="dim" style={{
       fontSize: 13
-    }}>{series.blurb} Entry {fmtCr(series.entryFee)} · win {fmtCr(series.winPrize)} · champion {fmtCr(series.seasonPrize)}.</div> /* @__PURE__ */<div className="row" style={{
+    }}>{series.blurb} Entry {fmtCr(series.entryFee)} · win {fmtCr(series.winPrize)} · champion {fmtCr(series.seasonPrize)}.</div> <div className="row" style={{
       gap: 8,
       flexWrap: "wrap"
-    }}>{owned.map(c => /* @__PURE__ */<span className="chip green">{c.name}</span>)}{!owned.length && /* @__PURE__ */<span className="chip amber">{isTransit ? "No Ford Transit van in the garage" : "No 4x4 pickup or SUV in the garage"}</span>}</div> /* @__PURE__ */<NeedGrid title="Cars" items={series.cars} catalog={catalog} installed={n => {
+    }}>{owned.map(c => <span className="chip green">{c.name}</span>)}{!owned.length && <span className="chip amber">{isTransit ? "No Ford Transit van in the garage" : "No 4x4 pickup or SUV in the garage"}</span>}</div> <NeedGrid title="Cars" items={series.cars} catalog={catalog} installed={n => {
       const folder = catalog.find(c => c.name === n)?.acFolderGuess?.toLowerCase();
       return lib.cars.some(c => c.sim === "ac" && (c.id.toLowerCase() === folder || c.name.toLowerCase().includes(n.toLowerCase())));
-    }} /> /* @__PURE__ */<NeedGrid title="Tracks" items={series.tracks} installed={n => tracks.some(t => t.sim === "ac" && t.name.toLowerCase().includes(n.toLowerCase()))} />{!gate.ok && gate.reason.startsWith("Clashes with") && /* @__PURE__ */<div className="chip amber" data-testid="tournament-clash-reason" style={{
+    }} /> <NeedGrid title="Tracks" items={series.tracks} installed={n => tracks.some(t => t.sim === "ac" && t.name.toLowerCase().includes(n.toLowerCase()))} />{!gate.ok && gate.reason.startsWith("Clashes with") && <div className="chip amber" data-testid="tournament-clash-reason" style={{
       whiteSpace: "normal",
       justifySelf: "start"
-    }}>{gate.reason}</div>} /* @__PURE__ */<button className="btn primary" data-testid={series.id + "-enter"} disabled={!gate.ok} onClick={() => act(s => isTransit ? startTransit(s) : startOffroad4x4(s), {
+    }}>{gate.reason}</div>} <button className="btn primary" data-testid={series.id + "-enter"} disabled={!gate.ok} onClick={() => act(s => isTransit ? startTransit(s) : startOffroad4x4(s), {
       ok: series.name + " entered."
-    })}>{gate.ok ? "Enter " + series.name : "Entry locked"}</button>{running && /* @__PURE__ */<SpecialSeriesRounds seriesId={series.id} season={running} rounds={running.rounds} done={running.done} />} /* @__PURE__ */<div data-testid={series.id + "-trophy-slot"} className="row" style={{
+    })}>{gate.ok ? "Enter " + series.name : "Entry locked"}</button>{running && <SpecialSeriesRounds seriesId={series.id} season={running} rounds={running.rounds} done={running.done} />} <div data-testid={series.id + "-trophy-slot"} className="row" style={{
       gap: 10,
       alignItems: "center",
       padding: "10px 12px",
       borderRadius: 12,
       border: "1px dashed var(--line)"
-    }}> /* @__PURE__ */<Trophy size={26} style={{
+    }}> <Trophy size={26} style={{
         color: series.colour,
         flex: "none"
-      }} /> /* @__PURE__ */<div> /* @__PURE__ */<div className="eyebrow">Championship trophy</div> /* @__PURE__ */<div style={{
+      }} /> <div> <div className="eyebrow">Championship trophy</div> <div style={{
           fontWeight: 800
-        }}>{slot.name}</div> /* @__PURE__ */<div className="dim" style={{
+        }}>{slot.name}</div> <div className="dim" style={{
           fontSize: 12
         }}>Trophy model slot ready ({slot.expectedFiles.championGlb}) — drop your custom model in when supplied.</div></div></div></div>;
 }
@@ -641,15 +631,15 @@ export function SpecialSeriesRounds({
       setLaunching(null);
     }
   };
-  return /* @__PURE__ */<div data-testid={seriesId + "-rounds"} style={{
+  return <div data-testid={seriesId + "-rounds"} style={{
     display: "grid",
     gap: 8
-  }}> /* @__PURE__ */<div className="chip green">This series is underway · {rounds.filter(r => r.status === "done").length} / {rounds.length} rounds</div>{rounds.map(r => /* @__PURE__ */<div className="row spread" style={{
+  }}> <div className="chip green">This series is underway · {rounds.filter(r => r.status === "done").length} / {rounds.length} rounds</div>{rounds.map(r => <div className="row spread" style={{
       gap: 8,
       padding: "8px 10px",
       borderRadius: 10,
       border: "1px solid var(--line)"
-    }}> /* @__PURE__ */<span>Round {r.index} · {r.track.name} · {r.laps} laps{r.position ? " · P" + r.position : ""}</span>{next?.id === r.id && !done && /* @__PURE__ */<span className="row" style={{
+    }}> <span>Round {r.index} · {r.track.name} · {r.laps} laps{r.position ? " · P" + r.position : ""}</span>{next?.id === r.id && !done && <span className="row" style={{
         gap: 6
-      }}> /* @__PURE__ */<button className="btn sm primary" data-testid={seriesId + "-launch"} disabled={launching === r.id} onClick={() => launch(r)}> /* @__PURE__ */<Rocket size={12} /> {launching === r.id ? "Launching…" : "Launch in AC"}</button>{[1, 2, 3, 4].map(p => /* @__PURE__ */<button className="btn sm" data-testid={seriesId + "-finish-" + p} onClick={() => settle(r.id, p)}>P{p}</button>)}</span>}</div>)}</div>;
+      }}> <button className="btn sm primary" data-testid={seriesId + "-launch"} disabled={launching === r.id} onClick={() => launch(r)}> <Rocket size={12} /> {launching === r.id ? "Launching…" : "Launch in AC"}</button>{[1, 2, 3, 4].map(p => <button className="btn sm" data-testid={seriesId + "-finish-" + p} onClick={() => settle(r.id, p)}>P{p}</button>)}</span>}</div>)}</div>;
 }

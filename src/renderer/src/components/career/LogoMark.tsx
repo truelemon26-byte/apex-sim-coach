@@ -51,6 +51,19 @@ import sparco_default from '../../assets/logos/sparco.png'
 import toyo_default from '../../assets/logos/toyo.svg'
 import walkenhorst_default from '../../assets/logos/walkenhorst.png'
 import wrt_default from '../../assets/logos/wrt.jpg'
+import wsr_default from '../../assets/logos/wsr.png'
+import mercedes_default from '../../assets/logos/mercedes.svg'
+import msport_default from '../../assets/logos/msport.png'
+import tgr_default from '../../assets/logos/tgr.svg'
+import hyundai_motorsport_default from '../../assets/logos/hyundai-motorsport.svg'
+import prema_default from '../../assets/logos/prema.png'
+import art_default from '../../assets/logos/art.png'
+import hitech_default from '../../assets/logos/hitech.svg'
+import trident_default from '../../assets/logos/trident.svg'
+import mp_default from '../../assets/logos/mp.png'
+import fia_default from '../../assets/logos/fia.png'
+import sro_default from '../../assets/logos/sro.svg'
+import btcc_default from '../../assets/logos/btcc.svg'
 export var logos = /* #__PURE__ */Object.assign({
   "../../assets/logos/afcorse.png": afcorse_default,
   "../../assets/logos/akkodis.png": akkodis_default,
@@ -92,7 +105,19 @@ export var logos = /* #__PURE__ */Object.assign({
   "../../assets/logos/toyo.svg": toyo_default,
   "../../assets/logos/walkenhorst.png": walkenhorst_default,
   "../../assets/logos/wrt.jpg": wrt_default,
-  "../../assets/logos/wsr.png": "data:image/png;base64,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"
+  "../../assets/logos/wsr.png": wsr_default,
+  "../../assets/logos/mercedes.svg": mercedes_default,
+  "../../assets/logos/msport.png": msport_default,
+  "../../assets/logos/tgr.svg": tgr_default,
+  "../../assets/logos/hyundai-motorsport.svg": hyundai_motorsport_default,
+  "../../assets/logos/prema.png": prema_default,
+  "../../assets/logos/art.png": art_default,
+  "../../assets/logos/hitech.svg": hitech_default,
+  "../../assets/logos/trident.svg": trident_default,
+  "../../assets/logos/mp.png": mp_default,
+  "../../assets/logos/fia.png": fia_default,
+  "../../assets/logos/sro.svg": sro_default,
+  "../../assets/logos/btcc.svg": btcc_default
 });
 export var BRAND = {
   mercedes: amg_default,
@@ -113,9 +138,10 @@ export function logoUrl(id, brand) {
     const hit = logos[`../../assets/logos/${id}.${ext}`];
     if (hit) return hit;
   }
+  if (id === "wsr") return logos["../../assets/logos/wsr.png"];
   if (brand && BRAND[brand]) return BRAND[brand];
 }
-export var LIGHT_PLATE = /* @__PURE__ */new Set(["ironlynx", "walkenhorst", "demon", "halfords", "praga", "afcorse"]);
+export var LIGHT_PLATE = new Set(["ironlynx", "walkenhorst", "demon", "halfords", "praga", "afcorse"]);
 export function LogoMark({
   id,
   brand,
@@ -124,7 +150,7 @@ export function LogoMark({
 }) {
   const url = logoUrl(id, brand);
   const plate = id && LIGHT_PLATE.has(id) ? "rgba(255,255,255,0.94)" : "rgba(8,10,16,0.72)";
-  if (url) return /* @__PURE__ */<img src={url} alt="" width={size} height={size} style={{
+  if (url) return <img src={url} alt="" width={size} height={size} style={{
     width: size,
     height: size,
     objectFit: "contain",
@@ -134,7 +160,7 @@ export function LogoMark({
     padding: 4
   }} />;
   const initials = name.split(/\s+/).slice(0, 2).map(w => w[0]).join("").toUpperCase();
-  return /* @__PURE__ */<span aria-hidden style={{
+  return <span aria-hidden style={{
     width: size,
     height: size,
     borderRadius: 12,

@@ -62,6 +62,8 @@ export interface StewardOffence {
   points: number
   closingKmh: number | null
   note: string
+  /** Session time of the incident, in seconds, when the collision log recorded it. */
+  t?: number
 }
 
 export interface PointsMove { id: string; delta: number }
@@ -124,7 +126,8 @@ export function judgeCollisions(events: CollisionEvent[]): StewardOffence[] {
     const severity = sevOf(e.closingKmh, e.victimIncident === true)
     out.push({
       kind, lap: e.lap, offender, victim, severity, points: ptsOf(severity), closingKmh: +e.closingKmh.toFixed(1),
-      note: kind === 'rejoin' ? 'Unsafe rejoin' : `${severity} contact`
+      note: kind === 'rejoin' ? 'Unsafe rejoin' : `${severity} contact`,
+      t: e.t
     })
   }
   return out.sort((a, b) => a.lap - b.lap || a.offender - b.offender)

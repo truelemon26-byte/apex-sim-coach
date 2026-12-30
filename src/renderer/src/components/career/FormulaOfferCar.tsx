@@ -9,11 +9,11 @@ function FormulaOfferCarPreview({
   note,
   width = 260
 }) {
-  return /* @__PURE__ */<div data-testid="formula-offer-car" style={{
+  return <div data-testid="formula-offer-car" style={{
     display: "grid",
     gap: 6,
     justifyItems: "start"
-  }}>{title && /* @__PURE__ */<div className="eyebrow">{title}</div>} /* @__PURE__ */<CarPhoto car={{
+  }}>{title && <div className="eyebrow">{title}</div>} <CarPhoto car={{
       id: model ?? name,
       name,
       series: "f1",
@@ -28,9 +28,9 @@ function FormulaOfferCarPreview({
       sim: "ac",
       carId: model,
       name
-    } : void 0} skin={skin} width={width} label={false} /> /* @__PURE__ */<div style={{
+    } : void 0} skin={skin} width={width} label={false} /> <div style={{
       fontSize: 12.5
-    }}> /* @__PURE__ */<b>{name}</b>{skin ? /* @__PURE__ */<span className="dim"> · {skin}</span> : null}</div>{note && /* @__PURE__ */<div className="dim" style={{
+    }}> <b>{name}</b>{skin ? <span className="dim"> · {skin}</span> : null}</div>{note && <div className="dim" style={{
       fontSize: 11
     }}>{note}</div>}</div>;
 }
