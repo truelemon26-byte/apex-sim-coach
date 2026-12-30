@@ -197,7 +197,7 @@ export class TelemetryManager {
     if (this.settings.autoDetect) {
       const scan = () => this.scanProcesses()
       scan()
-      this.detectTimer = setInterval(scan, this.sessionLive ? 15000 : 5000)
+      if (!this.sessionLive) this.detectTimer = setInterval(scan, 5000)
     }
   }
 
@@ -210,9 +210,9 @@ export class TelemetryManager {
     if (this.detectTimer) {
       clearInterval(this.detectTimer)
       this.detectTimer = null
-      if (this.settings.autoDetect) {
+      if (this.settings.autoDetect && !live) {
         const scan = () => this.scanProcesses()
-        this.detectTimer = setInterval(scan, live ? 15000 : 5000)
+        this.detectTimer = setInterval(scan, 5000)
       }
     }
   }
@@ -263,6 +263,7 @@ export class TelemetryManager {
   }
 
   private scanProcesses() {
+    if (this.sessionLive) return
     if (process.platform !== 'win32') return
     // v1.5.33: a hung tasklist must not pile up; a big process list must not overflow the buffer
     execFile('tasklist', ['/fo', 'csv', '/nh'], { windowsHide: true, timeout: 8000, maxBuffer: 8 * 1024 * 1024 }, (err, out) => {

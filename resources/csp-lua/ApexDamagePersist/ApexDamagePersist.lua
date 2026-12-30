@@ -720,6 +720,21 @@ function careerSetupWanted(text)
   return out
 end
 
+local function loadCareerSetupFile()
+  careerSetup.text, careerSetup.path, careerSetup.wanted = nil, nil, nil
+  if not idealRule.apex then return end
+  for _, p in ipairs(careerSetupCandidates()) do
+    if io.fileExists(p) then
+      local okRead, text = pcall(io.load, p)
+      if okRead and type(text) == 'string' and text ~= '' then
+        careerSetup.text, careerSetup.path = text, p
+        careerSetup.wanted = careerSetupWanted(text)
+      end
+      break
+    end
+  end
+end
+
 function apexLoadCareerSetup(dt)
   if careerSetup.done then return end
   if not idealRule.apex then careerSetup.done = true; return end
@@ -733,20 +748,10 @@ function apexLoadCareerSetup(dt)
   careerSetup.tries = careerSetup.tries + 1
   local lastTry = careerSetup.tries >= CAREER_SETUP_TRIES
 
-  -- Find and read the Apex setup once.
+  -- The setup file was read once at session load. The update loop only applies it.
   if not careerSetup.text then
-    for _, p in ipairs(careerSetupCandidates()) do
-      if io.fileExists(p) then
-        local okRead, text = pcall(io.load, p)
-        if okRead and type(text) == 'string' and text ~= '' then careerSetup.text, careerSetup.path = text, p end
-        break
-      end
-    end
-    if not careerSetup.text then
-      if lastTry then careerSetup.done = true; pcall(ac.log, 'Apex career setup: no apex_career.ini found') end
-      return
-    end
-    careerSetup.wanted = careerSetupWanted(careerSetup.text)
+    if lastTry then careerSetup.done = true; pcall(ac.log, 'Apex career setup: no apex_career.ini found') end
+    return
   end
 
   -- Hand the file to AC once (covers everything AC applies from a setup file).
@@ -807,4 +812,8 @@ function apexLoadCareerSetup(dt)
     .. (#report > 0 and (' | ' .. table.concat(report, '; ')) or ' | no showroom settings in file'))
 end
 
-ac.onSessionStart(function () careerSetup.done, careerSetup.t, careerSetup.tries, careerSetup.loaded, careerSetup.text, careerSetup.path, careerSetup.wanted = false, 0, 0, false, nil, nil, nil end)
+loadCareerSetupFile()
+ac.onSessionStart(function ()
+  careerSetup.done, careerSetup.t, careerSetup.tries, careerSetup.loaded, careerSetup.text, careerSetup.path, careerSetup.wanted = false, 0, 0, false, nil, nil, nil
+  loadCareerSetupFile()
+end)

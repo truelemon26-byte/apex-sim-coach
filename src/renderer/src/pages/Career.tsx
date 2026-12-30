@@ -70,7 +70,7 @@ export default function Career() {
   useEffect(() => { if (loaded) claim(progress, ch) }, [loaded, progress, ch.passes])
   // v1.4.4: rescan AC content every time Career opens (diffed against what the career last saw)
   const scanContent = useCareer((s) => s.scanContent)
-  useEffect(() => { if (loaded && !api.screenshotMode) scanContent({ reason: 'Career opened' }).catch(() => {}) }, [loaded])
+  useEffect(() => { if (loaded && !api.screenshotMode) scanContent({ rescan: false, reason: 'Career opened' }).catch(() => {}) }, [loaded])
   useEffect(() => { const w = window as unknown as Record<string, unknown>; w.__apexCareerTab = (t: CareerTab, s?: string) => { setTab(t); setSel(s ?? null) } }, [])
   const go = (t: CareerTab, s?: string) => { setTab(t); setSel(s ?? null) }
   // v1.5.1: entry screen (Continue / Load / New career) once per app run when there is anything to continue

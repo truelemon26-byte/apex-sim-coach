@@ -85,7 +85,7 @@ const api = {
     onProgress: on('eleven:progress')
   },
   profile: { get: () => ipcRenderer.invoke('profile:get'), set: (p: unknown) => ipcRenderer.invoke('profile:set', p) },
-  content: { onChanged: on('content:changed') },
+  content: { onChanged: on('content:changed'), onProgress: on('content:progress'), rescan: () => ipcRenderer.invoke('content:rescan') },
   tracks: {
     list: () => ipcRenderer.invoke('tracks:list'),
     rescan: () => ipcRenderer.invoke('tracks:rescan'),

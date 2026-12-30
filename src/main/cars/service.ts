@@ -4,6 +4,7 @@ import type { CarLibrary } from '../../shared/cars'
 import { builtinCars } from '../../shared/cars'
 import { scanCars } from './scanner'
 import { store } from '../storage'
+import { beginContentScan } from '../contentGate'
 
 const FILE = 'carlib.json'
 
@@ -21,6 +22,7 @@ export class CarLibraryService {
   }
 
   async rescan(extra: { sim: SimId; path: string }[]): Promise<CarLibrary> {
+    if (!beginContentScan('cars')) return this.load()
     if (this.scanning) return this.scanning
     this.scanning = (async () => {
       this.lib = await scanCars(extra)
