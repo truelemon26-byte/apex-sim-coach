@@ -39,6 +39,7 @@ import type { CupState } from './cup'
 import { deliverRdPackages } from './upgradeSystem'
 import { ENGINE_TYPES } from './engineTypes'
 import { ENGINE_PARTS, PART_MAX_LEVEL, partLevel, partLevelAllowed } from './engineParts'
+import { isRallySeries } from './fourByFour'
 /** v3 (v1.5): seasons carry a region; the driver can set track lengths (lengthOverrides). */
 export const CAREER_VERSION = 3
 
@@ -61,6 +62,8 @@ export interface Round {
   practice?: SessionResult; qualifying?: SessionResult; race?: SessionResult; stages?: SessionResult[]
   result?: RoundResult
   rivalResults?: { id: string; quali: number; race: number; position: number; points: number }[]
+  /** Drive-19 post-race stewards. Points already moved on the season table. */
+  stewards?: import('./stewards').StewardOffence[]
   /** v1.4.4: this locked round's venue was swapped (track uninstalled / unsuitable for the class) */
   swappedFrom?: { name: string; reason: string; at: string }
   /** v1.4.4 Hardcore off: restarts made in this round (badge + prize penalty) */
@@ -79,7 +82,7 @@ export interface Round {
   /** v1.5.34 the conditions the race was launched in (Pure weather kind + time of day), for the press and the narrator */
   raceConditions?: { weather: string; timeOfDay: 'day' | 'dusk' | 'night'; at: string }
 }
-export interface Season { id: string; number: number; series: SeriesId; carUid: string; tier: 1 | 2 | 3 | 4; startDate: string; rounds: Round[]; rivals: Rival[]; done: boolean; closedEarly?: boolean; points: number; finalPosition?: number; /** v1.5 regional tier. */ region?: RegionId; /** v1.5.1 team league: teams of 2 (Liam's team = playerTeam); absent = all independents */ teams?: Team[]; playerTeam?: string; /** v1.5.43 mid-season R&D packages the AI field brought (upgradeSystem.ts); absent = none yet */ rdPackages?: import('./upgradeSystem').RdPackage[]; /** Championship prize paid once when the season ends. */ championshipPrize?: { position: number; amount: number } }
+export interface Season { id: string; number: number; series: SeriesId; carUid: string; tier: 1 | 2 | 3 | 4; startDate: string; rounds: Round[]; rivals: Rival[]; done: boolean; closedEarly?: boolean; points: number; finalPosition?: number; /** v1.5 regional tier. */ region?: RegionId; /** v1.5.1 team league: teams of 2 (Liam's team = playerTeam); absent = all independents */ teams?: Team[]; playerTeam?: string; /** v1.5.43 mid-season R&D packages the AI field brought (upgradeSystem.ts); absent = none yet */ rdPackages?: import('./upgradeSystem').RdPackage[]; /** Championship prize paid once when the season ends. */ championshipPrize?: { position: number; amount: number }; /** Drive-19 net stewards' points, keyed by 'me' or rival id. */ penaltyMoves?: Record<string, number> }
 export interface NewsItem { id: string; at: string; kind: 'result' | 'purchase' | 'contract' | 'sponsor' | 'licence' | 'season' | 'pb' | 'info'; text: string; sessionId?: string }
 export interface Trophy { id: string; at: string; title: string; detail: string; tier: 'gold' | 'silver' | 'bronze' | 'championship' | 'special'; seasonId?: string; /** v1.4.4: earned in a hardcore career */ hardcore?: boolean; /** v1.5.2: award id for the Trophy Room (Clubman Cup awards: clubman-cup/<series>/<kind>, see cup.ts) */ award?: string }
 export interface ActiveSession { seasonId: string; roundId: string; kind: SessionKind; stageIndex?: number; laps: CareerLap[]; startedAt: string; target: number; fixture?: boolean }
@@ -149,6 +152,8 @@ export interface CareerState {
   /** v1.4.2: optional driver photo the user picked from disk (absolute path in the app's data folder) */
   driverPhoto: string | null
   seq: number
+  /** Drive-19 stewards' log. Contact moves sum to 0; cut deductions are not awarded. */
+  penaltyLog?: { roundId: string; at: string; offences: import('./stewards').StewardOffence[]; moves: import('./stewards').PointsMove[] }[]
   /** v1.4.4: what the last content rescan saw (AC car folders + track keys) */
   contentSeen?: ContentSnapshot
   /** v1.4.4: latest "New content detected" notice */
@@ -282,7 +287,7 @@ export function emptyCareer(): CareerState {
     version: CAREER_VERSION, started: false, startedAt: null, credits: 0, ledger: [], garage: null, cars: [], activeCar: null, liveries: [], helmets: { owned: [...HELMET_DEFAULT_OWNED], equipped: HELMET_DEFAULT_OWNED[0] }, avatar: { ...DEFAULT_AVATAR },
     wardrobe: RACEWEAR.filter((w) => w.price === 0 && !w.unlock).map((w) => w.id), emotes: [], licences: [], staff: [], transport: 'trailer', tyreStock: 0, loan: null, bailouts: [], seasons: [],
     currentSeason: null, sponsors: [], team: null, news: [], trophies: [], training: { claimed: {} }, trackTypes: {}, lengthOverrides: {}, blockedTracks: [], links: {}, modList: [], seriesNames: {}, active: null, unlocked: [], cosmetics: { title: null, badge: null, theme: null, decor: [] }, rivalRoster: [], challenges: [], reputation: 0, driverPhoto: null,
-    stats: { races: 0, cleanRaces: 0, podiums: 0, wins: 0, rallyStages: 0, seasons: 0 }, seq: 0
+    stats: { races: 0, cleanRaces: 0, podiums: 0, wins: 0, rallyStages: 0, seasons: 0 }, seq: 0, penaltyLog: []
   }
 }
 
@@ -320,6 +325,14 @@ export function migrateCareer(raw: unknown): CareerState {
     merged.lengthOverrides = merged.lengthOverrides && typeof merged.lengthOverrides === 'object' ? Object.fromEntries(Object.entries(merged.lengthOverrides).filter(([, m]) => typeof m === 'number' && m > 0)) : {}
     merged.blockedTracks = Array.isArray(merged.blockedTracks) ? [...new Set(merged.blockedTracks.filter((k) => typeof k === 'string' && k))] : []
     merged.seasons = (Array.isArray(merged.seasons) ? merged.seasons : []).map((se) => (se.region && regionById(se.region) ? se : { ...se, region: inferRegion(Array.isArray(se.rounds) ? se.rounds : []) }))
+    merged.penaltyLog = Array.isArray(merged.penaltyLog) ? merged.penaltyLog : []
+    // Drive-19: an old 4x4 season follows the car into Pickup or Performance SUV.
+    merged.seasons = merged.seasons.map((se) => {
+      if (se.series !== 'offroad') return se
+      const own = merged.cars.find((c) => c.uid === se.carUid)
+      const def = own ? allCareerCars(merged.modList).find((c) => c.id === own.carId) : undefined
+      return def && (def.series === 'pickup' || def.series === 'suv') ? { ...se, series: def.series } : se
+    })
     if (!merged.ladder) {
       const last = [...merged.seasons].reverse().find((se) => se.done) ?? merged.seasons.at(-1)
       const home = (last?.region && last.region !== 'international' ? last.region : 'british') as RegionId
@@ -911,7 +924,7 @@ export function eventCosts(st: CareerState, season: Season, round: Round, car: C
   // Phase 2 (B3): mechanical wear: upkeep rises after the car's 12th event (capped), see seasonEconomy.ts
   const wf = wearFactor(st.cars.find((c) => c.uid === season.carUid)?.events ?? 0)
   lines.push({ kind: 'maintenance', label: 'Maintenance & wear', amount: Math.round(car.price * MAINTENANCE_RATE * red * wf), note: wf > 1 ? `Mechanical wear +${Math.round((wf - 1) * 100)}%` : undefined })
-  const wages = st.staff.filter((id) => !(id === 'codriver' && season.series !== 'rally' && season.series !== 'offroad')).reduce((a, id) => a + STAFF.find((x) => x.id === id)!.wage, 0)
+  const wages = st.staff.filter((id) => !(id === 'codriver' && !isRallySeries(season.series))).reduce((a, id) => a + STAFF.find((x) => x.id === id)!.wage, 0)
   if (wages) lines.push({ kind: 'wages', label: 'Staff wages', amount: wages })
   return lines
 }
@@ -1042,7 +1055,7 @@ export function settleRound(st: CareerState, roundId: string, o: Outcome, car: C
   const ev = EVENT_TIERS[season.tier - 1]
   const pos = Math.max(1, Math.min(Math.max(12, season.rivals.length + 1), Math.round(o.position)))
   const points = POINTS[pos - 1] ?? 0
-  const rally = season.series === 'rally' || season.series === 'offroad'
+  const rally = isRallySeries(season.series)
   // v1.5.1 bigger grids: beyond P12 the prize tapers from the P12 prize (5% a place, at least half)
   const basePrize = ev.prize[pos - 1] ?? Math.round(ev.prize[ev.prize.length - 1] * Math.max(0.5, 1 - 0.05 * (pos - ev.prize.length)))
   // v1.5.36 (A1): GT4 / GT3 / Endurance / Formula prizes scale with the tier profile (tierProfiles.ts); 1 elsewhere
@@ -1117,9 +1130,49 @@ export function settleRound(st: CareerState, roundId: string, o: Outcome, car: C
   return deliverRdPackages(news(s, 'result', `${pos <= 3 ? 'Podium! ' : ''}P${pos} ${o.basis === 'ac-result' ? 'in Assetto Corsa' : 'vs the pace targets'} at ${round.track.name}${clean ? ', clean race' : ` with ${o.incidents} incident${o.incidents > 1 ? 's' : ''}`}. +${fmtCr(Math.round(prize))}.`, o.sessionId, at), season.id, at)
 }
 
-export function standings(season: Season): { id: string; name: string; points: number; colour: string; team?: string }[] {
+export function standings(season: Season): { id: string; name: string; points: number; colour: string; team?: string; penalty?: number }[] {
   const team = (id?: string) => season.teams?.find((t) => t.id === id)?.name
-  return [{ id: 'me', name: 'You', points: season.points, colour: '#ffffff', ...(season.playerTeam ? { team: team(season.playerTeam) } : {}) }, ...season.rivals.map((r) => ({ id: r.id, name: r.name, points: r.points, colour: r.colour, ...(r.teamId ? { team: team(r.teamId) } : {}) }))].sort((a, b) => b.points - a.points)
+  const pen = (id: string) => season.penaltyMoves?.[id] ?? 0
+  return [{ id: 'me', name: 'You', points: season.points, colour: '#ffffff', penalty: pen('me'), ...(season.playerTeam ? { team: team(season.playerTeam) } : {}) }, ...season.rivals.map((r) => ({ id: r.id, name: r.name, points: r.points, colour: r.colour, penalty: pen(r.id), ...(r.teamId ? { team: team(r.teamId) } : {}) }))].sort((a, b) => b.points - a.points)
+}
+
+/** Move league points after the race. Contact awards and deductions cancel; cut deductions do not. */
+export function applyStewards(st: CareerState, roundId: string, offences: import('./stewards').StewardOffence[], idFor: (car: number) => string | null, at = new Date().toISOString()): CareerState {
+  const found = findRound(st, roundId)
+  if (!found || !offences.length) return st
+  const { season } = found
+  const moves = (awaitImportMoves(offences, idFor))
+  const delta = new Map(moves.map((m) => [m.id, m.delta]))
+  const seasons = st.seasons.map((ss) => {
+    if (ss.id !== season.id) return ss
+    const penaltyMoves = { ...(ss.penaltyMoves ?? {}) }
+    for (const m of moves) penaltyMoves[m.id] = (penaltyMoves[m.id] ?? 0) + m.delta
+    return {
+      ...ss,
+      points: ss.points + (delta.get('me') ?? 0),
+      penaltyMoves,
+      rivals: ss.rivals.map((rv) => ({ ...rv, points: rv.points + (delta.get(rv.id) ?? 0) })),
+      rounds: ss.rounds.map((r) => (r.id === roundId ? { ...r, stewards: offences } : r))
+    }
+  })
+  const log = [...(st.penaltyLog ?? []), { roundId, at, offences, moves }]
+  return news({ ...st, seasons, penaltyLog: log }, 'result', `Stewards: ${offences.length} offence${offences.length === 1 ? '' : 's'} after the race. League points moved.`, undefined, at)
+}
+
+function awaitImportMoves(offences: import('./stewards').StewardOffence[], idFor: (car: number) => string | null) {
+  // Local copy of the points move so engine.ts does not create an import cycle with stewards.ts.
+  const delta = new Map<string, number>()
+  const add = (id: string, n: number) => delta.set(id, (delta.get(id) ?? 0) + n)
+  for (const o of offences) {
+    const off = idFor(o.offender)
+    if (!off) continue
+    add(off, -o.points)
+    if (o.victim != null) {
+      const vic = idFor(o.victim)
+      if (vic) add(vic, o.points)
+    }
+  }
+  return [...delta.entries()].map(([id, d]) => ({ id, delta: d })).filter((m) => m.delta !== 0)
 }
 /** v1.5.1 team league table (2 drivers per team); empty for Clubman (independents). */
 export function teamStandings(season: Season): { id: string; name: string; points: number; colour: string; drivers: string[]; mine: boolean }[] {

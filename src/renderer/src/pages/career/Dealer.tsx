@@ -237,7 +237,7 @@ export function Dealer() {
         <CardHead title={`Standings · ${sDef.short}`} right={<span className="dim" style={{ fontSize: 11 }}>{tableSeason ? `Season ${tableSeason.number}${tableSeason.done ? ' · finished' : ''}` : 'No season yet'}</span>} />
         {tableSeason ? standings(tableSeason).slice(0, 12).map((r, i) => (
           <div key={r.id} data-testid="series-standing" className="row spread" style={{ fontSize: 13, padding: '5px 0', borderTop: '1px solid var(--line)', fontWeight: r.id === 'me' ? 800 : 400 }}>
-            <span>P{i + 1} · {r.name}</span><span className="mono">{r.points}</span>
+            <span>P{i + 1} · {r.name}</span><span className="mono">{r.points}{r.penalty ? ` (${r.penalty > 0 ? '+' : ''}${r.penalty})` : ''}</span>
           </div>
         )) : <div data-testid="series-standings-empty" className="dim" style={{ fontSize: 13 }}>No championship table yet. Enter a season and the points for {sDef.short} will show here, including your rivals.</div>}
       </Card>

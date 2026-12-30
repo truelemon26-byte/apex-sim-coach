@@ -16,11 +16,11 @@ export const CURRENCY = 'Apex Credits'
 export const CUR = 'AC¢'
 export const fmtCr = (n: number) => `${n < 0 ? '−' : ''}${Math.abs(Math.round(n)).toLocaleString('en-GB')} ${CUR}`
 
-export type BaseSeriesId = 'hothatch' | 'kart' | 'vwclub' | 'rally' | 'touring' | 'gt4' | 'gt3' | 'supercar' | 'hypercar' | 'endurance' | 'formula' | 'f3' | 'f2' | 'f1' | 'transit' | 'offroad'
+export type BaseSeriesId = 'hothatch' | 'kart' | 'vwclub' | 'rally' | 'touring' | 'gt4' | 'gt3' | 'supercar' | 'hypercar' | 'endurance' | 'formula' | 'f3' | 'f2' | 'f1' | 'transit' | 'offroad' | 'pickup' | 'suv'
 /** v1.5.9: the base series plus one manufacturer club per marque (makerClubs.ts). */
 export type SeriesId = BaseSeriesId | MakerClubId
 /** The three starter series plus rally — everything else is a later-career ladder step gated by licence. */
-export const STARTER_SERIES: SeriesId[] = ['hothatch', 'kart', 'vwclub', 'rally', 'transit', 'offroad']
+export const STARTER_SERIES: SeriesId[] = ['hothatch', 'kart', 'vwclub', 'rally', 'transit', 'offroad', 'pickup', 'suv']
 export type TrackType = 'street' | 'club' | 'kart' | 'gp' | 'rally' | 'hillclimb' | 'rallycross'
 export const TRACK_TYPE_LABEL: Record<TrackType, string> = { street: 'Street / town', club: 'Short club circuit', kart: 'Kart track', gp: 'GP circuit', rally: 'Rally stage', hillclimb: 'Hillclimb', rallycross: 'Rallycross' }
 
@@ -90,10 +90,16 @@ export const SERIES: Series[] = [
     blurb: 'The pinnacle of open-wheel racing on Grand Prix circuits. Win National, European and International in F2 and accept the F1 works offer.',
     trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
   { id: 'transit', name: 'Transit Van Cup', editableName: true, short: 'Transit', colour: '#94a3b8', discipline: 'circuit',
-    blurb: 'Ford Transit vans on street roads and club circuits. Door-to-door, heavy, and slow out of the hairpins.',
+    blurb: 'One-make Ford Transit races on street roads and club circuits. Every car on the grid is the same model as yours for that round. The model can change from round to round.',
     trackTypes: ['street', 'club', 'gp'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit', recSeries: 'Transit vans' },
-  { id: 'offroad', name: '4x4 Off-Road Trophy', editableName: true, short: '4x4', colour: '#a3e635', discipline: 'rally',
-    blurb: 'Pickups, Defenders and Jeeps on gravel and tarmac roads. Stage times and full-length road sprints.',
+  { id: 'offroad', name: 'Classic 4x4 Trophy', editableName: true, short: 'Classic 4x4', colour: '#a3e635', discipline: 'rally',
+    blurb: 'Older, slower 4x4s: Series Land Rovers, classic Jeeps, the Defender 90 and small off-roaders. Ballast and restrictor keep the class within about 1.5% .',
+    trackTypes: ['rally', 'hillclimb', 'street'], fallbackTypes: ['rallycross'], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'rally', recSeries: '4x4' },
+  { id: 'pickup', name: 'Pickup and Truck Trophy', editableName: true, short: 'Pickup', colour: '#84cc16', discipline: 'rally',
+    blurb: 'Pickups and work trucks on gravel and tarmac roads. Faster trucks carry ballast and a restrictor so the class stays within about 1.5%.',
+    trackTypes: ['rally', 'hillclimb', 'street'], fallbackTypes: ['rallycross'], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'rally', recSeries: '4x4' },
+  { id: 'suv', name: 'Performance SUV Trophy', editableName: true, short: 'SUV', colour: '#65a30d', discipline: 'rally',
+    blurb: 'Performance SUVs: Cayenne, Macan, Levante, Range Rover, X5 and the modern Defender. Ballast and restrictor keep the class within about 1.5%.',
     trackTypes: ['rally', 'hillclimb', 'street'], fallbackTypes: ['rallycross'], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'rally', recSeries: '4x4' }
 ]
 // v1.5.9 manufacturer clubs: a full series each, on its parent series' circuit types and season format (makerClubs.ts)
@@ -163,6 +169,8 @@ export interface CareerCar {
   /** From an external recommended mod list (JSON plug-in). */
   modUrl?: string
   acFolderGuess?: string
+  /** True when the car is catalogued but must not be gridded until the content scan finds its folder. */
+  needsInstall?: boolean
   /** Present for cars from the recommended list (career-mods.json). */
   rec?: RecInfo
 }
@@ -629,7 +637,7 @@ export const CHAMPIONSHIP_BASE = 16000
 export const CHAMPIONSHIP_TIER = [1, 1.75, 3, 5.5] as const
 export const CHAMPIONSHIP_PLACE = [1, 0.55, 0.3] as const
 export const SERIES_PRIZE_FACTOR: Record<string, number> = {
-  kart: 0.75, hothatch: 1, vwclub: 1, rally: 1.15, transit: 0.9, offroad: 1.2, touring: 1.5, gt4: 2.2, formula: 3.2, gt3: 3.6, endurance: 4.2
+  kart: 0.75, hothatch: 1, vwclub: 1, rally: 1.15, transit: 0.9, offroad: 1.2, pickup: 1.25, suv: 1.35, touring: 1.5, gt4: 2.2, formula: 3.2, gt3: 3.6, endurance: 4.2
 }
 export function championshipPrize(series: string, tier: number, position: number): number {
   if (position < 1 || position > 3) return 0
@@ -654,7 +662,7 @@ export const CLEAN_LAP_BONUS = 25
 export const CONSISTENCY_BONUS = 200
 /** Per-event consumables by series: tyres (one set) and fuel. */
 export const CONSUMABLES: Record<SeriesId, { tyreSet: number; fuel: number }> = withClubs({
-  hothatch: { tyreSet: 220, fuel: 60 }, kart: { tyreSet: 140, fuel: 20 }, vwclub: { tyreSet: 180, fuel: 50 }, rally: { tyreSet: 260, fuel: 70 }, transit: { tyreSet: 200, fuel: 80 }, offroad: { tyreSet: 280, fuel: 90 },
+  hothatch: { tyreSet: 220, fuel: 60 }, kart: { tyreSet: 140, fuel: 20 }, vwclub: { tyreSet: 180, fuel: 50 }, rally: { tyreSet: 260, fuel: 70 }, transit: { tyreSet: 200, fuel: 80 }, offroad: { tyreSet: 280, fuel: 90 }, pickup: { tyreSet: 300, fuel: 100 }, suv: { tyreSet: 320, fuel: 100 },
   touring: { tyreSet: 420, fuel: 120 }, gt4: { tyreSet: 700, fuel: 180 }, gt3: { tyreSet: 1400, fuel: 300 }, supercar: { tyreSet: 1100, fuel: 240 }, hypercar: { tyreSet: 1900, fuel: 420 }, endurance: { tyreSet: 2200, fuel: 520 }, formula: { tyreSet: 900, fuel: 160 }, f3: { tyreSet: 750, fuel: 140 }, f2: { tyreSet: 1200, fuel: 220 }, f1: { tyreSet: 2400, fuel: 380 }
 })
 /** Wear per event as a fraction of car price (plus repairs per incident). */
@@ -672,10 +680,10 @@ export const SPONSOR_BAILOUT = { amount: 2500, threshold: 400 }
 /** v1.5.5: cars sell for 50% of the purchase price and 50% of upgrades (engine.ts sellValue) */
 export const RESALE = { car: 0.5, upgrades: 0.5 }
 /** Travel multiplier by series: karts fit in a van with no trailer. */
-export const SERIES_TRAVEL: Record<SeriesId, number> = withClubs({ hothatch: 1, kart: 0.5, vwclub: 1, rally: 1.1, transit: 1, offroad: 1.2, touring: 1.2, gt4: 1.5, gt3: 2, supercar: 1.8, hypercar: 2.4, endurance: 2.5, formula: 1.8, f3: 1.5, f2: 2, f1: 2.8 })
+export const SERIES_TRAVEL: Record<SeriesId, number> = withClubs({ hothatch: 1, kart: 0.5, vwclub: 1, rally: 1.1, transit: 1, offroad: 1.2, pickup: 1.25, suv: 1.3, touring: 1.2, gt4: 1.5, gt3: 2, supercar: 1.8, hypercar: 2.4, endurance: 2.5, formula: 1.8, f3: 1.5, f2: 2, f1: 2.8 })
 
 /** Setup systems unlocked at a stage (cumulative: a Stage 2 car also gets Street and Stage 1 advice). */
 export const unlockedSystems = (stage: Stage) => STAGES.slice(0, STAGES.indexOf(stage) + 1).flatMap((s) => STAGE_SETUP_FOCUS[s].systems)
 
 export const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
-export const BODY: Record<SeriesId, CareerCar['body']> = withClubs<CareerCar['body']>({ hothatch: 'hatch', kart: 'kart', vwclub: 'hatch', rally: 'rally', transit: 'hatch', offroad: 'rally', touring: 'coupe', gt4: 'coupe', gt3: 'coupe', supercar: 'coupe', hypercar: 'coupe', endurance: 'proto', formula: 'formula', f3: 'formula', f2: 'formula', f1: 'formula' })
+export const BODY: Record<SeriesId, CareerCar['body']> = withClubs<CareerCar['body']>({ hothatch: 'hatch', kart: 'kart', vwclub: 'hatch', rally: 'rally', transit: 'hatch', offroad: 'rally', pickup: 'rally', suv: 'rally', touring: 'coupe', gt4: 'coupe', gt3: 'coupe', supercar: 'coupe', hypercar: 'coupe', endurance: 'proto', formula: 'formula', f3: 'formula', f2: 'formula', f1: 'formula' })

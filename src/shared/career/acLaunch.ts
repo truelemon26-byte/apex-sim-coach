@@ -73,6 +73,8 @@ export interface LaunchSpec {
   player?: { ballastKg: number; restrictorPct: number }
   /** one-make cup: BALLAST 0 / RESTRICTOR 0 for every car, whatever the entries say */
   oneMake?: boolean
+  /** 4x4 BoP may exceed the usual 100 kg / 12% caps. Absent = the usual caps. */
+  balanceCaps?: { ballastKg: number; restrictorPct: number }
   /** v1.5.3: [SESSION_0] NAME shown by Content Manager / AC ("Sprint", "Timed Stage"); default from the session kind */
   sessionName?: string
   /** v1.5.4 AI braking: the track type, so race.ini never gets an AI_AGGRESSION above the road / light-car ceiling (aiBraking.ts) */
@@ -97,11 +99,11 @@ export interface LaunchSpec {
  * Ballast (kg, steps of 5, ≤ 100 kg and ≤ 8% of `massKg` when known) and restrictor (%, ≤ 12) as written to race.ini; a one-make cup is always 0/0.
  * v1.5.5: `stagePct` is the upgrade-stage restrictor every car in the field shares (stageSpec.ts), combined multiplicatively with the car's own trim.
  */
-export function safeBalance(ballastKg: number | undefined, restrictorPct: number | undefined, oneMake?: boolean, massKg?: number | null, stagePct = 0): { BALLAST: number; RESTRICTOR: number } {
+export function safeBalance(ballastKg: number | undefined, restrictorPct: number | undefined, oneMake?: boolean, massKg?: number | null, stagePct = 0, caps?: { ballastKg?: number; restrictorPct?: number }): { BALLAST: number; RESTRICTOR: number } {
   if (oneMake) return { BALLAST: 0, RESTRICTOR: 0 }
-  const cap = massKg ? ballastCap(massKg) : BALANCE_CAPS.ballastKg
+  const cap = caps?.ballastKg ?? (massKg ? ballastCap(massKg) : BALANCE_CAPS.ballastKg)
   const b = Math.max(0, Math.min(cap, Math.round((Number(ballastKg) || 0) / BALANCE_CAPS.ballastStep) * BALANCE_CAPS.ballastStep))
-  const x = Math.max(0, Math.min(BALANCE_CAPS.restrictorPct, Math.round(Number(restrictorPct) || 0)))
+  const x = Math.max(0, Math.min(caps?.restrictorPct ?? BALANCE_CAPS.restrictorPct, Math.round(Number(restrictorPct) || 0)))
   const sp = Math.max(0, Math.min(STAGE_RESTRICTOR.street, Math.round(Number(stagePct) || 0)))
   return { BALLAST: b, RESTRICTOR: sp ? combineRestrictor(x, sp) : x }
 }
@@ -142,16 +144,17 @@ export function buildRaceIni(s: LaunchSpec): string {
   sec.push(['RACE', {
     TRACK: s.track.folder, CONFIG_TRACK: s.track.layout ?? '', MODEL: s.car.model, MODEL_CONFIG: '', SKIN: s.car.skin ?? '',
     CARS: grid.length + 1, AI_LEVEL: Math.round(s.aiLevel), DRIFT_MODE: 0, RACE_LAPS: raceLapsOf(s.session, s.laps) ?? 0,
-    FIXED_SETUP: b(s.fixedSetup), PENALTIES: b(s.penalties), JUMP_START_PENALTY: s.jumpStartPenalty,
+    FIXED_SETUP: b(s.fixedSetup), PENALTIES: b(s.session === 'race' || s.session === 'stage' ? false : s.penalties), JUMP_START_PENALTY: s.jumpStartPenalty,
     // Ideal line is on for practice and qualifying, always off for the race (and a rally stage, which is the race).
     IDEAL_LINE: s.session === 'race' || s.session === 'stage' ? 0 : 1,
     // v1.5.2: CSP "new mode" selector (2REAL's traffic mode); only when 2REAL is driving this session
     ...(s.twoReal?.active ? { __CM_CUSTOM_MODE: s.twoReal.mode } : {})
   }])
-  sec.push(['CAR_0', { SETUP: '', SKIN: s.car.skin ?? '', MODEL: '-', MODEL_CONFIG: '', ...safeBalance(s.player?.ballastKg, s.player?.restrictorPct, s.oneMake, null, Math.max(0, (s.stageRestrictorPct ?? 0) - Math.max(0, s.playerPartsReliefPct ?? 0))), DRIVER_NAME: s.driverName, NATIONALITY: s.nationality ?? '' }])
+  const caps = s.balanceCaps
+  sec.push(['CAR_0', { SETUP: '', SKIN: s.car.skin ?? '', MODEL: '-', MODEL_CONFIG: '', ...safeBalance(s.player?.ballastKg, s.player?.restrictorPct, s.oneMake, null, Math.max(0, (s.stageRestrictorPct ?? 0) - Math.max(0, s.playerPartsReliefPct ?? 0)), caps), DRIVER_NAME: s.driverName, NATIONALITY: s.nationality ?? '' }])
   grid.forEach((g, i) => sec.push([`CAR_${i + 1}`, {
     MODEL: g.model, SKIN: g.skin ?? '', SETUP: '', MODEL_CONFIG: '', AI_LEVEL: Math.round(g.aiLevel), AI_AGGRESSION: safeAiAggression(g.aiAggression, { trackType: s.trackType, model: g.model }),
-    DRIVER_NAME: g.driverName, NATIONALITY: '', ...safeBalance(g.ballastKg, g.restrictorPct, s.oneMake, null, Math.max(0, (s.stageRestrictorPct ?? 0) - Math.max(0, g.fieldReliefPct ?? 0)))
+    DRIVER_NAME: g.driverName, NATIONALITY: '', ...safeBalance(g.ballastKg, g.restrictorPct, s.oneMake, null, Math.max(0, (s.stageRestrictorPct ?? 0) - Math.max(0, g.fieldReliefPct ?? 0)), caps)
   }]))
   const name = { practice: 'Practice', qualifying: 'Qualifying', race: 'Race', hotlap: 'Hotlap', timeattack: 'Time Attack', stage: 'Stage', freeroam: 'Free Roam' }[s.session]
   const session: Record<string, string | number> = { NAME: s.sessionName || name, TYPE: AC_SESSION_TYPE[s.session] }

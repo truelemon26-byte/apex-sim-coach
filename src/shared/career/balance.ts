@@ -12,7 +12,7 @@
 //            the briefing shows exactly what Liam got. Never a hidden handicap.
 import { indexAfter, type CarRating } from './perf'
 
-export interface BalanceOptions { enabled: boolean; tolerancePct: number; ballast: boolean; restrictor: boolean; equalisePlayer: boolean }
+export interface BalanceOptions { enabled: boolean; tolerancePct: number; ballast: boolean; restrictor: boolean; equalisePlayer: boolean; restrictorCapPct?: number; ballastCapKg?: number; ballastFrac?: number }
 export const BALANCE_DEFAULTS: BalanceOptions = { enabled: true, tolerancePct: 4, ballast: true, restrictor: true, equalisePlayer: false }
 /** Formula 1 grids stay within 1% of the reference car. */
 export const F1_TOLERANCE_PCT = 1
@@ -26,13 +26,19 @@ export function balanceOptionsFrom(s?: Partial<BalanceOptions> | null): BalanceO
   const t = Number(s?.tolerancePct)
   return { enabled: s?.enabled !== false, tolerancePct: Number.isFinite(t) && t > 0 ? Math.min(12, Math.max(1, t)) : BALANCE_DEFAULTS.tolerancePct, ballast: s?.ballast !== false, restrictor: s?.restrictor !== false, equalisePlayer: s?.equalisePlayer === true }
 }
-/** F1 never uses a band wider than 1%, even if Settings asks for more. Other series keep the chosen band. */
+/** 4x4 classes use a wider restrictor and ballast so a mixed class can still land within about 1.5%. */
+export const FOUR_BY_FOUR_CAPS = { restrictorPct: 75, ballastKg: 280, ballastFrac: 0.16 }
+export const FOUR_BY_FOUR_TOLERANCE_PCT = 1.5
+
+/** F1 never uses a band wider than 1%. 4x4 classes stay within 1.5% and equalise every car, the player included. */
 export function balanceForSeries(series: string, s?: Partial<BalanceOptions> | null): BalanceOptions {
   const b = balanceOptionsFrom(s)
-  return series === 'f1' ? { ...b, tolerancePct: Math.min(b.tolerancePct, F1_TOLERANCE_PCT) } : b
+  if (series === 'f1') return { ...b, tolerancePct: Math.min(b.tolerancePct, F1_TOLERANCE_PCT) }
+  if (series === 'offroad' || series === 'pickup' || series === 'suv') return { ...b, tolerancePct: Math.min(b.tolerancePct, FOUR_BY_FOUR_TOLERANCE_PCT), equalisePlayer: true, restrictorCapPct: FOUR_BY_FOUR_CAPS.restrictorPct, ballastCapKg: FOUR_BY_FOUR_CAPS.ballastKg, ballastFrac: FOUR_BY_FOUR_CAPS.ballastFrac }
+  return b
 }
 
-export const ballastCap = (massKg: number) => Math.floor(Math.min(BALANCE_CAPS.ballastKg, BALANCE_CAPS.ballastFrac * massKg) / BALANCE_CAPS.ballastStep) * BALANCE_CAPS.ballastStep
+export const ballastCap = (massKg: number, opt?: Pick<BalanceOptions, 'ballastCapKg' | 'ballastFrac'>) => Math.floor(Math.min(opt?.ballastCapKg ?? BALANCE_CAPS.ballastKg, (opt?.ballastFrac ?? BALANCE_CAPS.ballastFrac) * massKg) / BALANCE_CAPS.ballastStep) * BALANCE_CAPS.ballastStep
 const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); const n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : NaN }
 const pct = (a: number, b: number) => (a / b - 1) * 100
 const fmtPct = (x: number) => `${x >= 0 ? '+' : '−'}${Math.abs(x).toFixed(1)}%`
@@ -97,13 +103,13 @@ export interface Applied { ballastKg: number; restrictorPct: number; /** PI befo
 const NONE = (r?: CarRating): Applied => ({ ballastKg: 0, restrictorPct: 0, index: r?.index ?? null, indexAfter: r?.index ?? null, quality: r?.quality ?? 'none' })
 
 /** The ballast/restrictor that brings `r` down to `target`, within the caps. Cars at or below target get none. */
-export function trimTo(r: CarRating | undefined, target: number, opt: Pick<BalanceOptions, 'ballast' | 'restrictor'>): Applied {
+export function trimTo(r: CarRating | undefined, target: number, opt: Pick<BalanceOptions, 'ballast' | 'restrictor' | 'restrictorCapPct' | 'ballastCapKg' | 'ballastFrac'>): Applied {
   if (!r || r.index == null || r.quality !== 'measured' || !r.massKg) return NONE(r)
   if (!opt.ballast && !opt.restrictor) return NONE(r)
   if (r.index <= target * (1 + BALANCE_CAPS.minGapPct / 100)) return NONE(r)
   const need = 2 * Math.log(r.index / target) // required −ln(pw ratio)
-  const bMax = opt.ballast ? ballastCap(r.massKg) : 0
-  const xMax = opt.restrictor ? BALANCE_CAPS.restrictorPct : 0
+  const bMax = opt.ballast ? ballastCap(r.massKg, opt) : 0
+  const xMax = opt.restrictor ? (opt.restrictorCapPct ?? BALANCE_CAPS.restrictorPct) : 0
   const lbMax = Math.log((r.massKg + bMax) / r.massKg), lrMax = -Math.log(1 - xMax / 100)
   let lb = 0, lr = 0
   if (opt.ballast && opt.restrictor) { lb = Math.min(need / 2, lbMax); lr = Math.min(need - lb, lrMax); lb = Math.min(need - lr, lbMax) }
@@ -115,7 +121,7 @@ export function trimTo(r: CarRating | undefined, target: number, opt: Pick<Balan
 }
 
 /** Worst-case trim factor on PI with both levers at their caps for a typical car (used to pick the equalise target). */
-export const trimFloor = (opt: Pick<BalanceOptions, 'ballast' | 'restrictor'>) => Math.sqrt((opt.ballast ? 1 / (1 + BALANCE_CAPS.ballastFrac) : 1) * (opt.restrictor ? 1 - BALANCE_CAPS.restrictorPct / 100 : 1))
+export const trimFloor = (opt: Pick<BalanceOptions, 'ballast' | 'restrictor' | 'restrictorCapPct' | 'ballastFrac'>) => Math.sqrt((opt.ballast ? 1 / (1 + (opt.ballastFrac ?? BALANCE_CAPS.ballastFrac)) : 1) * (opt.restrictor ? 1 - (opt.restrictorCapPct ?? BALANCE_CAPS.restrictorPct) / 100 : 1))
 
 export interface FieldBalance {
   mode: 'off' | 'anchor-player' | 'equalise-all'

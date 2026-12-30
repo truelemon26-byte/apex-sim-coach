@@ -398,6 +398,18 @@ export function buildInbox(st: CareerState): Email[] {
     out.push({ id: `cal:${x.id}`, at: `${x.arrivedOn}T09:00:00.000Z`, from: { name: x.from, role: x.role ?? EMAIL_CAT_LABEL[cat] }, category, filters, subject: x.title, preview: x.body.length > 140 ? `${x.body.slice(0, 137)}…` : x.body,
       sections: [{ kind: 'text', text: x.body }, { kind: 'terms', title: 'Career calendar', rows: [{ label: 'Arrived', value: fmtDay(x.arrivedOn) }, { label: 'Type', value: EMAIL_CAT_LABEL[cat] + (x.major ? ' · major' : '') }] }], actions, priority: x.major ? 'high' : 'normal' })
   }
+  for (const entry of st.penaltyLog ?? []) {
+    const rows = entry.offences.map((o) => [`Lap ${o.lap}`, o.note, `Car ${o.offender}`, o.victim == null ? '—' : `Car ${o.victim}`, String(o.points)])
+    out.push({
+      id: `stewards:${entry.roundId}`, at: entry.at, from: { name: 'Race stewards', role: 'Championship office' }, category: 'league', filters: ['team'],
+      subject: 'Stewards’ report', preview: `${entry.offences.length} offence${entry.offences.length === 1 ? '' : 's'} judged after the race. League points have been adjusted.`,
+      sections: [
+        { kind: 'text', text: 'No drive-through or time penalty was given during the race. The jump-start pit hold is unchanged. These points were moved on the league table after the flag.' },
+        { kind: 'table', title: 'Offences', head: ['Lap', 'Offence', 'Offender', 'Victim', 'Points'], rows }
+      ],
+      actions: [{ kind: 'jump', tab: 'season', label: 'League table' }], priority: 'high'
+    })
+  }
   const seen = new Set<string>()
   return out.filter((e) => (seen.has(e.id) ? false : (seen.add(e.id), true))).sort((a, b) => b.at.localeCompare(a.at))
 }

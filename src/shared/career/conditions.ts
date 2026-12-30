@@ -16,6 +16,7 @@
 //    (Pure install guide: "select the Pure weather script"), headlights switched with the AI at night
 //    ([MISCELLANEOUS] SWITCH_HEADLIGHTS_WITH_AI=1) and CSP seasonal track adjustments on (track_adjustments.ini [SEASONS]).
 import type { SeriesId, TrackType } from './catalog'
+import { isRallySeries } from './fourByFour'
 
 export type TimeOfDay = 'day' | 'dusk' | 'night'
 export type ClimateSeason = 'spring' | 'summer' | 'autumn' | 'winter'
@@ -180,7 +181,7 @@ export function nightPlanFor(season: { id: string; series: SeriesId | string; ro
   if (round.index > half) {
     const street = round.track.type === 'street'
     const endurance = season.series === 'endurance'
-    return { timeOfDay: 'night', eventName: street ? pick(STREET_NIGHT, 's') : endurance ? pick(ENDURANCE_NIGHT, 'e') : season.series === 'kart' ? pick(KART_NIGHT, 'k') : season.series === 'rally' || season.series === 'offroad' ? pick(RALLY_NIGHT, 'r') : pick(NIGHT_EVENT_NAMES, 'n'), floodlit: true }
+    return { timeOfDay: 'night', eventName: street ? pick(STREET_NIGHT, 's') : endurance ? pick(ENDURANCE_NIGHT, 'e') : season.series === 'kart' ? pick(KART_NIGHT, 'k') : isRallySeries(season.series) ? pick(RALLY_NIGHT, 'r') : pick(NIGHT_EVENT_NAMES, 'n'), floodlit: true }
   }
   // first half is always daylight
   return { timeOfDay: 'day', eventName: null, floodlit: false }
