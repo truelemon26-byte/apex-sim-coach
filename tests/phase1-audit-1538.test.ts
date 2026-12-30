@@ -71,14 +71,14 @@ describe('tier profiles: manufacturer clubs follow their parent series', () => {
 
 describe('seat renewals: salary stays within the band', () => {
   it('a huge existing contract is renewed at no more than 2× the team salary', () => {
-    const team = TEAMS.find((t) => t.id === 'redline')!
+    const team = TEAMS.find((t) => t.id === 'rw-dynamics')!
     const st = fixtureCareer(0, { seasons: [fixtureSeason(6, { done: true, pos: 1 })], team: { id: team.id, since: AT } as never, contract: { teamId: team.id, salary: team.salary * 50, podiumBonus: 100, since: AT, seasonId: 'S0' } })
     const renewal = seatOffers(st).find((o) => o.kind === 'renewal')!
     expect(renewal.salary).toBeLessThanOrEqual(team.salary * SALARY_BAND.max)
     expect(clampSalary(team, team.salary * 0.1)).toBe(team.salary * SALARY_BAND.min)
   })
   it('ten title-winning seasons in a row do not compound the salary without limit', () => {
-    const team = TEAMS.find((t) => t.id === 'redline')!
+    const team = TEAMS.find((t) => t.id === 'rw-dynamics')!
     let salary = team.salary
     for (let i = 0; i < 10; i++) {
       const st = fixtureCareer(0, { seasons: [fixtureSeason(6, { done: true, pos: 1, id: 'S' + i, number: i + 1 })], team: { id: team.id, since: AT } as never, contract: { teamId: team.id, salary, podiumBonus: 100, since: AT, seasonId: 'S' + (i - 1) } })
@@ -115,10 +115,10 @@ describe('story emails can be answered from the inbox', () => {
     const choices = mail.actions.filter((a) => a.kind === 'story-choice')
     expect(choices.map((a) => (a as { choice: string }).choice)).toEqual(['data', 'feel'])
     expect(mail.actions.some((a) => a.kind === 'jump')).toBe(true)
-    const withSponsor = advanceStory(fixtureCareer(4, { sponsors: [{ id: 'gridlock', since: AT, met: [] } as never] }), AT)
+    const withSponsor = advanceStory(fixtureCareer(4, { sponsors: [{ id: 'rw-bosch', since: AT, met: [] } as never] }), AT)
     const promo = buildInbox(withSponsor).find((m) => m.id === 'story:d2-promo')!
     expect(promo).toBeTruthy()
-    expect(promo.from.name).toBe(SPONSORS.find((s) => s.id === 'gridlock')!.name)
+    expect(promo.from.name).toBe(SPONSORS.find((s) => s.id === 'rw-bosch')!.name)
   })
   it('answering applies the consequences, marks the email read and removes the reply buttons', () => {
     const st = advanceStory(fixtureCareer(1), AT)

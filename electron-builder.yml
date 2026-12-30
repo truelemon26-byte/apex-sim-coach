@@ -32,6 +32,11 @@ extraResources:
   - from: resources/startup
     to: startup
     filter: ["intro.webm"]
+  - from: resources/spotify-watch.ps1
+    to: spotify-watch.ps1
+  - from: release-artifacts/spotwheel
+    to: spotwheel
+    filter: ["SpotWheel.exe", "spotify-watch.ps1"]
   # v1.5.47: Ship licence, third-party notices and README alongside the app
   - from: LICENSE
     to: LICENSE

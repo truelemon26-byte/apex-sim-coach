@@ -57,15 +57,13 @@ const ODDS = [
   { id: 'apexbetracing', handle: 'ApexBetRacing', name: 'ApexBet Racing', colour: '#22c55e', location: 'Odds room', bio: 'Head-to-heads, rival markets and title boosts across the ladder. Fictional in-game odds for entertainment.' },
   { id: 'paddocklineuk', handle: 'PaddockLineUK', name: 'Paddock Line UK', colour: '#38bdf8', location: 'Pit lane gantry', bio: 'Cross-class favourites and form guides. Prices move with the timing screens. In-game flavour, no real-money betting.' }
 ]
-/** Teams for the classes the career catalogue has no team for yet (fictional). */
+/** Extra paddock teams, using real names from the drive-14 junior catalogue. */
 const EXTRA_TEAMS: { id: string; name: string; colour: string; series: SeriesId[]; base: string }[] = [
-  { id: 'kinetic', name: 'Kinetic Karting Academy', colour: '#f43f5e', series: ['kart'], base: 'Whilton Mill, UK' },
-  { id: 'saltire', name: 'Saltire Touring', colour: '#3b82f6', series: ['touring'], base: 'Knockhill, UK' },
-  { id: 'ironbridge', name: 'Ironbridge GT', colour: '#64748b', series: ['gt4', 'gt3'], base: 'Donington Park, UK' },
-  { id: 'vantage', name: 'Vantage Prototype Racing', colour: '#14b8a6', series: ['endurance'], base: 'Le Mans, FR' },
-  { id: 'meridian', name: 'Meridian Junior Formula', colour: '#f59e0b', series: ['formula'], base: 'Brackley, UK' }
+  { id: 'rw-campos', name: 'Campos Racing', colour: '#f43f5e', series: ['kart', 'f3'], base: 'Valencia, ES' },
+  { id: 'rw-dams', name: 'DAMS Lucas Oil', colour: '#3b82f6', series: ['f2'], base: 'Le Mans, FR' },
+  { id: 'rw-rodin', name: 'Rodin Motorsport', colour: '#64748b', series: ['f2', 'f3'], base: 'Cambridge, UK' }
 ]
-const TEAM_BASE: Record<string, string> = { redline: 'Brands Hatch, UK', northern: 'Croft, UK', gravelworks: 'Dovey Forest, Wales', apexworks: 'Banbury, UK' }
+const TEAM_BASE: Record<string, string> = { 'rw-dynamics': 'West Kingsdown, UK', 'rw-wsr': 'Totton, UK', 'rw-msport': 'Cockermouth, UK', 'rw-motorbase': 'Hampshire, UK' }
 const FIRST = ['Rory', 'Mateo', 'Hannah', 'Luca', 'Elise', 'Ben', 'Yuki', 'Sam', 'Clara', 'Aiden', 'Maya', 'Viktor', 'Grace', 'Theo', 'Ruby', 'Jude', 'Ines', 'Kai', 'Nadia', 'Oskar', 'Tess', 'Ezra', 'Leah', 'Arlo']
 const LAST = ['Calder', 'Silva', 'Okafor', 'Bianchi', 'Moreau', 'Ashworth', 'Tanabe', 'Whitlock', 'Jensen', 'Brooks', 'Patel', 'Novak', 'Lindqvist', 'Castell', 'Hargreaves', 'Quinn', 'Varga', 'Mensah', 'Rossi', 'Kowalski', 'Dunmore', 'Achebe', 'Lark', 'Sato']
 

@@ -32,6 +32,7 @@ import { tierPrizeScale, tierReputation } from './tierProfiles'
 
 import { addDays, dayOf, raceSunday } from './conditions'
 import { migrateSponsors, reviewSponsorSeason, sponsorClash, sponsorDeal, sponsorSlotCount } from './sponsorCareer'
+import { restoreTeamId } from './brandRestore'
 import { parcFermeBlock } from './parcFerme'
 import { ensureRoster, type RivalChallenge, type RivalProfile } from './rivals'
 import { carryFollowers, followersFor, promoteDrivers } from './driverPersona'
@@ -318,6 +319,8 @@ export function migrateCareer(raw: unknown): CareerState {
     merged.blockedTracks = Array.isArray(merged.blockedTracks) ? [...new Set(merged.blockedTracks.filter((k) => typeof k === 'string' && k))] : []
     merged.seasons = (Array.isArray(merged.seasons) ? merged.seasons : []).map((se) => (se.region && regionById(se.region) ? se : { ...se, region: inferRegion(Array.isArray(se.rounds) ? se.rounds : []) }))
     merged.penaltyLog = Array.isArray(merged.penaltyLog) ? merged.penaltyLog : []
+    if (merged.team?.id) merged.team = { ...merged.team, id: restoreTeamId(merged.team.id) }
+    if (merged.contract?.teamId) merged.contract = { ...merged.contract, teamId: restoreTeamId(merged.contract.teamId) }
     // Drive-19: an old 4x4 season follows the car into Pickup or Performance SUV.
     merged.seasons = merged.seasons.map((se) => {
       if (se.series !== 'offroad') return se

@@ -7,7 +7,9 @@ import { useApp } from './store'
 import { useCareer } from './career'
 import { onVoiceover, simRunning, voBusy } from './voiceover'
 import { onSpeaking } from './voice'
-import { DUCK_MS, FADE_IN_MS, FADE_OUT_MS, SOUNDTRACK, musicTarget, playOrder, soundtrackSettings, type SoundtrackTrack } from '@shared/soundtrack'
+import { DUCK_MS, FADE_IN_MS, FADE_OUT_MS, SOUNDTRACK, playOrder, soundtrackSettings, type SoundtrackTrack } from '@shared/soundtrack'
+import { decideMusic, type NowPlaying, type SpotifyStatus } from '@shared/spotifyMusic'
+import { api } from './api'
 
 const AUDIO = import.meta.glob('../../../../resources/soundtrack/*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
 const ART = import.meta.glob('../../../../resources/soundtrack/art/*.{webm,webp}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
@@ -26,8 +28,9 @@ export interface SoundtrackUi {
   playing: boolean
   /** bumps each time a new track starts (the widget slides in, then collapses) */
   startedSeq: number
+  spotify: NowPlaying | null
 }
-export const useSoundtrack = create<SoundtrackUi>(() => ({ track: null, playing: false, startedSeq: 0 }))
+export const useSoundtrack = create<SoundtrackUi>(() => ({ track: null, playing: false, startedSeq: 0, spotify: null }))
 
 let audio: HTMLAudioElement | null = null
 let order: number[] = []
@@ -40,6 +43,9 @@ let rampMs = FADE_IN_MS
 let installed = false
 /** The listener pressed the one pause/play button. tick() must not resume until they press it again. */
 let userPaused = false
+let spotifyStatus: SpotifyStatus = 'unknown'
+let spotifyNow: NowPlaying | null = null
+let revealed = true
 
 const settings = () => soundtrackSettings(useApp.getState().settings)
 const voiceBusy = () => voBusy() || genSpeaking
@@ -95,7 +101,10 @@ function startTrack(idx: number) {
 export function tick(advance = false) {
   if (userPaused && !advance) return
   const s = settings()
-  const want = musicTarget({ settings: s, simRunning: simRunning(), voiceBusy: voiceBusy() })
+  const decision = decideMusic({ soundtrackEnabled: s.enabled, userPaused, sessionRunning: simRunning(), revealed, spotify: spotifyStatus, narrationBusy: voiceBusy(), volume: s.volume, duck: s.duck })
+  const want = decision.soundtrack
+  useSoundtrack.setState({ spotify: decision.showSpotify ? spotifyNow : null })
+  try { void api.spotify?.duck(decision.duckSpotify) } catch { /* preload absent in tests */ }
   if (want === 0) {
     if (!audio || (target === 0 && (audio.paused || fadeTimer))) return
     rampMs = FADE_OUT_MS
@@ -137,7 +146,7 @@ export function skipTrack() {
   if (idx == null) return
   startTrack(idx)
   rampMs = DUCK_MS
-  target = musicTarget({ settings: settings(), simRunning: false, voiceBusy: voiceBusy() })
+  target = decideMusic({ soundtrackEnabled: settings().enabled, userPaused, sessionRunning: false, revealed, spotify: spotifyStatus, narrationBusy: voiceBusy(), volume: settings().volume, duck: settings().duck }).soundtrack
   runFade()
 }
 /** Stop at once (tray hand-off, tests). */
@@ -150,7 +159,8 @@ export function stopSoundtrack() {
 }
 /** Test hook: the live audio element's volume and paused state. */
 export const _audioState = () => (audio ? { volume: audio.volume, paused: audio.paused, src: audio.src, target } : null)
-export function _resetForTests() { stopSoundtrack(); order = []; pos = -1; lastIdx = null; genSpeaking = false; userPaused = false; useSoundtrack.setState({ track: null, playing: false, startedSeq: 0 }) }
+export function _resetForTests() { stopSoundtrack(); order = []; pos = -1; lastIdx = null; genSpeaking = false; userPaused = false; spotifyStatus = 'unknown'; spotifyNow = null; revealed = true; useSoundtrack.setState({ track: null, playing: false, startedSeq: 0, spotify: null }) }
+export function _setSpotify(now: NowPlaying) { spotifyNow = now; spotifyStatus = now.status; tick() }
 export function _setGenSpeaking(v: boolean) { genSpeaking = v; tick() }
 
 export function installSoundtrack(): () => void {
@@ -162,9 +172,15 @@ export function installSoundtrack(): () => void {
   // a launch fades out at once; the result clearing acLaunch lets it come back
   offs.push(useCareer.subscribe((n, p) => { if (!!n.acLaunch !== !!p.acLaunch) tick() }))
   offs.push(useApp.subscribe((n, p) => { if (n.settings?.soundtrack !== p.settings?.soundtrack) { if (n.settings?.soundtrack?.shuffle !== p.settings?.soundtrack?.shuffle) { order = []; pos = -1 } tick() } }))
-  // live telemetry ends without an event: re-check once a second
-  const iv = setInterval(() => tick(), 1000)
-  offs.push(() => clearInterval(iv))
+  // Spotify updates arrive as media-session events. No poll while a race is running.
+  offs.push(api.spotify?.onNow((raw) => {
+    const now = raw as NowPlaying
+    if (!now || simRunning()) return
+    spotifyNow = now
+    spotifyStatus = now.status
+    tick()
+  }) ?? (() => {}))
+  api.spotify?.now().then((now) => { if (!simRunning()) { spotifyNow = now; spotifyStatus = now.status; tick() } }).catch(() => {})
   tick()
   return () => { offs.forEach((f) => f()); stopSoundtrack(); installed = false }
 }
