@@ -7,6 +7,7 @@ import { demoEntries, exportMarkerMemo, importMarkerMemo, scanTracks } from './s
 import { store } from '../storage'
 import { purgeBadEntries } from '../../shared/tracklib/validate'
 import { isRetiredTrack } from '../../shared/tracklib/retired'
+import { beginContentScan } from '../contentGate'
 
 const FILE = 'tracklib.json'
 const MARKERS_FILE = 'routemarkers.json'
@@ -31,6 +32,7 @@ export class TrackLibraryService {
   private async save() { await store.writeJson(FILE, this.lib) }
 
   async rescan(extra: { sim: SimId; path: string }[]): Promise<TrackLibrary> {
+    if (!beginContentScan('tracks')) return this.load()
     if (this.scanning) return this.scanning
     this.scanning = (async () => {
       await this.load()

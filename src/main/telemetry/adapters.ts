@@ -22,6 +22,8 @@ export interface Adapter {
   start(emit: Emit): void
   stop(): void
   status(): ConnectorStatus
+  /** During a race, unused sims drop to a slow poll so shared-memory opens do not run at 60 Hz. */
+  setQuiet?(quiet: boolean): void
 }
 
 const now = () => performance.now() / 1000
@@ -107,6 +109,10 @@ abstract class ShmAdapter implements Adapter {
   /** v1.5.33: a poll that throws is counted; a run of failures closes the mappings and re-opens them with backoff. */
   protected failures = 0
   protected backoff = new Backoff(500, 8000)
+  /** When true this adapter is not the sim being driven: poll slowly. */
+  quiet = false
+  private lastPollAt = 0
+  setQuiet(quiet: boolean) { this.quiet = quiet }
   start(emit: Emit) {
     if (this.timer || !SharedMemory.supported()) return
     // An emit that throws (a consumer bug) must not count as a shared-memory failure, and must never stop the poll.
@@ -114,6 +120,10 @@ abstract class ShmAdapter implements Adapter {
     this.timer = setInterval(() => {
       const t = Date.now()
       if (!this.backoff.due(t)) return
+      // Live AC stays at 60 Hz. A quiet adapter, or one whose mapping is not open, checks far less often.
+      const gap = this.quiet ? 1000 : 0
+      if (gap && t - this.lastPollAt < gap) return
+      this.lastPollAt = t
       try { this.poll(safeEmit); this.failures = 0 } catch (e) {
         const msg = (e as Error).message
         if (this.pollError !== msg) console.error(`[${this.id}] shared-memory poll failed:`, msg)

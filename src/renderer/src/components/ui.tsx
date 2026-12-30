@@ -57,7 +57,7 @@ export function Ring({ value, size = 120, stroke = 10, color = 'url(#ringGrad)',
   const calm = useCalm()
   return (
     <div style={{ position: 'relative', width: size, height: size }}>
-      <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
+      <svg className="ui-ring" width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
         <defs>
           <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#ff2d55" /><stop offset="100%" stopColor="#ff9a1a" /></linearGradient>
           <linearGradient id="ringCool" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#22d3ee" /><stop offset="100%" stopColor="#6366f1" /></linearGradient>

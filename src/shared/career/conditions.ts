@@ -180,7 +180,7 @@ export function nightPlanFor(season: { id: string; series: SeriesId | string; ro
   if (round.index > half) {
     const street = round.track.type === 'street'
     const endurance = season.series === 'endurance'
-    return { timeOfDay: 'night', eventName: street ? pick(STREET_NIGHT, 's') : endurance ? pick(ENDURANCE_NIGHT, 'e') : season.series === 'kart' ? pick(KART_NIGHT, 'k') : season.series === 'rally' ? pick(RALLY_NIGHT, 'r') : pick(NIGHT_EVENT_NAMES, 'n'), floodlit: true }
+    return { timeOfDay: 'night', eventName: street ? pick(STREET_NIGHT, 's') : endurance ? pick(ENDURANCE_NIGHT, 'e') : season.series === 'kart' ? pick(KART_NIGHT, 'k') : season.series === 'rally' || season.series === 'offroad' ? pick(RALLY_NIGHT, 'r') : pick(NIGHT_EVENT_NAMES, 'n'), floodlit: true }
   }
   // first half is always daylight
   return { timeOfDay: 'day', eventName: null, floodlit: false }

@@ -254,7 +254,24 @@ export function parseRaceOut(raw: unknown, expect: { car: string; track: string 
   if (s.type === 3 && Array.isArray(s.raceResult)) {
     for (const car of s.raceResult) if (Number.isInteger(car) && car >= 0 && car < players.length) listed.add(car)
   }
-  const finish = s.type === 3 && Array.isArray(s.raceResult) ? finishOrder(s.raceResult, players.length) : []
+  let finish = s.type === 3 && Array.isArray(s.raceResult) ? finishOrder(s.raceResult, players.length) : []
+  // A result file written before every car has finished lists only the cars AC has classified.
+  // Cars it skipped are placed by laps completed, then total time, so a lapped car is not
+  // dropped behind a car that completed fewer laps just because of its grid index.
+  if (finish.length > 1 && Array.isArray(s.raceResult)) {
+    const listed = new Set(s.raceResult.filter((car) => Number.isInteger(car) && car >= 0 && car < players.length))
+    const missing = finish.filter((car) => !listed.has(car))
+    if (missing.length && missing.length < finish.length) {
+      const lapsOf = (car: number) => (s.laps ?? []).filter((l) => l.car === car && l.time > 0).length
+      const totalOf = (car: number) => {
+        const stamped = Array.isArray(s.lapstotal) ? Number(s.lapstotal[car]) : 0
+        if (stamped > 0) return stamped
+        return (s.laps ?? []).filter((l) => l.car === car && l.time > 0).reduce((a, l) => a + l.time, 0)
+      }
+      missing.sort((a, b) => lapsOf(b) - lapsOf(a) || totalOf(a) - totalOf(b) || a - b)
+      finish = [...finish.filter((car) => listed.has(car)), ...missing]
+    }
+  }
   if (finish.length > 1) {
     finish.forEach((car, i) => order.push({ name: players[car]?.name ?? `Car ${car}`, car: players[car]?.car ?? '', position: i + 1 }))
     const i = finish.indexOf(0)

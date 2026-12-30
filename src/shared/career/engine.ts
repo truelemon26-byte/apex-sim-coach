@@ -911,7 +911,7 @@ export function eventCosts(st: CareerState, season: Season, round: Round, car: C
   // Phase 2 (B3): mechanical wear: upkeep rises after the car's 12th event (capped), see seasonEconomy.ts
   const wf = wearFactor(st.cars.find((c) => c.uid === season.carUid)?.events ?? 0)
   lines.push({ kind: 'maintenance', label: 'Maintenance & wear', amount: Math.round(car.price * MAINTENANCE_RATE * red * wf), note: wf > 1 ? `Mechanical wear +${Math.round((wf - 1) * 100)}%` : undefined })
-  const wages = st.staff.filter((id) => !(id === 'codriver' && season.series !== 'rally')).reduce((a, id) => a + STAFF.find((x) => x.id === id)!.wage, 0)
+  const wages = st.staff.filter((id) => !(id === 'codriver' && season.series !== 'rally' && season.series !== 'offroad')).reduce((a, id) => a + STAFF.find((x) => x.id === id)!.wage, 0)
   if (wages) lines.push({ kind: 'wages', label: 'Staff wages', amount: wages })
   return lines
 }
@@ -1042,7 +1042,7 @@ export function settleRound(st: CareerState, roundId: string, o: Outcome, car: C
   const ev = EVENT_TIERS[season.tier - 1]
   const pos = Math.max(1, Math.min(Math.max(12, season.rivals.length + 1), Math.round(o.position)))
   const points = POINTS[pos - 1] ?? 0
-  const rally = season.series === 'rally'
+  const rally = season.series === 'rally' || season.series === 'offroad'
   // v1.5.1 bigger grids: beyond P12 the prize tapers from the P12 prize (5% a place, at least half)
   const basePrize = ev.prize[pos - 1] ?? Math.round(ev.prize[ev.prize.length - 1] * Math.max(0.5, 1 - 0.05 * (pos - ev.prize.length)))
   // v1.5.36 (A1): GT4 / GT3 / Endurance / Formula prizes scale with the tier profile (tierProfiles.ts); 1 elsewhere

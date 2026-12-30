@@ -4,8 +4,11 @@ import { APP_TITLE } from '../shared/appVersion'
 import { ElevenKeyStore, ElevenVoiceCache, elevenQuota } from './elevenlabs'
 import { elevenSettings, elevenUsable, type ElevenKind } from '../shared/voice/eleven'
 import { ContentWatcher } from './contentWatch'
+import { contentFingerprint, fingerprintMatches, type ContentFingerprint } from './contentCache'
+import { contentSessionActive, setContentSessionActive } from './contentGate'
+import { scanAcContent } from './modScan'
 import { crashHint } from './ac/crash'
-import { installCrashHandlers, log } from './log'
+import { flushLogs, installCrashHandlers, log } from './log'
 import { installGlobalFetchGuard, installSessionGuard } from './netGuard'
 import { basename, join } from 'path'
 import { homedir } from 'os'
@@ -28,7 +31,7 @@ import { parseIbt } from './telemetry/decoders/iracing'
 import { LapRecorder } from '../shared/recorder'
 import type { DriverProfile, Session, Settings, SimId, TelemetryFrame } from '../shared/types'
 import { clearVoiceCache, installKokoro, installPiper, KOKORO_VOICES, KokoroVoice, kokoroSpeak, kokoroStatus, listPacks, packClip, packsDir, PIPER_VOICES, piperSpeak, piperStatus, PiperVoiceId, stopKokoro, warmKokoro, writeExamplePack } from './voice'
-import { ensurePiperVoice, synthesizeSpeech } from './tts'
+import { ensurePiperVoice } from './tts'
 import { TrackLibraryService } from './tracks/service'
 import { CarLibraryService } from './cars/service'
 import { rememberT300Fans, setT300Fans, t300Status } from './t300'
@@ -43,7 +46,7 @@ import { pinSkin } from '../shared/career/engine'
 import { acModelFor } from '../shared/career/careerLaunch'
 import { allCareerCars, type CarLink } from '../shared/career/mapping'
 import { careerCarById } from '../shared/career/catalog'
-import { closeAcGracefully, detectEnv, ensureContentManager, launchAc, processRunning, processState, readRaceOut, readRaceOutSettled, waitForResult, type AcEnv, type LaunchHandle } from './ac/launcher'
+import { acRootFrom, cacheWeathers, closeAcGracefully, detectEnv, ensureContentManager, launchAc, processRunning, processState, readRaceOut, readRaceOutSettled, scanWeathers, waitForResult, type AcEnv, type LaunchHandle } from './ac/launcher'
 import { LiveRaceTracker, buildLatch, parseLatch, type FinishLatch } from '../shared/career/finishLatch'
 import { OdoCheckpointer, parseCheckpoint, settleMetres, type OdoCheckpoint } from '../shared/career/freeRoamCheckpoint'
 import { JumpStartWatch, SessionEndMonitor, endKindFor, sessionFrameLog, type JumpBanner } from '../shared/career/sessionEnd'
@@ -239,7 +242,7 @@ function watchFrame(f: Record<string, unknown>) {
     writeLatch(w.latch).catch(() => {})
   }
   const now = Date.now()
-  if (now - w.loggedAt > 5000) {
+  if (now - w.loggedAt > 30000) {
     w.loggedAt = now
     log.telem('session watch', { tag: w.tagId, frames: w.frames, ...sessionFrameLog(f as never, w.monitor?.waiting() ?? 'no end check') })
   }
@@ -598,17 +601,8 @@ app.whenReady().then(async () => {
   ipcMain.handle('voice:status', () => ({ piper: piperStatus(), kokoro: kokoroStatus(), kokoroVoices: KOKORO_VOICES, voices: PIPER_VOICES, packs: listPacks().map(({ dir, ...p }) => ({ ...p, dir })), packsDir: packsDir() }))
   ipcMain.handle('voice:install', async (_e, voice: PiperVoiceId) => installPiper(voice, (label, pct) => send('voice:progress', { label, pct })))
   ipcMain.handle('voice:installKokoro', async () => installKokoro((label, pct) => send('voice:progress', { label, pct })))
-  /** Unified TTS: voice-pack clip -> selected narrator -> other neural engine -> null (renderer uses the system voice). */
-  ipcMain.handle('voice:speak', async (_e, req: { style?: unknown; text: string; key?: string; voice: PiperVoiceId; rate: number; pack: string; engine?: 'kokoro' | 'piper' | 'system'; kokoroVoice?: KokoroVoice; narrator?: { engine: 'kokoro' | 'piper'; rawId: string } }) => {
-    const narrator = req.engine === 'system' ? undefined : req.narrator
-    const engine = req.engine === 'system' ? 'system' : narrator?.engine ?? req.engine
-    const voiceId = narrator?.rawId ?? (engine === 'piper' ? req.voice : req.kokoroVoice)
-    const num = (v: unknown, a: number, b: number) => (typeof v === 'number' && isFinite(v) ? Math.max(a, Math.min(b, v)) : undefined)
-    const st = isPlainObject(req.style) ? req.style as Record<string, unknown> : undefined
-    const style = st ? { speed: num(st.speed, 0.8, 1.25), noiseScale: num(st.noiseScale, 0.3, 1.2), noiseW: num(st.noiseW, 0.3, 1.3) } : undefined
-    const r = await synthesizeSpeech(req.text, voiceId, engine, { key: req.key, pack: req.pack, rate: req.rate, kokoroVoice: req.kokoroVoice, piperVoice: req.voice, style }, (label, pct, voice) => send('voice:download', { label, pct, voice }))
-    return r.file ? { url: `apexaudio://clip/?f=${encodeURIComponent(allowAudio(r.file))}`, engine: r.engine, notes: r.notes } : null
-  })
+  /** Narration is pre-recorded only. Runtime TTS (Kokoro, Piper, system) is disabled so a missing clip stays silent. */
+  ipcMain.handle('voice:speak', async () => null)
   /** Download a Piper voice model on demand (when selected or previewed). */
   ipcMain.handle('voice:ensurePiper', async (_e, rawId: string) => {
     try {
@@ -840,6 +834,9 @@ app.whenReady().then(async () => {
     if (freeRoamOdo?.tagId === spec.tag.id) freeRoamOdo = null
     const sw = sessionWatch?.tagId === spec.tag.id ? sessionWatch : null
     if (sw) sessionWatch = null
+    manager?.setSessionLive(false)
+    setContentSessionActive(false)
+    watcher.resume()
     const damage: Zones | null = sw?.damage.result() ?? null
     // v1.5.33: the finish latch (in memory, or on disk after an app restart mid-race) is evidence the session finished
     if (sw?.latch) { sw.tracker.flushPending(); sw.latch = { ...sw.latch, ...sw.tracker.snapshot() } }
@@ -862,6 +859,7 @@ app.whenReady().then(async () => {
   }
   ipcMain.handle('ac:launch', async (_e, spec: LaunchSpec, preferDirect?: boolean) => {
     if (!isPlainObject(spec) || !isPlainObject(spec.car) || !isPlainObject(spec.track) || !isPlainObject(spec.tag) || typeof spec.car.model !== 'string' || typeof spec.track.folder !== 'string') return { ok: false, error: 'Invalid launch request.' }
+    await refreshContentIfStale('before launch')
     const lib = await cars.load()
     const env = harness?.env() ?? await detectEnv(lib.cars, app.getPath('documents'))
     if (env.method === 'unavailable') return { ok: false, error: env.notes.join(' ') }
@@ -905,6 +903,9 @@ app.whenReady().then(async () => {
       await writeLatch(null) // a latch left by an earlier session never applies to this one
       sessionWatch = ['weekend', 'stage', 'cup', 'rival', 'tryout'].includes(spec.tag.kind) ? { tagId: spec.tag.id, kind: spec.tag.kind === 'tryout' ? 'tryout' : spec.session, track: spec.track.folder, car: spec.car.model, targetLaps: spec.laps ?? null, monitor: endKind ? new SessionEndMonitor({ kind: endKind, laps: spec.laps, track: spec.track.folder, car: spec.car.model }) : null, damage: new DamageTracker(), autoEnded: null, finishedReason: null, closing: false, frames: 0, loggedAt: 0, jump: endKind === 'race' && spec.tag.kind !== 'tryout' ? new JumpStartWatch() : null, jumpPhase: null, jumpShown: null, tracker: new LiveRaceTracker(), latch: null, latchVersion: 0, latchSavedAt: 0 } : null
       log.telem('session watch started', { tag: spec.tag.id, kind: spec.tag.kind, session: spec.session, laps: spec.laps ?? null, track: spec.track.folder, endCheck: endKind })
+      manager?.setSessionLive(true)
+      setContentSessionActive(true)
+      watcher.pause()
       watching = h
       // v1.5.1: the sponsor try-out (and "Re-run benchmark") also benchmarks the PC while AC runs
       const bench = spec.tag.kind === 'tryout' || spec.tag.kind === 'bench' ? await startBench({ id: spec.tag.id, dir: join(dataDir(), 'bench', 'raw'), presentMonPath: settings.presentMonPath, dataDir: dataDir() }).catch(() => null) : null
@@ -1137,10 +1138,32 @@ ipcMain.handle('updates:check', async () => checkForUpdates(app.getVersion()))
   warmKokoro()
   // v1.4.4: rescan AC/CM cars and tracks at every start-up (background), then tell the renderer so Career can
   // diff against what it last saw ("New content detected"); then watch content/cars + content/tracks.
+  const progress = (message: string, done = false) => { startupStatus(message); send('content:progress', { message, done }) }
   const rescanAll = async (reason: string) => {
-    await Promise.all([tracks.rescan(settings.trackFolders ?? []).catch(() => null), cars.load().then(() => cars.rescan(settings.trackFolders ?? [])).catch(() => null)])
+    progress('Scanning tracks…')
+    await tracks.rescan(settings.trackFolders ?? []).catch(() => null)
+    progress('Scanning cars…')
+    await cars.load().then(() => cars.rescan(settings.trackFolders ?? [])).catch(() => null)
+    const acRoot = acRootFrom((await cars.load()).cars)
+    progress('Scanning mods and weather…')
+    await scanAcContent(acRoot).catch(() => null)
+    cacheWeathers(acRoot, await scanWeathers(acRoot))
+    progress('Scanning skins…')
+    for (const car of (await cars.load()).cars) if (car.sim === 'ac' && car.path) await listAcSkins(car.id, (await cars.load()).cars).catch(() => [])
+    const fp = await contentFingerprint(acRoot)
+    await store.writeJson('content-fingerprint.json', fp).catch(() => {})
     send('tracks:changed', null); send('cars:changed', null); send('content:changed', { reason })
+    progress('Content scan finished', true)
   }
+  const refreshContentIfStale = async (reason: string) => {
+    const lib = await cars.load()
+    const acRoot = acRootFrom(lib.cars)
+    const saved = await store.readJson<ContentFingerprint | null>('content-fingerprint.json', null)
+    const now = await contentFingerprint(acRoot)
+    if (fingerprintMatches(saved, now) && lib.scannedAt) return
+    await rescanAll(reason)
+  }
+  ipcMain.handle('content:rescan', async () => { await rescanAll('manual rescan'); return true })
   // v1.5 track-pack installer: list packs, show what's inside, then install only the ticked track folders into AC
   let packAbort: AbortController | null = null
   let packScanned = new Set<string>()
@@ -1223,8 +1246,12 @@ ipcMain.handle('updates:check', async () => checkForUpdates(app.getVersion()))
     } finally { watcher.resume(); packAbort = null }
   })
   ipcMain.handle('packs:cancel', () => { packAbort?.abort(); return true })
-  const watcher = new ContentWatcher((what) => { rescanAll(`${what.join(' & ')} folder changed`).catch(() => {}) })
-  rescanAll('start-up').then(() => watcher.watch(tracks.lib.reports.filter((r) => r.sim === 'ac').flatMap((r) => r.roots))).catch(() => {})
+  const watcher = new ContentWatcher((what) => { if (!contentSessionActive()) rescanAll(`${what.join(' & ')} folder changed`).catch(() => {}) })
+  startupStatus(STARTUP_STATUS.content)
+  await refreshContentIfStale('start-up').catch(() => {})
+  startupStatus('Scanning skins…')
+  for (const car of (await cars.load()).cars) if (car.sim === 'ac' && car.path) await listAcSkins(car.id, (await cars.load()).cars).catch(() => [])
+  watcher.watch(tracks.lib.reports.filter((r) => r.sim === 'ac').flatMap((r) => r.roots))
   app.on('before-quit', () => watcher.close())
   // v1.5.2 what is paused in tray mode: UI-only streams and idle-time work. NOT paused: telemetry capture, shared memory, driving-time flush, the AC-exit watcher.
   const watchRoots = () => tracks.lib.reports.filter((r) => r.sim === 'ac').flatMap((r) => r.roots)
@@ -1235,7 +1262,7 @@ ipcMain.handle('updates:check', async () => checkForUpdates(app.getVersion()))
   // nothing to resume here: the reopened window (?reopen=tray) starts quiet and doesn't re-announce its screen
   raceTray.registerHook({ name: 'voiceover narration', pause: () => { if (win && !win.isDestroyed()) win.webContents.send('voiceover:stop') }, resume: () => {} })
 
-  // v1.5.38: main-process start-up finished (saves, telemetry, companion apps); the intro can hand over once it ends
+  // Content scans finish before the dashboard is revealed.
   mainInitDone = true
   maybeAppReady()
 })
@@ -1259,6 +1286,7 @@ let quitFlushed = false
 let quitAutosaved = false
 app.on('before-quit', (e) => {
   try { odoCheckpoint.flush() } catch { /* best effort */ } // v1.5.33: a tray quit mid-drive keeps the miles
+  try { flushLogs() } catch { /* best effort */ }
   raceTray?.flushForQuit().catch(() => {}) // a race still running keeps its hand-off record so the next start can settle it
   // v1.5.1: autosave the career on quit (Settings → Career autosave)
   if (!quitAutosaved && slotStore && settings?.careerAutosave !== false) {

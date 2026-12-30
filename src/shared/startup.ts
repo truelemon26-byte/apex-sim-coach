@@ -7,7 +7,7 @@ export const INTRO_DURATION_MS = 10_460
 /** If the video never reports "ended" (decoder stall, hidden window…), treat it as finished after this long. */
 export const VIDEO_FALLBACK_MS = 16_000
 /** If the app never reports ready, reveal anyway after this long (counted from the start of the splash). */
-export const READY_TIMEOUT_MS = 30_000
+export const READY_TIMEOUT_MS = 180_000
 /** The renderer stops waiting for the reveal signal after this long, so audio can never stay gated forever. */
 export const RENDERER_GATE_TIMEOUT_MS = 45_000
 /** Packaged location (extraResources) and the URL the splash page plays. */
@@ -104,6 +104,7 @@ export const STARTUP_STATUS = {
   saves: 'Loading your career and saves…',
   telemetry: 'Configuring telemetry…',
   companions: 'Checking companion apps & hardware…',
+  content: 'Scanning cars, tracks, skins and mods…',
   dashboard: 'Preparing your dashboard…',
   finishing: 'Finishing start-up…',
   ready: 'Ready'

@@ -52,7 +52,7 @@ export function RaceTrophyModel({ trophy, size = 96 }: { trophy: Pick<Trophy, 't
         obj.position.sub(new L.T.Box3().setFromObject(obj).getCenter(new L.T.Vector3()))
         scene.add(obj)
         let raf = 0
-        const loop = () => { if (dead) return; obj.rotation.y += 0.008; renderer.render(scene, camera); raf = requestAnimationFrame(loop) }
+        const loop = () => { if (dead) return; if (!document.hidden) { obj.rotation.y += 0.008; renderer.render(scene, camera) } raf = requestAnimationFrame(loop) }
         loop()
         dispose = () => { cancelAnimationFrame(raf); disposeObject(obj); renderer.dispose(); renderer.domElement.remove() }
         setState('ready')

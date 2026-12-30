@@ -63,13 +63,21 @@ export function acRootFrom(cars: CarEntry[]): string | null {
   const root = resolve(c.path, '..', '..', '..') // <root>/content/cars/<id>
   return existsSync(join(root, 'acs.exe')) || existsSync(join(root, 'acs_pro.exe')) ? root : null
 }
+let weatherCache: { root: string; names: string[] } | null = null
+export function cacheWeathers(acRoot: string | null, names: string[]) { weatherCache = acRoot ? { root: acRoot, names } : null }
+export async function scanWeathers(acRoot: string | null): Promise<string[]> {
+  if (!acRoot) return []
+  try { return (await fs.readdir(join(acRoot, 'content', 'weather'), { withFileTypes: true })).filter((d) => d.isDirectory()).map((d) => d.name).sort() } catch { return [] }
+}
+
 export async function detectEnv(cars: CarEntry[], documentsDir: string): Promise<AcEnv> {
   const acRoot = acRootFrom(cars)
   const docs = join(documentsDir, 'Assetto Corsa')
   const cmExe = await findContentManager()
   const steamRunning = await processRunning('steam.exe')
   let weathers: string[] = []
-  if (acRoot) try { weathers = (await fs.readdir(join(acRoot, 'content', 'weather'), { withFileTypes: true })).filter((d) => d.isDirectory()).map((d) => d.name).sort() } catch { weathers = [] }
+  if (acRoot && weatherCache?.root === acRoot) weathers = weatherCache.names
+  else if (acRoot) { weathers = await scanWeathers(acRoot); cacheWeathers(acRoot, weathers) }
   const notes: string[] = []
   if (!acRoot) notes.push('Assetto Corsa folder not found from the car scan (needs acs.exe next to content\\cars).')
   if (cmExe) notes.push(`Content Manager found: ${cmExe}`); else notes.push('Content Manager not registered (acmanager: handler missing) — using the direct AC method.')

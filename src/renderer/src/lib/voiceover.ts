@@ -6,7 +6,7 @@
 // Never calls ElevenLabs: the files come from resources/voiceover via Vite.
 import { create } from 'zustand'
 import { useApp } from './store'
-import { CUE_TO_SFX, SFX_EVENTS, SUBTLE_SFX, enqueueAnnouncement, simBusy, voiceoverSettings, type SfxEvent, type SfxId } from '@shared/voice/voiceover'
+import { CUE_TO_SFX, SFX_EVENTS, SUBTLE_SFX, enqueueAnnouncement, resolveRecordedClip, simBusy, voiceoverSettings, type SfxEvent, type SfxId } from '@shared/voice/voiceover'
 
 const FILES = import.meta.glob(['../../../../resources/voiceover/**/*.mp3', '../../../../resources/voiceover/sfx/*.{wav,ogg,oga,flac,m4a,aac,webm,opus}'], { eager: true, query: '?url', import: 'default' }) as Record<string, string>
 export const SFX_EXTENSIONS = ['mp3', 'wav', 'ogg', 'oga', 'flac', 'm4a', 'aac', 'webm', 'opus']
@@ -27,7 +27,13 @@ export const licenceSfxUrl = (name: LicenceSfxName): string | null => LICENCE_UR
 export const licenceSfxFiles = () => LICENCE_SFX_NAMES.filter((n) => licenceSfxUrl(n) !== null)
 
 const TEXT = new Map<string, string>()
-for (const m of Object.values(MANIFESTS)) for (const [rel, c] of Object.entries(m.clips ?? {})) if (c.text) TEXT.set(rel, c.text)
+const BY_TEXT = new Map<string, string>()
+for (const m of Object.values(MANIFESTS)) for (const [rel, c] of Object.entries(m.clips ?? {})) if (c.text) {
+  TEXT.set(rel, c.text)
+  const id = rel.slice(rel.indexOf('/') + 1).replace(/\.mp3$/i, '')
+  const key = c.text.replace(/\s+/g, ' ').trim().toLowerCase()
+  if (key && !BY_TEXT.has(key)) BY_TEXT.set(key, id)
+}
 
 const settings = () => voiceoverSettings(useApp.getState().settings)
 const relFor = (id: string) => `${settings().voiceId}/${id}.mp3`
@@ -39,6 +45,13 @@ function sfxUrl(id: string): string | null {
 export const clipUrl = (id: string): string | null => (id.startsWith('sfx.') ? sfxUrl(id) : URLS.get(relFor(id)) ?? null)
 export const hasClip = (id: string) => clipUrl(id) !== null
 export const clipText = (id: string) => TEXT.get(relFor(id)) ?? ''
+/** Clip whose recorded sentence matches this text, or null. Used so a spoken line can play without TTS. */
+export function clipIdForText(text: string): string | null {
+  const key = text.replace(/\s+/g, ' ').trim().toLowerCase()
+  const id = key ? BY_TEXT.get(key) ?? null : null
+  return id && hasClip(id) ? id : null
+}
+export const recordedClip = (id: string) => resolveRecordedClip(id, hasClip)
 export const recordedVoices = () => [...new Set([...URLS.keys()].filter((k) => !k.startsWith('sfx/')).map((k) => k.split('/')[0]))]
 export const clipCount = () => [...URLS.keys()].filter((k) => !k.startsWith('sfx/')).length
 /** Slots that have one of Liam's files. */
@@ -122,7 +135,10 @@ function playClip(): void {
   if (!c) return
   const id = c.item.clips[c.idx]
   const url = id ? clipUrl(id) : null
-  if (!url) return advance()
+  if (!url) {
+    if (id) console.warn('[narration] missing clip', id)
+    return advance()
+  }
   if (typeof Audio === 'undefined') { c.audio = null; return } // headless tests: the item stays "playing" until finished/stopped
   const a = new Audio(url)
   a.volume = settings().volume
@@ -166,8 +182,13 @@ export function announce(clips: string[], o: { kind?: Kind; key?: string } = {})
   if (!s.enabled || s.volume <= 0 || simRunning()) return false
   // swallowed (true) so the generated voice doesn't say the screen either
   if ((o.kind ?? 'event') === 'screen' && screensQuiet()) return true
-  const have = clips.filter(hasClip)
-  if (!have.length) return false
+  const have = clips.map((id) => recordedClip(id)).filter((id): id is string => !!id)
+  if (!have.length) {
+    console.warn('[narration] no recording for', clips.join(', '))
+    const text = clips.map((id) => clipText(id)).filter(Boolean).join(' ')
+    if (text) showSubtitle(text)
+    return false
+  }
   const item: Item = { key: o.key ?? have.join('+'), clips: have, kind: o.kind ?? 'event' }
   lastAnnounceAt = Date.now()
   if (current?.item.key === item.key) return true

@@ -149,6 +149,9 @@ export default function SettingsPage() {
             </Row>
             <Row label="Reduce motion" hint="Turns off the background, page transitions and decorative animations across the whole app (career reveals included). Windows’ own “Show animations” setting is also respected."><Toggle on={settings.reducedMotion} onChange={(x) => set({ reducedMotion: x })} label="Reduce motion" /></Row>
             <Row label="Play startup intro video" hint="Plays the Apex Career Sim intro while the app loads and configures telemetry, then opens the dashboard in windowed fullscreen. Press Esc or click to skip it. With Reduce motion on, a still launch card is shown instead."><Toggle on={settings.startupIntro !== false} onChange={(x) => set({ startupIntro: x })} label="Play startup intro video" /></Row>
+            <Row label="Rescan content" hint="Cars, tracks, skins and mods are scanned while Apex starts and again before a session if those folders changed. Use this after installing content. Nothing is scanned while a race is running.">
+              <button className="btn" data-testid="rescan-content" onClick={() => { void api.content.rescan?.() }}>Rescan content</button>
+            </Row>
           </Card>
         </div>
 

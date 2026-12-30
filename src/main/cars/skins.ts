@@ -3,9 +3,15 @@ import { promises as fs, existsSync } from 'fs'
 import { join } from 'path'
 import type { CarEntry } from '../../shared/cars'
 import { dirs, lenientJson } from '../tracks/scanner'
+import { beginContentScan } from '../contentGate'
+
+const skinCache = new Map<string, { id: string; name: string; number?: string }[]>()
+export function cachedSkins(carId: string) { return skinCache.get(carId.toLowerCase()) ?? null }
 
 export async function listAcSkins(carId: string, cars: CarEntry[]): Promise<{ id: string; name: string; number?: string }[]> {
-  const car = cars.find((c) => c.sim === 'ac' && c.id.toLowerCase() === String(carId).toLowerCase() && c.path)
+  const key = String(carId).toLowerCase()
+  if (!beginContentScan('skins')) return skinCache.get(key) ?? []
+  const car = cars.find((c) => c.sim === 'ac' && c.id.toLowerCase() === key && c.path)
   if (!car?.path) return []
   const root = join(car.path, 'skins')
   if (!existsSync(root)) return []
@@ -16,5 +22,7 @@ export async function listAcSkins(carId: string, cars: CarEntry[]): Promise<{ id
     const name = typeof meta.skinname === 'string' && meta.skinname.trim() ? meta.skinname.trim() : id.replace(/_/g, ' ')
     out.push({ id, name, number: meta.number != null ? String(meta.number) : undefined })
   }
-  return out.slice(0, 200)
+  const list = out.slice(0, 200)
+  skinCache.set(key, list)
+  return list
 }

@@ -133,7 +133,7 @@ export const seasonStartDay = (st: Pick<CareerState, 'calendar' | 'seasons' | 's
 /** Race conditions for a round (Pure weather + season from the round's calendar date and the track's country). */
 export function roundConditions(season: Pick<Season, 'id' | 'series' | 'rounds'>, round: Round, session: 'practice' | 'qualifying' | 'race' | 'stage' | 'other' = 'race', weathers: string[] = []): RaceConditions {
   const plan = nightPlanFor(season, round)
-  const rally = season.series === 'rally'
+  const rally = season.series === 'rally' || season.series === 'offroad'
   const eventId = season.id + '-' + round.id
   const sessionDay = weekendSessionDate(round.date, session === 'practice' || session === 'qualifying' || session === 'stage' ? session : 'race')
   return conditionsFor({ date: sessionDay, country: round.track.country, timeOfDay: plan.timeOfDay, eventName: plan.eventName, floodlit: plan.floodlit, session, seed: eventId, weathers, dayStartMin: rally ? 10 * 60 + (hashStr(eventId) % 6) * 60 : session === 'practice' ? 10 * 60 : session === 'qualifying' ? 13 * 60 : 14 * 60 })
@@ -149,7 +149,7 @@ export function seasonSchedule(st: Pick<CareerState, 'seriesNames'>, season: Sea
   const sid = season.id
   const rivals = season.rivals.map((r) => r.name)
   const rival = (salt: string) => rivals.length ? pickOf(rivals, sid + salt) : 'a rookie'
-  const media = season.series === 'rally' ? 'stagesiderally' : 'circuitchronicle'
+  const media = season.series === 'rally' || season.series === 'offroad' ? 'stagesiderally' : 'circuitchronicle'
   const add = (x: Omit<ScheduledItem, 'seasonId' | 'series'>) => { if (x.date > after) out.push({ ...x, seasonId: sid, series: season.series }) }
   const plans = season.rounds.map((r) => ({ r, plan: nightPlanFor(season, r), c: roundConditions(season, r) }))
   const nights = plans.filter((p) => p.plan.timeOfDay !== 'day').length
@@ -236,12 +236,12 @@ export function calendarEntries(st: CareerState, from: string, to: string, o: { 
   const out: CalendarEntry[] = []
   for (const s of st.seasons) for (const r of s.rounds) {
     const plan = nightPlanFor(s, r)
-    const sessions: WeekendSession[] = s.series === 'rally' ? ['stage'] : ['practice', 'qualifying', 'race']
+    const sessions: WeekendSession[] = s.series === 'rally' || s.series === 'offroad' ? ['stage'] : ['practice', 'qualifying', 'race']
     for (const session of sessions) {
       const d = weekendSessionDate(r.date, session)
       if (d < from || d > to) continue
       const kind = session === 'stage' ? 'race' : session
-      const c = roundConditions(s, r, kind === 'race' ? (s.series === 'rally' ? 'stage' : 'race') : kind, o.weathers ?? [])
+      const c = roundConditions(s, r, kind === 'race' ? (s.series === 'rally' || s.series === 'offroad' ? 'stage' : 'race') : kind, o.weathers ?? [])
       const label = kind === 'practice' ? 'Practice' : kind === 'qualifying' ? 'Qualifying' : (plan.eventName ? plan.eventName : 'Race')
       out.push({ id: 'race:' + r.id + ':' + kind, date: d, kind: 'race', major: kind === 'race', session: kind, title: label + ' · R' + r.index + ' ' + r.track.name, detail: seriesName(st, s.series) + ' · ' + WEEKEND_DAY_NAME[session] + ' · Season ' + s.number, seasonId: s.id, roundId: r.id, series: s.series, track: r.track.name, timeOfDay: plan.timeOfDay, eventName: plan.eventName, startMin: c.startMin, forecast: forecastLine(c), conditions: c,
         status: r.status === 'done' ? 'done' : r.status === 'entered' ? 'entered' : d === today ? 'today' : 'upcoming' })

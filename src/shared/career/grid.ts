@@ -100,6 +100,8 @@ export interface BuildGridOptions {
   teamIds?: (string | undefined)[]
   /** the player's team (his team-mate drives his car) */
   playerTeam?: string
+  /** lead = Liam is ahead of the team-mate, so the team-mate races less aggressively around him. chase = the team-mate races harder. */
+  teammateStance?: 'lead' | 'chase'
   /** identical cars for everybody (one-make cups): ballast 0, restrictor 0 */
   oneMake?: boolean
   /** shown on the briefing, e.g. "Stage 1 has no separate AC car, rated as the base car" */
@@ -192,6 +194,18 @@ export function buildGrid(o: BuildGridOptions): GridPlan {
     e.aiAggressionRaw = raw
     e.aiAggression = Math.max(safeAiAggression(raw, ctx), Math.min(safeAiAggression(100, ctx), othersMaxSafe + 1))
     e.rival = true
+  }
+  if (o.teammateStance && o.playerTeam) {
+    for (const e of entries) {
+      if (e.teamId !== o.playerTeam) continue
+      const raw = Math.max(0, Math.min(100, (e.aiAggressionRaw ?? e.aiAggression) + (o.teammateStance === 'lead' ? -12 : 10)))
+      const ctx = { trackType: o.trackType, series: o.series, car: o.installed.find((c) => c.id === e.model) ?? null, model: e.model }
+      e.aiAggressionRaw = raw
+      e.aiAggression = safeAiAggression(raw, ctx)
+    }
+  }
+  if (false) {
+    const e = entries[ri]
   }
   // evening out: ballast/restrictor on cars above the target; the player is the reference unless equalise-all is on
   const playerR = ratings.get(playerId)

@@ -29,8 +29,9 @@ describe('Free Roam screen', () => {
     window.matchMedia ??= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false })) as unknown as typeof window.matchMedia
     ;(globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} }
     ;(globalThis as unknown as { IntersectionObserver: unknown }).IntersectionObserver ??= class { observe() {} unobserve() {} disconnect() {} takeRecords() { return [] } }
+    let savedCareer: unknown = emptyCareer()
     ;(window as unknown as { apex: unknown }).apex = {
-      career: { get: async () => emptyCareer(), set: async () => true, skins: async () => [], carMedia, trackMedia: async () => ({}), slots: { autosave: async () => null } },
+      career: { get: async () => savedCareer, set: async (s: unknown) => { savedCareer = s; return true }, skins: async () => [], carMedia, trackMedia: async () => ({}), slots: { autosave: async () => null } },
       ac: { env: async () => ({ acRoot: 'C:\\ac', docs: 'C:\\docs', cmExe: 'cm.exe', steamRunning: true, weathers: ['3_clear', '5_light_clouds'], method: 'cm', notes: [] }), launch, twoRealStatus: async () => READY, hrlApp: async () => ({ installed: false, version: null, id: 'HRL_Lods_Protect_V2' }), onResult: () => () => {} },
       tracks: { onChanged: () => () => {} }, cars: { onChanged: () => () => {} }
     }

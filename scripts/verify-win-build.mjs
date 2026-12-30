@@ -70,6 +70,14 @@ const expectDir = (dir, re, want, label) => {
 }
 expectDir('src/renderer/src/assets/attire3d', /\.glb$/, 17, 'driver attire GLBs')
 expectDir('resources/voiceover/sfx', /^sfx\..+\.(mp3|wav|ogg|oga|flac|m4a|aac|webm|opus)$/, 22, 'SFX clips')
+{
+  const voiceDir = 'resources/voiceover/WrjxnKxK0m1uiaH0uteU'
+  const clips = readdirSync(voiceDir).filter((f) => f.endsWith('.mp3'))
+  if (clips.length < 2104) { console.error('[verify-win] expected at least 2104 narration clips, found ' + clips.length); process.exit(1) }
+  const missing = clips.filter((f) => !bundled(f))
+  if (missing.length) { console.error('[verify-win] narration clips missing from app.asar: ' + missing.slice(0, 12).join(', ') + (missing.length > 12 ? ' …' : '')); process.exit(1) }
+  console.log('[verify-win] ' + clips.length + ' narration clips OK')
+}
 expectDir('resources/licences/sfx', /\.(mp3|wav|ogg)$/, 3, 'licence ceremony clips')
 expectDir('resources/soundtrack', /\.mp3$/, 29, 'soundtrack tracks')
 expectDir('src/renderer/src/assets/trophies', /^collectible_.+\.webp$/, 10, 'collectible stills')

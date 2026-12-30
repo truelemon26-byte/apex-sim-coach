@@ -130,7 +130,15 @@ export const useApp = create<State>((set, get) => ({
     api.tracks.onChanged(() => get().refreshLibrary())
     get().refreshCars().catch(() => {})
     api.cars.onChanged(() => get().refreshCars())
-    api.telemetry.onFrame((f) => set({ frame: f as TelemetryFrame }))
+    let lastUiFrame = 0
+    api.telemetry.onFrame((f) => {
+      // Hidden or mid-race windows do not need a React render for every telemetry frame.
+      if (typeof document !== 'undefined' && document.hidden) return
+      const t = typeof performance !== 'undefined' ? performance.now() : Date.now()
+      if (t - lastUiFrame < 100) return
+      lastUiFrame = t
+      set({ frame: f as TelemetryFrame })
+    })
     api.telemetry.onStatus((s) => set({ statuses: s as ConnectorStatus[] }))
     api.telemetry.onDetected((d) => set({ detected: d as string | null }))
     api.telemetry.onCallout((c) => set({ callout: { ...(c as { text: string; corner: string; lost: number; segments?: { id?: string; text: string; open?: boolean }[] }), at: Date.now() } }))

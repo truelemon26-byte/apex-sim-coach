@@ -87,7 +87,7 @@ describe('field damage file stays out of the folder CSP watches', () => {
     expect(lua).toContain('\\\\out\\\\apex_field_damage.ini')
     expect(lua).not.toContain('cfg\\\\extension\\\\apex_field_damage')
     expect(lua).not.toContain('cfg/extension/apex_field_damage')
-    expect(lua).toContain('FIELD_WRITE_GAP = 2')
+    expect(lua).toContain('FIELD_WRITE_GAP = 5')
     expect(lua).toContain('function script.shutdown')
     expect(lua).not.toMatch(/fieldNoted/)
   })

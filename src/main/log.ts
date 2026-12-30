@@ -2,7 +2,7 @@
 // Files land in <userData>/apex-data/logs/ and are kept for 14 days.
 import { app } from 'electron'
 import { APP_VERSION } from '../shared/appVersion'
-import { appendFileSync, existsSync, mkdirSync, readdirSync, renameSync, statSync, unlinkSync } from 'fs'
+import { appendFile, appendFileSync, existsSync, mkdirSync, readdirSync, renameSync, statSync, unlinkSync } from 'fs'
 import { join } from 'path'
 
 type Level = 'INFO' | 'WARN' | 'ERROR' | 'CRASH'
@@ -66,6 +66,35 @@ export function rollIfNeeded(file: string, adding: number, max = LOG_MAX_BYTES, 
 /** Console output can throw (EPIPE / EBADF when the app has no console attached). Logging must never crash the app. */
 function consoleSafe(fn: (t: string) => void, text: string) { try { fn(text) } catch { /* no console */ } }
 
+/** Pending log lines, flushed in one write. A race used to appendFileSync on the telemetry thread. */
+const pending = new Map<string, string[]>()
+let flushTimer: ReturnType<typeof setTimeout> | null = null
+let writes = 0
+let syncWrites = 0
+
+export function logWriteStats() { return { writes, syncWrites, pending: [...pending.values()].reduce((n, a) => n + a.length, 0) } }
+
+export function flushLogs() {
+  if (flushTimer) { clearTimeout(flushTimer); flushTimer = null }
+  if (!pending.size) return
+  const batch = [...pending.entries()]
+  pending.clear()
+  for (const [file, lines] of batch) {
+    const out = lines.join('')
+    try {
+      rollIfNeeded(file, Buffer.byteLength(out))
+      appendFile(file, out, () => {})
+      writes++
+    } catch { /* disk full / early boot */ }
+  }
+}
+
+function scheduleFlush() {
+  if (flushTimer) return
+  flushTimer = setTimeout(() => { flushTimer = null; flushLogs() }, 1000)
+  flushTimer.unref?.()
+}
+
 function write(channel: string, level: Level, msg: string, extra?: unknown) {
   const text = line(level, channel, msg, extra)
   if (level === 'ERROR' || level === 'CRASH') consoleSafe(console.error, text)
@@ -74,8 +103,17 @@ function write(channel: string, level: Level, msg: string, extra?: unknown) {
   try {
     const file = join(logsDir(), `${channel}-${day()}.log`)
     const out = text + '\n'
-    rollIfNeeded(file, Buffer.byteLength(out))
-    appendFileSync(file, out)
+    // Crashes still hit the disk immediately. Everything else is batched so a session cannot stall the sim.
+    if (level === 'ERROR' || level === 'CRASH') {
+      rollIfNeeded(file, Buffer.byteLength(out))
+      appendFileSync(file, out)
+      syncWrites++
+      return
+    }
+    const q = pending.get(file) ?? []
+    q.push(out)
+    pending.set(file, q)
+    scheduleFlush()
   } catch { /* disk full / early boot */ }
 }
 
