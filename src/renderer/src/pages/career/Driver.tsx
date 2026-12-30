@@ -14,6 +14,7 @@ import { HelmetImage } from '../../components/career/helmet'
 import { DriverPicker, DriverStage, LegendLink, lookFor, useDriverModels, useKitUnlocked } from '../../components/career/drivers'
 import { CarPhoto } from '../../components/career/media'
 import { activeDriverModel, driverModelById, type DriverMoment } from '@shared/career'
+import { ATTITUDE_LABEL, DRIVER_ATTITUDES, currentAttitude, setDriverAttitude, teamAttitude, attitudeNote } from '@shared/career/driverAttitude'
 
 const SLOTS: { id: WearSlot | 'helmet' | 'emotes'; label: string }[] = [{ id: 'helmet', label: 'Helmets' }, { id: 'suit', label: 'Overalls' }, { id: 'gloves', label: 'Gloves' }, { id: 'boots', label: 'Boots' }, { id: 'emotes', label: 'Emotes' }]
 
@@ -88,6 +89,14 @@ export function Driver() {
           <input className="input" type="number" min={1} max={99} value={st.avatar.number} onChange={(e) => save({ ...st, avatar: { ...st.avatar, number: Math.max(1, Math.min(99, Number(e.target.value) || 1)) } })} />
         </label>
         <div style={{ marginTop: 14 }}><Credits value={st.credits} /></div>
+        <div data-testid="driver-attitude" style={{ marginTop: 14, textAlign: 'left' }}>
+          <div className="eyebrow">Driver attitude</div>
+          <div className="dim" style={{ fontSize: 11, margin: '4px 0 8px' }}>Paddock read: {ATTITUDE_LABEL[currentAttitude(st)]}. Teams pay more when this matches what they want.</div>
+          <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+            {DRIVER_ATTITUDES.map((id) => <button key={id} className="btn sm" data-testid={`attitude-${id}`} style={{ borderColor: (st.driverAttitude ?? 'calculated') === id ? 'var(--accent)' : undefined }} onClick={() => save(setDriverAttitude(st, id))}>{ATTITUDE_LABEL[id]}</button>)}
+          </div>
+          {st.team && <div className="dim" style={{ fontSize: 11, marginTop: 6 }}>{attitudeNote(currentAttitude(st), teamAttitude(st.team.id), 'Your team')}</div>}
+        </div>
       </Card>
       <div>
         <Card hover={false} style={{ padding: 18 }}>

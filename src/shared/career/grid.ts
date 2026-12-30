@@ -150,7 +150,7 @@ export function buildGrid(o: BuildGridOptions): GridPlan {
     if (kept.length >= 3) pool = kept
     else { forceOneMake = true; pool = [playerId] }
   }
-  const skinsOf = (m: string) => o.installed.find((c) => c.id === m)?.skins ?? []
+  const skinsOf = (m: string) => (o.installed.find((c) => c.id === m)?.skins ?? []).filter((s) => s.toLowerCase() !== 'apex_player')
   const used = new Map<string, Set<string>>()
   if (o.playerSkin) used.set(playerId, new Set([o.playerSkin]))
   const n = Math.min(o.size, o.rivals.length)

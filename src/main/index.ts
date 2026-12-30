@@ -46,7 +46,8 @@ import { testSimHub } from './telemetry/simhub'
 import { applyAc, previewAc } from './wheel'
 import { allowUserImage, carBio, carMedia, isAllowedImage, trackMedia } from './cars/media'
 import { loadShowroomModel, loadShowroomPhoto, listSkins, skinPlateInfo, backupSkin, restoreSkin, createSkinFolder, listSkinFiles } from './cars/showroom'
-import { applyCustomSkin, applyCustomSkinForLaunch, writeCustomSkin, type CustomSkinSpec } from './cars/customSkin'
+import { writeCustomSkin, type CustomSkinSpec } from './cars/customSkin'
+import { isolatePlayerSkin, restoreFactorySkins, PLAYER_SKIN } from './cars/playerOnlySkin'
 import { pinSkin } from '../shared/career/engine'
 import { acModelFor } from '../shared/career/careerLaunch'
 import { allCareerCars, type CarLink } from '../shared/career/mapping'
@@ -933,14 +934,20 @@ app.whenReady().then(async () => {
     const resolved = await resolveSkinDir(uid, installed, explicitPath, explicitSkin)
     if (!resolved || !spec || typeof spec !== 'object') return false
     const alloy = await carAllowsAlloyCustomisation(resolved.entryPath) ? spec.alloy : 'stock'
-    return writeCustomSkin(resolved.skinDir, { ...spec, alloy, skin: resolved.skin })
+    const playerDir = join(resolved.entryPath, 'skins', PLAYER_SKIN)
+    return writeCustomSkin(playerDir, { ...spec, alloy, skin: PLAYER_SKIN })
   })
   ipcMain.handle('career:applyCustomSkin', async (_e, uid: string, installed: boolean, spec: CustomSkinSpec, explicitPath?: string, explicitSkin?: string) => {
     const resolved = await resolveSkinDir(uid, installed, explicitPath, explicitSkin)
     if (!resolved) return { ok: false, wrote: [] as string[], skin: explicitSkin || '' }
-    const result = await applyCustomSkin(resolved.entryPath, resolved.skin, spec && typeof spec === 'object' ? spec : null)
+    if (spec && typeof spec === 'object') {
+      const alloy = await carAllowsAlloyCustomisation(resolved.entryPath) ? spec.alloy : 'stock'
+      await writeCustomSkin(join(resolved.entryPath, 'skins', PLAYER_SKIN), { ...spec, alloy, skin: PLAYER_SKIN })
+    }
+    const skin = await isolatePlayerSkin(resolved.entryPath, resolved.skin)
+    const result = { ok: skin === PLAYER_SKIN, wrote: skin === PLAYER_SKIN ? [PLAYER_SKIN] : [] as string[], skin: skin || resolved.skin }
     if (result.ok) await pinCareerSkin(resolved.entryPath, resolved.skin)
-    return result
+    return { ...result, skin: skin || result.skin }
   })
   ipcMain.handle('career:carBio', async (_e, carId: string) => (typeof carId === 'string' ? carBio(carId, (await cars.load()).cars) : { tags: [], specs: {}, torqueCurve: [], powerCurve: [] }))
   ipcMain.handle('career:trackMedia', async (_e, folder: string, layout?: string) => (typeof folder === 'string' ? trackMedia(folder, typeof layout === 'string' ? layout : undefined, (await tracks.load()).entries) : {}))
@@ -999,6 +1006,7 @@ app.whenReady().then(async () => {
       const crash = await crashHint(env.docs, h.startedAt).catch(() => null)
       send('ac:result', { tag: spec.tag, method: h.method, result: r?.parsed ?? null, file: r?.file ?? null, crash: r || autoEnded ? null : crash, bench: benchResult, ...(freeRoamMetres != null ? { freeRoamMetres } : {}), ...(damage ? { damage } : {}), ...(fieldDamage.length ? { fieldDamage } : {}), ...(autoEnded ? { autoEnded } : {}), ...(finishLatch ? { finishLatch } : {}), ...(telemetry ? { telemetry } : {}), ...(jumpStart ? { jumpStart } : {}), ...(stewardLog ? { stewardLog } : {}) })
       await writeLatch(null)
+      if (env.acRoot && spec.car?.model) await restoreFactorySkins(join(env.acRoot, 'content', 'cars', spec.car.model)).catch(() => {})
       if (spec.tag.kind === 'freeroam') odoCheckpoint.clear() // the miles are in this result now: never counted again
     }
   }
@@ -1012,8 +1020,10 @@ app.whenReady().then(async () => {
     const launchPath = launchCar?.path || (env.acRoot ? join(env.acRoot, 'content', 'cars', spec.car.model) : '')
     if (launchPath && spec.car.skin && existsSync(launchPath)) {
       try {
-        await applyCustomSkinForLaunch(launchPath, spec.car.skin)
-        await pinCareerSkin(launchPath, spec.car.skin)
+        const chosenSkin = spec.car.skin
+        const launchSkin = await isolatePlayerSkin(launchPath, chosenSkin)
+        if (launchSkin) spec = { ...spec, car: { ...spec.car, skin: launchSkin } }
+        await pinCareerSkin(launchPath, chosenSkin)
         log.info('custom skin ready for launch', { car: spec.car.model, skin: spec.car.skin })
       } catch (err) {
         log.info('custom skin launch bake failed', { car: spec.car.model, skin: spec.car.skin, error: (err as Error).message })

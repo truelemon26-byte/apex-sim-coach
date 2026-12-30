@@ -191,6 +191,8 @@ export interface CareerState {
   inbox?: import('./inbox').InboxState
   /** v1.5.7 driver interviews given (each pays once) */
   interviews?: import('./interviews').InterviewState
+  /** Attitude chosen on Driver & kit. Press answers and results can move the live reading. */
+  driverAttitude?: import('./driverAttitude').DriverAttitude
   /** v1.5.34 chosen animated garage door style (garageDoors.ts); missing / locked = the starter door */
   garageDoor?: string | null
   /** v1.5.7 paddock feed likes / reposts / bookmarks / follows */

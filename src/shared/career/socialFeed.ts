@@ -260,7 +260,13 @@ export function buildFeed(st: CareerState, playerName?: string): Post[] {
   for (const [id, iv] of Object.entries(st.interviews?.done ?? {})) {
     const pid = `iv-${id}`
     add({ id: pid, at: iv.at, account: 'paddockwire', series: season?.series ?? null, tags: ['#DriverInterview'], topic: 'interview', base: 380, text: `INTERVIEW: "${iv.headline}". The key quote: "${iv.quote}" ${iv.credits ? 'The paddock reaction has been warm.' : 'Not everyone in the paddock is impressed.'}`, card: { kind: 'quote', title: iv.title, lines: [`"${iv.quote}"`, iv.credits ? `Media bonus +${iv.credits} cr` : 'No media bonus'], accent: '#e11d48' } })
-    add({ id: `${pid}-fan`, at: minutes(iv.at, 15), account: iv.fine ? 'paddockhottakes' : 'clubmantrackside', replyTo: pid, series: null, tags: [], base: 80, text: iv.fine ? 'Imagine saying that on camera. The PR team must be crying into their lanyards. Ratio incoming.' : 'Love this. Honest, sharp and no corporate waffle. More drivers should talk like this.' })
+    const fanLines = iv.fine
+      ? ['Imagine saying that on camera. The PR team must be crying into their lanyards.', 'That quote is going to live on the internet longer than the result.', 'Sponsors saw that. Awkward.']
+      : ['Honest, sharp, no corporate waffle. More drivers should talk like this.', 'Not sure I buy it, but at least it was not a script.', 'Clip that. The replies are going to be a war.']
+    const pick = Math.abs(id.length + iv.headline.length) % fanLines.length
+    add({ id: `${pid}-fan`, at: minutes(iv.at, 15), account: iv.fine ? 'paddockhottakes' : 'clubmantrackside', replyTo: pid, series: null, tags: [], base: 40 + pick * 35, text: fanLines[pick] })
+    add({ id: `${pid}-fan2`, at: minutes(iv.at, 28), account: 'clubmantrackside', replyTo: pid, series: null, tags: [], base: 22, text: iv.rep >= 0 ? 'Split timeline. Half the replies are fire, half are "say less and drive".' : 'Media already writing the follow-up. Give it a day.' })
+    add({ id: `${pid}-media2`, at: minutes(iv.at, 180), account: 'paddockwire', series: season?.series ?? null, tags: ['#PressFollowUp'], topic: 'interview', base: 140, text: `FOLLOW-UP: "${iv.headline}". Journalists are still asking whether that answer helps the next contract talk.` })
     const spicy = Object.values(iv.answers).some((a) => /:(trash-talk|mind-games)$/.test(a))
     const rivalName = season?.rivals[0] && spicy ? findRivalFromHeadline(st) : null
     const ra = rivalName ? byName.get(rivalName) : null
