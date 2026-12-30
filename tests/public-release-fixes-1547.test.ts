@@ -75,15 +75,14 @@ describe('v1.5.47 public-release fixes', () => {
     expect(st.ladder?.region).toBe('british')
   })
 
-  it('Dealership lock: locked-class cars cannot be purchased early', () => {
+  it('Dealership: any car can be bought with credits, including cars from a locked class', () => {
     const st = baseState()
     const enduranceCar = allCareerCars([]).find((c) => c.series === 'endurance')!
     const f1Car = allCareerCars([]).find((c) => c.series === 'f1')!
     const gt3Car = allCareerCars([]).find((c) => c.series === 'gt3')!
-    expect(() => buyCar(st, enduranceCar)).toThrow(/Locked/i)
-    expect(() => buyCar(st, f1Car)).toThrow(/Locked/i)
-    expect(() => buyCar(st, gt3Car)).toThrow(/Locked/i)
-    // Starter class (Hot Hatch) remains purchasable
+    expect(() => buyCar(st, enduranceCar)).not.toThrow()
+    expect(() => buyCar(st, f1Car)).not.toThrow()
+    expect(() => buyCar(st, gt3Car)).not.toThrow()
     expect(() => buyCar(st, careerCarById('hh-abarth500')!)).not.toThrow()
   })
 

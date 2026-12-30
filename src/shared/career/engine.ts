@@ -507,9 +507,7 @@ export function buyFacility(st: CareerState, id: FacilityId): CareerState {
 
 export function buyCar(st: CareerState, car: CareerCar, at?: string): CareerState {
   if (tryoutPending(st)) fail(TRYOUT_LOCK_MESSAGE)
-  // v1.5.47: dealership lock — cars from a locked career class cannot be purchased early
-  const gate = seriesGate(st, car.series)
-  if (!gate.open) fail(gate.reason ?? `${SERIES.find((x) => x.id === car.series)?.name ?? car.series} is locked until you unlock that class through the career progression path.`)
+  // Any car can be bought with enough credits. Series entry rules still apply when racing.
   // v1.5.34: the same check the Dealership button uses (garageCapacity.ts)
   const bay = carBayCheck(st)
   if (!bay.ok) fail(bay.reason!)

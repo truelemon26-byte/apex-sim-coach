@@ -174,6 +174,9 @@ export function Dealer() {
                   <button className="btn primary sm" data-testid={`dealer-view-${c.id}`} onClick={() => { (window as unknown as Record<string, unknown>).__apexShowroomCar = c.id; go('garage'); setTimeout(() => window.dispatchEvent(new CustomEvent('apex:open-showroom', { detail: { carId: c.id } })), 200) }} style={{ background: 'linear-gradient(90deg,#ff6041,#de4c24)', borderColor: '#ff6041' }}>View in dealership</button>
                   <button className="btn sm" onClick={() => setLinking(linking === c.id ? null : c.id)} disabled={!acScanned.length} title={acScanned.length ? '' : 'Scan your AC cars first (Cars page)'}><Link2 size={13} /> {st.links[c.id] ? 'Relink' : 'Link car'}</button>
                   {owned > 0 && <span className="chip green" style={{ fontSize: 10 }}>Owned ×{owned}</span>}
+                  <button className="btn primary sm" data-testid={`dealer-buy-${c.id}`} disabled={!st.garage || !afford || tryoutPending(st) || slotsFree < 1} onClick={() => buy(c)}>{!afford ? 'Not enough credits' : 'Buy'}</button>
+                  {lockedGate && <span className="chip amber" style={{ fontSize: 10 }}>Race entry: {lockedGate.reason ?? 'not eligible yet'}</span>}
+                  {(c.needsInstall || (rows.length > 0 && rows.every((r) => r.status !== 'installed' && r.status !== 'linked-mod'))) && <span className="chip amber" style={{ fontSize: 10 }}>Needs install before it can race</span>}
                 </div>
                   )
                 })()}
