@@ -181,7 +181,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   { id: 'd1-approach', act: 1, from: 'engineer', subject: 'How do you want to work?', when: (f) => f.races >= 1,
     body: () => 'Every driver I have worked with picks a way of working early. Some live in the data, some drive on feel. Which are you?',
     choices: [
-      { id: 'data', label: 'Data first: debrief every session with me', detail: 'Team trust +10 · unlocks the Telemetrix Data storyline sponsor', effects: { teamTrust: 10 }, flags: ['dataDriven'] },
+      { id: 'data', label: 'Data first: debrief every session with me', detail: 'Team trust +10 · unlocks the Bosch storyline sponsor', effects: { teamTrust: 10 }, flags: ['dataDriven'] },
       { id: 'feel', label: 'Feel first: trust my instincts', detail: 'Reputation +1 · team trust −3', effects: { reputation: 1, teamTrust: -3 }, flags: ['instinct'] }
     ] },
   { id: 'd2-promo', act: 2, from: 'sponsor', subject: 'Promo day request', when: (f) => f.sponsors >= 1,
@@ -200,7 +200,7 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   { id: 'd4-press', act: 3, from: 'journalist', subject: 'Your rival called you reckless', when: (f) => f.races >= 6,
     body: (f) => `Rhys Calloway, Paddock Wire. ${nem(f)} told us you are "reckless and lucky". Would you like to respond on the record?`,
     choices: [
-      { id: 'hit', label: 'Hit back on the record', detail: 'Rival intensity +15 · reputation +1 · unlocks Paddock Wire Media as a sponsor', effects: { rivalIntensity: 15, reputation: 1, pressRep: 5 }, flags: ['mediaStar', 'feudPublic'] },
+      { id: 'hit', label: 'Hit back on the record', detail: 'Rival intensity +15 · reputation +1 · unlocks Sparco as a sponsor', effects: { rivalIntensity: 15, reputation: 1, pressRep: 5 }, flags: ['mediaStar', 'feudPublic'] },
       { id: 'high', label: 'Take the high road', detail: 'Rival intensity −10 · sponsor morale +5', effects: { rivalIntensity: -10, sponsorMorale: 5 }, flags: ['highRoad'] },
       { id: 'none', label: 'No comment', detail: 'Team trust +2', effects: { teamTrust: 2 } }
     ] },
@@ -213,9 +213,9 @@ export const DILEMMAS: readonly DilemmaDef[] = [
   { id: 'd6-factory', act: 4, from: 'principal', subject: 'Loyalty or the factory?', when: () => true,
     body: () => 'Mid-season, two offers on the table: the small team that gave you your chance wants a long-term deal; a factory programme wants you in a GT car, or in their Formula / Endurance seat. You cannot take both.',
     choices: [
-      { id: 'loyal', label: 'Stay loyal to the small team', detail: 'Team trust +25 · +1,500 AC¢ loyalty bonus · unlocks Albion Heritage Motors', effects: { teamTrust: 25, credits: 1500 }, flags: ['loyal'] },
-      { id: 'gt', label: 'Sign the factory GT seat', detail: 'Reputation +3 · +4,000 AC¢ signing fee · team trust −15 · unlocks Vantage Factory Partners', effects: { reputation: 3, credits: 4000, teamTrust: -15 }, flags: ['factorySeat', 'factoryGT'] },
-      { id: 'formula', label: 'Chase the Formula / Endurance seat', detail: 'Reputation +3 · +3,000 AC¢ signing fee · team trust −15 · unlocks Vantage Factory Partners', effects: { reputation: 3, credits: 3000, teamTrust: -15 }, flags: ['factorySeat', 'factoryFormula'] }
+      { id: 'loyal', label: 'Stay loyal to the small team', detail: 'Team trust +25 · +1,500 AC¢ loyalty bonus · unlocks Michelin', effects: { teamTrust: 25, credits: 1500 }, flags: ['loyal'] },
+      { id: 'gt', label: 'Sign the factory GT seat', detail: 'Reputation +3 · +4,000 AC¢ signing fee · team trust −15 · unlocks Rolex', effects: { reputation: 3, credits: 4000, teamTrust: -15 }, flags: ['factorySeat', 'factoryGT'] },
+      { id: 'formula', label: 'Chase the Formula / Endurance seat', detail: 'Reputation +3 · +3,000 AC¢ signing fee · team trust −15 · unlocks Rolex', effects: { reputation: 3, credits: 3000, teamTrust: -15 }, flags: ['factorySeat', 'factoryFormula'] }
     ] },
   { id: 'd7-mindset', act: 5, from: 'engineer', subject: 'Title-run mindset', when: () => true,
     body: () => 'Masters season. Before round one I want us agreed on the approach. Do we attack every weekend or bank points and let the others make mistakes?',

@@ -79,14 +79,14 @@ describe('sponsor-covered repairs at checkout', () => {
   it('scales up with better sponsor deals and reaches 100% (free at checkout)', () => {
     const base = career()
     const a = sponsorRepairCover(base).pct
-    const one = sponsorRepairCover({ ...base, sponsors: [{ id: 'brakeline', since: '', met: [] }] }).pct
-    const two = sponsorRepairCover({ ...base, sponsors: [{ id: 'brakeline', since: '', met: [] }, { id: 'gridlock', since: '', met: [] }] }).pct
-    const best = sponsorRepairCover({ ...base, sponsors: [{ id: 'brakeline', since: '', met: [] }, { id: 'gridlock', since: '', met: [] }], team: 'apexworks' as never, licences: ['novice', 'club', 'national'] as never })
+    const one = sponsorRepairCover({ ...base, sponsors: [{ id: 'rw-brembo', since: '', met: [] }] }).pct
+    const two = sponsorRepairCover({ ...base, sponsors: [{ id: 'rw-brembo', since: '', met: [] }, { id: 'rw-bosch', since: '', met: [] }] }).pct
+    const best = sponsorRepairCover({ ...base, sponsors: [{ id: 'rw-brembo', since: '', met: [] }, { id: 'rw-bosch', since: '', met: [] }], team: 'rw-motorbase' as never, licences: ['novice', 'club', 'national'] as never })
     expect(a).toBe(50)
     expect(one).toBeGreaterThan(a)
     expect(two).toBeGreaterThan(one)
     expect(best.pct).toBe(100)
-    let st = { ...base, sponsors: best.pct ? [{ id: 'brakeline', since: '', met: [] }, { id: 'gridlock', since: '', met: [] }] : [], team: 'apexworks' as never, licences: ['novice', 'club', 'national'] as never } as CareerState
+    let st = { ...base, sponsors: best.pct ? [{ id: 'rw-brembo', since: '', met: [] }, { id: 'rw-bosch', since: '', met: [] }] : [], team: 'rw-motorbase' as never, licences: ['novice', 'club', 'national'] as never } as CareerState
     const uid = st.cars[0].uid
     st = recordCarDamage(st, uid, Z(90), 'Race')
     const own = st.cars.find((c) => c.uid === uid)!
@@ -96,7 +96,7 @@ describe('sponsor-covered repairs at checkout', () => {
   })
   it('signSponsor raises the cover', () => {
     const st = career()
-    expect(sponsorRepairCover(signSponsor(st, 'kerbside')).pct).toBe(60)
+    expect(sponsorRepairCover(signSponsor(st, 'rw-halfords')).pct).toBe(60)
   })
 })
 

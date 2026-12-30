@@ -37,7 +37,7 @@ function AlbumArt({ track, size, calm }: { track: SoundtrackTrack; size: number;
 }
 
 export function NowPlaying() {
-  const { track, playing, startedSeq } = useSoundtrack()
+  const { track, playing, startedSeq, spotify } = useSoundtrack()
   const calm = useCalm()
   const [open, setOpen] = useState(false)
   const [hover, setHover] = useState(false)
@@ -47,6 +47,17 @@ export function NowPlaying() {
     const t = setTimeout(() => setOpen(false), NOW_PLAYING_OPEN_MS)
     return () => clearTimeout(t)
   }, [startedSeq])
+  if (spotify && (spotify.status === 'playing' || spotify.status === 'paused')) {
+    return (
+      <div data-testid="now-playing" data-source="spotify" role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', borderRadius: 10, border: '1px solid var(--line)', maxWidth: 320 }}>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: 9.5, letterSpacing: '0.2em', textTransform: 'uppercase', fontWeight: 800 }}>Spotify · {spotify.status}</div>
+          <div style={{ fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} data-testid="now-playing-title">{spotify.title || 'Spotify'}</div>
+          {spotify.artist && <div className="dim" style={{ fontSize: 11.5 }} data-testid="now-playing-artist">{spotify.artist}</div>}
+        </div>
+      </div>
+    )
+  }
   if (!track) return null
   const expanded = open || hover
   const size = expanded ? 48 : 32

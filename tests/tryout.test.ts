@@ -108,7 +108,7 @@ describe('difficulty mapping', () => {
     const st = live(fresh())
     const r = completeTryout(st, laps([93, 93.1, 93.2, 93, 93.1]))
     expect(r.state.tryout!.result!.band).toBe('elite')
-    expect(r.state.sponsors.map((s) => s.id)).toEqual(['gridlock'])
+    expect(r.state.sponsors.map((s) => s.id)).toEqual(['rw-bosch'])
     expect(r.state.credits).toBe(st.credits + 2500)
     expect(r.state.ledger.at(-1)).toMatchObject({ kind: 'sponsor', amount: 2500 })
     expect(r.state.aiProfile).toMatchObject({ level: r.state.tryout!.result!.level, base: r.state.tryout!.result!.level, source: 'tryout' })

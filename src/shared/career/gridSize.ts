@@ -91,5 +91,5 @@ export function fitToPitboxes(drivers: number, pitboxes: number | undefined, tea
 }
 
 /** Fictional team names for team leagues. */
-export const TEAM_NAMES = ['Redline Racing', 'Northgate Motorsport', 'Blackwater Engineering', 'Apex Junior Team', 'Kestrel Racing', 'Silverstone Lane Motorsport', 'Vortex Competition', 'Harbour Works Racing', 'Granite Peak Motorsport', 'Crossfire Racing', 'Orbital Racing Team', 'Ironbridge Motorsport', 'Saltire Racing', 'Halcyon GP', 'Thornfield Racing']
+export const TEAM_NAMES = ['Team Dynamics', 'West Surrey Racing', 'Motorbase Performance', 'PREMA Racing', 'ART Grand Prix', 'Hitech', 'MP Motorsport', 'Trident', 'Team WRT', 'Manthey Racing', 'AF Corse', 'Iron Lynx', 'Akkodis ASP', 'Garage 59', 'M-Sport']
 export interface Team { id: string; name: string; colour: string }

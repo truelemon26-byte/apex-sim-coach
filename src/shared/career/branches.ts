@@ -51,7 +51,7 @@ export const BRANCH_OFFERS: readonly BranchOfferDef[] = [
       'club-lotus', 'club-mclaren', 'club-porsche', 'club-ferrari'
     ],
     title: 'Supercar, Hypercar & GT Step-Up Offer',
-    teamName: 'Apex Works GT & Supercar Programme',
+    teamName: 'AF Corse',
     teamRole: 'Programme Director',
     grantLicences: ['club', 'national', 'international'],
     unlockSummary: 'Clubman Supercar, Clubman Hypercar, Manufacturer Supercar/Hypercar/GT clubs & GT series (GT4, GT3)'
@@ -62,7 +62,7 @@ export const BRANCH_OFFERS: readonly BranchOfferDef[] = [
     sourceSeries: 'kart',
     unlocks: ['f3', 'formula'],
     title: 'Formula 3 Seat Offer',
-    teamName: 'Kestrel Formula 3 Team',
+    teamName: 'PREMA Racing',
     teamRole: 'Team Principal',
     grantLicences: ['club'],
     unlockSummary: 'Formula 3 Championship (single-seater step 1)'
@@ -73,7 +73,7 @@ export const BRANCH_OFFERS: readonly BranchOfferDef[] = [
     sourceSeries: 'f3',
     unlocks: ['f2'],
     title: 'Formula 2 Seat Offer',
-    teamName: 'Kestrel Formula 2 Team',
+    teamName: 'ART Grand Prix',
     teamRole: 'Team Principal',
     grantLicences: ['national'],
     unlockSummary: 'Formula 2 Championship (single-seater step 2)'
@@ -84,7 +84,7 @@ export const BRANCH_OFFERS: readonly BranchOfferDef[] = [
     sourceSeries: 'f2',
     unlocks: ['f1'],
     title: 'Formula 1 Works Seat Offer',
-    teamName: 'Apex Works Formula 1',
+    teamName: 'Mercedes-AMG Petronas',
     teamRole: 'Team Principal',
     grantLicences: ['international'],
     unlockSummary: 'Formula 1 World Championship (pinnacle of single-seaters)'
@@ -95,7 +95,7 @@ export const BRANCH_OFFERS: readonly BranchOfferDef[] = [
     sourceSeries: 'rally',
     unlocks: ['touring'],
     title: 'Touring Car Seat Offer',
-    teamName: 'Bramley Touring Motorsport',
+    teamName: 'Team Dynamics',
     teamRole: 'Team Principal',
     grantLicences: ['club'],
     unlockSummary: 'British Touring Saloon Series (Touring Car step 1)'
@@ -106,7 +106,7 @@ export const BRANCH_OFFERS: readonly BranchOfferDef[] = [
     sourceSeries: 'touring',
     unlocks: ['endurance'],
     title: 'Endurance Prototype Works Offer',
-    teamName: 'Halcyon Endurance Works',
+    teamName: 'Manthey Racing',
     teamRole: 'Programme Director',
     grantLicences: ['national', 'international'],
     unlockSummary: 'Endurance Prototype Cup (75+ lap endurance races, top-tier prototypes & hypercars)'
