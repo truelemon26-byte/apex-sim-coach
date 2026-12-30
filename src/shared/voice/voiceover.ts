@@ -84,15 +84,39 @@ export const CUE_TO_SFX: Record<string, SfxId | null> = { unlock: 'sfx.trophy', 
 
 export interface Announcement { clips: string[]; sfx?: SfxId; /** played instead when the first slot has no file yet */ sfxFallback?: SfxId }
 
+/**
+ * Career screens that have no recording of their own. Each one plays the closest existing clip
+ * with the same meaning. Liam can record the dedicated keys later; until then these stay silent
+ * only if the fallback file itself is missing.
+ */
+export const CLIP_FALLBACK: Readonly<Record<string, string>> = {
+  'career.tab.story': 'career.tab.hub',
+  'career.tab.calendar': 'career.tab.season',
+  'career.tab.feed': 'career.tab.hub',
+  'career.tab.press': 'nar.press.intro.01',
+  'career.tab.collectibles': 'career.tab.trophyroom',
+  'career.tab.mods': 'career.tab.about',
+  'career.tab.halloffame': 'career.tab.trophyroom'
+}
+
+/** Keys that still have no dedicated recording. The app plays CLIP_FALLBACK instead. */
+export const UNRECORDED_SCREEN_KEYS: readonly string[] = Object.keys(CLIP_FALLBACK)
+
 /** A screen inside Career: entry screen, the pre-garage start screen, the try-out gate, or a tab. */
 export function careerScreenClip(o: { entry: boolean; gated: boolean; tryoutPending: boolean; tab: string; activeRound?: boolean }): string {
   if (o.entry) return 'career.entry'
   if (o.tab === 'saves') return 'career.tab.saves'
   if (o.gated) return o.tryoutPending ? 'tryout.intro' : o.tab === 'tryout' ? 'career.tab.tryout' : 'career.start'
   if (o.tab === 'weekend' && o.activeRound) return 'weekend.prerace'
-  // v1.5.40: the Collectibles Room has no recording of its own yet, so it uses the Trophy Room line
-  if (o.tab === 'collectibles') return 'career.tab.trophyroom'
-  return `career.tab.${o.tab}`
+  const id = `career.tab.${o.tab}`
+  return CLIP_FALLBACK[id] ?? id
+}
+
+/** Prefer the requested clip; if it was never recorded, use the closest recorded line. */
+export function resolveRecordedClip(id: string, has: (id: string) => boolean): string | null {
+  if (has(id)) return id
+  const fb = CLIP_FALLBACK[id]
+  return fb && has(fb) ? fb : null
 }
 
 /** Celebration overlay → narration + effect. `position` comes with podium/result. */

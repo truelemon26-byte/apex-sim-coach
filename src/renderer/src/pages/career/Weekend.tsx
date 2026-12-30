@@ -20,7 +20,8 @@ import { RaceIntro } from '../../components/career/fx'
 import { PracticeBreakdownPanel, StandingsPanel } from '../../components/career/sessionPanels'
 import { useCareer } from '../../lib/career'
 import { useApp } from '../../lib/store'
-import { speak } from '../../lib/voice'
+import { speak, speakSequence } from '../../lib/voice'
+import { spokenLine } from '@shared/voice/dialogue'
 import { stageSetup, useCtx } from './ctx'
 import { roundConditions } from '@shared/career'
 import { ConditionsCard } from '../../components/career/conditions'
@@ -98,7 +99,7 @@ export function Weekend() {
       ]}
       actions={<><button className="btn primary" onClick={() => go('season')}><Flag size={14} /> Open the calendar</button><button className="btn" onClick={() => go(st.cars.length ? 'garage' : 'dealer')}>{st.cars.length ? 'Your garage' : 'Dealership'}</button><button className="btn ghost" onClick={() => go('about')}>How launching works</button></>} />
   )
-  const rally = f.season.series === 'rally'
+  const rally = f.season.series === 'rally' || f.season.series === 'offroad'
   const ev = EVENT_TIERS[f.season.tier - 1]
   const stage = round.stage ?? own.stage
   // v1.5.3: rally cars run timed stages; Clubman cars on street / rally roads run a full-length sprint vs the AI
@@ -147,7 +148,7 @@ export function Weekend() {
 
       <div style={{ display: 'grid', gap: 16, marginTop: 16 }}>
         <Card hover={false} style={{ padding: 18 }}>
-          <CardHead icon={<Headphones size={16} />} title={`Briefing · ${ENGINEER.name}${rally && st.staff.includes('codriver') ? ' & co-driver' : ''}`} right={<button className="btn sm" onClick={() => speak(b.speech, { priority: 'coach' })}><Volume2 size={13} /> Play</button>} />
+          <CardHead icon={<Headphones size={16} />} title={`Briefing · ${ENGINEER.name}${rally && st.staff.includes('codriver') ? ' & co-driver' : ''}`} right={<button className="btn sm" onClick={() => { const seq = spokenLine(rally ? 'brief.practice' : 'brief.race', { name: profile.name || 'Liam', track: round.track.name }); if (seq?.parts.length) speakSequence(seq.parts, 'coach'); else speak(b.speech, { priority: 'coach' }) }}><Volume2 size={13} /> Play</button>} />
           <BriefingBoard board={board} track={round.track} car={def} link={st.links[def.id]} stage={stage} skin={own.activeSkin} yourBest={round.qualifying?.best ?? round.practice?.best ?? null} />
           <div style={{ marginTop: 10, padding: '8px 10px', borderRadius: 12, background: 'rgba(53,242,154,0.06)', border: '1px solid rgba(53,242,154,0.25)' }} data-testid="briefing-csp-damage" title={CSP_DAMAGE_NOTE}>
             <div className="row" style={{ gap: 6, fontWeight: 700, fontSize: 12.5 }}><Gamepad2 size={14} color="var(--green)" /> Damage carries in from the Garage until you repair it</div>
@@ -293,7 +294,7 @@ export function Weekend() {
 
       {db && round.result && (
         <Card hover={false} style={{ padding: 18, marginTop: 16 }}>
-          <CardHead icon={<Headphones size={16} />} title={`Engineering debrief · ${ENGINEER.name}`} right={<button className="btn sm" onClick={() => speak(db.speech, { priority: 'coach' })}><Volume2 size={13} /> Play</button>} />
+          <CardHead icon={<Headphones size={16} />} title={`Engineering debrief · ${ENGINEER.name}`} right={<button className="btn sm" onClick={() => { const seq = spokenLine('debrief.race', { name: profile.name || 'Liam', pos: round.result?.position ?? 0, where: 'ac', note: db.speech }); if (seq?.parts.length) speakSequence(seq.parts, 'coach'); else speak(db.speech, { priority: 'coach' }) }}><Volume2 size={13} /> Play</button>} />
           <div className="grid" style={{ gridTemplateColumns: '140px 1fr 260px', gap: 18, alignItems: 'center' }}>
             <DriverPhoto name={profile.name || 'Driver'} photo={st.driverPhoto} size={130} />
             <div>{db.lines.map((l, i) => <div key={i} style={{ fontSize: 13, padding: '4px 0', lineHeight: 1.5 }}>{l}</div>)}</div>

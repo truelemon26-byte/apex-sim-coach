@@ -97,11 +97,10 @@ describe('name clips', () => {
     expect(todo.some((j: { id: string }) => j.id.startsWith('name.'))).toBe(false)
     expect(jobs.filter((j: { id: string }) => j.id.startsWith('name.')).length).toBe(NAME_DB.length)
   })
-  it('plays a name clip for the written name and the spoken form before Kokoro', () => {
+  it('plays a name clip for the written name and the spoken form, and never calls a local TTS engine', () => {
     const voice = src('src/renderer/src/lib/voice.ts')
-    const synth = voice.slice(voice.indexOf('function synth'), voice.indexOf('function next'))
-    expect(synth.indexOf('recordedNameUrl')).toBeGreaterThan(-1)
-    expect(synth.indexOf('recordedNameUrl')).toBeLessThan(synth.indexOf("engine: 'kokoro'"))
+    expect(voice).toContain('recordedNameUrl')
+    expect(voice).not.toMatch(/api\.voice\.speak|engine: 'kokoro'/)
     const ids = nameClipIds()
     const bySay = new Map<string, string>()
     for (const e of NAME_DB) {
