@@ -9,6 +9,7 @@
 import type { SimId } from '../types'
 import type { CarClass } from '../cars'
 import { S_CLASS_CARS } from './sclass'
+import { SPECIAL_SERIES_DEALER_CARS } from './specialSeriesCars'
 import { MAKER_CLUBS, makerClubById, withClubs, type MakerClubId } from './makerClubs'
 
 export const CURRENCY = 'Apex Credits'
@@ -311,6 +312,7 @@ export const CAREER_CARS: CareerCar[] = [
 ]
 // v1.5.2: S-class hot hatches (Liam's mod cars) join the dealership as tier 4 of the Hot Hatch series.
 CAREER_CARS.push(...S_CLASS_CARS)
+CAREER_CARS.push(...(SPECIAL_SERIES_DEALER_CARS as unknown as CareerCar[]))
 export const careerCarById = (id: string) => CAREER_CARS.find((c) => c.id === id)
 
 // ───────────────────────────── garages & facilities

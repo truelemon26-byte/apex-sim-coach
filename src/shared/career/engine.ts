@@ -169,6 +169,14 @@ export interface CareerState {
   gridSize?: GridSetting | null
   /** v1.5.2 Clubman Cup (invite-only one-make cup beside the Clubman season): decisions, cup seasons, awards. Missing = never invited. */
   cup?: CupState
+  /** Vintage decade cups. Missing = never entered. */
+  vintage?: { seasons: { id: string; decade: string; startedAt: string; done: boolean; rounds: { id: string; index: number; status: string; position?: number; at?: string; laps?: number; track: { name: string; folder?: string; layout?: string }; car?: { name: string } }[] }[] }
+  /** Endurance Series cups. Missing = never entered. */
+  endurance?: { seasons: { id: string; cup: string; carId: string; startedAt: string; done: boolean; champion?: boolean; rounds: { id: string; index: number; status: string; position?: number; at?: string }[] }[] }
+  /** Ford Transit Series. Missing = never entered. */
+  transit?: { seasons: { id: string; carId: string; startedAt: string; done: boolean; champion?: boolean; rounds: { id: string; index: number; status: string; position?: number; at?: string; laps?: number; track: { name: string; folder?: string; layout?: string } }[] }[] }
+  /** 4x4 Off-Road Series. Missing = never entered. */
+  offroad4x4?: { seasons: { id: string; carId: string; startedAt: string; done: boolean; champion?: boolean; rounds: { id: string; index: number; status: string; position?: number; at?: string; laps?: number; track: { name: string; folder?: string; layout?: string } }[] }[] }
   /** v1.5.3 Free Roam: map overrides, miles driven and milestones. Missing = nothing driven yet. */
   freeRoam?: import('./freeRoam').FreeRoamState
   /** v1.5.7 AI drivers promoted up the ranks with the player (driverPersona.ts). Missing = none yet. */
