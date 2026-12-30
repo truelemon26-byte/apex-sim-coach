@@ -71,10 +71,11 @@ export interface InboxState {
   read: string[]
   starred: string[]
   archived: string[]
+  deleted?: string[]
   replies: Record<string, { text: string; at: string }>
   offers: Record<string, { status: 'open' | 'accepted' | 'declined' | 'negotiated' | 'firm'; bonus?: number; at: string; length?: SponsorLengthId }>
 }
-export const emptyInbox = (): InboxState => ({ read: [], starred: [], archived: [], replies: {}, offers: {} })
+export const emptyInbox = (): InboxState => ({ read: [], starred: [], archived: [], deleted: [], replies: {}, offers: {} })
 export const inboxOf = (st: Pick<CareerState, 'inbox'>): InboxState => ({ ...emptyInbox(), ...(st.inbox ?? {}) })
 const LIST_CAP = 600
 const fail = (m: string): never => { throw new CareerError(m) }
@@ -418,8 +419,9 @@ export const isUnread = (st: Pick<CareerState, 'inbox'>, id: string) => !inboxOf
 export function filterInbox(st: Pick<CareerState, 'inbox'>, mail: Email[], f: InboxFilter): Email[] {
   const ib = inboxOf(st)
   const archived = (e: Email) => ib.archived.includes(e.id)
-  if (f === 'archived') return mail.filter(archived)
-  const live = mail.filter((e) => !archived(e))
+  const deleted = (e: Email) => (ib.deleted ?? []).includes(e.id)
+  if (f === 'archived') return mail.filter((e) => archived(e) && !deleted(e))
+  const live = mail.filter((e) => !archived(e) && !deleted(e))
   if (f === 'all') return live
   if (f === 'unread') return live.filter((e) => !ib.read.includes(e.id))
   if (f === 'starred') return mail.filter((e) => ib.starred.includes(e.id))
@@ -433,6 +435,22 @@ export const markRead = (st: CareerState, id: string): CareerState => (inboxOf(s
 export const markAllRead = (st: CareerState, ids: string[]): CareerState => withInbox(st, (ib) => ({ ...ib, read: [...new Set([...ib.read, ...ids])].slice(-LIST_CAP) }))
 export const toggleStar = (st: CareerState, id: string): CareerState => withInbox(st, (ib) => ({ ...ib, starred: ib.starred.includes(id) ? ib.starred.filter((x) => x !== id) : addTo(ib.starred, id) }))
 export const toggleArchive = (st: CareerState, id: string): CareerState => withInbox(st, (ib) => ({ ...ib, archived: ib.archived.includes(id) ? ib.archived.filter((x) => x !== id) : addTo(ib.archived, id), read: addTo(ib.read, id) }))
+/** Pending offers and contracts stay unless the player explicitly selected that email. Starred mail is kept unless explicitly selected. */
+export function mailProtected(st: CareerState, mail: Email, explicit: boolean): boolean {
+  if (explicit) return false
+  const ib = inboxOf(st)
+  if (ib.starred.includes(mail.id)) return true
+  const offer = ib.offers[mail.id]
+  if (offer && (offer.status === 'open' || offer.status === 'negotiated' || offer.status === 'firm')) return true
+  return mail.actions.some((a) => a.kind.startsWith('accept') || a.kind === 'accept-branch-offer')
+}
+export function deleteEmails(st: CareerState, mail: Email[], ids: string[], explicitIds: string[] = []): CareerState {
+  const want = new Set(ids)
+  const explicit = new Set(explicitIds)
+  const drop = mail.filter((m) => want.has(m.id) && !mailProtected(st, m, explicit.has(m.id))).map((m) => m.id)
+  if (!drop.length) return st
+  return withInbox(st, (ib) => ({ ...ib, deleted: [...new Set([...(ib.deleted ?? []), ...drop])].slice(-LIST_CAP) }))
+}
 export function replyTo(st: CareerState, id: string, text: string, at = new Date().toISOString()): CareerState {
   if (!text.trim()) fail('Write a reply first.')
   return withInbox(st, (ib) => ({ ...ib, replies: { ...ib.replies, [id]: { text: text.trim().slice(0, 280), at } }, read: addTo(ib.read, id) }))

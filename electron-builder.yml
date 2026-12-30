@@ -87,7 +87,7 @@ nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
-  artifactName: Apex-Career-Sim-Beta-${version}-Setup.${ext}
+  artifactName: Apex-Career-Sim-Drive-${version}-drive-20-Setup.${ext}
 linux:
   target: [AppImage]
   category: Game
