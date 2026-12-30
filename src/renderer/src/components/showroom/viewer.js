@@ -6,10 +6,13 @@ import { classifyPart, categoryMaps } from './parts.js'
 import { canvasRGBA, ddsDataUrl, drawPlateCanvas, plateNormalCanvas } from './plate.js'
 import { decodeDDS } from './dds.js'
 import badge from './assets/apex.svg'
+import { ALLOY_CATALOG, DRIVE14_PACKED_ASSETS, alloyById } from './alloyCatalog.js'
 import './showroom.css'
 import './studio.css'
 
 const views={Hero:[.81,.164],Front:[0,.119],Side:[Math.PI/2,.113],Rear:[Math.PI,.128],High:[-.64,.51]}
+void DRIVE14_PACKED_ASSETS
+void alloyById
 import {openShop} from './shop.js'
 import {collection} from './collection.js'
 const furnitureViews={cabinet:.81,bench:2.53,racks:-.415,lounge:1.75}
@@ -27,6 +30,7 @@ export function mountShowroom(parent,close,options={}){
   <label>Exterior <input type="color" data-tint="exterior" value="#ffffff" title="Body paint"></label>
   <label>Interior <input type="color" data-tint="interior" value="#ffffff" title="Seats / dash"></label>
   <label>Alloys <input type="color" data-tint="alloys" value="#ffffff" title="Wheels"></label>
+  <label>Alloy model <select data-alloy>${ALLOY_CATALOG.map(a=>`<option value="${a.id}">${a.brand} — ${a.name}</option>`).join('')}</select></label>
   <label>Calipers <input type="color" data-tint="calipers" value="#ffffff" title="Brake calipers"></label>
   <label>Trim <input type="color" data-tint="trim" value="#ffffff" title="Plastic / carbon"></label>
   <label>Glass <input type="color" data-tint="glass" value="#1a2228" title="Windows"></label>
@@ -182,7 +186,8 @@ export function mountShowroom(parent,close,options={}){
   const data={
    plate:{text:root.querySelector('[data-plate=text]')?.value||'',style:root.querySelector('[data-plate=style]')?.value||'eu',bg:root.querySelector('[data-plate=bg]')?.value||'#ffffff',fg:root.querySelector('[data-plate=fg]')?.value||'#000000'},
    tints:{},
-   maps:{}
+   maps:{},
+   alloy:root.querySelector('[data-alloy]')?.value||'stock'
   }
   for(const t of root.querySelectorAll('[data-tint]'))data.tints[t.dataset.tint]=t.value
   if(car){

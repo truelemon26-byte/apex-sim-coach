@@ -94,4 +94,20 @@ describe('drive-15 race performance and career rules', () => {
     expect(CAREER_CARS.filter((c) => c.id.startsWith('offroad-')).length).toBeGreaterThanOrEqual(14)
     expect(CAREER_CARS.filter((c) => c.id.startsWith('transit-')).length).toBe(3)
   })
+
+  it('ships the drive-14 showroom alloy models and KN5 wheels', () => {
+    const glb = readFileSync(join(__dirname, '../src/renderer/src/assets/alloys3d/bbs-lm.glb'))
+    const kn5 = readFileSync(join(__dirname, '../src/main/assets/alloys-kn5/bbs-lm.kn5'))
+    expect(glb.subarray(0, 4).toString()).toBe('glTF')
+    expect(kn5.subarray(0, 6).toString()).toBe('sc6969')
+    expect(readFileSync(join(__dirname, '../src/renderer/src/components/showroom/alloyCatalog.js'), 'utf8')).toMatch(/bbs-ci-r/)
+  })
+
+  it('AI difficulty and personas are not on the telemetry frame path', () => {
+    const main = readFileSync(join(__dirname, '../src/main/index.ts'), 'utf8')
+    const manager = readFileSync(join(__dirname, '../src/main/telemetry/manager.ts'), 'utf8')
+    const watch = main.slice(main.indexOf('function watchFrame'), main.indexOf('function watchFrame') + 2500)
+    expect(watch).not.toMatch(/personaOf|adaptAiAfterRound|applyClassAdaptation|progressRivals/)
+    expect(manager).not.toMatch(/personaOf|adaptAiAfterRound|applyClassAdaptation|progressRivals/)
+  })
 })
