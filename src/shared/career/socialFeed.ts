@@ -234,7 +234,7 @@ export function buildFeed(st: CareerState, playerName?: string): Post[] {
       const r = rng(`class|${s.id}|${w}`)
       const order = [...drivers].sort(() => r() - 0.5)
       const at = minutes(anchor, -60 * 24 * (weeks - w) - 180 - Math.floor(r() * 240))
-      const media = s.id === 'rally' ? 'stagesiderally' : pickOf(['paddockwire', 'apexautosport', 'circuitchronicle'], r)
+      const media = s.id === 'rally' || s.id === 'offroad' ? 'stagesiderally' : pickOf(['paddockwire', 'apexautosport', 'circuitchronicle'], r)
       const id = `class-${s.id}-${w}`
       add({ id, at, account: media, series: s.id, otherClass: true, tags: [tag(s.short)], topic: 'result', base: 180,
         text: `${s.name}, round ${w}: ${order[0]} wins from ${order[1]} and ${order[2]}. ${pickOf([`${order[3]} recovered from the back after a first-lap spin.`, `A last-lap lunge decided it.`, `Track limits cost ${order[3]} a podium.`, 'Tyre strategy split the field.'], r)}`,

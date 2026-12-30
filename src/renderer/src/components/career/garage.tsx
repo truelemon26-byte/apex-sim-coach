@@ -35,7 +35,7 @@ export function GarageCollection({ slots, cars, catalog, links, selected, onSele
           <div key={`empty${i}`} style={{ height: w * 0.56 + 54, borderRadius: 14, border: '1px dashed var(--line)', display: 'grid', placeItems: 'center', color: 'var(--text-3)', fontSize: 12.5, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase' }}>Bay {i + 1} · empty</div>
         )
         return (
-          <motion.button key={own.uid} onClick={() => onSelect?.(own.uid)} initial={{ opacity: 0, y: reduce ? 0 : 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: reduce ? 0 : i * 0.06 }} whileHover={reduce ? undefined : { y: -4 }}
+          <motion.div key={own.uid} role="button" tabIndex={0} onClick={() => onSelect?.(own.uid)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect?.(own.uid) } }} initial={{ opacity: 0, y: reduce ? 0 : 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: reduce ? 0 : i * 0.06 }} whileHover={reduce ? undefined : { y: -4 }}
             style={{ padding: 0, textAlign: 'left', borderRadius: 14, overflow: 'hidden', cursor: 'pointer', color: 'inherit', background: 'rgba(255,255,255,0.02)', border: `1.5px solid ${selected === own.uid ? 'var(--accent)' : 'var(--line)'}` }} data-narrate={def.name}>
             <div style={{ display: 'flex', justifyContent: 'center', padding: 8, position: 'relative' }}>
               <CarPhoto car={def} link={links[def.id]} skin={own.activeSkin} width={Math.min(w, 296)} />
@@ -44,7 +44,7 @@ export function GarageCollection({ slots, cars, catalog, links, selected, onSele
               <div className="row spread"><b style={{ fontSize: 14 }}>{def.name}</b><span className="chip" style={{ fontSize: 10 }}>{STAGE_LABEL[own.stage]}</span></div>
               <div className="dim" style={{ fontSize: 11 }}>Bay {i + 1} · {def.era}{def.drivetrain ? ` · ${def.drivetrain}` : ''} · {own.events} events{own.activeSkin ? ` · skin ${own.activeSkin}` : ''}{own.livery ? ` · colourway ${LIVERIES.find((l) => l.id === own.livery)?.name ?? own.livery}` : ''}</div>
             </div>
-          </motion.button>
+          </motion.div>
         )
       })}
     </div>

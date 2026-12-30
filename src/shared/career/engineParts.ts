@@ -136,7 +136,7 @@ export function gearboxOf(def: Pick<CareerCar, 'series' | 'name' | 'tier'>, inst
   if (PADDLE_RE.test(`${installed?.name ?? ''} ${def.name}`)) return { kind: 'paddle', source: 'car name' }
   if (def.series === 'kart') return { kind: 'none', source: 'karts are direct drive' }
   if (def.series === 'hothatch' || def.series === 'vwclub') return { kind: 'h-pattern', source: 'Clubman road cars keep their road H-pattern gearbox' }
-  if (def.series === 'rally') return def.tier <= 2 ? { kind: 'h-pattern', source: 'entry rally cars keep the H-pattern box' } : { kind: 'sequential', source: 'top rally cars run a sequential box' }
+  if (def.series === 'rally' || def.series === 'offroad') return def.tier <= 2 ? { kind: 'h-pattern', source: 'entry rally cars keep the H-pattern box' } : { kind: 'sequential', source: 'top rally cars run a sequential box' }
   return { kind: 'paddle', source: 'race cars in this class shift on paddles' }
 }
 /** Only cars that offer nothing but a stick shift can be converted. */

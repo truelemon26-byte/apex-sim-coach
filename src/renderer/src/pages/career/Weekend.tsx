@@ -99,7 +99,7 @@ export function Weekend() {
       ]}
       actions={<><button className="btn primary" onClick={() => go('season')}><Flag size={14} /> Open the calendar</button><button className="btn" onClick={() => go(st.cars.length ? 'garage' : 'dealer')}>{st.cars.length ? 'Your garage' : 'Dealership'}</button><button className="btn ghost" onClick={() => go('about')}>How launching works</button></>} />
   )
-  const rally = f.season.series === 'rally'
+  const rally = f.season.series === 'rally' || f.season.series === 'offroad'
   const ev = EVENT_TIERS[f.season.tier - 1]
   const stage = round.stage ?? own.stage
   // v1.5.3: rally cars run timed stages; Clubman cars on street / rally roads run a full-length sprint vs the AI

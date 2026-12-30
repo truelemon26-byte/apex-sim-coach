@@ -7,7 +7,7 @@
 import type { CareerState } from './engine'
 import type { SeriesId } from './catalog'
 
-export const CLUBMAN_SERIES: SeriesId[] = ['hothatch', 'vwclub', 'touring']
+export const CLUBMAN_SERIES: SeriesId[] = ['hothatch', 'vwclub', 'touring', 'transit']
 export const isClubmanLeague = (series: SeriesId | string, tier: number) => tier === 1 && (CLUBMAN_SERIES as string[]).includes(series)
 
 /** Minimum grid on low-end PCs: 5 cars including Liam (4 AI) in Clubman / independent grids; team leagues round up to 6 (3 teams of 2). */

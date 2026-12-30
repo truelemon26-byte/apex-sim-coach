@@ -160,7 +160,7 @@ export function specForRound(st: CareerState, season: Season, round: Round, kind
   const grid = solo ? { entries: [], distinctModels: 0, duplicated: false, poolSize: o.pool.length } : buildGrid({ series: season.series, playerModel: gridModel, playerSkin: o.skin, pool: junior ? [gridModel] : o.pool, installed: o.installed, rivals, size: Math.min(maxAi, rivals.length), suggested: season.series === 'f3' ? Math.max(70, suggested - 2) : suggested, eventId, aggressionOffset: careerAggressionOffset(st), trackType: round.track.type, balance: balanceForSeries(season.series, o.balance), teamIds: season.teams ? paired.map((x) => x.teamId) : undefined, playerTeam: season.playerTeam, teammateStance, oneMake: junior || undefined, stageNote: stageNoteFor(st, season, stage, gridModel), stageModel: ss.stageModel, ...fieldSetupFor(st, season, ss.stageRestrictorPct, o.fixture) })
   // v1.5.11: the round's calendar date sets the season; Pure renders the season's weather (CSP weather type), lit for day / dusk / night.
   const cond = roundConditions(season, round, kind, o.weathers)
-  const weather = cond.weather.preset ?? pickWeather(o.weathers, eventId, season.series === 'rally')
+  const weather = cond.weather.preset ?? pickWeather(o.weathers, eventId, season.series === 'rally' || season.series === 'offroad')
   if (!weather) throw new Error('No weather presets found in your AC content/weather folder.')
   // v1.5.4: unrepaired damage carried from earlier sessions costs power (drag, misalignment, cooling) until it is repaired
   const damagePenalty = o.fixture ? 0 : damageRestrictor(damageOf(st.cars.find((c) => c.uid === season.carUid)))

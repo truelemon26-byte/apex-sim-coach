@@ -101,7 +101,7 @@ function SeasonSetup() {
         <label className="field">Event tier (max {max})<select className="input" value={Math.min(tier, max)} onChange={(e) => setTier(Number(e.target.value))}>{EVENT_TIERS.filter((t) => t.tier <= max).map((t) => <option key={t.tier} value={t.tier}>{t.name} · entry {fmtCr(t.entry)} · win {fmtCr(t.prize[0])}</option>)}</select></label>
       </div>
       <div className="dim" style={{ fontSize: 12.5, marginTop: 10 }} data-testid="season-length-note">
-        {n} {series.id === 'rally' ? 'rally events, each a set of stages' : 'rounds'}. Race as many weekends as you like — the {profile.level === 'semipro' ? 'Semi-Pro' : profile.level} plan only sets a weekly minimum before your score drops. {d && (d.ok ? `Drivable in: ${d.why}.` : `Not drivable yet: ${d.why}`)}
+        {n} {series.id === 'rally' || series.id === 'offroad' ? 'rally events, each a set of stages' : 'rounds'}. Race as many weekends as you like — the {profile.level === 'semipro' ? 'Semi-Pro' : profile.level} plan only sets a weekly minimum before your score drops. {d && (d.ok ? `Drivable in: ${d.why}.` : `Not drivable yet: ${d.why}`)}
         <div style={{ fontSize: 11, marginTop: 3 }} data-testid="season-length-why">Season length grows with the tier: club seasons run 6–8 rounds, national 8–10 and international 10–12 (endurance two fewer; rally 5–8 stage events). Seasons you've already started keep their length.</div>
       </div>
       {locked && <div className="chip amber" style={{ marginTop: 8 }}>Needs the {licenceById(series.minLicence!).name}</div>}
