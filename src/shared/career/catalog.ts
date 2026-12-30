@@ -10,6 +10,8 @@ import type { SimId } from '../types'
 import type { CarClass } from '../cars'
 import { S_CLASS_CARS } from './sclass'
 import { SPECIAL_SERIES_DEALER_CARS } from './specialSeriesCars'
+import { DRIVE_DEALER_CARS } from './driveCars'
+import { seriesForFolder } from './fourByFour'
 import { MAKER_CLUBS, makerClubById, withClubs, type MakerClubId } from './makerClubs'
 
 export const CURRENCY = 'Apex Credits'
@@ -326,8 +328,19 @@ export const CAREER_CARS: CareerCar[] = [
 ]
 // v1.5.2: S-class hot hatches (Liam's mod cars) join the dealership as tier 4 of the Hot Hatch series.
 CAREER_CARS.push(...S_CLASS_CARS)
-// Installer (3) Transit and 4x4 dealer cars. Same 28 ids as DRIVE_DEALER_CARS; push once.
-CAREER_CARS.push(...(SPECIAL_SERIES_DEALER_CARS as unknown as CareerCar[]))
+// Drive-19 Transit, Classic 4x4, Pickup and Performance SUV cars.
+CAREER_CARS.push(...DRIVE_DEALER_CARS)
+// Installer (3) tournament cars whose ids are not in the drive-19 list stay buyable, on the matching class.
+{
+  const have = new Set(CAREER_CARS.map((c) => c.id))
+  for (const raw of SPECIAL_SERIES_DEALER_CARS as unknown as CareerCar[]) {
+    if (have.has(raw.id)) continue
+    const folder = raw.acFolderGuess ?? ''
+    const series = raw.id.startsWith('transit-') ? 'transit' : (seriesForFolder(folder) ?? 'offroad')
+    CAREER_CARS.push({ ...raw, series })
+    have.add(raw.id)
+  }
+}
 export const careerCarById = (id: string) => CAREER_CARS.find((c) => c.id === id)
 
 // ───────────────────────────── garages & facilities
