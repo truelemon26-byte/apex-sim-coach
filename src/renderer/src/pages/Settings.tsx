@@ -15,7 +15,8 @@ import { twoRealStatus } from '../lib/acCareer'
 import { TrayModeCard } from '../components/TrayModeCard'
 import { balanceOptionsFrom, BALANCE_CAPS, TOLERANCE_CHOICES } from '@shared/career/balance'
 import { Scale } from 'lucide-react'
-import { Bot, Box, Cable, Database, Download, FolderOpen, GraduationCap, Mic, PackagePlus, Play, Radio, Sparkles, Timer, Trash2, User, Volume2 } from 'lucide-react'
+import { Bot, Box, Cable, Database, Download, FolderOpen, GraduationCap, Mic, Monitor, PackagePlus, Play, Radio, Sparkles, Timer, Trash2, User, Volume2 } from 'lucide-react'
+import { DISPLAY_MODE_LABEL, DISPLAY_MODES, normaliseDisplayMode } from '@shared/displayMode'
 import { TrackPackInstaller } from '../components/tracks/TrackPackInstaller'
 import { LevelCard } from '../components/profile'
 import { LEVELS } from '@shared/profile/levels'
@@ -149,6 +150,11 @@ export default function SettingsPage() {
             </Row>
             <Row label="Reduce motion" hint="Turns off the background, page transitions and decorative animations across the whole app (career reveals included). Windows’ own “Show animations” setting is also respected."><Toggle on={settings.reducedMotion} onChange={(x) => set({ reducedMotion: x })} label="Reduce motion" /></Row>
             <Row label="Play startup intro video" hint="Plays the Apex Career Sim intro while the app loads and configures telemetry, then opens the dashboard in windowed fullscreen. Press Esc or click to skip it. With Reduce motion on, a still launch card is shown instead."><Toggle on={settings.startupIntro !== false} onChange={(x) => set({ startupIntro: x })} label="Play startup intro video" /></Row>
+            <Row label="Display mode" hint="Windowed: a normal resizable window you can move, resize, minimise and close. Windowed Borderless: fills the whole screen without using exclusive fullscreen (the default). Fullscreen: exclusive fullscreen. Changes apply straight away and are remembered next time Apex starts. F11 or Alt+Enter toggles Fullscreen.">
+              <div data-testid="display-mode">
+                <Tabs id="display-mode" value={normaliseDisplayMode(settings.displayMode)} onChange={(x) => set({ displayMode: x })} options={DISPLAY_MODES.map((m) => ({ value: m, label: DISPLAY_MODE_LABEL[m] }))} />
+              </div>
+            </Row>
             <Row label="Rescan content" hint="Cars, tracks, skins and mods are scanned while Apex starts and again before a session if those folders changed. Use this after installing content. Nothing is scanned while a race is running.">
               <button className="btn" data-testid="rescan-content" onClick={() => { void api.content.rescan?.() }}>Rescan content</button>
             </Row>

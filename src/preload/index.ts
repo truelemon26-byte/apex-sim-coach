@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer, webUtils } from 'electron'
 
 const on = (channel: string) => (cb: (payload: unknown) => void) => {
   const fn = (_: unknown, p: unknown) => cb(p)
@@ -128,6 +128,7 @@ const api = {
     listShowroomCars: () => ipcRenderer.invoke('career:listShowroomCars') as Promise<{ uid: string; id: string; name: string; disabled?: boolean }[]>,
     showroomCar: (uid: string, installed: boolean) => ipcRenderer.invoke('career:showroomCar', uid, installed) as Promise<{ name: string; model: Uint8Array; textures: { name: string; data: Uint8Array }[]; skin: string | null; path?: string } | null>,
     showroomPhoto: (uid: string, installed: boolean) => ipcRenderer.invoke('career:showroomPhoto', uid, installed) as Promise<{ data: Uint8Array; type: string } | null>,
+    showroomSetupProfile: (carPath: string) => ipcRenderer.invoke('career:showroomSetupProfile', carPath),
     listShowroomSkins: (uid: string, installed: boolean) => ipcRenderer.invoke('career:listShowroomSkins', uid, installed) as Promise<string[]>,
     showroomSkin: (uid: string, installed: boolean, skin: string) => ipcRenderer.invoke('career:showroomSkin', uid, installed, skin) as Promise<{ name: string; model: Uint8Array; textures: { name: string; data: Uint8Array }[]; skin: string | null; path?: string } | null>,
     writeSkinTexture: (uid: string, installed: boolean, filename: string, base64: string, path?: string, skin?: string) => ipcRenderer.invoke('career:writeSkinTexture', uid, installed, filename, base64, path, skin) as Promise<boolean>,
@@ -185,7 +186,15 @@ const api = {
   app: { info: () => ipcRenderer.invoke('app:info'), openData: () => ipcRenderer.invoke('app:openData'), openExternal: (url: string) => ipcRenderer.invoke('app:openExternal', url) as Promise<boolean> },
   updates: { check: () => ipcRenderer.invoke('updates:check') as Promise<import('../shared/updates').UpdateCheckResult> },
   /** grok/apex-sim-coach-FIX: pieces sent from the wardrobe tool, overriding bundled attire of the same name. */
-  wardrobe: { list: () => ipcRenderer.invoke('wardrobe:list') as Promise<{ name: string; url: string }[]> }
+  display: { onChanged: on('display:changed') },
+  wardrobe: {
+    list: () => ipcRenderer.invoke('wardrobe:list') as Promise<{ name: string; url: string }[]>,
+    catalog: () => ipcRenderer.invoke('wardrobe:catalog'),
+    importFile: (sourcePath: string) => ipcRenderer.invoke('wardrobe:import', sourcePath),
+    save: (name: string, bytes: Uint8Array, catalog: unknown) => ipcRenderer.invoke('wardrobe:save', name, bytes, catalog),
+    library: () => ipcRenderer.invoke('wardrobe:library'),
+    pathForFile: (file: File) => webUtils.getPathForFile(file)
+  }
 }
 
 contextBridge.exposeInMainWorld('apex', api)

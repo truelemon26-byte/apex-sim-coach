@@ -431,6 +431,10 @@ export interface Settings {
   paddockAmbient?: Partial<import('./voice/paddockAmbient').PaddockAmbientSettings>
   /** Phase 3 (C1): setup wizard state (completed / skipped, the Assetto Corsa folder chosen by hand, last check). */
   setup?: Partial<import('./setup/wizard').SetupState>
+  /** Windowed, windowed borderless, or exclusive fullscreen. Missing = borderless. */
+  displayMode?: import('./displayMode').DisplayMode
+  /** Last normal window rectangle, restored when leaving borderless or fullscreen. */
+  windowedBounds?: import('./displayMode').WindowedBounds
 }
 
 export const DEFAULT_SETTINGS: Settings = {

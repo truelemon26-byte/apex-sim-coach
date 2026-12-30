@@ -1,5 +1,6 @@
-// @ts-nocheck
 import { MAKER_CLUBS } from './makerClubs'
+
+type BrandCar = { name: string; series?: string; body?: string }
 export var EXTRA = [{
   id: "brand-abarth",
   brand: "Abarth",
@@ -270,14 +271,14 @@ export var RULES = [{
   brand: "Formula",
   re: /tatuus|dallara|mygale|skip barber|formula/i
 }];
-export function carBrand(car) {
+export function carBrand(car: BrandCar) {
   if (car.series === "kart" || car.body === "kart" || /kart/i.test(car.name)) return "Karting";
   for (const rule of RULES) if (rule.re.test(car.name)) return rule.brand;
   if (car.series === "formula" || car.series === "f3" || car.series === "f2" || car.series === "f1" || car.body === "formula") return "Formula";
   if (car.series === "endurance" || car.body === "proto") return "Prototypes";
   return "Prototypes";
 }
-export function carsForBrand(cars, brand) {
+export function carsForBrand<T extends BrandCar>(cars: T[], brand: string) {
   return cars.filter(c => carBrand(c) === brand);
 }
-export var dealerBrandById = id => DEALER_BRANDS.find(b => b.id === id);
+export var dealerBrandById = (id: string) => DEALER_BRANDS.find(b => b.id === id);

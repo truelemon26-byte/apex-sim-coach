@@ -55,6 +55,11 @@ import { SharedMemory } from './telemetry/shm'
 import { RaceTray, type ActiveRace, type Persisted, type WinLike } from './raceTray'
 import { makeTrayUi } from './trayUi'
 import { fitBounds, type Rect } from '../shared/trayMode'
+import { normaliseDisplayMode, type DisplayMode } from '../shared/displayMode'
+import { applyDisplayMode, captureWindowedBounds, fillsDisplay, windowedTarget } from './displayMode'
+import { readCarSetupProfile } from './ac/carSetupPhysics'
+import { importWardrobeSource, listLibraryZips, listSavedModels, readCatalog, saveWardrobePiece } from './wardrobeStudio'
+import { carAllowsAlloyCustomisation } from './cars/alloyEligibility'
 import { randomUUID } from 'crypto'
 import { defaultPacksFolder, installPacks, scanPacks } from './tracks/packInstaller'
 import type { PackInstallItem } from '../shared/tracklib/packs'
@@ -319,6 +324,7 @@ async function createWindow(o: { bounds?: Rect | null; maximised?: boolean; peek
   w.on('closed', () => { if (win === w) win = null; o.onClosed?.() })
   if (!peek) {
     const pin = () => pinWindowed(w)
+    wireDisplayMode(w)
     // v1.5.38: on a cold start with the intro playing, stay hidden until the hand-off (revealMainWindow) shows it
     w.once('ready-to-show', () => { if (o.holdForIntro && startupHeld) return; w.show(); pin() })
     w.on('unmaximize', pin)
@@ -338,14 +344,97 @@ async function createWindow(o: { bounds?: Rect | null; maximised?: boolean; peek
   return w
 }
 
-/** Borderless windowed fullscreen: fills the screen, stays a normal window, stays on top. */
+/** Mode currently applied to the main window (null until first shown). */
+let appliedDisplayMode: DisplayMode | null = null
+/** Mode to return to when leaving Fullscreen via F11 / Alt+Enter / the OS. */
+let lastNonFullscreenMode: DisplayMode = 'borderless'
+/** Ignore enter/leave-full-screen events caused by our own mode changes. */
+let suppressFullscreenSync = false
+let boundsSaveTimer: ReturnType<typeof setTimeout> | null = null
+const currentDisplayMode = () => normaliseDisplayMode(settings?.displayMode)
+function saveDisplaySettings() {
+  if (settings) store.saveSettings(settings).catch((e) => log.warn('display mode save failed', { message: e instanceof Error ? e.message : String(e) }))
+}
+function rememberWindowedBounds(w: BrowserWindow) {
+  if (!settings || appliedDisplayMode !== 'windowed' || w.isDestroyed()) return
+  const b = captureWindowedBounds(w, screen)
+  if (!b || JSON.stringify(b) === JSON.stringify(settings.windowedBounds)) return
+  settings = { ...settings, windowedBounds: b }
+  saveDisplaySettings()
+}
+function applyModeToWindow(w: BrowserWindow, mode: DisplayMode, previous: DisplayMode | null) {
+  suppressFullscreenSync = true
+  const r = applyDisplayMode(w, mode, screen, { savedBounds: settings?.windowedBounds ?? null, previousMode: previous })
+  appliedDisplayMode = mode
+  if (mode !== 'fullscreen') lastNonFullscreenMode = mode
+  setTimeout(() => { suppressFullscreenSync = false }, 1200)
+  if (mode !== 'fullscreen') setTimeout(() => {
+    if (w.isDestroyed() || appliedDisplayMode !== mode || w.isFullScreen()) return
+    if (mode === 'borderless') w.setBounds(screen.getDisplayMatching(w.getBounds()).bounds)
+    else if (mode === 'windowed' && fillsDisplay(w.getBounds(), screen.getAllDisplays())) w.setBounds(windowedTarget(settings?.windowedBounds, screen))
+  }, 350)
+  if (r.windowedBounds && settings && JSON.stringify(r.windowedBounds) !== JSON.stringify(settings.windowedBounds)) {
+    settings = { ...settings, windowedBounds: r.windowedBounds }
+    saveDisplaySettings()
+  }
+}
+/** Persist a mode chosen outside Settings (shortcut / OS fullscreen change), apply it and tell the renderer. */
+function commitDisplayMode(mode: DisplayMode, apply: boolean) {
+  const w = win && !win.isDestroyed() ? win : null
+  if (apply && w) applyModeToWindow(w, mode, appliedDisplayMode ?? currentDisplayMode())
+  else {
+    appliedDisplayMode = mode
+    if (mode !== 'fullscreen') lastNonFullscreenMode = mode
+  }
+  if (!settings) return
+  settings = { ...settings, displayMode: mode }
+  saveDisplaySettings()
+  log.info('display mode', { mode, source: apply ? 'shortcut' : 'os' })
+  send('display:changed', { displayMode: mode, windowedBounds: settings.windowedBounds })
+}
+function wireDisplayMode(w: BrowserWindow) {
+  const soon = () => {
+    if (appliedDisplayMode !== 'windowed') return
+    if (boundsSaveTimer) clearTimeout(boundsSaveTimer)
+    boundsSaveTimer = setTimeout(() => { boundsSaveTimer = null; rememberWindowedBounds(w) }, 400)
+  }
+  w.on('resize', soon)
+  w.on('move', soon)
+  w.on('close', () => rememberWindowedBounds(w))
+  w.on('enter-full-screen', () => {
+    if (suppressFullscreenSync || currentDisplayMode() === 'fullscreen') return
+    commitDisplayMode('fullscreen', false)
+  })
+  w.on('leave-full-screen', () => {
+    if (suppressFullscreenSync || currentDisplayMode() !== 'fullscreen') return
+    commitDisplayMode(lastNonFullscreenMode === 'fullscreen' ? 'borderless' : lastNonFullscreenMode, true)
+  })
+  w.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown' || input.isAutoRepeat) return
+    if (!(input.key === 'F11' || (input.alt && input.key === 'Enter'))) return
+    event.preventDefault()
+    commitDisplayMode(currentDisplayMode() === 'fullscreen' ? (lastNonFullscreenMode === 'fullscreen' ? 'borderless' : lastNonFullscreenMode) : 'fullscreen', true)
+  })
+}
+/** Borderless windowed fullscreen: fills the screen, stays a normal window, stays on top. Also re-applies the saved display mode. */
 function pinWindowed(w: BrowserWindow) {
   if (w.isDestroyed()) return
+  const mode = currentDisplayMode()
+  if (mode !== 'borderless') {
+    applyModeToWindow(w, mode, appliedDisplayMode)
+    if (mode !== 'windowed') w.focus()
+    return
+  }
   if (w.isFullScreen()) w.setFullScreen(false)
   const area = screen.getDisplayMatching(w.getBounds()).bounds
+  w.setResizable(true)
+  w.setMaximizable(false)
   w.setBounds(area)
+  w.setResizable(false)
   w.setAlwaysOnTop(true, 'screen-saver')
   w.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
+  appliedDisplayMode = 'borderless'
+  lastNonFullscreenMode = 'borderless'
   w.focus()
   w.moveTop()
 }
@@ -562,10 +651,17 @@ app.whenReady().then(async () => {
   ipcMain.handle('settings:set', async (_e, s: Settings) => {
     if (!isPlainObject(s)) bad('settings')
     const portsChanged = JSON.stringify(s.ports) !== JSON.stringify(settings.ports) || s.gt7Ip !== settings.gt7Ip || s.autoDetect !== settings.autoDetect || JSON.stringify(s.simhub) !== JSON.stringify(settings.simhub)
-    settings = s
-    await store.saveSettings(s)
+    const prevMode = normaliseDisplayMode(settings.displayMode)
+    const nextMode = s.displayMode === undefined ? prevMode : normaliseDisplayMode(s.displayMode)
+    const keptBounds = settings.windowedBounds
+    settings = { ...s, displayMode: nextMode, ...(keptBounds ? { windowedBounds: keptBounds } : {}) }
+    await store.saveSettings(settings)
+    if (nextMode !== prevMode && win && !win.isDestroyed()) {
+      applyModeToWindow(win, nextMode, appliedDisplayMode ?? prevMode)
+      log.info('display mode', { mode: nextMode, source: 'settings' })
+    }
     if (portsChanged) manager?.restart(s)
-    return s
+    return settings
   })
   ipcMain.handle('sessions:list', async () => store.visible(await store.index()))
   ipcMain.handle('sessions:get', async (_e, id: string) => { if (!isSafeId(id)) return null; const x = await store.session(id); return x && store.visible([x]).length ? x : null })
@@ -749,6 +845,10 @@ app.whenReady().then(async () => {
     const { acId, skin, lib } = await resolveShowroomAcId(uid, installed)
     return loadShowroomPhoto(acId, lib.cars, skin)
   })
+  ipcMain.handle('career:showroomSetupProfile', async (_e, carPath: string) => {
+    if (typeof carPath !== 'string' || !carPath.trim()) return null
+    try { return await readCarSetupProfile(carPath) } catch { return null }
+  })
   ipcMain.handle('career:listShowroomSkins', async (_e, uid: string, installed: boolean) => {
     if (typeof uid !== 'string') return []
     const lib = await cars.load()
@@ -795,7 +895,8 @@ app.whenReady().then(async () => {
   ipcMain.handle('career:saveCustomSkin', async (_e, uid: string, installed: boolean, spec: CustomSkinSpec, explicitPath?: string, explicitSkin?: string) => {
     const resolved = await resolveSkinDir(uid, installed, explicitPath, explicitSkin)
     if (!resolved || !spec || typeof spec !== 'object') return false
-    return writeCustomSkin(resolved.skinDir, { ...spec, skin: resolved.skin })
+    const alloy = await carAllowsAlloyCustomisation(resolved.entryPath) ? spec.alloy : 'stock'
+    return writeCustomSkin(resolved.skinDir, { ...spec, alloy, skin: resolved.skin })
   })
   ipcMain.handle('career:applyCustomSkin', async (_e, uid: string, installed: boolean, spec: CustomSkinSpec, explicitPath?: string, explicitSkin?: string) => {
     const resolved = await resolveSkinDir(uid, installed, explicitPath, explicitSkin)
@@ -807,12 +908,16 @@ app.whenReady().then(async () => {
   ipcMain.handle('career:carBio', async (_e, carId: string) => (typeof carId === 'string' ? carBio(carId, (await cars.load()).cars) : { tags: [], specs: {}, torqueCurve: [], powerCurve: [] }))
   ipcMain.handle('career:trackMedia', async (_e, folder: string, layout?: string) => (typeof folder === 'string' ? trackMedia(folder, typeof layout === 'string' ? layout : undefined, (await tracks.load()).entries) : {}))
   // v1.4.2 Launch in Assetto Corsa (Content Manager preferred, direct race.ini fallback)
-  ipcMain.handle('wardrobe:list', async () => {
-    const dir = wardrobeDir()
-    try {
-      const names = (await fsp.readdir(dir)).filter((n) => /^(suit|gloves|boots)_.*\.glb$/i.test(n))
-      return names.map((name) => ({ name, url: 'apexwardrobe://m/' + name }))
-    } catch { return [] }
+  ipcMain.handle('wardrobe:list', async () => listSavedModels(wardrobeDir()))
+  ipcMain.handle('wardrobe:catalog', async () => readCatalog(wardrobeDir()))
+  ipcMain.handle('wardrobe:import', async (_e, sourcePath: string) => typeof sourcePath === 'string' ? importWardrobeSource(wardrobeDir(), sourcePath) : { ok: false, error: 'No file path.' })
+  ipcMain.handle('wardrobe:save', async (_e, name: string, bytes: Uint8Array, catalog: unknown) => {
+    try { return { ok: true, ...await saveWardrobePiece(wardrobeDir(), name, bytes, catalog) } }
+    catch (e) { return { ok: false, error: e instanceof Error ? e.message : 'Save failed.' } }
+  })
+  ipcMain.handle('wardrobe:library', async () => {
+    const roots = [join(homedir(), 'Desktop', 'Asseto', '3D Models'), join(homedir(), 'Desktop', '3D Models')]
+    return (await Promise.all(roots.map((r) => listLibraryZips(r)))).flat()
   })
   ipcMain.handle('ac:env', async () => harness?.env() ?? detectEnv((await cars.load()).cars, app.getPath('documents')))
   let watching: LaunchHandle | null = null

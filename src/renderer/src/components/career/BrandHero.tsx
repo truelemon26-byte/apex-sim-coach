@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { tournamentHero } from '../../lib/tournamentHeroes'
 import alfa_romeo_default from '../../assets/brands/alfa-romeo.png'
 import honda_default from '../../assets/brands/honda.png'
@@ -83,9 +82,21 @@ export function BrandHero({
   testid,
   onClick,
   tall
+}: {
+  id: string
+  brand: string
+  title: string
+  line: string
+  colour: string
+  locked: boolean
+  selected: boolean
+  delay?: number
+  testid: string
+  onClick: () => void
+  tall: boolean
 }) {
   const calm = useCalm();
-  const logo = BRAND_LOGOS[id];
+  const logo = (BRAND_LOGOS as Record<string, string>)[id];
   const height = tall ? 300 : 264;
   return /* @__PURE__ */<motion.button type="button" data-testid={testid} data-brand={id} data-locked={locked ? "1" : "0"} aria-pressed={selected} onClick={onClick} initial={calm ? false : {
     opacity: 0,

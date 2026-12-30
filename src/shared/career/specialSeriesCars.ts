@@ -1,4 +1,3 @@
-// @ts-nocheck
 export var AW_NOTE = "Free mod on Assetto World — install it, then rescan cars.";
 /** Mods whose own page address is not known: the download button opens the mod site rather than a guessed page. */
 export var MOD_SITE = "https://www.assettoworld.com/";
@@ -412,11 +411,11 @@ export var OFFROAD_4X4_DEALER_CARS = [{
 }];
 export var SPECIAL_SERIES_DEALER_CARS = [...TRANSIT_DEALER_CARS, ...OFFROAD_4X4_DEALER_CARS];
 export var SPECIAL_SERIES_CAR_IDS = new Set(SPECIAL_SERIES_DEALER_CARS.map(c => c.id));
-export var isSpecialSeriesCarId = id => SPECIAL_SERIES_CAR_IDS.has(id);
+export var isSpecialSeriesCarId = (id: string) => SPECIAL_SERIES_CAR_IDS.has(id);
 export var SPECIAL_FOLDERS = new Set(SPECIAL_SERIES_DEALER_CARS.map(c => c.acFolderGuess?.toLowerCase()).filter(x => !!x));
-export var SPECIAL_MODEL_RE = /transit|ranger[s_-]?raptor|f-?150[s_-]?raptor|hilux|defender[s_-]?2021|range[s_-]?rover|velar|wrangler|grand[s_-]?cherokee|g[s_-]?63|g[s_-]?class|patrol|silverado|forester[s_-]?sti/i;
+export var SPECIAL_MODEL_RE = /\btransit\b|\branger[s_-]?raptor\b|\bf-?150[s_-]?raptor\b|\bhilux\b|\bdefender[s_-]?2021\b|\brange[s_-]?rover\b|\bvelar\b|\bwrangler\b|\bgrand[s_-]?cherokee\b|\bg[s_-]?63\b|\bg[s_-]?class\b|\bpatrol\b|\bsilverado\b|\bforester[s_-]?sti\b/i;
 /** True when an installed AC car folder/name belongs to the Ford Transit or 4x4 Off-Road tournament pools. */
-export function isSpecialSeriesInstalledModel(car) {
+export function isSpecialSeriesInstalledModel(car: { id?: string; name?: string } | null | undefined) {
   if (!car) return false;
   return SPECIAL_FOLDERS.has((car.id || "").toLowerCase()) || SPECIAL_MODEL_RE.test((car.id || "") + " " + (car.name || ""));
 }
