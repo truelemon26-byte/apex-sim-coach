@@ -424,7 +424,9 @@ export interface Settings {
   /** v1.5.2: reopen the window (on the results screen) when the race finishes. Missing = on. When off, results wait until Show Apex Coach is clicked. */
   trayReopen?: boolean
   /** Settings → Crew Chief: last simulator chosen for the Calibrate button. Once calibrated, Crew Chief starts with Apex. */
-  crewChief?: { game?: string; exe?: string; calibrated?: boolean }
+  crewChief?: { game?: string; exe?: string; calibrated?: boolean; boost?: number }
+  /** Engine volume while a session runs. Spotify and Crew Chief are raised to 100% once; SpotWheel can still change Spotify. */
+  engineVolume?: number
   /** Garage → Wheel: T300 internal fans. Missing = off (automatic). */
   t300Fans?: 'on' | 'off'
   /** Phase 2 (B2): optional looping ambient paddock bed (Settings → Career → Audio). Missing = on at 25%, silent until Liam's file is installed. */

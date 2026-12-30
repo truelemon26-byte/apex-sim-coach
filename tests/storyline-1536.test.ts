@@ -87,14 +87,14 @@ describe('storyline: dilemmas have real consequences', () => {
   const ledgerTx = (s: CareerState, a: number, l: string, r: string) => tx(s, a, 'bonus', l, r, AT)
   it('a choice sets flags and meters, and a storyline sponsor unlocks', () => {
     const st = advanceStory(fixtureCareer(1), AT)
-    expect(() => signSponsor(st, 'telemetrix')).toThrow(/storyline deal/)
+    expect(() => signSponsor(st, 'rw-bosch')).toThrow(/storyline deal/)
     const after = resolveDilemma(st, 'd1-approach', 'data', ledgerTx, AT)
     expect(hasStoryFlag(after, 'dataDriven')).toBe(true)
     expect(storyOf(after).meters.teamTrust).toBe(60)
-    expect(signSponsor(after, 'telemetrix').sponsors.map((s) => s.id)).toContain('telemetrix')
+    expect(signSponsor(after, 'rw-bosch').sponsors.map((s) => s.id)).toContain('rw-bosch')
   })
   it('credits go through the ledger with a story reference', () => {
-    const st = advanceStory(fixtureCareer(3, { sponsors: [{ id: 'gridlock', since: AT, met: [] }] }), AT)
+    const st = advanceStory(fixtureCareer(3, { sponsors: [{ id: 'rw-bosch', since: AT, met: [] }] }), AT)
     expect(storyOf(st).dilemmas['d2-promo']).toBeTruthy()
     const after = resolveDilemma(st, 'd2-promo', 'promo', ledgerTx, AT)
     expect(after.credits).toBe(st.credits + 300)

@@ -553,45 +553,37 @@ export interface SponsorDef {
   livery?: string
   exclusive?: boolean
   penalty?: string
+  logo?: string
 }
 export const SPONSORS: SponsorDef[] = [
-  { id: 'pitstop-cafe', name: 'Pitstop Café', colour: '#d97706', retainer: 120, minLicenceGrade: 0, level: 'grassroots', category: 'food', winBonus: 80, podiumBonus: 40, livery: 'Café sticker on the rear quarter', penalty: 'Miss two finish targets and the café ends the deal.', pitch: 'A local café that writes early. A short deal, paid every round you finish.',
-    objectives: [{ id: 'finish', label: 'Finish the race', pay: 60, kind: 'top-n', n: 16 }] },
-  { id: 'village-motors', name: 'Village Motors', colour: '#64748b', retainer: 150, minLicenceGrade: 0, level: 'grassroots', category: 'dealer', winBonus: 100, podiumBonus: 50, livery: 'Dealer name on the door', penalty: 'A DNF costs the next retainer.', pitch: 'The high-street garage. They want the car seen, not a title.',
-    objectives: [{ id: 'top8', label: 'Finish top 8', pay: 80, kind: 'top-n', n: 8 }] },
-  { id: 'local-tyres', name: 'High Street Tyres', colour: '#334155', retainer: 140, minLicenceGrade: 0, level: 'grassroots', category: 'tyres', winBonus: 90, podiumBonus: 45, livery: 'Tyre logo on both front wings', exclusive: true, penalty: 'No second tyre sponsor while this deal runs.', pitch: 'A tyre shop that wants exclusivity on the car.',
-    objectives: [{ id: 'clean3', label: '3 clean laps in a row', pay: 70, kind: 'clean-run', n: 3 }] },
-  { id: 'brakeline', name: 'Brakeline Pads', colour: '#ff2d55', retainer: 400, minLicenceGrade: 1, level: 'club', category: 'brakes', winBonus: 250, podiumBonus: 120, objectives: [{ id: 'clean5', label: '5 clean laps in a row in a race', pay: 300, kind: 'clean-run', n: 5 }, { id: 'top5', label: 'Finish top 5 vs pace targets', pay: 400, kind: 'top-n', n: 5 }] },
-  { id: 'kerbside', name: 'Kerbside Coffee', colour: '#c68a62', retainer: 300, minLicenceGrade: 1, level: 'club', category: 'food', winBonus: 180, podiumBonus: 90, objectives: [{ id: 'spread', label: 'Race lap spread under 1.2 s', pay: 350, kind: 'spread', n: 1.2 }, { id: 'all', label: 'Start every round this season', pay: 1200, kind: 'all-rounds', n: 0 }] },
-  { id: 'gridlock', name: 'Gridlock Insurance', colour: '#22d3ee', retainer: 700, minLicenceGrade: 2, objectives: [{ id: 'clean8', label: '8 clean laps in a row in a race', pay: 500, kind: 'clean-run', n: 8 }, { id: 'podium', label: 'Podium vs pace targets', pay: 700, kind: 'top-n', n: 3 }] },
-  { id: 'dustdevil', name: 'Dust Devil Tyres', colour: '#ffb020', retainer: 500, minLicenceGrade: 1, objectives: [{ id: 'stage', label: 'Beat the stage target on every stage of a rally', pay: 600, kind: 'stage-target', n: 0 }, { id: 'top3', label: 'Rally podium vs targets', pay: 600, kind: 'top-n', n: 3 }] },
-  // v1.5.36 (A4): twelve more fictional sponsors across all four tiers, with distinct contract archetypes
-  { id: 'pitlanepies', name: 'Pitlane Pies', colour: '#d9a441', retainer: 350, minLicenceGrade: 1, tier: 1, archetype: 'retainer', pitch: 'A family bakery from Oulton: modest money, paid every round, no drama.',
-    objectives: [{ id: 'all', label: 'Start every round this season', pay: 900, kind: 'all-rounds', n: 0 }, { id: 'spread', label: 'Race lap spread under 1.5 s', pay: 250, kind: 'spread', n: 1.5 }] },
-  { id: 'sparkplug', name: 'Sparkplug Energy', colour: '#a3e635', retainer: 120, minLicenceGrade: 1, tier: 1, archetype: 'podium-bonus', pitch: 'Tiny retainer, big money if you stand on the podium. Win and they go wild.',
-    objectives: [{ id: 'win', label: 'Win the race', pay: 1200, kind: 'top-n', n: 1 }, { id: 'podium', label: 'Podium finish', pay: 500, kind: 'top-n', n: 3 }] },
-  { id: 'telemetrix', name: 'Telemetrix Data', colour: '#38bdf8', retainer: 300, minLicenceGrade: 1, tier: 1, archetype: 'storyline', requiresFlag: 'dataDriven', pitch: 'A data-logging start-up. They only back drivers who work the data with their engineer.',
-    objectives: [{ id: 'spread', label: 'Race lap spread under 1.0 s', pay: 500, kind: 'spread', n: 1.0 }, { id: 'clean6', label: '6 clean laps in a row in a race', pay: 300, kind: 'clean-run', n: 6 }] },
-  { id: 'northfield', name: 'Northfield Building Society', colour: '#1e40af', retainer: 900, minLicenceGrade: 2, tier: 2, archetype: 'retainer', pitch: 'Old-fashioned and dependable: a steady cheque for showing up and finishing.',
-    objectives: [{ id: 'all', label: 'Start every round this season', pay: 2000, kind: 'all-rounds', n: 0 }, { id: 'top8', label: 'Finish in the top 8', pay: 300, kind: 'top-n', n: 8 }] },
-  { id: 'ironbridge', name: 'Ironbridge Oils', colour: '#f97316', retainer: 500, minLicenceGrade: 2, tier: 2, archetype: 'clean-driver', pitch: 'They pay for clean, tidy races. Every incident-free finish earns a bonus.',
-    objectives: [{ id: 'cleanrace', label: 'Finish a race with no incidents', pay: 700, kind: 'clean-race', n: 0 }, { id: 'clean10', label: '10 clean laps in a row in a race', pay: 500, kind: 'clean-run', n: 10 }] },
-  { id: 'pwmedia', name: 'Paddock Wire Media', colour: '#e11d48', retainer: 400, minLicenceGrade: 2, tier: 2, archetype: 'storyline', requiresFlag: 'mediaStar', pitch: 'The paddock news site. They want the driver who gives them headlines, so results matter.',
-    objectives: [{ id: 'podium', label: 'Podium finish', pay: 900, kind: 'top-n', n: 3 }, { id: 'win', label: 'Win the race', pay: 1500, kind: 'top-n', n: 1 }] },
-  { id: 'meridian', name: 'Meridian Watches', colour: '#cbd5e1', retainer: 1600, minLicenceGrade: 3, tier: 3, archetype: 'retainer', pitch: 'Swiss-style precision branding. A big retainer for a consistent, reliable season.',
-    objectives: [{ id: 'all', label: 'Start every round this season', pay: 3500, kind: 'all-rounds', n: 0 }, { id: 'spread', label: 'Race lap spread under 0.8 s', pay: 800, kind: 'spread', n: 0.8 }] },
-  { id: 'redshift', name: 'Redshift Telecom', colour: '#ef4444', retainer: 500, minLicenceGrade: 3, tier: 3, archetype: 'podium-bonus', pitch: 'High risk, high reward: a small retainer and a huge cheque for every win.',
-    objectives: [{ id: 'win', label: 'Win the race', pay: 4000, kind: 'top-n', n: 1 }, { id: 'podium', label: 'Podium finish', pay: 1800, kind: 'top-n', n: 3 }] },
-  { id: 'castleford', name: 'Castleford Insurance', colour: '#14b8a6', retainer: 1100, minLicenceGrade: 3, tier: 3, archetype: 'clean-driver', pitch: 'An insurer that hates repair bills. Clean races are worth real money here.',
-    objectives: [{ id: 'cleanrace', label: 'Finish a race with no incidents', pay: 1500, kind: 'clean-race', n: 0 }, { id: 'clean12', label: '12 clean laps in a row in a race', pay: 1000, kind: 'clean-run', n: 12 }] },
-  { id: 'aurora', name: 'Aurora Aviation', colour: '#818cf8', retainer: 3000, minLicenceGrade: 4, tier: 4, archetype: 'retainer', pitch: 'A private-jet operator. Masters money, paid steadily all season.',
-    objectives: [{ id: 'all', label: 'Start every round this season', pay: 6000, kind: 'all-rounds', n: 0 }, { id: 'top5', label: 'Finish in the top 5', pay: 1500, kind: 'top-n', n: 5 }] },
-  { id: 'zenith', name: 'Zenith Capital', colour: '#facc15', retainer: 1200, minLicenceGrade: 4, tier: 4, archetype: 'podium-bonus', pitch: 'A hedge fund that only cares about winning. Huge win bonus, little else.',
-    objectives: [{ id: 'win', label: 'Win the race', pay: 9000, kind: 'top-n', n: 1 }, { id: 'podium', label: 'Podium finish', pay: 4000, kind: 'top-n', n: 3 }] },
-  { id: 'albion', name: 'Albion Heritage Motors', colour: '#16a34a', retainer: 2500, minLicenceGrade: 4, tier: 4, archetype: 'storyline', requiresFlag: 'loyal', pitch: 'A British heritage marque that backs drivers who stayed loyal to their small team.',
-    objectives: [{ id: 'cleanrace', label: 'Finish a race with no incidents', pay: 2500, kind: 'clean-race', n: 0 }, { id: 'all', label: 'Start every round this season', pay: 5000, kind: 'all-rounds', n: 0 }] },
-  { id: 'vantage', name: 'Vantage Factory Partners', colour: '#0ea5e9', retainer: 3500, minLicenceGrade: 4, tier: 4, archetype: 'storyline', requiresFlag: 'factorySeat', pitch: 'The factory programme\'s commercial arm. Only for drivers who took a factory seat.',
-    objectives: [{ id: 'podium', label: 'Podium finish', pay: 3000, kind: 'top-n', n: 3 }, { id: 'clean8', label: '8 clean laps in a row in a race', pay: 1200, kind: 'clean-run', n: 8 }] }
+  { id: 'rw-halfords', name: 'Halfords', colour: '#f97316', retainer: 180, minLicenceGrade: 0, tier: 1, archetype: 'retainer', level: 'grassroots', category: 'retail', logo: 'halfords', winBonus: 80, podiumBonus: 40, livery: 'Halfords mark on the rear quarter', pitch: 'The high-street motor store. A small retainer for a car they can point at.',
+    objectives: [{ id: 'finish', label: 'Finish the race', pay: 80, kind: 'top-n', n: 16 }] },
+  { id: 'rw-demon', name: 'Demon Tweeks', colour: '#f97316', retainer: 400, minLicenceGrade: 1, tier: 1, archetype: 'clean-driver', level: 'club', category: 'parts', logo: 'demon', winBonus: 120, podiumBonus: 60, pitch: 'Race parts supplier. They pay when the car comes home clean.',
+    objectives: [{ id: 'clean3', label: '3 clean laps in a row', pay: 120, kind: 'clean-run', n: 3 }] },
+  { id: 'rw-motul', name: 'Motul', colour: '#d71920', retainer: 700, minLicenceGrade: 2, tier: 2, archetype: 'retainer', level: 'national', category: 'oil', logo: 'motul', winBonus: 400, podiumBonus: 200, pitch: 'Engine oil partner. Steady money for a full season of starts.',
+    objectives: [{ id: 'all', label: 'Start every round this season', pay: 1600, kind: 'all-rounds', n: 0 }] },
+  { id: 'rw-castrol', name: 'Castrol', colour: '#0b6b3a', retainer: 800, minLicenceGrade: 2, tier: 2, archetype: 'clean-driver', level: 'national', category: 'oil', logo: 'castrol', winBonus: 450, podiumBonus: 220, pitch: 'They want clean, tidy races and a car that finishes.',
+    objectives: [{ id: 'cleanrace', label: 'Finish a race with no incidents', pay: 900, kind: 'clean-race', n: 0 }] },
+  { id: 'rw-pirelli', name: 'Pirelli', colour: '#ffd100', retainer: 650, minLicenceGrade: 2, tier: 2, archetype: 'podium-bonus', level: 'national', category: 'tyres', logo: 'pirelli', exclusive: true, winBonus: 1400, podiumBonus: 700, livery: 'Pirelli mark on both front wings', penalty: 'No second tyre sponsor while this deal runs.', pitch: 'Tyre partner. Modest retainer, stronger money for a podium.',
+    objectives: [{ id: 'podium', label: 'Podium finish', pay: 1400, kind: 'top-n', n: 3 }, { id: 'stage', label: 'Beat the stage target on every stage of a rally', pay: 600, kind: 'stage-target', n: 0 }] },
+  { id: 'rw-brembo', name: 'Brembo', colour: '#c8102e', retainer: 1400, minLicenceGrade: 3, tier: 3, archetype: 'clean-driver', level: 'national', category: 'brakes', logo: 'brembo', winBonus: 800, podiumBonus: 400, pitch: 'Brake partner. Clean laps and incident-free finishes pay.',
+    objectives: [{ id: 'clean10', label: '10 clean laps in a row in a race', pay: 1200, kind: 'clean-run', n: 10 }, { id: 'top5', label: 'Finish top 5', pay: 400, kind: 'top-n', n: 5 }] },
+  { id: 'rw-sparco', name: 'Sparco', colour: '#e10600', retainer: 1100, minLicenceGrade: 3, tier: 3, archetype: 'storyline', level: 'national', category: 'kit', logo: 'sparco', requiresFlag: 'mediaStar', winBonus: 1500, podiumBonus: 900, pitch: 'Racewear partner. They want the driver who gives them headlines.',
+    objectives: [{ id: 'all', label: 'Start every round this season', pay: 2400, kind: 'all-rounds', n: 0 }, { id: 'podium', label: 'Podium finish', pay: 900, kind: 'top-n', n: 3 }] },
+  { id: 'rw-mobil1', name: 'Mobil 1', colour: '#0b1f4b', retainer: 1600, minLicenceGrade: 3, tier: 3, archetype: 'podium-bonus', level: 'international', category: 'oil', logo: 'mobil1', winBonus: 4000, podiumBonus: 2200, pitch: 'They pay properly when you stand on the podium.',
+    objectives: [{ id: 'podium', label: 'Podium finish', pay: 2200, kind: 'top-n', n: 3 }, { id: 'win', label: 'Win the race', pay: 4000, kind: 'top-n', n: 1 }] },
+  { id: 'rw-bosch', name: 'Bosch', colour: '#e20015', retainer: 1300, minLicenceGrade: 1, tier: 1, archetype: 'storyline', level: 'club', category: 'electronics', logo: 'bosch', requiresFlag: 'dataDriven', winBonus: 900, podiumBonus: 500, pitch: 'Electronics partner. They only back drivers who work the data.',
+    objectives: [{ id: 'top5', label: 'Finish top 5', pay: 900, kind: 'top-n', n: 5 }, { id: 'spread', label: 'Race lap spread under 1.0 s', pay: 500, kind: 'spread', n: 1 }] },
+  { id: 'rw-shell', name: 'Shell', colour: '#ffd500', retainer: 3200, minLicenceGrade: 4, tier: 4, archetype: 'retainer', level: 'international', category: 'fuel', logo: 'shell', winBonus: 2000, podiumBonus: 1000, pitch: 'Fuel partner at Masters level. A large retainer for a full season.',
+    objectives: [{ id: 'all', label: 'Start every round this season', pay: 6000, kind: 'all-rounds', n: 0 }] },
+  { id: 'rw-redbull', name: 'Red Bull', colour: '#1e3a8a', retainer: 1800, minLicenceGrade: 4, tier: 4, archetype: 'podium-bonus', level: 'international', category: 'energy', logo: 'redbull', winBonus: 9000, podiumBonus: 3500, pitch: 'Win bonus first. The retainer is secondary.',
+    objectives: [{ id: 'win', label: 'Win the race', pay: 9000, kind: 'top-n', n: 1 }, { id: 'podium', label: 'Podium finish', pay: 3500, kind: 'top-n', n: 3 }] },
+  { id: 'rw-michelin', name: 'Michelin', colour: '#003da5', retainer: 2800, minLicenceGrade: 4, tier: 4, archetype: 'storyline', level: 'international', category: 'tyres', logo: 'michelin', exclusive: true, requiresFlag: 'loyal', winBonus: 2500, podiumBonus: 1200, pitch: 'Endurance tyre partner. They back drivers who stayed loyal to their team.',
+    objectives: [{ id: 'cleanrace', label: 'Finish a race with no incidents', pay: 2500, kind: 'clean-race', n: 0 }] },
+  { id: 'rw-rolex', name: 'Rolex', colour: '#0b3d2e', retainer: 3600, minLicenceGrade: 4, tier: 4, archetype: 'storyline', level: 'international', category: 'watch', logo: 'rolex', requiresFlag: 'factorySeat', winBonus: 3000, podiumBonus: 1800, pitch: 'Timing partner. Masters money for a factory-seat season.',
+    objectives: [{ id: 'all', label: 'Start every round this season', pay: 7000, kind: 'all-rounds', n: 0 }, { id: 'top5', label: 'Finish in the top 5', pay: 1800, kind: 'top-n', n: 5 }] },
+  { id: 'rw-monster', name: 'Monster Energy', colour: '#84cc16', retainer: 1500, minLicenceGrade: 4, tier: 4, archetype: 'podium-bonus', level: 'international', category: 'energy', logo: 'monster', winBonus: 5000, podiumBonus: 2000, pitch: 'Tiny patience, big money if you stand on the podium.',
+    objectives: [{ id: 'win', label: 'Win the race', pay: 5000, kind: 'top-n', n: 1 }, { id: 'podium', label: 'Podium finish', pay: 2000, kind: 'top-n', n: 3 }] }
 ]
 /** Tier of a sponsor (the original four: their licence grade). */
 export const sponsorTier = (d: SponsorDef): SponsorTier => (d.tier ?? (Math.max(1, Math.min(4, d.minLicenceGrade)) as SponsorTier))
@@ -608,17 +600,32 @@ export function sponsorUnlockText(d: SponsorDef): string {
   return `${SPONSOR_TIER_LABEL[t]} tier · licence grade ${d.minLicenceGrade}+${d.requiresFlag ? ' · storyline deal (unlocked by a story choice)' : ''}`
 }
 
-export interface TeamDef { id: string; name: string; colour: string; series: SeriesId[]; minGrade: number; salary: number; coversEntry: boolean; clause: string }
+export interface TeamDef { id: string; name: string; colour: string; series: SeriesId[]; minGrade: number; salary: number; coversEntry: boolean; clause: string; logo?: string; brand?: string }
 export const TEAMS: TeamDef[] = [
-  { id: 'redline', name: 'Redline Motorsport', colour: '#ff2d55', series: ['hothatch', 'vwclub'], minGrade: 2, salary: 600, coversEntry: true, clause: 'Average finish P6 or better vs pace targets.' },
-  { id: 'northern', name: 'Northern Lights Racing', colour: '#22d3ee', series: ['kart', 'hothatch'], minGrade: 2, salary: 500, coversEntry: true, clause: 'No more than 2 races with incidents per season.' },
-  { id: 'gravelworks', name: 'Gravelworks Rally Team', colour: '#ffb020', series: ['rally'], minGrade: 2, salary: 650, coversEntry: true, clause: 'Beat the stage target on half the stages.' },
-  { id: 'apexworks', name: 'Apex Works', colour: '#a78bfa', series: ['hothatch', 'kart', 'vwclub', 'rally'], minGrade: 3, salary: 1400, coversEntry: true, clause: 'Podium in the championship vs pace targets.' },
-  // v1.5.36 (A1/A3) later-tier teams: GT4 / GT3, Formula, Endurance and a factory GT programme
-  { id: 'vortexgt', name: 'Vortex GT Racing', colour: '#f472b6', series: ['gt4', 'gt3', 'supercar', 'touring'], minGrade: 3, salary: 2200, coversEntry: true, clause: 'Average finish P5 or better in GT races.' },
-  { id: 'kestrel', name: 'Kestrel Formula Team', colour: '#facc15', series: ['formula', 'f3', 'f2', 'f1'], minGrade: 3, salary: 2000, coversEntry: true, clause: 'Beat your teammate in the championship.' },
-  { id: 'halcyon', name: 'Halcyon Endurance', colour: '#c084fc', series: ['endurance', 'hypercar', 'gt3'], minGrade: 4, salary: 4200, coversEntry: true, clause: 'Finish every race: no DNFs.' },
-  { id: 'apexfactory', name: 'Apex Factory GT', colour: '#0ea5e9', series: ['gt3', 'supercar', 'hypercar', 'endurance', 'f1'], minGrade: 4, salary: 6000, coversEntry: true, clause: 'Podium in the championship.' }
+  { id: 'rw-dynamics', name: 'Team Dynamics', colour: '#e10600', series: ['touring', 'hothatch'], minGrade: 2, salary: 900, coversEntry: true, clause: 'Average finish P6 or better in touring cars.', logo: 'dynamics', brand: 'honda' },
+  { id: 'rw-wsr', name: 'West Surrey Racing', colour: '#1c69d4', series: ['touring'], minGrade: 2, salary: 950, coversEntry: true, clause: 'Podium in the touring championship.', logo: 'wsr', brand: 'bmw' },
+  { id: 'rw-motorbase', name: 'Motorbase Performance', colour: '#1d4ed8', series: ['touring'], minGrade: 2, salary: 880, coversEntry: true, clause: 'Finish every touring round you start.', logo: 'motorbase', brand: 'ford' },
+  { id: 'rw-msport', name: 'M-Sport', colour: '#1d4ed8', series: ['rally'], minGrade: 2, salary: 650, coversEntry: true, clause: 'Beat the stage target on half the stages.', brand: 'ford' },
+  { id: 'rw-tgr', name: 'Toyota Gazoo Racing', colour: '#eb0a1e', series: ['rally'], minGrade: 3, salary: 1400, coversEntry: true, clause: 'Podium on a rally.', brand: 'toyota' },
+  { id: 'rw-hyundai', name: 'Hyundai Motorsport', colour: '#002c5f', series: ['rally'], minGrade: 3, salary: 1300, coversEntry: true, clause: 'Finish every stage you start.', brand: 'hyundai' },
+  { id: 'rw-akkodis', name: 'Akkodis ASP', colour: '#00a19c', series: ['gt3', 'endurance', 'gt4'], minGrade: 3, salary: 2800, coversEntry: true, clause: 'Average finish P5 or better in the Mercedes.', logo: 'akkodis', brand: 'mercedes' },
+  { id: 'rw-craft', name: 'Craft-Bamboo Racing', colour: '#9ca3af', series: ['gt3', 'endurance'], minGrade: 3, salary: 2600, coversEntry: true, clause: 'Finish every GT race you start.', logo: 'craft', brand: 'mercedes' },
+  { id: 'rw-afcorse', name: 'AF Corse', colour: '#f5d000', series: ['gt3', 'endurance', 'supercar'], minGrade: 3, salary: 3000, coversEntry: true, clause: 'Podium in the championship.', logo: 'afcorse', brand: 'ferrari' },
+  { id: 'rw-manthey', name: 'Manthey Racing', colour: '#e5e7eb', series: ['gt3', 'endurance', 'gt4'], minGrade: 3, salary: 3100, coversEntry: true, clause: 'Beat your teammate in the championship.', logo: 'manthey', brand: 'porsche' },
+  { id: 'rw-wrt', name: 'Team WRT', colour: '#1c69d4', series: ['gt3', 'gt4', 'endurance'], minGrade: 3, salary: 2900, coversEntry: true, clause: 'Average finish P5 or better.', logo: 'wrt', brand: 'bmw' },
+  { id: 'rw-rowe', name: 'Walkenhorst Motorsport', colour: '#1c69d4', series: ['gt3', 'endurance'], minGrade: 3, salary: 2500, coversEntry: true, clause: 'No more than 1 DNF in the season.', logo: 'walkenhorst', brand: 'bmw' },
+  { id: 'rw-ironlynx', name: 'Iron Lynx', colour: '#f5d000', series: ['gt3', 'endurance'], minGrade: 3, salary: 2700, coversEntry: true, clause: 'Finish every race: no DNFs.', logo: 'ironlynx', brand: 'lamborghini' },
+  { id: 'rw-garage59', name: 'Garage 59', colour: '#ff8000', series: ['gt3', 'gt4'], minGrade: 3, salary: 2400, coversEntry: true, clause: 'Average finish P6 or better.', logo: 'garage59', brand: 'mclaren' },
+  { id: 'rw-pfaff', name: 'Pfaff Motorsports', colour: '#d5001c', series: ['gt3', 'endurance'], minGrade: 3, salary: 2550, coversEntry: true, clause: 'Podium at least twice in the season.', logo: 'pfaff', brand: 'porsche' },
+  { id: 'rw-prema', name: 'PREMA Racing', colour: '#e10600', series: ['f2', 'f3', 'formula'], minGrade: 3, salary: 2000, coversEntry: true, clause: 'Beat your teammate in the championship.', brand: 'prema' },
+  { id: 'rw-art', name: 'ART Grand Prix', colour: '#e10600', series: ['f2', 'f3'], minGrade: 3, salary: 1900, coversEntry: true, clause: 'Score points in every round you start.', brand: 'art' },
+  { id: 'rw-hitech', name: 'Hitech', colour: '#00a3e0', series: ['f2', 'f3'], minGrade: 3, salary: 1850, coversEntry: true, clause: 'Beat your teammate in the championship.', brand: 'hitech' },
+  { id: 'rw-mp', name: 'MP Motorsport', colour: '#ff6a00', series: ['f2', 'f3'], minGrade: 3, salary: 1800, coversEntry: true, clause: 'Podium in the championship.', brand: 'mp' },
+  { id: 'rw-trident', name: 'Trident', colour: '#1d4ed8', series: ['f2', 'f3'], minGrade: 3, salary: 1750, coversEntry: true, clause: 'Finish every round you start.', brand: 'trident' },
+  { id: 'rw-ferrari-f1', name: 'Scuderia Ferrari', colour: '#dc0000', series: ['f1', 'formula'], minGrade: 4, salary: 7000, coversEntry: true, clause: 'Podium in the championship.', logo: 'ferrari', brand: 'ferrari' },
+  { id: 'rw-mercedes-f1', name: 'Mercedes-AMG Petronas', colour: '#00d2be', series: ['f1', 'formula'], minGrade: 4, salary: 7200, coversEntry: true, clause: 'Beat your teammate in the championship.', logo: 'mercedes', brand: 'mercedes' },
+  { id: 'rw-redbull-f1', name: 'Oracle Red Bull Racing', colour: '#1e3a8a', series: ['f1', 'formula'], minGrade: 4, salary: 7400, coversEntry: true, clause: 'Win the championship.', logo: 'redbullteam', brand: 'redbull' },
+  { id: 'rw-mclaren-f1', name: 'McLaren Formula 1 Team', colour: '#ff8000', series: ['f1', 'formula'], minGrade: 4, salary: 7100, coversEntry: true, clause: 'Podium in the championship.', logo: 'mclaren', brand: 'mclaren' }
 ]
 
 export const RIVAL_NAMES = ['Tommy Vance', 'Priya Halden', 'Jonah Krell', 'Ana Ruiz', 'Callum Reid', 'Niamh Doyle', 'Felix Brandt', 'Sofia Marchetti', 'Owen Pryce', 'Kenji Arai', 'Lena Vos', 'Marcus Hale', 'Isla Fenwick', 'Dario Conti', 'Freya Lund']

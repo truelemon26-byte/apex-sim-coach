@@ -11,6 +11,7 @@ import { crashHint } from './ac/crash'
 import { flushLogs, installCrashHandlers, log } from './log'
 import { installGlobalFetchGuard, installSessionGuard } from './netGuard'
 import { basename, join } from 'path'
+import { spawn } from 'child_process'
 import { homedir } from 'os'
 import { existsSync, readdirSync } from 'fs'
 import { pathToFileURL } from 'url'
@@ -35,7 +36,11 @@ import { ensurePiperVoice } from './tts'
 import { TrackLibraryService } from './tracks/service'
 import { CarLibraryService } from './cars/service'
 import { rememberT300Fans, setT300Fans, t300Status } from './t300'
-import { calibrateCrewChief, crewChiefStatus, ensureCrewChief, syncCrewChiefNames } from './crewchief'
+import { applyCrewChiefBoost, calibrateCrewChief, crewChiefStatus, ensureCrewChief, syncCrewChiefNames } from './crewchief'
+import { SessionAudioMix, fileMixStore, windowsSessionBackend } from './sessionAudio'
+import { clampEngineVolume } from '../shared/sessionAudio'
+import { SpotifyBridge, spotifyWatchScript } from './spotifyBridge'
+import type { NowPlaying } from '../shared/spotifyMusic'
 import { crewChiefGame } from '../shared/crewchief'
 import { testSimHub } from './telemetry/simhub'
 import { applyAc, previewAc } from './wheel'
@@ -161,6 +166,19 @@ function revealWindowed(w: BrowserWindow) {
 }
 let manager: TelemetryManager | null = null
 let settings: Settings
+let sessionAudio: SessionAudioMix | null = null
+let spotify: SpotifyBridge | null = null
+
+function launchSpotWheel() {
+  const candidates = [
+    join(process.resourcesPath, 'spotwheel', 'SpotWheel.exe'),
+    join(process.env.ProgramFiles || 'C:\\Program Files', 'SpotWheel', 'SpotWheel.exe'),
+    join(process.env.LOCALAPPDATA || '', 'SpotWheel', 'SpotWheel.exe')
+  ]
+  const exe = candidates.find((p) => p && existsSync(p))
+  if (!exe) return
+  try { spawn(exe, ['--background'], { detached: true, stdio: 'ignore', windowsHide: true }).unref() } catch { /* SpotWheel is optional */ }
+}
 let slotStore: SlotStore
 
 /** Stop the sampler, read hardware + cfg, store bench.json (latest + last 10). */
@@ -626,6 +644,23 @@ app.whenReady().then(async () => {
   const profileName = await store.profile().then((p) => p.name).catch(() => settings.driverName)
   syncCrewChiefNames([...careerNames, profileName || settings.driverName])
   ensureCrewChief(settings.crewChief ?? {}).then((r) => log.info('crew chief', { result: r })).catch(() => {})
+  applyCrewChiefBoost(settings.crewChief?.boost ?? 1)
+  sessionAudio = new SessionAudioMix(
+    windowsSessionBackend(dataDir()),
+    fileMixStore(join(dataDir(), 'session-audio.json')),
+    () => settings.engineVolume ?? 0.6,
+    async () => (await processRunning('acs.exe')) || (await processRunning('acs_pro.exe')),
+    (msg) => console.log(msg)
+  )
+  spotify = new SpotifyBridge(
+    spotifyWatchScript(process.resourcesPath, app.getAppPath()),
+    (now) => send('spotify:now', now),
+    (msg) => console.log(msg)
+  )
+  if (process.env.APEX_TRAY_HARNESS !== '1') {
+    spotify.start()
+    launchSpotWheel()
+  }
   slotStore = new SlotStore(dataDir())
   await slotStore.migrate((await store.profile()).name || settings.driverName || 'Driver').then((r) => { if (r.migrated) console.log('[apex] career.json moved into save slot 1; backup at', r.backup) }).catch((e) => console.error('[apex] save-slot migration failed:', e))
   startupStatus(STARTUP_STATUS.telemetry)
@@ -655,13 +690,14 @@ app.whenReady().then(async () => {
     const prevMode = normaliseDisplayMode(settings.displayMode)
     const nextMode = s.displayMode === undefined ? prevMode : normaliseDisplayMode(s.displayMode)
     const keptBounds = settings.windowedBounds
-    settings = { ...s, displayMode: nextMode, ...(keptBounds ? { windowedBounds: keptBounds } : {}) }
+    settings = { ...s, displayMode: nextMode, engineVolume: clampEngineVolume(s.engineVolume ?? 0.6), ...(keptBounds ? { windowedBounds: keptBounds } : {}) }
     await store.saveSettings(settings)
+    applyCrewChiefBoost(settings.crewChief?.boost ?? 1)
     if (nextMode !== prevMode && win && !win.isDestroyed()) {
       applyModeToWindow(win, nextMode, appliedDisplayMode ?? prevMode)
       log.info('display mode', { mode: nextMode, source: 'settings' })
     }
-    if (portsChanged) manager?.restart(s)
+    if (portsChanged) manager?.restart(settings)
     return settings
   })
   ipcMain.handle('sessions:list', async () => store.visible(await store.index()))
@@ -942,6 +978,8 @@ app.whenReady().then(async () => {
     if (sw) sessionWatch = null
     manager?.setSessionLive(false)
     setContentSessionActive(false)
+    spotify?.setSessionRunning(false)
+    sessionAudio?.tick().catch(() => {})
     watcher.resume()
     const damage: Zones | null = sw?.damage.result() ?? null
     // v1.5.33: the finish latch (in memory, or on disk after an app restart mid-race) is evidence the session finished
@@ -1016,6 +1054,8 @@ app.whenReady().then(async () => {
       log.telem('session watch started', { tag: spec.tag.id, kind: spec.tag.kind, session: spec.session, laps: spec.laps ?? null, track: spec.track.folder, endCheck: endKind })
       manager?.setSessionLive(true)
       setContentSessionActive(true)
+      spotify?.setSessionRunning(true)
+      sessionAudio?.tick().catch(() => {})
       watcher.pause()
       watching = h
       // v1.5.1: the sponsor try-out (and "Re-run benchmark") also benchmarks the PC while AC runs
@@ -1113,6 +1153,8 @@ app.whenReady().then(async () => {
   })
   // SimHub
   ipcMain.handle('simhub:test', (_e, host: string, port: number) => (typeof host === 'string' && Number.isInteger(+port) && +port > 0 && +port < 65536 ? testSimHub(host, +port) : { ok: false, status: 'error', error: 'Invalid host or port.' }))
+  ipcMain.handle('spotify:now', () => spotify?.current() ?? { title: '', artist: '', status: 'unknown', source: 'none' })
+  ipcMain.handle('spotify:duck', (_e, on: unknown) => { spotify?.duck(on === true); return true })
   ipcMain.handle('crewchief:status', () => crewChiefStatus(settings.crewChief?.exe))
   ipcMain.handle('crewchief:calibrate', async (_e, game: string) => {
     const id = typeof game === 'string' ? game : ''
@@ -1170,8 +1212,8 @@ app.whenReady().then(async () => {
   ipcMain.handle('voice:openPacks', () => shell.openPath(packsDir()))
   ipcMain.handle('app:info', () => ({ version: app.getVersion(), platform: process.platform, dataDir: dataDir() }))
   ipcMain.handle('app:openData', () => shell.openPath(dataDir()))
+  ipcMain.handle('updates:check', async () => checkForUpdates(app.getVersion()))
   ipcMain.handle('app:openExternal', (_e, url: unknown) => {
-ipcMain.handle('updates:check', async () => checkForUpdates(app.getVersion()))
     if (isSafeExternalUrl(url) || (typeof url === 'string' && isCmInstallUri(url))) { shell.openExternal(url as string).catch(() => {}); return true }
     return false
   })

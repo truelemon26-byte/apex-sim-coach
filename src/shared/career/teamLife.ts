@@ -15,14 +15,14 @@ import { storyOf } from './storyline'
 
 export interface TeammateDef { name: string; bio: string }
 export const TEAMMATES: Record<string, TeammateDef> = {
-  redline: { name: 'Jamie Corrigan', bio: 'Redline lifer: knows every kerb at Brands and every mechanic by name.' },
-  northern: { name: 'Elsa Lindgren', bio: 'Former karting champion from Gothenburg. Ruthless on the brakes.' },
-  gravelworks: { name: 'Hamish Baird', bio: 'Forestry-stage specialist who would rather be sideways.' },
-  apexworks: { name: 'Leon Achterberg', bio: 'The works team\'s benchmark driver. Beat him and people notice.' },
-  vortexgt: { name: 'Marisol Vega', bio: 'GT4 race winner moving up. Fast over one lap, relentless in traffic.' },
-  kestrel: { name: 'Oscar Pemberton', bio: 'Junior-formula prodigy with a famous surname and plenty to prove.' },
-  halcyon: { name: 'Anouk de Vries', bio: 'Endurance veteran: double stints at night are her speciality.' },
-  apexfactory: { name: 'Rafael Montoya-Reyes', bio: 'Factory star. The team is built around him, for now.' }
+  'rw-dynamics': { name: 'Gordon Shedden', bio: 'Team Dynamics driver. Knows every kerb and every mechanic by name.' },
+  'rw-wsr': { name: 'Colin Turkington', bio: 'West Surrey Racing. Ruthless on the brakes.' },
+  'rw-msport': { name: 'Elfyn Evans', bio: 'M-Sport. Forestry-stage specialist who would rather be sideways.' },
+  'rw-motorbase': { name: 'Ash Sutton', bio: 'Motorbase benchmark. Beat him and people notice.' },
+  'rw-wrt': { name: 'Dries Vanthoor', bio: 'Team WRT. Fast over one lap, relentless in traffic.' },
+  'rw-prema': { name: 'Oliver Bearman', bio: 'PREMA Racing. Junior-formula pace with plenty to prove.' },
+  'rw-manthey': { name: 'Kevin Estre', bio: 'Manthey Racing. Double stints at night are his speciality.' },
+  'rw-mercedes-f1': { name: 'George Russell', bio: 'Mercedes-AMG Petronas. The team is built around the result.' }
 }
 export const teammateFor = (teamId: string | null | undefined): TeammateDef | null => (teamId ? TEAMMATES[teamId] ?? null : null)
 const teamDef = (id: string | null | undefined): TeamDef | undefined => TEAMS.find((t) => t.id === id)

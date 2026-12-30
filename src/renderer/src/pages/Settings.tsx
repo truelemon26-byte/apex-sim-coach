@@ -207,6 +207,12 @@ export default function SettingsPage() {
               <input className="input" style={{ width: 260 }} placeholder="C:\Program Files (x86)\Britton IT Ltd\CrewChiefV4\CrewChiefV4.exe" value={settings.crewChief?.exe ?? ''} onChange={(e) => set({ crewChief: { ...(settings.crewChief ?? {}), game: ccGame, exe: e.target.value } })} aria-label="Crew Chief executable" />
             </Row>
             {ccNote && <div className="chip" style={{ marginTop: 8, whiteSpace: 'normal' }} data-testid="crewchief-note">{ccNote}</div>}
+            <Row label={`Crew Chief boost · ${Math.round((settings.crewChief?.boost ?? 1) * 100)}%`} hint="Crew Chief’s own volume stops at 100%. This raises messages to that ceiling and scales the TTS and spotter boosts above their defaults, up to 200%.">
+              <input type="range" min={1} max={2} step={0.05} value={settings.crewChief?.boost ?? 1} data-testid="crewchief-boost" onChange={(e) => set({ crewChief: { ...(settings.crewChief ?? {}), boost: +e.target.value } })} style={{ width: 180 }} aria-label="Crew Chief boost" />
+            </Row>
+            <Row label={`Engine / game volume · ${Math.round((settings.engineVolume ?? 0.6) * 100)}%`} hint="While Assetto Corsa is running, Apex lowers the game’s Windows volume to this level and sets Spotify and Crew Chief to 100%. SpotWheel’s wheel buttons still change Spotify. The original levels come back when the session ends.">
+              <input type="range" min={0.1} max={1} step={0.05} value={settings.engineVolume ?? 0.6} data-testid="engine-volume" onChange={(e) => set({ engineVolume: +e.target.value })} style={{ width: 180 }} aria-label="Engine volume" />
+            </Row>
           </Card>
 
           <Card hover={false}>

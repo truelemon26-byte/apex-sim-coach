@@ -179,6 +179,11 @@ const api = {
   },
   cars: { list: () => ipcRenderer.invoke('cars:list'), rescan: () => ipcRenderer.invoke('cars:rescan'), onChanged: on('cars:changed') },
   simhub: { test: (host: string, port: number) => ipcRenderer.invoke('simhub:test', host, port) },
+  spotify: {
+    now: () => ipcRenderer.invoke('spotify:now') as Promise<import('../shared/spotifyMusic').NowPlaying>,
+    duck: (on: boolean) => ipcRenderer.invoke('spotify:duck', on) as Promise<boolean>,
+    onNow: on('spotify:now')
+  },
   crewchief: {
     status: () => ipcRenderer.invoke('crewchief:status') as Promise<{ exe: string | null; configs: string[] }>,
     calibrate: (game: string) => ipcRenderer.invoke('crewchief:calibrate', game) as Promise<{ ok: boolean; exe?: string; game?: string; wrote: string[]; note: string }>

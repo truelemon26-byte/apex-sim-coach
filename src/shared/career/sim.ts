@@ -27,7 +27,7 @@ export function simulate(o: { series: SeriesId; driver: SimDriver; seasons: numb
   const car = [...CAREER_CARS].filter((c) => c.series === o.series && c.tier === 1).sort((a, b) => a.price - b.price)[0]
   st = buyCar(st, car)
   const startChange = st.credits
-  st = signSponsor(st, o.series === 'rally' ? 'dustdevil' : 'brakeline')
+  st = signSponsor(st, 'rw-demon')
   const tracks = STOCK_TRACKS.filter((x) => (o.series === 'kart' ? x.type === 'kart' : o.series === 'rally' ? x.type === 'hillclimb' || x.type === 'rallycross' : x.type === 'club'))
   const goal = nextTierGoal(o.series)
   let reachedAt: number | null = null
