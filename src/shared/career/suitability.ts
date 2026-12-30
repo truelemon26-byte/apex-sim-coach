@@ -149,7 +149,7 @@ export function seriesTypeFits(t: TrackLike, series: { id: SeriesId; trackTypes:
 // (v1.5.3: full-length sprints) and circuits of any length. Karts: short circuits ≤ 2,700 m. High power (GT4, GT3, formula, Le Mans): long open circuits ≥ 3,800 m.
 // Mid-length circuits (2,700–3,800 m) are Clubman only. Tracks with no AI line: rally stages / time trials only.
 export type ClassGroup = 'rally' | 'clubman' | 'kart' | 'highpower'
-export const SERIES_GROUP: Record<SeriesId, ClassGroup> = withClubs<ClassGroup>({ rally: 'rally', offroad: 'rally', hothatch: 'clubman', transit: 'clubman', vwclub: 'clubman', touring: 'clubman', kart: 'kart', gt4: 'highpower', gt3: 'highpower', supercar: 'highpower', hypercar: 'highpower', endurance: 'highpower', formula: 'highpower', f3: 'highpower', f2: 'highpower', f1: 'highpower' })
+export const SERIES_GROUP: Record<SeriesId, ClassGroup> = withClubs<ClassGroup>({ rally: 'rally', offroad: 'rally', pickup: 'rally', suv: 'rally', hothatch: 'clubman', transit: 'clubman', vwclub: 'clubman', touring: 'clubman', kart: 'kart', gt4: 'highpower', gt3: 'highpower', supercar: 'highpower', hypercar: 'highpower', endurance: 'highpower', formula: 'highpower', f3: 'highpower', f2: 'highpower', f1: 'highpower' })
 export const CLASS_GROUP_LABEL: Record<ClassGroup, string> = { rally: 'Rally', clubman: 'Clubman', kart: 'Karting', highpower: 'High power' }
 export const CLASS_GROUP_RULE: Record<ClassGroup, string> = {
   rally: 'Street and rally roads only — no circuits.',

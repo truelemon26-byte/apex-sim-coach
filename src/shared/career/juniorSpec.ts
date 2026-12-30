@@ -9,11 +9,20 @@ export function juniorSeries(series: string): series is 'f2' | 'f3' {
   return series === 'f2' || series === 'f3'
 }
 
+/** F2, F3 and Transit: one model for the whole grid. Transit rotates only through installed Transit folders. */
+export function oneMakeSeries(series: string): boolean {
+  return juniorSeries(series) || series === 'transit'
+}
+
+const TRANSIT_FOLDERS = new Set(['ford_transit', 'fox_ford_transit_', 'street_ford_transit_69'])
+
 /** One model for this round. Round index walks the installed list so a season rotates cars and keeps every livery in play. */
 export function juniorRoundModel(series: SeriesId | string, roundIndex: number, playerModel: string, installedIds: string[]): string {
-  if (!juniorSeries(series)) return playerModel
-  const hint = series === 'f2' ? F2_HINT : F3_HINT
-  const pool = [...new Set(installedIds.map((id) => id.toLowerCase()).filter((id) => hint.test(id) || id === playerModel.toLowerCase()))].sort()
+  if (!oneMakeSeries(series)) return playerModel
+  const ids = installedIds.map((id) => id.toLowerCase())
+  const pool = series === 'transit'
+    ? [...new Set(ids.filter((id) => TRANSIT_FOLDERS.has(id) || id === playerModel.toLowerCase()))].sort()
+    : [...new Set(ids.filter((id) => (series === 'f2' ? F2_HINT : F3_HINT).test(id) || id === playerModel.toLowerCase()))].sort()
   if (!pool.length) return playerModel.toLowerCase()
   const i = Math.max(0, Math.floor(roundIndex)) % pool.length
   return pool[i] ?? playerModel.toLowerCase()

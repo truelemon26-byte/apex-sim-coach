@@ -106,7 +106,7 @@ describe('series pools and suitability', () => {
   })
   const pool = buildPool(laptopEntries)
   it('no race series pool (every non-rally series, every region) holds a non-complete circuit', () => {
-    for (const s of SERIES.filter((x) => x.id !== 'rally' && x.id !== 'offroad')) for (const region of [undefined, 'british', 'european', 'international'] as const) {
+    for (const s of SERIES.filter((x) => x.id !== 'rally' && x.id !== 'offroad' && x.id !== 'pickup' && x.id !== 'suv')) for (const region of [undefined, 'british', 'european', 'international'] as const) {
       const bad = poolForSeries(s, pool, ['ac'], region).tracks.filter((t) => !isCompleteCircuit(t).complete)
       expect(bad.map((t) => t.name), s.id + ' ' + region).toEqual([])
     }

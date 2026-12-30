@@ -67,6 +67,7 @@ import { isCmInstallUri } from '../shared/career/cmInstall'
 import { recoverRaceIni } from './ac/launcher'
 import { applyTwoReal, detectTwoReal, recoverTwoReal, restoreTwoReal } from './ac/twoReal'
 import { disableCspDamageState, prepareCspDamage, readFieldDamage, syncCspDamageAfterSave } from './ac/cspDamageApp'
+import { clearStewardLog, ensureStewardsApp, readStewardLog } from './ac/cspStewardsApp'
 import { openSplash, type SplashHandle } from './splash'
 import { INTRO_FILE, INTRO_RESOURCE_DIR, STARTUP_STATUS, StartupCoordinator, introMode, parseRange, splashCloseDelay, type RevealReason } from '../shared/startup'
 import { preparePureWeather, pureStatus } from './ac/pureWeather'
@@ -849,10 +850,11 @@ app.whenReady().then(async () => {
     // v1.5.33: was `sw?.jump.note`, which threw for every practice, qualifying and stage session (no jump watch),
     // so their result was never sent and a finished session could only be ended by hand, as a DNF.
     const jumpStart = sw?.jump?.note ?? null
+    const stewardLog = harness ? '' : await readStewardLog(env.docs).catch(() => '')
     if (watching === h) {
       watching = null
       const crash = await crashHint(env.docs, h.startedAt).catch(() => null)
-      send('ac:result', { tag: spec.tag, method: h.method, result: r?.parsed ?? null, file: r?.file ?? null, crash: r || autoEnded ? null : crash, bench: benchResult, ...(freeRoamMetres != null ? { freeRoamMetres } : {}), ...(damage ? { damage } : {}), ...(fieldDamage.length ? { fieldDamage } : {}), ...(autoEnded ? { autoEnded } : {}), ...(finishLatch ? { finishLatch } : {}), ...(telemetry ? { telemetry } : {}), ...(jumpStart ? { jumpStart } : {}) })
+      send('ac:result', { tag: spec.tag, method: h.method, result: r?.parsed ?? null, file: r?.file ?? null, crash: r || autoEnded ? null : crash, bench: benchResult, ...(freeRoamMetres != null ? { freeRoamMetres } : {}), ...(damage ? { damage } : {}), ...(fieldDamage.length ? { fieldDamage } : {}), ...(autoEnded ? { autoEnded } : {}), ...(finishLatch ? { finishLatch } : {}), ...(telemetry ? { telemetry } : {}), ...(jumpStart ? { jumpStart } : {}), ...(stewardLog ? { stewardLog } : {}) })
       await writeLatch(null)
       if (spec.tag.kind === 'freeroam') odoCheckpoint.clear() // the miles are in this result now: never counted again
     }
@@ -890,6 +892,10 @@ app.whenReady().then(async () => {
     // v1.5.6 CSP damage persistence: install / update apps\lua\ApexDamagePersist and write this session's Garage damage before AC starts.
     // When the app will put the real damage on the car, the simulated damage restrictor (v1.5.4) is dropped so it isn't counted twice.
     const csp = harness ? null : await prepareCspDamage(env.acRoot, env.docs, spec).catch(() => null)
+    if (!harness && env.acRoot) {
+      await ensureStewardsApp(env.acRoot).catch(() => null)
+      if (spec.session === 'race') await clearStewardLog(env.docs).catch(() => null)
+    }
     // v1.5.11: Pure handles career weather (WeatherFX style = Pure, no live controller); the calendar conditions ride in race.ini
     const pure = harness || !spec.conditions || settings.pureWeather === false ? null : await preparePureWeather(env.acRoot, env.docs).catch(() => null)
     if (csp?.state?.enabled && spec.damagePenaltyPct && spec.player) spec = { ...spec, player: { ...spec.player, restrictorPct: Math.max(0, spec.player.restrictorPct - spec.damagePenaltyPct) }, damagePenaltyPct: undefined }
