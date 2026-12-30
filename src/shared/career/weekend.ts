@@ -10,6 +10,7 @@ import { carMatches, idForStage, type CarLink } from './mapping'
 import { DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN } from './sessionClock'
 import { trackMatches } from './tracks'
 import { SPRINT_LAPS, eventFormatFor, raceLapsForRound } from './eventFormat'
+import { isRallySeries } from './fourByFour'
 
 export const RECORD_CLUB_ALLOWANCE = 1.1
 export interface Reference { lap: number; source: 'baseline' | 'record' | 'practice' | 'qualifying'; note: string }
@@ -90,7 +91,7 @@ export const ENGINEER = { name: 'Sam Hollis', role: 'Race engineer' }
 
 export function briefing(o: { season: Season; round: Round; car: CareerCar; stage: Stage; level: 'casual' | 'semipro' | 'pro'; ref: Reference | null; skin?: string | null; link?: CarLink; setup?: { title: string; direction: string }[]; hasEngineer: boolean; hasCodriver: boolean; practiceMin?: number; qualifyingMin?: number }): { lines: string[]; speech: string; inSim: string[] } {
   const ev = EVENT_TIERS[o.season.tier - 1]
-  const rally = o.season.series === 'rally' || o.season.series === 'offroad'
+  const rally = isRallySeries(o.season.series)
   const sim = o.round.track.sim
   const m = o.car.sims.find((x) => x.sim === sim)
   const carId = o.link?.sim === sim ? o.link.carId : m ? idForStage(m, o.stage) : null
@@ -152,7 +153,7 @@ export interface BriefingBoard {
 /** Structured weekend facts for the visual briefing. Speech and the older line list stay on `briefing`. */
 export function briefingBoard(o: Parameters<typeof briefing>[0]): BriefingBoard {
   const ev = EVENT_TIERS[o.season.tier - 1]
-  const rally = o.season.series === 'rally' || o.season.series === 'offroad'
+  const rally = isRallySeries(o.season.series)
   const sim = o.round.track.sim
   const m = o.car.sims.find((x) => x.sim === sim)
   const carId = o.link?.sim === sim ? o.link.carId : m ? idForStage(m, o.stage) : null

@@ -12,6 +12,7 @@ import { rng, type CareerState, type Season } from './engine'
 import { personaOf, STYLE_INFO, AGGRESSION_INFO, type DriverPersona } from './driverPersona'
 import { ENGINE_PARTS, partLevel } from './engineParts'
 import { arrivedItems, isFresh, NEWS_CAT_LABEL, type NewsCat } from './calendar'
+import { isRallySeries } from './fourByFour'
 
 export type AccountKind = 'media' | 'driver' | 'team' | 'fan' | 'odds' | 'sponsor'
 export const ACCOUNT_BADGE: Record<AccountKind, string> = { media: 'Media', driver: 'Driver', team: 'Race Team', fan: 'Fan', odds: 'Odds', sponsor: 'Sponsor' }
@@ -185,6 +186,9 @@ export function buildFeed(st: CareerState, playerName?: string): Post[] {
       add({ id: recapId, at: minutes(r.date, 25), account: 'circuitchronicle', series: season.series, tags: [tag(sname), tag(r.track.name)], topic: 'result', base: 400,
         text: res.dnf ? `${sname} R${r.index} at ${r.track.name}: ${winner} takes it, while ${me}'s car is out with a ${res.dnf.reason === 'ac-closed' ? 'session failure' : 'retirement'}. Full recap and the moment it went wrong.` : `${sname} R${r.index} at ${r.track.name}: ${winner === me ? `${me} wins` : `${winner} wins`}. ${me} finishes P${res.position}${res.clean ? ' with a clean race' : ''}. Recap, gaps and the overtakes everyone is talking about.`,
         card: { kind: res.position <= 3 && !res.dnf ? 'podium' : 'result', title: `R${r.index} · ${r.track.name}`, lines: order.slice(0, 5).map((o) => `P${o.pos}  ${o.name}`), accent: SERIES.find((s) => s.id === season.series)?.colour ?? '#e11d48' } })
+      if (r.stewards?.length) add({ id: `stewards-${r.id}`, at: minutes(r.date, 40), account: 'circuitchronicle', series: season.series, tags: [tag(r.track.name)], topic: 'result', base: 160,
+        text: `Stewards at ${r.track.name}: ${r.stewards.length} offence${r.stewards.length === 1 ? '' : 's'} judged after the race. League points moved. No in-race drive-through was given.`,
+        card: { kind: 'result', title: 'Stewards', lines: r.stewards.slice(0, 4).map((o) => `Lap ${o.lap} · ${o.note} · ${o.points} pt`), accent: '#f59e0b' } })
       const race = r.race
       if (race?.best) {
         const lap = (t: number) => { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s.toFixed(3).padStart(6, '0')}` }
@@ -234,7 +238,7 @@ export function buildFeed(st: CareerState, playerName?: string): Post[] {
       const r = rng(`class|${s.id}|${w}`)
       const order = [...drivers].sort(() => r() - 0.5)
       const at = minutes(anchor, -60 * 24 * (weeks - w) - 180 - Math.floor(r() * 240))
-      const media = s.id === 'rally' || s.id === 'offroad' ? 'stagesiderally' : pickOf(['paddockwire', 'apexautosport', 'circuitchronicle'], r)
+      const media = isRallySeries(s.id) ? 'stagesiderally' : pickOf(['paddockwire', 'apexautosport', 'circuitchronicle'], r)
       const id = `class-${s.id}-${w}`
       add({ id, at, account: media, series: s.id, otherClass: true, tags: [tag(s.short)], topic: 'result', base: 180,
         text: `${s.name}, round ${w}: ${order[0]} wins from ${order[1]} and ${order[2]}. ${pickOf([`${order[3]} recovered from the back after a first-lap spin.`, `A last-lap lunge decided it.`, `Track limits cost ${order[3]} a podium.`, 'Tyre strategy split the field.'], r)}`,

@@ -88,7 +88,9 @@ const RELATED: Partial<Record<string, readonly string[]>> = {
   formula: ['f3', 'f2', 'f1'],
   rally: ['hothatch', 'offroad'],
   transit: ['hothatch', 'vwclub'],
-  offroad: ['rally', 'hothatch']
+  offroad: ['rally', 'hothatch'],
+  pickup: ['offroad', 'rally'],
+  suv: ['pickup', 'rally']
 }
 
 export function relatedSeries(series: string): string[] {
