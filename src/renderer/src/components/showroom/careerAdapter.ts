@@ -1,4 +1,4 @@
-import {tx,type CareerState,buyCar,carBayCheck,fmtCr,careerCarById,acModelFor} from '@shared/career'
+import {tx,type CareerState,buyCar,carBayCheck,fmtCr,careerCarById,acModelFor,buyShowroomPart,showroomBuyBlock,showroomPartsOf} from '@shared/career'
 import {useCareer} from '../../lib/career'
 import {api} from '../../lib/api'
 import {normalize,transact,type StudioState,type Upgrade} from './upgrades.js'
@@ -33,6 +33,22 @@ export function careerOptions(selected?:string|null):ShowOptions{
   })
   if(!ok||!result)throw new Error('Not saved. Check your career balance and garage.')
   return result
+ },
+ readParts(){
+  const st=useCareer.getState().st
+  const parts=showroomPartsOf(st)
+  const car={id:(window as unknown as {__apexShowroomCarId?:string}).__apexShowroomCarId,uid:(window as unknown as {__apexShowroomCarUid?:string}).__apexShowroomCarUid}
+  const reason=showroomBuyBlock(st,car)
+  return {balance:st.credits,alloys:parts.alloys,decals:parts.decals,open:!reason,reason:reason??''}
+ },
+ async buyPart(kind:'alloy'|'decal',id:string,price:number,label:string){
+  let problem=''
+  const car={id:(window as unknown as {__apexShowroomCarId?:string}).__apexShowroomCarId,uid:(window as unknown as {__apexShowroomCarUid?:string}).__apexShowroomCarUid}
+  const ok=useCareer.getState().act(st=>{
+   try{return buyShowroomPart(st,kind,id,car,label,price)}
+   catch(e){problem=e instanceof Error?e.message:'Could not complete the purchase.';throw e}
+  })
+  if(!ok){const err=new Error(problem||'Could not complete the purchase.') as Error & {quiet?:boolean};err.quiet=true;throw err}
  }}
  const toBuf=(u:Uint8Array)=>u.buffer.slice(u.byteOffset,u.byteOffset+u.byteLength) as ArrayBuffer
  const row=(uid:string,name:string,installed:boolean,id:string)=>({uid,id,name,installed,load:async()=>{

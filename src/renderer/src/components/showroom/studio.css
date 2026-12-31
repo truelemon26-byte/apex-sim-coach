@@ -230,3 +230,8 @@
 .apx-part-offer-actions{display:flex;gap:6px;flex:0 0 auto}
 .apx-part-offer-actions button{min-height:34px!important;padding:0 12px!important}
 .apx-hidden .apx-part-offer{display:none!important}
+
+/* Windows caption buttons occupy the top-right titleBarOverlay band (height 40).
+   Full-height right panels start at top:0, so their header buttons must sit below that band. */
+html[data-caption-overlay="win"] .apx-sb-head{padding-top:calc(15px + var(--caption-safe-top, 40px))}
+html[data-caption-overlay="win"] .apx-shop .as-heading{padding-top:calc(24px + var(--caption-safe-top, 40px))}
