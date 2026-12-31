@@ -10,7 +10,7 @@ import mclaren_default from '../../assets/brands/mclaren.svg'
 import porsche_default from '../../assets/brands/porsche.svg'
 import ferrari_default from '../../assets/brands/ferrari.svg'
 import lamborghini_default from '../../assets/brands/lamborghini.svg'
-import volkswagen_default from '../../assets/brands/volkswagen.svg'
+import volkswagen_default from '../../assets/brands/volkswagen.png'
 import afcorse_default from '../../assets/logos/afcorse.png'
 import akkodis_default from '../../assets/logos/akkodis.png'
 import akrapovic_default from '../../assets/logos/akrapovic.svg'
@@ -142,7 +142,7 @@ export function logoUrl(id, brand) {
   if (brand && BRAND[brand]) return BRAND[brand];
 }
 export var LIGHT_PLATE = new Set(["ironlynx", "walkenhorst", "demon", "halfords", "praga", "afcorse"]);
-var DARK_BRAND = new Set(["volkswagen", "audi"]);
+var DARK_BRAND = new Set(["audi"]);
 export function LogoMark({
   id,
   brand,
