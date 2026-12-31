@@ -44,11 +44,11 @@
 /* Brand-grouped Alloys menu */
 .apx-colours.apx-alloys-wide{width:324px}
 .apx-alloy-stock{padding:0 8px 8px}
-.apx-alloy-brands{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:0 8px 10px}
-.apx-alloy-brand{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:7px 4px 6px;min-height:92px;background:#ffffff0d;border:1px solid #ffffff22;border-radius:8px;color:#fff;cursor:pointer;transition:border-color .15s,background .15s}
+.apx-alloy-brands{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:8px 8px 10px}
+.apx-alloy-brand{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:22px 4px 6px;min-height:110px;background:#ffffff0d;border:1px solid #ffffff22;border-radius:8px;color:#fff;cursor:pointer;transition:border-color .15s,background .15s;overflow:visible}
 .apx-alloy-brand:hover{background:#ffffff18;border-color:#ffffff44}
 .apx-alloy-brand[aria-pressed=true]{border-color:#f76749;background:#de4c2422;box-shadow:0 0 0 1px #f7674944 inset}
-.apx-alloy-brand[aria-pressed=true]::after{content:'Equipped';position:absolute;top:-6px;right:-3px;font:700 7.5px/1 Inter,'Segoe UI',sans-serif;letter-spacing:.04em;text-transform:uppercase;padding:2px 4px;border-radius:3px;background:#de4c24;color:#fff}
+.apx-alloy-brand[aria-pressed=true]::after{content:'Equipped';position:absolute;top:4px;right:4px;font:700 7.5px/1 Inter,'Segoe UI',sans-serif;letter-spacing:.04em;text-transform:uppercase;padding:2px 4px;border-radius:3px;background:#de4c24;color:#fff;z-index:1;pointer-events:none}
 .apx-alloy-brand-logo{display:grid;place-items:center;width:100%;height:42px;border-radius:6px;background:linear-gradient(160deg,#1b2430,#0d1218);border:1px solid #ffffff14;overflow:hidden}
 .apx-alloy-brand-logo img{width:auto;height:auto;max-width:78%;max-height:28px;object-fit:contain}
 .apx-alloy-brand-name{font-size:10.5px;font-weight:700;line-height:1.15;text-align:center;color:#fff}

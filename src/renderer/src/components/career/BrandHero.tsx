@@ -19,17 +19,17 @@ import ferrari_default from '../../assets/brands/ferrari.svg'
 import lamborghini_default from '../../assets/brands/lamborghini.svg'
 import pagani_default from '../../assets/brands/pagani.png'
 import nissan_default from '../../assets/brands/nissan.svg'
-import volkswagen_default from '../../assets/brands/volkswagen.svg'
+import volkswagen_default from '../../assets/brands/volkswagen.png'
 import abarth_default from '../../assets/brands/abarth.png'
 import mini_default from '../../assets/brands/mini.png'
 import fiat_default from '../../assets/brands/fiat.svg'
-import mazda_default from '../../assets/brands/mazda.svg'
+import mazda_default from '../../assets/brands/mazda-white.png'
 import jaguar_default from '../../assets/brands/jaguar.png'
 import land_rover_default from '../../assets/brands/land-rover.svg'
-import jeep_default from '../../assets/brands/jeep.svg'
+import jeep_default from '../../assets/brands/jeep-white.png'
 import gmc_default from '../../assets/brands/gmc.png'
 import aston_default from '../../assets/brands/aston-martin.png'
-import chevrolet_default from '../../assets/brands/chevrolet.svg'
+import chevrolet_default from '../../assets/brands/chevrolet-bowtie.svg'
 import subaru_default from '../../assets/brands/subaru.svg'
 import citroen_default from '../../assets/brands/citroen.svg'
 import skoda_default from '../../assets/brands/skoda.svg'
@@ -40,7 +40,7 @@ import shelby_default from '../../assets/brands/shelby-circle.png'
 import cadillac_default from '../../assets/brands/cadillac.svg'
 import ginetta_default from '../../assets/brands/ginetta.svg'
 import ktm_default from '../../assets/brands/ktm.svg'
-import praga_default from '../../assets/brands/praga.svg'
+import praga_default from '../../assets/brands/praga-white.svg'
 import suzuki_default from '../../assets/brands/suzuki.svg'
 import mitsubishi_default from '../../assets/brands/mitsubishi.svg'
 import tatuus_default from '../../assets/brands/tatuus.svg'
@@ -100,7 +100,7 @@ export var BRAND_LOGOS = {
 }
 
 /** Near-black official marks that disappear on the dark tile. Backdrop only; colours stay as published. */
-var DARK_MARK = new Set(['vwclub', 'club-audi', 'club-renault', 'club-opel', 'brand-mazda', 'brand-citroen', 'brand-volvo', 'brand-jeep', 'brand-subaru', 'brand-praga', 'brand-cadillac'])
+var DARK_MARK = new Set(['club-audi', 'club-renault', 'club-opel', 'brand-citroen', 'brand-volvo', 'brand-subaru', 'brand-cadillac'])
 
 export var BRAND_HERO_GRID = {
   display: 'grid',

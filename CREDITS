@@ -465,6 +465,40 @@ fiat.svg — Fiat Automobiles roundel
   Source: https://commons.wikimedia.org/wiki/File:Fiat_Automobiles_logo.svg
   File: https://upload.wikimedia.org/wikipedia/commons/1/12/Fiat_Automobiles_logo.svg
 
+Dealership badges updated for Drive-25
+  volkswagen.png — current Volkswagen roundel from the official Volkswagen UK site. The file is the published blue-and-white mark. Only the outer white field connected to the image edge was cleared, so the white inside the roundel stays. The light tile plate was removed.
+  Source: https://www.volkswagen.co.uk/etc.clientlibs/clientlibs/vwa-ngw18/ngw18-frontend/apps/resources/statics/img/vw-logo-2x.png
+  Page: https://www.volkswagen.co.uk/
+
+  mazda-white.png — Mazda 2025 brand mark, white version published for the Mazda UK header. The light tile plate was removed.
+  Source: https://media-assets.mazda.eu/image/upload/q_auto,f_auto/mazdauk/globalassets/01-global/logos/new_mazda_brand_logo-_2025.png
+  Page: https://www.mazda.co.uk/
+
+  jeep-white.png — Jeep wordmark, white version used in the official Jeep header. The light tile plate was removed.
+  Source: https://www.jeep.com/content/dam/cross-regional/global/jeep/header/logo-jeep.png
+  Page: https://www.jeep.com/
+
+  chevrolet-bowtie.svg — Chevrolet bowtie used in the official Chevrolet navigation. The earlier lockup drew CHEVROLET in dark grey, which disappeared on the smoked-glass tile. The bowtie is the published chrome mark, not a recolour.
+  Source: https://www.chevrolet.com/content/dam/chevrolet/na/us/english/portable-nav/chevrolet-bowtie-120.svg
+  Page: https://www.chevrolet.com/
+
+  praga-white.svg — Praga wordmark, white version published by Praga. The light tile plate was removed.
+  Source: https://pragaglobal.com/wp-content/themes/praga/assets/img/praga-white.svg
+  Page: https://pragaglobal.com/
+
+  Left unchanged, light plate kept, because no official white or negative file could be downloaded:
+  Audi — audi.com publishes black rings (https://static.audi.com/assets/images/frontend/rings18-2GJCA2FU.svg). The styleguide white-rings pack was not available as a direct file.
+  Renault — the renault.co.uk header emblem is the official diamond with no fill, which renders black. No separate white file was published on that page.
+  Opel — opel.co.uk was under construction and opel.de did not return a downloadable white logo from this environment.
+  Citroën — the official 2022 mark and the citroen.co.uk landscape logo are dark. The assets library logo is dark as well.
+  Volvo — volvocars.com publishes a white iron mark and a wordmark SVG that includes a white dark-background version, but those files returned Access Denied from this environment.
+  Subaru — the Subaru UK header logo and the Subaru UK media logo both use a dark SUBARU wordmark. The stars contain white, so clearing a white field would remove part of the badge.
+  Cadillac — cadillac.com serves the black 2D crest. The brand guide names a white inverted crest, but that file was not published at a downloadable URL found here.
+
+  Audited and already readable on the dark tile, with no white plate and no baked white field to remove:
+  Alfa Romeo, Honda, Peugeot, Ford, Toyota, Mercedes-Benz star, Hyundai, BMW, Lotus, McLaren, Porsche, Ferrari, Lamborghini, Pagani, Nissan, Abarth, MINI, Fiat, Jaguar, Land Rover, GMC, Aston Martin, Škoda, Maserati, Ruf, Shelby, Ginetta, KTM, Suzuki, Mitsubishi, Tatuus, Dallara, ORECA, ADESS, Mygale.
+  GMC is the official negative chrome mark and is already transparent. Pagani is the official silver oval and is already transparent. Mygale keeps its published orange field. Lada and Glickenhaus stay text-only.
+
 Dealership manufacturer badges added for Drive-24
   mazda.svg — Mazda emblem and wordmark
   Source: download URL was not re-verified. The installed file is the current black Mazda emblem with the MAZDA wordmark, not the older blue Mazda wordmark.
