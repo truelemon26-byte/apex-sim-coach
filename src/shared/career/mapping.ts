@@ -5,6 +5,7 @@ import type { CarEntry } from '../cars'
 import { acStockStatus } from './acStock'
 import { recCars, matchRecCar } from './recommended'
 import { BODY, SERIES, norm, type CareerCar, type SeriesId, type SimMapping, type Stage } from './catalog'
+import { applyCatalogueFacts } from './catalogueOverlay'
 
 export interface CarLink { sim: SimId; carId: string; name: string; auto?: boolean; source?: 'scanner' | 'manual' | 'modlist'; how?: 'folder-guess' | 'thumbnail-hint' | 'name' }
 /** Recommended mod list plug-in format (e.g. from Assetto World research). */
@@ -85,9 +86,14 @@ export function allCareerCars(modList: ModListEntry[] = []): CareerCar[] {
     const idx = out.findIndex((c) => norm(c.name) === norm(m.carName))
     if (idx >= 0) { out[idx] = { ...out[idx], modUrl: m.url ?? out[idx].modUrl, acFolderGuess: m.acFolderGuess ?? out[idx].acFolderGuess }; continue }
     out.push({ id: `mod-${slug(m.carName)}`, series: m.series, tier: m.tier ?? 1, name: m.carName, era: 'mod', price: DEFAULT_PRICE[m.tier ?? 1] ?? 6600,
-      drivetrain: 'FWD', class: m.series === 'kart' ? 'kart' : 'road', body: BODY[m.series], sims: [], modNote: 'Recommended mod — install it in Assetto Corsa, then rescan cars.', modUrl: m.url, acFolderGuess: m.acFolderGuess })
+      drivetrain: 'FWD', class: m.series === 'kart' ? 'kart' : 'road', body: BODY[m.series], sims: [], modNote: 'Recommended mod — install it in Assetto Corsa, then rescan cars.',       modUrl: m.url, acFolderGuess: m.acFolderGuess })
   }
-  return out
+  const mapped = out.map((car) => applyCatalogueFacts(car))
+  for (const [alias, source] of [['rec-touring-bmw-m3-e30-group-a', 'vin-bmw-m3-gra'], ['rec-touring-mercedes-benz-190e-evo-ii', 'vin-merc-190e']] as const) {
+    const car = mapped.find((c) => c.id === source)
+    if (car && !mapped.some((c) => c.id === alias)) mapped.push({ ...car, id: alias, tier: 1, dealerHidden: true })
+  }
+  return mapped
 }
 
 export function validateModList(raw: unknown): { entries: ModListEntry[]; errors: string[] } {

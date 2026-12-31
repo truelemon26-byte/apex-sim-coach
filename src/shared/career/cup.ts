@@ -165,13 +165,20 @@ export function cupTitle(series: CupSeriesId, carName: string): string {
   return `${label} ${stem} Cup`
 }
 
-/** Every installed, club-level career car that could be this cup's car, best first. */
+/** Clubman cups accept every installed car from the cup's manufacturer or series. The race itself stays one model and one class. */
+export function cupCarEligible(series: CupSeriesId, car: CareerCar): boolean {
+  if (series === 'vwclub') return car.manufacturer === 'Volkswagen' || car.series === 'vwclub'
+  if (series === 'touring') return car.series === 'touring' || car.category === 'btcc'
+  return car.series === 'hothatch' || car.category === 'road'
+}
+/** Every installed career car that could be this cup's car, best first. */
+
 export function cupCarOptions(st: Pick<CareerState, 'links' | 'cars'>, series: CupSeriesId, o: { cars: CareerCar[]; installed: InstalledAcCar[] }): CupCarOption[] {
   const have = new Set(o.installed.map((c) => c.id.toLowerCase()))
   const pref = CUP_PREFERENCE[series]
   const out: CupCarOption[] = []
   for (const car of o.cars) {
-    if (car.series !== series || car.tier > CUP_MAX_CAR_TIER) continue
+    if (!cupCarEligible(series, car)) continue
     const model = acModelFor(car, st.links[car.id] as CarLink | undefined, 'street')
     if (!model || !have.has(model.toLowerCase())) continue
     const idx = pref.findIndex((re) => re.test(car.name))
@@ -184,7 +191,7 @@ export function cupCarOptions(st: Pick<CareerState, 'links' | 'cars'>, series: C
 /** What to install when the cup has no car yet (never a dead end). */
 export function cupCarNeeds(series: CupSeriesId, cars: CareerCar[]): string[] {
   const pref = CUP_PREFERENCE[series]
-  const names = cars.filter((c) => c.series === series && c.tier <= CUP_MAX_CAR_TIER).sort((a, b) => { const ia = pref.findIndex((re) => re.test(a.name)), ib = pref.findIndex((re) => re.test(b.name)); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) }).map((c) => c.name)
+  const names = cars.filter((c) => cupCarEligible(series, c)).sort((a, b) => { const ia = pref.findIndex((re) => re.test(a.name)), ib = pref.findIndex((re) => re.test(b.name)); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) }).map((c) => c.name)
   return names.slice(0, 3)
 }
 export type CupCarResult = { ok: true; choice: CupCarChoice; loan: boolean; options: CupCarOption[] } | { ok: false; reason: string; need: string[] }
@@ -453,6 +460,8 @@ export function cupFairness(spec: LaunchSpec, stockModel: string, skins: 'varied
   const restrictor0 = carKeys.every((k) => Number(ini[k].RESTRICTOR ?? 0) === 0)
   if (!ballast0) problems.push('Ballast is not 0.')
   if (!restrictor0) problems.push('Restrictor is not 0.')
+  const restrictors = new Set(carKeys.map((k) => String(ini[k].RESTRICTOR ?? '0')))
+  if (restrictors.size > 1) problems.push('Cars are not in the same class.')
   const skinSet = new Set(carKeys.map((k) => (k === 'CAR_0' ? race.SKIN ?? '' : ini[k].SKIN ?? '')))
   const skinOk = skins === 'identical' ? skinSet.size <= 1 : true
   if (!skinOk) problems.push('Skins are not identical.')

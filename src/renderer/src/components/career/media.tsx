@@ -21,7 +21,8 @@ export function acIdFor(car: CareerCar, link?: CarLink, stage: Stage = 'street')
 
 const carCache = new Map<string, Promise<{ preview?: string; skins: { id: string; preview: string }[] }>>()
 /** Drop cached previews so a car installed in Content Manager shows up on the next read. */
-export function clearCarMediaCache() { carCache.clear() }
+export function clearCarMediaCache() { carCache.clear(); trackCacheClear() }
+function trackCacheClear() { trackCache.clear() }
 
 let watchUntil = 0
 let watchTimer: ReturnType<typeof setInterval> | null = null
@@ -43,6 +44,7 @@ export function watchCarInstall() {
 export function useCarMedia(acId: string | null, skin?: string | null) {
   const [m, setM] = useState<{ preview?: string; previewStamp?: number; skins: { id: string; preview: string }[] }>({ skins: [] })
   const [tick, setTick] = useState(0)
+  const carStamp = useApp((s) => s.carLibrary.cars.length)
   useEffect(() => {
     const onSkin = () => { clearCarMediaCache(); setTick((n) => n + 1) }
     window.addEventListener('apex:skin-updated', onSkin)
@@ -50,25 +52,26 @@ export function useCarMedia(acId: string | null, skin?: string | null) {
   }, [])
   useEffect(() => {
     if (!acId || !api?.career?.carMedia) { setM({ skins: [] }); return }
-    const k = `${acId}|${skin ?? ''}|${tick}`
+    const k = `${acId}|${skin ?? ''}|${tick}|${carStamp}`
     if (!carCache.has(k)) carCache.set(k, api.career.carMedia(acId, skin).catch(() => ({ skins: [] })))
     let live = true
     carCache.get(k)!.then((x) => live && setM(x))
     return () => { live = false }
-  }, [acId, skin, tick])
+  }, [acId, skin, tick, carStamp])
   return m
 }
 const trackCache = new Map<string, Promise<{ preview?: string; outline?: string }>>()
 export function useTrackMedia(track: PoolTrack | null | undefined) {
   const [m, setM] = useState<{ preview?: string; outline?: string }>({})
+  const stamp = useApp((s) => s.library.entries.length)
   useEffect(() => {
     if (!track || track.sim !== 'ac' || !track.folder || !api?.career?.trackMedia) { setM({}); return }
-    const k = `${track.folder}|${track.layout ?? ''}`
+    const k = `${track.folder}|${track.layout ?? ''}|${stamp}`
     if (!trackCache.has(k)) trackCache.set(k, api.career.trackMedia(track.folder, track.layout).catch(() => ({})))
     let live = true
     trackCache.get(k)!.then((x) => live && setM(x))
     return () => { live = false }
-  }, [track?.key])
+  }, [track?.key, track?.folder, track?.layout, stamp])
   return m
 }
 

@@ -11,6 +11,7 @@ import { allCareerCars } from '../../../../shared/career/mapping'
 import { OFFROAD_4X4_SERIES, TRANSIT_SERIES, activeOffroad4x4, activeTransit, offroad4x4Eligible, ownedOffroad4x4Cars, ownedTransitCars, settleOffroad4x4Round, settleTransitRound, specForSpecialRound, startOffroad4x4, startTransit, transitEligible } from '../../../../shared/career/specialSeries'
 import { STOCK_TRACKS } from '../../../../shared/career/tracks'
 import { VINTAGE_CUPS, activeVintage, ownedEraCars, settleVintageRound, startVintage, vintageCupById, vintageEligible, vintageWon } from '../../../../shared/career/vintage'
+import { findInstalledCar, findInstalledTrack } from '../../../../shared/career/contentMatch'
 import { BRAND_HERO_GRID, BrandHero } from '../../components/career/BrandHero'
 import { CarPhoto, TrackPhoto, imgUrl, useTrackMedia } from '../../components/career/media'
 import { TrophyStill } from '../../components/career/trophies'
@@ -335,7 +336,7 @@ export function DecadeMenu({
   }} data-testid={"decade-menu-" + cup.id}> <SeriesHero heroKey={cup.id} testid="decade-hero" kicker={cup.years + " · " + cup.driver} title={cup.name} line={gate.reason} colour={cup.colour} trackName={cup.tracks[0]?.name} onClick={() => {}} /> <div className="row" style={{
       gap: 8,
       flexWrap: "wrap"
-    }}>{owned.map(c => <span className="chip green">{c.name}</span>)}{!owned.length && <span className="chip amber">No {cup.years} car in the garage</span>}</div> <NeedGrid title="Cars" items={cup.cars} catalog={catalog} installed={n => lib.cars.some(c => c.sim === "ac" && c.name.toLowerCase().includes(n.toLowerCase()))} /> <NeedGrid title="Tracks" items={cup.tracks} installed={n => tracks.some(t => t.sim === "ac" && t.name.toLowerCase().includes(n.toLowerCase()))} />{!gate.ok && gate.reason.startsWith("Clashes with") && <div className="chip amber" data-testid="tournament-clash-reason" style={{
+    }}>{owned.map(c => <span className="chip green">{c.name}</span>)}{!owned.length && <span className="chip amber">No {cup.years} car in the garage</span>}</div> <NeedGrid title="Cars" items={cup.cars} catalog={catalog} installed={n => !!findInstalledCar(catalog.find(c => c.name === n) ?? { name: n }, lib.cars)} /> <NeedGrid title="Tracks" items={cup.tracks} installed={n => { const item = cup.tracks.find(t => t.name === n); return !!findInstalledTrack(item ?? { name: n }, tracks) }} />{!gate.ok && gate.reason.startsWith("Clashes with") && <div className="chip amber" data-testid="tournament-clash-reason" style={{
       whiteSpace: "normal",
       justifySelf: "start"
     }}>{gate.reason}</div>} <button className="btn primary" data-testid="vintage-enter" disabled={!gate.ok} onClick={() => act(s => startVintage(s, cup.id), {
@@ -399,12 +400,17 @@ export function NeedGrid({
       gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))",
       gap: 10
     }}>{items.map(item => {
-        const car = item.carId ? catalog?.find(c => c.id === item.carId) : void 0;
-        const track = item.folder ? STOCK_TRACKS.find(t => t.folder === item.folder && (!item.layout || t.layout === item.layout)) : void 0;
-        const have = item.kind === "car" ? installed(item.name) || !!item.carId && st.cars.some(c => c.carId === item.carId) : installed(item.name);
+        const car = (item.carId ? catalog?.find(c => c.id === item.carId) : void 0) ?? catalog?.find(c => c.name.toLowerCase() === String(item.name).toLowerCase());
+        const lib = useApp.getState();
+        const installedCar = findInstalledCar(car ?? { id: item.carId, name: item.name }, lib.carLibrary.cars);
+        const scanned = findInstalledTrack(item, lib.library.entries);
+        const track = scanned ? { key: scanned.key ?? scanned.folder, sim: "ac", name: scanned.name, folder: scanned.folder, layout: scanned.layout ?? item.layout, type: "club" } : item.folder ? STOCK_TRACKS.find(t => t.folder === item.folder && (!item.layout || t.layout === item.layout)) : void 0;
+        const photoCar = car ?? (installedCar ? { id: installedCar.id, name: item.name, series: "touring", tier: 1, era: "", price: 0, class: "road", body: "coupe", sims: [{ sim: "ac", ids: [installedCar.id], ownership: "mod" }] } : void 0);
+        const link = photoCar ? (st.links[photoCar.id] ?? (installedCar ? { sim: "ac", carId: installedCar.id, name: installedCar.name } : void 0)) : void 0;
+        const have = item.kind === "car" ? !!installedCar || !!item.carId && st.cars.some(c => c.carId === item.carId) : !!scanned;
         return <div className="card" style={{
           padding: 8
-        }}>{car ? <CarPhoto car={car} link={st.links[car.id]} width="100%" height={92} label={false} /> : track ? <TrackPhoto track={track} height={92} label={false} /> : <div style={{
+        }}>{photoCar && item.kind === "car" ? <CarPhoto car={photoCar} link={link} width="100%" height={92} label={false} /> : track && item.kind !== "car" ? <TrackPhoto track={track} height={92} label={false} /> : <div style={{
             height: 92,
             borderRadius: 12,
             display: "grid",

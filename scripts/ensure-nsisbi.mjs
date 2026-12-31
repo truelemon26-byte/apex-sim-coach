@@ -7,9 +7,12 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 function sevenZip() {
-  for (const bin of ['7z', '7za']) {
-    try { execFileSync('which', [bin], { stdio: 'ignore' }); return bin } catch { /* try the next extractor */ }
+  const finder = process.platform === 'win32' ? 'where' : 'which'
+  for (const bin of ['7z', '7za', '7z.exe', '7za.exe']) {
+    try { execFileSync(finder, [bin], { stdio: 'ignore' }); return bin } catch { /* try the next extractor */ }
   }
+  const bundled = join(process.cwd(), 'node_modules', '7zip-bin', process.platform === 'win32' ? join('win', 'x64', '7za.exe') : join('linux', 'x64', '7za'))
+  if (existsSync(bundled)) return bundled
   const cache = join(homedir(), '.cache', 'electron-builder', '7zip@1.0.0')
   if (existsSync(cache)) {
     for (const dir of readdirSync(cache)) {

@@ -3,7 +3,7 @@
 // acFolderGuess is null for almost every entry, so folder names are never invented — an entry with no
 // confident match stays "not found / unknown".
 import recRaw from './data/career-mods.json'
-import { isEnduranceTopCar, makerClubById, seriesPrizeCar, withClubs } from './makerClubs'
+import { carEligibleFor, isEnduranceTopCar, makerClubById, seriesPrizeCar, withClubs } from './makerClubs'
 import flaggedRaw from './data/career-mods-flagged.json'
 import { classifyCar, drivetrainOf, type CarEntry } from '../cars'
 import type { TrackEntry } from '../tracklib/library'
@@ -54,7 +54,8 @@ export function loadRecommended(raw: unknown = recRaw): { recs: Rec[]; excluded:
     if (isFlagged(o)) { excluded++; return }
     // Install-required content with no Assetto World page is not shown. Stock Kunos is kept: it needs no download.
     const stock = /\(stock\)\s*$/i.test(o.name) || /^STOCK Kunos/i.test(o.notes ?? '')
-    if (!stock && !isAssettoWorldPage(o.url)) { excluded++; return }
+    const officialModPage = /(?:overtake\.gg|racedepartment\.com)\/downloads\//i.test(o.url)
+    if (!stock && !isAssettoWorldPage(o.url) && !officialModPage) { excluded++; return }
     const cleanName = o.name.replace(/\s*\(stock\)\s*$/i, '').trim()
     const cc = o.country ? countryCode(o.country) ?? o.country.toUpperCase() : undefined
     const reg: Area | undefined = o.region ?? areaOfCountry(cc)
@@ -199,8 +200,7 @@ export function eligibleCarsFor(seriesId: SeriesId, catalog: CareerCar[] = recCa
   const club = makerClubById(seriesId)
   // v1.5.46: Endurance lists only top prototypes / hypercars (LMP2 / LMP3 excluded)
   if (!club) return catalog.filter((c) => c.series === seriesId && (seriesId !== 'endurance' || isEnduranceTopCar(c)))
-  const byId = new Map(catalog.map((c) => [c.id, c]))
-  return club.cars.flatMap((id) => { const c = byId.get(id); return c ? [c] : [] })
+  return catalog.filter((c) => !c.dealerHidden && carEligibleFor(seriesId, c))
 }
 
 export interface SeriesBoard {

@@ -4,7 +4,7 @@ import { ArrowUpCircle, Brush, Check, Gauge, Paintbrush, Plus, Wrench } from 'lu
 import { useEffect, useState } from 'react'
 import {
   FACILITIES, GARAGES, LIVERIES, SKIN_UNLOCK_PRICE, STAGES, STAGE_EVENT_TIER, STAGE_LABEL, STAGE_SETUP_FOCUS,
-  applyLivery, buyFacility, buyGarage, buyLivery, buySlot, fmtCr, garageById, idForStage, liveryPrice, sellBlocker, sellCar, sellValue, setSkin, stagePower, stageSpecFor, unlockSkin, upgradeCar, upgradeCost,
+  applyLivery, buyFacility, buyGarage, buyLivery, buySlot, fmtCr, garageById, idForStage, liveryPrice, sellBlocker, sellCar, sellValue, setSkin, stagePower, stageSpecFor, unlockSkin, upgradeCar, upgradeCost, ownedCarClass, RACING_CLASS_META,
   type CareerCar, type OwnedCar, isRallySeries
 } from '@shared/career'
 import { Card, CardHead, Tabs, swap } from '../../components/ui'
@@ -106,10 +106,10 @@ export function GarageTab() {
           {st.cars.map((c) => {
             const d = catalog.find((x) => x.id === c.carId)
             return (
-              <motion.button key={c.uid} onClick={() => setSelected(c.uid)} whileHover={{ x: 3 }} className="row spread" style={{ width: '100%', padding: '8px 10px', borderRadius: 10, border: `1px solid ${selected === c.uid ? 'var(--accent)' : 'var(--line)'}`, background: 'rgba(255,255,255,0.02)', marginBottom: 6, color: 'inherit', cursor: 'pointer' }}>
+              <motion.div key={c.uid} role="button" tabIndex={0} onClick={() => setSelected(c.uid)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelected(c.uid) } }} whileHover={{ x: 3 }} className="row spread" style={{ width: '100%', padding: '8px 10px', borderRadius: 10, border: `1px solid ${selected === c.uid ? 'var(--accent)' : 'var(--line)'}`, background: 'rgba(255,255,255,0.02)', marginBottom: 6, color: 'inherit', cursor: 'pointer' }}>
                 <span className="row" style={{ gap: 10 }}>{d && <CarPhoto car={d} link={st.links[d.id]} skin={c.activeSkin} width={200} />}<span style={{ textAlign: 'left' }}><b>{d?.name ?? c.carId}</b><br /><span className="dim" style={{ fontSize: 11 }}>{STAGE_LABEL[c.stage]} · {c.events} events</span></span></span>
                 <span className="row" style={{ gap: 6 }}>{hasDamage(damageOf(c)) && <span className="chip red" data-testid="car-damaged-chip">Damaged {Math.round(performanceImpact(damageOf(c)).conditionPct)}%</span>}<span className="chip">{STAGE_LABEL[c.stage]}</span></span>
-              </motion.button>
+              </motion.div>
             )
           })}
           {!st.cars.length && <div className="dim" style={{ fontSize: 13 }}>No cars yet. <button className="btn sm" onClick={() => go('dealer')}>Dealership</button></div>}
@@ -129,7 +129,7 @@ function CarDetail({ own, def }: { own: OwnedCar; def: CareerCar }) {
       <div className="row spread">
         <div className="row" style={{ gap: 16 }}>
           <div><CarPhoto car={def} link={useCareer.getState().st.links[def.id]} skin={own.activeSkin} width={296} /><CarBioPanel car={def} link={useCareer.getState().st.links[def.id]} /></div>
-          <div><div className="eyebrow">{STAGE_LABEL[own.stage]} spec</div><h2 style={{ margin: '4px 0', fontSize: 24 }}>{def.name}</h2><div className="dim" style={{ fontSize: 12 }}>Spent {fmtCr(own.spent)} · {own.events} events</div></div>
+          <div><div className="eyebrow">{STAGE_LABEL[own.stage]} spec</div><h2 style={{ margin: '4px 0', fontSize: 24 }}>{def.name}</h2><div className="dim" style={{ fontSize: 12 }}><span className="chip" data-testid="garage-car-class" style={{ fontSize: 10, marginRight: 6 }}>{RACING_CLASS_META[ownedCarClass(own, def, null)].label}</span>Spent {fmtCr(own.spent)} · {own.events} events</div></div>
         </div>
         <Tabs id="cardetail" value={tab} onChange={setTab} options={[{ value: 'diagnostics', label: damaged ? `Damage & repair (${Math.round(performanceImpact(damageOf(own)).conditionPct)}%)` : 'Damage & repair' }, { value: 'engine', label: 'Engine bay (3D)' }, { value: 'upgrades', label: 'R&D / upgrades' }, { value: 'livery', label: 'Skins & colourways' }]} />
       </div>

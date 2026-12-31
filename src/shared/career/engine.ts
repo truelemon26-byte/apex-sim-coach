@@ -4,6 +4,7 @@
 import { gridFor, TEAM_NAMES, type GridSetting, type Team } from './gridSize'
 import { entryLengthScale, hardshipEligible, prizeLengthScale, wearFactor, type HardshipRecord } from './seasonEconomy'
 import { carEligibleFor, isMakerClub, makerClubById, seriesPrizeCar } from './makerClubs'
+import { seasonClassMismatch } from './carClass'
 import { allCareerCars } from './mapping'
 import { GARAGE_REPAIR_DISCOUNT, carBayCheck, garageCapacity, garageOffers, normaliseGarage } from './garageCapacity'
 import type { LearningLevel } from '../types'
@@ -806,9 +807,13 @@ export function blockTrack(st: CareerState, key: string): CareerState {
 
 export function newSeason(st: CareerState, o: { series: SeriesId; car: CareerCar; carUid: string; tier: 1 | 2 | 3 | 4; tracks: PoolTrack[]; fallback: boolean; level: LearningLevel; startDate: string; seed?: string; region?: RegionId }): CareerState {
   if (st.seasons.some((s) => !s.done)) fail('Finish the current season first.')
-  if (!carEligibleFor(o.series, o.car)) { const club = makerClubById(o.series); fail(club ? `${club.name} is for ${club.brand} owners: enter in a ${club.brand} you own (${club.cars.length} eligible model${club.cars.length > 1 ? 's' : ''}).` : `The ${o.car.name} isn't eligible for this series.`) }
+  if (!carEligibleFor(o.series, o.car)) { const club = makerClubById(o.series); fail(club ? `${club.name} is for ${club.brand} owners: enter in a ${club.brand} you own.` : `The ${o.car.name} isn't eligible for this series.`) }
   const ownedEntry = st.cars.find((c) => c.uid === o.carUid)
   if (!ownedEntry) fail('You don’t own that car.')
+  {
+    const mismatch = seasonClassMismatch(ownedEntry, o.car, o.series, undefined, st)
+    if (mismatch) fail(mismatch)
+  }
   if (ownedEntry && ownedEntry.carId !== o.car.id) fail('That isn’t the car in your garage.')
   // v1.5.9 manufacturer clubs: the entered car's own class still needs its licence (a GT3 in the Porsche Club needs what GT3 needs)
   if (isMakerClub(o.series) || o.series === 'vwclub') {

@@ -1,0 +1,506 @@
+﻿ROOT C:\Program Files (x86)\Steam\steamapps\common\assettocorsa
+CARS
+..novibe_180sx | NoVibe | Nissan 180SX | preview=True
+..novibe_a90 | NoVibe | Toyota Supra A90 | preview=True
+..novibe_e46 | NoVibe | BMW E46 M3 | preview=True
+..novibe_e92 | NoVibe | BMW E92 M3 | preview=True
+..novibe_f82 | NoVibe | BMW F82 M4 | preview=True
+..novibe_f87 | NoVibe | BMW F87 M2 | preview=True
+..novibe_s13 | NoVibe | Nissan PS13 | preview=True
+..novibe_s14_kouki | NoVibe | Nissan S14 Kouki | preview=True
+..novibe_s14_zenki | NoVibe | Nissan S14 Zenki | preview=True
+..novibe_s15 | NoVibe | Nissan S15 | preview=True
+a3dr_lambo_diablo_se30_jota | Lamborghini Diablo SE30 Jota | preview=True
+a3dr_porsche_993_c2 | Porsche 911 (993) Carrera | preview=True
+a3dr_porsche_993_c4 | Porsche 911 (993) Carrera 4 | preview=True
+a3dr_viper_rt10 | Dodge Viper SR I RT/10 | preview=True
+abarth500 | Abarth 500 EsseEsse | preview=True
+abarth500_s1 | Abarth 500 EsseEsse Step1 | preview=True
+abarth_593_gct | Abarth 593 1964 | preview=True
+accr_lancia_stratos_hf_stradale | Lancia STRATO'S HF Stradale | preview=True
+accr_renault_clio_v6_phase_2 | Renault Sport Clio V6 Phase II | preview=True
+acfsk_adess_03 | Adess Nissan 03 LMP3 | preview=True
+ac_friends_ferrari_499p_lmh | Ferrari 499P LMH 2023 | preview=True
+ac_legends_gtc_jaguar_e_type_lw | GTC60 Jaguar E-type Lightweight | preview=True
+ac_legends_gtc_porsche_904 | GTC60 Porsche 904/6 | preview=True
+alfa_romeo_giulietta_qv | Giulietta QV | preview=True
+alfa_romeo_giulietta_qv_le | Giulietta QV Launch Edition 2014 | preview=True
+alpine_a524 | F1 2024 Alpine A524 | preview=True
+alpine_a524_s2 | F1 2024 Alpine A524 S2 | preview=True
+an_hyundai_i30n_tcr | Hyundai i30 N TCR | preview=True
+ask_jimnys | Suzuki Jimny Sierra Allgrip | preview=True
+aston_martin_amr25 | F1 2025 Aston Martin AMR25 | preview=True
+aston_martin_dbs_2022_egcu | Aston Martin DBS Superleggera 2022 | EGCU Spec | preview=True
+as_nissan_skyline_bnr32_pandem | Nissan Skyline R32 Pandem | preview=True
+as_toyota_yaris_gr | Toyota GR Yaris 1st Edition RZ High Performance '20 | preview=True
+audi_a3_8p_tdi | Audi A3 8P TDI | preview=True
+audi_rs6_avant_2007 | Audi RS6 Avant 2007 | preview=True
+audi_rs6_performance_c7 | Audi RS6 Avant Performance C7 | preview=True
+audi_tt_04 | Audi TT Quattro 2004 | preview=True
+austin_mini_cooper_s | Austin Mini Cooper S 1275 | preview=True
+bfl_aston_martin_db4_gt | Aston Martin DB4 GT | preview=True
+bfr_focus_rs_mk2 | Ford Focus RS MK2 | preview=True
+bfr_focus_rs_mk2_cup | Ford Focus RS MK2 Junior CUP | preview=True
+bfr_focus_rs_mk2_s1 | Ford Focus RS MK2 S1 | preview=True
+bfr_focus_rs_mk2_super_cup | Ford Focus RS MK2 Super CUP | preview=True
+bfr_focus_rs_mk2_ta | Ford Focus RS MK2 Time Attack | preview=True
+bfr_focus_rs_mk2_ta_evo | Ford Focus RS MK2 Time Attack Evolution | preview=True
+bk_ford_ranger_raptor_2019 | Ford Ranger Raptor | preview=True
+bk_for_f150_raptor_r_4x2 | Ford F-150 Raptor R 4x2 | preview=True
+bk_for_f150_raptor_r_4x4 | Ford F-150 Raptor R 4x4 | preview=True
+bk_for_f450_21 | Ford F-450 PLATINUM 4X4 | preview=True
+bk_for_f450_21_4x2 | Ford F-450 PLATINUM 4X2 | preview=True
+bmw_1m | BMW 1M | preview=True
+bmw_1m_s3 | BMW 1M Stage 3 | preview=True
+bmw_m3_e30 | BMW M3 E30 | preview=True
+bmw_m3_e30_drift | BMW M3 E30 Drift | preview=True
+bmw_m3_e30_dtm | BMW M3 E30 Gr.A 92 | preview=True
+bmw_m3_e30_gra | BMW M3 E30 Group A | preview=True
+bmw_m3_e30_s1 | BMW M3 E30 Step1 | preview=True
+bmw_m3_e92 | BMW M3 E92 | preview=True
+bmw_m3_e92_drift | BMW M3 E92 drift | preview=True
+bmw_m3_e92_s1 | BMW M3 E92 Step1 | preview=True
+bmw_m3_gt2 | BMW M3 GT2 | preview=True
+bmw_m4_gt3_acc | BMW M4 GT3 | preview=True
+bmw_m4_gt4_evo_2025 | BMW M4 GT4 Evo | preview=True
+bmw_x5m_f85 | BMW X5M F85 | preview=True
+bmw_z3 | BMW Z3 | preview=True
+bmw_z4 | BMW Z4 E89 | preview=True
+bmw_z4_drift | BMW Z4 E89 Drift | preview=True
+bmw_z4_gt3 | BMW Z4 GT3 | preview=True
+bmw_z4_s1 | BMW Z4 E89 Step1 | preview=True
+bm_bmw_e46_m3 | BMW M3 (E46) 2003 | preview=True
+boosteduk_ysg_audi_s3_2008 | Audi S3 2008 Manual | preview=True
+boxster_s_03 | Porsche Boxster 2003 | preview=True
+btcc_1996_vauxhall_vectra | BTCC 1996 Vauxhall Vectra | preview=True
+btcc_ford_mondeo_stw | BTCC Ford Mondeo | preview=True
+cadillac_v-lmdh_rp | Cadillac V-LMDh | preview=True
+canam66_lola_t70_mk2_chevrolet | Lola T70 MkII Spyder Chevrolet 5.9 | preview=True
+chevy_camaro_1969_z28 | Chevrolet Camaro 1969 Z/28 | preview=True
+citroen_saxo_cup | Citroen Saxo Cup (VTS) | preview=True
+clio_220_edc_2016_track | Renault Clio IV RS EDC Trophy 2016 Track | preview=True
+dallara224_ | F2 2024 (Dallara 224) | preview=True
+dj_peugeot_106_rallye_s2_1996 | Peugeot 106 Rallye S2 | preview=True
+dj_peugeot_106_rallye_s2_1996_tuned | Peugeot 106 Rallye S2 Tuned | preview=True
+duks_jeep_wk1_srt8 | Jeep Grand Cherokee SRT8 WK1 | preview=True
+exmods_aston_valour_24 | Aston Martin Valour | preview=True
+f1_2026_a526B | F1 2026 Alpine A526B | preview=True
+F1_2026_Audi_FOM | F1 2026 Audi FOM | preview=True
+f1_mercedes_2025 | Mercedes_2025 | preview=True
+f2_2024 | F2 2024 | preview=True
+fazxgey_mercedes_g63_4x4 | CIS Mercedes-Benz G-Class AMG 63 (W463) Akrapovič | preview=True
+ferrari_312t | Ferrari 312T | preview=True
+ferrari_458 | Ferrari 458 Italia | preview=True
+ferrari_458_gt2 | Ferrari 458 GT2 | preview=True
+ferrari_458_s3 | Ferrari 458 Italia Stage 3 | preview=True
+ferrari_599xxevo | Ferrari 599XX EVO | preview=True
+ferrari_f40 | Ferrari F40 | preview=True
+ferrari_f40_s3 | Ferrari F40 Stage 3 | preview=True
+ferrari_laferrari | Ferrari LaFerrari | preview=True
+ferrari_sf25 | F1 2025 Ferrari SF-25 | preview=True
+fiat_uno_turbo_ie_mk1 | Fiat Uno Turbo i.e 1985 | preview=True
+ford_cortina_lotus_mk2_v2 | Ford Cortina Lotus Mk2 | preview=True
+ford_escort_rsr_cosworth_ss_evo | Ford Escort RS Cosworth EVO | preview=True
+ford_fiesta_rally2 | Ford Fiesta Rally2 | preview=True
+ford_mustang66 | Ford Mustang 1966 | preview=True
+ford_transit | Ford Transit | preview=True
+formula_argentina_2_0 | Formula Argentina 2.0 | preview=True
+Fox_Ford_Transit_ | Ford Transit | preview=True
+gadu_alfa_romeo_tz2 | Alfa Romeo Giulia TZ2 | preview=True
+gadu_alfa_romeo_tz2_endurance | Alfa Romeo Giulia TZ2 Endurance | preview=True
+ga_opel_corsa_b | GA Opel Corsa B 1.4i 16v | preview=True
+gd_land_series_2a_lwb | Land Rover 109 Station Wagon Series IIa | preview=True
+ginetta_gt4_supercup | Ginetta GT4 SuperCup | preview=True
+gmp_nissan_rps13_stock | Nissan 240SX (S13) | preview=True
+gokart050 | Kart 50 | preview=True
+gokart100 | Kart 100 | preview=True
+gokart125 | Kart 125 | preview=True
+gokart125s | Kart 125 Shifter | preview=True
+gokart250 | Kart 250 | preview=True
+golf_2_tuned | Volkswagen Golf Mk2 Tuned | preview=True
+gp_2026_cad26 | Grand Prix 2026 CAD26 | preview=True
+gsm_renault_clio_197_f1_trackspec | Renault Clio III RS Track Spec | preview=True
+gt4_mclaren_570s | McLaren 570S GT4 | preview=True
+gti_2001_golf | Volkswagen Golf IV GTI 2001 | preview=True
+gti_mkv_2005_golf | Volkswagen Golf GTi 2005 | preview=True
+haas_vf25 | F1 2025 Haas VF-25 | preview=True
+honda_civic_ep3_track | Honda Civic Type R EP3 Track | preview=True
+idm_crespi_tulia_27_fnacional | Formula Nacional 2025 | preview=True
+j8_honda_civic_eg6 | Honda Civic SiR-II | preview=True
+j8_honda_civic_ek9_type_r_98 | Honda Civic Type R EK9 | preview=True
+j8_honda_nsx_na1_type_r | Honda NSX NA1 Type R | preview=True
+j8_mitsubishi_evo_vi_gsr_tme | Mitsubishi Lancer Evolution VI GSR T.M. EDITION | preview=True
+j8_nissan_r32_vspec_2 | Nissan R32 GT-R V-Spec II | preview=True
+j8_subaru_typer_ver4_97 | Subaru Impreza Coupe WRX Type R STi Version IV | preview=True
+j8_suzuki_cappuccino_ea11r | Suzuki Cappuccino | preview=True
+j8_vw_golf_mk1_gti | Volkswagen Golf 1 GTI | preview=True
+jeep_cherokee1984 | Jeep Cherokee 1984 | preview=True
+jeep_wrangler_rubicon | Jeep Wrangler Rubicon | preview=True
+kitcar_citroen_saxo | Citroen Saxo KitCar | preview=True
+ks_abarth500_assetto_corse | Abarth 500 Assetto Corse | preview=True
+ks_abarth_595ss | Abarth 595 SS | preview=True
+ks_abarth_595ss_s1 | Abarth 595 SS Step 1 | preview=True
+ks_abarth_595ss_s2 | Abarth 595 SS Step 2 | preview=True
+ks_alfa_33_stradale | Alfa Romeo 33 Stradale | preview=True
+ks_alfa_giulia_qv | Alfa Romeo Giulia Quadrifoglio | preview=True
+ks_alfa_mito_qv | Alfa Romeo Mito QV | preview=True
+ks_alfa_romeo_155_v6 | Alfa Romeo 155 TI V6 | preview=True
+ks_alfa_romeo_4c | Alfa Romeo 4C | preview=True
+ks_alfa_romeo_gta | Alfa Romeo GTA | preview=True
+ks_audi_a1s1 | Audi S1 | preview=True
+ks_audi_r18_etron_quattro | Audi R18 e-tron quattro 2014 | preview=True
+ks_audi_r8_lms | Audi R8 LMS Ultra | preview=True
+ks_audi_r8_lms_2016 | Audi R8 LMS 2016 | preview=True
+ks_audi_r8_plus | Audi R8 V10 Plus | preview=True
+ks_audi_sport_quattro | Audi Sport quattro | preview=True
+ks_audi_sport_quattro_rally | Audi Sport quattro S1 E2 | preview=True
+ks_audi_sport_quattro_s1 | Audi Sport quattro Step1 | preview=True
+ks_audi_tt_cup | Audi TT Cup | preview=True
+ks_audi_tt_vln | Audi TT RS (VLN) | preview=True
+ks_bmw_m235i_racing | BMW M235i Racing | preview=True
+ks_bmw_m4 | BMW M4 | preview=True
+ks_bmw_m4_akrapovic | BMW M4 Akrapovic | preview=True
+ks_corvette_c7r | Chevrolet Corvette C7R | preview=True
+ks_corvette_c7_stingray | Chevrolet Corvette C7 Stingray | preview=True
+ks_ferrari_250_gto | Ferrari 250 GTO | preview=True
+ks_ferrari_288_gto | Ferrari GTO | preview=True
+ks_ferrari_312_67 | Ferrari 312/67 | preview=True
+ks_ferrari_330_p4 | Ferrari 330 P4 | preview=True
+ks_ferrari_488_challenge_evo |  | preview=False
+ks_ferrari_488_gt3 | Ferrari 488 GT3 | preview=True
+ks_ferrari_488_gt3_2020 |  | preview=False
+ks_ferrari_488_gtb | Ferrari 488 GTB | preview=True
+ks_ferrari_812_superfast | Ferrari 812 Superfast | preview=True
+ks_ferrari_f138 | Ferrari F138 | preview=True
+ks_ferrari_f2004 | Ferrari F2004 | preview=True
+ks_ferrari_fxx_k | Ferrari FXX K | preview=True
+ks_ferrari_sf15t | Ferrari SF15-T | preview=True
+ks_ferrari_sf70h | Ferrari SF70H | preview=True
+ks_ford_escort_mk1 | Ford Escort RS1600 | preview=True
+ks_ford_gt40 | Ford GT40 | preview=True
+ks_ford_mustang_2015 | Ford Mustang 2015 | preview=True
+ks_formula_3 | Formula 3 | preview=True
+ks_glickenhaus_scg003 | SCG 003C | preview=True
+ks_lamborghini_aventador_sv | Lamborghini Aventador SV | preview=True
+ks_lamborghini_countach | Lamborghini Countach | preview=True
+ks_lamborghini_countach_s1 | Lamborghini Countach S1 | preview=True
+ks_lamborghini_gallardo_sl | Lamborghini Gallardo SL | preview=True
+ks_lamborghini_gallardo_sl_s3 | Lamborghini Gallardo SL Step3 | preview=True
+ks_lamborghini_huracan_gt3 | Lamborghini Huracan GT3 | preview=True
+ks_lamborghini_huracan_performante | Lamborghini Huracan Performante | preview=True
+ks_lamborghini_huracan_st | Lamborghini Huracan ST | preview=True
+ks_lamborghini_miura_sv | Lamborghini Miura P400 SV | preview=True
+ks_lamborghini_sesto_elemento | Lamborghini Sesto Elemento | preview=True
+ks_lotus_25 | Lotus Type 25 | preview=True
+ks_lotus_3_eleven | Lotus 3-Eleven | preview=True
+ks_lotus_72d | Lotus 72D | preview=True
+ks_maserati_250f_12cyl | Maserati 250F 12 cylinder | preview=True
+ks_maserati_250f_6cyl | Maserati 250F 6 cylinder | preview=True
+ks_maserati_alfieri | Maserati Alfieri | preview=True
+ks_maserati_gt_mc_gt4 | Maserati GranTurismo MC GT4 | preview=True
+ks_maserati_levante | Maserati Levante S | preview=True
+ks_maserati_mc12_gt1 | Maserati MC12 GT1 | preview=True
+ks_maserati_quattroporte | Maserati Quattroporte GTS | preview=True
+ks_mazda_787b | Mazda 787B | preview=True
+ks_mazda_miata | Mazda Miata NA | preview=True
+ks_mazda_mx5_cup | Mazda MX5 Cup | preview=True
+ks_mazda_mx5_nd | Mazda MX5 ND | preview=True
+ks_mazda_rx7_spirit_r | Mazda RX-7 Spirit R | preview=True
+ks_mazda_rx7_tuned | Mazda RX-7 Tuned | preview=True
+ks_mclaren_570s | McLaren 570S | preview=True
+ks_mclaren_650_gt3 | McLaren 650S GT3 | preview=True
+ks_mclaren_f1_gtr | McLaren F1 GTR | preview=True
+ks_mclaren_p1 | McLaren P1™ | preview=True
+ks_mclaren_p1_gtr | McLaren P1™ GTR | preview=True
+ks_mercedes_190_evo2 | Mercedes-Benz 190E EVO II | preview=True
+ks_mercedes_amg_gt3 | Mercedes-Benz AMG GT3 | preview=True
+ks_mercedes_c9 | Mercedes-Benz C9 1989 LM | preview=True
+ks_nissan_370z | Nissan 370z Nismo | preview=True
+ks_nissan_gtr | Nissan GT-R NISMO | preview=True
+ks_nissan_gtr_gt3 | Nissan GT-R GT3 | preview=True
+ks_nissan_skyline_r34 | Nissan Skyline GTR R34 V-Spec | preview=True
+ks_pagani_huayra_bc | Pagani Huayra BC | preview=True
+ks_porsche_718_boxster_s | Porsche 718 Boxster S | preview=True
+ks_porsche_718_boxster_s_pdk | Porsche 718 Boxster S PDK | preview=True
+ks_porsche_718_cayman_s | Porsche 718 Cayman S | preview=True
+ks_porsche_718_spyder_rs | Porsche 718 RS 60 Spyder | preview=True
+ks_porsche_908_lh | Porsche 908 LH | preview=True
+ks_porsche_911_carrera_rsr | Porsche 911 Carrera RSR 3.0 | preview=True
+ks_porsche_911_gt1 | Porsche 911 GT1-98 | preview=True
+ks_porsche_911_gt3_cup_2017 | Porsche 911 GT3 Cup 2017 | preview=True
+ks_porsche_911_gt3_rs | Porsche 911 GT3 RS | preview=True
+ks_porsche_911_gt3_r_2016 | Porsche 911 GT3 R 2016 | preview=True
+ks_porsche_911_r | Porsche 911 R | preview=True
+ks_porsche_911_rsr_2017 | Porsche 911 RSR 2017 | preview=True
+ks_porsche_917_30 | Porsche 917/30 Spyder | preview=True
+ks_porsche_917_k | Porsche 917 K | preview=True
+ks_porsche_918_spyder | Porsche 918 Spyder | preview=True
+ks_porsche_919_hybrid_2015 | Porsche 919 Hybrid 2015 | preview=True
+ks_porsche_919_hybrid_2016 | Porsche 919 Hybrid 2016 | preview=True
+ks_porsche_935_78_moby_dick | Porsche 935/78 'Moby Dick' | preview=True
+ks_porsche_962c_longtail | Porsche 962 C Long Tail | preview=True
+ks_porsche_962c_shorttail | Porsche 962 C Short Tail | preview=True
+ks_porsche_991_carrera_s | Porsche 911 Carrera S | preview=True
+ks_porsche_991_turbo_s | Porsche 911 Turbo S | preview=True
+ks_porsche_cayenne | Porsche Cayenne Turbo S | preview=True
+ks_porsche_cayman_gt4_clubsport | Porsche Cayman GT4 Clubsport | preview=True
+ks_porsche_cayman_gt4_std | Porsche Cayman GT4 | preview=True
+ks_porsche_macan | Porsche Macan Turbo | preview=True
+ks_porsche_panamera | Porsche Panamera Turbo | preview=True
+ks_praga_r1 | Praga R1 | preview=True
+ks_ruf_rt12r | RUF RT12 R | preview=True
+ks_ruf_rt12r_awd | RUF RT12 R AWD | preview=True
+ks_toyota_ae86 | Toyota AE86 | preview=True
+ks_toyota_ae86_drift | Toyota AE86 Drift | preview=True
+ks_toyota_ae86_tuned | Toyota AE86 Tuned | preview=True
+ks_toyota_celica_st185 | Toyota Celica ST185 4WD Turbo | preview=True
+ks_toyota_gt86 | Toyota GT86 | preview=True
+ks_toyota_supra_mkiv | Toyota Supra MKIV | preview=True
+ks_toyota_supra_mkiv_drift | Toyota Supra MKIV Drift | preview=True
+ks_toyota_supra_mkiv_tuned | Toyota Supra MKIV Time Attack | preview=True
+ks_toyota_ts040 | Toyota TS040 Hybrid 2014 | preview=True
+ktm_xbow_r | KTM X-Bow R | preview=True
+lada_niva | Lada Niva | preview=True
+lam_murcielago_2005 | Lamborghini Murcielago 2005 | preview=True
+lc300_davayte_jit_drujno | Toyota Land Cruiser 300 | preview=True
+legion_austin_cooper_s | Austin Mini Cooper S 1966 | preview=True
+legion_rental_kart_outdoor | Rental Kart Outdoor | preview=True
+legion_superkart_250 | Superkart 250cc International | preview=True
+lm_chevy_silverado_1987 | Chevrolet Silverado 1987 | preview=True
+lm_gt4_emira_gt4 | Lotus Emira GT4 | preview=True
+lm_z06_gt3r_2024 | Chevrolet Corvette Z06 GT3R 2024 | preview=True
+lotus_2_eleven | Lotus 2-Eleven | preview=True
+lotus_2_eleven_gt4 | Lotus 2-Eleven GT4 | preview=True
+lotus_49 | Lotus Type 49 | preview=True
+lotus_98t | Lotus 98T | preview=True
+lotus_elise_sc | Lotus Elise SC | preview=True
+lotus_elise_sc_s1 | Lotus Elise SC Step1 | preview=True
+lotus_elise_sc_s2 | Lotus Elise SC Step2 | preview=True
+lotus_evora_gtc | Lotus Evora GTC | preview=True
+lotus_evora_gte | Lotus Evora GTE | preview=True
+lotus_evora_gte_carbon | Lotus Evora GTE Carbon | preview=True
+lotus_evora_gx | Lotus Evora GX | preview=True
+lotus_evora_s | Lotus Evora S | preview=True
+lotus_evora_s_s2 | Lotus Evora S Stage 2 | preview=True
+lotus_exige_240 | Lotus Exige 240R | preview=True
+lotus_exige_240_s3 | Lotus Exige 240R Stage3 | preview=True
+lotus_exige_s | Lotus Exige S | preview=True
+lotus_exige_scura | Lotus Exige Scura | preview=True
+lotus_exige_s_roadster | Lotus Exige S roadster | preview=True
+lotus_exige_v6_cup | Lotus Exige V6 CUP | preview=True
+lotus_exos_125 | Lotus Exos 125 | preview=True
+lotus_exos_125_s1 | Lotus Exos 125 Stage 1 | preview=True
+lr_rr_sc | Land Rover Range Rover Supercharged | preview=True
+luo_Mitsubishi_Pajero_Evolution_s1 | Mitsubishi Pajero Evolution s1 | preview=True
+luo_subaru_forester_sti_v0.0.1 | Subaru Forester STI | preview=True
+ma_porsche_906_spyder | Porsche 906 Spyder | preview=True
+mclaren_mcl39 | F1 2025 Mclaren MCL39 | preview=True
+mclaren_mp412c | McLaren MP4-12C | preview=True
+mclaren_mp412c_gt3 | McLaren MP4-12C GT3 | preview=True
+mercedes_300sel | Mercedes-Benz 300 SEL 6.3 | preview=True
+mercedes_a45amg_awd | Mercedes-Benz A45 AMG AWD | preview=True
+mercedes_amg_gt4 | Mercedes-Benz AMG GT4 | preview=True
+mercedes_benz_a45s_2024_egcu_spec | Mercedes-Benz AMG A45s | EGCU Spec | preview=True
+mercedes_c63_w205_19 | Mercedes-Benz C63s AMG | preview=True
+mercedes_g63_amg | Mercedes-Benz G63 AMG | preview=True
+mercedes_sls | Mercedes SLS AMG | preview=True
+mercedes_sls_gt3 | Mercedes SLS AMG GT3 | preview=True
+mini_cooper_2020_trackday | Mini John Cooper GP 2020 Trackday | preview=True
+mini_cooper_johnworks_r56 | Mini John Cooper Works R56 2009 | preview=True
+Mitsubishi_EVOX_2015 | Mitsubishi Lancer Evolution 2015 Wild Racing Team | preview=True
+mnba_alfa_romeo_brera | Alfa Romeo Brera | preview=True
+mnba_bmw_e36_m3_eu_stock | BMW M3 E36 (EU) | preview=True
+mnba_bmw_e36_m3_us_stock | BMW M3 E36 (US) | preview=True
+mnba_vw_scirocco_gts_2016 | Volkswagen Scirocco GTS 2016 | preview=True
+MRN_Designs_Bmw_x5_2004 | BMW X5 | preview=True
+MRN_Designs_jeep_wrangler_rubicon | Jeep Wrangler Rubicon | preview=True
+MRN_Desings_Toyota_Pickup_Off_Road | Toyota Pick-up 4X4 OFFRoad SR5 // MRN Desings | preview=True
+MRN_Desings_vw_golf_gti_5door_dsg | Volkswagen Golf GTI DSG // Mrn Desings | preview=True
+ms_honda_prelude_mk5 | Honda Prelude MK5 | preview=True
+ms_vw_bora_tdi_pd130 | Volkswagen Bora TDI 130Hp | preview=True
+mtn_sierra_12 | MTN GMC Sierra 2012 | preview=True
+mtn_sierra_12_4x4 | MTN GMC Sierra 2012 4x4 | preview=True
+mtn_sierra_12_balloon | MTN GMC Sierra 2012 balloon | preview=True
+mustang_fp_gt4 | Ford Mustang GT4 | preview=True
+mygale_21_gen_2 | Mygale-21 Formule 4 GEN 2 | preview=True
+nissan_180sx_type_x | Nissan 180SX Type-X | preview=True
+no_subaru_imp_sti_bug_s1_lhd | Subaru Impreza WRX STi Stage 1 | preview=True
+no_subaru_imp_sti_pro_bug_nr | Subaru Impreza WRX STi Prodrive \ | preview=True
+ohyeah2389_modkart_dd2 | Modular Kart Class 3 - DD2 | preview=True
+ohyeah2389_modkart_ka100sr | Modular Kart Class 2 - KA100 | preview=True
+ohyeah2389_modkart_lo206 | Modular Kart Class 2 - LO206 | preview=True
+ohyeah2389_modkart_rokshifter | Modular Kart Class 3 - ROK Shifter | preview=True
+oneweek_jeep_cj5 | Jeep CJ-5 | preview=True
+oreca_07_lmu | Oreca 07 LMP2 | preview=True
+p4-5_2011 | P4/5 Competizione 2011 | preview=True
+pagani_huayra | Pagani Huayra | preview=True
+pagani_zonda_r | Pagani Zonda R | preview=True
+pb_aston_dbs_08 | Aston Martin DBS | preview=True
+pb_defender_97 | Land Rover Defender 90 | preview=True
+pb_escort_rs_92 | Ford Escort RS Cosworth | preview=True
+pb_escort_tnr_92 | Ford Escort BLR Specials | preview=True
+peugeot208_r5_te | Peugeot 208 R5 Track Edition | preview=True
+peugeot_208_gti_2016 | Peugeot 208 GTi by Peugeot Sport 2016 | preview=True
+pfa_volkswagen_scirocco | Volkswagen Scirocco MK1 Street | preview=True
+polo6n | Volkswagen Polo 6N | preview=True
+r2_ford_fiesta_rally3 | R2 Ford Fiesta Rally3 | preview=True
+R2_Opel_Adam | R2 Opel Adam Sport | preview=True
+r5_citroen_c3 | Citroen C3 R5 Rally | preview=True
+R5_Hyundai_i20 | R5 Hyundai i20 | preview=True
+range_rover_evoque | Range Rover Evoque Si4 | preview=True
+rd_peugeot_206_gti | Peugeot 206 GTI | preview=True
+rd_peugeot_206_gti_turbo | Peugeot 206 GTI Turbo | preview=True
+red_bull_rb21 | F1 2025 Red Bull RB21 S1 | preview=True
+reg_f3metro | Formula 3 Metropolitana | preview=True
+renault_clio_williams | Renault Clio Williams | preview=True
+rfc_opel_astra_gsi_gra | Opel Astra GSi 16v Gr.A | preview=True
+rkm_landrover_def | Land Rover Defender 2021 | preview=True
+rs_focus_2003 | Ford Focus rs 2001 | preview=True
+rs_porsche959_87 | Porsche 959 - 1987 | preview=True
+rtm_toy_landcru79_pickup | Toyota land Cruiser J79 Pickup | preview=True
+ruf_yellowbird | RUF CTR Yellowbird | preview=True
+rw_dakar_nissan_navara | Dakar T1 Nissan Navara | preview=True
+rw_mitsubishi_lanevo10_grn | Mitsubishi Lancer EVO10 | preview=True
+rw_opelmanta_grb | Opel Manta 400 GrB | preview=True
+rw_peugeot208_r2 | Peugeot 208 R2 | preview=True
+rw_peugeot306_kitcar | Peugeot 306 Maxi KitCar | preview=True
+rw_peugeot_307cc_wrc | Peugeot 307CC WRC | preview=True
+rw_peugeot_405_t16_pikespeak | Peugeot 405T16 PikesPeak | preview=True
+rw_porsche997gt3_rally | Porsche 911 (GT3) Cup (997) | preview=True
+rw_rallycross_audia1 | Audi A1 Concept | preview=True
+rw_rallycross_citroends3 | Citroen DS3 Rallycross | preview=True
+rw_rallycross_evox | Mitsubishi Lancer Evolution X Rallycross | preview=True
+rw_rallycross_fiestast | Ford Fiesta ST Rallycross | preview=True
+rw_rallycross_imprezan14 | Subaru Impreza N14 Rallycross | preview=True
+rw_rallycross_mini | Mini Countryman Rallycross | preview=True
+rw_rallycross_vwpolo | Volkswagen Polo Rallycross | preview=True
+rw_renault5turbo2_gr4 | Renault 5 Turbo (Gr4) | preview=True
+rw_seat_ibiza_kitcar | Seat Ibiza kit car | preview=True
+rw_skoda130rs_gr2 | Skoda 130 RS Gr2 | preview=True
+rw_skodafabia_r5 | Skoda fabia R5 | preview=True
+rw_subaru_impreza2015_r4 | Subaru Impreza STi 2015 | preview=True
+rw_subaru_impreza2016_r4 | Subaru Impreza STi R4 2016 | preview=True
+rw_subaru_imprezaS11_wrc | Subaru Impreza S11 WRC | preview=True
+rw_subaru_imprezaS12_wrc |  Subaru Impreza S12 WRC | preview=True
+rw_toyotacelicast205_gra8 | Toyota Celica ST205 WRC (GrA) | preview=True
+rw_toyotacelica_st165 | Toyota Celica ST165 WRC (GrA) | preview=True
+rw_toyotacorolla_wrc | Toyota Corolla WRC (GrA) | preview=True
+rw_toyota_yaris_2017_wrc | Toyota Yaris 2017 WRC | preview=True
+rw_XSARA_KITCAR | Citroen Xsara KitCar | preview=True
+rw_zx_kitcar | Citroen ZX KitCar | preview=True
+saifx_patrol | Sᴀɪғ᙭ Nissan Patrol 2020 4x4 | preview=True
+sdw_hyundai_i20n | Hyundai i20N | preview=True
+shelby_cobra_427sc | Shelby Cobra 427 S/C | preview=True
+smp_f4 | SMP Formula 4 | preview=True
+some1_corvette_c4_zr1_1990 | Chevrolet Corvette C4 ZR-1 | preview=True
+some1_corvette_c4_zr1_1990_s1 | Chevrolet Corvette C4 ZR-1 Canyon Spec | preview=True
+sr_peugeot208_rally4 | Peugeot 208 Rally 4 | preview=True
+ste_golf_8.5r_4real | Volkswagen Golf R ( MK8.5 ) Unmarked 2025 | preview=True
+street_ford_transit_69 | Ford Transit Mark I | preview=True
+subaru_impreza_wrx_2004 | Subaru Impreza WRX STI2004 | preview=True
+subaru_wrx_sti_2004 | Subaru Impreza WRX-STi | preview=True
+tatuusfa1 | Tatuus FA01 | preview=True
+tcc_honda_accord_mk5 | Honda Accord BTCC | preview=True
+tcc_renault_laguna_btcc | Renault Laguna BTCC | preview=True
+tcc_volvo_850_btcc | Volvo 850 BTCC | preview=True
+tg_peugeot_9x8_2022 | D_Peugeot 9X8 2022 LMH | preview=True
+tora_subaru_impreza_wrx_sti_gc8_ver6 | Subaru Impreza WRX STI Ver.VI Type RA [GC8] 99' | preview=True
+trr_ferrari_296_gt3 | Ferrari 296 GT3 | preview=True
+trr_gt3_bmw_m4_gt3_evo | BMW M4 GT3 EVO | preview=True
+TRR_GT3_mercedes-amg_gt3_evo | Mercedes-AMG GT3 EVO | preview=True
+TRR_GT3_porsche_992_gt3_r | Porsche 992 GT3 R | preview=True
+trr_mclaren_720_gt3 | McLaren 720S GT3 | preview=True
+trr_toyota_gr010 | Toyota GR010 Hybrid | preview=True
+uksm_mercedes_benz_a45_2013 | UKSM Mercedes Benz A45 AMG Stage 2+ 2013 | preview=True
+vauxhall_cavalier_25xe | - a3a Vauxhall Cavalier 25XE | preview=True
+vw_golf_mk2_gti | Volkswagen Golf Mk2 GTI | preview=True
+vw_golf_mk2_gti_rallyeturboquattro | Volkswagen Golf Mk2 GTI Rallye Turbo Quattro | preview=True
+williams_fw47 | F1 2025 Williams FW47 | preview=True
+wlf_vw_corrado1 | Volkswagen Corrado 2.9 VR6 Rieger | preview=True
+WRC_Subaru_Impreza_99 | WRC Subaru Impreza 99 | preview=True
+zr_zallara_z320 | Dallara 320 | preview=True
+TRACKS
+67nord | Nordschleife 1967 | layouts= | uiLayouts= | preview=True
+aa_Daytona_Beach | Daytona Beach | layouts= | uiLayouts= | preview=True
+acu_barcelona-city | Barcelona City Circuit | layouts=normal,reverse | uiLayouts=normal,reverse | preview=True
+adria_kart_2023 | Adria kart | layouts= | uiLayouts= | preview=True
+ad_green_kart | Kart - Green Kart Echirolles | layouts= | uiLayouts= | preview=True
+avus | Avus | layouts=moto | uiLayouts=moto | preview=True
+brooklands | Brooklands Motor Circuit | layouts=layout_long,layout_short | uiLayouts=layout_long,layout_short | preview=True
+cadwell_park_2022 | Cadwell Park 2022 | layouts=fullcircuit,mgpcircuit,woodlandscircuit | uiLayouts=fullcircuit,mgpcircuit,woodlandscircuit | preview=True
+dm_beehive_blast_f0122a81 | Beehive blast | layouts= | uiLayouts= | preview=True
+donington_park_es | Donington Park GP | layouts=gp,national | uiLayouts=gp,national | preview=True
+drift | Drift | layouts= | uiLayouts= | preview=True
+forestrallystage2 | FR:S2 | layouts= | uiLayouts= | preview=True
+gb_brno65 | Brno 1965 | layouts= | uiLayouts= | preview=True
+glensheil | Glen Sheil | layouts=lochrace | uiLayouts=lochrace | preview=True
+glen_reworked | Watkins Glen 1967 - reworked | layouts= | uiLayouts= | preview=True
+highforce | High Force - Hotel | layouts=high_force,langdon_beck,middleton,saint_johns_chapel,stanhope | uiLayouts=high_force,langdon_beck,middleton,saint_johns_chapel,stanhope | preview=True
+horizon_hautes_alpes | Horizon Life | Hautes Alpes v1.0 | layouts= | uiLayouts= | preview=True
+horizon_life_florida_1.0 | Florida Miami | Horizon Life 1.0 | layouts=miami,orlando | uiLayouts=miami,orlando | preview=True
+horizon_life_florida_1.1 | Florida Miami | Horizon Life 1.1 | layouts=Miami,Orlando | uiLayouts=miami,orlando | preview=True
+horizon_life_guadalupe | Guadalupe | Horizon Life 0.0.1 | layouts= | uiLayouts= | preview=True
+horizon_life_les_adret | Les adrets de l'esterel | Horizon Life | layouts= | uiLayouts= | preview=True
+horizon_life_mexico_roads | Mexico Roads | Horizon Life 0.0.1 | layouts= | uiLayouts= | preview=True
+horizon_life_nevada_roads | Nevada Roads North | Horizon Life 0.0.1 | layouts=north_nevada,south_nevada | uiLayouts=north_nevada,south_nevada | preview=True
+horizon_life_paris_idf_1.0 | Paris Arc de triomphe | Horizon Life 1.0 | layouts=arc_triomphe,exelmans,la_courneuve,la_plaine,peripherique,tour_eiffel | uiLayouts=arc_triomphe,exelmans,la_courneuve,la_plaine,peripherique,tour_eiffel | preview=True
+horizon_life_singapore_project_extension | Singapore Project v1.2 | Alexandra Rd | layouts=alexandra_rd,ang_mo_kio,bedok_s_rd,cargo_port,changi_airport,east_cost_park,fernvale_st,hougang_centrale_rd,loyang_ln,marina_bay_f1,pasir_ris_industrial,paya_lebar_rd,river_valley_rd,tampine_ave_5,upper_e_coast_rd,w_coast_highway,yio_chu_kang_rd | uiLayouts=alexandra_rd,ang_mo_kio,bedok_s_rd,cargo_port,changi_airport,east_cost_park,fernvale_st,hougang_centrale_rd,loyang_ln,marina_bay_f1,pasir_ris_industrial,paya_lebar_rd,river_valley_rd,tampine_ave_5,upper_e_coast_rd,w_coast_highway,yio_chu_kang_rd | preview=True
+imola | Imola | layouts= | uiLayouts= | preview=True
+ipswich | Ipswich | layouts= | uiLayouts=Corel Auto-Preserve | preview=True
+isle_of_man | Isle of Man | layouts= | uiLayouts= | preview=True
+js_thruxton90s | Thruxton 1990s | layouts= | uiLayouts= | preview=True
+Karting_Genk | Karting_Genk  | layouts= | uiLayouts= | preview=True
+ks_barcelona | Barcelona - GP | layouts=layout_gp,layout_moto | uiLayouts=layout_gp,layout_moto | preview=True
+ks_black_cat_county | Black Cat County | layouts=layout_int,layout_long,layout_short | uiLayouts=layout_int,layout_long,layout_short | preview=True
+ks_brands_hatch | Brands Hatch - GP | layouts=gp,indy | uiLayouts=gp,indy | preview=True
+ks_drag | Drag 1000m | layouts=drag1000,drag200,drag2000,drag400,drag500 | uiLayouts=drag1000,drag200,drag2000,drag400,drag500 | preview=True
+ks_highlands | Highlands Drift | layouts=layout_drift,layout_int,layout_long,layout_short | uiLayouts=layout_drift,layout_int,layout_long,layout_short | preview=True
+ks_laguna_seca | Laguna Seca | layouts= | uiLayouts= | preview=True
+ks_monza66 | Monza 1966 - 1970 - 1000km000km 1966 - 1970 | layouts=1000km,1962,1966,1971,1974,full,full37,full_cir,full_osrw,junior,junior_osrw,oval,road,road_osrw,wsc | uiLayouts=1000km,1962,1966,1971,1974,full,full37,full_cir,full_osrw,junior,junior_osrw,oval,road,road_osrw,wsc | preview=True
+ks_nordschleife | Nordschleife - Endurance | layouts=endurance,endurance_cup,nordschleife,touristenfahrten | uiLayouts=endurance,endurance_cup,nordschleife,touristenfahrten | preview=True
+ks_nurburgring | Nurburgring - GP | layouts=layout_gp_a,layout_gp_b,layout_sprint_a,layout_sprint_b | uiLayouts=layout_gp_a,layout_gp_b,layout_sprint_a,layout_sprint_b | preview=True
+ks_red_bull_ring | Red Bull Ring GP | layouts=layout_gp,layout_national | uiLayouts=layout_gp,layout_national | preview=True
+ks_silverstone | Silverstone GP | layouts=gp,international,national | uiLayouts=gp,international,national | preview=True
+ks_silverstone1967 | Silverstone 1967 | layouts= | uiLayouts= | preview=True
+ks_vallelunga | Vallelunga - Classic | layouts=classic_circuit,club_circuit,extended_circuit | uiLayouts=classic_circuit,club_circuit,extended_circuit | preview=True
+ks_zandvoort | Zandvoort | layouts= | uiLayouts= | preview=True
+kyalami_1967 | Kyalami 1967 | layouts= | uiLayouts= | preview=True
+LasVallas | Rally Islas Canarias - Las Vallas | layouts= | uiLayouts= | preview=True
+lutech_karting | Lutech Karting Arena | layouts= | uiLayouts= | preview=True
+lydden | Lydden Hill Race Circuit | layouts= | uiLayouts= | preview=True
+magione | Magione | layouts= | uiLayouts= | preview=True
+monaco_1966 | Monaco 1966 | layouts= | uiLayouts= | preview=True
+monza | Monza | layouts= | uiLayouts= | preview=True
+moor | Yorkshire Moors | layouts= | uiLayouts= | preview=True
+mtr_kartodromo_vila_real | Kartodromo_Vila_Real | layouts=circuito | uiLayouts=circuito | preview=True
+mugello | Mugello | layouts= | uiLayouts= | preview=True
+pk_batangkali_2 | Batang Kali 2 Way AI | layouts=bk_2way_ai,bk_hillclimb | uiLayouts=bk_2way_ai,bk_hillclimb | preview=True
+pudsey_2.0_snow | Pudsey_2.0_snow | layouts= | uiLayouts= | preview=True
+redhall_2 | redhall 2 | layouts= | uiLayouts= | preview=False
+redhall_2_fixed | redhall_2_fixed | layouts= | uiLayouts= | preview=False
+rj_lemans_1967 | Le Mans 1967 | layouts=54,lm,lm54 | uiLayouts=54,lm,lm54 | preview=True
+rj_spa_1938 | Spa-Francorchamps 1938 | layouts=spa_1938_raceday | uiLayouts=spa_1938_raceday | preview=True
+rmi_reims1950 | Reims-Gueux 1950 | layouts= | uiLayouts= | preview=True
+rouen_1962 | Rouen les Essarts - 1962 - long | layouts=long,short | uiLayouts=long,short | preview=True
+rt_oulton_park | Oulton Park - Fosters | layouts=fosters,international,international22,internationalnochic,island | uiLayouts=fosters,international,international22,internationalnochic,island | preview=True
+s2s_a189_north_tyneside_abb84769 | A189, North Tyneside | layouts= | uiLayouts= | preview=True
+s2s_a19_north_tyneside_a98e20e1 | A19, North Tyneside | layouts= | uiLayouts= | preview=True
+s2s_a686_northumberland_b737fa14 | A686, Northumberland | layouts= | uiLayouts= | preview=True
+s2s_bourne_to_old_0f282c23 | Bourne to Old Somerby | layouts= | uiLayouts= | preview=True
+s2s_flookburgh_to_f21a00ca | Flookburgh to Barrow | layouts= | uiLayouts= | preview=True
+s2s_howdon_road_north_3d406fd3 | Howdon Road, North Tyneside | layouts= | uiLayouts= | preview=True
+shakedown | Shakedown Rally La Nucia | layouts= | uiLayouts= | preview=True
+simtraxx_brasov_F2D | BRASOV / free2drive / Rally Stage 1 | layouts=l1_Rally1,l2_Rally2,l3_HC | uiLayouts=l1_Rally1,l2_Rally2,l3_HC,l4_FR,l5_BR1,l6_BR2,l7_BR3,l8_Race_S,l9_Race_2_S | preview=True
+simtraxx_puy | Puy du Lac / Raceloop 1 (SIM TRAXX) | layouts=l10_raceloop1,l1_rally1,l2_rally2,l9_freeroam | uiLayouts=l10_raceloop1,l1_rally1,l2_rally2,l9_freeroam | preview=True
+simtraxx_targa_florio | TARGA FLORIO / FULL CIRCUIT | layouts=full_circuit,full_circuit_2,stage_1,stage_2,stage_3,stage_4 | uiLayouts=full_circuit,full_circuit_2,stage_1,stage_2,stage_3,stage_4 | preview=True
+simtraxx_transfagarasan_cl | Transfagarasan North DN7C / Downhill SHORT | layouts=dh_short,hc_short,tn-td,tn-th,traffic_normal | uiLayouts=dh_short,hc_short,tn-td,tn-th,traffic_normal | preview=True
+snowrally | Alpine Rally | layouts= | uiLayouts= | preview=True
+spa | Spa | layouts= | uiLayouts= | preview=True
+spa_1966 | Spa 1966 | layouts= | uiLayouts= | preview=True
+Tamworth_Uk_Streets | Tamworth UK Streets Full | layouts= | uiLayouts= | preview=True
+The Springs | The Springs | layouts= | uiLayouts= | preview=True
+trento-bondone | Trento-Bondone | layouts= | uiLayouts= | preview=True
+wackersdorf_karting | Wackersdorf Karting Indoor | layouts=indoor,outdoor | uiLayouts=indoor,outdoor | preview=True
+wales_uk | wales_uk  | layouts= | uiLayouts= | preview=True
+west yorkshire loop | west yorkshire loop | layouts= | uiLayouts= | preview=True
+winter_highforce | WINTER - High Force - Hotel | layouts=high_force,langdon_beck,middleton,saint_johns_chapel,stanhope | uiLayouts=high_force,langdon_beck,middleton,saint_johns_chapel,stanhope | preview=True

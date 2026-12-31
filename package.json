@@ -1,7 +1,7 @@
 {
   "name": "apex-sim-coach",
   "productName": "Apex Career Sim",
-  "version": "1.0.54",
+  "version": "1.0.55",
   "description": "Zero-to-pro sim racing coach: multi-sim telemetry, lap analysis, AI coaching and a 12-month programme.",
   "main": "out/main/index.js",
   "author": "Liam Gate",
@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "screenshots": "electron-vite build && xvfb-run -a -s \"-screen 0 1600x1000x24\" node scripts/screenshots.mjs",
-    "dist:win": "node scripts/check-narration.mjs && node scripts/ensure-sharp-stub.mjs && node scripts/ensure-win-natives.mjs && node scripts/ensure-nsisbi.mjs && electron-vite build && ELECTRON_BUILDER_NSIS_DIR=\"$HOME/.cache/apex-nsisbi/bundle\" electron-builder --win nsis --x64 && node scripts/verify-win-build.mjs",
+    "dist:win": "node scripts/dist-win.mjs",
     "dist:linux": "electron-vite build && electron-builder --linux AppImage --x64",
     "postinstall": "node node_modules/electron/install.js && electron-builder install-app-deps"
   },

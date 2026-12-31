@@ -11,6 +11,10 @@ import type { CarClass } from '../cars'
 import { S_CLASS_CARS } from './sclass'
 import { SPECIAL_SERIES_DEALER_CARS } from './specialSeriesCars'
 import { DRIVE_DEALER_CARS } from './driveCars'
+import { EVENT_DEALER_CARS } from './dealerExtras'
+import { ROAD_LINEUP_CARS } from './roadLineup'
+import { ROAD_MOD_CARS } from './roadMods'
+import { applyCatalogueFacts } from './catalogueOverlay'
 import { seriesForFolder } from './fourByFour'
 import { MAKER_CLUBS, makerClubById, withClubs, type MakerClubId } from './makerClubs'
 
@@ -159,6 +163,23 @@ export interface CareerCar {
   name: string
   era: string
   price: number
+  /** Real manufacturer, used by the dealership heroes. */
+  manufacturer?: string
+  /** Road, luxury, super, hyper, GT, BTCC, endurance, rally, F1, junior formula, kart or 4x4. */
+  category?: string
+  /** Legitimate download or official store page for the Assetto Corsa car. */
+  downloadUrl?: string
+  priceSourceUrl?: string
+  priceBasis?: 'list' | 'used' | 'auction' | 'published-cap' | 'estimate'
+  priceNote?: string
+  /** True when no published price was found and the figure is a flagged estimate. */
+  priceEstimate?: true
+  /** Hidden from the dealership when no legitimate download could be verified. Saves that own the id still resolve. */
+  dealerHidden?: true
+  /** Decade band used by the dealership era filter, derived from the model year. */
+  eraBand?: string
+  /** Plain-language price type shown in the dealership. */
+  priceTypeLabel?: string
   /** Undefined when not known (recommended-list cars until linked to a scanned car). */
   drivetrain?: 'FWD' | 'RWD' | 'AWD'
   class: CarClass
@@ -297,7 +318,7 @@ export const CAREER_CARS: CareerCar[] = [
     sims: [AMS2('Superkart 250cc', [['superkart']])], modNote: 'No stock karts in Assetto Corsa — link a kart mod, or drive in AMS2.' },
 
   // Classic VW
-  { id: 'vw-beetle', series: 'vwclub', tier: 1, name: 'VW Beetle club racer', era: '1960s–80s', price: 6200, drivetrain: 'RWD', class: 'touring', body: 'beetle',
+  { id: 'vw-beetle', series: 'vwclub', tier: 1, name: 'Volkswagen New Beetle Cup', era: '1999–2000', price: 6200, drivetrain: 'FWD', class: 'touring', body: 'beetle',
     sims: [AMS2('Volkswagen Fusca', [['fusca']], 'base', { note: 'AMS2 "Copa Fusca", "Fusca Classic FL" or "Fusca Hot Cars" (the Brazilian Beetle).' })], modNote: 'No stock VW in Assetto Corsa — link a mod, or drive the Fusca in AMS2.' },
   { id: 'vw-gol', series: 'vwclub', tier: 1, name: 'VW Gol classic', era: '1980s', price: 6500, drivetrain: 'FWD', class: 'touring', body: 'hatch',
     sims: [AMS2('Volkswagen Gol', [['gol']], 'base', { note: 'AMS2 "Gol Classic B/FL" or "Gol Hot Cars".' })], modNote: 'No stock VW in Assetto Corsa — link a mod, or drive in AMS2.' },
@@ -340,6 +361,39 @@ CAREER_CARS.push(...DRIVE_DEALER_CARS)
     CAREER_CARS.push({ ...raw, series })
     have.add(raw.id)
   }
+}
+// Tournament, vintage-cup and formula-team cars that were missing from the dealership. Same ids as the events.
+{
+  const have = new Set(CAREER_CARS.map((c) => c.id))
+  for (const car of EVENT_DEALER_CARS) {
+    if (have.has(car.id)) continue
+    CAREER_CARS.push(car)
+    have.add(car.id)
+  }
+}
+// Official Kunos road, GT and race cars that fill each manufacturer's line-up.
+{
+  const have = new Set(CAREER_CARS.map((c) => c.id))
+  for (const car of ROAD_LINEUP_CARS) {
+    if (have.has(car.id)) continue
+    CAREER_CARS.push(car)
+    have.add(car.id)
+  }
+}
+// Common road mods that passed a live Assetto World page check.
+{
+  const have = new Set(CAREER_CARS.map((c) => c.id))
+  for (const car of ROAD_MOD_CARS) {
+    if (have.has(car.id)) continue
+    CAREER_CARS.push(car)
+    have.add(car.id)
+  }
+}
+for (const car of CAREER_CARS) Object.assign(car, applyCatalogueFacts(car))
+// Older club and cup ids that the one-category de-duplication folded into the vintage catalogue car.
+for (const [alias, source] of [['rec-touring-bmw-m3-e30-group-a', 'vin-bmw-m3-gra'], ['rec-touring-mercedes-benz-190e-evo-ii', 'vin-merc-190e']] as const) {
+  const car = CAREER_CARS.find((c) => c.id === source)
+  if (car && !CAREER_CARS.some((c) => c.id === alias)) CAREER_CARS.push({ ...car, id: alias, dealerHidden: true })
 }
 export const careerCarById = (id: string) => CAREER_CARS.find((c) => c.id === id)
 
@@ -645,15 +699,24 @@ export function rivalNamePool(region?: string | null): { main: string[]; extra: 
 export interface EventTierDef { tier: 1 | 2 | 3 | 4; name: string; entry: number; prize: number[]; raceLaps: number; qualiLaps: number; practiceLaps: number; stages: number }
 /** prize[] = credits for P1..P12 vs pace targets. */
 export const EVENT_TIERS: EventTierDef[] = [
-  { tier: 1, name: 'Clubman', entry: 150, prize: [1600, 1200, 1000, 850, 750, 650, 560, 480, 400, 340, 280, 240], raceLaps: 10, qualiLaps: 3, practiceLaps: 5, stages: 3 },
-  { tier: 2, name: 'Intermediate', entry: 400, prize: [3200, 2400, 1900, 1600, 1400, 1200, 1000, 860, 720, 600, 500, 420], raceLaps: 15, qualiLaps: 3, practiceLaps: 6, stages: 4 },
-  { tier: 3, name: 'Expert', entry: 900, prize: [6200, 4600, 3700, 3100, 2600, 2200, 1900, 1600, 1350, 1150, 950, 800], raceLaps: 20, qualiLaps: 3, practiceLaps: 6, stages: 5 },
-  { tier: 4, name: 'Masters', entry: 1800, prize: [11000, 8200, 6600, 5500, 4700, 4000, 3400, 2900, 2450, 2050, 1700, 1400], raceLaps: 25, qualiLaps: 3, practiceLaps: 8, stages: 6 }
+  // Per-race purses and the Clubman/Intermediate/Expert/Masters entry fees below are flagged estimates.
+  // Published figures that were verified are season fees or season awards, not these per-race purses:
+  // British F4 2026 registration £27,500 per car (BARC 2026 sporting regulations).
+  // GT4 European Series 2026 €34,000 full season and €6,200 per event, excluding VAT.
+  // GT World Challenge Europe 2026 €95,000 full season for Pro/Gold/Silver.
+  // BTCC 2024 driver registration £26,410 plus VAT.
+  // British F4 2026 pays cup winners £25,000 toward the next season (https://fiaformula4.com/prizes/).
+  // Race wins stay estimated so a club season can still fund the next real-priced car.
+  { tier: 1, name: 'Clubman', entry: 150, prize: [2000, 1400, 1000, 800, 700, 600, 500, 400, 320, 260, 200, 150], raceLaps: 10, qualiLaps: 3, practiceLaps: 5, stages: 3 },
+  { tier: 2, name: 'Intermediate', entry: 400, prize: [4000, 2800, 2000, 1600, 1400, 1200, 1000, 800, 640, 520, 400, 300], raceLaps: 15, qualiLaps: 3, practiceLaps: 6, stages: 4 },
+  { tier: 3, name: 'Expert', entry: 900, prize: [8000, 5600, 4000, 3200, 2800, 2400, 2000, 1600, 1280, 1040, 800, 600], raceLaps: 20, qualiLaps: 3, practiceLaps: 6, stages: 5 },
+  { tier: 4, name: 'Masters', entry: 1800, prize: [25000, 12000, 8000, 5000, 4000, 3000, 2500, 2000, 1500, 1000, 750, 500], raceLaps: 25, qualiLaps: 3, practiceLaps: 8, stages: 6 }
 ]
 /** One-make cup prize money for P1..P12 (moved here from cup.ts in v1.5.6 so the repair cap can see it; cup.ts re-exports it). */
 export const CUP_PRIZE = [1100, 850, 700, 580, 500, 430, 370, 320, 270, 230, 190, 160]
 /** Season championship prize. Clubman hot hatch title is 16,000. P2 is 55% and P3 is 30%. Rounded to 100. */
-export const CHAMPIONSHIP_BASE = 16000
+/** Championship prize. Clubman title is the published British F4 2026 cup contribution of £25,000. Higher tiers scale from that figure. */
+export const CHAMPIONSHIP_BASE = 25000
 export const CHAMPIONSHIP_TIER = [1, 1.75, 3, 5.5] as const
 export const CHAMPIONSHIP_PLACE = [1, 0.55, 0.3] as const
 export const SERIES_PRIZE_FACTOR: Record<string, number> = {
@@ -680,11 +743,28 @@ export const POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1, 0, 0]
 export const pointsForPlace = (position: number) => POINTS[position - 1] ?? 0
 export const CLEAN_LAP_BONUS = 25
 export const CONSISTENCY_BONUS = 200
-/** Per-event consumables by series: tyres (one set) and fuel. */
+/**
+ * Per-event consumables. Touring, GT4, GT3 and endurance tyre sets use the Michelin
+ * 24H Series 2026 price list, excluding VAT, four tyres, converted at 1 EUR = 0.83448 GBP:
+ * touring 24/61-17 Pilot Sport GT S8M €408; GT4 30/68-18 Pilot Sport Cup GT H2 €601;
+ * GT3 and endurance 31/71-18 Pilot Sport Cup GT H2 €652.
+ * https://www.24hseries.com/gfx/TEAM%20INFO/05%20Michelin%20Tyres/Michelin_24H_SERIES_tyre_prices_2026.pdf
+ * Fuel uses the DESNZ UK unleaded pump price of 148.3p/litre on 21 Dec 2026
+ * (https://assets.publishing.service.gov.uk/media/6b2942e9151adcdc01d0cbb5/Weekly_Fuel_Prices_21-12-26.xlsx).
+ * Litres per event, and tyre/fuel figures for series with no published set price, stay flagged estimates.
+ * Published season entry fees, not used as the per-race club fee: British F4 2026 £27,500
+ * (BARC sporting regulations); GT4 European Series 2026 €34,000 season / €6,200 event;
+ * GT World Challenge Europe 2026 €95,000 season; BTCC 2024 driver registration £26,410 + VAT.
+ */
 export const CONSUMABLES: Record<SeriesId, { tyreSet: number; fuel: number }> = withClubs({
   hothatch: { tyreSet: 220, fuel: 60 }, kart: { tyreSet: 140, fuel: 20 }, vwclub: { tyreSet: 180, fuel: 50 }, rally: { tyreSet: 260, fuel: 70 }, transit: { tyreSet: 200, fuel: 80 }, offroad: { tyreSet: 280, fuel: 90 }, pickup: { tyreSet: 300, fuel: 100 }, suv: { tyreSet: 320, fuel: 100 },
-  touring: { tyreSet: 420, fuel: 120 }, gt4: { tyreSet: 700, fuel: 180 }, gt3: { tyreSet: 1400, fuel: 300 }, supercar: { tyreSet: 1100, fuel: 240 }, hypercar: { tyreSet: 1900, fuel: 420 }, endurance: { tyreSet: 2200, fuel: 520 }, formula: { tyreSet: 900, fuel: 160 }, f3: { tyreSet: 750, fuel: 140 }, f2: { tyreSet: 1200, fuel: 220 }, f1: { tyreSet: 2400, fuel: 380 }
+  touring: { tyreSet: 1362, fuel: 120 }, gt4: { tyreSet: 2006, fuel: 180 }, gt3: { tyreSet: 2176, fuel: 300 }, supercar: { tyreSet: 1100, fuel: 240 }, hypercar: { tyreSet: 1900, fuel: 420 }, endurance: { tyreSet: 2176, fuel: 520 }, formula: { tyreSet: 900, fuel: 160 }, f3: { tyreSet: 750, fuel: 140 }, f2: { tyreSet: 1200, fuel: 220 }, f1: { tyreSet: 2400, fuel: 380 }
 })
+/** Sponsor retainers and team salaries remain flagged estimates. No published club retainer or driver salary was verified for these named deals.
+ * Published club kart meeting fees, not used as the shared Clubman entry: Camberley Kart Club 2026 £65 members / £75 non-members;
+ * Forest Edge Kart Club 2026 £65 / £75; Hunts Kart Racing Club 2026 £80 / £90; Dunkeswell Kart Club 2026 £85 / £95.
+ * The career Clubman entry stays £150 because one fee covers kart, hatch, VW club and rally, and no single published figure covers all four.
+ */
 /** Wear per event as a fraction of car price (plus repairs per incident). */
 export const MAINTENANCE_RATE = 0.012
 export const REPAIR_PER_INCIDENT = 0.004
@@ -693,8 +773,12 @@ export const REPAIR_PER_INCIDENT = 0.004
 export const TRAVEL = { domestic: { km: 250, cost: 90 }, europe: { km: 1300, cost: 380 }, far: { km: 9000, cost: 900 } }
 export const EU = new Set(['IE', 'FR', 'BE', 'NL', 'DE', 'IT', 'ES', 'PT', 'AT', 'CH', 'DK', 'SE', 'NO', 'FI', 'PL', 'CZ', 'HU', 'SK', 'SI', 'HR', 'LU', 'MC', 'GR', 'EE', 'LV', 'LT'])
 
-/** Starting money: cheapest garage + cheapest starter car + small change (3–8%). */
-export const STARTING_CREDITS = 19000
+/**
+ * Starting money. Garage lock-up is £12,000. The cheapest verified starter used for the opening buy
+ * is a flagged kart estimate, so the grant covers the lock-up, that starter, and a small remainder.
+ * Real road-car list prices are higher than the old fictional ladder; see catalogueOverlay.ts.
+ */
+export const STARTING_CREDITS = 78000
 export const ROOKIE_LOAN = { amount: 5000, repayRate: 0.15, maxPerSeason: 1 }
 export const SPONSOR_BAILOUT = { amount: 2500, threshold: 400 }
 /** v1.5.5: cars sell for 50% of the purchase price and 50% of upgrades (engine.ts sellValue) */

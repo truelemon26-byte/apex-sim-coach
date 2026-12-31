@@ -4,7 +4,7 @@
 // (content/tracks/<track>/ui[/<layout>]/preview.png, outline.png). Manufacturer badges (badge.png,
 // logo.png) are deliberately never read. Images are served by the apeximg:// protocol, which only
 // returns files from this allow-list.
-import { existsSync, promises as fs } from 'fs'
+import { existsSync, promises as fs, readdirSync } from 'fs'
 import { join, resolve } from 'path'
 import type { CarEntry } from '../../shared/cars'
 import { parseUiCar, type CarBio } from '../../shared/cars/uiBio'
@@ -54,7 +54,8 @@ export interface CarMedia { preview?: string; previewStamp?: number; skins: { id
 export async function carMedia(carId: string, cars: CarEntry[], skin?: string | null): Promise<CarMedia> {
   const root = await carDir(carId, cars)
   if (!root) return { skins: [] }
-  const skinsRoot = join(root, 'skins')
+  const skinsName = (await names(root)).find((n) => n.toLowerCase() === 'skins')
+  const skinsRoot = join(root, skinsName ?? 'skins')
   const skins: { id: string; preview: string }[] = []
   for (const id of (await dirs(skinsRoot)).slice(0, 200)) {
     const p = await skinImage(join(skinsRoot, id))
@@ -63,7 +64,8 @@ export async function carMedia(carId: string, cars: CarEntry[], skin?: string | 
   const wanted = skin ? skins.find((s) => s.id.toLowerCase() === skin.toLowerCase()) : undefined
   const fromSkin = wanted?.preview ?? skins[0]?.preview
   // No skin picture: the car's own ui/preview (never badge.png or logo.png).
-  const fromUi = fromSkin ? undefined : await matchFile(join(root, 'ui'), PREVIEW_FILE)
+  const uiName = (await names(root)).find((n) => n.toLowerCase() === 'ui')
+  const fromUi = fromSkin ? undefined : await matchFile(join(root, uiName ?? 'ui'), PREVIEW_FILE)
   const fromRoot = fromSkin || fromUi ? undefined : await matchFile(root, PREVIEW_FILE)
   const preview = fromSkin ?? (fromUi ? allow(fromUi) : undefined) ?? (fromRoot ? allow(fromRoot) : undefined)
   let previewStamp: number | undefined
@@ -82,12 +84,29 @@ export async function carBio(carId: string, cars: CarEntry[]): Promise<CarBio> {
 }
 
 export interface TrackMedia { preview?: string; outline?: string }
+function dirEntries(dir: string): string[] {
+  try { return readdirSync(dir) } catch { return [] }
+}
+/** Case-insensitive file lookup. Mods ship Preview.PNG as well as preview.png. */
+function fileIn(dir: string, file: string): string | undefined {
+  const hit = dirEntries(dir).find((n) => n.toLowerCase() === file.toLowerCase())
+  return hit ? join(dir, hit) : undefined
+}
+function trackRoot(path: string, folder: string): string {
+  // Scanner path is the track folder. If a layout path was stored, walk up to content/tracks/<folder>.
+  const parts = path.split(/[/\\]/)
+  const idx = parts.map((p) => p.toLowerCase()).lastIndexOf(folder.toLowerCase())
+  return idx >= 0 ? parts.slice(0, idx + 1).join('/') || path : path
+}
 export function trackMedia(folder: string, layout: string | undefined, tracks: TrackEntry[]): TrackMedia {
   const t = tracks.find((x) => x.sim === 'ac' && x.folder?.toLowerCase() === folder.toLowerCase() && (!layout || x.layout === layout) && x.path)
     ?? tracks.find((x) => x.sim === 'ac' && x.folder?.toLowerCase() === folder.toLowerCase() && x.path)
   if (!t?.path) return {}
-  const ui = join(t.path, 'ui')
+  const root = trackRoot(t.path, t.folder ?? folder)
+  const uiName = dirEntries(root).find((n) => n.toLowerCase() === 'ui')
+  const ui = join(root, uiName ?? 'ui')
   const L = layout ?? t.layout
-  const find = (f: string) => [L ? join(ui, L, f) : '', join(ui, f)].find((p) => p && existsSync(p))
+  const layoutDir = L ? dirEntries(ui).find((n) => n.toLowerCase() === L.toLowerCase()) : undefined
+  const find = (f: string) => (layoutDir ? fileIn(join(ui, layoutDir), f) : undefined) ?? fileIn(ui, f) ?? dirEntries(ui).map((n) => fileIn(join(ui, n), f)).find(Boolean)
   return { preview: allow(find('preview.png')), outline: allow(find('outline.png')) }
 }

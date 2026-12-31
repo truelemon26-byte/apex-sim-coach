@@ -112,20 +112,120 @@ export var EXTRA = [{
   title: "Glickenhaus",
   colour: "#111111"
 }, {
-  id: "brand-kart",
-  brand: "Karting",
-  title: "FIA Karting",
+  id: "brand-go-karts",
+  brand: "Go Karts",
+  title: "Go Karts",
   colour: "#003b77"
 }, {
-  id: "brand-formula",
-  brand: "Formula",
-  title: "FIA",
-  colour: "#003063"
+  id: "brand-tatuus",
+  brand: "Tatuus",
+  title: "Tatuus",
+  colour: "#c8102e"
 }, {
-  id: "brand-prototype",
-  brand: "Prototypes",
-  title: "Le Mans",
+  id: "brand-dallara",
+  brand: "Dallara",
+  title: "Dallara",
+  colour: "#1d4ed8"
+}, {
+  id: "brand-mygale",
+  brand: "Mygale",
+  title: "Mygale",
+  colour: "#0f766e"
+}, {
+  id: "brand-alpine",
+  brand: "Alpine",
+  title: "Alpine",
+  colour: "#ff87bc"
+}, {
+  id: "brand-williams",
+  brand: "Williams",
+  title: "Williams",
+  colour: "#1868db"
+}, {
+  id: "brand-haas",
+  brand: "Haas",
+  title: "Haas",
+  colour: "#ffffff"
+}, {
+  id: "brand-red-bull",
+  brand: "Red Bull",
+  title: "Red Bull",
+  colour: "#1e3a8a"
+}, {
+  id: "brand-racing-bulls",
+  brand: "Racing Bulls",
+  title: "Racing Bulls",
+  colour: "#6692ff"
+}, {
+  id: "brand-tyrrell",
+  brand: "Tyrrell",
+  title: "Tyrrell",
+  colour: "#1e3a8a"
+}, {
+  id: "brand-lola",
+  brand: "Lola",
+  title: "Lola",
+  colour: "#c8102e"
+}, {
+  id: "brand-oreca",
+  brand: "Oreca",
+  title: "Oreca",
   colour: "#0d64ff"
+}, {
+  id: "brand-suzuki",
+  brand: "Suzuki",
+  title: "Suzuki",
+  colour: "#e10600"
+}, {
+  id: "brand-lada",
+  brand: "Lada",
+  title: "Lada",
+  colour: "#1d4ed8"
+}, {
+  id: "brand-mitsubishi",
+  brand: "Mitsubishi",
+  title: "Mitsubishi",
+  colour: "#e10600"
+}, {
+  id: "brand-skip-barber",
+  brand: "Skip Barber",
+  title: "Skip Barber",
+  colour: "#111111"
+}, {
+  id: "brand-lexus",
+  brand: "Lexus",
+  title: "Lexus",
+  colour: "#1a1a1a"
+}, {
+  id: "brand-bentley",
+  brand: "Bentley",
+  title: "Bentley",
+  colour: "#0b3d2e"
+}, {
+  id: "brand-dodge",
+  brand: "Dodge",
+  title: "Dodge",
+  colour: "#c8102e"
+}, {
+  id: "brand-lancia",
+  brand: "Lancia",
+  title: "Lancia",
+  colour: "#1d4ed8"
+}, {
+  id: "brand-rolls-royce",
+  brand: "Rolls-Royce",
+  title: "Rolls-Royce",
+  colour: "#3b0764"
+}, {
+  id: "brand-bugatti",
+  brand: "Bugatti",
+  title: "Bugatti",
+  colour: "#1e3a8a"
+}, {
+  id: "brand-koenigsegg",
+  brand: "Koenigsegg",
+  title: "Koenigsegg",
+  colour: "#111111"
 }];
 export var DEALER_BRANDS = [{
   id: "vwclub",
@@ -262,21 +362,71 @@ export var RULES = [{
   brand: "Glickenhaus",
   re: /glickenhaus/i
 }, {
-  brand: "Karting",
+  brand: "Go Karts",
   re: /kart/i
 }, {
-  brand: "Prototypes",
-  re: /oreca|adess|ligier|lmp|p217/i
+  brand: "Tatuus",
+  re: /tatuus/i
 }, {
-  brand: "Formula",
-  re: /tatuus|dallara|mygale|skip barber|formula/i
+  brand: "Dallara",
+  re: /dallara/i
+}, {
+  brand: "Mygale",
+  re: /mygale/i
+}, {
+  brand: "Oreca",
+  re: /oreca/i
+}, {
+  brand: "Williams",
+  re: /williams/i
+}, {
+  brand: "Haas",
+  re: /\bhaas\b/i
+}, {
+  brand: "Red Bull",
+  re: /red bull/i
+}, {
+  brand: "Racing Bulls",
+  re: /racing bulls|vcarb/i
+}, {
+  brand: "Alpine",
+  re: /alpine/i
+}, {
+  brand: "Tyrrell",
+  re: /tyrrell/i
+}, {
+  brand: "Lola",
+  re: /\blola\b/i
+}, {
+  brand: "Suzuki",
+  re: /suzuki/i
+}, {
+  brand: "Lada",
+  re: /\blada\b/i
+}, {
+  brand: "Mitsubishi",
+  re: /mitsubishi/i
+}, {
+  brand: "Skip Barber",
+  re: /skip barber/i
+}, {
+  brand: "Lancia",
+  re: /lancia/i
+}, {
+  brand: "Rolls-Royce",
+  re: /rolls-royce|rolls royce/i
+}, {
+  brand: "Bugatti",
+  re: /bugatti/i
+}, {
+  brand: "Koenigsegg",
+  re: /koenigsegg/i
 }];
-export function carBrand(car: BrandCar) {
-  if (car.series === "kart" || car.body === "kart" || /kart/i.test(car.name)) return "Karting";
+export function carBrand(car: BrandCar & { manufacturer?: string }) {
+  if (car.manufacturer) return car.manufacturer;
+  if (car.series === "kart" || car.body === "kart" || /kart/i.test(car.name)) return "Go Karts";
   for (const rule of RULES) if (rule.re.test(car.name)) return rule.brand;
-  if (car.series === "formula" || car.series === "f3" || car.series === "f2" || car.series === "f1" || car.body === "formula") return "Formula";
-  if (car.series === "endurance" || car.body === "proto") return "Prototypes";
-  return "Prototypes";
+  return "Unassigned";
 }
 export function carsForBrand<T extends BrandCar>(cars: T[], brand: string) {
   return cars.filter(c => carBrand(c) === brand);

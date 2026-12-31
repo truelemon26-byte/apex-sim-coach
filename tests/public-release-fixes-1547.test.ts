@@ -40,7 +40,7 @@ const AT = '2027-01-04T10:00:00Z'
 
 function baseState(): CareerState {
   let st = startCareer(emptyCareer(), AT)
-  st = { ...st, credits: 5_000_000, licences: ['novice', 'club', 'national', 'international', 'rally-novice'] }
+  st = { ...st, credits: 20_000_000, licences: ['novice', 'club', 'national', 'international', 'rally-novice'] }
   st = buyGarage(st, 'compound')
   return st
 }
@@ -227,7 +227,7 @@ describe('v1.5.47 follow-up: remaining labels and other launch paths', () => {
 describe('Apex Career Sim Beta 1.0 rename', () => {
   it('shows Apex Career Sim Beta 1.0 and keeps internal version numeric', async () => {
     const v = await import('../src/shared/appVersion')
-    expect(v.APP_VERSION).toBe('1.0.54')
+    expect(v.APP_VERSION).toBe('1.0.55')
     expect(v.APP_TITLE).toBe('Apex Career Sim Beta 1.0')
     const pkg = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8'))
     expect(pkg.productName).toBe('Apex Career Sim')
