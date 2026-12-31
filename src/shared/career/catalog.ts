@@ -12,6 +12,7 @@ import { S_CLASS_CARS } from './sclass'
 import { SPECIAL_SERIES_DEALER_CARS } from './specialSeriesCars'
 import { DRIVE_DEALER_CARS } from './driveCars'
 import { EVENT_DEALER_CARS } from './dealerExtras'
+import { ROAD_LINEUP_CARS } from './roadLineup'
 import { applyCatalogueFacts } from './catalogueOverlay'
 import { seriesForFolder } from './fourByFour'
 import { MAKER_CLUBS, makerClubById, withClubs, type MakerClubId } from './makerClubs'
@@ -174,6 +175,10 @@ export interface CareerCar {
   priceEstimate?: true
   /** Hidden from the dealership when no legitimate download could be verified. Saves that own the id still resolve. */
   dealerHidden?: true
+  /** Decade band used by the dealership era filter, derived from the model year. */
+  eraBand?: string
+  /** Plain-language price type shown in the dealership. */
+  priceTypeLabel?: string
   /** Undefined when not known (recommended-list cars until linked to a scanned car). */
   drivetrain?: 'FWD' | 'RWD' | 'AWD'
   class: CarClass
@@ -360,6 +365,15 @@ CAREER_CARS.push(...DRIVE_DEALER_CARS)
 {
   const have = new Set(CAREER_CARS.map((c) => c.id))
   for (const car of EVENT_DEALER_CARS) {
+    if (have.has(car.id)) continue
+    CAREER_CARS.push(car)
+    have.add(car.id)
+  }
+}
+// Official Kunos road, GT and race cars that fill each manufacturer's line-up.
+{
+  const have = new Set(CAREER_CARS.map((c) => c.id))
+  for (const car of ROAD_LINEUP_CARS) {
     if (have.has(car.id)) continue
     CAREER_CARS.push(car)
     have.add(car.id)

@@ -7,7 +7,7 @@ import {
   type CareerCar, type MapStatus, type SeriesId, AREA_LABEL, countryLabel, recTrackCountries, type Area } from '@shared/career'
 import { Card, CardHead, swap } from '../../components/ui'
 import { BrandHero, BRAND_HERO_GRID } from '../../components/career/BrandHero'
-import { DEALER_BRANDS, carsForBrand, dealerBrandById } from '@shared/career'
+import { DEALER_BRANDS, carsForBrand, dealerBrandById, eraBandOf } from '@shared/career'
 import { CarPhoto, NoImageTile, TrackPhoto } from '../../components/career/media'
 import { CarBioPanel } from '../../components/career/CarBio'
 import { Credits } from '../../components/career/parts'
@@ -43,9 +43,16 @@ export function Dealer() {
   const board = seriesBoard(series, pool, all)
   const brandDef = openBrand ? dealerBrandById(openBrand) : undefined
   const [category, setCategory] = useState<string>('all')
+  const [era, setEra] = useState<string>('all')
+  const [eraSort, setEraSort] = useState(false)
   const brandCars = brandDef ? carsForBrand(all.filter((c) => !c.dealerHidden), brandDef.brand) : []
   const categories = [...new Set(brandCars.map((c) => c.category).filter(Boolean))] as string[]
-  const list = [...(category === 'all' ? brandCars : brandCars.filter((c) => c.category === category))].sort((a, b) => a.tier - b.tier || a.price - b.price)
+  const eras = [...new Set(brandCars.map((c) => c.eraBand || eraBandOf(c)))]
+  const ERA_ORDER = ['1950s', '1960s', '1970s', '1980s', '1990s', '2000s', '2010s', '2020s', 'Era not stated']
+  const filtered = brandCars.filter((c) => (category === 'all' || c.category === category) && (era === 'all' || (c.eraBand || eraBandOf(c)) === era))
+  const list = [...filtered].sort((a, b) => eraSort
+    ? ERA_ORDER.indexOf(a.eraBand || eraBandOf(a)) - ERA_ORDER.indexOf(b.eraBand || eraBandOf(b)) || a.price - b.price
+    : a.tier - b.tier || a.price - b.price)
   const recTracks = board.tracks
   const trackAreas = useMemo(() => [...new Set(recTracks.map((t) => t.rec.region).filter((x): x is Area => Boolean(x)))], [recTracks])
   const trackCountryList = useMemo(() => recTrackCountries(trackRegion === 'all' ? recTracks : recTracks.filter((t) => t.rec.region === trackRegion)), [recTracks, trackRegion])
@@ -95,11 +102,14 @@ export function Dealer() {
           })}
         </div>}
         {brandDef && <div className="row" style={{ gap: 10, marginTop: 14, alignItems: 'center', flexWrap: 'wrap' }}>
-          <button className="btn sm" data-testid="dealer-back" onClick={() => { setOpenBrand(null); setCategory('all') }}>All manufacturers</button>
+          <button className="btn sm" data-testid="dealer-back" onClick={() => { setOpenBrand(null); setCategory('all'); setEra('all'); setEraSort(false) }}>All manufacturers</button>
           <h2 style={{ margin: 0, fontSize: 24, color: brandDef.colour }}>{brandDef.title}</h2>
           {brandDef.brand === 'Go Karts' && <span className="dim" data-testid="kart-governing-body" style={{ fontSize: 12 }}>CIK-FIA, Commission Internationale de Karting. UK karting is governed by Motorsport UK. Official logos are not shown: FIA and Motorsport UK marks need prior written permission.</span>}
           {categories.map((cat) => <button key={cat} className="btn sm" data-testid={`dealer-category-${cat}`} onClick={() => setCategory(cat)} style={{ borderColor: category === cat ? brandDef.colour : undefined }}>{cat}</button>)}
           {categories.length > 0 && <button className="btn sm" onClick={() => setCategory('all')}>All categories</button>}
+          {eras.sort((a, b) => ERA_ORDER.indexOf(a) - ERA_ORDER.indexOf(b)).map((band) => <button key={band} className="btn sm" data-testid={`dealer-era-${band}`} onClick={() => setEra(band)} style={{ borderColor: era === band ? brandDef.colour : undefined }}>{band}</button>)}
+          {eras.length > 0 && <button className="btn sm" data-testid="dealer-era-all" onClick={() => setEra('all')}>All eras</button>}
+          <button className="btn sm" data-testid="dealer-era-sort" onClick={() => setEraSort((v) => !v)} style={{ borderColor: eraSort ? brandDef.colour : undefined }}>{eraSort ? 'Sorted by era' : 'Sort by era'}</button>
         </div>}
         <div className="row" style={{ gap: 10, marginTop: 14, alignItems: 'center' }}>
           {editing ? (
@@ -130,9 +140,9 @@ export function Dealer() {
                 <div className="row spread" style={{ alignItems: 'flex-start' }}>
                   <div>
                     <div style={{ fontWeight: 800, fontSize: 15 }}>{c.name}{isNew && <span className="chip cyan" data-testid="dealer-new" style={{ fontSize: 9.5, marginLeft: 6 }}>New</span>}</div>
-                    <div className="dim" style={{ fontSize: 11.5 }}><span className="chip" data-testid="dealer-car-class" style={{ fontSize: 10, marginRight: 6 }}>{RACING_CLASS_META[stockCarClass(c, null)].label}</span>{c.grade ? <span className="chip amber" data-testid="s-class-chip" style={{ fontSize: 10, marginRight: 6 }}>{(GRADE_LABEL as Record<string, string>)[c.grade]}</span> : `Tier ${c.tier}`}{c.rec ? ` · ${c.rec.tierLabel}` : ''} · {c.era}{c.drivetrain ? ` · ${c.drivetrain}` : ''}</div>
+                    <div className="dim" style={{ fontSize: 11.5 }}><span className="chip" data-testid="dealer-car-class" style={{ fontSize: 10, marginRight: 6 }}>{RACING_CLASS_META[stockCarClass(c, null)].label}</span>{c.grade ? <span className="chip amber" data-testid="s-class-chip" style={{ fontSize: 10, marginRight: 6 }}>{(GRADE_LABEL as Record<string, string>)[c.grade]}</span> : `Tier ${c.tier}`}{c.rec ? ` · ${c.rec.tierLabel}` : ''} · {c.era}{c.eraBand ? ` · ${c.eraBand}` : ''}{c.drivetrain ? ` · ${c.drivetrain}` : ''}</div>
                   </div>
-                  <div className="mono" style={{ fontWeight: 900, fontSize: 16 }}>{fmtCr(c.price)}{c.priceEstimate ? ' · estimate' : ''}</div>
+                  <div className="mono" style={{ fontWeight: 900, fontSize: 16 }} data-testid="dealer-price-type">{fmtCr(c.price)}{c.priceTypeLabel ? ` · ${c.priceTypeLabel}` : c.priceEstimate ? ' · estimate' : ''}</div>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'center', margin: '10px 0' }}><CarPhoto car={c} link={st.links[c.id]} width={296} /></div>
                 <CarBioPanel car={c} link={st.links[c.id]} />
