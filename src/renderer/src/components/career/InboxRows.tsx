@@ -14,6 +14,7 @@ export function InboxRows({ mail, read }: { mail: Email[]; read: string[] }) {
             {unread ? <span>Unread</span> : null}
             <span>{sender}</span>
             <span>{m.subject}</span>
+            <span>{m.preview}</span>
             <span>{when}</span>
           </div>
         )

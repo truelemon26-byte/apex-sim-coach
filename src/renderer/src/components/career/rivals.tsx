@@ -151,14 +151,18 @@ export function Inbox({ limit: _limit = 6 }: { limit?: number }) {
             return (
               <div key={m.id} data-testid={`mail-${m.id}`}
                 style={{ flex: 'none', minHeight: 58, borderRadius: 12, border: `1px solid ${openId === m.id ? 'var(--accent)' : 'var(--line)'}`, background: isUn ? 'rgba(255,255,255,0.035)' : 'transparent' }}>
-                <div className="row" style={{ gap: 10, padding: '9px 12px', cursor: 'pointer', minHeight: 58 }} onClick={() => { setOpenId(m.id); setNeg(null); if (isUn) act((s) => markRead(s, m.id)) }}>
-                  <input type="checkbox" aria-label={`Select ${subject}`} checked={picked.includes(m.id)} onClick={(e) => e.stopPropagation()} onChange={() => setPicked((xs) => xs.includes(m.id) ? xs.filter((x) => x !== m.id) : [...xs, m.id])} />
-                  {isUn ? <span data-testid={`unread-${m.id}`} style={{ width: 8, height: 8, borderRadius: 4, background: 'var(--accent)', flex: 'none' }} /> : <Mail size={13} style={{ flex: 'none', opacity: 0.5 }} />}
-                  <span className="chip" style={{ fontSize: 9.5, flex: 'none' }}>{sender}</span>
-                  <div style={{ minWidth: 0, flex: 1 }}><div style={{ fontWeight: isUn ? 800 : 600, fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.priority === 'high' ? '● ' : ''}{subject}</div><div className="dim" style={{ fontSize: 11.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.preview}</div></div>
-                  <button className="btn ghost sm" aria-label="Star" onClick={(e) => { e.stopPropagation(); act((s) => toggleStar(s, m.id)) }} style={{ color: star ? '#facc15' : undefined }}><Star size={13} fill={star ? '#facc15' : 'none'} /></button>
-                  <button className="btn ghost sm" aria-label="Archive" onClick={(e) => { e.stopPropagation(); act((s) => toggleArchive(s, m.id)) }}><Archive size={13} /></button>
-                  <span className="dim mono" style={{ fontSize: 10.5, flex: 'none' }}>{when}</span>
+                <div style={{ display: 'grid', gap: 4, padding: '9px 12px', cursor: 'pointer', minHeight: 58 }} onClick={() => { setOpenId(m.id); setNeg(null); if (isUn) act((s) => markRead(s, m.id)) }}>
+                  <div className="row" style={{ gap: 8, minWidth: 0 }}>
+                    <input type="checkbox" aria-label={`Select ${subject}`} checked={picked.includes(m.id)} onClick={(e) => e.stopPropagation()} onChange={() => setPicked((xs) => xs.includes(m.id) ? xs.filter((x) => x !== m.id) : [...xs, m.id])} />
+                    {isUn ? <span data-testid={`unread-${m.id}`} style={{ width: 8, height: 8, borderRadius: 4, background: 'var(--accent)', flex: 'none' }} /> : <Mail size={13} style={{ flex: 'none', opacity: 0.5 }} />}
+                    <span className="chip" style={{ fontSize: 9.5, flex: 'none' }}>{sender}</span>
+                    <span style={{ flex: 1 }} />
+                    <button className="btn ghost sm" aria-label="Star" onClick={(e) => { e.stopPropagation(); act((s) => toggleStar(s, m.id)) }} style={{ color: star ? '#facc15' : undefined }}><Star size={13} fill={star ? '#facc15' : 'none'} /></button>
+                    <button className="btn ghost sm" aria-label="Archive" onClick={(e) => { e.stopPropagation(); act((s) => toggleArchive(s, m.id)) }}><Archive size={13} /></button>
+                    <span className="dim mono" style={{ fontSize: 10.5, flex: 'none' }}>{when}</span>
+                  </div>
+                  <div style={{ fontWeight: isUn ? 800 : 600, fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.priority === 'high' ? '● ' : ''}{subject}</div>
+                  <div className="dim" style={{ fontSize: 11.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.preview}</div>
                 </div>
               </div>
             )

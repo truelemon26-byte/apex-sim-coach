@@ -4,6 +4,7 @@ import { createElement } from 'react'
 import { InboxRows } from '../src/renderer/src/components/career/InboxRows'
 import { buildStewardDecision } from '../src/shared/career/stewardDecision'
 import { emptyCareer } from '../src/shared/career/engine'
+import { ATTITUDE_LABEL, attitudeNote, currentAttitude } from '../src/shared/career/driverAttitude'
 import type { Email } from '../src/shared/career/inbox'
 
 const sample: Email = {
@@ -24,8 +25,20 @@ describe('inbox rows', () => {
     const html = renderToStaticMarkup(createElement(InboxRows, { mail: [sample], read: [] }))
     expect(html).toContain('Sam Reid')
     expect(html).toContain('Debrief · R1 Brands Hatch: P2')
+    expect(html).toContain('Clubman · 18 pts')
     expect(html).toContain('12 Jun')
     expect(html).toContain('Unread')
+  })
+})
+
+describe('driver attitude fallback', () => {
+  it('uses Calculated and a paddock note when an older save has no driverAttitude and no team', () => {
+    const st = emptyCareer()
+    expect(st.driverAttitude).toBeUndefined()
+    expect(st.team).toBeFalsy()
+    expect(currentAttitude(st)).toBe('calculated')
+    expect(ATTITUDE_LABEL[currentAttitude(st)]).toBe('Calculated')
+    expect(attitudeNote(currentAttitude(st), currentAttitude(st), 'The paddock')).toMatch(/paddock want a calculated driver/i)
   })
 })
 
