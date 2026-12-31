@@ -397,7 +397,7 @@ export function buildInbox(st: CareerState): Email[] {
     const filters: InboxFilter[] = cat === 'sponsor' ? ['sponsors', 'offers'] : cat === 'offer' ? ['team', 'offers'] : ['team']
     const actions: EmailAction[] = []
     if (x.jump && x.jump !== 'calendar') actions.push({ kind: 'jump', tab: x.jump, label: x.jump === 'weekend' ? 'Open the briefing' : x.jump === 'team' ? 'Sponsors & teams' : 'Open' })
-    actions.push({ kind: 'jump', tab: 'calendar', label: 'Calendar' })
+    actions.push({ kind: 'jump', tab: 'season', label: 'Season planner' })
     out.push({ id: `cal:${x.id}`, at: `${x.arrivedOn}T09:00:00.000Z`, from: { name: x.from, role: x.role ?? EMAIL_CAT_LABEL[cat] }, category, filters, subject: x.title, preview: x.body.length > 140 ? `${x.body.slice(0, 137)}…` : x.body,
       sections: [{ kind: 'text', text: x.body }, { kind: 'terms', title: 'Career calendar', rows: [{ label: 'Arrived', value: fmtDay(x.arrivedOn) }, { label: 'Type', value: EMAIL_CAT_LABEL[cat] + (x.major ? ' · major' : '') }] }], actions, priority: x.major ? 'high' : 'normal' })
   }

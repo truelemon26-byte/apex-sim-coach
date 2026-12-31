@@ -40,7 +40,7 @@ describe('purchase gating', () => {
     st = { ...st, credits: 100 } // still poor
     expect(() => buySlot(st)).toThrow(CareerError)
     const rich = { ...st, ledger: [...st.ledger], credits: st.credits }
-    const funded: CareerState = { ...rich, credits: rich.credits + 40000, ledger: [...rich.ledger, { id: 'gift', at: '', amount: 40000, kind: 'bonus', label: 'test', balanceAfter: rich.credits + 40000 }] }
+    const funded: CareerState = { ...rich, credits: rich.credits + 250000, ledger: [...rich.ledger, { id: 'gift', at: '', amount: 250000, kind: 'bonus', label: 'test', balanceAfter: rich.credits + 250000 }] }
     const more = buySlot(funded)
     expect(more.garage!.slots).toBe(2)
     expect(() => buySlot(more)).toThrow(/full/)
@@ -248,7 +248,10 @@ describe('economy balance simulation', () => {
 
 describe('ledger integrity', () => {
   it('replays to the balance and spots tampering', () => {
-    const st = buyCar(started(), car('vw-beetle'))
+    const beetle = allCareerCars([]).find((c) => c.id === 'vw-beetle')!
+    const base = started()
+    const funded = { ...base, credits: Math.max(base.credits, beetle.price + 1000), ledger: [...base.ledger, { id: 'gift-beetle', at: '', amount: Math.max(0, beetle.price + 1000 - base.credits), kind: 'bonus' as const, label: 'test', balanceAfter: Math.max(base.credits, beetle.price + 1000) }] }
+    const st = buyCar(funded, beetle)
     expect(verifyLedger(st)).toEqual({ ok: true, problems: [] })
     expect(verifyLedger({ ...st, credits: st.credits + 1 }).ok).toBe(false)
     const bad = { ...st, ledger: st.ledger.map((e, i) => (i === 1 ? { ...e, amount: e.amount + 100 } : e)) }

@@ -119,6 +119,13 @@ h3 { margin: 0; }
 .grid > * { min-width: 0; }
 .row { display: flex; gap: 12px; align-items: center; }
 .club-tile { transition: transform 0.18s ease, box-shadow 0.18s ease; }
+.dealer-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-top: 14px; }
+.dealer-filters label { display: grid; gap: 4px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); font-weight: 700; }
+.dealer-filters select { width: 100%; text-transform: none; letter-spacing: 0; font-weight: 600; }
+.dealer-bays { margin-top: 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,0.03); font-size: 13px; color: var(--text-2); }
+.dealer-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+.dealer-actions .btn { flex: 0 1 auto; max-width: 100%; white-space: normal; overflow: visible; }
+.dealer-entry { white-space: normal; max-width: 100%; }
 .club-tile:hover { transform: translateY(-4px); box-shadow: 0 0 0 1px rgba(255,255,255,0.18), 0 14px 28px rgba(0,0,0,0.42); }
 .tourney-hero { animation: tourney-in 0.45s ease both; }
 .tourney-hero:nth-child(2) { animation-delay: 0.06s; }

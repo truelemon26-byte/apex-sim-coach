@@ -402,11 +402,12 @@ export function NeedGrid({
     }}>{items.map(item => {
         const car = (item.carId ? catalog?.find(c => c.id === item.carId) : void 0) ?? catalog?.find(c => c.name.toLowerCase() === String(item.name).toLowerCase());
         const lib = useApp.getState();
-        const installedCar = findInstalledCar(car ?? { id: item.carId, name: item.name }, lib.carLibrary.cars);
+        const installedCar = findInstalledCar(car ?? { id: item.carId, name: item.name, era: car?.era, eraBand: car?.eraBand }, lib.carLibrary.cars);
         const scanned = findInstalledTrack(item, lib.library.entries);
         const track = scanned ? { key: scanned.key ?? scanned.folder, sim: "ac", name: scanned.name, folder: scanned.folder, layout: scanned.layout ?? item.layout, type: "club" } : item.folder ? STOCK_TRACKS.find(t => t.folder === item.folder && (!item.layout || t.layout === item.layout)) : void 0;
         const photoCar = car ?? (installedCar ? { id: installedCar.id, name: item.name, series: "touring", tier: 1, era: "", price: 0, class: "road", body: "coupe", sims: [{ sim: "ac", ids: [installedCar.id], ownership: "mod" }] } : void 0);
         const link = photoCar ? (st.links[photoCar.id] ?? (installedCar ? { sim: "ac", carId: installedCar.id, name: installedCar.name } : void 0)) : void 0;
+        const download = item.url || car?.downloadUrl || "";
         const have = item.kind === "car" ? !!installedCar || !!item.carId && st.cars.some(c => c.carId === item.carId) : !!scanned;
         return <div className="card" style={{
           padding: 8
@@ -429,7 +430,7 @@ export function NeedGrid({
               fontSize: 11
             }}>{item.discipline}</span>{have ? <span className="chip green" style={{
               fontSize: 10
-            }}>Ready</span> : item.url ? <a href={item.url} target="_blank" rel="noreferrer" style={{
+            }}>Ready</span> : download ? <a href={download} target="_blank" rel="noreferrer" style={{
               fontSize: 11,
               color: "var(--cyan)"
             }}>Install</a> : <span className="chip" style={{

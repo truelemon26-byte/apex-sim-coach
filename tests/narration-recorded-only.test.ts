@@ -22,7 +22,7 @@ describe('recorded narration only', () => {
   })
 
   it('maps each career screen with no dedicated clip onto a recorded line', () => {
-    const tabs = ['hub', 'story', 'dealer', 'garage', 'driver', 'helmets', 'licences', 'calendar', 'season', 'weekend', 'freeroam', 'rivals', 'feed', 'press', 'cup', 'trophyroom', 'collectibles', 'trophies', 'team', 'ledger', 'mods', 'halloffame', 'saves', 'tryout', 'about']
+    const tabs = ['hub', 'story', 'dealer', 'garage', 'driver', 'helmets', 'licences', 'season', 'weekend', 'freeroam', 'rivals', 'feed', 'press', 'cup', 'trophyroom', 'collectibles', 'trophies', 'team', 'ledger', 'mods', 'halloffame', 'saves', 'tryout', 'about']
     for (const tab of tabs) {
       const id = careerScreenClip({ entry: false, gated: false, tryoutPending: false, tab })
       expect(has(id), `${tab} -> ${id}`).toBe(true)

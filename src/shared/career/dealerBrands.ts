@@ -329,6 +329,9 @@ export var RULES = [{
   brand: "Aston Martin",
   re: /aston/i
 }, {
+  brand: "Lola",
+  re: /\blola\b/i
+}, {
   brand: "Chevrolet",
   re: /chevrolet|corvette/i
 }, {
@@ -394,9 +397,6 @@ export var RULES = [{
 }, {
   brand: "Tyrrell",
   re: /tyrrell/i
-}, {
-  brand: "Lola",
-  re: /\blola\b/i
 }, {
   brand: "Suzuki",
   re: /suzuki/i

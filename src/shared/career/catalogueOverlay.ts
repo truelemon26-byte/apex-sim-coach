@@ -24,6 +24,8 @@ export interface CatalogueFacts {
 }
 
 const gbp = (eur: number) => Math.round(eur * EUR_GBP_2026_12_30)
+/** ECB rates of 30 Dec 2026: 1 EUR = 1.0597 USD and 1 EUR = 0.83448 GBP. */
+const usd = (dollars: number) => Math.round(dollars * EUR_GBP_2026_12_30 / 1.0597)
 
 /** Published figures used where a specific car price was verified. Everything else is a flagged estimate. */
 export const PUBLISHED_PRICES: Record<string, Omit<CatalogueFacts, 'manufacturer' | 'category' | 'downloadUrl' | 'eraBand' | 'priceTypeLabel'>> = {
@@ -226,6 +228,22 @@ export const PUBLISHED_PRICES: Record<string, Omit<CatalogueFacts, 'manufacturer
   'road-vw-tiguan-r': { price: 45915, priceBasis: 'list', priceSourceUrl: 'https://www.autoexpress.co.uk/volkswagen/tiguan/106550/new-volkswagen-tiguan-r-sale-now-ps45915', priceNote: 'New list price. Auto Express, February 2021: Tiguan R from £45,915. The mod page lists 338 bhp, above the UK 316 bhp car.' },
   'road-ford-fiesta-st200': { price: 22745, priceBasis: 'list', priceSourceUrl: 'https://www.autocar.co.uk/car-news/new-cars/ford-fiesta-st200-sale-now-%C2%A322745', priceNote: 'New list price. Autocar, June 2016: Fiesta ST200 from £22,745.' },
   'road-porsche-964-rs': { price: 63544, priceBasis: 'list', priceSourceUrl: 'https://www.motorsportmagazine.com/archive/article/january-1992/44/same-fiddle-different-tunes/', priceNote: 'New list price. Motor Sport, January 1992: 964 Carrera RS Lightweight or Touring £63,544.' },
+  'vin-ford-cortina-lotus': { price: 26333, priceBasis: 'auction', priceSourceUrl: 'https://www.evoke-classics.com/auction/1969-ford-lotus-cortina-mk2-3/', priceNote: 'Auction sale. Evoke Classics, July 2026: a 1969 Ford Lotus Cortina Mk2 sold for £26,333. This is the road car, not a BTCC racer.' },
+  'vin-jaguar-xk120': { price: 64064, priceBasis: 'auction', priceSourceUrl: 'https://www.classic.com/a/historics-pace-of-autumn-ascot-racecourse-2025-e45wlZW/lots/1951-jaguar-xk120-WxRb8k4', priceNote: 'Auction sale. Historics, Ascot, 20 September 2025: a 1951 Jaguar XK120 sold for £64,064.' },
+  'vin-bmw-507': { price: gbp(1467500), priceBasis: 'auction', priceSourceUrl: 'https://rmsothebys.com/auctions/mu25/lots/r0051-1957-bmw-507-roadster-series-ii/', priceNote: `Auction sale. RM Sotheby's Munich 2025: a 1957 BMW 507 Roadster Series II sold for €1,467,500. Converted at the ECB rate of 30 Dec 2026 to £${gbp(1467500).toLocaleString('en-GB')}.` },
+  'vin-chevy-corvette-c1': { price: 67500, priceBasis: 'auction', priceSourceUrl: 'https://www.classic.com/a/hh-auctioneers-pavilion-gardens-2025-2-rW9Yr0W/lots/1961-chevrolet-corvette-n20GXPp', priceNote: 'Auction sale. H&H Pavilion Gardens, 21 May 2025: a 1961 Chevrolet Corvette C1 sold for £67,500.' },
+  'vin-mini-cooper-s-66': { price: 18304, priceBasis: 'auction', priceSourceUrl: 'https://www.theclassicvaluer.com/vehicle-details/historics-2026-07-18-austin-mini-cooper-s-794684', priceNote: 'Auction sale. Historics, 18 July 2026: a restored 1966 Austin Mini Cooper S Mk I sold for £18,304.' },
+  'vin-maserati-3500gt': { price: usd(273080), priceBasis: 'auction', priceSourceUrl: 'https://www.hagerty.com/valuation-tools/past-sales/1961-maserati-3500gt/AM1011300/ed05311f-2c03-4117-9dec-519ea4992699', priceNote: `Auction sale. Hagerty records a 1961 Maserati 3500 GT coupe sold by Osenat on 23 March 2026 for $273,080. Converted at the ECB rates of 30 Dec 2026 to £${usd(273080).toLocaleString('en-GB')}.` },
+  'vin-ford-thunderbird-58': { price: usd(45920), priceBasis: 'auction', priceSourceUrl: 'https://rmsothebys.com/auctions/hf26/lots/r0026-1958-ford-thunderbird-convertible/', priceNote: `Auction sale. RM Sotheby's Hershey 2026: a 1958 Ford Thunderbird convertible sold for $45,920. Converted at the ECB rates of 30 Dec 2026 to £${usd(45920).toLocaleString('en-GB')}.` },
+  'vin-chevy-camaro-69-z28': { price: usd(187000), priceBasis: 'auction', priceSourceUrl: 'https://www.classic.com/a/barrett-jackson-scottsdale-2026-en8PJ1n/lots/1969-chevrolet-camaro-z28-pGAOKbn', priceNote: `Auction sale. Barrett-Jackson Scottsdale, January 2026: a 1969 Chevrolet Camaro Z/28 sold for $187,000. Converted at the ECB rates of 30 Dec 2026 to £${usd(187000).toLocaleString('en-GB')}.` },
+  'vin-merc-300sel-63': { price: 87750, priceBasis: 'auction', priceSourceUrl: 'https://www.classic.com/a/iconic-auctioneers-the-iconic-sale-at-supercar-f-3-rW9jryp/lots/1970-mercedes-benz-300sel-63-n81OaAW', priceNote: 'Auction sale. Iconic Auctioneers, Supercar Fest, 16 May 2026: a 1970 Mercedes-Benz 300 SEL 6.3 sold for £87,750.' },
+  'vin-bmw-30-csl': { price: usd(163000), priceBasis: 'auction', priceSourceUrl: 'https://bringatrailer.com/listing/1971-bmw-3-0-csl/', priceNote: `Auction sale. Bring a Trailer, 30 April 2025: a 1971 BMW 3.0 CSL sold for $163,000. Converted at the ECB rates of 30 Dec 2026 to £${usd(163000).toLocaleString('en-GB')}.` },
+  'vin-ruf-yellowbird': { price: usd(4680000), priceBasis: 'auction', priceSourceUrl: 'https://www.hagerty.com/media/market-trends/hagerty-insider/4-68m-sale-confirms-that-ruf-yellowbirds-are-flying-high/', priceNote: `Auction sale. Broad Arrow Air|Water, May 2025: a RUF CTR Yellowbird sold for $4,680,000. Converted at the ECB rates of 30 Dec 2026 to £${usd(4680000).toLocaleString('en-GB')}.` },
+  'vin-ruf-ctr2': { price: usd(2645000), priceBasis: 'auction', priceSourceUrl: 'https://www.classic-car-auctions.info/usa/florida/2025-gooding-christies-amelia-island-sale-auction-results/', priceNote: `Auction sale. Gooding Christie's Amelia Island, March 2025: a 1997 RUF CTR2 sold for $2,645,000. Converted at the ECB rates of 30 Dec 2026 to £${usd(2645000).toLocaleString('en-GB')}.` },
+  'vin-ferrari-512-tr': { price: usd(419000), priceBasis: 'auction', priceSourceUrl: 'https://driveindex.com/cars/ferrari/512-tr/auction-results', priceNote: `Auction sale. DriveIndex records a 1992 Ferrari 512 TR sold for $419,000 on 23 December 2026. Converted at the ECB rates of 30 Dec 2026 to £${usd(419000).toLocaleString('en-GB')}.` },
+  'vin-mazda-rx7-fc3s': { price: 7820, priceBasis: 'auction', priceSourceUrl: 'https://www.theclassicvaluer.com/vehicle-details/manor-park-2026-02-14-mazda-rx-7-12dfe0', priceNote: 'Auction sale. Manor Park Classics, 14 February 2026: a 1986 Mazda RX-7 sold for £7,820. The catalogue car is the FC generation.' },
+  'vin-alfa-33': { price: 900000, priceBasis: 'estimate', priceSourceUrl: 'https://www.italpassion.fr/en/alfa-romeo/here-are-the-10-most-expensive-alfa-romeos-in-history-all-sold-for-more-than-e1-million/', priceNote: 'Estimate: no public auction sale of an original Alfa Romeo 33 Stradale was verified. A 2025 private sale was reported around $9.5 million, which is not a confirmed hammer price, so the catalogue keeps a flagged estimate rather than the BTCC figure.' },
+  'rec-touring-alfa-romeo-155-ti-v6-1993': { price: 18000, priceBasis: 'estimate', priceSourceUrl: 'https://www.carandclassic.com/auctions/1996-alfa-romeo-155-2l-16v-twinspark-series-ii-wide-body-n7kY0n', priceNote: 'Estimate: no 1993 Alfa Romeo 155 V6 road-car auction sale was verified. Road-going 155s have sold for a few thousand pounds, including a 1996 Twin Spark at £3,100 on Car & Classic in June 2026. This is not the DTM race car.' },
 }
 
 export const PRICE_TYPE_LABEL: Record<PriceBasis, string> = {
@@ -298,12 +316,12 @@ const MANUFACTURERS: [RegExp, string][] = [
   [/\bruf\b/i, 'Ruf'], [/porsche/i, 'Porsche'], [/ferrari/i, 'Ferrari'], [/lamborghini/i, 'Lamborghini'],
   [/pagani/i, 'Pagani'], [/nissan/i, 'Nissan'], [/\bmini\b|austin mini/i, 'MINI'], [/mazda/i, 'Mazda'],
   [/jaguar/i, 'Jaguar'], [/land\s*rover|range\s*rover/i, 'Land Rover'], [/\bjeep\b/i, 'Jeep'], [/\bgmc\b/i, 'GMC'],
-  [/chevrolet|corvette|camaro|bel air/i, 'Chevrolet'], [/subaru/i, 'Subaru'], [/citro/i, 'Citroën'],
+  [/lola/i, 'Lola'], [/chevrolet|corvette|camaro|bel air/i, 'Chevrolet'], [/subaru/i, 'Subaru'], [/citro/i, 'Citroën'],
   [/skoda|škoda/i, 'Škoda'], [/volvo/i, 'Volvo'], [/maserati/i, 'Maserati'], [/cadillac/i, 'Cadillac'],
   [/ginetta/i, 'Ginetta'], [/\bktm\b|x-bow/i, 'KTM'], [/praga/i, 'Praga'], [/glickenhaus/i, 'Glickenhaus'],
   [/tatuus/i, 'Tatuus'], [/dallara/i, 'Dallara'], [/mygale/i, 'Mygale'], [/oreca/i, 'Oreca'], [/ligier/i, 'Ligier'],
   [/williams/i, 'Williams'], [/haas/i, 'Haas'], [/red bull/i, 'Red Bull'], [/racing bulls|vcarb/i, 'Racing Bulls'],
-  [/tyrrell/i, 'Tyrrell'], [/lola/i, 'Lola'], [/suzuki/i, 'Suzuki'], [/lada/i, 'Lada'], [/mitsubishi/i, 'Mitsubishi'],
+  [/tyrrell/i, 'Tyrrell'], [/suzuki/i, 'Suzuki'], [/lada/i, 'Lada'], [/mitsubishi/i, 'Mitsubishi'],
   [/volkswagen|\bvw\b/i, 'Volkswagen'], [/skip barber/i, 'Skip Barber'], [/lexus/i, 'Lexus'],
   [/lancia/i, 'Lancia'], [/bentley/i, 'Bentley'], [/rolls-royce|rolls royce/i, 'Rolls-Royce'],
   [/bugatti/i, 'Bugatti'], [/koenigsegg/i, 'Koenigsegg'], [/dodge|viper/i, 'Dodge'],
@@ -320,16 +338,18 @@ export function manufacturerOf(car: Pick<CareerCar, 'name' | 'series' | 'body'> 
 export function categoryOf(car: Pick<CareerCar, 'series' | 'name' | 'class'>): DealerCategory {
   const n = car.name.toLowerCase()
   if (car.series === 'kart' || /kart/.test(n)) return 'kart'
-  if (car.series === 'f1' || /formula 1|f1 |amr2|mcl39|rb21|fw47|sf-25|w16|vf-25|a525|r26|mac-26/.test(n)) return 'f1'
+  if (car.series === 'f1' || /formula 1|\bf1\b|amr25|mcl39|rb21|fw47|sf-25|w16|vf-25|a525|r26|mac-26|vcarb/.test(n)) return 'f1'
   if (car.series === 'f2' || car.series === 'f3' || car.series === 'formula' || /tatuus|mygale|dallara|formula 4|skip barber/.test(n)) return 'junior-formula'
   if (car.series === 'rally') return 'rally'
-  if (car.series === 'touring' || /btcc|tcr|dtm|group a/.test(n)) return 'btcc'
-  if (car.series === 'endurance' || /lmp|lmh|lmdh|787b|919|962|c9|499p|9x8|gr010/.test(n)) return 'endurance'
+  // Touring is a career series, not a price class. Only named race cars take the BTCC figure.
+  if (/\bbtcc\b|\btcr\b|\bdtm\b|group a|wtcc|super touring|v6 ti|evo ii|rs 2600|atcc|m235i racing|tt cup|tt rs vln|mx-5 cup/.test(n) || car.class === 'tcr' || car.class === 'touring') return 'btcc'
+  if (car.class === 'cup' || (/\bcup\b/.test(n) && car.series !== 'hothatch')) return car.series === 'gt3' || car.series === 'gt4' ? 'gt' : 'btcc'
+  if (car.series === 'endurance' || /lmp|lmh|lmdh|787b|919|962|c9|499p|9x8|gr010|dbr1|db3s|330 p4|908|904|906|tz2|xjr-9|r90ck|gt-one|gt1|r8r|c-type|d-type|300 slr|w194|250 tri|lola t70|917|935|512m|le mans|group c|abarth 593/.test(n)) return 'endurance'
   if (car.series === 'gt3' || car.series === 'gt4' || /gt3|gt4|gte/.test(n)) return 'gt'
-  if (car.series === 'hypercar' || /laferrari|huayra|918|p1|zonda|fxx|599xx|sesto|veyron|chiron|agera|koenigsegg/.test(n)) return 'hyper'
-  if (car.series === 'supercar' || /gt-r|458|488|570s|huracan|aventador|r8|sls|db11|vantage|dbs|vanquish|db5|f-type|california|testarossa|mc20|granturismo mc|emira|gt350|gt500/.test(n)) return 'super'
+  if (car.series === 'hypercar' || /laferrari|huayra|918|p1|zonda|fxx|599xx|sesto|veyron|chiron|agera|koenigsegg|33 stradale/.test(n)) return 'hyper'
+  if (car.series === 'supercar' || /gt-r|458|488|570s|huracan|aventador|r8|sls|db11|vantage|dbs|vanquish|db5|f-type|california|testarossa|mc20|granturismo mc|emira|gt350|gt500|yellowbird|ctr2|512 tr|miura|countach|f40|288 gto/.test(n)) return 'super'
   if (car.series === 'suv' || car.series === 'pickup' || car.series === 'offroad' || car.series === 'transit') return 'offroad'
-  if (/quattroporte|panamera|levante|bentley|rolls-royce|cullinan|s-class|7 series/.test(n)) return 'luxury'
+  if (/quattroporte|panamera|levante|bentley|rolls-royce|cullinan|s-class|7 series|300 sel/.test(n)) return 'luxury'
   return 'road'
 }
 

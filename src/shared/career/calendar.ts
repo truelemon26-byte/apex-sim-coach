@@ -124,8 +124,34 @@ export function migrateCalendar(raw: unknown, st: Pick<CareerState, 'seasons' | 
   }
 }
 export const calendarOf = (st: Pick<CareerState, 'calendar' | 'seasons' | 'startedAt'>): CalendarState => migrateCalendar(st.calendar, st)
-/** The career's in-game date. */
-export const calendarDate = (st: Pick<CareerState, 'calendar' | 'seasons' | 'startedAt'>): string => (st.calendar && isDay(st.calendar.date) ? st.calendar.date : calendarOf(st).date)
+
+/** Next unfinished round of the running season. This is the planner's next race. */
+export function plannerNextRound(st: Pick<CareerState, 'seasons'>): Round | null {
+  return openRounds(st)[0] ?? null
+}
+
+/**
+ * In-game date derived from the season planner.
+ * The clock cannot sit before the last finished round, and cannot run past the next unfinished race Sunday.
+ * A stored date between those two stays put, so a mid-week save keeps its day.
+ */
+export function reconcilePlannerDate(st: Pick<CareerState, 'seasons' | 'startedAt' | 'calendar'>, stored?: string): string {
+  const season = runningSeason(st)
+  const rounds = season?.rounds ?? []
+  const lastDone = rounds.filter((r) => r.status === 'done').map((r) => dayOf(r.date)).sort().at(-1)
+  const next = rounds.find((r) => r.status !== 'done')
+  let date = stored && isDay(stored) ? stored : defaultCalendarDate(st)
+  if (next) {
+    const race = dayOf(next.date)
+    // Never sit past the next unfinished race. A later finished round does not skip an earlier one.
+    if (date > race) date = race
+    if (lastDone && lastDone < race && date < lastDone) date = lastDone
+  } else if (lastDone && date < lastDone) date = lastDone
+  return date
+}
+
+/** The career's in-game date. Always agrees with the season planner's next race. */
+export const calendarDate = (st: Pick<CareerState, 'calendar' | 'seasons' | 'startedAt'>): string => reconcilePlannerDate(st, st.calendar && isDay(st.calendar.date) ? st.calendar.date : calendarOf(st).date)
 /** First round of a new season: three days after the in-game date (a short pre-season for the previews and registration mail). */
 export const seasonStartDay = (st: Pick<CareerState, 'calendar' | 'seasons' | 'startedAt'>): string => addDays(calendarDate(st), 3)
 
@@ -157,7 +183,7 @@ export function seasonSchedule(st: Pick<CareerState, 'seriesNames'>, season: Sea
   const start = dayOf(season.startDate)
   add({ id: sid + ':preview', date: addDays(start, -2), kind: 'news', cat: 'headline', major: false, from: 'Paddock Wire', account: 'paddockwire', tags: ['#' + sname.replace(/\W/g, ''), '#SeasonPreview'],
     title: 'Season ' + season.number + ' preview: ' + sname, body: sname + ' Season ' + season.number + ' is ' + n + ' rounds long' + (nights ? ', with ' + nights + ' under the lights or into the dusk' : '') + '. Opening round: ' + (season.rounds[0]?.track.name ?? 'TBC') + '. Pure weather follows the calendar: ' + (plans[0] ? forecastLine(plans[0].c) : '') + '.' })
-  add({ id: sid + ':registration', date: addDays(start, -1), kind: 'email', cat: 'league', major: true, from: 'League office', role: 'Series administration', jump: 'calendar',
+  add({ id: sid + ':registration', date: addDays(start, -1), kind: 'email', cat: 'league', major: true, from: 'League office', role: 'Series administration', jump: 'season',
     title: 'Championship confirmed · ' + sname + ' Season ' + season.number, body: 'Your entry for Season ' + season.number + ' is confirmed. ' + n + ' rounds. Practice is Friday, qualifying Saturday, and the race Sunday. The first race is ' + fmtDay(season.rounds[0] ? weekendSessionDate(season.rounds[0].date, 'race') : start) + ' at ' + (season.rounds[0]?.track.name ?? 'TBC') + '.' + (nights ? ' ' + nights + ' round' + (nights > 1 ? 's run' : ' runs') + ' at night or dusk: floodlit pit lane, headlights mandatory.' : '') })
   for (const { r, plan, c } of plans) {
     const d = dayOf(r.date)
@@ -206,9 +232,12 @@ export function syncCalendar<T extends CareerState>(st: T, today = todayReal()):
   if (!st.started) return st
   const had = st.calendar
   const cal = migrateCalendar(had, st, today)
-  // a settled race weekend puts the calendar on (at least) its race day
-  const lastRaced = st.seasons.flatMap((s) => s.rounds).filter((r) => r.status === 'done').map((r) => dayOf(r.date)).sort().at(-1)
-  if (lastRaced && lastRaced > cal.date) cal.date = lastRaced
+  // The season planner is the source of truth: clamp a drifted save onto the last finished round / next race.
+  cal.date = reconcilePlannerDate(st, cal.date)
+  // Anything dated on or before that day has arrived, so the inbox and the planner agree.
+  for (const item of cal.scheduled) if (!cal.triggered[item.id] && item.date <= cal.date) cal.triggered[item.id] = item.date
+  // A report from an earlier day is not "what happened" today.
+  cal.reports = cal.reports.filter((report) => report.to === cal.date)
   let changed = !had || JSON.stringify(had) !== JSON.stringify(cal)
   const seeded = new Set(cal.seeded)
   const add: ScheduledItem[] = []
@@ -225,7 +254,10 @@ export function syncCalendar<T extends CareerState>(st: T, today = todayReal()):
   }
   if (!changed) return st
   const ids = new Set(cal.scheduled.map((x) => x.id))
-  return { ...st, calendar: { ...cal, scheduled: [...cal.scheduled, ...add.filter((x) => !ids.has(x.id))].sort((a, b) => a.date.localeCompare(b.date)), seeded: [...seeded] } }
+  const scheduled = [...cal.scheduled, ...add.filter((x) => !ids.has(x.id))].sort((a, b) => a.date.localeCompare(b.date))
+  const triggered = { ...cal.triggered }
+  for (const item of scheduled) if (!triggered[item.id] && item.date <= cal.date) triggered[item.id] = item.date
+  return { ...st, calendar: { ...cal, scheduled, triggered, seeded: [...seeded] } }
 }
 
 // ───────────────────────── reading the calendar
@@ -235,7 +267,7 @@ export function calendarEntries(st: CareerState, from: string, to: string, o: { 
   const cal = calendarOf(st)
   const today = cal.date
   const out: CalendarEntry[] = []
-  for (const s of st.seasons) for (const r of s.rounds) {
+  for (const s of st.seasons.filter((season) => !season.done)) for (const r of s.rounds) {
     const plan = nightPlanFor(s, r)
     const sessions: WeekendSession[] = isRallySeries(s.series) ? ['stage'] : ['practice', 'qualifying', 'race']
     for (const session of sessions) {
@@ -245,7 +277,7 @@ export function calendarEntries(st: CareerState, from: string, to: string, o: { 
       const c = roundConditions(s, r, kind === 'race' ? (isRallySeries(s.series) ? 'stage' : 'race') : kind, o.weathers ?? [])
       const label = kind === 'practice' ? 'Practice' : kind === 'qualifying' ? 'Qualifying' : (plan.eventName ? plan.eventName : 'Race')
       out.push({ id: 'race:' + r.id + ':' + kind, date: d, kind: 'race', major: kind === 'race', session: kind, title: label + ' · R' + r.index + ' ' + r.track.name, detail: seriesName(st, s.series) + ' · ' + WEEKEND_DAY_NAME[session] + ' · Season ' + s.number, seasonId: s.id, roundId: r.id, series: s.series, track: r.track.name, timeOfDay: plan.timeOfDay, eventName: plan.eventName, startMin: c.startMin, forecast: forecastLine(c), conditions: c,
-        status: r.status === 'done' ? 'done' : r.status === 'entered' ? 'entered' : d === today ? 'today' : 'upcoming' })
+        status: r.status === 'done' ? 'done' : r.status === 'entered' ? 'entered' : d === today && plannerNextRound(st)?.id === r.id ? 'today' : 'upcoming' })
     }
   }
   for (const x of cal.scheduled) {
