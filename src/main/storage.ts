@@ -3,6 +3,7 @@ import { promises as fs, existsSync, mkdirSync } from 'fs'
 import { join } from 'path'
 import type { DriverProfile, Progress, Session, SessionSummary, Settings } from '../shared/types'
 import { DEFAULT_PROFILE, DEFAULT_SETTINGS } from '../shared/types'
+import { normaliseDisplayMode, normaliseWindowedBounds } from '../shared/displayMode'
 import { dayKey } from '../shared/profile/levels'
 import { migrateDriving } from '../shared/profile/driving'
 import { normalisePiperId } from '../shared/voice/registry'
@@ -76,7 +77,7 @@ export const store = {
     if (!voice.narrator) voice.narrator = voice.engine === 'piper' ? { engine: 'piper', rawId: voice.piperVoice } : { engine: 'kokoro', rawId: voice.kokoroVoice }
     const llm = { ...DEFAULT_SETTINGS.llm, ...(s.llm ?? {}) } as Settings['llm'] & { apiKeyEnc?: string }
     if (llm.apiKeyEnc) { try { llm.apiKey = safeStorage.decryptString(Buffer.from(llm.apiKeyEnc, 'base64')) } catch { llm.apiKey = '' } delete llm.apiKeyEnc }
-    return { ...DEFAULT_SETTINGS, ...s, llm, voice, ports: { ...DEFAULT_SETTINGS.ports, ...(s.ports ?? {}) }, simhub: { ...DEFAULT_SETTINGS.simhub, ...(s.simhub ?? {}) }, trackFolders: s.trackFolders ?? [] }
+    return { ...DEFAULT_SETTINGS, ...s, llm, voice, ports: { ...DEFAULT_SETTINGS.ports, ...(s.ports ?? {}) }, simhub: { ...DEFAULT_SETTINGS.simhub, ...(s.simhub ?? {}) }, trackFolders: s.trackFolders ?? [], displayMode: normaliseDisplayMode(s.displayMode), windowedBounds: normaliseWindowedBounds(s.windowedBounds) ?? undefined }
   },
   /** v1.4.3: the optional AI-chat API key is encrypted with the OS keystore (Windows DPAPI) instead of stored as plain text. */
   async saveSettings(s: Settings) {

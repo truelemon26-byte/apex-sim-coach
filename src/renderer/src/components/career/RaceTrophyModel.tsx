@@ -1,7 +1,7 @@
 // Race and championship trophy cards: the 1st, 2nd or 3rd place podium model only.
 // No photo. If the model file is missing, a plain placeholder and the install prompt.
 import { useEffect, useRef, useState } from 'react'
-import { bundledTrophyUrl, podiumModelForSavedTrophy, trophyFullUrl, trophyPresetPosition, type Trophy } from '@shared/career'
+import { bundledTrophyUrl, savedTrophyModel, trophyFullUrl, trophyPresetPosition, type Trophy } from '@shared/career'
 import { disposeObject, loadTrophyModel } from './trophyLoad'
 import { loadThree, webglOk } from './TrophyCabinet3D'
 
@@ -16,7 +16,7 @@ async function availableModelUrl(file: string): Promise<string | null> {
 }
 
 export function RaceTrophyModel({ trophy, size = 96 }: { trophy: Pick<Trophy, 'title' | 'tier'>; size?: number }) {
-  const model = podiumModelForSavedTrophy(trophy)
+  const model = savedTrophyModel(trophy)
   const host = useRef<HTMLDivElement>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'missing'>('loading')
 

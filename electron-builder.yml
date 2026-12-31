@@ -32,6 +32,11 @@ extraResources:
   - from: resources/startup
     to: startup
     filter: ["intro.webm"]
+  - from: resources/spotify-watch.ps1
+    to: spotify-watch.ps1
+  - from: release-artifacts/spotwheel
+    to: spotwheel
+    filter: ["SpotWheel.exe", "spotify-watch.ps1"]
   # v1.5.47: Ship licence, third-party notices and README alongside the app
   - from: LICENSE
     to: LICENSE
@@ -82,7 +87,13 @@ nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
-  artifactName: Apex-Career-Sim-Beta-${version}-Setup.${ext}
+  artifactName: Apex-Career-Sim-Drive-${version}-drive-22-Setup.${ext}
+  # Drive-21 packs the full-quality Fox alloys, so the NSIS payload is over 2 GiB.
+  # Stock NSIS cannot mmap that archive; NSISBI builds the large installer.
+  customNsisBinary:
+    url: https://github.com/SoundSafari/NSISBI-ElectronBuilder/releases/download/1.0.0/nsisbi-electronbuilder-3.10.3.7z
+    checksum: WRmZUsACjIc2s7bvsFGFRofK31hfS7riPlcfI1V9uFB2Q8s7tidgI/9U16+X0I9X2ZhNxi8N7Z3gKvm6ojvLvg==
+  warningsAsErrors: false
 linux:
   target: [AppImage]
   category: Game

@@ -50,7 +50,7 @@ describe('standings position jumps (pure)', () => {
 
 describe('animation pack: every ceremony has a static reduced-motion layout', () => {
   const cases: [string, () => React.ReactNode, string, RegExp][] = [
-    ['sponsor reveal', () => <C.SponsorReveal name="Telemetrix Data" colour="#38bdf8" tier="Clubman" archetype="Storyline" calm />, 'sponsor-reveal', /Telemetrix Data/],
+    ['sponsor reveal', () => <C.SponsorReveal name="Bosch" colour="#38bdf8" tier="Clubman" archetype="Storyline" calm />, 'sponsor-reveal', /Bosch/],
     ['bay reveal', () => <C.BayReveal title="Lotus Exige V6 Cup" calm><span>car</span></C.BayReveal>, 'bay-reveal', /Bay delivery/],
     ['licence stamp', () => <C.LicenceStamp label="Club Licence" calm />, 'licence-stamp', /Promoted · Club Licence/],
     ['standings jump', () => <C.StandingsJump rows={standingsJumps(season)!} calm />, 'standings-jump', /▲2/],

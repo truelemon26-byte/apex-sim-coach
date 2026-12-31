@@ -17,6 +17,7 @@ export async function listAcSkins(carId: string, cars: CarEntry[]): Promise<{ id
   if (!existsSync(root)) return []
   const out: { id: string; name: string; number?: string }[] = []
   for (const id of await dirs(root)) {
+    if (id.toLowerCase() === 'apex_player') continue
     let meta: Record<string, unknown> = {}
     try { meta = lenientJson(await fs.readFile(join(root, id, 'ui_skin.json'), 'utf8')) ?? {} } catch { meta = {} }
     const name = typeof meta.skinname === 'string' && meta.skinname.trim() ? meta.skinname.trim() : id.replace(/_/g, ' ')

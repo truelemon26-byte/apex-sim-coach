@@ -24,6 +24,7 @@ import { arrivedItems, EMAIL_CAT_LABEL, type EmailCat } from './calendar'
 import { fmtDay } from './conditions'
 import { resolveDilemma, storyFacts, storyOf, storySummary } from './storyline'
 import { betHeadline } from './nemesisBet'
+import { buildStewardDecision } from './stewardDecision'
 
 export type InboxCategory = 'team' | 'sponsor' | 'rival' | 'offer' | 'league'
 export type InboxFilter = 'all' | 'unread' | 'team' | 'sponsors' | 'rivals' | 'offers' | 'workshop' | 'starred' | 'archived'
@@ -38,6 +39,7 @@ export type EmailSection =
   | { kind: 'table'; title: string; head: string[]; rows: string[][]; highlight?: number; note?: string }
   | { kind: 'list'; title: string; items: string[]; tone?: Tone }
   | { kind: 'terms'; title: string; rows: { label: string; value: string }[] }
+  | { kind: 'steward-doc'; doc: import('./stewardDecision').StewardDecisionDoc }
 export type EmailAction =
   | { kind: 'jump'; tab: CareerJump; label: string; sel?: string }
   | { kind: 'accept-sponsor'; id: string; label: string; disabled?: string }
@@ -71,10 +73,11 @@ export interface InboxState {
   read: string[]
   starred: string[]
   archived: string[]
+  deleted?: string[]
   replies: Record<string, { text: string; at: string }>
   offers: Record<string, { status: 'open' | 'accepted' | 'declined' | 'negotiated' | 'firm'; bonus?: number; at: string; length?: SponsorLengthId }>
 }
-export const emptyInbox = (): InboxState => ({ read: [], starred: [], archived: [], replies: {}, offers: {} })
+export const emptyInbox = (): InboxState => ({ read: [], starred: [], archived: [], deleted: [], replies: {}, offers: {} })
 export const inboxOf = (st: Pick<CareerState, 'inbox'>): InboxState => ({ ...emptyInbox(), ...(st.inbox ?? {}) })
 const LIST_CAP = 600
 const fail = (m: string): never => { throw new CareerError(m) }
@@ -398,6 +401,16 @@ export function buildInbox(st: CareerState): Email[] {
     out.push({ id: `cal:${x.id}`, at: `${x.arrivedOn}T09:00:00.000Z`, from: { name: x.from, role: x.role ?? EMAIL_CAT_LABEL[cat] }, category, filters, subject: x.title, preview: x.body.length > 140 ? `${x.body.slice(0, 137)}…` : x.body,
       sections: [{ kind: 'text', text: x.body }, { kind: 'terms', title: 'Career calendar', rows: [{ label: 'Arrived', value: fmtDay(x.arrivedOn) }, { label: 'Type', value: EMAIL_CAT_LABEL[cat] + (x.major ? ' · major' : '') }] }], actions, priority: x.major ? 'high' : 'normal' })
   }
+  for (const entry of st.penaltyLog ?? []) {
+    const doc = buildStewardDecision(st, entry.roundId)
+    if (!doc) continue
+    out.push({
+      id: `stewards:${entry.roundId}`, at: entry.at, from: { name: doc.body, role: 'Stewards' }, category: 'league', filters: ['team'],
+      subject: `${doc.title} · ${doc.doc}`, preview: `${doc.series} · ${doc.track} · ${doc.standing}`,
+      sections: [{ kind: 'steward-doc', doc }],
+      actions: [{ kind: 'jump', tab: 'season', label: 'League table' }], priority: 'high'
+    })
+  }
   const seen = new Set<string>()
   return out.filter((e) => (seen.has(e.id) ? false : (seen.add(e.id), true))).sort((a, b) => b.at.localeCompare(a.at))
 }
@@ -406,8 +419,9 @@ export const isUnread = (st: Pick<CareerState, 'inbox'>, id: string) => !inboxOf
 export function filterInbox(st: Pick<CareerState, 'inbox'>, mail: Email[], f: InboxFilter): Email[] {
   const ib = inboxOf(st)
   const archived = (e: Email) => ib.archived.includes(e.id)
-  if (f === 'archived') return mail.filter(archived)
-  const live = mail.filter((e) => !archived(e))
+  const deleted = (e: Email) => (ib.deleted ?? []).includes(e.id)
+  if (f === 'archived') return mail.filter((e) => archived(e) && !deleted(e))
+  const live = mail.filter((e) => !archived(e) && !deleted(e))
   if (f === 'all') return live
   if (f === 'unread') return live.filter((e) => !ib.read.includes(e.id))
   if (f === 'starred') return mail.filter((e) => ib.starred.includes(e.id))
@@ -421,6 +435,22 @@ export const markRead = (st: CareerState, id: string): CareerState => (inboxOf(s
 export const markAllRead = (st: CareerState, ids: string[]): CareerState => withInbox(st, (ib) => ({ ...ib, read: [...new Set([...ib.read, ...ids])].slice(-LIST_CAP) }))
 export const toggleStar = (st: CareerState, id: string): CareerState => withInbox(st, (ib) => ({ ...ib, starred: ib.starred.includes(id) ? ib.starred.filter((x) => x !== id) : addTo(ib.starred, id) }))
 export const toggleArchive = (st: CareerState, id: string): CareerState => withInbox(st, (ib) => ({ ...ib, archived: ib.archived.includes(id) ? ib.archived.filter((x) => x !== id) : addTo(ib.archived, id), read: addTo(ib.read, id) }))
+/** Pending offers and contracts stay unless the player explicitly selected that email. Starred mail is kept unless explicitly selected. */
+export function mailProtected(st: CareerState, mail: Email, explicit: boolean): boolean {
+  if (explicit) return false
+  const ib = inboxOf(st)
+  if (ib.starred.includes(mail.id)) return true
+  const offer = ib.offers[mail.id]
+  if (offer && (offer.status === 'open' || offer.status === 'negotiated' || offer.status === 'firm')) return true
+  return mail.actions.some((a) => a.kind.startsWith('accept') || a.kind === 'accept-branch-offer')
+}
+export function deleteEmails(st: CareerState, mail: Email[], ids: string[], explicitIds: string[] = []): CareerState {
+  const want = new Set(ids)
+  const explicit = new Set(explicitIds)
+  const drop = mail.filter((m) => want.has(m.id) && !mailProtected(st, m, explicit.has(m.id))).map((m) => m.id)
+  if (!drop.length) return st
+  return withInbox(st, (ib) => ({ ...ib, deleted: [...new Set([...(ib.deleted ?? []), ...drop])].slice(-LIST_CAP) }))
+}
 export function replyTo(st: CareerState, id: string, text: string, at = new Date().toISOString()): CareerState {
   if (!text.trim()) fail('Write a reply first.')
   return withInbox(st, (ib) => ({ ...ib, replies: { ...ib.replies, [id]: { text: text.trim().slice(0, 280), at } }, read: addTo(ib.read, id) }))

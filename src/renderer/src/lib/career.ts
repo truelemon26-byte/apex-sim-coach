@@ -48,7 +48,7 @@ interface CareerUI {
   cars: () => CareerCar[]
   enter: (roundId: string) => Promise<boolean>
   startSession: (roundId: string, kind: SessionKind, stageIndex?: number, fixture?: boolean) => void
-  endSession: (o?: { acPosition?: number | null; ac?: ParsedResult; damage?: careerEngine.Zones | null; fieldDamage?: careerEngine.FieldHit[] | null; completed?: string | null; telemetry?: AcTelemetryInfo; jumpStart?: string | null }) => Promise<void>
+  endSession: (o?: { acPosition?: number | null; ac?: ParsedResult; damage?: careerEngine.Zones | null; fieldDamage?: careerEngine.FieldHit[] | null; completed?: string | null; telemetry?: AcTelemetryInfo; jumpStart?: string | null; stewardLog?: string | null }) => Promise<void>
   onLap: (e: LapEvent) => Promise<void>
   ingest: (l: CareerLap, meta: { track: string; trackKey?: string; demo?: boolean; kind?: string }) => Promise<void>
   claim: (progress: Progress, ch: ChallengeState) => void
@@ -70,7 +70,7 @@ interface CareerUI {
   launchRound: (roundId: string, kind: SessionKind, stageIndex?: number) => Promise<void>
   launchChallenge: (id: string) => Promise<void>
   claimFreeRoamOrphan: () => Promise<void>
-  onAcResult: (r: { tag: { kind: string; id: string; label: string; fixture?: boolean }; method: 'cm' | 'direct'; result: unknown; file: string | null; crash?: string | null; bench?: BenchResult | null; freeRoamMetres?: number; damage?: careerEngine.Zones | null; fieldDamage?: careerEngine.FieldHit[] | null; autoEnded?: string | null; finishLatch?: unknown; telemetry?: AcTelemetryInfo; jumpStart?: string | null }) => Promise<void>
+    onAcResult: (r: { tag: { kind: string; id: string; label: string; fixture?: boolean }; method: 'cm' | 'direct'; result: unknown; file: string | null; crash?: string | null; bench?: BenchResult | null; freeRoamMetres?: number; damage?: careerEngine.Zones | null; fieldDamage?: careerEngine.FieldHit[] | null; autoEnded?: string | null; finishLatch?: unknown; telemetry?: AcTelemetryInfo; jumpStart?: string | null; stewardLog?: string | null }) => Promise<void>
   /** v1.4.4 Hardcore: shared memory says the session restarted */
   onRestart: (r: { reasons: string[]; sim: string; track?: string; car?: string }) => Promise<void>
   appeal: () => void
@@ -407,6 +407,20 @@ export const useCareer = create<CareerUI>((set, get) => ({
         next = adaptAiAfterRound(next, a.roundId)
         next = updateRivalry(next, rd.season.series, out.outcome.position, out.table.filter((x) => !x.me).map((x) => ({ name: x.name, position: x.position })), !!(a.fixture || out.outcome.fixture))
         next = mapRound(next, a.roundId, (r) => ({ ...r, rivalResults: out.table.filter((x) => !x.me).map((x) => ({ id: x.id, quali: 0, race: x.time, position: x.position, points: careerEngine.pointsForPlace(x.position) })), ...(o.jumpStart && r.result ? { result: { ...r.result, jumpStart: o.jumpStart } } : {}) }))
+        if (kind === 'race' && acView?.ok) {
+          const events = careerEngine.parseStewardLog(o.stewardLog ?? '')
+          const cuts = (acView.allLaps ?? []).map((l) => ({ car: l.car, lap: l.lap, cuts: l.cuts }))
+          const offences = careerEngine.judgeRace(events, cuts)
+          const idFor = (car: number) => {
+            if (car === 0) return 'me'
+            const name = acView?.drivers.find((d) => d.index === car)?.name
+            return rd.season.rivals.find((rv) => rv.name === name)?.id ?? null
+          }
+          if (offences.length) {
+            const parties = (acView?.drivers ?? []).map((d) => ({ car: d.index, name: d.index === 0 ? (engName() || d.name || 'You') : d.name, number: d.index === 0 ? (next.avatar?.number ?? null) : null }))
+            next = careerEngine.applyStewards(next, a.roundId, offences, idFor, undefined, { playerName: engName() || 'You', playerNumber: next.avatar?.number ?? null, parties, session: acView?.session?.name || 'Race' })
+          }
+        }
         settledOk = true
       } catch (e) { set({ toast: { text: (e as Error).message, tone: 'err' } }) }
       // the race / sprint is a session of its own (stages were paid one by one above)
@@ -698,7 +712,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
       // the live laps never reached the window (telemetry dropped, or the tray lost them): use the latch's lap list
       if (latchLaps.length > a.laps.length) await get().save({ ...get().st, active: { ...a, laps: latchLaps } })
       const hasLaps = a.laps.length || latchLaps.length
-      if (hasLaps || a.kind === 'practice' || a.kind === 'qualifying') await get().endSession({ acPosition: a.kind === 'race' ? latch?.position ?? null : null, damage: msg.damage ?? null, fieldDamage: msg.fieldDamage ?? null, completed, telemetry: msg.telemetry, jumpStart: msg.jumpStart ?? null })
+      if (hasLaps || a.kind === 'practice' || a.kind === 'qualifying') await get().endSession({ acPosition: a.kind === 'race' ? latch?.position ?? null : null, damage: msg.damage ?? null, fieldDamage: msg.fieldDamage ?? null, completed, telemetry: msg.telemetry, jumpStart: msg.jumpStart ?? null, stewardLog: msg.stewardLog ?? null })
       return
     }
     const fromFile = lapsFromAc(res, `ac-${msg.tag.id}-${Date.now()}`, a.fixture)
@@ -707,7 +721,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
     if (fromFile.length > 0 || latchLaps.length > a.laps.length) await get().save({ ...st, active: { ...a, laps } })
     const filePos = roundPositionFromAc(a.kind, res)
     const acPosition = filePos ?? (a.kind === 'race' ? latch?.position ?? null : null)
-    await get().endSession({ acPosition, ac: res, damage: msg.damage ?? null, fieldDamage: msg.fieldDamage ?? null, completed, telemetry: msg.telemetry, jumpStart: msg.jumpStart ?? null })
+    await get().endSession({ acPosition, ac: res, damage: msg.damage ?? null, fieldDamage: msg.fieldDamage ?? null, completed, telemetry: msg.telemetry, jumpStart: msg.jumpStart ?? null, stewardLog: msg.stewardLog ?? null })
     await get().refreshChallenges()
   },
   refreshChallenges: async () => {

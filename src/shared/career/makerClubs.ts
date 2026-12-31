@@ -46,6 +46,8 @@ export type MakerClubId = (typeof MAKER_CLUBS)[number]['id']
 export const MAKER_CLUB_IDS = MAKER_CLUBS.map((c) => c.id) as MakerClubId[]
 export const makerClubById = (id: string | null | undefined): MakerClub | undefined => (MAKER_CLUBS as readonly MakerClub[]).find((c) => c.id === id)
 export const isMakerClub = (id: string | null | undefined): id is MakerClubId => !!makerClubById(id)
+/** Manufacturer clubs and the VW Club race one model: the car the player entered, identical for every driver. */
+export const isOneMakeSeries = (id: string) => id === 'vwclub' || isMakerClub(id)
 
 /** The VW Club's prize car (VW flagship: the most valuable Volkswagen in the catalogue). */
 export const VW_CLUB_PRIZE_CAR = 'rally-polo-rx'

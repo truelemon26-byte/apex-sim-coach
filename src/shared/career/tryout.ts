@@ -50,10 +50,10 @@ export const AI_POINTS_PER_PCT = 2
 export const AI_ADAPT_RANGE = AI_ANCHOR_RANGE
 /** Starting sponsor by try-out band: better result, better offer. */
 export const TRYOUT_SPONSOR_TIERS: Record<TryoutResult['band'], { label: string; minLevel: number; sponsorId: string; bonus: number }> = {
-  elite: { label: 'Elite', minLevel: 94, sponsorId: 'gridlock', bonus: 2500 },
-  strong: { label: 'Strong club racer', minLevel: 88, sponsorId: 'brakeline', bonus: 1500 },
-  developing: { label: 'Developing', minLevel: 80, sponsorId: 'kerbside', bonus: 750 },
-  rookie: { label: 'Rookie', minLevel: 0, sponsorId: 'kerbside', bonus: 0 }
+  elite: { label: 'Elite', minLevel: 94, sponsorId: 'rw-bosch', bonus: 2500 },
+  strong: { label: 'Strong club racer', minLevel: 88, sponsorId: 'rw-brembo', bonus: 1500 },
+  developing: { label: 'Developing', minLevel: 80, sponsorId: 'rw-halfords', bonus: 750 },
+  rookie: { label: 'Rookie', minLevel: 0, sponsorId: 'rw-halfords', bonus: 0 }
 }
 export const tryoutBandFor = (level: number): TryoutResult['band'] => (level >= 94 ? 'elite' : level >= 88 ? 'strong' : level >= 80 ? 'developing' : 'rookie')
 

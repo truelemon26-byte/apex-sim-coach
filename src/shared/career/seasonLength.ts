@@ -17,6 +17,7 @@
 // Existing seasons keep the rounds they were created with: only newSeason() reads this.
 import type { LearningLevel } from '../types'
 import type { SeriesId } from './catalog'
+import { isRallySeries } from './fourByFour'
 
 type Band = Record<1 | 2 | 3 | 4, Record<LearningLevel, number>>
 export const CIRCUIT_ROUNDS: Band = {
@@ -38,7 +39,7 @@ export const MIN_ROUNDS = 5
 export function roundsFor(series: SeriesId | string, tier: number, level: LearningLevel): number {
   const t = (Math.min(4, Math.max(1, Math.round(tier))) as 1 | 2 | 3 | 4)
   const lv: LearningLevel = level === 'casual' || level === 'pro' ? level : 'semipro'
-  if (series === 'rally' || series === 'offroad') return RALLY_ROUNDS[t][lv]
+  if (isRallySeries(series)) return RALLY_ROUNDS[t][lv]
   const n = CIRCUIT_ROUNDS[t][lv] + (series === 'endurance' ? ENDURANCE_OFFSET : 0)
   return Math.max(MIN_ROUNDS + (series === 'endurance' ? 1 : 0), n)
 }
@@ -47,5 +48,5 @@ export function roundsFor(series: SeriesId | string, tier: number, level: Learni
 export function seasonLengthNote(series: SeriesId | string, tier: number, level: LearningLevel, perWeek: number): string {
   const n = roundsFor(series, tier, level)
   const weeks = Math.ceil(n / Math.max(1, perWeek))
-  return `${n} ${series === 'rally' || series === 'offroad' ? 'rally events (each a set of stages)' : 'rounds'} · about ${weeks} week${weeks === 1 ? '' : 's'} at ${perWeek} race weekend${perWeek === 1 ? '' : 's'} a week`
+  return `${n} ${isRallySeries(series) ? 'rally events (each a set of stages)' : 'rounds'} · about ${weeks} week${weeks === 1 ? '' : 's'} at ${perWeek} race weekend${perWeek === 1 ? '' : 's'} a week`
 }

@@ -12,6 +12,7 @@ import { rng, type CareerState, type Season } from './engine'
 import { personaOf, STYLE_INFO, AGGRESSION_INFO, type DriverPersona } from './driverPersona'
 import { ENGINE_PARTS, partLevel } from './engineParts'
 import { arrivedItems, isFresh, NEWS_CAT_LABEL, type NewsCat } from './calendar'
+import { isRallySeries } from './fourByFour'
 
 export type AccountKind = 'media' | 'driver' | 'team' | 'fan' | 'odds' | 'sponsor'
 export const ACCOUNT_BADGE: Record<AccountKind, string> = { media: 'Media', driver: 'Driver', team: 'Race Team', fan: 'Fan', odds: 'Odds', sponsor: 'Sponsor' }
@@ -56,15 +57,13 @@ const ODDS = [
   { id: 'apexbetracing', handle: 'ApexBetRacing', name: 'ApexBet Racing', colour: '#22c55e', location: 'Odds room', bio: 'Head-to-heads, rival markets and title boosts across the ladder. Fictional in-game odds for entertainment.' },
   { id: 'paddocklineuk', handle: 'PaddockLineUK', name: 'Paddock Line UK', colour: '#38bdf8', location: 'Pit lane gantry', bio: 'Cross-class favourites and form guides. Prices move with the timing screens. In-game flavour, no real-money betting.' }
 ]
-/** Teams for the classes the career catalogue has no team for yet (fictional). */
+/** Extra paddock teams, using real names from the drive-14 junior catalogue. */
 const EXTRA_TEAMS: { id: string; name: string; colour: string; series: SeriesId[]; base: string }[] = [
-  { id: 'kinetic', name: 'Kinetic Karting Academy', colour: '#f43f5e', series: ['kart'], base: 'Whilton Mill, UK' },
-  { id: 'saltire', name: 'Saltire Touring', colour: '#3b82f6', series: ['touring'], base: 'Knockhill, UK' },
-  { id: 'ironbridge', name: 'Ironbridge GT', colour: '#64748b', series: ['gt4', 'gt3'], base: 'Donington Park, UK' },
-  { id: 'vantage', name: 'Vantage Prototype Racing', colour: '#14b8a6', series: ['endurance'], base: 'Le Mans, FR' },
-  { id: 'meridian', name: 'Meridian Junior Formula', colour: '#f59e0b', series: ['formula'], base: 'Brackley, UK' }
+  { id: 'rw-campos', name: 'Campos Racing', colour: '#f43f5e', series: ['kart', 'f3'], base: 'Valencia, ES' },
+  { id: 'rw-dams', name: 'DAMS Lucas Oil', colour: '#3b82f6', series: ['f2'], base: 'Le Mans, FR' },
+  { id: 'rw-rodin', name: 'Rodin Motorsport', colour: '#64748b', series: ['f2', 'f3'], base: 'Cambridge, UK' }
 ]
-const TEAM_BASE: Record<string, string> = { redline: 'Brands Hatch, UK', northern: 'Croft, UK', gravelworks: 'Dovey Forest, Wales', apexworks: 'Banbury, UK' }
+const TEAM_BASE: Record<string, string> = { 'rw-dynamics': 'West Kingsdown, UK', 'rw-wsr': 'Totton, UK', 'rw-msport': 'Cockermouth, UK', 'rw-motorbase': 'Hampshire, UK' }
 const FIRST = ['Rory', 'Mateo', 'Hannah', 'Luca', 'Elise', 'Ben', 'Yuki', 'Sam', 'Clara', 'Aiden', 'Maya', 'Viktor', 'Grace', 'Theo', 'Ruby', 'Jude', 'Ines', 'Kai', 'Nadia', 'Oskar', 'Tess', 'Ezra', 'Leah', 'Arlo']
 const LAST = ['Calder', 'Silva', 'Okafor', 'Bianchi', 'Moreau', 'Ashworth', 'Tanabe', 'Whitlock', 'Jensen', 'Brooks', 'Patel', 'Novak', 'Lindqvist', 'Castell', 'Hargreaves', 'Quinn', 'Varga', 'Mensah', 'Rossi', 'Kowalski', 'Dunmore', 'Achebe', 'Lark', 'Sato']
 
@@ -185,6 +184,9 @@ export function buildFeed(st: CareerState, playerName?: string): Post[] {
       add({ id: recapId, at: minutes(r.date, 25), account: 'circuitchronicle', series: season.series, tags: [tag(sname), tag(r.track.name)], topic: 'result', base: 400,
         text: res.dnf ? `${sname} R${r.index} at ${r.track.name}: ${winner} takes it, while ${me}'s car is out with a ${res.dnf.reason === 'ac-closed' ? 'session failure' : 'retirement'}. Full recap and the moment it went wrong.` : `${sname} R${r.index} at ${r.track.name}: ${winner === me ? `${me} wins` : `${winner} wins`}. ${me} finishes P${res.position}${res.clean ? ' with a clean race' : ''}. Recap, gaps and the overtakes everyone is talking about.`,
         card: { kind: res.position <= 3 && !res.dnf ? 'podium' : 'result', title: `R${r.index} · ${r.track.name}`, lines: order.slice(0, 5).map((o) => `P${o.pos}  ${o.name}`), accent: SERIES.find((s) => s.id === season.series)?.colour ?? '#e11d48' } })
+      if (r.stewards?.length) add({ id: `stewards-${r.id}`, at: minutes(r.date, 40), account: 'circuitchronicle', series: season.series, tags: [tag(r.track.name)], topic: 'result', base: 160,
+        text: `Stewards at ${r.track.name}: ${r.stewards.length} offence${r.stewards.length === 1 ? '' : 's'} judged after the race. League points moved. No in-race drive-through was given.`,
+        card: { kind: 'result', title: 'Stewards', lines: r.stewards.slice(0, 4).map((o) => `Lap ${o.lap} · ${o.note} · ${o.points} pt`), accent: '#f59e0b' } })
       const race = r.race
       if (race?.best) {
         const lap = (t: number) => { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s.toFixed(3).padStart(6, '0')}` }
@@ -234,7 +236,7 @@ export function buildFeed(st: CareerState, playerName?: string): Post[] {
       const r = rng(`class|${s.id}|${w}`)
       const order = [...drivers].sort(() => r() - 0.5)
       const at = minutes(anchor, -60 * 24 * (weeks - w) - 180 - Math.floor(r() * 240))
-      const media = s.id === 'rally' || s.id === 'offroad' ? 'stagesiderally' : pickOf(['paddockwire', 'apexautosport', 'circuitchronicle'], r)
+      const media = isRallySeries(s.id) ? 'stagesiderally' : pickOf(['paddockwire', 'apexautosport', 'circuitchronicle'], r)
       const id = `class-${s.id}-${w}`
       add({ id, at, account: media, series: s.id, otherClass: true, tags: [tag(s.short)], topic: 'result', base: 180,
         text: `${s.name}, round ${w}: ${order[0]} wins from ${order[1]} and ${order[2]}. ${pickOf([`${order[3]} recovered from the back after a first-lap spin.`, `A last-lap lunge decided it.`, `Track limits cost ${order[3]} a podium.`, 'Tyre strategy split the field.'], r)}`,
@@ -258,7 +260,13 @@ export function buildFeed(st: CareerState, playerName?: string): Post[] {
   for (const [id, iv] of Object.entries(st.interviews?.done ?? {})) {
     const pid = `iv-${id}`
     add({ id: pid, at: iv.at, account: 'paddockwire', series: season?.series ?? null, tags: ['#DriverInterview'], topic: 'interview', base: 380, text: `INTERVIEW: "${iv.headline}". The key quote: "${iv.quote}" ${iv.credits ? 'The paddock reaction has been warm.' : 'Not everyone in the paddock is impressed.'}`, card: { kind: 'quote', title: iv.title, lines: [`"${iv.quote}"`, iv.credits ? `Media bonus +${iv.credits} cr` : 'No media bonus'], accent: '#e11d48' } })
-    add({ id: `${pid}-fan`, at: minutes(iv.at, 15), account: iv.fine ? 'paddockhottakes' : 'clubmantrackside', replyTo: pid, series: null, tags: [], base: 80, text: iv.fine ? 'Imagine saying that on camera. The PR team must be crying into their lanyards. Ratio incoming.' : 'Love this. Honest, sharp and no corporate waffle. More drivers should talk like this.' })
+    const fanLines = iv.fine
+      ? ['Imagine saying that on camera. The PR team must be crying into their lanyards.', 'That quote is going to live on the internet longer than the result.', 'Sponsors saw that. Awkward.']
+      : ['Honest, sharp, no corporate waffle. More drivers should talk like this.', 'Not sure I buy it, but at least it was not a script.', 'Clip that. The replies are going to be a war.']
+    const pick = Math.abs(id.length + iv.headline.length) % fanLines.length
+    add({ id: `${pid}-fan`, at: minutes(iv.at, 15), account: iv.fine ? 'paddockhottakes' : 'clubmantrackside', replyTo: pid, series: null, tags: [], base: 40 + pick * 35, text: fanLines[pick] })
+    add({ id: `${pid}-fan2`, at: minutes(iv.at, 28), account: 'clubmantrackside', replyTo: pid, series: null, tags: [], base: 22, text: iv.rep >= 0 ? 'Split timeline. Half the replies are fire, half are "say less and drive".' : 'Media already writing the follow-up. Give it a day.' })
+    add({ id: `${pid}-media2`, at: minutes(iv.at, 180), account: 'paddockwire', series: season?.series ?? null, tags: ['#PressFollowUp'], topic: 'interview', base: 140, text: `FOLLOW-UP: "${iv.headline}". Journalists are still asking whether that answer helps the next contract talk.` })
     const spicy = Object.values(iv.answers).some((a) => /:(trash-talk|mind-games)$/.test(a))
     const rivalName = season?.rivals[0] && spicy ? findRivalFromHeadline(st) : null
     const ra = rivalName ? byName.get(rivalName) : null

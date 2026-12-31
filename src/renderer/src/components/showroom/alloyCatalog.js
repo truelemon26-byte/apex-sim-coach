@@ -32,7 +32,18 @@ export const ALLOY_CATALOG = [
   { id: 'bbs-super-rs', brand: 'BBS', name: 'BBS Super RS', file: 'bbs-super-rs' },
   { id: 'bbs-ch-r', brand: 'BBS', name: 'BBS CH-R', file: 'bbs-ch-r' },
   { id: 'bbs-fi-r', brand: 'BBS', name: 'BBS FI-R', file: 'bbs-fi-r' },
-  { id: 'bbs-ci-r', brand: 'BBS', name: 'BBS CI-R', file: 'bbs-ci-r' }
+  { id: 'bbs-ci-r', brand: 'BBS', name: 'BBS CI-R', file: 'bbs-ci-r' },
+  { id: 'fox-five-double-spoke', brand: 'Fox Racing', name: 'Fox HIRO Satin Silver With Polished Lip', file: 'fox-five-double-spoke' },
+  { id: 'fox-multi-spoke', brand: 'Fox Racing', name: 'Fox PF3 Satin Bronze', file: 'fox-multi-spoke' },
+  { id: 'fox-black-red', brand: 'Fox Racing', name: 'Fox VR3 Satin Black With Red Lip', file: 'fox-black-red' },
+  { id: 'fox-black-silver-close', brand: 'Fox Racing', name: 'Fox HIRO Gloss Black With Polished Lip', file: 'fox-black-silver-close' },
+  { id: 'fox-black-silver-five', brand: 'Fox Racing', name: 'Fox FX004 Gloss Black', file: 'fox-black-silver-five' },
+  { id: 'fox-black-silver-multi', brand: 'Fox Racing', name: 'Fox BMA Black Polish', file: 'fox-black-silver-multi' },
+  { id: 'fox-black-multi', brand: 'Fox Racing', name: 'Fox FX9 Gloss Black', file: 'fox-black-multi' },
+  { id: 'fox-heavy-duty-black', brand: 'Fox Racing', name: 'Fox ADV Satin Black', file: 'fox-heavy-duty-black' },
+  { id: 'fox-midnight-spoke', brand: 'Fox Racing', name: 'Fox PF3 Gloss Black', file: 'fox-midnight-spoke' },
+  { id: 'fox-motorsport', brand: 'Fox Racing', name: 'Fox VR4 Satin Silver', file: 'fox-motorsport' },
+  { id: 'fox-silver-spoke', brand: 'Fox Racing', name: 'Fox FX004 Silver', file: 'fox-silver-spoke' }
 ].map((row) => row.id === 'stock' ? row : {
   ...row,
   glb: fileUrl(glbs, row.file + '.glb'),

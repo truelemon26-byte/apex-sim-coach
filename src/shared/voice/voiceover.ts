@@ -139,7 +139,8 @@ export function celebrationAnnouncement(c: { kind: string; position?: number; ti
     case 'licence': return { clips: ['event.licence'], sfx: 'sfx.levelup' }
     case 'sponsor': {
       const id = c.sponsorId ?? sponsorIdFromTitle(c.title)
-      return { clips: [id && VOICED_SPONSORS.has(id) ? `sponsor.${id}` : 'sponsor.signed'], sfx: 'sfx.sponsor' }
+      const clip = id === 'rw-bosch' || id === 'gridlock' ? 'gridlock' : id === 'rw-brembo' || id === 'brakeline' ? 'brakeline' : id === 'rw-halfords' || id === 'kerbside' ? 'kerbside' : id === 'rw-pirelli' || id === 'dustdevil' ? 'dustdevil' : null
+      return { clips: [clip ? `sponsor.${clip}` : 'sponsor.signed'], sfx: 'sfx.sponsor' }
     }
     case 'story': return { clips: [], sfx: 'sfx.rival_alert' }
     case 'rival': return { clips: [], sfx: 'sfx.rival_alert' }
@@ -148,8 +149,8 @@ export function celebrationAnnouncement(c: { kind: string; position?: number; ti
 }
 
 /** Sponsors with a recorded signing line (the v1.5.2 four). Newer sponsors use the generic "sponsor.signed" clip (no new recordings). */
-export const VOICED_SPONSORS: ReadonlySet<string> = new Set(['gridlock', 'brakeline', 'kerbside', 'dustdevil'])
-const SPONSOR_NAMES: Record<string, string> = { 'Gridlock Insurance': 'gridlock', 'Brakeline Pads': 'brakeline', 'Kerbside Coffee': 'kerbside', 'Dust Devil Tyres': 'dustdevil' }
+export const VOICED_SPONSORS: ReadonlySet<string> = new Set(['gridlock', 'brakeline', 'kerbside', 'dustdevil', 'rw-bosch', 'rw-brembo', 'rw-halfords', 'rw-pirelli'])
+const SPONSOR_NAMES: Record<string, string> = { 'Gridlock Insurance': 'gridlock', 'Brakeline Pads': 'brakeline', 'Kerbside Coffee': 'kerbside', 'Dust Devil Tyres': 'dustdevil', Bosch: 'gridlock', Brembo: 'brakeline', Halfords: 'kerbside', Pirelli: 'dustdevil' }
 export function sponsorIdFromTitle(title?: string): string | undefined {
   if (!title) return undefined
   return Object.entries(SPONSOR_NAMES).find(([n]) => title.startsWith(n))?.[1]

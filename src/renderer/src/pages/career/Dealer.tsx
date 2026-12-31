@@ -6,6 +6,8 @@ import {
   SERIES, GRADE_LABEL, CIRCUIT_ONLY_LABEL, RESTRICTED_LABEL, restrictedClassOf, buildPool, buyCar, carBayCheck, flaggedFor, fmtCr, licenceById, makerClubById, mappingRows, seriesBoard, seriesGate, validateModList,
   type CareerCar, type MapStatus, type SeriesId, AREA_LABEL, countryLabel, recTrackCountries, type Area } from '@shared/career'
 import { Card, CardHead, swap } from '../../components/ui'
+import { BrandHero, BRAND_HERO_GRID } from '../../components/career/BrandHero'
+import { DEALER_BRANDS, carsForBrand, dealerBrandById } from '@shared/career'
 import { CarPhoto, NoImageTile, TrackPhoto } from '../../components/career/media'
 import { CarBioPanel } from '../../components/career/CarBio'
 import { Credits } from '../../components/career/parts'
@@ -25,6 +27,7 @@ export function Dealer() {
   const { ask, go } = useCtx()
   const { carLibrary, profile, library, refreshCars, carScanning } = useApp()
   const [series, setSeries] = useState<SeriesId>('hothatch')
+  const [openBrand, setOpenBrand] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
   const [linking, setLinking] = useState<string | null>(null)
   const [trackRegion, setTrackRegion] = useState<'all' | Area>('all')
@@ -38,7 +41,8 @@ export function Dealer() {
   const acScanned = carLibrary.cars.filter((c) => c.sim === 'ac' && c.source === 'scanned')
   const pool = useMemo(() => buildPool(library.entries, st.trackTypes, st.lengthOverrides ?? {}, st.freeRoam?.marks), [library.entries, st.trackTypes, st.lengthOverrides, st.freeRoam])
   const board = seriesBoard(series, pool, all)
-  const list = [...board.cars].sort((a, b) => a.tier - b.tier || a.price - b.price)
+  const brandDef = openBrand ? dealerBrandById(openBrand) : undefined
+  const list = [...(brandDef ? carsForBrand(all, brandDef.brand) : board.cars)].sort((a, b) => a.tier - b.tier || a.price - b.price)
   const recTracks = board.tracks
   const trackAreas = useMemo(() => [...new Set(recTracks.map((t) => t.rec.region).filter((x): x is Area => Boolean(x)))], [recTracks])
   const trackCountryList = useMemo(() => recTrackCountries(trackRegion === 'all' ? recTracks : recTracks.filter((t) => t.rec.region === trackRegion)), [recTracks, trackRegion])
@@ -81,6 +85,16 @@ export function Dealer() {
           </div>
           <Credits value={st.credits} />
         </div>
+        {!brandDef && <div data-testid="dealer-brand-heroes" style={{ ...BRAND_HERO_GRID, marginTop: 14 }}>
+          {DEALER_BRANDS.map((b, i) => {
+            const count = carsForBrand(all, b.brand).length
+            return <BrandHero key={b.id} id={b.id} brand={b.brand} title={b.title} line={`${count} car${count === 1 ? '' : 's'}`} colour={b.colour} locked={false} selected={false} tall={false} delay={i * 0.02} testid={'dealer-brand-' + b.id} onClick={() => setOpenBrand(b.id)} />
+          })}
+        </div>}
+        {brandDef && <div className="row" style={{ gap: 10, marginTop: 14, alignItems: 'center' }}>
+          <button className="btn sm" data-testid="dealer-back" onClick={() => setOpenBrand(null)}>All manufacturers</button>
+          <h2 style={{ margin: 0, fontSize: 24, color: brandDef.colour }}>{brandDef.title}</h2>
+        </div>}
         <div className="row" style={{ gap: 10, marginTop: 14, alignItems: 'center' }}>
           {editing ? (
             <input className="input" style={{ maxWidth: 380 }} autoFocus defaultValue={name} onBlur={(e) => { save({ ...st, seriesNames: { ...st.seriesNames, [series]: e.target.value.trim() || sDef.name } }); setEditing(false) }} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} />
@@ -94,8 +108,8 @@ export function Dealer() {
         {bay.cap && <div className={`chip ${bay.cap.free ? 'green' : 'amber'}`} data-testid="dealer-bays" style={{ marginTop: 10 }}>{bay.cap.name}: {bay.cap.used}/{bay.cap.capacity} bays used · {bay.cap.free ? `${bay.cap.free} free bay${bay.cap.free === 1 ? '' : 's'} ready for a car` : bay.cap.canAddBay ? 'no free bay — buy an extra bay in the Garage' : 'no free bay — move up a garage tier in the Garage'}</div>}
       </Card>
 
-      <AnimatePresence mode="wait">
-        <motion.div key={series} variants={swap} initial="hidden" animate="show" exit="exit" className="grid" data-testid="series-cars" data-count={list.length} style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(330px, 1fr))', gap: 14, marginTop: 14 }}>
+      {brandDef && <AnimatePresence mode="wait">
+        <motion.div key={openBrand ?? series} variants={swap} initial="hidden" animate="show" exit="exit" className="grid" data-testid="series-cars" data-count={list.length} style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(330px, 1fr))', gap: 14, marginTop: 14 }}>
           {!list.length && <div data-testid="series-cars-empty" className="dim" style={{ fontSize: 13 }}>No eligible cars are listed for {sDef.short}. The researched list for this series has not been loaded.</div>}
           {list.map((c) => {
             const rows = mappingRows(c, carLibrary.cars, ownedSims as never, st.links[c.id]).filter((r) => r.sim === 'ac')
@@ -110,7 +124,7 @@ export function Dealer() {
                 <div className="row spread" style={{ alignItems: 'flex-start' }}>
                   <div>
                     <div style={{ fontWeight: 800, fontSize: 15 }}>{c.name}{isNew && <span className="chip cyan" data-testid="dealer-new" style={{ fontSize: 9.5, marginLeft: 6 }}>New</span>}</div>
-                    <div className="dim" style={{ fontSize: 11.5 }}>{c.grade ? <span className="chip amber" data-testid="s-class-chip" style={{ fontSize: 10, marginRight: 6 }}>{GRADE_LABEL[c.grade]}</span> : `Tier ${c.tier}`}{c.rec ? ` · ${c.rec.tierLabel}` : ''} · {c.era}{c.drivetrain ? ` · ${c.drivetrain}` : ''}</div>
+                    <div className="dim" style={{ fontSize: 11.5 }}>{c.grade ? <span className="chip amber" data-testid="s-class-chip" style={{ fontSize: 10, marginRight: 6 }}>{(GRADE_LABEL as Record<string, string>)[c.grade]}</span> : `Tier ${c.tier}`}{c.rec ? ` · ${c.rec.tierLabel}` : ''} · {c.era}{c.drivetrain ? ` · ${c.drivetrain}` : ''}</div>
                   </div>
                   <div className="mono" style={{ fontWeight: 900, fontSize: 16 }}>{fmtCr(c.price)}</div>
                 </div>
@@ -160,6 +174,9 @@ export function Dealer() {
                   <button className="btn primary sm" data-testid={`dealer-view-${c.id}`} onClick={() => { (window as unknown as Record<string, unknown>).__apexShowroomCar = c.id; go('garage'); setTimeout(() => window.dispatchEvent(new CustomEvent('apex:open-showroom', { detail: { carId: c.id } })), 200) }} style={{ background: 'linear-gradient(90deg,#ff6041,#de4c24)', borderColor: '#ff6041' }}>View in dealership</button>
                   <button className="btn sm" onClick={() => setLinking(linking === c.id ? null : c.id)} disabled={!acScanned.length} title={acScanned.length ? '' : 'Scan your AC cars first (Cars page)'}><Link2 size={13} /> {st.links[c.id] ? 'Relink' : 'Link car'}</button>
                   {owned > 0 && <span className="chip green" style={{ fontSize: 10 }}>Owned ×{owned}</span>}
+                  <button className="btn primary sm" data-testid={`dealer-buy-${c.id}`} disabled={!st.garage || !afford || tryoutPending(st) || slotsFree < 1} onClick={() => buy(c)}>{!afford ? 'Not enough credits' : 'Buy'}</button>
+                  {lockedGate && <span className="chip amber" style={{ fontSize: 10 }}>Race entry: {lockedGate.reason ?? 'not eligible yet'}</span>}
+                  {(c.needsInstall || (rows.length > 0 && rows.every((r) => r.status !== 'installed' && r.status !== 'linked-mod'))) && <span className="chip amber" style={{ fontSize: 10 }}>Needs install before it can race</span>}
                 </div>
                   )
                 })()}
@@ -167,7 +184,7 @@ export function Dealer() {
             )
           })}
         </motion.div>
-      </AnimatePresence>
+      </AnimatePresence>}
 
       <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="series-tracks" data-count={recTracks.length}>
         <CardHead title={`Recommended tracks · ${sDef.short}`} right={<span className="dim" style={{ fontSize: 11 }}>From Apex's researched list (Assetto World + stock Kunos), checked 17 Dec 2026{club ? ` · ${sDef.short} uses the ${SERIES.find((s) => s.id === club.parent)!.short} list` : ''}</span>} />
@@ -223,7 +240,7 @@ export function Dealer() {
         <CardHead title={`Standings · ${sDef.short}`} right={<span className="dim" style={{ fontSize: 11 }}>{tableSeason ? `Season ${tableSeason.number}${tableSeason.done ? ' · finished' : ''}` : 'No season yet'}</span>} />
         {tableSeason ? standings(tableSeason).slice(0, 12).map((r, i) => (
           <div key={r.id} data-testid="series-standing" className="row spread" style={{ fontSize: 13, padding: '5px 0', borderTop: '1px solid var(--line)', fontWeight: r.id === 'me' ? 800 : 400 }}>
-            <span>P{i + 1} · {r.name}</span><span className="mono">{r.points}</span>
+            <span>P{i + 1} · {r.name}</span><span className="mono">{r.points}{r.penalty ? ` (${r.penalty > 0 ? '+' : ''}${r.penalty})` : ''}</span>
           </div>
         )) : <div data-testid="series-standings-empty" className="dim" style={{ fontSize: 13 }}>No championship table yet. Enter a season and the points for {sDef.short} will show here, including your rivals.</div>}
       </Card>

@@ -1,5 +1,6 @@
 // Sponsor slots, contract terms and season reviews. Offers themselves are written by the inbox.
 import { SPONSORS, type SponsorDef } from './catalog'
+import { restoreSponsorId } from './brandRestore'
 import { news, type CareerState } from './engine'
 
 export type SponsorDeal = CareerState['sponsors'][number]
@@ -84,6 +85,8 @@ export function sponsorClash(st: Pick<CareerState, 'sponsors'>, sp: SponsorDef):
 
 export function migrateSponsors(st: CareerState): CareerState {
   const sponsors = (st.sponsors ?? []).map((s) => {
+    const id = restoreSponsorId(s.id)
+    s = id === s.id ? s : { ...s, id }
     const def = SPONSORS.find((d) => d.id === s.id)
     if (!def || s.lengthId) return s
     return { ...sponsorDeal(def, s.since), met: s.met ?? [] }

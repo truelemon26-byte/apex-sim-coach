@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import {
   FACILITIES, GARAGES, LIVERIES, SKIN_UNLOCK_PRICE, STAGES, STAGE_EVENT_TIER, STAGE_LABEL, STAGE_SETUP_FOCUS,
   applyLivery, buyFacility, buyGarage, buyLivery, buySlot, fmtCr, garageById, idForStage, liveryPrice, sellBlocker, sellCar, sellValue, setSkin, stagePower, stageSpecFor, unlockSkin, upgradeCar, upgradeCost,
-  type CareerCar, type OwnedCar
+  type CareerCar, type OwnedCar, isRallySeries
 } from '@shared/career'
 import { Card, CardHead, Tabs, swap } from '../../components/ui'
 import { GarageCollection } from '../../components/career/garage'
@@ -150,7 +150,7 @@ function Upgrades({ own, def }: { own: OwnedCar; def: CareerCar }) {
   // v1.5.5: upgrades = power. Stock bhp from the scanned AC car (ui_car.json), the field-wide restrictor ladder from stageSpec.ts
   const acFolder = acIdOf(st, def, own)
   const stockBhp = carLibrary.cars.find((c) => c.sim === 'ac' && c.id.toLowerCase() === acFolder?.toLowerCase())?.bhp ?? null
-  const rally = def.series === 'rally' || def.series === 'offroad'
+  const rally = isRallySeries(def.series)
   const ac = def.sims.find((m) => m.sim === 'ac')
   const setup = stageSetup(def, own.stage, null, library.entries, profile.level === 'casual')
   const season = st.seasons.find((s) => !s.done && s.carUid === own.uid)

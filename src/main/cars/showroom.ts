@@ -59,7 +59,7 @@ export async function listSkins(root: string): Promise<string[]> {
   if (!existsSync(skins)) return []
   const out: string[] = []
   for (const d of await names(skins)) {
-    if (d.startsWith('.')) continue
+    if (d.startsWith('.') || d.toLowerCase() === 'apex_player') continue
     try { if ((await fs.stat(join(skins, d))).isDirectory()) out.push(d) } catch { /* skip */ }
   }
   return out

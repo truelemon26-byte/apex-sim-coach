@@ -143,6 +143,10 @@ export const useApp = create<State>((set, get) => ({
     api.telemetry.onDetected((d) => set({ detected: d as string | null }))
     api.telemetry.onCallout((c) => set({ callout: { ...(c as { text: string; corner: string; lost: number; segments?: { id?: string; text: string; open?: boolean }[] }), at: Date.now() } }))
     api.sessions.onChanged(() => get().refreshSessions())
+    api.display?.onChanged?.((p) => {
+      const d = p as { displayMode?: Settings['displayMode']; windowedBounds?: Settings['windowedBounds'] }
+      if (d?.displayMode) set({ settings: { ...get().settings, displayMode: d.displayMode, ...(d.windowedBounds ? { windowedBounds: d.windowedBounds } : {}) } })
+    })
     // driving time is accumulated in the main process while a sim is connected
     api.progress.onChanged((p) => set({ progress: p as Progress }))
   },

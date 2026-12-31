@@ -3,7 +3,7 @@ import { BriefingExtras } from '../../components/career/BriefingExtras'
 import { BriefingBoard } from '../../components/career/BriefingBoard'
 import { AiDifficultyChart } from '../../components/career/AiDifficultyChart'
 import { Skull } from 'lucide-react'
-import { HARDCORE_BANNER, hardcoreRules, roundBadges, CIRCUIT_ONLY_LABEL, restrictionFor, CSP_DAMAGE_NOTE, buildPool, SERIES_GROUP, isCompleteCircuit } from '@shared/career'
+import { HARDCORE_BANNER, hardcoreRules, roundBadges, CIRCUIT_ONLY_LABEL, restrictionFor, CSP_DAMAGE_NOTE, buildPool, SERIES_GROUP, isCompleteCircuit, isRallySeries } from '@shared/career'
 import { isRetiredTrack } from '@shared/tracklib/retired'
 import { Car, Flag, Gamepad2, Headphones, Play, Rocket, Square, Timer, Users, Volume2 } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useState } from 'react'
@@ -66,7 +66,7 @@ export function Weekend() {
       const sorted = [...f.season.rivals].sort((a, b) => (a.teamId === f.season.playerTeam ? -1 : 0) - (b.teamId === f.season.playerTeam ? -1 : 0) || (Number(a.teamId?.slice(2)) || 0) - (Number(b.teamId?.slice(2)) || 0))
       const paired = sorted.map((r) => ({ p: rs.rivalRoster.find((p) => p.series === f.season.series && p.name === r.name)!, teamId: r.teamId })).filter((x) => !!x.p)
       const rivals = paired.map((x) => x.p)
-      const junior = f.season.series === 'f2' || f.season.series === 'f3'
+      const junior = f.season.series === 'f2' || f.season.series === 'f3' || f.season.series === 'transit'
       const gridModel = junior ? juniorRoundModel(f.season.series, Math.max(0, (f.round.index ?? 1) - 1), model, installed.map((c) => c.id)) : model
       const mate = f.season.playerTeam ? f.season.rivals.find((r) => r.teamId === f.season.playerTeam) : undefined
       const teammateStance = mate ? (f.season.points >= mate.points ? 'lead' as const : 'chase' as const) : undefined
@@ -99,7 +99,7 @@ export function Weekend() {
       ]}
       actions={<><button className="btn primary" onClick={() => go('season')}><Flag size={14} /> Open the calendar</button><button className="btn" onClick={() => go(st.cars.length ? 'garage' : 'dealer')}>{st.cars.length ? 'Your garage' : 'Dealership'}</button><button className="btn ghost" onClick={() => go('about')}>How launching works</button></>} />
   )
-  const rally = f.season.series === 'rally' || f.season.series === 'offroad'
+  const rally = isRallySeries(f.season.series)
   const ev = EVENT_TIERS[f.season.tier - 1]
   const stage = round.stage ?? own.stage
   // v1.5.3: rally cars run timed stages; Clubman cars on street / rally roads run a full-length sprint vs the AI
@@ -289,6 +289,18 @@ export function Weekend() {
           </div>
         </Card>
       )}
+
+      {round.stewards?.length ? (
+        <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="stewards-report">
+          <CardHead icon={<Flag size={16} />} title="Stewards’ report" right={<span className="dim" style={{ fontSize: 11 }}>Judged after the race · league points</span>} />
+          {round.stewards.map((o, i) => (
+            <div key={i} className="row spread" style={{ fontSize: 12.5, padding: '4px 0', borderTop: '1px solid var(--line)' }}>
+              <span>Lap {o.lap} · {o.note} · car {o.offender}{o.victim != null ? ` → car ${o.victim}` : ''}</span>
+              <span className="mono">{o.victim != null ? `−${o.points} / +${o.points}` : `−${o.points}`}</span>
+            </div>
+          ))}
+        </Card>
+      ) : null}
 
       <div style={{ marginTop: 16 }}><HowLaunching compact /></div>
 

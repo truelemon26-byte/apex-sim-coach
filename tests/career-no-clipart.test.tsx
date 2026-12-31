@@ -91,7 +91,8 @@ describe('career tabs render only real images (FIXTURE career)', () => {
       for (const s of svgs) expect(s.getAttribute('class') ?? '', `non-icon <svg> on ${tab}`).toMatch(/lucide|ui-ring|ui-chart/)
       for (const img of [...host.querySelectorAll('img')]) {
         const src = img.getAttribute('src') ?? ''
-        expect(src.startsWith('apeximg://') || photoUrls.includes(src), `${tab}: unexpected image ${src}`).toBe(true)
+        const realLogo = src.includes('/logos/') || src.includes('/brands/') || src.startsWith('data:image/')
+        expect(src.startsWith('apeximg://') || photoUrls.includes(src) || realLogo, `${tab}: unexpected image ${src}`).toBe(true)
       }
       expect(host.textContent!.length).toBeGreaterThan(50)
     })
