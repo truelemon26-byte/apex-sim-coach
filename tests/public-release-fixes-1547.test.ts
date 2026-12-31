@@ -234,7 +234,7 @@ describe('Apex Career Sim Beta 1.0 rename', () => {
     expect(pkg.name).toBe('apex-sim-coach')
     const yml = readFileSync(resolve(ROOT, 'electron-builder.yml'), 'utf8')
     expect(yml).toContain('productName: Apex Career Sim')
-    expect(yml).toContain('artifactName: Apex-Career-Sim-Drive-${version}-drive-22-Setup.')
+    expect(yml).toContain('artifactName: Apex-Career-Sim-Drive-${version}-drive-24-Setup.')
     expect(readFileSync(resolve(ROOT, 'src/main/index.ts'), 'utf8')).toContain("app.setPath('userData', join(app.getPath('appData'), 'Apex Sim Coach'))")
   })
 

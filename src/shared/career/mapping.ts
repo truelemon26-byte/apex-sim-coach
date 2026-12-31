@@ -5,6 +5,7 @@ import type { CarEntry } from '../cars'
 import { acStockStatus } from './acStock'
 import { recCars, matchRecCar } from './recommended'
 import { BODY, SERIES, norm, type CareerCar, type SeriesId, type SimMapping, type Stage } from './catalog'
+import carBrands from './data/car-brands.json'
 
 export interface CarLink { sim: SimId; carId: string; name: string; auto?: boolean; source?: 'scanner' | 'manual' | 'modlist'; how?: 'folder-guess' | 'thumbnail-hint' | 'name' }
 /** Recommended mod list plug-in format (e.g. from Assetto World research). */
@@ -87,7 +88,8 @@ export function allCareerCars(modList: ModListEntry[] = []): CareerCar[] {
     out.push({ id: `mod-${slug(m.carName)}`, series: m.series, tier: m.tier ?? 1, name: m.carName, era: 'mod', price: DEFAULT_PRICE[m.tier ?? 1] ?? 6600,
       drivetrain: 'FWD', class: m.series === 'kart' ? 'kart' : 'road', body: BODY[m.series], sims: [], modNote: 'Recommended mod — install it in Assetto Corsa, then rescan cars.', modUrl: m.url, acFolderGuess: m.acFolderGuess })
   }
-  return out
+  const brands = carBrands as Record<string, { brand: string }>
+  return out.map((car) => car.brand || car.credit?.brand ? car : brands[car.id]?.brand ? { ...car, brand: brands[car.id].brand } : car)
 }
 
 export function validateModList(raw: unknown): { entries: ModListEntry[]; errors: string[] } {

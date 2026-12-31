@@ -464,3 +464,103 @@ mini.png — MINI chrome winged badge
 fiat.svg — Fiat Automobiles roundel
   Source: https://commons.wikimedia.org/wiki/File:Fiat_Automobiles_logo.svg
   File: https://upload.wikimedia.org/wikipedia/commons/1/12/Fiat_Automobiles_logo.svg
+
+Dealership manufacturer badges added for Drive-24
+  mazda.svg — Mazda emblem and wordmark
+  Source: download URL was not re-verified. The installed file is the current black Mazda emblem with the MAZDA wordmark, not the older blue Mazda wordmark.
+  Note: the published mark is near-black, so the tile uses a light backdrop. The artwork is unchanged.
+
+  citroen.svg — Citroën 2022 chevrons and wordmark
+  Source: https://commons.wikimedia.org/wiki/File:Citroen_2022.svg
+  File: https://upload.wikimedia.org/wikipedia/commons/d/dd/Citroen_2022.svg
+  Note: near-black mark, light backdrop only.
+
+  volvo.svg — Volvo iron mark
+  Source: download URL was not re-verified. The installed file is the black Volvo iron mark and wordmark. Commons File:Volvo logo.svg is a different file and was not the one installed.
+  Note: near-black mark, light backdrop only.
+
+  land-rover.svg — Land Rover oval
+  Source: download URL was not re-verified. The installed file is the green and cream Land Rover oval. Commons File:Land Rover 2023.svg is a different black oval and was not the one installed.
+
+  jeep.svg — Jeep wordmark
+  Source: https://commons.wikimedia.org/wiki/File:Jeep_logo.svg
+  File: https://upload.wikimedia.org/wikipedia/commons/0/0d/Jeep_logo.svg
+  Note: near-black wordmark, light backdrop only.
+
+  subaru.svg — Subaru Pleiades
+  Source: download URL was not re-verified. The installed file is the Subaru star cluster with the SUBARU wordmark. Commons File:Subaru logo.svg is a different file and was not the one installed.
+  Note: the wordmark under the stars is dark, so the tile uses a light backdrop.
+
+  ktm.svg — KTM logo
+  Source: https://commons.wikimedia.org/wiki/File:KTM-Logo.svg
+  File: https://upload.wikimedia.org/wikipedia/commons/a/a9/KTM-Logo.svg
+
+  praga.svg — Praga wordmark
+  Source: local file /tmp/logo-src/praga.svg from the earlier Commons download in this release. The Commons file page title was not recovered after the download.
+  Note: near-black wordmark, light backdrop only.
+
+  suzuki.svg — Suzuki 2025 emblem and wordmark
+  Source: https://commons.wikimedia.org/wiki/File:Suzuki_logo_2.svg
+  File: https://upload.wikimedia.org/wikipedia/commons/e/ee/Suzuki_logo_2025_%28vertical%29.svg
+
+  mitsubishi.svg — Mitsubishi three-diamond mark
+  Source: https://commons.wikimedia.org/wiki/File:Mitsubishi_logo.svg
+  File: https://upload.wikimedia.org/wikipedia/commons/5/5a/Mitsubishi_logo.svg
+
+  dallara.svg — Dallara wordmark
+  Source: https://commons.wikimedia.org/wiki/File:Dallara_logo.svg
+  File: https://upload.wikimedia.org/wikipedia/commons/6/60/Dallara_logo.svg
+  Note: the Commons file records its source as Dallara's own site asset dallara_dark.svg.
+
+  ruf.svg — RUF wordmark
+  Source: https://commons.wikimedia.org/wiki/File:Ruf_Automobile_logo.svg
+  File: https://upload.wikimedia.org/wikipedia/commons/9/91/Ruf_Automobile_logo.svg
+
+  cadillac.svg — Cadillac crest
+  Source: https://www.cadillac.com/content/dam/cadillac/na/us/english/ux/share-nav-assets/cadillac-logo.svg
+  Note: the official file is black, so the tile uses a light backdrop.
+
+  gmc.png — GMC logo
+  Source: https://www.gmc.com/content/dam/gmc/na/us/english/primary-nav-icons/gmc-logo-rgb-vert-neg-wapg-900x281-19PGCB00932.png
+
+  shelby-circle.png — Shelby Cobra circle
+  Source: https://www.shelby.com/images/ShelbyLogoCircle2.png
+
+  ginetta.svg — Ginetta wordmark, light version
+  Source: https://www.ginetta.com/wp-content/themes/ginetta/img/general/logo/ginetta-light.svg
+
+  tatuus.svg — Tatuus wordmark, white version for dark tiles
+  Source: https://www.tatuus.it/tatuus-logo-korus-group-white.svg
+  Page: https://www.tatuus.it/en
+
+  oreca.svg — ORECA wordmark, white version
+  Source: https://www.oreca.com/img/b1cf34f2d7e8b786170bdced935ea8e179fa0324-119x20.svg
+  Page: https://www.oreca.com/en/
+
+  adess.png — ADESS wordmark
+  Source: https://www.adess-ag.com/images/content/logos/logo-adess.png
+  Note: official file is 400×111 with transparency. No larger official file was published on the site.
+
+  chevrolet.svg, skoda.svg, maserati.png, jaguar.png, aston-martin.png — already in the repository and used on the dealership tiles.
+  Source: original download URLs were not recovered in this pass. The files are the Chevrolet bowtie, the Škoda winged arrow, the Maserati trident oval, the Jaguar leaping cat, and the Aston Martin wings.
+
+  Not installed, text tile kept:
+  Lada — lada.ru did not return the current boat emblem. Commons File:Lada.svg is an older script mark and was not used. The Lada tile stays text until a genuine current badge is available.
+  mygale.png — Mygale racing-car constructor logo, the official mark published on mygale.fr
+  Source: http://www.mygale.fr
+  File: https://upload.wikimedia.org/wikipedia/en/6/6e/Mygale_Logo.jpg
+  Page: https://en.wikipedia.org/wiki/File:Mygale_Logo.jpg
+  Note: mygale.fr now redirects to Ligier Automotive. The file used is the official Mygale logo recorded from that site. The orange field is part of the published mark and was kept.
+  Glickenhaus — the repository PNG has a solid green background and was not used.
+
+Dealership manufacturer data
+  Stock Kunos cars use the brand field from ui_car.json, read from the installed stock car list at https://demo.assettohosting.com/api/cars (31 Dec 2026). Lotus 98T is branded "Lotus Classic Cars" in that file and is listed under Lotus.
+  Mod cars use the Brand field on their Assetto World car page, which is the brand published for that mod. A scanned or linked car uses its own ui_car.json brand when the content scan has read it.
+  Brand "Other" is not treated as a manufacturer.
+  A catalogue name that starts with the maker is recorded as that maker: VW Beetle club racer, VW Gol classic, VW Lupo GTI, VW Passat classic, Volkswagen Polo GTS (TS Cup) and Volkswagen Polo RX are Volkswagen. Mygale-21 Formule 4 GEN 2 is Mygale.
+
+Fox Racing alloy-brand logo
+  fox-racing.png — official Fox Wheels shield, prepared on the same 320×200 transparent canvas as the other alloy-brand logos
+  Source: https://fox-wheels.co.uk/wp-content/uploads/2024/08/logo-64-97.svg
+  Page: https://www.fox-wheels.co.uk/
+  Note: the official file is the dark shield (#1d1d1b). The menu plate uses the same white treatment as the OZ Racing and BBS logos so the mark stays readable on the dark tile. Geometry is the official file, not a redraw.

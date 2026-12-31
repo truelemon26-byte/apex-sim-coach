@@ -19,6 +19,7 @@ import { roundConditions, seasonStartDay } from '@shared/career'
 import { SeasonChip, TimeBadge } from '../../components/career/conditions'
 import { TierLadderCard } from '../../components/career/TierProfileCard'
 import { CareerLadderCard } from '../../components/career/CareerLadderCard'
+import { SeriesBoard } from './SeriesBoard'
 
 const TYPES = Object.keys(TRACK_TYPE_LABEL) as TrackType[]
 
@@ -31,6 +32,7 @@ export function Season() {
       <SeasonHistory />
       <CareerLadderCard />
       <TierLadderCard series={season?.series} />
+      <SeriesBoard />
       <Logistics />
     </div>
   )

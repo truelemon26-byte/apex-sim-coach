@@ -16,14 +16,17 @@ describe('series board', () => {
     }
   })
 
-  it('the dealership renders those lists, plus standings, entry and prize, and never a blank card', () => {
-    const src = readFileSync(new URL('../src/renderer/src/pages/career/Dealer.tsx', import.meta.url), 'utf8')
-    for (const id of ['series-cars', 'series-tracks', 'series-rounds', 'series-standings', 'series-entry', 'series-prize']) {
-      expect(src, id).toContain(`data-testid="${id}"`)
+  it('the season page renders tracks, rounds, standings, entry and prize, and the dealership does not', () => {
+    const dealer = readFileSync(new URL('../src/renderer/src/pages/career/Dealer.tsx', import.meta.url), 'utf8')
+    const board = readFileSync(new URL('../src/renderer/src/pages/career/SeriesBoard.tsx', import.meta.url), 'utf8')
+    for (const id of ['series-tracks', 'series-rounds', 'series-standings', 'series-entry', 'series-prize']) {
+      expect(board, id).toContain(`data-testid="${id}"`)
+      expect(dealer, id).not.toContain(`data-testid="${id}"`)
     }
-    expect(src).toContain('series-cars-empty')
-    expect(src).toContain('series-tracks-empty')
-    expect(src).toContain('series-standings-empty')
-    expect(src).toContain('seriesBoard(')
+    expect(dealer).toContain('data-testid="series-cars"')
+    expect(dealer).toContain('series-cars-empty')
+    expect(board).toContain('series-tracks-empty')
+    expect(board).toContain('series-standings-empty')
+    expect(board).toContain('seriesBoard(')
   })
 })

@@ -87,7 +87,7 @@ nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
-  artifactName: Apex-Career-Sim-Drive-${version}-drive-22-Setup.${ext}
+  artifactName: Apex-Career-Sim-Drive-${version}-drive-24-Setup.${ext}
   # Drive-21 packs the full-quality Fox alloys, so the NSIS payload is over 2 GiB.
   # Stock NSIS cannot mmap that archive; NSISBI builds the large installer.
   customNsisBinary:

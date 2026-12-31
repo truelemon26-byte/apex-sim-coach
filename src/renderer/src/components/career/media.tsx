@@ -120,7 +120,7 @@ export function NoImageTile({ name, sub, url, height, width, compact = false, ca
 }
 
 /** Car picture: the installed AC skin preview (studio light sweep + parallax), else a text tile. */
-export function CarPhoto({ car, link, stage = 'street', skin, width = 300, height, label = true, modUrl }: { car: CareerCar; link?: CarLink; stage?: Stage; skin?: string | null; width?: number | string; height?: number; label?: boolean; modUrl?: string }) {
+export function CarPhoto({ car, link, stage = 'street', skin, width = 300, height, label = true, modUrl, fit = 'cover' }: { car: CareerCar; link?: CarLink; stage?: Stage; skin?: string | null; width?: number | string; height?: number; label?: boolean; modUrl?: string; fit?: 'cover' | 'contain' }) {
   const reduce = useCalm()
   const media = useCarMedia(acIdFor(car, link, stage), skin)
   const h = height ?? (typeof width === 'number' ? width * 0.56 : 200)
@@ -129,7 +129,7 @@ export function CarPhoto({ car, link, stage = 'street', skin, width = 300, heigh
       <div data-testid="car-photo" data-reduced={reduce ? '1' : '0'} style={{ position: 'relative', width, height: h, overflow: 'hidden', borderRadius: 14, background: '#0c0f17' }}>
         {media.preview ? (
           <motion.img src={imgUrl(media.preview, media.previewStamp)} alt={`${car.name} — your installed AC skin preview`} initial={reduce ? false : { opacity: 0, scale: 1.08 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: reduce ? 0 : 0.6 }}
-            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: fit }} />
         ) : (
           <NoImageTile name={car.name} url={modUrl ?? car.modUrl} compact={h < 140} car={car} />
         )}

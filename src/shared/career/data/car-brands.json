@@ -1,0 +1,734 @@
+{
+  "hh-abarth500": {
+    "brand": "Abarth",
+    "source": "ui_car.json brand for abarth500"
+  },
+  "hh-mito": {
+    "brand": "Alfa Romeo",
+    "source": "ui_car.json brand for ks_alfa_mito_qv"
+  },
+  "hh-giulietta": {
+    "brand": "Alfa Romeo",
+    "source": "ui_car.json brand for alfa_romeo_giulietta_qv"
+  },
+  "hh-mini-jcw": {
+    "brand": "Mini",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/mini-john-cooper-works-r56-2009-1"
+  },
+  "hh-civic-ek9": {
+    "brand": "Honda",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/honda-civic-type-r-ek9-1"
+  },
+  "hh-205": {
+    "brand": "Peugeot",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/peugeot-205-gti-tt-1"
+  },
+  "hh-audi-s1": {
+    "brand": "Audi",
+    "source": "ui_car.json brand for ks_audi_a1s1"
+  },
+  "tc-audi-tt-cup": {
+    "brand": "Audi",
+    "source": "ui_car.json brand for ks_audi_tt_cup"
+  },
+  "tc-audi-tt-vln": {
+    "brand": "Audi",
+    "source": "ui_car.json brand for ks_audi_tt_vln"
+  },
+  "gt4-lotus-exige-v6-cup": {
+    "brand": "Lotus",
+    "source": "ui_car.json brand for lotus_exige_v6_cup"
+  },
+  "gt4-lotus-evora-gtc": {
+    "brand": "Lotus",
+    "source": "ui_car.json brand for lotus_evora_gtc"
+  },
+  "sc-nissan-gtr": {
+    "brand": "Nissan",
+    "source": "ui_car.json brand for ks_nissan_gtr"
+  },
+  "sc-mercedes-sls": {
+    "brand": "Mercedes-Benz",
+    "source": "ui_car.json brand for mercedes_sls"
+  },
+  "sc-mclaren-570s": {
+    "brand": "McLaren",
+    "source": "ui_car.json brand for ks_mclaren_570s"
+  },
+  "sc-audi-r8-plus": {
+    "brand": "Audi",
+    "source": "ui_car.json brand for ks_audi_r8_plus"
+  },
+  "sc-mclaren-mp412c": {
+    "brand": "McLaren",
+    "source": "ui_car.json brand for mclaren_mp412c"
+  },
+  "sc-ferrari-458": {
+    "brand": "Ferrari",
+    "source": "ui_car.json brand for ferrari_458"
+  },
+  "sc-porsche-911-gt3-rs": {
+    "brand": "Porsche",
+    "source": "ui_car.json brand for ks_porsche_911_gt3_rs"
+  },
+  "sc-ferrari-488-gtb": {
+    "brand": "Ferrari",
+    "source": "ui_car.json brand for ks_ferrari_488_gtb"
+  },
+  "sc-lamborghini-huracan-perf": {
+    "brand": "Lamborghini",
+    "source": "ui_car.json brand for ks_lamborghini_huracan_performante"
+  },
+  "sc-lamborghini-aventador-sv": {
+    "brand": "Lamborghini",
+    "source": "ui_car.json brand for ks_lamborghini_aventador_sv"
+  },
+  "hc-pagani-huayra": {
+    "brand": "Pagani",
+    "source": "ui_car.json brand for pagani_huayra"
+  },
+  "hc-ferrari-laferrari": {
+    "brand": "Ferrari",
+    "source": "ui_car.json brand for ferrari_laferrari"
+  },
+  "hc-porsche-918-spyder": {
+    "brand": "Porsche",
+    "source": "ui_car.json brand for ks_porsche_918_spyder"
+  },
+  "hc-ferrari-599xx-evo": {
+    "brand": "Ferrari",
+    "source": "ui_car.json brand for ferrari_599xxevo"
+  },
+  "hc-lamborghini-sesto": {
+    "brand": "Lamborghini",
+    "source": "ui_car.json brand for ks_lamborghini_sesto_elemento"
+  },
+  "hc-pagani-huayra-bc": {
+    "brand": "Pagani",
+    "source": "ui_car.json brand for ks_pagani_huayra_bc"
+  },
+  "hc-mclaren-p1": {
+    "brand": "McLaren",
+    "source": "ui_car.json brand for ks_mclaren_p1"
+  },
+  "hc-pagani-zonda-r": {
+    "brand": "Pagani",
+    "source": "ui_car.json brand for pagani_zonda_r"
+  },
+  "hc-mclaren-p1-gtr": {
+    "brand": "McLaren",
+    "source": "ui_car.json brand for ks_mclaren_p1_gtr"
+  },
+  "hc-ferrari-fxx-k": {
+    "brand": "Ferrari",
+    "source": "ui_car.json brand for ks_ferrari_fxx_k"
+  },
+  "f3-tatuus-fa01": {
+    "brand": "Tatuus",
+    "source": "ui_car.json brand for tatuusfa1"
+  },
+  "f3-lotus-exos-125": {
+    "brand": "Lotus",
+    "source": "ui_car.json brand for lotus_exos_125"
+  },
+  "f2-lotus-exos-125-s1": {
+    "brand": "Lotus",
+    "source": "ui_car.json brand for lotus_exos_125_s1"
+  },
+  "f2-lotus-98t": {
+    "brand": "Lotus Classic Cars",
+    "source": "ui_car.json brand for lotus_98t"
+  },
+  "f1-ferrari-312t": {
+    "brand": "Ferrari",
+    "source": "ui_car.json brand for ferrari_312t"
+  },
+  "f1-ferrari-f138": {
+    "brand": "Ferrari",
+    "source": "ui_car.json brand for ks_ferrari_f138"
+  },
+  "f1-ferrari-sf15t": {
+    "brand": "Ferrari",
+    "source": "ui_car.json brand for ks_ferrari_sf15t"
+  },
+  "f1-ferrari-f2004": {
+    "brand": "Ferrari",
+    "source": "ui_car.json brand for ks_ferrari_f2004"
+  },
+  "f1-ferrari-sf70h": {
+    "brand": "Ferrari",
+    "source": "ui_car.json brand for ks_ferrari_sf70h"
+  },
+  "rec-endurance-mazda-787b": {
+    "brand": "Mazda",
+    "source": "ui_car.json brand for ks_mazda_787b"
+  },
+  "rec-endurance-mercedes-benz-c9": {
+    "brand": "Mercedes-Benz",
+    "source": "ui_car.json brand for ks_mercedes_c9"
+  },
+  "end-porsche-962c-lt": {
+    "brand": "Porsche",
+    "source": "ui_car.json brand for ks_porsche_962c_longtail"
+  },
+  "rec-endurance-audi-r18-e-tron-quattro": {
+    "brand": "Audi",
+    "source": "ui_car.json brand for ks_audi_r18_etron_quattro"
+  },
+  "rec-endurance-toyota-ts040-hybrid": {
+    "brand": "Toyota",
+    "source": "ui_car.json brand for ks_toyota_ts040"
+  },
+  "rec-endurance-porsche-919-hybrid-2015-2016": {
+    "brand": "Porsche",
+    "source": "ui_car.json brand for ks_porsche_919_hybrid_2016"
+  },
+  "vw-polo-classic": {
+    "brand": "Volkswagen",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/volkswagen-polo-6n-1"
+  },
+  "vw-beetle": {
+    "brand": "Volkswagen",
+    "source": "catalogue name VW Beetle club racer"
+  },
+  "vw-gol": {
+    "brand": "Volkswagen",
+    "source": "catalogue name VW Gol classic"
+  },
+  "vw-lupo": {
+    "brand": "Volkswagen",
+    "source": "catalogue name VW Lupo GTI"
+  },
+  "vw-passat": {
+    "brand": "Volkswagen",
+    "source": "catalogue name VW Passat classic"
+  },
+  "hh-polo-gts": {
+    "brand": "Volkswagen",
+    "source": "catalogue name Volkswagen Polo GTS (TS Cup)"
+  },
+  "rally-polo-rx": {
+    "brand": "Volkswagen",
+    "source": "catalogue name Volkswagen Polo RX"
+  },
+  "rec-formula-mygale-21-formule-4-gen-2": {
+    "brand": "Mygale",
+    "source": "catalogue name Mygale-21 Formule 4 GEN 2"
+  },
+  "vw-golf-mk1": {
+    "brand": "Volkswagen",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/volkswagen-golf-gti-mk1-1"
+  },
+  "vw-golf-mk2": {
+    "brand": "Volkswagen",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/volkswagen-golf-mk2-gti"
+  },
+  "vw-scirocco": {
+    "brand": "Volkswagen",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/volkswagen-scirocco-mk1-street-1"
+  },
+  "rally-595": {
+    "brand": "Abarth",
+    "source": "ui_car.json brand for ks_abarth_595ss"
+  },
+  "rally-205": {
+    "brand": "Peugeot",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/peugeot-205-rallye-1900-f2000"
+  },
+  "rally-escort": {
+    "brand": "Ford",
+    "source": "ui_car.json brand for ks_ford_escort_mk1"
+  },
+  "rally-quattro": {
+    "brand": "Audi",
+    "source": "ui_car.json brand for ks_audi_sport_quattro_rally"
+  },
+  "hh-s-scirocco-gts": {
+    "brand": "Volkswagen",
+    "source": "ui_car.json brand stored on the catalogue credit"
+  },
+  "hh-s-gr-yaris": {
+    "brand": "Toyota",
+    "source": "ui_car.json brand stored on the catalogue credit"
+  },
+  "hh-s-a45-amg-awd": {
+    "brand": "Mercedes-Benz",
+    "source": "ui_car.json brand stored on the catalogue credit"
+  },
+  "transit-mk6": {
+    "brand": "Ford",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/ford-transit-1"
+  },
+  "transit-2020": {
+    "brand": "Ford",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/ford-transit"
+  },
+  "transit-mk1": {
+    "brand": "Ford",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/ford-transit-mark-i"
+  },
+  "offroad-land-rover-series-2a": {
+    "brand": "Land Rover",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/land-rover-109-station-wagon-series-iia-1"
+  },
+  "offroad-jeep-cherokee-1984": {
+    "brand": "Jeep",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/jeep-cherokee-1984-2"
+  },
+  "offroad-defender-90": {
+    "brand": "Land Rover",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/land-rover-defender-90"
+  },
+  "offroad-jimny": {
+    "brand": "Suzuki",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/suzuki-jimny-sierra-allgrip"
+  },
+  "offroad-jeep-cj5": {
+    "brand": "Jeep",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/jeep-cj-5"
+  },
+  "offroad-lada-niva": {
+    "brand": "Lada",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/lada-niva"
+  },
+  "offroad-gmc-sierra": {
+    "brand": "GMC",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/mtn-gmc-sierra-2012"
+  },
+  "offroad-gmc-sierra-4x4": {
+    "brand": "GMC",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/mtn-gmc-sierra-2012-4x4"
+  },
+  "offroad-gmc-sierra-balloon": {
+    "brand": "GMC",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/mtn-gmc-sierra-2012"
+  },
+  "offroad-nissan-patrol": {
+    "brand": "Nissan",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/sai-nissan-patrol-2020-4x4"
+  },
+  "offroad-ford-f450-4x4": {
+    "brand": "Ford",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/ford-f-450-platinum-4x4-2"
+  },
+  "offroad-toyota-pickup-sr5": {
+    "brand": "Toyota",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/toyota-pick-up-4x4-offroad-sr5-mrn-desings"
+  },
+  "offroad-ford-ranger-raptor": {
+    "brand": "Ford",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/ford-ranger-raptor"
+  },
+  "pickup-hilux-revo-2021": {
+    "brand": "Toyota",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/toyota-hilux-revo-2021-mt"
+  },
+  "pickup-hilux-arctic": {
+    "brand": "Toyota",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/toyota-hilux-arctic-truck"
+  },
+  "pickup-lc79": {
+    "brand": "Toyota",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/toyota-land-cruiser-j79-pickup"
+  },
+  "pickup-navara-dakar": {
+    "brand": "Nissan",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/dakar-t1-nissan-navara"
+  },
+  "offroad-chevy-silverado-87": {
+    "brand": "Chevrolet",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/chevrolet-silverado-1987"
+  },
+  "offroad-ford-f150-raptor-r": {
+    "brand": "Ford",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/ford-f-150-raptor-r"
+  },
+  "offroad-ford-f450-4x2": {
+    "brand": "Ford",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/ford-f-450-platinum-4x4-2"
+  },
+  "suv-porsche-cayenne": {
+    "brand": "Porsche",
+    "source": "ui_car.json brand for ks_porsche_cayenne"
+  },
+  "suv-porsche-macan": {
+    "brand": "Porsche",
+    "source": "ui_car.json brand for ks_porsche_macan"
+  },
+  "suv-maserati-levante": {
+    "brand": "Maserati",
+    "source": "ui_car.json brand for ks_maserati_levante"
+  },
+  "offroad-range-rover-supercharged": {
+    "brand": "Land Rover",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/land-rover-range-rover-supercharged"
+  },
+  "offroad-bmw-x5-2004": {
+    "brand": "BMW",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/bmw-x5"
+  },
+  "offroad-defender-2021": {
+    "brand": "Land Rover",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/land-rover-defender-2021-1"
+  },
+  "offroad-range-rover-svr": {
+    "brand": "Land Rover",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/tgn-range-rover-sport-svr"
+  },
+  "offroad-land-rover-velar": {
+    "brand": "Land Rover",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/land-rover-velar"
+  },
+  "suv-evoque": {
+    "brand": "Land Rover",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/range-rover-evoque-si4"
+  },
+  "suv-g63": {
+    "brand": "Mercedes-Benz",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/mercedes-benz-g63-amg"
+  },
+  "suv-lc300": {
+    "brand": "Toyota",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/toyota-land-cruiser-300"
+  },
+  "suv-lc200": {
+    "brand": "Toyota",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/toyota-land-cruiser-j200"
+  },
+  "offroad-jeep-grand-cherokee-srt8": {
+    "brand": "Jeep",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/jeep-grand-cherokee-srt8-wk1"
+  },
+  "offroad-bmw-x5m-f85": {
+    "brand": "BMW",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/bmw-x5m-f85-2"
+  },
+  "offroad-jeep-wrangler-rubicon": {
+    "brand": "Jeep",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/jeep-wrangler-rubicon-1"
+  },
+  "suv-pajero-evo": {
+    "brand": "Mitsubishi",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/mitsubishi-pajero-evolution-s1"
+  },
+  "offroad-toyota-hilux-revo": {
+    "brand": "Toyota",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/toyota-hilux-revo-grs"
+  },
+  "offroad-jeep-wrangler-trail": {
+    "brand": "Jeep",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/jeep-wrangler-rubicon"
+  },
+  "offroad-merc-g63": {
+    "brand": "Mercedes-Benz",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/cis-mercedes-benz-g-class-amg-63-w463-akrapovic"
+  },
+  "offroad-subaru-forester-sti": {
+    "brand": "Subaru",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/subaru-forester-sti"
+  },
+  "rec-hothatch-volkswagen-golf-gti-dsg-mrn": {
+    "brand": "Volkswagen",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/volkswagen-golf-gti-dsg-mrn-desings"
+  },
+  "rec-hothatch-hyundai-i20n": {
+    "brand": "Hyundai",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/hyundai-i20n"
+  },
+  "rec-hothatch-renault-clio-iv-rs-edc-trophy-2016-track": {
+    "brand": "Renault",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/renault-clio-iv-rs-edc-trophy-2016-track"
+  },
+  "rec-hothatch-peugeot-208-gti-by-peugeot-sport-2016": {
+    "brand": "Peugeot",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/peugeot-208-gti-by-peugeot-sport-2016"
+  },
+  "rec-hothatch-ford-focus-rs-mk2": {
+    "brand": "Ford",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/ford-focus-rs-mk2"
+  },
+  "rec-hothatch-peugeot-106-rallye-s2": {
+    "brand": "Peugeot",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/peugeot-106-rallye-s2"
+  },
+  "rec-hothatch-renault-clio-williams": {
+    "brand": "Renault",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/renault-clio-williams"
+  },
+  "rec-hothatch-renault-clio-iii-rs-track-spec": {
+    "brand": "Renault",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/renault-clio-iii-rs-track-spec"
+  },
+  "rec-hothatch-fiat-uno-turbo-i-e-1985": {
+    "brand": "Fiat",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/fiat-uno-turbo-ie-1985-1"
+  },
+  "rec-hothatch-ga-opel-corsa-b-1-4i-16v": {
+    "brand": "Opel",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/ga-opel-corsa-b-14i-16v"
+  },
+  "rec-hothatch-peugeot-206-gti-turbo": {
+    "brand": "Peugeot",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/peugeot-206-gti-turbo"
+  },
+  "rec-hothatch-bmw-1m": {
+    "brand": "BMW",
+    "source": "ui_car.json brand for stock car bmw_1m, bmw_1m_s3"
+  },
+  "rec-vwclub-volkswagen-golf-mk2-tuned": {
+    "brand": "Volkswagen",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/volkswagen-golf-mk2-tuned"
+  },
+  "rec-vwclub-volkswagen-corrado-2-9-vr6-rieger": {
+    "brand": "Volkswagen",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/volkswagen-corrado-29-vr6-rieger"
+  },
+  "rec-vwclub-volkswagen-golf-mk2-gti-rallye-turbo-quattro": {
+    "brand": "Volkswagen",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/volkswagen-golf-mk2-gti-rallye-turbo-quattro"
+  },
+  "rec-rally-peugeot-208-r2": {
+    "brand": "Peugeot",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/peugeot-208-r2"
+  },
+  "rec-rally-r2-opel-adam-sport": {
+    "brand": "Opel",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/r2-opel-adam-sport"
+  },
+  "rec-rally-citroen-saxo-kitcar": {
+    "brand": "Citroen",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/citroen-saxo-kitcar"
+  },
+  "rec-rally-peugeot-208-rally-4": {
+    "brand": "Peugeot",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/peugeot-208-rally-4-1"
+  },
+  "rec-rally-r2-ford-fiesta-rally3": {
+    "brand": "Ford",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/r2-ford-fiesta-rally3"
+  },
+  "rec-rally-citroen-c3-r5-rally": {
+    "brand": "Citroen",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/citroen-c3-r5-rally"
+  },
+  "rec-rally-peugeot-208-r5-track-edition": {
+    "brand": "Peugeot",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/peugeot-208-r5-track-edition"
+  },
+  "rec-rally-r5-hyundai-i20": {
+    "brand": "Hyundai",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/r5-hyundai-i20"
+  },
+  "rec-rally-skoda-fabia-r5": {
+    "brand": "Skoda",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/skoda-fabia-r5"
+  },
+  "rec-rally-ford-fiesta-rally2": {
+    "brand": "Ford",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/ford-fiesta-rally2-1"
+  },
+  "rec-rally-wrc-subaru-impreza-99": {
+    "brand": "Subaru",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/wrc-subaru-impreza-99"
+  },
+  "rec-rally-subaru-impreza-s12-wrc": {
+    "brand": "Subaru",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/subaru-impreza-s12-wrc"
+  },
+  "rec-rally-toyota-yaris-2017-wrc": {
+    "brand": "Toyota",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/toyota-yaris-2017-wrc-2"
+  },
+  "rec-rally-ford-fiesta-wrc-2019-extralights": {
+    "brand": "Ford",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/ford-fiesta-wrc-2019-extralights"
+  },
+  "rec-rally-toyota-celica-st185-turbo": {
+    "brand": "Toyota",
+    "source": "ui_car.json brand for stock car ks_toyota_celica_st185"
+  },
+  "rec-touring-renault-laguna-btcc": {
+    "brand": "Renault",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/renault-laguna-btcc"
+  },
+  "rec-touring-ford-mondeo-btcc": {
+    "brand": "Ford",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/btcc-ford-mondeo"
+  },
+  "rec-touring-honda-accord-btcc": {
+    "brand": "Honda",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/honda-accord-btcc"
+  },
+  "rec-touring-volvo-850-btcc": {
+    "brand": "Volvo",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/volvo-850-btcc"
+  },
+  "rec-touring-ford-sierra-rs500-cosworth-btcc": {
+    "brand": "Ford",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/ford-sierra-rs500-cosworth-btcc"
+  },
+  "rec-touring-honda-civic-type-r": {
+    "brand": "Honda",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/honda-civic-type-r-5"
+  },
+  "rec-touring-bmw-m3-e30-group-a": {
+    "brand": "BMW",
+    "source": "ui_car.json brand for stock car bmw_m3_e30, bmw_m3_e30_gra"
+  },
+  "rec-touring-bmw-m3-e30-dtm": {
+    "brand": "BMW",
+    "source": "ui_car.json brand for stock car bmw_m3_e30"
+  },
+  "rec-touring-alfa-romeo-155-ti-v6-1993": {
+    "brand": "Alfa Romeo",
+    "source": "ui_car.json brand for stock car ks_alfa_romeo_155_v6"
+  },
+  "rec-touring-mercedes-benz-190e-evo-ii": {
+    "brand": "Mercedes-Benz",
+    "source": "ui_car.json brand for stock car ks_mercedes_190_evo2"
+  },
+  "rec-touring-bmw-m235i-racing": {
+    "brand": "BMW",
+    "source": "ui_car.json brand for stock car ks_bmw_m235i_racing"
+  },
+  "rec-gt4-ford-mustang-gt4": {
+    "brand": "Ford",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/ford-mustang-gt4-2"
+  },
+  "rec-gt4-bmw-m4-gt4-evo": {
+    "brand": "BMW",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/bmw-m4-gt4-evo"
+  },
+  "rec-gt4-lotus-lm-gt4-emira-2024": {
+    "brand": "Lotus",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/lotus-lm-gt4-emira-2024"
+  },
+  "rec-gt4-mclaren-570s-gt4": {
+    "brand": "McLaren",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/mclaren-570s-gt4"
+  },
+  "rec-gt4-ginetta-gt4-supercup": {
+    "brand": "Ginetta",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/ginetta-gt4-supercup-1"
+  },
+  "rec-gt4-mercedes-benz-amg-gt4": {
+    "brand": "Mercedes-Benz",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/mercedes-benz-amg-gt4-1"
+  },
+  "rec-gt4-porsche-cayman-gt4": {
+    "brand": "Porsche",
+    "source": "ui_car.json brand for stock car ks_porsche_cayman_gt4_clubsport, ks_porsche_cayman_gt4_std"
+  },
+  "rec-gt4-porsche-cayman-gt4-clubsport": {
+    "brand": "Porsche",
+    "source": "ui_car.json brand for stock car ks_porsche_cayman_gt4_clubsport, ks_porsche_cayman_gt4_std"
+  },
+  "rec-gt4-lotus-2-eleven-gt4": {
+    "brand": "Lotus",
+    "source": "ui_car.json brand for stock car lotus_2_eleven, lotus_2_eleven_gt4"
+  },
+  "rec-gt4-maserati-granturismo-mc-gt4": {
+    "brand": "Maserati",
+    "source": "ui_car.json brand for stock car ks_maserati_gt_mc_gt4"
+  },
+  "rec-gt3-bmw-m4-gt3-evo": {
+    "brand": "BMW",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/bmw-m4-gt3-evo"
+  },
+  "rec-gt3-porsche-992-gt3-r": {
+    "brand": "Porsche",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/porsche-992-gt3-r-2"
+  },
+  "rec-gt3-ferrari-296-gt3": {
+    "brand": "Ferrari",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/ferrari-296-gt3-1"
+  },
+  "rec-gt3-mclaren-720s-gt3": {
+    "brand": "McLaren",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/mclaren-720s-gt3-2"
+  },
+  "rec-gt3-mercedes-amg-gt3-evo": {
+    "brand": "Mercedes-Benz",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/mercedes-amg-gt3-evo"
+  },
+  "rec-gt3-chevrolet-corvette-z06-gt3r-2024": {
+    "brand": "Chevrolet",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/chevrolet-corvette-z06-gt3r-2024"
+  },
+  "rec-gt3-bmw-m4-gt3": {
+    "brand": "BMW",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/bmw-m4-gt3-5"
+  },
+  "rec-gt3-mercedes-sls-gt3": {
+    "brand": "Mercedes-Benz",
+    "source": "ui_car.json brand for stock car mercedes_sls_gt3"
+  },
+  "rec-gt3-bmw-z4-gt3": {
+    "brand": "BMW",
+    "source": "ui_car.json brand for stock car bmw_z4_gt3"
+  },
+  "rec-gt3-mclaren-mp4-12c-gt3": {
+    "brand": "McLaren",
+    "source": "ui_car.json brand for stock car mclaren_mp412c, mclaren_mp412c_gt3"
+  },
+  "rec-gt3-ferrari-488-gt3": {
+    "brand": "Ferrari",
+    "source": "ui_car.json brand for stock car ks_ferrari_488_gt3, ks_ferrari_488_gt3_2020"
+  },
+  "rec-gt3-lamborghini-huracan-gt3": {
+    "brand": "Lamborghini",
+    "source": "ui_car.json brand for stock car ks_lamborghini_huracan_gt3"
+  },
+  "rec-gt3-porsche-911-gt3-r-2016": {
+    "brand": "Porsche",
+    "source": "ui_car.json brand for stock car ks_porsche_911_gt3_r_2016, ks_porsche_911_r"
+  },
+  "rec-endurance-adess-nissan-03-lmp3": {
+    "brand": "Adess",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/adess-nissan-03-lmp3"
+  },
+  "rec-endurance-oreca-07-lmp2": {
+    "brand": "Oreca",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/oreca-07-lmp2"
+  },
+  "rec-endurance-ferrari-499p-lmh-2023": {
+    "brand": "Ferrari",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/ferrari-499p-lmh-2023"
+  },
+  "rec-endurance-d-peugeot-9x8-2022-lmh": {
+    "brand": "Peugeot",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/d_peugeot-9x8-2022-lmh"
+  },
+  "rec-endurance-toyota-gr010-hybrid": {
+    "brand": "Toyota",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/toyota-gr010-hybrid"
+  },
+  "rec-endurance-cadillac-v-lmdh": {
+    "brand": "Cadillac",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/cadillac-v-lmdh"
+  },
+  "rec-formula-tatuus-smp-formula-4": {
+    "brand": "Tatuus",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/smp-formula-4"
+  },
+  "rec-formula-dallara-320": {
+    "brand": "Dallara",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/dallara-320-1"
+  },
+  "rec-formula-dallara-f2-2018": {
+    "brand": "Dallara",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/dallara-f2-2018"
+  },
+  "rec-formula-ferrari-sf-25": {
+    "brand": "Ferrari",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/f1-2025-ferrari-sf-25"
+  },
+  "rec-touring-hyundai-i30-n-tcr": {
+    "brand": "Hyundai",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/hyundai-i30-n-tcr-4"
+  },
+  "rec-rally-opel-astra-gsi-16v-gr-a": {
+    "brand": "Opel",
+    "source": "Assetto World Brand field https://www.assettoworld.com/car/opel-astra-gsi-16v-gra"
+  }
+}
