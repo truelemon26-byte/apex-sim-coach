@@ -64,7 +64,8 @@ describe('#2 damage survives AC zeroing carDamage on return to pits', () => {
   })
   it('the Windows build bundles koffi\'s win32-x64 native module (shared memory)', () => {
     const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
-    expect(pkg.scripts['dist:win']).toMatch(/ensure-win-natives\.mjs.*electron-builder.*verify-win-build\.mjs/)
+    expect(pkg.scripts['dist:win']).toBe('node scripts/dist-win.mjs')
+    expect(readFileSync('scripts/dist-win.mjs', 'utf8')).toMatch(/ensure-win-natives\.mjs[\s\S]*electron-builder[\s\S]*verify-win-build\.mjs/)
     expect(readFileSync('electron-builder.yml', 'utf8')).toMatch(/"\*\*\/node_modules\/@koromix\/\*\*"/)
   })
 })

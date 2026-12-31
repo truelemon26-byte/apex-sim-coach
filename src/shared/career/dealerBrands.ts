@@ -191,6 +191,21 @@ export var EXTRA = [{
   brand: "Skip Barber",
   title: "Skip Barber",
   colour: "#111111"
+}, {
+  id: "brand-lexus",
+  brand: "Lexus",
+  title: "Lexus",
+  colour: "#1a1a1a"
+}, {
+  id: "brand-bentley",
+  brand: "Bentley",
+  title: "Bentley",
+  colour: "#0b3d2e"
+}, {
+  id: "brand-dodge",
+  brand: "Dodge",
+  title: "Dodge",
+  colour: "#c8102e"
 }];
 export var DEALER_BRANDS = [{
   id: "vwclub",

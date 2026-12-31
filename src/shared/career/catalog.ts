@@ -13,6 +13,7 @@ import { SPECIAL_SERIES_DEALER_CARS } from './specialSeriesCars'
 import { DRIVE_DEALER_CARS } from './driveCars'
 import { EVENT_DEALER_CARS } from './dealerExtras'
 import { ROAD_LINEUP_CARS } from './roadLineup'
+import { ROAD_MOD_CARS } from './roadMods'
 import { applyCatalogueFacts } from './catalogueOverlay'
 import { seriesForFolder } from './fourByFour'
 import { MAKER_CLUBS, makerClubById, withClubs, type MakerClubId } from './makerClubs'
@@ -379,6 +380,15 @@ CAREER_CARS.push(...DRIVE_DEALER_CARS)
     have.add(car.id)
   }
 }
+// Common road mods that passed a live Assetto World page check.
+{
+  const have = new Set(CAREER_CARS.map((c) => c.id))
+  for (const car of ROAD_MOD_CARS) {
+    if (have.has(car.id)) continue
+    CAREER_CARS.push(car)
+    have.add(car.id)
+  }
+}
 for (const car of CAREER_CARS) Object.assign(car, applyCatalogueFacts(car))
 // Older club and cup ids that the one-category de-duplication folded into the vintage catalogue car.
 for (const [alias, source] of [['rec-touring-bmw-m3-e30-group-a', 'vin-bmw-m3-gra'], ['rec-touring-mercedes-benz-190e-evo-ii', 'vin-merc-190e']] as const) {
@@ -689,10 +699,14 @@ export function rivalNamePool(region?: string | null): { main: string[]; extra: 
 export interface EventTierDef { tier: 1 | 2 | 3 | 4; name: string; entry: number; prize: number[]; raceLaps: number; qualiLaps: number; practiceLaps: number; stages: number }
 /** prize[] = credits for P1..P12 vs pace targets. */
 export const EVENT_TIERS: EventTierDef[] = [
-  // Per-race purses below are flagged estimates. Published figures that were verified are season awards, not race wins:
-  // BARC Speed Championship 2026 pays the season winner £500 (https://www.barc-midlands.co.uk/2026-championship-registration/).
+  // Per-race purses and the Clubman/Intermediate/Expert/Masters entry fees below are flagged estimates.
+  // Published figures that were verified are season fees or season awards, not these per-race purses:
+  // British F4 2026 registration £27,500 per car (BARC 2026 sporting regulations).
+  // GT4 European Series 2026 €34,000 full season and €6,200 per event, excluding VAT.
+  // GT World Challenge Europe 2026 €95,000 full season for Pro/Gold/Silver.
+  // BTCC 2024 driver registration £26,410 plus VAT.
   // British F4 2026 pays cup winners £25,000 toward the next season (https://fiaformula4.com/prizes/).
-  // Race wins are estimated so a club season can still fund the next real-priced car.
+  // Race wins stay estimated so a club season can still fund the next real-priced car.
   { tier: 1, name: 'Clubman', entry: 150, prize: [2000, 1400, 1000, 800, 700, 600, 500, 400, 320, 260, 200, 150], raceLaps: 10, qualiLaps: 3, practiceLaps: 5, stages: 3 },
   { tier: 2, name: 'Intermediate', entry: 400, prize: [4000, 2800, 2000, 1600, 1400, 1200, 1000, 800, 640, 520, 400, 300], raceLaps: 15, qualiLaps: 3, practiceLaps: 6, stages: 4 },
   { tier: 3, name: 'Expert', entry: 900, prize: [8000, 5600, 4000, 3200, 2800, 2400, 2000, 1600, 1280, 1040, 800, 600], raceLaps: 20, qualiLaps: 3, practiceLaps: 6, stages: 5 },
@@ -729,12 +743,28 @@ export const POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1, 0, 0]
 export const pointsForPlace = (position: number) => POINTS[position - 1] ?? 0
 export const CLEAN_LAP_BONUS = 25
 export const CONSISTENCY_BONUS = 200
-/** Per-event consumables by series: tyres (one set) and fuel. Flagged estimates: no published per-series tyre or fuel invoice was verified for these career series. */
-/** Sponsor retainers and team salaries in this catalogue are flagged estimates. No published club-level retainer or salary was verified for these deals. */
+/**
+ * Per-event consumables. Touring, GT4, GT3 and endurance tyre sets use the Michelin
+ * 24H Series 2026 price list, excluding VAT, four tyres, converted at 1 EUR = 0.83448 GBP:
+ * touring 24/61-17 Pilot Sport GT S8M €408; GT4 30/68-18 Pilot Sport Cup GT H2 €601;
+ * GT3 and endurance 31/71-18 Pilot Sport Cup GT H2 €652.
+ * https://www.24hseries.com/gfx/TEAM%20INFO/05%20Michelin%20Tyres/Michelin_24H_SERIES_tyre_prices_2026.pdf
+ * Fuel uses the DESNZ UK unleaded pump price of 148.3p/litre on 21 Dec 2026
+ * (https://assets.publishing.service.gov.uk/media/6b2942e9151adcdc01d0cbb5/Weekly_Fuel_Prices_21-12-26.xlsx).
+ * Litres per event, and tyre/fuel figures for series with no published set price, stay flagged estimates.
+ * Published season entry fees, not used as the per-race club fee: British F4 2026 £27,500
+ * (BARC sporting regulations); GT4 European Series 2026 €34,000 season / €6,200 event;
+ * GT World Challenge Europe 2026 €95,000 season; BTCC 2024 driver registration £26,410 + VAT.
+ */
 export const CONSUMABLES: Record<SeriesId, { tyreSet: number; fuel: number }> = withClubs({
   hothatch: { tyreSet: 220, fuel: 60 }, kart: { tyreSet: 140, fuel: 20 }, vwclub: { tyreSet: 180, fuel: 50 }, rally: { tyreSet: 260, fuel: 70 }, transit: { tyreSet: 200, fuel: 80 }, offroad: { tyreSet: 280, fuel: 90 }, pickup: { tyreSet: 300, fuel: 100 }, suv: { tyreSet: 320, fuel: 100 },
-  touring: { tyreSet: 420, fuel: 120 }, gt4: { tyreSet: 700, fuel: 180 }, gt3: { tyreSet: 1400, fuel: 300 }, supercar: { tyreSet: 1100, fuel: 240 }, hypercar: { tyreSet: 1900, fuel: 420 }, endurance: { tyreSet: 2200, fuel: 520 }, formula: { tyreSet: 900, fuel: 160 }, f3: { tyreSet: 750, fuel: 140 }, f2: { tyreSet: 1200, fuel: 220 }, f1: { tyreSet: 2400, fuel: 380 }
+  touring: { tyreSet: 1362, fuel: 120 }, gt4: { tyreSet: 2006, fuel: 180 }, gt3: { tyreSet: 2176, fuel: 300 }, supercar: { tyreSet: 1100, fuel: 240 }, hypercar: { tyreSet: 1900, fuel: 420 }, endurance: { tyreSet: 2176, fuel: 520 }, formula: { tyreSet: 900, fuel: 160 }, f3: { tyreSet: 750, fuel: 140 }, f2: { tyreSet: 1200, fuel: 220 }, f1: { tyreSet: 2400, fuel: 380 }
 })
+/** Sponsor retainers and team salaries remain flagged estimates. No published club retainer or driver salary was verified for these named deals.
+ * Published club kart meeting fees, not used as the shared Clubman entry: Camberley Kart Club 2026 £65 members / £75 non-members;
+ * Forest Edge Kart Club 2026 £65 / £75; Hunts Kart Racing Club 2026 £80 / £90; Dunkeswell Kart Club 2026 £85 / £95.
+ * The career Clubman entry stays £150 because one fee covers kart, hatch, VW club and rally, and no single published figure covers all four.
+ */
 /** Wear per event as a fraction of car price (plus repairs per incident). */
 export const MAINTENANCE_RATE = 0.012
 export const REPAIR_PER_INCIDENT = 0.004
