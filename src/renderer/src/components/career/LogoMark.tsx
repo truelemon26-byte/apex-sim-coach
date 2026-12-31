@@ -1,16 +1,16 @@
 // @ts-nocheck
-import alfa_romeo_default from '../../assets/brands/alfa-romeo.png'
-import honda_default from '../../assets/brands/honda.png'
-import audi_default from '../../assets/brands/audi.png'
-import ford_default from '../../assets/brands/ford.png'
-import toyota_default from '../../assets/brands/toyota.png'
-import amg_default from '../../assets/brands/amg.png'
-import bmw_default from '../../assets/brands/bmw.png'
-import mclaren_default from '../../assets/brands/mclaren.png'
-import porsche_default from '../../assets/brands/porsche.png'
-import ferrari_default from '../../assets/brands/ferrari.png'
-import lamborghini_default from '../../assets/brands/lamborghini.png'
-import volkswagen_default from '../../assets/brands/volkswagen.png'
+import alfa_romeo_default from '../../assets/brands/alfa-romeo.svg'
+import honda_default from '../../assets/brands/honda.svg'
+import audi_default from '../../assets/brands/audi.svg'
+import ford_default from '../../assets/brands/ford.svg'
+import toyota_default from '../../assets/brands/toyota.svg'
+import amg_default from '../../assets/brands/amg.svg'
+import bmw_default from '../../assets/brands/bmw.svg'
+import mclaren_default from '../../assets/brands/mclaren.svg'
+import porsche_default from '../../assets/brands/porsche.svg'
+import ferrari_default from '../../assets/brands/ferrari.svg'
+import lamborghini_default from '../../assets/brands/lamborghini.svg'
+import volkswagen_default from '../../assets/brands/volkswagen.svg'
 import afcorse_default from '../../assets/logos/afcorse.png'
 import akkodis_default from '../../assets/logos/akkodis.png'
 import akrapovic_default from '../../assets/logos/akrapovic.svg'
@@ -142,6 +142,7 @@ export function logoUrl(id, brand) {
   if (brand && BRAND[brand]) return BRAND[brand];
 }
 export var LIGHT_PLATE = new Set(["ironlynx", "walkenhorst", "demon", "halfords", "praga", "afcorse"]);
+var DARK_BRAND = new Set(["volkswagen", "audi"]);
 export function LogoMark({
   id,
   brand,
@@ -149,7 +150,8 @@ export function LogoMark({
   size = 44
 }) {
   const url = logoUrl(id, brand);
-  const plate = id && LIGHT_PLATE.has(id) ? "rgba(255,255,255,0.94)" : "rgba(8,10,16,0.72)";
+  const teamLogo = !!(id && logoUrl(id));
+  const plate = (id && LIGHT_PLATE.has(id)) || (!teamLogo && brand && DARK_BRAND.has(brand)) ? "rgba(255,255,255,0.94)" : "rgba(8,10,16,0.72)";
   if (url) return <img src={url} alt="" width={size} height={size} style={{
     width: size,
     height: size,
