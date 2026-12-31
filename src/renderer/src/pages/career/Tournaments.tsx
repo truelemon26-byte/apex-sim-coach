@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { careerCarById } from '../../../../shared/career/catalog'
 import { chooseCupCar, cupInvite, cupOf, findCupRound } from '../../../../shared/career/cup'
-import { carBrand } from '../../../../shared/career/dealerBrands'
+import { EXTRA, carBrand } from '../../../../shared/career/dealerBrands'
 import { ENDURANCE_CUPS, activeEndurance, enduranceCupById, enduranceEligible, endurancePitWindows, ownedEnduranceCars, settleEnduranceRound, startEndurance } from '../../../../shared/career/endurance'
 import { ENDURANCE_TROPHY, VINTAGE_PODIUM_TROPHIES, VINTAGE_SEASON_TROPHIES } from '../../../../shared/career/bundledTrophies'
 import { MAKER_CLUBS, clubProgress } from '../../../../shared/career/makerClubs'
@@ -24,14 +24,19 @@ import { CupPage } from './Cup'
 import { useCtx } from './ctx'
 import { tournamentHero } from '../../lib/tournamentHeroes'
 import { ChevronLeft, Flag, Lock, Trophy } from 'lucide-react'
-/** Club hero that hosts the invite cup: the manufacturer of the cup car (VW Club for Volkswagen), else the cup's own series hero. */
-function inviteCupClub(st, series, carId) {
-  const car = carId ? allCareerCars(st.modList).find(c => c.id === carId) ?? careerCarById(carId) : void 0;
-  const brand = car ? carBrand(car) : series === "vwclub" ? "Volkswagen" : void 0;
+/** Club hero that hosts the invite cup: the manufacturer of the cup car. Volkswagen uses the VW Club. Brands without a maker club use their dealer brand page. */
+function brandClubId(brand) {
+  if (!brand) return null;
   if (brand === "Volkswagen") return "vwclub";
-  const club = brand ? MAKER_CLUBS.find(c => c.brand === brand) : void 0;
+  const club = MAKER_CLUBS.find(c => c.brand === brand);
   if (club) return club.id;
-  return series === "vwclub" ? "vwclub" : null;
+  const extra = EXTRA.find(b => b.brand === brand);
+  return extra ? extra.id : null;
+}
+export function inviteCupClub(st, series, carId) {
+  const car = carId ? allCareerCars(st.modList).find(c => c.id === carId) ?? careerCarById(carId) : void 0;
+  const brand = car ? carBrand(car) : series === "vwclub" ? "Volkswagen" : series === "hothatch" ? "Abarth" : series === "touring" ? "BMW" : void 0;
+  return brandClubId(brand);
 }
 /** The club hero the invite cup currently belongs to (running cup, else this season's invitation), or null. */
 export function currentInviteClub(st) {
@@ -207,10 +212,22 @@ export function ClubmanMenu({
     colour: "#35f29a",
     cars: []
   }, ...MAKER_CLUBS];
+  const hosted = new Set([currentInviteClub(st), ...cupOf(st).seasons.map(c => inviteCupClub(st, c.series, c.car.carId))].filter(Boolean));
+  for (const id of hosted) {
+    if (clubs.some(c => c.id === id)) continue;
+    const extra = EXTRA.find(b => b.id === id);
+    if (extra) clubs.push({
+      id: extra.id,
+      short: extra.brand,
+      brand: extra.brand,
+      colour: extra.colour,
+      cars: []
+    });
+  }
   return <div style={{
     display: "grid",
     gap: 12
-  }} data-testid="clubman-menu">{currentInviteClub(st) === null && (activeCup(st) || cupOf(st).seasons.length > 0 || ["pending", "declined", "late", "accepted"].includes(cupInvite(st, cupOptionsNow()).state)) && <div data-testid="clubman-invite-cup"> <CupPage embedded /></div>} <div style={BRAND_HERO_GRID} data-testid="maker-menu">{clubs.map((c, i) => {
+  }} data-testid="clubman-menu"><div style={BRAND_HERO_GRID} data-testid="maker-menu">{clubs.map((c, i) => {
         const cars = c.id === "vwclub" ? allCareerCars(st.modList).filter(car => car.series === "vwclub").map(car => car.id) : c.cars;
         const p = clubProgress(st, c.id, cars);
         return <BrandHero id={c.id} brand={c.brand} title={c.short} line={p.open ? "Invitation earned" : "Locked"} colour={c.colour} locked={!p.open} delay={i * .03} testid={"maker-" + c.id} onClick={() => onOpen({
@@ -429,6 +446,7 @@ export function MakerDetail({
   const {
     go
   } = useCtx();
+  const extra = EXTRA.find(b => b.id === id);
   const club = id === "vwclub" ? {
     id: "vwclub",
     brand: "Volkswagen",
@@ -436,7 +454,14 @@ export function MakerDetail({
     short: "VW Club",
     colour: "#35f29a",
     cars: allCareerCars(st.modList).filter(c => c.series === "vwclub").map(c => c.id)
-  } : MAKER_CLUBS.find(c => c.id === id);
+  } : MAKER_CLUBS.find(c => c.id === id) ?? (extra ? {
+    id: extra.id,
+    brand: extra.brand,
+    name: extra.brand,
+    short: extra.brand,
+    colour: extra.colour,
+    cars: allCareerCars(st.modList).filter(c => carBrand(c) === extra.brand).map(c => c.id)
+  } : void 0);
   const p = clubProgress(st, club.id, club.cars);
   const catalog = allCareerCars(st.modList);
   const won = st.trophies.some(t => (t.award ?? "").includes(club.id) || (t.title + t.detail).toLowerCase().includes(club.brand.toLowerCase()));

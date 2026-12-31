@@ -20,6 +20,9 @@ import lamborghini_default from '../../assets/brands/lamborghini.png'
 import pagani_default from '../../assets/brands/pagani.png'
 import nissan_default from '../../assets/brands/nissan.png'
 import volkswagen_default from '../../assets/brands/volkswagen.png'
+import abarth_default from '../../assets/brands/abarth.png'
+import mini_default from '../../assets/brands/mini.png'
+import fiat_default from '../../assets/brands/fiat.svg'
 
 export var BRAND_LOGOS = {
   'club-alfa-romeo': alfa_romeo_default,
@@ -40,7 +43,10 @@ export var BRAND_LOGOS = {
   'club-lamborghini': lamborghini_default,
   'club-pagani': pagani_default,
   'club-nissan': nissan_default,
-  vwclub: volkswagen_default
+  vwclub: volkswagen_default,
+  'brand-abarth': abarth_default,
+  'brand-mini': mini_default,
+  'brand-fiat': fiat_default
 }
 
 export var BRAND_HERO_GRID = {
