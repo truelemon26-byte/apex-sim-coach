@@ -19,7 +19,7 @@ run(process.execPath, ['scripts/ensure-win-natives.mjs'])
 run(process.execPath, ['scripts/ensure-nsisbi.mjs'])
 run(process.platform === 'win32' ? 'npx.cmd' : 'npx', ['electron-vite', 'build'])
 const nsisDir = join(homedir(), '.cache', 'apex-nsisbi', 'bundle')
-run(process.platform === 'win32' ? 'npx.cmd' : 'npx', ['electron-builder', '--win', 'nsis', '--x64'], {
+run(process.platform === 'win32' ? 'npx.cmd' : 'npx', ['electron-builder', '--win', 'nsis', '--x64', '--publish', 'never'], {
   ELECTRON_BUILDER_NSIS_DIR: nsisDir,
 })
 run(process.execPath, ['scripts/verify-win-build.mjs'])
