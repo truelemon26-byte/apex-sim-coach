@@ -36,6 +36,13 @@ describe('career media from the user\'s AC install', () => {
     const entries = [{ key: 'ac:reims', sim: 'ac' as const, name: 'Reims', folder: 'reims_gueux_1950', layout: 'full', path: mod, source: 'scanned' as const, aliases: [] }]
     expect(trackMedia('reims_gueux_1950', undefined, entries as never).preview).toBe(join(mod, 'ui', 'full', 'Preview.PNG'))
   })
+  it('finds an Avus preview in a layout folder when the file name case differs', () => {
+    const mod = join(root, 'content', 'tracks', 'avus')
+    mkdirSync(join(mod, 'ui', 'gp'), { recursive: true })
+    writeFileSync(join(mod, 'ui', 'gp', 'Preview.PNG'), 'x')
+    const entries = [{ key: 'ac:avus', sim: 'ac' as const, name: 'Avus', folder: 'avus', layout: 'gp', path: mod, source: 'scanned' as const, aliases: [] }]
+    expect(trackMedia('avus', undefined, entries as never).preview).toBe(join(mod, 'ui', 'gp', 'Preview.PNG'))
+  })
   it('uses ui/preview.jpg when a car has no skin preview', async () => {
     const dir = join(root, 'content', 'cars', 'maserati_250f')
     mkdirSync(join(dir, 'ui'), { recursive: true })

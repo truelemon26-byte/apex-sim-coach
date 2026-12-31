@@ -26,8 +26,16 @@ describe('dealership catalogue facts', () => {
 
   it('a Formula 4 car is priced above £30,000', () => {
     const f4 = catalog.find((c) => c.id === 'rec-formula-tatuus-smp-formula-4')
-    expect(f4?.price).toBeGreaterThan(30000)
+    expect(f4?.price).toBe(81779)
     expect(f4?.priceBasis).toBe('published-cap')
+    expect(f4?.priceSourceUrl).toMatch(/^https:\/\//)
+  })
+
+  it('championship prize, starting credits, and the Clubman win purse match the recorded economy figures', async () => {
+    const { CHAMPIONSHIP_BASE, EVENT_TIERS, STARTING_CREDITS } = await import('../src/shared/career/catalog')
+    expect(CHAMPIONSHIP_BASE).toBe(25000)
+    expect(EVENT_TIERS[0].prize[0]).toBe(2000)
+    expect(STARTING_CREDITS).toBe(78000)
   })
 
   it('every car referenced by a tournament, cup, prize, try-out or formula team is in the dealership', () => {

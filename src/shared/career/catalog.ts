@@ -729,7 +729,8 @@ export const POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1, 0, 0]
 export const pointsForPlace = (position: number) => POINTS[position - 1] ?? 0
 export const CLEAN_LAP_BONUS = 25
 export const CONSISTENCY_BONUS = 200
-/** Per-event consumables by series: tyres (one set) and fuel. */
+/** Per-event consumables by series: tyres (one set) and fuel. Flagged estimates: no published per-series tyre or fuel invoice was verified for these career series. */
+/** Sponsor retainers and team salaries in this catalogue are flagged estimates. No published club-level retainer or salary was verified for these deals. */
 export const CONSUMABLES: Record<SeriesId, { tyreSet: number; fuel: number }> = withClubs({
   hothatch: { tyreSet: 220, fuel: 60 }, kart: { tyreSet: 140, fuel: 20 }, vwclub: { tyreSet: 180, fuel: 50 }, rally: { tyreSet: 260, fuel: 70 }, transit: { tyreSet: 200, fuel: 80 }, offroad: { tyreSet: 280, fuel: 90 }, pickup: { tyreSet: 300, fuel: 100 }, suv: { tyreSet: 320, fuel: 100 },
   touring: { tyreSet: 420, fuel: 120 }, gt4: { tyreSet: 700, fuel: 180 }, gt3: { tyreSet: 1400, fuel: 300 }, supercar: { tyreSet: 1100, fuel: 240 }, hypercar: { tyreSet: 1900, fuel: 420 }, endurance: { tyreSet: 2200, fuel: 520 }, formula: { tyreSet: 900, fuel: 160 }, f3: { tyreSet: 750, fuel: 140 }, f2: { tyreSet: 1200, fuel: 220 }, f1: { tyreSet: 2400, fuel: 380 }

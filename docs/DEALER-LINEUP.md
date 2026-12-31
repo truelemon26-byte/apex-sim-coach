@@ -551,6 +551,37 @@ Gap: Golf, Polo, Scirocco and Corrado mods are listed. A current Golf, Passat es
 - Škoda 130 RS Gr2 — 1970s — rally — Estimate
 - Skoda fabia R5 — Era not stated — rally — Estimate
 
-## Other manufacturers
+## Gaps still open
 
-Where a maker above has no gap note, the missing common road models were not individually re-checked in this pass. Those remain open until a page is fetched and the served file is confirmed.
+A road-going car here means category road, luxury, super, or hyper. Race-only makers are listed separately. No download link was invented for a gap.
+
+- Alpine: no road, luxury, super, or hyper car is in the dealership. Current entries: Alpine A525.
+- Aston Martin: no road, luxury, super, or hyper car is in the dealership. Current entries: Aston Martin DB3S; Aston Martin DBR1; Aston Martin DB4 GT; Aston Martin AMR25.
+- Cadillac: no road, luxury, super, or hyper car is in the dealership. Current entries: Cadillac Series 61 Le Monstre; Cadillac MAC-26; Cadillac V-LMDh.
+- Citroën: no road, luxury, super, or hyper car is in the dealership. Current entries: Citroën ZX KitCar; Citroen Saxo KitCar; Citroen C3 R5 Rally.
+- Dallara: no road, luxury, super, or hyper car is in the dealership. Current entries: Dallara 320; Dallara F2 2018.
+- GMC: no road, luxury, super, or hyper car is in the dealership. Current entries: GMC Sierra 2012; GMC Sierra 2012 4x4; GMC Sierra 2012 Balloon Tyre.
+- Ginetta: no road, luxury, super, or hyper car is in the dealership. Current entries: Ginetta GT4 SuperCup.
+- Go Karts: no road, luxury, super, or hyper car is in the dealership. Current entries: Rental 4-stroke kart; Race 4-stroke kart; 125cc direct-drive kart; 125cc shifter kart; 250cc Superkart; Ayrton Senna DAP Kart 1978; Kart 125 Shifter; Kart 125; Rental Kart Outdoor; Shifter Kart 125; Modular Kart Class 3 - DD2; Superkart 250cc International.
+- Haas: no road, luxury, super, or hyper car is in the dealership. Current entries: Haas VF-25.
+- Jaguar: no road, luxury, super, or hyper car is in the dealership. Current entries: Jaguar D-Type; Jaguar XK120; Jaguar C-Type S1; Jaguar E-Type Lightweight; Jaguar XJR-9 LM.
+- Jeep: no road, luxury, super, or hyper car is in the dealership. Current entries: Jeep Cherokee 1984; Jeep CJ-5; Jeep Grand Cherokee SRT8 WK1; Jeep Wrangler Rubicon (2012); Jeep Wrangler Rubicon Trail.
+- Lada: no road, luxury, super, or hyper car is in the dealership. Current entries: Lada Niva.
+- Land Rover: no road, luxury, super, or hyper car is in the dealership. Current entries: Land Rover 109 Station Wagon Series IIa; Land Rover Defender 90; Land Rover Range Rover Supercharged; Land Rover Defender 2021; Land Rover Range Rover Sport SVR; Land Rover Velar; Range Rover Evoque Si4.
+- Mitsubishi: no road, luxury, super, or hyper car is in the dealership. Current entries: Mitsubishi Pajero Evolution s1.
+- Mygale: no road, luxury, super, or hyper car is in the dealership. Current entries: Mygale-21 Formule 4 GEN 2.
+- Oreca: no road, luxury, super, or hyper car is in the dealership. Current entries: Oreca 07 LMP2.
+- Praga: no road, luxury, super, or hyper car is in the dealership. Current entries: Praga R1.
+- Racing Bulls: no road, luxury, super, or hyper car is in the dealership. Current entries: Racing Bulls VCARB 02.
+- Red Bull: no road, luxury, super, or hyper car is in the dealership. Current entries: Red Bull RB21.
+- Shelby: no road, luxury, super, or hyper car is in the dealership. Current entries: Shelby Cobra 427 SC.
+- Skip Barber: no road, luxury, super, or hyper car is in the dealership. Current entries: Skip Barber Formula 2000 (Regional).
+- Subaru: no road, luxury, super, or hyper car is in the dealership. Current entries: Subaru Forester STI; Subaru Impreza WRX Type R STi; WRC Subaru Impreza 99; Subaru Impreza S12 WRC.
+- Suzuki: no road, luxury, super, or hyper car is in the dealership. Current entries: Suzuki Jimny Sierra Allgrip.
+- Tatuus: no road, luxury, super, or hyper car is in the dealership. Current entries: Tatuus FA01; Tatuus SMP Formula 4.
+- Tyrrell: no road, luxury, super, or hyper car is in the dealership. Current entries: Formula 1 Tyrrell P34.
+- Volvo: no road, luxury, super, or hyper car is in the dealership. Current entries: Volvo 240 WTCC 1987; Volvo 850 Estate BTCC 1994; Volvo S40 BTCC 1999; Volvo 850 BTCC.
+- Williams: no road, luxury, super, or hyper car is in the dealership. Current entries: Formula 1 Williams FW14B 1992; Williams FW47.
+- Škoda: no road, luxury, super, or hyper car is in the dealership. Current entries: Škoda 130 RS Gr2; Skoda fabia R5.
+
+Even where a maker has some road cars, the common hatch, saloon, estate, and coupe range is not complete. Audi still has no confirmed A3, S3, RS3, A4, S4, RS4, A5, RS5, road TT, road TT RS, or RS6. The Assetto World A4 Avant page loaded but lists Engine Electric and KERS Yes, so it was not added.
