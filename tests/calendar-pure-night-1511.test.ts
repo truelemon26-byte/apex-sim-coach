@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import {
   CareerError, STOCK_TRACKS, advanceCalendarTo, arrivedItems, buildFeed, buildInbox, buyCar, buyGarage, buildRaceIni, calendarAfterRound, calendarDate, calendarEntries, careerCarById, challengeTimeOfDay,
   conditionsFor, cspConditionKeys, dayOf, daysBetween, emptyCareer, isLiveController, monthGrid, newSeason, nightPlanFor, parseIni, pureWeatherFxIni, pureWeatherFor, readIniKey, roundConditions,
-  runningSeason, seasonFor, seasonSchedule, seasonalTrackAdjustmentsIni, setIniKeys, simulateCalendar, specForRound, startCareer, startTimeFor, sunAngleFor, sunTimes, syncCalendar, unclampedSunAngleFor,
+  runningSeason, seasonFor, seasonSchedule, seasonalTrackAdjustmentsIni, setIniKeys, simulateCalendar, specForRound, startCareer, startTimeFor, sunAngleFor, sunTimes, syncCalendar, unclampedSunAngleFor, plannerNextRound,
   unreadCount, upcomingAgenda, settleRound, type CareerState, type Round, type Season
 } from '../src/shared/career'
 import { preparePureWeather, pureStatus } from '../src/main/ac/pureWeather'
@@ -298,8 +298,11 @@ describe('calendar generation & old-save migration', () => {
   it('an old save whose first round is in the past starts on that round’s day (not later), and raced rounds pull the date forward', () => {
     const st = syncCalendar(career(), '2027-03-01')
     expect(calendarDate(st)).toBe('2027-01-10') // race Sunday of the week that starts 5 Jan 2027
-    const raced = syncCalendar(settle(career(), roundsOf(career())[2]), '2027-01-02')
+    let progressed = career()
+    for (const round of roundsOf(progressed).slice(0, 3)) progressed = settle(progressed, round)
+    const raced = syncCalendar(progressed, '2027-01-02')
     expect(calendarDate(raced)).toBe(dayOf(roundsOf(career())[2].date))
+    expect(plannerNextRound(raced)?.index).toBe(4)
   })
   it('damaged / foreign calendar data is sanitised', () => {
     const bad: CareerState = { ...career(), calendar: { version: 99, date: 'tomorrow', scheduled: [null, { id: 1 }, { id: 'ok', date: '2027-02-01', kind: 'news', title: 't' }], triggered: { a: 'nope', b: '2027-01-01' }, reports: 'x', seeded: [1, 'a'] } as never }
@@ -448,7 +451,7 @@ describe('time simulation', () => {
       const e = mail.find((m) => m.id === 'cal:' + a.id)!
       expect(e, a.title).toBeDefined(); expect(e.subject).toBe(a.title); expect(e.at.startsWith(a.date)).toBe(true)
       expect(unreadCount(state, [e])).toBe(1)
-      expect(e.priority).toBe(a.major ? 'high' : 'normal'); expect(e.actions.some((x) => x.kind === 'jump' && x.tab === 'calendar')).toBe(true)
+      expect(e.priority).toBe(a.major ? 'high' : 'normal'); expect(e.actions.some((x) => x.kind === 'jump' && x.tab === 'season')).toBe(true)
     }
     expect(unreadCount(state, mail) - unreadCount(st, baseMail)).toBe(arrivedEmails.length)
     for (const a of arrivedNews) {

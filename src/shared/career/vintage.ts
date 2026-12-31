@@ -160,7 +160,7 @@ export function vintageEligible(st, decade, at) {
     ok: false,
     reason: "Unknown cup."
   };
-  const owned = ownedEraCars(st, decade);
+  const owned = ownedEraCars(st, decade).filter((c) => carFitsDecade(c, decade));
   if (!owned.length) return {
     ok: false,
     reason: `Own a ${cup.years} car before entering the ${cup.name}.`
@@ -191,7 +191,8 @@ export function startVintage(st, decade, at = (/* @__PURE__ */new Date()).toISOS
   const cup = vintageCupById(decade);
   const owned = ownedEraCars(st, decade)[0];
   const rounds = cup.tracks.map((tr, i) => {
-    const need = cup.cars[i % Math.max(1, cup.cars.length)] ?? {
+    const eraCars = cup.cars.filter((c) => !c.carId || carFitsDecade(careerCarById(c.carId) ?? { era: cup.years, name: c.name }, decade));
+    const need = eraCars[i % Math.max(1, eraCars.length)] ?? cup.cars[i % Math.max(1, cup.cars.length)] ?? {
       kind: "car",
       name: `${cup.years} car`,
       discipline: "Vintage",

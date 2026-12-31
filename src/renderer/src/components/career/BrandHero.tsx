@@ -23,6 +23,47 @@ import volkswagen_default from '../../assets/brands/volkswagen.svg'
 import abarth_default from '../../assets/brands/abarth.png'
 import mini_default from '../../assets/brands/mini.png'
 import fiat_default from '../../assets/brands/fiat.svg'
+import mazda_default from '../../assets/brands/mazda-white.png'
+import jaguar_default from '../../assets/brands/jaguar.png'
+import land_rover_default from '../../assets/brands/land-rover.svg'
+import jeep_default from '../../assets/brands/jeep-white.png'
+import gmc_default from '../../assets/brands/gmc.png'
+import aston_default from '../../assets/brands/aston-martin.png'
+import chevrolet_default from '../../assets/brands/chevrolet-bowtie.svg'
+import subaru_default from '../../assets/brands/subaru-oval.png'
+import citroen_default from '../../assets/brands/citroen-white.svg'
+import skoda_default from '../../assets/brands/skoda.svg'
+import volvo_default from '../../assets/brands/volvo-white.svg'
+import maserati_default from '../../assets/brands/maserati.png'
+import ruf_default from '../../assets/brands/ruf.svg'
+import shelby_default from '../../assets/brands/shelby-circle.png'
+import cadillac_default from '../../assets/brands/cadillac-white.svg'
+import ginetta_default from '../../assets/brands/ginetta.svg'
+import ktm_default from '../../assets/brands/ktm.svg'
+import praga_default from '../../assets/brands/praga-white.svg'
+import glickenhaus_default from '../../assets/brands/glickenhaus.png'
+import tatuus_default from '../../assets/brands/tatuus.svg'
+import dallara_default from '../../assets/brands/dallara.svg'
+import mygale_default from '../../assets/brands/mygale.png'
+import alpine_default from '../../assets/brands/alpine.svg'
+import williams_default from '../../assets/brands/williams.svg'
+import haas_default from '../../assets/brands/haas.svg'
+import redbull_default from '../../assets/brands/red-bull.svg'
+import racingbulls_default from '../../assets/brands/racing-bulls.svg'
+import tyrrell_default from '../../assets/brands/tyrrell.svg'
+import lola_default from '../../assets/brands/lola.svg'
+import oreca_default from '../../assets/brands/oreca.svg'
+import suzuki_default from '../../assets/brands/suzuki.svg'
+import lada_default from '../../assets/brands/lada.svg'
+import mitsubishi_default from '../../assets/brands/mitsubishi.svg'
+import skip_default from '../../assets/brands/skip-barber.svg'
+import lexus_default from '../../assets/brands/lexus.svg'
+import bentley_default from '../../assets/brands/bentley.svg'
+import dodge_default from '../../assets/brands/dodge.svg'
+import lancia_default from '../../assets/brands/lancia.svg'
+import rolls_default from '../../assets/brands/rolls-royce.svg'
+import bugatti_default from '../../assets/brands/bugatti.svg'
+import koenigsegg_default from '../../assets/brands/koenigsegg.svg'
 
 export var BRAND_LOGOS = {
   'club-alfa-romeo': alfa_romeo_default,
@@ -46,7 +87,48 @@ export var BRAND_LOGOS = {
   vwclub: volkswagen_default,
   'brand-abarth': abarth_default,
   'brand-mini': mini_default,
-  'brand-fiat': fiat_default
+  'brand-fiat': fiat_default,
+  'brand-mazda': mazda_default,
+  'brand-jaguar': jaguar_default,
+  'brand-land-rover': land_rover_default,
+  'brand-jeep': jeep_default,
+  'brand-gmc': gmc_default,
+  'brand-aston': aston_default,
+  'brand-chevrolet': chevrolet_default,
+  'brand-subaru': subaru_default,
+  'brand-citroen': citroen_default,
+  'brand-skoda': skoda_default,
+  'brand-volvo': volvo_default,
+  'brand-maserati': maserati_default,
+  'brand-ruf': ruf_default,
+  'brand-shelby': shelby_default,
+  'brand-cadillac': cadillac_default,
+  'brand-ginetta': ginetta_default,
+  'brand-ktm': ktm_default,
+  'brand-praga': praga_default,
+  'brand-glickenhaus': glickenhaus_default,
+  'brand-tatuus': tatuus_default,
+  'brand-dallara': dallara_default,
+  'brand-mygale': mygale_default,
+  'brand-alpine': alpine_default,
+  'brand-williams': williams_default,
+  'brand-haas': haas_default,
+  'brand-red-bull': redbull_default,
+  'brand-racing-bulls': racingbulls_default,
+  'brand-tyrrell': tyrrell_default,
+  'brand-lola': lola_default,
+  'brand-oreca': oreca_default,
+  'brand-suzuki': suzuki_default,
+  'brand-lada': lada_default,
+  'brand-mitsubishi': mitsubishi_default,
+  'brand-skip-barber': skip_default,
+  'brand-lexus': lexus_default,
+  'brand-bentley': bentley_default,
+  'brand-dodge': dodge_default,
+  'brand-lancia': lancia_default,
+  'brand-rolls-royce': rolls_default,
+  'brand-bugatti': bugatti_default,
+  'brand-koenigsegg': koenigsegg_default
 }
 
 /** Near-black official marks that disappear on the dark tile. Backdrop only; colours stay as published. */

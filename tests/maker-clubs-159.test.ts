@@ -84,7 +84,7 @@ describe('v1.5.9 manufacturer clubs', () => {
   it('awardPrizeCar delivers the flagship, or pays resale when owned / no bay', () => {
     let st = buyGarage(startCareer(emptyCareer(), AT), 'lockup')
     const season = { id: 'season-x', number: 1, series: 'club-alfa-romeo' as SeriesId }
-    const prize = byId('rec-touring-alfa-romeo-155-ti-v6-1993')!
+    const prize = byId('road-alfa-gta')!
     const got = awardPrizeCar(st, season, AT, CATALOG)
     expect(got.cars.some((c) => c.carId === prize.id)).toBe(true)
     expect(got.credits).toBe(st.credits)
