@@ -1,7 +1,7 @@
 // @ts-nocheck
 import alfa_romeo_default from '../../assets/brands/alfa-romeo.svg'
 import honda_default from '../../assets/brands/honda.svg'
-import audi_default from '../../assets/brands/audi.svg'
+import audi_default from '../../assets/brands/audi-white.svg'
 import ford_default from '../../assets/brands/ford.svg'
 import toyota_default from '../../assets/brands/toyota.svg'
 import amg_default from '../../assets/brands/amg.svg'
@@ -142,7 +142,7 @@ export function logoUrl(id, brand) {
   if (brand && BRAND[brand]) return BRAND[brand];
 }
 export var LIGHT_PLATE = new Set(["ironlynx", "walkenhorst", "demon", "halfords", "praga", "afcorse"]);
-var DARK_BRAND = new Set(["audi"]);
+var DARK_BRAND = new Set([]);
 export function LogoMark({
   id,
   brand,

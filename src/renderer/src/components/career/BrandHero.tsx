@@ -4,13 +4,13 @@ import { Lock } from 'lucide-react'
 import alfa_romeo_default from '../../assets/brands/alfa-romeo.svg'
 import honda_default from '../../assets/brands/honda.svg'
 import peugeot_default from '../../assets/brands/peugeot.svg'
-import audi_default from '../../assets/brands/audi.svg'
+import audi_default from '../../assets/brands/audi-white.svg'
 import ford_default from '../../assets/brands/ford.svg'
 import toyota_default from '../../assets/brands/toyota.svg'
 import amg_default from '../../assets/brands/amg.svg'
 import hyundai_default from '../../assets/brands/hyundai.svg'
-import renault_default from '../../assets/brands/renault.svg'
-import opel_default from '../../assets/brands/opel.svg'
+import renault_default from '../../assets/brands/renault-white.svg'
+import opel_default from '../../assets/brands/opel-white.svg'
 import bmw_default from '../../assets/brands/bmw.svg'
 import lotus_default from '../../assets/brands/lotus.svg'
 import mclaren_default from '../../assets/brands/mclaren.svg'
@@ -30,14 +30,14 @@ import jeep_default from '../../assets/brands/jeep-white.png'
 import gmc_default from '../../assets/brands/gmc.png'
 import aston_default from '../../assets/brands/aston-martin.png'
 import chevrolet_default from '../../assets/brands/chevrolet-bowtie.svg'
-import subaru_default from '../../assets/brands/subaru.svg'
-import citroen_default from '../../assets/brands/citroen.svg'
+import subaru_default from '../../assets/brands/subaru-oval.png'
+import citroen_default from '../../assets/brands/citroen-white.svg'
 import skoda_default from '../../assets/brands/skoda.svg'
-import volvo_default from '../../assets/brands/volvo.svg'
+import volvo_default from '../../assets/brands/volvo-white.svg'
 import maserati_default from '../../assets/brands/maserati.png'
 import ruf_default from '../../assets/brands/ruf.svg'
 import shelby_default from '../../assets/brands/shelby-circle.png'
-import cadillac_default from '../../assets/brands/cadillac.svg'
+import cadillac_default from '../../assets/brands/cadillac-white.svg'
 import ginetta_default from '../../assets/brands/ginetta.svg'
 import ktm_default from '../../assets/brands/ktm.svg'
 import praga_default from '../../assets/brands/praga-white.svg'
@@ -99,9 +99,6 @@ export var BRAND_LOGOS = {
   'brand-mygale': mygale_default
 }
 
-/** Near-black official marks that disappear on the dark tile. Backdrop only; colours stay as published. */
-var DARK_MARK = new Set(['club-audi', 'club-renault', 'club-opel', 'brand-citroen', 'brand-volvo', 'brand-subaru', 'brand-cadillac'])
-
 export var BRAND_HERO_GRID = {
   display: 'grid',
   gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 148px), 1fr))',
@@ -162,7 +159,7 @@ export function BrandHero({ id, brand, title, line, colour, locked, selected, de
           width: '100%',
           height: '100%',
           borderRadius: 12,
-          background: DARK_MARK.has(id) ? 'rgba(236,238,242,0.94)' : 'transparent'
+          background: 'transparent'
         }}><img src={logo} alt="" style={{ width: '100%', height: '100%', maxHeight: tall ? 104 : 94, maxWidth: '92%', objectFit: 'contain' }} /></span> : <b>{brand}</b>}
       </div>
       <div style={{ padding: '2px 12px 14px' }}>

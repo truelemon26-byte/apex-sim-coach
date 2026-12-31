@@ -465,6 +465,42 @@ fiat.svg — Fiat Automobiles roundel
   Source: https://commons.wikimedia.org/wiki/File:Fiat_Automobiles_logo.svg
   File: https://upload.wikimedia.org/wikipedia/commons/1/12/Fiat_Automobiles_logo.svg
 
+Dealership badges updated for Drive-26
+  No official white, negative, inverted or chrome file was downloadable for these seven marks. Commons logo categories and the named press sites were checked: Audi MediaCenter and styleguide.audi.com, Renault Group media, Stellantis media for Opel and Citroën, Volvo Cars Global Newsroom (Access Denied from this environment; Commons used instead), Subaru image library, and the Cadillac press gallery. Each monochrome mark below is the official file already recorded for Drive-24, with the same paths and only the published black or near-black fill set to solid white. Geometry, proportions and letterforms are unchanged. The light plate is removed.
+
+  audi-white.svg — Audi four rings, white negative of the official 2016 rings
+  Source: https://commons.wikimedia.org/wiki/File:Audi-Logo_2016.svg
+  File: https://upload.wikimedia.org/wikipedia/commons/9/92/Audi-Logo_2016.svg
+  Note: the official path had no fill and painted black. The white file keeps that path and sets the fill to white.
+
+  renault-white.svg — Renault diamond, white negative of the official 2021 diamond
+  Source: https://commons.wikimedia.org/wiki/File:Renault_2021.svg
+  File: https://upload.wikimedia.org/wikipedia/commons/a/a5/Renault_2021.svg
+  Note: the official fill #231F20 is set to white. The path is unchanged.
+
+  opel-white.svg — Opel Blitz, white negative of the official 2023 mark
+  Source: https://commons.wikimedia.org/wiki/File:Opel_logo_2023.svg
+  File: https://upload.wikimedia.org/wikipedia/commons/2/2b/Opel_logo_2023.svg
+  Note: the official paths had no fill and painted black. The white file keeps those paths and sets the fill to white.
+
+  citroen-white.svg — Citroën 2022 chevrons and wordmark, white negative
+  Source: https://commons.wikimedia.org/wiki/File:Citroen_2022.svg
+  File: https://upload.wikimedia.org/wikipedia/commons/d/dd/Citroen_2022.svg
+  Note: the official paths had no fill and painted black. The white file keeps those paths and sets the fill to white. The wordmark stays because it fits the tile.
+
+  volvo-white.svg — Volvo iron mark and wordmark, white negative
+  Source: the installed official black iron mark already recorded for Drive-24. Commons File:Volvo-Iron-Mark-Black.svg is the black Volvo Group iron mark. Volvo Cars media returned Access Denied.
+  Note: the official paths had no fill and painted black. The white file keeps those paths and sets the fill to white.
+
+  cadillac-white.svg — Cadillac crest, white negative of the official crest
+  Source: https://www.cadillac.com/content/dam/cadillac/na/us/english/ux/share-nav-assets/cadillac-logo.svg
+  Note: the official fill black is set to white. The path is unchanged.
+
+  subaru-oval.png — Subaru Pleiades oval, cropped from the official transparent logo. The dark SUBARU wordmark is omitted. The oval, chrome rim and stars are the official artwork.
+  Source: https://commons.wikimedia.org/wiki/File:Subaru_logo_(transparent).svg
+  File: https://upload.wikimedia.org/wikipedia/commons/c/ca/Subaru_logo_%28transparent%29.svg
+  Note: this Commons file is byte-identical to the Subaru logo already in the repository. No official white wordmark file was downloadable. The crop keeps the oval and clears the field outside it.
+
 Dealership badges updated for Drive-25
   volkswagen.png — current Volkswagen roundel from the official Volkswagen UK site. The file is the published blue-and-white mark. Only the outer white field connected to the image edge was cleared, so the white inside the roundel stays. The light tile plate was removed.
   Source: https://www.volkswagen.co.uk/etc.clientlibs/clientlibs/vwa-ngw18/ngw18-frontend/apps/resources/statics/img/vw-logo-2x.png
@@ -486,14 +522,7 @@ Dealership badges updated for Drive-25
   Source: https://pragaglobal.com/wp-content/themes/praga/assets/img/praga-white.svg
   Page: https://pragaglobal.com/
 
-  Left unchanged, light plate kept, because no official white or negative file could be downloaded:
-  Audi — audi.com publishes black rings (https://static.audi.com/assets/images/frontend/rings18-2GJCA2FU.svg). The styleguide white-rings pack was not available as a direct file.
-  Renault — the renault.co.uk header emblem is the official diamond with no fill, which renders black. No separate white file was published on that page.
-  Opel — opel.co.uk was under construction and opel.de did not return a downloadable white logo from this environment.
-  Citroën — the official 2022 mark and the citroen.co.uk landscape logo are dark. The assets library logo is dark as well.
-  Volvo — volvocars.com publishes a white iron mark and a wordmark SVG that includes a white dark-background version, but those files returned Access Denied from this environment.
-  Subaru — the Subaru UK header logo and the Subaru UK media logo both use a dark SUBARU wordmark. The stars contain white, so clearing a white field would remove part of the badge.
-  Cadillac — cadillac.com serves the black 2D crest. The brand guide names a white inverted crest, but that file was not published at a downloadable URL found here.
+  Drive-25 left Audi, Renault, Opel, Citroën, Volvo, Subaru and Cadillac on a light plate. Drive-26 replaces those seven, as recorded above.
 
   Audited and already readable on the dark tile, with no white plate and no baked white field to remove:
   Alfa Romeo, Honda, Peugeot, Ford, Toyota, Mercedes-Benz star, Hyundai, BMW, Lotus, McLaren, Porsche, Ferrari, Lamborghini, Pagani, Nissan, Abarth, MINI, Fiat, Jaguar, Land Rover, GMC, Aston Martin, Škoda, Maserati, Ruf, Shelby, Ginetta, KTM, Suzuki, Mitsubishi, Tatuus, Dallara, ORECA, ADESS, Mygale.
