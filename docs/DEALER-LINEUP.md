@@ -1,6 +1,6 @@
 # Dealership line-up
 
-Buyable cars: 438. Verified prices: 192. Flagged estimates: 246.
+Buyable cars: 447. Verified prices: 196. Flagged estimates: 251.
 
 Each table marks the column that matches the car: road, performance, race, rally, classic or prototype. A car is listed only when its download page was accepted. Gaps name models with no verified legit mod in this pass. No download link was invented.
 
@@ -13,7 +13,6 @@ Each table marks the column that matches the car: road, performance, race, rally
 | Abarth 595 SS | 1960s |  |  |  |  | listed |  | Estimate |
 | Fiat 131 Abarth S1 | 1970s |  |  |  | listed |  |  | Estimate |
 | Fiat-Abarth 595 (classic tarmac) | 1960s |  |  |  | listed |  |  | Estimate |
-
 
 ## Alfa Romeo (11)
 
@@ -33,12 +32,12 @@ Each table marks the column that matches the car: road, performance, race, rally
 
 Gap: Added 147 GTA. No accepted Tonale page.
 
-
 ## Alpine (1)
 
 | Model | Era | Road | Performance | Race | Rally | Classic | Prototype | Price type |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Alpine A525 | 2020s |  |  |  |  |  | listed | Estimate |
+
 
 Gap: no road, luxury, super or hyper car is listed for this maker.
 
@@ -59,9 +58,10 @@ Gap: no road, luxury, super or hyper car is listed for this maker.
 | Aston Martin Vantage | 2010s |  | listed |  |  |  |  | New list price |
 | Aston Martin Vantage GT4 | 2010s |  |  | listed |  |  |  | Estimate |
 
+
 Gap: Added DB11, V12 Vantage, 2018 Vantage, DBS, V12 Vanquish, Vanquish V12, DB5 and Vantage GT4. DB9 was not found. The Vantage GT3 page listed 600 bhp, above a customer GT3, so it was not added.
 
-## Audi (21)
+## Audi (22)
 
 | Model | Era | Road | Performance | Race | Rally | Classic | Prototype | Price type |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -84,16 +84,19 @@ Gap: Added DB11, V12 Vantage, 2018 Vantage, DBS, V12 Vanquish, Vanquish V12, DB5
 | Audi Sport quattro | 1980s |  |  |  | listed |  |  | Estimate |
 | Audi Sport Quattro (GrB) | 1980s |  |  |  | listed |  |  | Estimate |
 | Audi Sport quattro (rally) | 1980s |  |  |  | listed |  |  | Estimate |
+| Audi TT 225 | 2000s | listed |  |  |  |  |  | New list price |
 | Audi TT Cup | 2010s |  |  | listed |  |  |  | Estimate |
 | Audi TT RS VLN | 2010s |  |  | listed |  |  |  | Estimate |
 
-Gap: Added RS3, S3, A4 B8, S4 B8, RS4 B8, RS6 Performance, RS2 and RS5. Still no accepted A3, A5, road TT or TT RS. The 2014 TT and TTS pages were GT7 conversions. The A4 page lists front-wheel drive and 264 bhp, so that price stays an estimate.
+
+Gap: Added RS3, S3, A4 B8, S4 B8, RS4 B8, RS6 Performance, RS2, RS5 and TT 225. Still no accepted A3, A5 or TT RS. The 2014 TT and TTS pages were GT7 conversions. The A4 page lists front-wheel drive and 264 bhp, so that price stays an estimate. The RS4 B7 page lists a 6-speed automatic, and the road car was manual only, so it was not added.
 
 ## Bentley (1)
 
 | Model | Era | Road | Performance | Race | Rally | Classic | Prototype | Price type |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Bentley Continental GT | 2000s |  | listed |  |  |  |  | New list price |
+
 
 Gap: Added Continental GT. Flying Spur listed 726 bhp, above the stock car. Bentayga pages stated a Forza model.
 
@@ -128,6 +131,7 @@ Gap: Added Continental GT. Flying Spur listed 726 bhp, above the stock car. Bent
 | BMW Z4 E89 | 2000s | listed |  |  |  |  |  | New list price |
 | BMW Z4 GT3 | 2010s |  |  | listed |  |  |  | New list price |
 
+
 Gap: Added M3 E46, M5 E60, 135i, M135i, M140i, E36 325i, M340i and M5 F10. The E90 page listed a 360 km/h top speed on 228 bhp, so it was not added.
 
 ## Bugatti (2)
@@ -136,6 +140,7 @@ Gap: Added M3 E46, M5 E60, 135i, M135i, M140i, E36 325i, M340i and M5 F10. The E
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Bugatti Chiron | 2010s |  | listed |  |  |  |  | New list price |
 | Bugatti Veyron 16.4 | 2000s |  | listed |  |  |  |  | New list price |
+
 
 Gap: Added Veyron 16.4 and Chiron.
 
@@ -147,9 +152,10 @@ Gap: Added Veyron 16.4 and Chiron.
 | Cadillac Series 61 Le Monstre | 1950s |  |  | listed |  |  |  | Estimate |
 | Cadillac V-LMDh | Era not stated |  |  |  |  |  | listed | Estimate |
 
+
 Gap: no road, luxury, super or hyper car is listed for this maker.
 
-## Chevrolet (9)
+## Chevrolet (10)
 
 | Model | Era | Road | Performance | Race | Rally | Classic | Prototype | Price type |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -160,20 +166,26 @@ Gap: no road, luxury, super or hyper car is listed for this maker.
 | Chevrolet Corvette C7 Stingray | 2010s |  | listed |  |  |  |  | New list price |
 | Chevrolet Corvette C7.R | 2010s |  |  | listed |  |  |  | Estimate |
 | Chevrolet Corvette Z06 GT3R 2024 | 2020s |  |  | listed |  |  |  | New list price |
+| Chevrolet Impala | 1960s |  |  |  |  | listed |  | Estimate |
 | Chevrolet Silverado 1987 | 1980s | listed |  |  |  |  |  | Estimate |
 | Lola T70 MkII Spyder Chevrolet | 1960s |  |  | listed |  |  |  | Estimate |
 
-Gap: Added Camaro SS 1LE. An earlier Camaro SS page named NFS ProStreet and was not used.
 
-## Citroën (3)
+Gap: Added Camaro SS 1LE and a 1967 Impala. An earlier Camaro SS page named NFS ProStreet and was not used.
+
+## Citroën (6)
 
 | Model | Era | Road | Performance | Race | Rally | Classic | Prototype | Price type |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Citroen 2CV | 1970s |  |  |  |  | listed |  | Estimate |
+| Citroen BX | 1990s | listed |  |  |  |  |  | Estimate |
 | Citroen C3 R5 Rally | Era not stated |  |  |  | listed |  |  | New list price |
+| Citroen C4 VTS | 2000s | listed |  |  |  |  |  | New list price |
 | Citroen Saxo KitCar | Era not stated |  |  |  | listed |  |  | Estimate |
 | Citroën ZX KitCar | 1990s |  |  |  | listed |  |  | Estimate |
 
-Gap: No common road Citroen was added. The Saxo VTS page was unavailable.
+
+Gap: Added 2CV, BX and C4 VTS. The Saxo Cup page describes an extracted model, so it was not added.
 
 ## Dallara (2)
 
@@ -182,16 +194,19 @@ Gap: No common road Citroen was added. The Saxo VTS page was unavailable.
 | Dallara 320 | Era not stated |  |  |  |  |  | listed | Estimate |
 | Dallara F2 2018 | 2010s |  |  |  |  |  | listed | New list price |
 
+
 Gap: no road, luxury, super or hyper car is listed for this maker.
 
-## Dodge (2)
+## Dodge (3)
 
 | Model | Era | Road | Performance | Race | Rally | Classic | Prototype | Price type |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Dodge Challenger SRT Hellcat | 2010s | listed |  |  |  |  |  | Estimate |
+| Dodge Charger R/T | 1960s |  |  |  |  | listed |  | Estimate |
 | Dodge Viper | 2000s |  | listed |  |  |  |  | Estimate |
 
-Gap: Added Viper and Challenger SRT Hellcat. Charger was not added in this pass. No UK list price was stored for the Viper or the Hellcat.
+
+Gap: Added Viper, Challenger SRT Hellcat and a 1969 Charger R/T. The Charger Hellcat page was tagged Gran Turismo. No UK list price was stored for the Viper or the Hellcat.
 
 ## Ferrari (28)
 
@@ -226,6 +241,7 @@ Gap: Added Viper and Challenger SRT Hellcat. Charger was not added in this pass.
 | Ferrari SF70H | 2010s |  |  |  |  |  | listed | Estimate |
 | Ferrari Testarossa | 1980s |  |  |  |  | listed |  | New list price |
 
+
 Gap: Added F355, California and Testarossa. The 360 Modena page was race-class, and another 360 page stated a Forza model.
 
 ## Fiat (2)
@@ -234,7 +250,6 @@ Gap: Added F355, California and Testarossa. The 360 Modena page was race-class, 
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Fiat Uno Turbo i.e 1985 | 1980s | listed |  |  |  |  |  | Estimate |
 | Fiat Uno Turbo Rally S AWD | 1990s |  |  |  | listed |  |  | Estimate |
-
 
 ## Ford (28)
 
@@ -271,12 +286,12 @@ Gap: Added F355, California and Testarossa. The 360 Modena page was race-class, 
 
 Gap: Added Fiesta ST, Fiesta ST200, Focus ST, Escort RS Turbo and Sierra XR4i. A common Focus and Mondeo road car were not confirmed.
 
-
 ## Ginetta (1)
 
 | Model | Era | Road | Performance | Race | Rally | Classic | Prototype | Price type |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Ginetta GT4 SuperCup | Era not stated |  |  | listed |  |  |  | New list price |
+
 
 Gap: no road, luxury, super or hyper car is listed for this maker.
 
@@ -286,7 +301,6 @@ Gap: no road, luxury, super or hyper car is listed for this maker.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Glickenhaus SCG 003 | 2010s |  | listed |  |  |  |  | New list price |
 
-
 ## GMC (3)
 
 | Model | Era | Road | Performance | Race | Rally | Classic | Prototype | Price type |
@@ -294,6 +308,7 @@ Gap: no road, luxury, super or hyper car is listed for this maker.
 | GMC Sierra 2012 | 2010s | listed |  |  |  |  |  | Estimate |
 | GMC Sierra 2012 4x4 | 2010s | listed |  |  |  |  |  | Estimate |
 | GMC Sierra 2012 Balloon Tyre | 2010s | listed |  |  |  |  |  | Estimate |
+
 
 Gap: no road, luxury, super or hyper car is listed for this maker.
 
@@ -314,6 +329,7 @@ Gap: no road, luxury, super or hyper car is listed for this maker.
 | Shifter Kart 125 | Era not stated | listed |  |  |  |  |  | Estimate |
 | Superkart 250cc International | Era not stated | listed |  |  |  |  |  | Estimate |
 
+
 Gap: no road, luxury, super or hyper car is listed for this maker.
 
 ## Haas (1)
@@ -321,6 +337,7 @@ Gap: no road, luxury, super or hyper car is listed for this maker.
 | Model | Era | Road | Performance | Race | Rally | Classic | Prototype | Price type |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Haas VF-25 | 2020s |  |  |  |  |  | listed | Estimate |
+
 
 Gap: no road, luxury, super or hyper car is listed for this maker.
 
@@ -338,7 +355,6 @@ Gap: no road, luxury, super or hyper car is listed for this maker.
 
 Gap: Added Civic Type R FK8 and FL5, Integra Type R, S2000 and Accord 2.0T. Jazz Sport listed 161 bhp, above a UK Jazz, so it was not added. FK2 was GT7-tagged.
 
-
 ## Hyundai (4)
 
 | Model | Era | Road | Performance | Race | Rally | Classic | Prototype | Price type |
@@ -349,7 +365,6 @@ Gap: Added Civic Type R FK8 and FL5, Integra Type R, S2000 and Accord 2.0T. Jazz
 | R5 Hyundai i20 | Era not stated |  |  |  | listed |  |  | New list price |
 
 Gap: Added i30 N.
-
 
 ## Jaguar (7)
 
@@ -363,6 +378,7 @@ Gap: Added i30 N.
 | Jaguar XJR-9 LM | 1980s |  |  | listed |  |  |  | Estimate |
 | Jaguar XK120 | 1950s |  |  | listed |  |  |  | Estimate |
 
+
 Gap: Added XE SV Project 8 and F-Type R. A common XF or base XE road car was not confirmed. The XF-RS page stated a Forza model.
 
 ## Jeep (5)
@@ -375,6 +391,7 @@ Gap: Added XE SV Project 8 and F-Type R. A common XF or base XE road car was not
 | Jeep Wrangler Rubicon (2012) | 2010s |  | listed |  |  |  |  | New list price |
 | Jeep Wrangler Rubicon Trail | 2010s | listed |  |  |  |  |  | Estimate |
 
+
 Gap: no road, luxury, super or hyper car is listed for this maker.
 
 ## Koenigsegg (1)
@@ -382,6 +399,7 @@ Gap: no road, luxury, super or hyper car is listed for this maker.
 | Model | Era | Road | Performance | Race | Rally | Classic | Prototype | Price type |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Koenigsegg Agera | 2010s |  | listed |  |  |  |  | Estimate |
+
 
 Gap: Added Agera. The Jesko pages checked were encrypted, electric-tagged, or had a gearbox warning.
 
@@ -391,12 +409,12 @@ Gap: Added Agera. The Jesko pages checked were encrypted, electric-tagged, or ha
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | KTM X-Bow R | 2010s | listed |  |  |  |  |  | New list price |
 
-
 ## Lada (1)
 
 | Model | Era | Road | Performance | Race | Rally | Classic | Prototype | Price type |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Lada Niva | Era not stated | listed |  |  |  |  |  | Estimate |
+
 
 Gap: no road, luxury, super or hyper car is listed for this maker.
 
@@ -413,15 +431,18 @@ Gap: no road, luxury, super or hyper car is listed for this maker.
 | Lamborghini Miura SV | 1970s |  |  | listed |  |  |  | Auction sale |
 | Lamborghini Sesto Elemento | 2010s |  | listed |  |  |  |  | New list price |
 
+
 Gap: Added Huracan LP 610-4. Urus was not confirmed in this pass.
 
-## Lancia (1)
+## Lancia (2)
 
 | Model | Era | Road | Performance | Race | Rally | Classic | Prototype | Price type |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Lancia 037 Stradale | 1980s |  |  |  |  | listed |  | Estimate |
 | Lancia Delta HF Integrale Evoluzione | 1990s | listed |  |  |  |  |  | New list price |
 
-Gap: Added Delta HF Integrale Evoluzione.
+
+Gap: Added Delta HF Integrale Evoluzione and 037 Stradale. Stratos and Fulvia pages require Dream Pack 1.
 
 ## Land Rover (7)
 
@@ -435,6 +456,7 @@ Gap: Added Delta HF Integrale Evoluzione.
 | Land Rover Velar | Era not stated |  | listed |  |  |  |  | New list price |
 | Range Rover Evoque Si4 | Era not stated |  | listed |  |  |  |  | New list price |
 
+
 Gap: no road, luxury, super or hyper car is listed for this maker.
 
 ## Lexus (2)
@@ -443,6 +465,7 @@ Gap: no road, luxury, super or hyper car is listed for this maker.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Lexus IS F | 2000s | listed |  |  |  |  |  | New list price |
 | Lexus LFA | 2010s |  | listed |  |  |  |  | New list price |
+
 
 Gap: Added IS F and LFA. The free RC F page listed 494 bhp, above the UK 450 bhp car. GS and LC were not confirmed.
 
@@ -471,6 +494,7 @@ Gap: Added IS F and LFA. The free RC F page listed 494 bhp, above the UK 450 bhp
 | Lotus Exos T125 S1 | 2010s |  |  |  |  |  | listed | Estimate |
 | Lotus LM GT4 Emira 2024 | 2020s |  |  | listed |  |  |  | New list price |
 
+
 Gap: Added Emira.
 
 ## Maserati (9)
@@ -487,6 +511,7 @@ Gap: Added Emira.
 | Maserati MC20 | 2020s |  | listed |  |  |  |  | New list price |
 | Maserati Quattroporte GTS | 2010s |  | listed |  |  |  |  | New list price |
 
+
 Gap: Added MC20 and GranTurismo MC. The GranTurismo S page was GT7-tagged.
 
 ## Mazda (7)
@@ -502,7 +527,6 @@ Gap: Added MC20 and GranTurismo MC. The GranTurismo S page was GT7-tagged.
 | Mazda RX-8 | 2000s | listed |  |  |  |  |  | New list price |
 
 Gap: Added RX-8. Mazda 3 BP turbo is a US-market car and was not added.
-
 
 ## McLaren (13)
 
@@ -521,6 +545,7 @@ Gap: Added RX-8. Mazda 3 BP turbo is a US-market car and was not added.
 | McLaren MP4/4 | 1980s |  |  |  |  |  | listed | Estimate |
 | McLaren P1 | 2010s |  | listed |  |  |  |  | New list price |
 | McLaren P1 GTR | 2010s |  | listed |  |  |  |  | New list price |
+
 
 Gap: The 720S road page requires Dream Pack 1, so that road car was removed. The 720S GT3 remains.
 
@@ -551,13 +576,13 @@ Gap: The 720S road page requires Dream Pack 1, so that road car was removed. The
 
 Gap: Added C63 AMG, E500, S500 and a road 190E 2.5-16. A common C-Class, E-Class and S-Class beyond those were not all covered. AMG GT-S was skipped because the creator page states encryption.
 
-
 ## MINI (2)
 
 | Model | Era | Road | Performance | Race | Rally | Classic | Prototype | Price type |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | MINI Cooper JCW | 2010s | listed |  |  |  |  |  | New list price |
 | MINI Cooper S 1966 | 1960s |  |  | listed |  |  |  | Estimate |
+
 
 Gap: R53 Cooper S was GT7-tagged, so it was not added.
 
@@ -569,6 +594,7 @@ Gap: R53 Cooper S was GT7-tagged, so it was not added.
 | Mitsubishi Lancer Evolution VI TME | 2000s |  |  |  | listed |  |  | Estimate |
 | Mitsubishi Pajero Evolution s1 | Era not stated |  | listed |  |  |  |  | Estimate |
 
+
 Gap: Added Evolution VI and Evolution IX.
 
 ## Mygale (1)
@@ -576,6 +602,7 @@ Gap: Added Evolution VI and Evolution IX.
 | Model | Era | Road | Performance | Race | Rally | Classic | Prototype | Price type |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Mygale-21 Formule 4 GEN 2 | Era not stated |  |  |  |  |  | listed | Published price cap |
+
 
 Gap: no road, luxury, super or hyper car is listed for this maker.
 
@@ -600,8 +627,7 @@ Gap: no road, luxury, super or hyper car is listed for this maker.
 
 Gap: Added 350Z Roadster, Silvia S15 and Skyline GTS-T R32. No stock road Juke was found. S15 and R32 were not UK list cars, so those prices stay estimates.
 
-
-## Opel (5)
+## Opel (7)
 
 | Model | Era | Road | Performance | Race | Rally | Classic | Prototype | Price type |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -610,13 +636,18 @@ Gap: Added 350Z Roadster, Silvia S15 and Skyline GTS-T R32. No stock road Juke w
 | Opel Astra GSi 16v Gr.A | Era not stated |  |  |  | listed |  |  | Estimate |
 | Opel Manta 400 GrB | 1980s |  |  |  | listed |  |  | Estimate |
 | R2 Opel Adam Sport | Era not stated |  |  |  | listed |  |  | Estimate |
+| Vauxhall Astra VXR | 2010s | listed |  |  |  |  |  | New list price |
+| Vauxhall Corsa VXR | 2010s | listed |  |  |  |  |  | New list price |
 
+
+Gap: Added Vauxhall Corsa VXR and Astra VXR. The earlier Corsa VXR page listed 395 bhp, and the Astra VXR page keywords said rear-wheel drive.
 
 ## Oreca (1)
 
 | Model | Era | Road | Performance | Race | Rally | Classic | Prototype | Price type |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Oreca 07 LMP2 | Era not stated |  |  |  |  |  | listed | Published price cap |
+
 
 Gap: no road, luxury, super or hyper car is listed for this maker.
 
@@ -627,7 +658,6 @@ Gap: no road, luxury, super or hyper car is listed for this maker.
 | Pagani Huayra | 2010s |  | listed |  |  |  |  | New list price |
 | Pagani Huayra BC | 2010s |  | listed |  |  |  |  | New list price |
 | Pagani Zonda R | 2000s |  | listed |  |  |  |  | New list price |
-
 
 ## Peugeot (13)
 
@@ -648,7 +678,6 @@ Gap: no road, luxury, super or hyper car is listed for this maker.
 | Peugeot 306 KitCar | 1990s |  |  |  | listed |  |  | Estimate |
 
 Gap: Added 206 RC and 207 RC.
-
 
 ## Porsche (30)
 
@@ -687,12 +716,12 @@ Gap: Added 206 RC and 207 RC.
 
 Gap: Added 964 Carrera RS, 993 Carrera and Boxster S.
 
-
 ## Praga (1)
 
 | Model | Era | Road | Performance | Race | Rally | Classic | Prototype | Price type |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Praga R1 | 2010s |  |  | listed |  |  |  | Estimate |
+
 
 Gap: no road, luxury, super or hyper car is listed for this maker.
 
@@ -702,6 +731,7 @@ Gap: no road, luxury, super or hyper car is listed for this maker.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Racing Bulls VCARB 02 | 2020s |  |  |  |  |  | listed | Estimate |
 
+
 Gap: no road, luxury, super or hyper car is listed for this maker.
 
 ## Red Bull (1)
@@ -709,6 +739,7 @@ Gap: no road, luxury, super or hyper car is listed for this maker.
 | Model | Era | Road | Performance | Race | Rally | Classic | Prototype | Price type |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Red Bull RB21 | 2020s |  |  |  |  |  | listed | Estimate |
+
 
 Gap: no road, luxury, super or hyper car is listed for this maker.
 
@@ -726,12 +757,12 @@ Gap: no road, luxury, super or hyper car is listed for this maker.
 
 Gap: Added Clio III RS and Megane RS.
 
-
 ## Rolls-Royce (1)
 
 | Model | Era | Road | Performance | Race | Rally | Classic | Prototype | Price type |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Rolls-Royce Cullinan | 2010s |  | listed |  |  |  |  | New list price |
+
 
 Gap: Added Cullinan. Phantom and Ghost pages were encrypted.
 
@@ -743,7 +774,6 @@ Gap: Added Cullinan. Phantom and Ghost pages were encrypted.
 | RUF RT12 R | 2000s |  | listed |  |  |  |  | Estimate |
 | Ruf Yellowbird | 1980s |  |  | listed |  |  |  | Estimate |
 
-
 ## Shelby (3)
 
 | Model | Era | Road | Performance | Race | Rally | Classic | Prototype | Price type |
@@ -751,6 +781,7 @@ Gap: Added Cullinan. Phantom and Ghost pages were encrypted.
 | Shelby Cobra 427 SC | 1960s |  |  | listed |  |  |  | Auction sale |
 | Shelby GT350 | 2010s |  |  | listed |  |  |  | Estimate |
 | Shelby GT500 | 1960s |  |  |  |  | listed |  | Estimate |
+
 
 Gap: Added GT350 and a 1968 GT500.
 
@@ -760,6 +791,7 @@ Gap: Added GT350 and a 1968 GT500.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Skip Barber Formula 2000 (Regional) | 2000s |  |  |  |  |  | listed | Estimate |
 
+
 Gap: no road, luxury, super or hyper car is listed for this maker.
 
 ## Škoda (2)
@@ -768,6 +800,7 @@ Gap: no road, luxury, super or hyper car is listed for this maker.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Škoda 130 RS Gr2 | 1970s |  |  |  | listed |  |  | Estimate |
 | Skoda fabia R5 | Era not stated |  |  |  | listed |  |  | New list price |
+
 
 Gap: no road, luxury, super or hyper car is listed for this maker.
 
@@ -784,12 +817,12 @@ Gap: no road, luxury, super or hyper car is listed for this maker.
 
 Gap: Added BRZ and WRX STI Spec C. The Legacy B4 page keywords said race and RWD, so it was not added.
 
-
 ## Suzuki (1)
 
 | Model | Era | Road | Performance | Race | Rally | Classic | Prototype | Price type |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Suzuki Jimny Sierra Allgrip | Era not stated | listed |  |  |  |  |  | Estimate |
+
 
 Gap: Swift Sport was GT7-tagged, so it was not added.
 
@@ -799,6 +832,7 @@ Gap: Swift Sport was GT7-tagged, so it was not added.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Tatuus FA01 | 2010s |  |  |  |  |  | listed | New list price |
 | Tatuus SMP Formula 4 | Era not stated |  |  |  |  |  | listed | Published price cap |
+
 
 Gap: no road, luxury, super or hyper car is listed for this maker.
 
@@ -832,12 +866,12 @@ Gap: no road, luxury, super or hyper car is listed for this maker.
 
 Gap: Added GR86, GR Supra, MR2 GT-S and GR Corolla. GR Corolla was not sold new in the UK, so its price stays an estimate. Celica ST205 was GT7-tagged.
 
-
 ## Tyrrell (1)
 
 | Model | Era | Road | Performance | Race | Rally | Classic | Prototype | Price type |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Formula 1 Tyrrell P34 | 1970s |  |  |  |  |  | listed | Estimate |
+
 
 Gap: no road, luxury, super or hyper car is listed for this maker.
 
@@ -867,7 +901,6 @@ Gap: no road, luxury, super or hyper car is listed for this maker.
 
 Gap: Added Golf GTI Mk5, Clubsport S, Passat R-Line, Tiguan R and Scirocco R. A current Golf and Up GTI were not confirmed.
 
-
 ## Volvo (5)
 
 | Model | Era | Road | Performance | Race | Rally | Classic | Prototype | Price type |
@@ -880,12 +913,12 @@ Gap: Added Golf GTI Mk5, Clubsport S, Passat R-Line, Tiguan R and Scirocco R. A 
 
 Gap: Added S60 R. No accepted V70 or XC90.
 
-
 ## Williams (2)
 
 | Model | Era | Road | Performance | Race | Rally | Classic | Prototype | Price type |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Formula 1 Williams FW14B 1992 | 1990s |  |  |  |  |  | listed | Estimate |
 | Williams FW47 | 2020s |  |  |  |  |  | listed | Estimate |
+
 
 Gap: no road, luxury, super or hyper car is listed for this maker.
