@@ -206,6 +206,26 @@ export var EXTRA = [{
   brand: "Dodge",
   title: "Dodge",
   colour: "#c8102e"
+}, {
+  id: "brand-lancia",
+  brand: "Lancia",
+  title: "Lancia",
+  colour: "#1d4ed8"
+}, {
+  id: "brand-rolls-royce",
+  brand: "Rolls-Royce",
+  title: "Rolls-Royce",
+  colour: "#3b0764"
+}, {
+  id: "brand-bugatti",
+  brand: "Bugatti",
+  title: "Bugatti",
+  colour: "#1e3a8a"
+}, {
+  id: "brand-koenigsegg",
+  brand: "Koenigsegg",
+  title: "Koenigsegg",
+  colour: "#111111"
 }];
 export var DEALER_BRANDS = [{
   id: "vwclub",
@@ -389,6 +409,18 @@ export var RULES = [{
 }, {
   brand: "Skip Barber",
   re: /skip barber/i
+}, {
+  brand: "Lancia",
+  re: /lancia/i
+}, {
+  brand: "Rolls-Royce",
+  re: /rolls-royce|rolls royce/i
+}, {
+  brand: "Bugatti",
+  re: /bugatti/i
+}, {
+  brand: "Koenigsegg",
+  re: /koenigsegg/i
 }];
 export function carBrand(car: BrandCar & { manufacturer?: string }) {
   if (car.manufacturer) return car.manufacturer;
