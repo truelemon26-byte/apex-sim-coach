@@ -20,7 +20,8 @@ async function sha256File(path) {
 }
 
 function run(command, args) {
-  const result = spawnSync(command, args, { stdio: 'inherit', shell: process.platform === 'win32' })
+  // Do not use a shell. Windows would split the release title on spaces, and the notes contain backticks.
+  const result = spawnSync(command, args, { stdio: 'inherit', shell: false })
   if (result.status !== 0) process.exit(result.status ?? 1)
 }
 
@@ -122,9 +123,11 @@ const notes = [
   'The build is unsigned unless a signing key is configured on the runner.',
 ].join('\n')
 
-const existing = spawnSync('gh', ['release', 'view', tag], { stdio: 'ignore', shell: process.platform === 'win32' })
+const notesPath = join(stageDir, 'release-notes.md')
+writeFileSync(notesPath, notes)
+const existing = spawnSync('gh', ['release', 'view', tag], { stdio: 'ignore', shell: false })
 if (existing.status === 0) {
   run('gh', ['release', 'upload', tag, ...uploads, '--clobber'])
 } else {
-  run('gh', ['release', 'create', tag, ...uploads, '--title', `Apex Career Sim ${tag}`, '--notes', notes])
+  run('gh', ['release', 'create', tag, ...uploads, '--title', `Apex Career Sim ${tag}`, '--notes-file', notesPath])
 }
