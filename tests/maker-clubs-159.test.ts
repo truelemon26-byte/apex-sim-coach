@@ -63,7 +63,7 @@ describe('v1.5.9 manufacturer clubs', () => {
     for (const c of MAKER_CLUBS) {
       const installed = CATALOG.flatMap((car) => car.sims.filter((m) => m.sim === 'ac').flatMap((m) => m.ids)).map((id) => ({ id: id.toLowerCase(), cls: 'gt3' as never, skins: [] }))
       const pool = classPool(c.id, CATALOG, {}, installed)
-      const brandIds = new Set(CATALOG.filter((car) => (c.cars as readonly string[]).includes(car.id)).flatMap((car) => car.sims.flatMap((m) => m.ids)).map((x) => x.toLowerCase()))
+      const brandIds = new Set(CATALOG.filter((car) => car.manufacturer === c.brand || (c.cars as readonly string[]).includes(car.id)).flatMap((car) => car.sims.flatMap((m) => m.ids)).map((x) => x.toLowerCase()))
       for (const id of pool) expect(brandIds.has(id), c.id + ' ' + id).toBe(true)
     }
   })

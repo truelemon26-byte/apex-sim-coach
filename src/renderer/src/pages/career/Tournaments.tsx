@@ -399,12 +399,18 @@ export function NeedGrid({
       gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))",
       gap: 10
     }}>{items.map(item => {
-        const car = item.carId ? catalog?.find(c => c.id === item.carId) : void 0;
-        const track = item.folder ? STOCK_TRACKS.find(t => t.folder === item.folder && (!item.layout || t.layout === item.layout)) : void 0;
+        const car = (item.carId ? catalog?.find(c => c.id === item.carId) : void 0) ?? catalog?.find(c => c.name.toLowerCase() === String(item.name).toLowerCase());
+        const lib = useApp.getState();
+        const installedCar = lib.carLibrary.cars.find(c => c.sim === "ac" && (c.name.toLowerCase().includes(String(item.name).toLowerCase()) || String(item.name).toLowerCase().includes(c.name.toLowerCase())));
+        const scanned = lib.library.entries.find(t => t.sim === "ac" && item.folder && t.folder === item.folder && (!item.layout || !t.layout || t.layout === item.layout))
+          ?? lib.library.entries.find(t => t.sim === "ac" && t.name.toLowerCase().includes(String(item.name).toLowerCase()));
+        const track = scanned ? { key: scanned.key, sim: "ac", name: scanned.name, folder: scanned.folder, layout: item.layout ?? scanned.layout, type: "club" } : item.folder ? STOCK_TRACKS.find(t => t.folder === item.folder && (!item.layout || t.layout === item.layout)) : void 0;
+        const photoCar = car ?? (installedCar ? { id: installedCar.id, name: item.name, series: "touring", tier: 1, era: "", price: 0, class: "road", body: "coupe", sims: [{ sim: "ac", ids: [installedCar.id], ownership: "mod" }] } : void 0);
+        const link = photoCar ? (st.links[photoCar.id] ?? (installedCar ? { sim: "ac", carId: installedCar.id, name: installedCar.name } : void 0)) : void 0;
         const have = item.kind === "car" ? installed(item.name) || !!item.carId && st.cars.some(c => c.carId === item.carId) : installed(item.name);
         return <div className="card" style={{
           padding: 8
-        }}>{car ? <CarPhoto car={car} link={st.links[car.id]} width="100%" height={92} label={false} /> : track ? <TrackPhoto track={track} height={92} label={false} /> : <div style={{
+        }}>{photoCar && item.kind === "car" ? <CarPhoto car={photoCar} link={link} width="100%" height={92} label={false} /> : track && item.kind !== "car" ? <TrackPhoto track={track} height={92} label={false} /> : <div style={{
             height: 92,
             borderRadius: 12,
             display: "grid",

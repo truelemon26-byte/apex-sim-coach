@@ -40,7 +40,7 @@ const AT = '2027-01-04T10:00:00Z'
 
 function baseState(): CareerState {
   let st = startCareer(emptyCareer(), AT)
-  st = { ...st, credits: 5_000_000, licences: ['novice', 'club', 'national', 'international', 'rally-novice'] }
+  st = { ...st, credits: 20_000_000, licences: ['novice', 'club', 'national', 'international', 'rally-novice'] }
   st = buyGarage(st, 'compound')
   return st
 }

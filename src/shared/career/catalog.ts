@@ -11,6 +11,8 @@ import type { CarClass } from '../cars'
 import { S_CLASS_CARS } from './sclass'
 import { SPECIAL_SERIES_DEALER_CARS } from './specialSeriesCars'
 import { DRIVE_DEALER_CARS } from './driveCars'
+import { EVENT_DEALER_CARS } from './dealerExtras'
+import { applyCatalogueFacts } from './catalogueOverlay'
 import { seriesForFolder } from './fourByFour'
 import { MAKER_CLUBS, makerClubById, withClubs, type MakerClubId } from './makerClubs'
 
@@ -159,6 +161,19 @@ export interface CareerCar {
   name: string
   era: string
   price: number
+  /** Real manufacturer, used by the dealership heroes. */
+  manufacturer?: string
+  /** Road, luxury, super, hyper, GT, BTCC, endurance, rally, F1, junior formula, kart or 4x4. */
+  category?: string
+  /** Legitimate download or official store page for the Assetto Corsa car. */
+  downloadUrl?: string
+  priceSourceUrl?: string
+  priceBasis?: 'list' | 'used' | 'auction' | 'published-cap' | 'estimate'
+  priceNote?: string
+  /** True when no published price was found and the figure is a flagged estimate. */
+  priceEstimate?: true
+  /** Hidden from the dealership when no legitimate download could be verified. Saves that own the id still resolve. */
+  dealerHidden?: true
   /** Undefined when not known (recommended-list cars until linked to a scanned car). */
   drivetrain?: 'FWD' | 'RWD' | 'AWD'
   class: CarClass
@@ -340,6 +355,21 @@ CAREER_CARS.push(...DRIVE_DEALER_CARS)
     CAREER_CARS.push({ ...raw, series })
     have.add(raw.id)
   }
+}
+// Tournament, vintage-cup and formula-team cars that were missing from the dealership. Same ids as the events.
+{
+  const have = new Set(CAREER_CARS.map((c) => c.id))
+  for (const car of EVENT_DEALER_CARS) {
+    if (have.has(car.id)) continue
+    CAREER_CARS.push(car)
+    have.add(car.id)
+  }
+}
+for (const car of CAREER_CARS) Object.assign(car, applyCatalogueFacts(car))
+// Older club and cup ids that the one-category de-duplication folded into the vintage catalogue car.
+for (const [alias, source] of [['rec-touring-bmw-m3-e30-group-a', 'vin-bmw-m3-gra'], ['rec-touring-mercedes-benz-190e-evo-ii', 'vin-merc-190e']] as const) {
+  const car = CAREER_CARS.find((c) => c.id === source)
+  if (car && !CAREER_CARS.some((c) => c.id === alias)) CAREER_CARS.push({ ...car, id: alias, dealerHidden: true })
 }
 export const careerCarById = (id: string) => CAREER_CARS.find((c) => c.id === id)
 
@@ -645,15 +675,20 @@ export function rivalNamePool(region?: string | null): { main: string[]; extra: 
 export interface EventTierDef { tier: 1 | 2 | 3 | 4; name: string; entry: number; prize: number[]; raceLaps: number; qualiLaps: number; practiceLaps: number; stages: number }
 /** prize[] = credits for P1..P12 vs pace targets. */
 export const EVENT_TIERS: EventTierDef[] = [
-  { tier: 1, name: 'Clubman', entry: 150, prize: [1600, 1200, 1000, 850, 750, 650, 560, 480, 400, 340, 280, 240], raceLaps: 10, qualiLaps: 3, practiceLaps: 5, stages: 3 },
-  { tier: 2, name: 'Intermediate', entry: 400, prize: [3200, 2400, 1900, 1600, 1400, 1200, 1000, 860, 720, 600, 500, 420], raceLaps: 15, qualiLaps: 3, practiceLaps: 6, stages: 4 },
-  { tier: 3, name: 'Expert', entry: 900, prize: [6200, 4600, 3700, 3100, 2600, 2200, 1900, 1600, 1350, 1150, 950, 800], raceLaps: 20, qualiLaps: 3, practiceLaps: 6, stages: 5 },
-  { tier: 4, name: 'Masters', entry: 1800, prize: [11000, 8200, 6600, 5500, 4700, 4000, 3400, 2900, 2450, 2050, 1700, 1400], raceLaps: 25, qualiLaps: 3, practiceLaps: 8, stages: 6 }
+  // Per-race purses below are flagged estimates. Published figures that were verified are season awards, not race wins:
+  // BARC Speed Championship 2026 pays the season winner £500 (https://www.barc-midlands.co.uk/2026-championship-registration/).
+  // British F4 2026 pays cup winners £25,000 toward the next season (https://fiaformula4.com/prizes/).
+  // Race wins are estimated so a club season can still fund the next real-priced car.
+  { tier: 1, name: 'Clubman', entry: 150, prize: [2000, 1400, 1000, 800, 700, 600, 500, 400, 320, 260, 200, 150], raceLaps: 10, qualiLaps: 3, practiceLaps: 5, stages: 3 },
+  { tier: 2, name: 'Intermediate', entry: 400, prize: [4000, 2800, 2000, 1600, 1400, 1200, 1000, 800, 640, 520, 400, 300], raceLaps: 15, qualiLaps: 3, practiceLaps: 6, stages: 4 },
+  { tier: 3, name: 'Expert', entry: 900, prize: [8000, 5600, 4000, 3200, 2800, 2400, 2000, 1600, 1280, 1040, 800, 600], raceLaps: 20, qualiLaps: 3, practiceLaps: 6, stages: 5 },
+  { tier: 4, name: 'Masters', entry: 1800, prize: [25000, 12000, 8000, 5000, 4000, 3000, 2500, 2000, 1500, 1000, 750, 500], raceLaps: 25, qualiLaps: 3, practiceLaps: 8, stages: 6 }
 ]
 /** One-make cup prize money for P1..P12 (moved here from cup.ts in v1.5.6 so the repair cap can see it; cup.ts re-exports it). */
 export const CUP_PRIZE = [1100, 850, 700, 580, 500, 430, 370, 320, 270, 230, 190, 160]
 /** Season championship prize. Clubman hot hatch title is 16,000. P2 is 55% and P3 is 30%. Rounded to 100. */
-export const CHAMPIONSHIP_BASE = 16000
+/** Championship prize. Clubman title is the published British F4 2026 cup contribution of £25,000. Higher tiers scale from that figure. */
+export const CHAMPIONSHIP_BASE = 25000
 export const CHAMPIONSHIP_TIER = [1, 1.75, 3, 5.5] as const
 export const CHAMPIONSHIP_PLACE = [1, 0.55, 0.3] as const
 export const SERIES_PRIZE_FACTOR: Record<string, number> = {
@@ -693,8 +728,12 @@ export const REPAIR_PER_INCIDENT = 0.004
 export const TRAVEL = { domestic: { km: 250, cost: 90 }, europe: { km: 1300, cost: 380 }, far: { km: 9000, cost: 900 } }
 export const EU = new Set(['IE', 'FR', 'BE', 'NL', 'DE', 'IT', 'ES', 'PT', 'AT', 'CH', 'DK', 'SE', 'NO', 'FI', 'PL', 'CZ', 'HU', 'SK', 'SI', 'HR', 'LU', 'MC', 'GR', 'EE', 'LV', 'LT'])
 
-/** Starting money: cheapest garage + cheapest starter car + small change (3–8%). */
-export const STARTING_CREDITS = 19000
+/**
+ * Starting money. Garage lock-up is £12,000. The cheapest verified starter used for the opening buy
+ * is a flagged kart estimate, so the grant covers the lock-up, that starter, and a small remainder.
+ * Real road-car list prices are higher than the old fictional ladder; see catalogueOverlay.ts.
+ */
+export const STARTING_CREDITS = 78000
 export const ROOKIE_LOAN = { amount: 5000, repayRate: 0.15, maxPerSeason: 1 }
 export const SPONSOR_BAILOUT = { amount: 2500, threshold: 400 }
 /** v1.5.5: cars sell for 50% of the purchase price and 50% of upgrades (engine.ts sellValue) */

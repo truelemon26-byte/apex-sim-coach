@@ -21,7 +21,8 @@ export function acIdFor(car: CareerCar, link?: CarLink, stage: Stage = 'street')
 
 const carCache = new Map<string, Promise<{ preview?: string; skins: { id: string; preview: string }[] }>>()
 /** Drop cached previews so a car installed in Content Manager shows up on the next read. */
-export function clearCarMediaCache() { carCache.clear() }
+export function clearCarMediaCache() { carCache.clear(); trackCacheClear() }
+function trackCacheClear() { trackCache.clear() }
 
 let watchUntil = 0
 let watchTimer: ReturnType<typeof setInterval> | null = null
@@ -61,14 +62,15 @@ export function useCarMedia(acId: string | null, skin?: string | null) {
 const trackCache = new Map<string, Promise<{ preview?: string; outline?: string }>>()
 export function useTrackMedia(track: PoolTrack | null | undefined) {
   const [m, setM] = useState<{ preview?: string; outline?: string }>({})
+  const stamp = useApp((s) => s.library.entries.length)
   useEffect(() => {
     if (!track || track.sim !== 'ac' || !track.folder || !api?.career?.trackMedia) { setM({}); return }
-    const k = `${track.folder}|${track.layout ?? ''}`
+    const k = `${track.folder}|${track.layout ?? ''}|${stamp}`
     if (!trackCache.has(k)) trackCache.set(k, api.career.trackMedia(track.folder, track.layout).catch(() => ({})))
     let live = true
     trackCache.get(k)!.then((x) => live && setM(x))
     return () => { live = false }
-  }, [track?.key])
+  }, [track?.key, track?.folder, track?.layout, stamp])
   return m
 }
 

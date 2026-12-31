@@ -17,9 +17,9 @@ function season(tier: 1 | 2 | 3 | 4 = 1, series: 'hothatch' | 'formula' = 'hotha
 
 describe('championship prize pool', () => {
   it('scales with series and event tier, and pays less for second and third', () => {
-    expect(championshipPrize('hothatch', 1, 1)).toBe(16000)
-    expect(championshipPrize('hothatch', 1, 2)).toBe(8800)
-    expect(championshipPrize('hothatch', 1, 3)).toBe(4800)
+    expect(championshipPrize('hothatch', 1, 1)).toBe(25000)
+    expect(championshipPrize('hothatch', 1, 2)).toBe(13800)
+    expect(championshipPrize('hothatch', 1, 3)).toBe(7500)
     expect(championshipPrize('hothatch', 1, 4)).toBe(0)
     expect(championshipPrize('formula', 4, 1)).toBeGreaterThan(championshipPrize('formula', 2, 1))
     expect(championshipPrize('formula', 2, 1)).toBeGreaterThan(championshipPrize('hothatch', 1, 1))
