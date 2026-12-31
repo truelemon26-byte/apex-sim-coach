@@ -103,7 +103,7 @@ import fox_motorsport_default from '../../assets/alloys3d/fox-motorsport.glb?url
 import fox_motorsport_thumb_default from '../../assets/alloys3d/fox-motorsport-thumb.png'
 import fox_silver_spoke_default from '../../assets/alloys3d/fox-silver-spoke.glb?url'
 import fox_silver_spoke_thumb_default from '../../assets/alloys3d/fox-silver-spoke-thumb.png'
-import fox_brand_default from '../../assets/logos/alloy-brands/fox-racing.svg'
+import fox_brand_default from '../../assets/logos/alloy-brands/fox-racing.png'
 
 // node_modules/three/examples/jsm/geometries/RoundedBoxGeometry.js
 var _tempNormal = new Vector3();
@@ -3531,10 +3531,10 @@ var ALLOY_CATALOG = [
 	{
 		id: "fox-five-double-spoke",
 		brand: "Fox Racing",
-		name: "Fox HIRO Satin Silver With Polished Lip",
+		name: "HIRO",
 		finish: "Satin Silver With Polished Lip",
 		price: 590,
-		priceLabel: "590 AC¢ · RRP £592 for 4",
+		priceLabel: "590 AC¢",
 		thumb: fox_five_double_spoke_thumb_default,
 		glb: fox_five_double_spoke_default,
 		logoRadiusFrac: .16
@@ -3542,10 +3542,10 @@ var ALLOY_CATALOG = [
 	{
 		id: "fox-multi-spoke",
 		brand: "Fox Racing",
-		name: "Fox PF3 Satin Bronze",
+		name: "PF3",
 		finish: "Satin Bronze",
 		price: 530,
-		priceLabel: "530 AC¢ · RRP £532 for 4",
+		priceLabel: "530 AC¢",
 		thumb: fox_multi_spoke_thumb_default,
 		glb: fox_multi_spoke_default,
 		logoRadiusFrac: .16
@@ -3553,10 +3553,10 @@ var ALLOY_CATALOG = [
 	{
 		id: "fox-black-red",
 		brand: "Fox Racing",
-		name: "Fox VR3 Satin Black With Red Lip",
+		name: "VR3",
 		finish: "Satin Black With Red Lip",
 		price: 650,
-		priceLabel: "650 AC¢ · RRP £656 for 4",
+		priceLabel: "650 AC¢",
 		thumb: fox_black_red_thumb_default,
 		glb: fox_black_red_default,
 		logoRadiusFrac: .16
@@ -3564,10 +3564,10 @@ var ALLOY_CATALOG = [
 	{
 		id: "fox-black-silver-close",
 		brand: "Fox Racing",
-		name: "Fox HIRO Gloss Black With Polished Lip",
+		name: "HIRO",
 		finish: "Gloss Black With Polished Lip",
 		price: 590,
-		priceLabel: "590 AC¢ · RRP £592 for 4",
+		priceLabel: "590 AC¢",
 		thumb: fox_black_silver_close_thumb_default,
 		glb: fox_black_silver_close_default,
 		logoRadiusFrac: .16
@@ -3575,10 +3575,10 @@ var ALLOY_CATALOG = [
 	{
 		id: "fox-black-silver-five",
 		brand: "Fox Racing",
-		name: "Fox FX004 Gloss Black",
+		name: "FX004",
 		finish: "Gloss Black",
 		price: 530,
-		priceLabel: "530 AC¢ · RRP £532 for 4",
+		priceLabel: "530 AC¢",
 		thumb: fox_black_silver_five_thumb_default,
 		glb: fox_black_silver_five_default,
 		logoRadiusFrac: .16
@@ -3586,10 +3586,10 @@ var ALLOY_CATALOG = [
 	{
 		id: "fox-black-silver-multi",
 		brand: "Fox Racing",
-		name: "Fox BMA Black Polish",
+		name: "BMA",
 		finish: "Black Polish",
 		price: 530,
-		priceLabel: "530 AC¢ · RRP £532 for 4",
+		priceLabel: "530 AC¢",
 		thumb: fox_black_silver_multi_thumb_default,
 		glb: fox_black_silver_multi_default,
 		logoRadiusFrac: .16
@@ -3597,10 +3597,10 @@ var ALLOY_CATALOG = [
 	{
 		id: "fox-black-multi",
 		brand: "Fox Racing",
-		name: "Fox FX9 Gloss Black",
+		name: "FX9",
 		finish: "Gloss Black",
 		price: 530,
-		priceLabel: "530 AC¢ · RRP £532 for 4",
+		priceLabel: "530 AC¢",
 		thumb: fox_black_multi_thumb_default,
 		glb: fox_black_multi_default,
 		logoRadiusFrac: .16
@@ -3608,10 +3608,10 @@ var ALLOY_CATALOG = [
 	{
 		id: "fox-heavy-duty-black",
 		brand: "Fox Racing",
-		name: "Fox ADV Satin Black",
+		name: "ADV",
 		finish: "Satin Black",
 		price: 520,
-		priceLabel: "520 AC¢ · RRP £528 for 4",
+		priceLabel: "520 AC¢",
 		thumb: fox_heavy_duty_black_thumb_default,
 		glb: fox_heavy_duty_black_default,
 		logoRadiusFrac: .16
@@ -3619,10 +3619,10 @@ var ALLOY_CATALOG = [
 	{
 		id: "fox-midnight-spoke",
 		brand: "Fox Racing",
-		name: "Fox PF3 Gloss Black",
+		name: "PF3",
 		finish: "Gloss Black",
 		price: 530,
-		priceLabel: "530 AC¢ · RRP £532 for 4",
+		priceLabel: "530 AC¢",
 		thumb: fox_midnight_spoke_thumb_default,
 		glb: fox_midnight_spoke_default,
 		logoRadiusFrac: .16
@@ -3630,10 +3630,10 @@ var ALLOY_CATALOG = [
 	{
 		id: "fox-motorsport",
 		brand: "Fox Racing",
-		name: "Fox VR4 Satin Silver",
+		name: "VR4",
 		finish: "Satin Silver",
 		price: 560,
-		priceLabel: "560 AC¢ · RRP £564 for 4",
+		priceLabel: "560 AC¢",
 		thumb: fox_motorsport_thumb_default,
 		glb: fox_motorsport_default,
 		logoRadiusFrac: .16
@@ -3641,10 +3641,10 @@ var ALLOY_CATALOG = [
 	{
 		id: "fox-silver-spoke",
 		brand: "Fox Racing",
-		name: "Fox FX004 Silver",
+		name: "FX004",
 		finish: "Silver",
 		price: 340,
-		priceLabel: "340 AC¢ · RRP £340 for 4",
+		priceLabel: "340 AC¢",
 		thumb: fox_silver_spoke_thumb_default,
 		glb: fox_silver_spoke_default,
 		logoRadiusFrac: .16
@@ -3724,7 +3724,7 @@ function alloysForBrand(brandId) {
 	return ALLOY_CATALOG.filter((a) => a.id !== "stock" && brand.match.includes(a.brand));
 }
 function alloyCardHtml(a, extraClass = "") {
-	return "<button type=\"button\" class=\"apx-alloy-card" + (extraClass ? " " + extraClass : "") + "\" data-alloy=\"" + a.id + "\" aria-pressed=\"" + (a.id === "stock" ? "true" : "false") + "\"><img src=\"" + a.thumb + "\" alt=\"" + a.name + "\"><span class=\"apx-alloy-meta\"><small>" + a.brand + "</small><strong>" + a.name + "</strong><em>" + (a.finish || "") + "</em></span><span class=\"apx-alloy-price\">" + a.priceLabel + "</span></button>";
+	return "<button type=\"button\" class=\"apx-alloy-card" + (extraClass ? " " + extraClass : "") + "\" data-alloy=\"" + a.id + "\" aria-pressed=\"" + (a.id === "stock" ? "true" : "false") + "\"><img src=\"" + a.thumb + "\" alt=\"" + a.name + "\"><span class=\"apx-alloy-meta\"><small>" + a.brand + "</small><strong>" + a.name + "</strong><em>" + (a.finish || "") + "</em><span class=\"apx-alloy-price\">" + a.priceLabel + "</span></span></button>";
 }
 /** Alloys tab markup: Stock pinned on top, then one logo tile per brand; a tile opens that brand's rim list. */
 function alloyMenuHtml() {

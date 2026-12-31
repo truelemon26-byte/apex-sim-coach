@@ -29,15 +29,15 @@
 
 .apx-alloy-hint{margin:4px 10px 6px;font-size:10px;color:#c5d0d9;line-height:1.35}
 .apx-alloy-list{display:flex;flex-direction:column;gap:6px;padding:2px 8px 10px;max-height:calc(100vh - 260px);overflow-y:auto;scrollbar-width:thin}
-.apx-alloy-card{display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:8px;padding:6px 8px;background:#ffffff0d;border:1px solid #ffffff22;border-radius:7px;color:#fff;text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
+.apx-alloy-card{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:start;gap:8px;padding:8px;background:#ffffff0d;border:1px solid #ffffff22;border-radius:7px;color:#fff;text-align:left;cursor:pointer;transition:border-color .15s,background .15s;flex:0 0 auto;height:auto;min-height:68px;overflow:visible}
 .apx-alloy-card:hover{background:#ffffff18;border-color:#ffffff44}
 .apx-alloy-card[aria-pressed=true]{border-color:#f76749;background:#de4c2422;box-shadow:0 0 0 1px #f7674944 inset}
 .apx-alloy-card img{width:52px;height:52px;border-radius:6px;object-fit:cover;background:#10151d;border:1px solid #ffffff1a}
-.apx-alloy-meta{display:flex;flex-direction:column;gap:1px;min-width:0}
+.apx-alloy-meta{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
 .apx-alloy-meta small{font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:#ff8a66;font-weight:700}
-.apx-alloy-meta strong{font-size:11px;font-weight:600;color:#fff;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.apx-alloy-meta em{font-size:9.5px;font-style:normal;color:#9eb0c2}
-.apx-alloy-price{font:700 10px/1 Consolas,monospace;padding:4px 7px;border-radius:4px;background:#1f3d2b;color:#7ef2a6;border:1px solid #3c7d56;white-space:nowrap}
+.apx-alloy-meta strong{font-size:12px;font-weight:600;color:#fff;line-height:1.3;white-space:normal;overflow:visible}
+.apx-alloy-meta em{font-size:10px;font-style:normal;color:#9eb0c2;line-height:1.3}
+.apx-alloy-price{font:700 10px/1.2 Consolas,monospace;padding:4px 7px;border-radius:4px;background:#1f3d2b;color:#7ef2a6;border:1px solid #3c7d56;white-space:nowrap;margin-top:4px}
 
 .apx-decal-size{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;margin:4px 10px 8px;font-size:10.5px;color:#d6e0ea}.apx-decal-size input[type=range]{width:100%;accent-color:#f76749}.apx-decal-size output{font:700 10px/1 Consolas,monospace;color:#ff8a66;min-width:34px;text-align:right}.apx-decal-grid{max-height:240px;overflow-y:auto}
 
@@ -49,20 +49,20 @@
 .apx-alloy-brand:hover{background:#ffffff18;border-color:#ffffff44}
 .apx-alloy-brand[aria-pressed=true]{border-color:#f76749;background:#de4c2422;box-shadow:0 0 0 1px #f7674944 inset}
 .apx-alloy-brand[aria-pressed=true]::after{content:'Equipped';position:absolute;top:-6px;right:-3px;font:700 7.5px/1 Inter,'Segoe UI',sans-serif;letter-spacing:.04em;text-transform:uppercase;padding:2px 4px;border-radius:3px;background:#de4c24;color:#fff}
-.apx-alloy-brand-logo{display:grid;place-items:center;width:100%;height:42px;border-radius:6px;background:linear-gradient(160deg,#1b2430,#0d1218);border:1px solid #ffffff14}
-.apx-alloy-brand-logo img{width:86%;height:34px;object-fit:contain}
+.apx-alloy-brand-logo{display:grid;place-items:center;width:100%;height:42px;border-radius:6px;background:linear-gradient(160deg,#1b2430,#0d1218);border:1px solid #ffffff14;overflow:hidden}
+.apx-alloy-brand-logo img{width:auto;height:auto;max-width:78%;max-height:28px;object-fit:contain}
 .apx-alloy-brand-name{font-size:10.5px;font-weight:700;line-height:1.15;text-align:center;color:#fff}
 .apx-alloy-brand-count{font-size:8.5px;letter-spacing:.06em;text-transform:uppercase;color:#9eb0c2}
 .apx-alloy-brandview{padding:0 0 4px}
-.apx-alloy-brandhead{display:grid;grid-template-columns:auto 54px 1fr;align-items:center;gap:8px;margin:0 8px 6px;padding:5px 6px;background:#ffffff0a;border:1px solid #ffffff1a;border-radius:7px}
+.apx-alloy-brandhead{display:grid;grid-template-columns:auto 64px minmax(0,1fr);align-items:center;gap:8px;margin:0 8px 6px;padding:6px;background:#ffffff0a;border:1px solid #ffffff1a;border-radius:7px;overflow:hidden}
 .apx-alloy-back{padding:4px 7px;font-size:10px;font-weight:600;background:#ffffff14;border:1px solid #ffffff26;border-radius:5px;color:#fff;cursor:pointer;white-space:nowrap}
 .apx-alloy-back:hover{background:#ffffff24}
-.apx-alloy-brandhead-logo{display:grid;place-items:center;height:28px;border-radius:5px;background:linear-gradient(160deg,#1b2430,#0d1218)}
-.apx-alloy-brandhead-logo img{width:90%;height:24px;object-fit:contain}
-.apx-alloy-brandhead strong{font-size:12px;color:#fff;letter-spacing:.2px}
-.apx-colours.apx-alloys-wide .apx-alloy-card{grid-template-columns:60px minmax(0,1fr) auto;gap:9px;padding:6px 8px;min-height:72px}
+.apx-alloy-brandhead-logo{display:grid;place-items:center;height:30px;border-radius:5px;background:linear-gradient(160deg,#1b2430,#0d1218);overflow:hidden}
+.apx-alloy-brandhead-logo img{width:auto;height:auto;max-width:100%;max-height:28px;object-fit:contain}
+.apx-alloy-brandhead strong{font-size:12px;color:#fff;letter-spacing:.2px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.apx-colours.apx-alloys-wide .apx-alloy-card{grid-template-columns:60px minmax(0,1fr);gap:9px;padding:8px;min-height:0}
 .apx-colours.apx-alloys-wide .apx-alloy-card img{width:60px;height:60px;object-fit:contain}
-.apx-colours.apx-alloys-wide .apx-alloy-meta strong{font-size:11.5px;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25}
+.apx-colours.apx-alloys-wide .apx-alloy-meta strong{font-size:12px;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3}
 .apx-alloy-card[aria-pressed=true] .apx-alloy-meta em::after{content:' · Equipped';color:#ffb199;font-weight:700}
 .apx-alloy-price{font-size:10.5px}
 
@@ -77,6 +77,7 @@
 .apx-colours label[hidden]{display:none!important}
 
 /* Fixed specificity & decal marker controls */
+.apx-studio .apx-colours button.apx-alloy-card{flex:0 0 auto;height:auto;min-height:68px;max-height:none;overflow:visible;white-space:normal;align-items:start}
 .apx-studio .apx-colours button.apx-alloy-card[aria-pressed=true],
 .apx-studio .apx-colours button.apx-alloy-brand[aria-pressed=true]{background:#2a1714!important;border-color:#f76749!important;color:#fff!important;box-shadow:0 0 0 1px #f7674966 inset}
 .apx-studio .apx-colours button.apx-alloy-card[aria-pressed=true] .apx-alloy-meta strong,
@@ -216,7 +217,7 @@
 .apx-sidebar .apx-alloy-brandview>.apx-alloy-brandhead{flex:0 0 auto}
 .apx-sidebar .apx-alloy-list{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#4b5a69 transparent}
 .apx-sidebar .apx-alloy-brand-logo{padding:4px 6px;box-sizing:border-box;overflow:hidden}
-.apx-sidebar .apx-alloy-brand-logo img,.apx-sidebar .apx-alloy-brandhead-logo img{display:block;width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain}
+.apx-sidebar .apx-alloy-brand-logo img,.apx-sidebar .apx-alloy-brandhead-logo img{display:block;width:auto;height:auto;max-width:100%;max-height:28px;object-fit:contain}
 
 .apx-decal-price{display:block;margin-top:2px;font:700 9px/1 Consolas,monospace;font-style:normal;color:#7ef2a6}
 .apx-decal-price.is-owned,.apx-alloy-price.is-owned{color:#9fd0ff}

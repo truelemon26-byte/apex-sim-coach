@@ -47,6 +47,7 @@ import tatuus_default from '../../assets/brands/tatuus.svg'
 import dallara_default from '../../assets/brands/dallara.svg'
 import oreca_default from '../../assets/brands/oreca.svg'
 import adess_default from '../../assets/brands/adess.png'
+import mygale_default from '../../assets/brands/mygale.png'
 
 export var BRAND_LOGOS = {
   'club-alfa-romeo': alfa_romeo_default,
@@ -94,7 +95,8 @@ export var BRAND_LOGOS = {
   'brand-tatuus': tatuus_default,
   'brand-dallara': dallara_default,
   'brand-oreca': oreca_default,
-  'brand-adess': adess_default
+  'brand-adess': adess_default,
+  'brand-mygale': mygale_default
 }
 
 /** Near-black official marks that disappear on the dark tile. Backdrop only; colours stay as published. */

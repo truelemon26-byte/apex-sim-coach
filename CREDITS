@@ -546,13 +546,18 @@ Dealership manufacturer badges added for Drive-24
 
   Not installed, text tile kept:
   Lada — lada.ru did not return the current boat emblem. Commons File:Lada.svg is an older script mark and was not used. The Lada tile stays text until a genuine current badge is available.
-  Mygale — the Mygale-21 Formule 4 GEN 2 Assetto World Brand field is "Other", so that car is not placed under a Mygale hero.
+  mygale.png — Mygale racing-car constructor logo, the official mark published on mygale.fr
+  Source: http://www.mygale.fr
+  File: https://upload.wikimedia.org/wikipedia/en/6/6e/Mygale_Logo.jpg
+  Page: https://en.wikipedia.org/wiki/File:Mygale_Logo.jpg
+  Note: mygale.fr now redirects to Ligier Automotive. The file used is the official Mygale logo recorded from that site. The orange field is part of the published mark and was kept.
   Glickenhaus — the repository PNG has a solid green background and was not used.
 
 Dealership manufacturer data
   Stock Kunos cars use the brand field from ui_car.json, read from the installed stock car list at https://demo.assettohosting.com/api/cars (31 Dec 2026). Lotus 98T is branded "Lotus Classic Cars" in that file and is listed under Lotus.
   Mod cars use the Brand field on their Assetto World car page, which is the brand published for that mod. A scanned or linked car uses its own ui_car.json brand when the content scan has read it.
   Brand "Other" is not treated as a manufacturer.
+  A catalogue name that starts with the maker is recorded as that maker: VW Beetle club racer, VW Gol classic, VW Lupo GTI, VW Passat classic, Volkswagen Polo GTS (TS Cup) and Volkswagen Polo RX are Volkswagen. Mygale-21 Formule 4 GEN 2 is Mygale.
 
 Fox Racing alloy-brand logo
   fox-racing.png — official Fox Wheels shield, prepared on the same 320×200 transparent canvas as the other alloy-brand logos

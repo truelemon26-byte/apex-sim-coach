@@ -30,9 +30,17 @@ describe('dealership grouped by manufacturer', () => {
     expectBrand('Oreca 07 LMP2', 'Oreca')
     expectBrand('Adess Nissan 03 LMP3', 'Adess')
     expectBrand('Lotus 98T', 'Lotus')
+    expectBrand('VW Beetle club racer', 'Volkswagen')
+    expectBrand('VW Gol classic', 'Volkswagen')
+    expectBrand('VW Lupo GTI', 'Volkswagen')
+    expectBrand('VW Passat classic', 'Volkswagen')
+    expectBrand('Volkswagen Polo GTS (TS Cup)', 'Volkswagen')
+    expectBrand('Volkswagen Polo RX', 'Volkswagen')
+    expectBrand('Mygale-21 Formule 4 GEN 2', 'Mygale')
     expect(carsForBrand(cars, 'Porsche').some((c) => c.name.includes('919'))).toBe(true)
     expect(dealerHeroes(cars).some((b) => b.brand === 'Dallara')).toBe(true)
     expect(dealerHeroes(cars).some((b) => b.brand === 'Lada')).toBe(true)
+    expect(dealerHeroes(cars).some((b) => b.brand === 'Mygale')).toBe(true)
   })
 
   it('does not guess a manufacturer from the car name', () => {
@@ -51,19 +59,12 @@ describe('dealership grouped by manufacturer', () => {
       'Kart 125',
       'Kart 125 Shifter',
       'Modular Kart Class 3 - DD2',
-      'Mygale-21 Formule 4 GEN 2',
       'Race 4-stroke kart',
       'Rental 4-stroke kart',
       'Rental Kart Outdoor',
       'Shifter Kart 125',
       'Skip Barber Formula 2000 (Regional)',
-      'Superkart 250cc International',
-      'VW Beetle club racer',
-      'VW Gol classic',
-      'VW Lupo GTI',
-      'VW Passat classic',
-      'Volkswagen Polo GTS (TS Cup)',
-      'Volkswagen Polo RX'
+      'Superkart 250cc International'
     ])
   })
 

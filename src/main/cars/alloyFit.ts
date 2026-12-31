@@ -26,17 +26,17 @@ export const ALLOY_KN5_META: Record<string, { file: string; diam: number; width:
   'bbs-ch-r': { file: 'bbs-ch-r.kn5', diam: 0.4575, width: 0.2089 },
   'bbs-fi-r': { file: 'bbs-fi-r.kn5', diam: 0.4574, width: 0.1996 },
   'bbs-ci-r': { file: 'bbs-ci-r.kn5', diam: 0.4575, width: 0.2124 },
-  'fox-five-double-spoke': { file: 'fox-five-double-spoke.kn5', diam: 0.12, width: 0.04961 },
-  'fox-multi-spoke': { file: 'fox-multi-spoke.kn5', diam: 0.12, width: 0.05634 },
-  'fox-black-red': { file: 'fox-black-red.kn5', diam: 0.12006, width: 0.05016 },
-  'fox-black-silver-close': { file: 'fox-black-silver-close.kn5', diam: 0.12, width: 0.0581 },
-  'fox-black-silver-five': { file: 'fox-black-silver-five.kn5', diam: 0.12002, width: 0.05261 },
-  'fox-black-silver-multi': { file: 'fox-black-silver-multi.kn5', diam: 0.12, width: 0.04413 },
-  'fox-black-multi': { file: 'fox-black-multi.kn5', diam: 0.12, width: 0.04255 },
-  'fox-heavy-duty-black': { file: 'fox-heavy-duty-black.kn5', diam: 0.12001, width: 0.05261 },
-  'fox-midnight-spoke': { file: 'fox-midnight-spoke.kn5', diam: 0.12003, width: 0.05335 },
-  'fox-motorsport': { file: 'fox-motorsport.kn5', diam: 0.12, width: 0.04623 },
-  'fox-silver-spoke': { file: 'fox-silver-spoke.kn5', diam: 0.12, width: 0.05008 }
+  'fox-five-double-spoke': { file: 'fox-five-double-spoke.kn5', diam: 0.4572, width: 0.1890 },
+  'fox-multi-spoke': { file: 'fox-multi-spoke.kn5', diam: 0.4572, width: 0.2146 },
+  'fox-black-red': { file: 'fox-black-red.kn5', diam: 0.4574, width: 0.1911 },
+  'fox-black-silver-close': { file: 'fox-black-silver-close.kn5', diam: 0.4572, width: 0.2214 },
+  'fox-black-silver-five': { file: 'fox-black-silver-five.kn5', diam: 0.4573, width: 0.2005 },
+  'fox-black-silver-multi': { file: 'fox-black-silver-multi.kn5', diam: 0.4572, width: 0.1681 },
+  'fox-black-multi': { file: 'fox-black-multi.kn5', diam: 0.4572, width: 0.1621 },
+  'fox-heavy-duty-black': { file: 'fox-heavy-duty-black.kn5', diam: 0.4572, width: 0.2004 },
+  'fox-midnight-spoke': { file: 'fox-midnight-spoke.kn5', diam: 0.4573, width: 0.2033 },
+  'fox-motorsport': { file: 'fox-motorsport.kn5', diam: 0.4572, width: 0.1761 },
+  'fox-silver-spoke': { file: 'fox-silver-spoke.kn5', diam: 0.4572, width: 0.1908 }
 }
 
 const RIM = /(?:^|[^a-z0-9])(rim|rims|alloy|alloys|cerchion[ei]|cerchi|felge|jante|spoke|spokes|hub)(?:[^a-z0-9]|$)/i

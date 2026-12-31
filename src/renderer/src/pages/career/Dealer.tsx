@@ -104,7 +104,7 @@ export function Dealer() {
               const maker = carBrand(c)
               return (
                 <Card key={c.id} style={{ padding: 16 }} data-testid="series-car" data-car={c.id} data-narrate={`${c.name}, ${fmtCr(c.price)}`}>
-                  <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
+                  <div style={{ width: '100%', marginBottom: 12 }}>
                     <CarPhoto car={c} link={st.links[c.id]} width="100%" height={188} fit="contain" />
                   </div>
                   <div className="row spread" style={{ alignItems: 'flex-start', gap: 10 }}>
