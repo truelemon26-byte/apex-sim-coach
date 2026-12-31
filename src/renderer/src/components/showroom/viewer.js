@@ -4241,6 +4241,8 @@ function collection(root, options, actions) {
 					if (src.file) {
 						window.__apexAlloyAllowed = void 0;
 						window.__apexAlloyLocal = true;
+						window.__apexShowroomCarId = row.id || "";
+						window.__apexShowroomCarUid = row.uid || "";
 						if (!src.file.size || src.file.size > 536870912) throw new Error("Choose a car .kn5 under 512 MB.");
 						if (files.reduce((v, f) => v + f.size, 0) > 402653184) throw new Error("Skin data exceeds 384 MB.");
 						for (const f of files) {
@@ -4255,6 +4257,8 @@ function collection(root, options, actions) {
 						if (src.path) window.__apexCarPath = src.path;
 						if (src.skin) window.__apexCarSkin = src.skin;
 						window.__apexShowroomInstalled = !!row.installed || rows === installed;
+						window.__apexShowroomCarId = row.id || "";
+						window.__apexShowroomCarUid = row.uid || "";
 						window.__apexAlloyLocal = false;
 						window.__apexAlloyAllowed = typeof src.alloyAllowed === "boolean" ? src.alloyAllowed : void 0;
 					}
@@ -4280,6 +4284,8 @@ function collection(root, options, actions) {
 								if (next.path) window.__apexCarPath = next.path;
 								window.__apexCarSkin = s;
 								window.__apexShowroomInstalled = !!row.installed || rows === installed;
+								window.__apexShowroomCarId = row.id || "";
+								window.__apexShowroomCarUid = row.uid || "";
 								window.__apexAlloyLocal = false;
 								window.__apexAlloyAllowed = typeof next.alloyAllowed === "boolean" ? next.alloyAllowed : void 0;
 								await actions.mount(next.model, m, next.name, s, stale);
@@ -5680,10 +5686,11 @@ const size=new Box3().setFromObject(obj,true).getSize(new Vector3());if(size.x>8
 				balance: Number(p.balance) || 0,
 				alloys: Array.isArray(p.alloys) ? p.alloys : [],
 				decals: Array.isArray(p.decals) ? p.decals : [],
-				open: p.open === true
+				open: p.open === true,
+				reason: typeof p.reason === "string" ? p.reason : ""
 			};
 		} catch {}
-		return { balance: 0, alloys: [], decals: [], open: false };
+		return { balance: 0, alloys: [], decals: [], open: false, reason: "Open a career with a garage to buy" };
 	}
 	function ownsAlloy(id) {
 		if (!id || id === "stock") return true;
@@ -5745,7 +5752,7 @@ const size=new Box3().setFromObject(obj,true).getSize(new Vector3());if(size.x>8
 		const bar = root.querySelector("[data-part-offer]");
 		if (!bar) return;
 		const owned = readOwned();
-		const short = !owned.open ? "Open a career with a garage to buy" : owned.balance < offer.price ? "Need " + (offer.price - owned.balance).toLocaleString("en-GB") + " more AC¢" : "Preview on the car";
+		const short = !owned.open ? (owned.reason || "Open a career with a garage to buy") : owned.balance < offer.price ? "Need " + (offer.price - owned.balance).toLocaleString("en-GB") + " more AC¢" : "Preview on the car";
 		const title = bar.querySelector("[data-part-offer-title]");
 		const detail = bar.querySelector("[data-part-offer-detail]");
 		if (title) title.textContent = offer.name;
@@ -5776,7 +5783,7 @@ const size=new Box3().setFromObject(obj,true).getSize(new Vector3());if(size.x>8
 		if (!offer || partBuying) return;
 		const owned = readOwned();
 		if (!owned.open) {
-			message("Open a saved career with a garage to buy this.", true);
+			message(owned.reason || "Open a saved career with a garage to buy this.", true);
 			showPartOffer(offer);
 			return;
 		}
@@ -5787,7 +5794,7 @@ const size=new Box3().setFromObject(obj,true).getSize(new Vector3());if(size.x>8
 		}
 		const buy = options.profile?.buyPart;
 		if (typeof buy !== "function") {
-			message("Open a saved career with a garage to buy this.", true);
+			message(owned.reason || "Open a saved career with a garage to buy this.", true);
 			return;
 		}
 		partBuying = true;

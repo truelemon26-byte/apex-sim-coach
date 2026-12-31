@@ -13,6 +13,9 @@ import '@fontsource/barlow-condensed/800-italic.css'
 import '@fontsource/jetbrains-mono/400.css'
 import '@fontsource/jetbrains-mono/600.css'
 import './styles.css'
+import { installCaptionSafeArea } from './lib/captionSafeArea'
+
+installCaptionSafeArea()
 
 // v1.5.2: the light mid-race window (tray mode) loads only the small peek screen, not the whole app.
 const peek = new URLSearchParams(location.search).get('mode') === 'peek'
