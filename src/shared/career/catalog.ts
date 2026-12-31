@@ -312,7 +312,7 @@ export const CAREER_CARS: CareerCar[] = [
     sims: [AMS2('Superkart 250cc', [['superkart']])], modNote: 'No stock karts in Assetto Corsa — link a kart mod, or drive in AMS2.' },
 
   // Classic VW
-  { id: 'vw-beetle', series: 'vwclub', tier: 1, name: 'VW Beetle club racer', era: '1960s–80s', price: 6200, drivetrain: 'RWD', class: 'touring', body: 'beetle',
+  { id: 'vw-beetle', series: 'vwclub', tier: 1, name: 'Volkswagen New Beetle Cup', era: '1999–2000', price: 6200, drivetrain: 'FWD', class: 'touring', body: 'beetle',
     sims: [AMS2('Volkswagen Fusca', [['fusca']], 'base', { note: 'AMS2 "Copa Fusca", "Fusca Classic FL" or "Fusca Hot Cars" (the Brazilian Beetle).' })], modNote: 'No stock VW in Assetto Corsa — link a mod, or drive the Fusca in AMS2.' },
   { id: 'vw-gol', series: 'vwclub', tier: 1, name: 'VW Gol classic', era: '1980s', price: 6500, drivetrain: 'FWD', class: 'touring', body: 'hatch',
     sims: [AMS2('Volkswagen Gol', [['gol']], 'base', { note: 'AMS2 "Gol Classic B/FL" or "Gol Hot Cars".' })], modNote: 'No stock VW in Assetto Corsa — link a mod, or drive in AMS2.' },

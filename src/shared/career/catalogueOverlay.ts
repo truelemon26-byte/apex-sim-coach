@@ -119,7 +119,7 @@ const DOWNLOAD_FIX: Record<string, string> = {
   'kart-shifter': 'https://www.assettoworld.com/car/kart-125-shifter',
   'kart-super': 'https://www.assettoworld.com/car/superkart-250cc-international-1',
   'rec-touring-ford-sierra-rs500-cosworth-btcc': 'https://www.overtake.gg/downloads/ford-sierra-cosworth-rs500-pack.24027/',
-  'vw-beetle': 'https://www.assettoworld.com/car/volkswagen-beetle-1500s-1',
+  'vw-beetle': 'https://www.overtake.gg/downloads/volkswagen-new-beetle-cup.55455/',
   'vw-gol': 'https://www.assettoworld.com/car/volkswagen-gol-gti',
   'vw-passat': 'https://www.assettoworld.com/car/volkswagen-passat',
   'hh-polo-gts': 'https://www.assettoworld.com/car/volkswagen-polo-gti-2014',
