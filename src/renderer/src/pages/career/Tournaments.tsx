@@ -112,7 +112,7 @@ export function Home({
   const vintageOpen = VINTAGE_CUPS.some(c => vintageEligible(st, c.id).ok);
   return <div style={{
     display: "grid",
-    gap: 14
+    gap: 16
   }}> <SeriesHero heroKey="hero-cup" testid="hero-cup" kicker="Identical cars" title="Clubman Cup" line={cup.state === "pending" || activeCup(st) ? "Entry open" : "Manufacturer clubs"} colour="#ff2d55" trackName="Brands Hatch" onClick={() => onOpen({
       kind: "cup"
     })} /> <SeriesHero heroKey="hero-vintage" testid="hero-vintage" kicker="1950s to 1990s" title="Vintage Cup" line={vintageOpen ? "A decade cup is open" : "Own a car from the decade"} colour="#d6b25e" trackName="Monza" onClick={() => onOpen({
@@ -147,13 +147,14 @@ export function SeriesHero({
     width: "100%",
     height: compact ? 148 : 240,
     padding: 0,
-    border: "1px solid var(--line)",
+    border: `2px solid ${colour}`,
     borderRadius: 18,
     overflow: "hidden",
     cursor: "pointer",
     color: "#fff",
     textAlign: "left",
-    background: "#0b0d13"
+    background: "#0b0d13",
+    ["--hero-colour" as string]: colour
   }}>{preview && <img className={calm ? undefined : 'ken'} src={hero ?? imgUrl(media.preview)} alt="" style={{
       position: "absolute",
       inset: 0,

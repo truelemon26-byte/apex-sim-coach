@@ -156,6 +156,8 @@ export interface CareerCar {
   grade?: CarGrade
   specs?: CarSpecs
   credit?: ModCredit
+  /** Manufacturer from the car's own brand field (ui_car.json or the mod's listed Brand). Not inferred from the display name. */
+  brand?: string
   name: string
   era: string
   price: number

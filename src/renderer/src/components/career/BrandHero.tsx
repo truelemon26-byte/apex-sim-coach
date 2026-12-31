@@ -23,6 +23,30 @@ import volkswagen_default from '../../assets/brands/volkswagen.svg'
 import abarth_default from '../../assets/brands/abarth.png'
 import mini_default from '../../assets/brands/mini.png'
 import fiat_default from '../../assets/brands/fiat.svg'
+import mazda_default from '../../assets/brands/mazda.svg'
+import jaguar_default from '../../assets/brands/jaguar.png'
+import land_rover_default from '../../assets/brands/land-rover.svg'
+import jeep_default from '../../assets/brands/jeep.svg'
+import gmc_default from '../../assets/brands/gmc.png'
+import aston_default from '../../assets/brands/aston-martin.png'
+import chevrolet_default from '../../assets/brands/chevrolet.svg'
+import subaru_default from '../../assets/brands/subaru.svg'
+import citroen_default from '../../assets/brands/citroen.svg'
+import skoda_default from '../../assets/brands/skoda.svg'
+import volvo_default from '../../assets/brands/volvo.svg'
+import maserati_default from '../../assets/brands/maserati.png'
+import ruf_default from '../../assets/brands/ruf.svg'
+import shelby_default from '../../assets/brands/shelby-circle.png'
+import cadillac_default from '../../assets/brands/cadillac.svg'
+import ginetta_default from '../../assets/brands/ginetta.svg'
+import ktm_default from '../../assets/brands/ktm.svg'
+import praga_default from '../../assets/brands/praga.svg'
+import suzuki_default from '../../assets/brands/suzuki.svg'
+import mitsubishi_default from '../../assets/brands/mitsubishi.svg'
+import tatuus_default from '../../assets/brands/tatuus.svg'
+import dallara_default from '../../assets/brands/dallara.svg'
+import oreca_default from '../../assets/brands/oreca.svg'
+import adess_default from '../../assets/brands/adess.png'
 
 export var BRAND_LOGOS = {
   'club-alfa-romeo': alfa_romeo_default,
@@ -46,11 +70,35 @@ export var BRAND_LOGOS = {
   vwclub: volkswagen_default,
   'brand-abarth': abarth_default,
   'brand-mini': mini_default,
-  'brand-fiat': fiat_default
+  'brand-fiat': fiat_default,
+  'brand-mazda': mazda_default,
+  'brand-jaguar': jaguar_default,
+  'brand-land-rover': land_rover_default,
+  'brand-jeep': jeep_default,
+  'brand-gmc': gmc_default,
+  'brand-aston': aston_default,
+  'brand-chevrolet': chevrolet_default,
+  'brand-subaru': subaru_default,
+  'brand-citroen': citroen_default,
+  'brand-skoda': skoda_default,
+  'brand-volvo': volvo_default,
+  'brand-maserati': maserati_default,
+  'brand-ruf': ruf_default,
+  'brand-shelby': shelby_default,
+  'brand-cadillac': cadillac_default,
+  'brand-ginetta': ginetta_default,
+  'brand-ktm': ktm_default,
+  'brand-praga': praga_default,
+  'brand-suzuki': suzuki_default,
+  'brand-mitsubishi': mitsubishi_default,
+  'brand-tatuus': tatuus_default,
+  'brand-dallara': dallara_default,
+  'brand-oreca': oreca_default,
+  'brand-adess': adess_default
 }
 
 /** Near-black official marks that disappear on the dark tile. Backdrop only; colours stay as published. */
-var DARK_MARK = new Set(['vwclub', 'club-audi', 'club-renault', 'club-opel'])
+var DARK_MARK = new Set(['vwclub', 'club-audi', 'club-renault', 'club-opel', 'brand-mazda', 'brand-citroen', 'brand-volvo', 'brand-jeep', 'brand-subaru', 'brand-praga', 'brand-cadillac'])
 
 export var BRAND_HERO_GRID = {
   display: 'grid',
@@ -58,7 +106,7 @@ export var BRAND_HERO_GRID = {
   gap: 12
 }
 
-export function BrandHero({ id, brand, title, line, colour, locked, selected, delay = 0, testid, onClick, tall }: {
+export function BrandHero({ id, brand, title, line, colour, locked, selected, delay = 0, testid, onClick, tall, glass = false }: {
   id: string
   brand: string
   title: string
@@ -70,6 +118,7 @@ export function BrandHero({ id, brand, title, line, colour, locked, selected, de
   testid: string
   onClick: () => void
   tall: boolean
+  glass?: boolean
 }) {
   const calm = useCalm()
   const logo = (BRAND_LOGOS as Record<string, string>)[id]
@@ -97,9 +146,11 @@ export function BrandHero({ id, brand, title, line, colour, locked, selected, de
         textAlign: 'center',
         color: '#fff',
         borderRadius: 16,
-        border: `1px solid ${selected ? 'rgba(255,255,255,0.34)' : 'rgba(255,255,255,0.10)'}`,
-        background: 'linear-gradient(180deg, rgba(28,32,42,0.92), rgba(8,10,16,0.96))',
-        boxShadow: selected ? `0 0 0 1px ${colour}88, 0 12px 28px rgba(0,0,0,0.4)` : '0 10px 22px rgba(0,0,0,0.32)'
+        border: `1px solid ${selected ? 'rgba(255,255,255,0.34)' : glass ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.10)'}`,
+        background: glass ? 'linear-gradient(165deg, rgba(255,255,255,0.10), rgba(18,21,30,0.42) 42%, rgba(8,10,16,0.62))' : 'linear-gradient(180deg, rgba(28,32,42,0.92), rgba(8,10,16,0.96))',
+        backdropFilter: glass ? 'blur(18px) saturate(140%)' : undefined,
+        WebkitBackdropFilter: glass ? 'blur(18px) saturate(140%)' : undefined,
+        boxShadow: selected ? `0 0 0 1px ${colour}88, 0 12px 28px rgba(0,0,0,0.4)` : glass ? '0 14px 32px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.12)' : '0 10px 22px rgba(0,0,0,0.32)'
       }}
     >
       <div style={{ height: tall ? 124 : 110, display: 'grid', placeItems: 'center', padding: '12px 14px 8px' }}>
@@ -114,7 +165,7 @@ export function BrandHero({ id, brand, title, line, colour, locked, selected, de
       </div>
       <div style={{ padding: '2px 12px 14px' }}>
         <div className="eyebrow" style={{ color: 'rgba(255,255,255,0.62)', letterSpacing: '0.12em', fontSize: 10 }}>{brand}</div>
-        <div style={{ fontSize: 14, fontWeight: 800, letterSpacing: '-0.02em', marginTop: 3 }}>{title}</div>
+        <div style={{ fontSize: 14, fontWeight: 800, letterSpacing: '-0.02em', marginTop: 3, overflowWrap: 'anywhere' }}>{title}</div>
         <div className="row" style={{ gap: 6, marginTop: 6, fontSize: 11, opacity: 0.86, justifyContent: 'center' }}>
           {locked && <Lock size={11} />}
           <span>{line}</span>

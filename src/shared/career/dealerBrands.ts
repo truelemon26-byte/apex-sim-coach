@@ -1,6 +1,6 @@
 import { MAKER_CLUBS } from './makerClubs'
 
-type BrandCar = { name: string; series?: string; body?: string }
+type BrandCar = { id?: string; name: string; series?: string; body?: string; brand?: string; credit?: { brand?: string } }
 export var EXTRA = [{
   id: "brand-abarth",
   brand: "Abarth",
@@ -112,20 +112,45 @@ export var EXTRA = [{
   title: "Glickenhaus",
   colour: "#111111"
 }, {
-  id: "brand-kart",
-  brand: "Karting",
-  title: "FIA Karting",
-  colour: "#003b77"
+  id: "brand-suzuki",
+  brand: "Suzuki",
+  title: "Suzuki",
+  colour: "#e30613"
 }, {
-  id: "brand-formula",
-  brand: "Formula",
-  title: "FIA",
-  colour: "#003063"
+  id: "brand-lada",
+  brand: "Lada",
+  title: "Lada",
+  colour: "#d52b1e"
 }, {
-  id: "brand-prototype",
-  brand: "Prototypes",
-  title: "Le Mans",
-  colour: "#0d64ff"
+  id: "brand-mitsubishi",
+  brand: "Mitsubishi",
+  title: "Mitsubishi",
+  colour: "#e60012"
+}, {
+  id: "brand-tatuus",
+  brand: "Tatuus",
+  title: "Tatuus",
+  colour: "#1d4ed8"
+}, {
+  id: "brand-mygale",
+  brand: "Mygale",
+  title: "Mygale",
+  colour: "#0f766e"
+}, {
+  id: "brand-dallara",
+  brand: "Dallara",
+  title: "Dallara",
+  colour: "#b91c1c"
+}, {
+  id: "brand-oreca",
+  brand: "Oreca",
+  title: "Oreca",
+  colour: "#111827"
+}, {
+  id: "brand-adess",
+  brand: "Adess",
+  title: "Adess",
+  colour: "#e5e7eb"
 }];
 export var DEALER_BRANDS = [{
   id: "vwclub",
@@ -205,6 +230,9 @@ export var RULES = [{
   brand: "Pagani",
   re: /pagani/i
 }, {
+  brand: "Adess",
+  re: /adess/i
+}, {
   brand: "Nissan",
   re: /nissan/i
 }, {
@@ -262,23 +290,86 @@ export var RULES = [{
   brand: "Glickenhaus",
   re: /glickenhaus/i
 }, {
-  brand: "Karting",
-  re: /kart/i
+  brand: "Suzuki",
+  re: /suzuki/i
 }, {
-  brand: "Prototypes",
-  re: /oreca|adess|ligier|lmp|p217/i
+  brand: "Lada",
+  re: /\blada\b/i
 }, {
-  brand: "Formula",
-  re: /tatuus|dallara|mygale|skip barber|formula/i
+  brand: "Mitsubishi",
+  re: /mitsubishi/i
+}, {
+  brand: "Tatuus",
+  re: /tatuus/i
+}, {
+  brand: "Mygale",
+  re: /mygale/i
+}, {
+  brand: "Dallara",
+  re: /dallara/i
+}, {
+  brand: "Oreca",
+  re: /oreca/i
+}, {
+  brand: "Adess",
+  re: /adess/i
 }];
+const BRAND_ALIAS: Record<string, string> = {
+  vw: "Volkswagen",
+  volkswagen: "Volkswagen",
+  mercedes: "Mercedes-Benz",
+  "mercedes-benz": "Mercedes-Benz",
+  "mercedes benz": "Mercedes-Benz",
+  "mercedes-amg": "Mercedes-Benz",
+  "mercedes amg": "Mercedes-Benz",
+  amg: "Mercedes-Benz",
+  skoda: "Škoda",
+  škoda: "Škoda",
+  citroen: "Citroën",
+  citroën: "Citroën",
+  mini: "MINI",
+  bmw: "BMW",
+  gmc: "GMC",
+  ktm: "KTM",
+  ruf: "Ruf",
+  "lotus classic cars": "Lotus",
+  "scuderia glickenhaus": "Glickenhaus",
+  lada: "Lada"
+};
+const NOT_A_MANUFACTURER = new Set(["other", "unknown", "n/a", "none", "various", "formula", "formula ultra", "kart", "karting"]);
+function brandFromField(text: string) {
+  const raw = text.trim();
+  if (!raw || NOT_A_MANUFACTURER.has(raw.toLowerCase())) return null;
+  const alias = BRAND_ALIAS[raw.toLowerCase()];
+  if (alias) return alias;
+  const exact = DEALER_BRANDS.find((b) => b.brand.toLowerCase() === raw.toLowerCase());
+  if (exact) return exact.brand;
+  for (const rule of RULES) if (rule.re.test(raw)) return rule.brand;
+  return raw;
+}
+/** Manufacturer for the dealership. Uses the catalogue brand, the mod credit brand, or a scanned ui_car.json brand. The car name is not used. */
 export function carBrand(car: BrandCar) {
-  if (car.series === "kart" || car.body === "kart" || /kart/i.test(car.name)) return "Karting";
-  for (const rule of RULES) if (rule.re.test(car.name)) return rule.brand;
-  if (car.series === "formula" || car.series === "f3" || car.series === "f2" || car.series === "f1" || car.body === "formula") return "Formula";
-  if (car.series === "endurance" || car.body === "proto") return "Prototypes";
-  return "Prototypes";
+  const explicit = (car.brand || car.credit?.brand || "").trim();
+  if (!explicit) return null;
+  return brandFromField(explicit);
 }
 export function carsForBrand<T extends BrandCar>(cars: T[], brand: string) {
   return cars.filter(c => carBrand(c) === brand);
 }
+export function carsWithoutBrand<T extends BrandCar>(cars: T[]) {
+  return cars.filter(c => !carBrand(c));
+}
 export var dealerBrandById = (id: string) => DEALER_BRANDS.find(b => b.id === id);
+/** Brand tiles for the dealership: known manufacturers, plus any other real brand named in the car data. */
+export function dealerHeroes<T extends BrandCar>(cars: T[]) {
+  const known = DEALER_BRANDS.filter((b) => carsForBrand(cars, b.brand).length > 0);
+  const seen = new Set(known.map((b) => b.brand));
+  const extra: { id: string; brand: string; title: string; colour: string }[] = [];
+  for (const car of cars) {
+    const brand = carBrand(car);
+    if (!brand || seen.has(brand)) continue;
+    seen.add(brand);
+    extra.push({ id: "brand-" + brand.toLowerCase().replace(/[^a-z0-9]+/g, "-"), brand, title: brand, colour: "#94a3b8" });
+  }
+  return [...known, ...extra];
+}
