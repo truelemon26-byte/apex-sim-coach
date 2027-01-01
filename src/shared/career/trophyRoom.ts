@@ -166,6 +166,7 @@ export const podiumCountBadge = (count: number): string | null => (count >= 2 ? 
 
 /** Clubman Cup series and award kinds as stored on Trophy.award by cup.ts (clubman-cup/<series>/<kind>). */
 const CUP_AWARD_RE = /^clubman-cup\/(hothatch|vwclub|touring)\/(champion|runner-up|third|round-win|perfect-season)$/
+const SUPER_CUP_AWARD_RE = /^super-car-cup\/(national|european|international)\/(champion|runner-up|third|round-win|perfect-season)$/
 const CUP_SERIES_LABEL: Record<string, string> = { hothatch: 'Hot Hatch Cup', vwclub: 'VW Club Cup', touring: 'Touring Cup' }
 const CUP_KIND_LABEL: Record<string, string> = { champion: 'champion', 'runner-up': 'runner-up', third: 'third place', 'round-win': 'round winner', 'perfect-season': 'perfect season' }
 const CUP_KIND_ORDER = ['perfect-season', 'champion', 'runner-up', 'third', 'round-win']
@@ -174,10 +175,12 @@ export function cupAwards(st: CareerState): Award[] {
   const map = new Map<string, Award>()
   for (const t of [...(st.trophies ?? [])].sort(byAt)) {
     const m = t.award ? CUP_AWARD_RE.exec(t.award) : null
-    if (!m) continue
+    const sm = !m && t.award ? SUPER_CUP_AWARD_RE.exec(t.award) : null
+    if (!m && !sm) continue
     const have = map.get(t.award!)
     if (have) { have.count = (have.count ?? 1) + 1; have.at = t.at; have.event = t.title; continue }
-    map.set(t.award!, { id: `aw-cup-${m[1]}-${m[2]}`, kind: 'cup', name: `${CUP_SERIES_LABEL[m[1]]} — ${CUP_KIND_LABEL[m[2]]}`, detail: t.detail, event: t.title, at: t.at, model: AWARD_MODELS.circuit, count: 1, seasonId: t.seasonId, awardId: t.award })
+    if (sm) { map.set(t.award!, { id: `aw-supercup-${sm[1]}-${sm[2]}`, kind: 'cup', name: `${sm[1][0].toUpperCase()}${sm[1].slice(1)} Super Car Cup — ${CUP_KIND_LABEL[sm[2]]}`, detail: t.detail, event: t.title, at: t.at, model: AWARD_MODELS.circuit, count: 1, seasonId: t.seasonId, awardId: t.award }); continue }
+    map.set(t.award!, { id: `aw-cup-${m![1]}-${m![2]}`, kind: 'cup', name: `${CUP_SERIES_LABEL[m![1]]} — ${CUP_KIND_LABEL[m![2]]}`, detail: t.detail, event: t.title, at: t.at, model: AWARD_MODELS.circuit, count: 1, seasonId: t.seasonId, awardId: t.award })
   }
   return [...map.values()].sort((a, b) => CUP_KIND_ORDER.indexOf(a.awardId!.split('/')[2]) - CUP_KIND_ORDER.indexOf(b.awardId!.split('/')[2]) || byAt(a, b))
 }

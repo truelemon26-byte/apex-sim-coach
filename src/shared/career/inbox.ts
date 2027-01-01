@@ -23,6 +23,7 @@ import { ENGINE_PARTS, partLevel, partLevelAllowed, partUpgradeCost } from './en
 import { allCareerCars } from './mapping'
 import { ENGINEER } from './weekend'
 import { arrivedItems, EMAIL_CAT_LABEL, type EmailCat } from './calendar'
+import { superCupBrand, superCupChampionBonus, superCupInvite, superCupPrizeTable } from './superCarCup'
 import { fmtDay } from './conditions'
 import { resolveDilemma, storyFacts, storyOf, storySummary } from './storyline'
 import { betHeadline } from './nemesisBet'

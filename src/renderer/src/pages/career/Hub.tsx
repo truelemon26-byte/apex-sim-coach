@@ -12,6 +12,7 @@ import { GarageDressing } from '../../components/career/GarageDressing'
 import { Inbox, PersonaChips, RivalRoster } from '../../components/career/rivals'
 import { PressRoom } from '../../components/career/PressRoom'
 import { CupHubStrip, CupInviteCard } from '../../components/career/cup'
+import { SuperCupHubStrip, SuperCupInviteCard } from '../../components/career/superCup'
 import { useApp } from '../../lib/store'
 import { UNLOCKS, careerFacts, isUnlocked, unlockById, unlockDone } from '@shared/career'
 import { useCareer } from '../../lib/career'
@@ -83,6 +84,8 @@ export function Hub() {
 
       <CupInviteCard />
       <CupHubStrip />
+      <SuperCupInviteCard />
+      <SuperCupHubStrip />
 
       <div className="grid" style={{ gridTemplateColumns: '1fr 1.25fr', gap: 16, marginTop: 16 }}>
         <Card style={{ padding: 18 }}>

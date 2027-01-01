@@ -41,6 +41,7 @@ import { addFp1Distance, annualLicenceRenewalDue, checkLicenceAge, currentCareer
 import { academyById, defaultFundingState, managerById, releaseClauseCost, resolveTeamOrder, type DriverManagerDef, type FundingContractsState } from './fundingAndContracts'
 import { carryFollowers, followersFor, promoteDrivers } from './driverPersona'
 import type { CupState } from './cup'
+import { syncSuperCup } from './superCarCup'
 import { deliverRdPackages } from './upgradeSystem'
 import { ENGINE_TYPES } from './engineTypes'
 import { ENGINE_PARTS, PART_MAX_LEVEL, partLevel, partLevelAllowed } from './engineParts'
@@ -356,6 +357,16 @@ export function migrateCareer(raw: unknown): CareerState {
       const last = [...merged.seasons].reverse().find((se) => se.done) ?? merged.seasons.at(-1)
       const home = (last?.region && last.region !== 'international' ? last.region : 'british') as RegionId
       merged.ladder = { home, region: (last?.region ?? home) as RegionId, classIndex: 0 }
+    }
+    // Super Car Cup: older saves have no super state (never invited); a malformed one is repaired, unlocks stay booleans
+    if (merged.cup && typeof merged.cup === 'object') {
+      const sc = merged.cup.super
+      if (sc && typeof sc === 'object') {
+        merged.cup = { ...merged.cup, super: { ...sc, unlocked: { national: !!sc.unlocked?.national, european: !!sc.unlocked?.european, international: !!sc.unlocked?.international }, decisions: Array.isArray(sc.decisions) ? sc.decisions : [], seasons: Array.isArray(sc.seasons) ? sc.seasons : [], awards: Array.isArray(sc.awards) ? sc.awards : [] } }
+      } else if (sc !== undefined) {
+        const { super: _drop, ...rest } = merged.cup
+        merged.cup = rest
+      }
     }
     // v1.5.8: owned emotes are known clip names only
     merged.emotes = [...new Set((Array.isArray(merged.emotes) ? merged.emotes : []).filter((x) => typeof x === 'string' && !!emoteById(x)))]
@@ -1501,6 +1512,8 @@ export function endSeason(st: CareerState, seasonId: string, at = new Date().toI
   // v1.5.7: the top AI drivers move up the ranks with the player
   s = promoteDrivers(s, { ...season, done: true, ...(closedEarly ? { closedEarly: true } : {}), finalPosition: pos }, table, at)
   s = applyLadder(s, season, pos, table.length, at, completed)
+  // Super Car Cup: close it with its season and put the ladder back exactly where it was before the cup
+  if (s.cup?.super) s = syncSuperCup(s, at)
   return s
 }
 
