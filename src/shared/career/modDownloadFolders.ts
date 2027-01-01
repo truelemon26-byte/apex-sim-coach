@@ -272,6 +272,7 @@ export const MOD_DOWNLOADS: Record<string, ModDownload> = {
   "rec-touring-renault-laguna-btcc": { folder: "tcc_renault_laguna_btcc", name: "Renault Laguna BTCC", brand: "Renault", year: "1999" },
   "rec-touring-ford-mondeo-btcc": { folder: "btcc_ford_mondeo_stw", name: "Ford Mondeo BTCC", brand: "Ford", year: "1998" },
   "rec-touring-honda-accord-btcc": { folder: "tcc_honda_accord_mk5", name: "Honda Accord BTCC", brand: "Honda", year: "1997" },
+  "rec-touring-ford-sierra-rs500-cosworth-btcc": { folder: "ford_sierra_cosworth_rs500_gra", name: "Ford Sierra RS500 Group A", brand: "Ford", year: "1989" },
   "rec-touring-volvo-850-btcc": { folder: "tcc_volvo_850_btcc", name: "Volvo 850 BTCC", brand: "Volvo", year: "1994" },
   "rec-touring-honda-civic-type-r": { folder: "fr_honda_btcc", name: "Honda Civic Type R", brand: "Honda", year: "2023" },
   "rec-gt4-ford-mustang-gt4": { folder: "mustang_fp_gt4", name: "Ford Mustang GT4", brand: "Ford", year: "2018" },
