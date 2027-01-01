@@ -38,7 +38,6 @@ import { restoreTeamId } from './brandRestore'
 import { parcFermeBlock } from './parcFerme'
 import { ensureRoster, type RivalChallenge, type RivalProfile } from './rivals'
 import { addFp1Distance, annualLicenceRenewalDue, checkLicenceAge, currentCareerYear, gradeSuperLicenceTheory, initDriverRealism, type DriverRealismState } from './driverRealism'
-import { canOwn } from './carClass'
 import { academyById, defaultFundingState, managerById, releaseClauseCost, resolveTeamOrder, type DriverManagerDef, type FundingContractsState } from './fundingAndContracts'
 import { carryFollowers, followersFor, promoteDrivers } from './driverPersona'
 import type { CupState } from './cup'
@@ -478,7 +477,7 @@ export function startCareer(st: CareerState, at?: string, o: { hardcore?: boolea
   const tryout: TryoutState | undefined = o.tryout ? { status: 'required', attempts: 0, live: null, result: null, lastFail: null } : st.tryout
   const s = tx({ ...st, started: true, startedAt: at ?? new Date().toISOString(), hardcore, ...(tryout ? { tryout } : {}) }, STARTING_CREDITS, 'start', 'Starting credits', undefined, at)
   const home = homeRegionFor(o.nationality)
-  const realism = initDriverRealism(s, o.startingAge)
+  const realism = initDriverRealism(s, o.startingAge, at)
   return news({ ...s, realism, ladder: { home, region: home, classIndex: 0 } }, 'info', `Career started with ${fmtCr(STARTING_CREDITS)}${hardcore ? ' in Hardcore mode (restarting or quitting a race = DNF)' : ''}. ${o.tryout ? 'First job: the sponsor try-out.' : 'First job: find a garage.'} Home championship: ${regionById(home)?.name ?? 'British'}.`, undefined, at)
 }
 
@@ -521,13 +520,14 @@ export function buyFacility(st: CareerState, id: FacilityId): CareerState {
   return news({ ...s, garage: { ...s.garage!, facilities: [...s.garage!.facilities, id] } }, 'purchase', `New facility: ${f.name}.`)
 }
 
-export function buyCar(st: CareerState, car: CareerCar, at?: string, opts?: { fromAuction?: boolean }): CareerState {
+export function buyCar(st: CareerState, car: CareerCar, at?: string, opts?: { fromAuction?: boolean; teamSupplied?: boolean }): CareerState {
   if (tryoutPending(st)) fail(TRYOUT_LOCK_MESSAGE)
   // Realism rule: modern Formula cars (F4/F3/F2/F1) are supplied by teams under contract, not bought in the regular dealership.
   // Private/ex-formula cars acquired via monthly auction are permitted for track days/collection, but NEVER grant a Formula championship seat.
-  if (!opts?.fromAuction) {
-    const own = canOwn({ carId: car.id, series: car.series })
-    if (!own.ok) fail(own.reason ?? 'Formula cars are supplied by your contracted team and cannot be bought in the regular dealership.')
+  if (!opts?.fromAuction && !opts?.teamSupplied) {
+    if (car.series === 'formula' || car.series === 'f3' || car.series === 'f2' || car.series === 'f1') {
+      fail('Formula cars are supplied by your contracted team and cannot be bought in the regular dealership. Win a team contract, or acquire historic/private cars at the monthly auction for track days.')
+    }
   }
   // v1.5.34: the same check the Dealership button uses (garageCapacity.ts)
   const bay = carBayCheck(st)

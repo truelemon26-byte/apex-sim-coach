@@ -23,8 +23,8 @@ import { formulaStepEligibility } from '../src/shared/career/formulaProgression'
 
 describe('Driver Realism: age, categorisation, licences, Super Licence, retirement & promotion speed', () => {
   it('ages the driver with the in-game calendar and enforces real series age limits', () => {
-    let st = startCareer(emptyCareer(), { driver: 'Alex', team: 'Apex', nationality: 'GB', startingAge: 16 }, '2026-03-01T10:00:00Z')
-    st = { ...st, calendar: { date: '2026-03-01', published: [], arrived: [] } as CareerState['calendar'] }
+    let st = startCareer(emptyCareer(), '2026-03-01T10:00:00Z', { nationality: 'GB', startingAge: 16 })
+    st = { ...st, calendar: { date: '2026-03-01', published: [], arrived: [] } as unknown as CareerState['calendar'] }
     expect(driverAge(st)).toBe(16)
     expect(checkSeriesAge(st, 'kart').ok).toBe(true)
     expect(checkSeriesAge(st, 'formula').ok).toBe(true)
@@ -32,15 +32,15 @@ describe('Driver Realism: age, categorisation, licences, Super Licence, retireme
     expect(checkSeriesAge(st, 'f2').ok).toBe(false)
     expect(checkSeriesAge(st, 'f1').ok).toBe(false)
 
-    st = { ...st, calendar: { date: '2028-04-01', published: [], arrived: [] } as CareerState['calendar'] }
+    st = { ...st, calendar: { date: '2028-04-01', published: [], arrived: [] } as unknown as CareerState['calendar'] }
     expect(driverAge(st)).toBe(18)
     expect(checkSeriesAge(st, 'f2').ok).toBe(true)
     expect(checkSeriesAge(st, 'f1').ok).toBe(true)
   })
 
   it('allows F1 age-17 FIA exemption when holding 40+ Super Licence points', () => {
-    let st = startCareer(emptyCareer(), { driver: 'Kimi', team: 'Apex', nationality: 'IT', startingAge: 17 }, '2026-03-01T10:00:00Z')
-    st = { ...st, calendar: { date: '2026-03-01', published: [], arrived: [] } as CareerState['calendar'] }
+    let st = startCareer(emptyCareer(), '2026-03-01T10:00:00Z', { nationality: 'IT', startingAge: 17 })
+    st = { ...st, calendar: { date: '2026-03-01', published: [], arrived: [] } as unknown as CareerState['calendar'] }
     expect(checkSeriesAge(st, 'f1').ok).toBe(false)
     st = { ...st, seasons: [{ id: 's1', series: 'f2', done: true, finalPosition: 1, region: 'international', rounds: [{ id: 'r1', status: 'done', result: { position: 1 } }] } as any] }
     const chk = checkSeriesAge(st, 'f1')
@@ -49,7 +49,7 @@ describe('Driver Realism: age, categorisation, licences, Super Licence, retireme
   })
 
   it('computes FIA Driver Categorisation and enforces WEC Hypercar vs LMGT3 crew rules', () => {
-    let st = startCareer(emptyCareer(), { driver: 'Sam', team: 'Apex', nationality: 'GB', startingAge: 20 }, '2026-03-01T10:00:00Z')
+    let st = startCareer(emptyCareer(), '2026-03-01T10:00:00Z', { nationality: 'GB', startingAge: 20 })
     expect(fiaDriverCategory(st).category).toBe('Bronze')
     expect(enduranceCrewFor(st, 'hypercar').eligible).toBe(false)
     const lmgt3 = enduranceCrewFor(st, 'lmgt3')
@@ -62,13 +62,13 @@ describe('Driver Realism: age, categorisation, licences, Super Licence, retireme
   })
 
   it('handles ARDS assessment, annual Jan-Dec licence renewal, FP1 SL points and theory quiz', () => {
-    let st = startCareer(emptyCareer(), { driver: 'Sam', team: 'Apex', nationality: 'GB', startingAge: 18 }, '2026-03-01T10:00:00Z')
-    st = { ...st, calendar: { date: '2026-03-01', published: [], arrived: [] } as CareerState['calendar'] }
+    let st = startCareer(emptyCareer(), '2026-03-01T10:00:00Z', { nationality: 'GB', startingAge: 18 })
+    st = { ...st, calendar: { date: '2026-03-01', published: [], arrived: [] } as unknown as CareerState['calendar'] }
     st = buyGarage(st, 'lockup')
     st = completeArdsAssessment(st, 82450)
     expect(st.realism?.ards.passed).toBe(true)
 
-    st = { ...st, calendar: { date: '2027-01-02', published: [], arrived: [] } as CareerState['calendar'] }
+    st = { ...st, calendar: { date: '2027-01-02', published: [], arrived: [] } as unknown as CareerState['calendar'] }
     const due = annualLicenceRenewalDue(st)
     expect(due.due).toBe(true)
     expect(due.totalFee).toBeGreaterThan(0)
@@ -102,8 +102,8 @@ describe('Driver Realism: age, categorisation, licences, Super Licence, retireme
   })
 
   it('gives age-aware retirement advisory for veteran drivers', () => {
-    let st = startCareer(emptyCareer(), { driver: 'Vet', team: 'Apex', nationality: 'GB', startingAge: 46 }, '2026-03-01T10:00:00Z')
-    st = { ...st, calendar: { date: '2026-03-01', published: [], arrived: [] } as CareerState['calendar'] }
+    let st = startCareer(emptyCareer(), '2026-03-01T10:00:00Z', { nationality: 'GB', startingAge: 46 })
+    st = { ...st, calendar: { date: '2026-03-01', published: [], arrived: [] } as unknown as CareerState['calendar'] }
     const adv = retirementAdvisory(st)
     expect(adv.advisory).toBe(true)
     expect(adv.age).toBe(46)

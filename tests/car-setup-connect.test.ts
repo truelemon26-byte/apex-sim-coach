@@ -30,8 +30,7 @@ describe('Car setup editor connection (carSetup.ts -> apex_career.ini -> race.in
       grid: [], aiLevel: 90, driverName: 'Alex', ambientC: 22, roadC: 28, weather: '3_clear', timeMin: 600,
       tag: { kind: 'race', id: 'r1' }
     }
-    expect(buildRaceIni(baseSpec)).toContain('SETUP=
-')
+    expect(buildRaceIni(baseSpec)).toContain('SETUP=\n')
     expect(buildRaceIni({ ...baseSpec, setup: SETUP_FILE })).toContain('SETUP=apex_career.ini')
   })
 })

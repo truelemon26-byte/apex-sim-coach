@@ -33,7 +33,6 @@ export const DEFAULT_STARTING_AGE = 16
 /** Real-world minimum age requirements by series (sources: Motorsport UK, FIA F2 FAQ, BBC Sport / FIA ISC Appendix L). */
 export const SERIES_MIN_AGE: Partial<Record<SeriesId, number>> = {
   kart: 14,
-  clubman: 14,
   hothatch: 14,
   rally: 16,
   touring: 16,
@@ -74,15 +73,19 @@ export const FP1_KM_PER_SL_POINT = 100
 export const FP1_MAX_SL_POINTS = 10
 
 /** Extract current in-game year from CareerState.calendar.date (fallback 2026). */
-export function currentCareerYear(st: Pick<CareerState, 'calendar' | 'createdAt'>): number {
-  const dateStr = st.calendar?.date ?? st.createdAt ?? '2026-03-01'
-  const y = Number.parseInt(dateStr.slice(0, 4), 10)
+export function currentCareerYear(st: Pick<CareerState, 'calendar' | 'startedAt'>): number {
+  const raw: unknown = (st.calendar?.date ?? (typeof st.startedAt === 'string' ? st.startedAt : undefined)) ?? '2026-03-01'
+  if (typeof raw === 'number' && Number.isFinite(raw)) {
+    const y = new Date(raw).getUTCFullYear()
+    return y >= 1950 && y <= 2200 ? y : 2026
+  }
+  const y = Number.parseInt(String(raw ?? '2026').slice(0, 4), 10)
   return Number.isFinite(y) && y >= 1950 && y <= 2200 ? y : 2026
 }
 
 /** Build default DriverRealismState for a new or migrated career. */
-export function initDriverRealism(st: Pick<CareerState, 'calendar' | 'createdAt' | 'tryout' | 'licences' | 'stats'>, startingAge = DEFAULT_STARTING_AGE): DriverRealismState {
-  const year = currentCareerYear(st)
+export function initDriverRealism(st: Pick<CareerState, 'calendar' | 'startedAt' | 'tryout' | 'licences' | 'stats'>, startingAge = DEFAULT_STARTING_AGE, at?: string): DriverRealismState {
+  const year = typeof at === 'string' ? (Number.parseInt(at.slice(0, 4), 10) || currentCareerYear(st)) : currentCareerYear(st)
   const age = Math.max(14, Math.min(50, Math.round(startingAge)))
   const alreadyExperienced = (st.stats?.races ?? 0) > 0 || (st.licences?.length ?? 0) > 0 || st.tryout?.status === 'done'
   return {
@@ -90,13 +93,13 @@ export function initDriverRealism(st: Pick<CareerState, 'calendar' | 'createdAt'
     birthYear: year - age,
     ards: {
       passed: alreadyExperienced,
-      passedAt: alreadyExperienced ? (st.calendar?.date ?? st.createdAt) : undefined,
+      passedAt: alreadyExperienced ? ((st.calendar?.date ?? (typeof st.startedAt === 'string' ? st.startedAt : undefined))) : undefined,
       method: alreadyExperienced ? 'tryout' : undefined
     },
     medical: {
       cleared: true,
       validYear: year,
-      lastCheckAt: st.calendar?.date ?? st.createdAt
+      lastCheckAt: (st.calendar?.date ?? (typeof st.startedAt === 'string' ? st.startedAt : undefined))
     },
     licenceRenewedYear: year,
     fp1KmLogged: 0,
@@ -105,14 +108,14 @@ export function initDriverRealism(st: Pick<CareerState, 'calendar' | 'createdAt'
 }
 
 /** Current driver age in years, advancing automatically with the in-game calendar. */
-export function driverAge(st: Pick<CareerState, 'realism' | 'calendar' | 'createdAt'>): number {
+export function driverAge(st: Pick<CareerState, 'realism' | 'calendar' | 'startedAt'>): number {
   const year = currentCareerYear(st)
   const birthYear = st.realism?.birthYear ?? (year - DEFAULT_STARTING_AGE)
   return Math.max(14, year - birthYear)
 }
 
 /** Check whether the driver meets the minimum age for a series (including FIA F1 age-17 exemption). */
-export function checkSeriesAge(st: Pick<CareerState, 'realism' | 'calendar' | 'createdAt' | 'seasons' | 'ladder'>, series: SeriesId): { ok: boolean; minAge: number; age: number; exemptionUsed?: boolean; reason?: string } {
+export function checkSeriesAge(st: Pick<CareerState, 'realism' | 'calendar' | 'startedAt' | 'seasons' | 'ladder'>, series: SeriesId): { ok: boolean; minAge: number; age: number; exemptionUsed?: boolean; reason?: string } {
   const age = driverAge(st)
   const minAge = SERIES_MIN_AGE[series] ?? 14
   if (age >= minAge) return { ok: true, minAge, age }
@@ -134,7 +137,7 @@ export function checkSeriesAge(st: Pick<CareerState, 'realism' | 'calendar' | 'c
 }
 
 /** Check whether the driver meets the minimum age for a licence grade. */
-export function checkLicenceAge(st: Pick<CareerState, 'realism' | 'calendar' | 'createdAt'>, licenceId: LicenceId): { ok: boolean; minAge: number; age: number; reason?: string } {
+export function checkLicenceAge(st: Pick<CareerState, 'realism' | 'calendar' | 'startedAt'>, licenceId: LicenceId): { ok: boolean; minAge: number; age: number; reason?: string } {
   const age = driverAge(st)
   const minAge = LICENCE_MIN_AGE[licenceId] ?? 14
   if (age >= minAge) return { ok: true, minAge, age }
@@ -145,7 +148,7 @@ export function checkLicenceAge(st: Pick<CareerState, 'realism' | 'calendar' | '
  * FIA Driver Categorisation (Bronze / Silver / Gold / Platinum) based on age, career record and tier
  * (sources: fia.com/fia-driver-categorisation & fiawec.com).
  */
-export function fiaDriverCategory(st: Pick<CareerState, 'realism' | 'calendar' | 'createdAt' | 'stats' | 'seasons' | 'licences'>): {
+export function fiaDriverCategory(st: Pick<CareerState, 'realism' | 'calendar' | 'startedAt' | 'stats' | 'seasons' | 'licences'>): {
   category: FiaCategory
   reason: string
   allowsHypercar: boolean
@@ -196,11 +199,12 @@ export interface EnduranceCrewMember {
  * (source: fiawec.com — Hypercar prohibits Bronze; LMGT3 requires >=1 Bronze + >=1 Bronze/Silver).
  */
 export function enduranceCrewFor(
-  st: Pick<CareerState, 'realism' | 'calendar' | 'createdAt' | 'stats' | 'seasons' | 'licences' | 'driver'>,
-  cupClass: 'hypercar' | 'lmp2' | 'lmgt3' | 'lmp3'
+  st: Pick<CareerState, 'realism' | 'calendar' | 'startedAt' | 'stats' | 'seasons' | 'licences'>,
+  cupClass: 'hypercar' | 'lmp2' | 'lmgt3' | 'lmp3',
+  driverName = 'Driver'
 ): { eligible: boolean; reason?: string; crew: EnduranceCrewMember[] } {
   const { category } = fiaDriverCategory(st)
-  const playerName = st.driver || 'Driver'
+  const playerName = driverName || 'Driver'
   if (cupClass === 'hypercar' && category === 'Bronze') {
     return {
       eligible: false,
@@ -332,7 +336,7 @@ export function totalSuperLicencePoints(st: Pick<CareerState, 'seasons' | 'ladde
 }
 
 /** Full FIA Super Licence readiness check (Grade A, Age 18 / 17 exemption, 40 SL pts, medical, optional theory). */
-export function superLicenceReadiness(st: Pick<CareerState, 'seasons' | 'ladder' | 'realism' | 'calendar' | 'createdAt' | 'licences'>): {
+export function superLicenceReadiness(st: Pick<CareerState, 'seasons' | 'ladder' | 'realism' | 'calendar' | 'startedAt' | 'licences'>): {
   ready: boolean
   missing: string[]
   ageCheck: ReturnType<typeof checkSeriesAge>
@@ -352,7 +356,7 @@ export function superLicenceReadiness(st: Pick<CareerState, 'seasons' | 'ladder'
 }
 
 /** Calculate annual Jan-Dec licence renewal fee for all currently held licences. */
-export function annualLicenceRenewalDue(st: Pick<CareerState, 'licences' | 'realism' | 'calendar' | 'createdAt'>): {
+export function annualLicenceRenewalDue(st: Pick<CareerState, 'licences' | 'realism' | 'calendar' | 'startedAt'>): {
   due: boolean
   year: number
   licenceFee: number
@@ -375,7 +379,7 @@ export function annualLicenceRenewalDue(st: Pick<CareerState, 'licences' | 'real
 }
 
 /** Age-aware retirement advisory. */
-export function retirementAdvisory(st: Pick<CareerState, 'realism' | 'calendar' | 'createdAt'>): {
+export function retirementAdvisory(st: Pick<CareerState, 'realism' | 'calendar' | 'startedAt'>): {
   eligible: boolean
   advisory: boolean
   age: number

@@ -41,7 +41,7 @@ function runSeason(st: CareerState, seriesId: SeriesId, carId: string, region: R
   let cur = st
   let owned = cur.cars.find((c) => c.carId === car.id)
   if (!owned) {
-    cur = buyCar(cur, car)
+    cur = buyCar(cur, car, undefined, { teamSupplied: ['formula', 'f3', 'f2', 'f1'].includes(seriesId) })
     owned = cur.cars.find((c) => c.carId === car.id)!
   }
   const ser = seriesById(seriesId)!

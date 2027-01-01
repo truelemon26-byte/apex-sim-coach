@@ -71,6 +71,7 @@ export function activePenaltyPointTotal(entries: PenaltyPointEntry[], currentDat
 /** Convert post-race steward offences for the player (car 0) into FIA-style licence penalty points (1-3 per offence, max 4/race). */
 export function licencePointsForOffences(offences: StewardOffence[]): { points: number; reasons: string[] } {
   let pts = 0
+  let cutCount = 0
   const reasons: string[] = []
   for (const o of offences) {
     if (o.offender !== 0) continue
@@ -81,10 +82,13 @@ export function licencePointsForOffences(offences: StewardOffence[]): { points: 
       const add = o.severity === 'heavy' ? 3 : o.severity === 'medium' ? 2 : 1
       pts += add
       reasons.push(`Causing a collision — ${o.severity} (+${add} pt${add > 1 ? 's' : ''})`)
-    } else if (o.kind === 'cuts' && (o.laps ?? 0) >= 3) {
-      pts += 1
-      reasons.push('Repeated track-limits offences (+1 pt)')
+    } else if (o.kind === 'cut') {
+      cutCount++
     }
+  }
+  if (cutCount >= 3) {
+    pts += 1
+    reasons.push(`Repeated track-limits offences (${cutCount} cuts, +1 pt)`)
   }
   return { points: Math.min(4, pts), reasons }
 }

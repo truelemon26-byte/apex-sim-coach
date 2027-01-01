@@ -18,7 +18,6 @@ export interface SeriesBudget {
  */
 export const SERIES_SEASON_BUDGET: Partial<Record<SeriesId, SeriesBudget>> = {
   kart: { series: 'kart', seasonEntryFee: 400, perRoundRunningCost: 80, realWorldRef: 'National/European karting £15k-£60k/yr (scaled)' },
-  clubman: { series: 'clubman', seasonEntryFee: 600, perRoundRunningCost: 120, realWorldRef: 'Club racing & track days (scaled)' },
   hothatch: { series: 'hothatch', seasonEntryFee: 750, perRoundRunningCost: 140, realWorldRef: 'One-make club championship (scaled)' },
   touring: { series: 'touring', seasonEntryFee: 1800, perRoundRunningCost: 260, realWorldRef: 'National TCR / BTCC budget (scaled)' },
   gt4: { series: 'gt4', seasonEntryFee: 2800, perRoundRunningCost: 380, realWorldRef: 'GT4 customer racing budget (scaled)' },

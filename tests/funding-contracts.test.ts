@@ -26,7 +26,7 @@ const F1_CAR: CareerCar = {
   series: 'f1',
   price: 100000,
   acId: 'f1_2026'
-} as CareerCar
+} as unknown as CareerCar
 
 const GT_CAR: CareerCar = {
   id: 'gt-test',
@@ -35,11 +35,11 @@ const GT_CAR: CareerCar = {
   series: 'gt3',
   price: 1000,
   acId: 'ks_porsche_911_gt3_r_2016'
-} as CareerCar
+} as unknown as CareerCar
 
 describe('Funding, managers, academies, pay drivers, multi-year contracts, shootouts, team orders & formula purchase rule', () => {
   it('blocks buying modern Formula cars in regular dealership but allows auction private acquisition', () => {
-    let st = startCareer(emptyCareer(), { driver: 'Alex', team: 'Apex', nationality: 'GB' })
+    let st = startCareer(emptyCareer(), '2026-03-01T10:00:00Z', { nationality: 'GB' })
     st = { ...st, credits: 250000 }
     st = buyGarage(st, 'lockup')
     expect(() => buyCar(st, F1_CAR)).toThrow(/Formula/i)
@@ -59,7 +59,7 @@ describe('Funding, managers, academies, pay drivers, multi-year contracts, shoot
   })
 
   it('supports hiring a driver manager, joining an academy, claiming a scholarship, and signing a reserve role', () => {
-    let st = startCareer(emptyCareer(), { driver: 'Alex', team: 'Apex', nationality: 'GB' })
+    let st = startCareer(emptyCareer(), '2026-03-01T10:00:00Z', { nationality: 'GB' })
     st = { ...st, credits: 20000 }
     st = hireDriverManager(st, 'junior-agent')
     expect(st.funding?.managerId).toBe('junior-agent')
@@ -98,7 +98,7 @@ describe('Funding, managers, academies, pay drivers, multi-year contracts, shoot
     expect(signed.contract.lengthSeasons).toBe(2)
     expect(signed.contract.releaseClauseFee).toBeGreaterThan(0)
 
-    let st = startCareer(emptyCareer(), { driver: 'Alex', team: 'Apex', nationality: 'GB' })
+    let st = startCareer(emptyCareer(), '2026-03-01T10:00:00Z', { nationality: 'GB' })
     st = { ...st, credits: 50000 }
     const buyout = buyOutContractReleaseClause(st, signed.contract, false)
     expect(buyout.fee).toBe(signed.contract.releaseClauseFee)
