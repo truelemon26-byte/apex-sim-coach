@@ -123,7 +123,7 @@ const api = {
     latest: () => ipcRenderer.invoke('bench:latest'), graphics: () => ipcRenderer.invoke('bench:graphics'), recommend: (b: unknown) => ipcRenderer.invoke('bench:recommend', b),
     apply: (values: Record<string, string>, label: string) => ipcRenderer.invoke('bench:apply', values, label), revert: (id?: string) => ipcRenderer.invoke('bench:revert', id)
   },
-  career: { get: () => ipcRenderer.invoke('career:get'), set: (c: unknown) => ipcRenderer.invoke('career:set', c), skins: (carId: string) => ipcRenderer.invoke('career:skins', carId) as Promise<{ id: string; name: string; number?: string; preview?: string }[]>,
+  career: { enduranceReports: (roundId: string) => ipcRenderer.invoke('endurance:reports', roundId) as Promise<unknown>, get: () => ipcRenderer.invoke('career:get'), set: (c: unknown) => ipcRenderer.invoke('career:set', c), skins: (carId: string) => ipcRenderer.invoke('career:skins', carId) as Promise<{ id: string; name: string; number?: string; preview?: string }[]>,
     carMedia: (carId: string, skin?: string | null) => ipcRenderer.invoke('career:carMedia', carId, skin) as Promise<{ preview?: string; previewStamp?: number; skins: { id: string; preview: string }[] }>,
     listShowroomCars: () => ipcRenderer.invoke('career:listShowroomCars') as Promise<{ uid: string; id: string; name: string; disabled?: boolean }[]>,
     showroomCar: (uid: string, installed: boolean) => ipcRenderer.invoke('career:showroomCar', uid, installed) as Promise<{ name: string; model: Uint8Array; textures: { name: string; data: Uint8Array }[]; skin: string | null; path?: string } | null>,
@@ -150,13 +150,15 @@ const api = {
       remove: (key: string) => ipcRenderer.invoke('career:slots:delete', key), restore: (file: string, key: string) => ipcRenderer.invoke('career:slots:restore', file, key)
     } },
   ac: { env: () => ipcRenderer.invoke('ac:env') as Promise<{ acRoot: string | null; docs: string; cmExe: string | null; steamRunning: boolean; weathers: string[]; method: 'cm' | 'direct' | 'unavailable'; notes: string[] }>,
-    launch: (spec: unknown, preferDirect?: boolean) => ipcRenderer.invoke('ac:launch', spec, preferDirect) as Promise<{ ok: boolean; method?: 'cm' | 'direct'; iniPath?: string; twoReal?: boolean; error?: string }>,
+    launch: (spec: unknown, preferDirect?: boolean) => ipcRenderer.invoke('ac:launch', spec, preferDirect) as Promise<{ ok: boolean; method?: 'cm' | 'direct'; iniPath?: string; twoReal?: boolean; botmate?: { message: string; rejoin: boolean } | null; error?: string }>,
     cancelWatch: () => ipcRenderer.invoke('ac:cancelWatch'),
     sessionState: () => ipcRenderer.invoke('ac:sessionState') as Promise<{ watching: boolean; finished: boolean; finishedReason: string | null; frames: number; waiting: string | null }>,
     hrlApp: () => ipcRenderer.invoke('freeRoam:hrlApp') as Promise<{ installed: boolean; version: string | null; id: string }>,
     /** v1.5.33: miles checkpointed from a Free Roam drive whose result never arrived (claimed once). */
     claimFreeRoamOrphan: () => ipcRenderer.invoke('freeRoam:claimOrphan') as Promise<{ tagId: string; mapKey: string | null; carUid: string | null; metres: number } | null>,
     twoRealStatus: (track?: { folder?: string; layout?: string | null }) => ipcRenderer.invoke('twoReal:status', track) as Promise<import('../shared/career/twoReal').TwoRealStatus>,
+    botmateStatus: () => ipcRenderer.invoke('botmate:status') as Promise<import('../shared/career/botmate').BotMateStatus | null>,
+    botmateInstall: () => ipcRenderer.invoke('botmate:install') as Promise<{ ok: boolean; message: string }>,
     pureStatus: () => ipcRenderer.invoke('ac:pureStatus') as Promise<import('../shared/career/conditions').PureStatus | null>,
     onResult: (cb: (r: { tag: { kind: string; id: string; label: string; fixture?: boolean }; method: 'cm' | 'direct'; result: unknown; file: string | null; crash?: string | null; damage?: Record<'front' | 'rear' | 'left' | 'right' | 'centre', number> | null; autoEnded?: string | null; telemetry?: { frames: number; damageFrames: number; resets: number; sharedMemory: boolean }; jumpStart?: string | null; stewardLog?: string | null }) => void) => { const h = (_e: unknown, r: Parameters<typeof cb>[0]) => cb(r); ipcRenderer.on('ac:result', h); return () => { ipcRenderer.removeListener('ac:result', h) } },
     onJump: (cb: (b: { phase: 'held' | 'clear'; message: string }) => void) => { const h = (_e: unknown, b: { phase: 'held' | 'clear'; message: string }) => cb(b); ipcRenderer.on('ac:jump', h); return () => { ipcRenderer.removeListener('ac:jump', h) } } },

@@ -24,6 +24,7 @@ import type { GridEntry } from './grid'
 import { ballastCap, BALANCE_CAPS } from './balance'
 import type { TwoRealLaunch } from './twoReal'
 import { DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, raceLapsOf } from './sessionClock'
+import { BOTMATE_PRACTICE_MIN } from './botmate'
 import { safeAiAggression } from './aiBraking'
 import { combineRestrictor, STAGE_RESTRICTOR } from './stageSpec'
 import type { TrackType } from './catalog'
@@ -97,6 +98,8 @@ export interface LaunchSpec {
   paddleShift?: boolean
   /** v1.5.11 calendar conditions (conditions.ts): date + season, night / dusk lighting, Pure weather type, climate. Career launches only. */
   conditions?: import('./conditions').RaceConditions
+  /** BotMate endurance: career series of the round. 'endurance' race launches get a Practice session first (weekend mode). */
+  careerSeries?: string
 }
 
 /**
@@ -177,7 +180,11 @@ export function buildRaceIni(s: LaunchSpec): string {
   else if (s.session === 'hotlap') { session.DURATION_MINUTES = s.durationMin ?? 15; session.SPAWN_SET = 'HOTLAP_START' }
   else if (s.session === 'timeattack' || s.session === 'stage') { session.DURATION_MINUTES = s.durationMin ?? 15; session.SPAWN_SET = 'START' }
   else { session.DURATION_MINUTES = s.durationMin ?? (s.session === 'practice' ? DEFAULT_PRACTICE_MIN : DEFAULT_QUALIFYING_MIN); session.SPAWN_SET = 'PIT' }
-  sec.push(['SESSION_0', session])
+  // BotMate endurance weekend: a Practice session first, so the AI teammate can learn the pit exit, then the race.
+  if (s.careerSeries === 'endurance' && s.session === 'race' && raceLaps != null) {
+    sec.push(['SESSION_0', { NAME: 'Practice', TYPE: AC_SESSION_TYPE.practice, DURATION_MINUTES: BOTMATE_PRACTICE_MIN, SPAWN_SET: 'PIT' }])
+    sec.push(['SESSION_1', session])
+  } else sec.push(['SESSION_0', session])
   sec.push(['TEMPERATURE', { AMBIENT: Math.round(s.ambientC), ROAD: Math.round(s.roadC) }])
   const c = s.conditions
   sec.push(['LIGHTING', { SUN_ANGLE: sunAngleFor(s.timeMin).toFixed(2), TIME_MULT: (s.timeMult ?? 1).toFixed(1), CLOUD_SPEED: '0.200', ...(c ? cspConditionKeys(s.timeMin, c) : {}) }])
@@ -242,15 +249,19 @@ export interface ParsedResult {
 }
 
 /** Parse race_out.json and check it belongs to the launched event (same car and track). */
-export function parseRaceOut(raw: unknown, expect: { car: string; track: string }): ParsedResult {
+export function parseRaceOut(raw: unknown, expect: { car: string; track: string; session?: string }): ParsedResult {
   const r = (raw ?? {}) as RaceOut
   const players = Array.isArray(r.players) ? r.players : []
   const sessions = Array.isArray(r.sessions) ? r.sessions : []
   const track = String(r.track ?? '')
   const playerCar = String(players[0]?.car ?? '')
-  const s = sessions[sessions.length - 1]
+  // BotMate endurance weekends put a Practice session before the Race: a race launch always reads the RACE
+  // session (TYPE=3), never the Practice session, even if the player quit before the race.
+  const races = sessions.filter((x) => x && x.type === 3)
+  const wantRace = expect.session === 'race'
+  const s = wantRace ? races[races.length - 1] : sessions[sessions.length - 1]
   const base: ParsedResult = { ok: false, track, playerCar, session: { type: s?.type ?? -1, name: s?.name ?? '' }, lapsCount: Number((s as { lapsCount?: number } | undefined)?.lapsCount ?? 0) || 0, playerLaps: [], bestSec: null, position: null, field: players.length, order: [], drivers: [] }
-  if (!s) return { ...base, reason: 'race_out.json has no sessions.' }
+  if (!s) return { ...base, reason: wantRace ? 'race_out.json has no race session (only the practice session was driven).' : 'race_out.json has no sessions.' }
   // AC writes the track folder; with a layout CM/AC may append it — accept either form
   const t = track.toLowerCase(), want = expect.track.toLowerCase()
   if (!(t === want || t.startsWith(want + '-') || t.startsWith(want + '/'))) return { ...base, reason: `Result is for track “${track}”, not ${expect.track}.` }

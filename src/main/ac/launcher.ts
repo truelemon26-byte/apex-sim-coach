@@ -196,7 +196,7 @@ export async function readRaceOut(h: Pick<LaunchHandle, 'startedAt' | 'spec'>, d
   try {
     const st = await fs.stat(file)
     if (st.mtimeMs < h.startedAt) return null
-    let parsed = parseRaceOut(JSON.parse(await fs.readFile(file, 'utf8')), { car: h.spec.car.model, track: h.spec.track.folder })
+    let parsed = parseRaceOut(JSON.parse(await fs.readFile(file, 'utf8')), { car: h.spec.car.model, track: h.spec.track.folder, session: h.spec.session })
     if (parsed.ok && parsed.playerLaps.length === 0) {
       try {
         const iniPath = join(docs, 'out', 'laps.ini')

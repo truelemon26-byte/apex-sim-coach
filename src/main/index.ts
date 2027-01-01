@@ -76,6 +76,10 @@ import { fixtureDataAllowed } from '../shared/profile/provenance'
 import { isAudioFile, isPlainObject, isSafeExternalUrl, isSafeId } from '../shared/safety'
 import { isCmInstallUri } from '../shared/career/cmInstall'
 import { recoverRaceIni } from './ac/launcher'
+import { applyEnduranceRejoin, detectBotMate, installBotMateFrom, prepareBotMatePhysicsAccess, restoreBotMatePhysicsAccess, restoreEnduranceRejoin } from './ac/botmate'
+import { botMateLaunchMessage } from '../shared/career/botmate'
+import { EnduranceHourlyCollector, type EnduranceReportFile } from '../shared/career/enduranceReports'
+import type { Lap } from '../shared/types'
 import { applyTwoReal, detectTwoReal, recoverTwoReal, restoreTwoReal } from './ac/twoReal'
 import { disableCspDamageState, prepareCspDamage, readFieldDamage, syncCspDamageAfterSave } from './ac/cspDamageApp'
 import { clearStewardLog, ensureStewardsApp, readStewardLog } from './ac/cspStewardsApp'
@@ -233,7 +237,34 @@ async function readLatch(tagId: string): Promise<FinishLatch | null> {
   try { return parseLatch(JSON.parse(await fsp.readFile(latchFile(), 'utf8')), tagId) } catch { return null }
 }
 /** Every validated frame (unthrottled), main process, window or not. Never throws. */
+// Endurance hourly reports: one collector per endurance launch, saved to <data>/endurance-reports/<roundId>.json
+let enduranceHourly: EnduranceHourlyCollector | null = null
+const enduranceReportFile = (roundId: string) => join(dataDir(), 'endurance-reports', roundId.replace(/[^A-Za-z0-9_.-]/g, '_') + '.json')
+let enduranceSaveAt = 0
+async function saveEnduranceReport(c: EnduranceHourlyCollector) {
+  try {
+    const file = enduranceReportFile(c.roundId)
+    await fsp.mkdir(join(dataDir(), 'endurance-reports'), { recursive: true })
+    await fsp.writeFile(file + '.tmp', JSON.stringify(c.file()))
+    await fsp.rename(file + '.tmp', file)
+  } catch (e) { log.telem('endurance report save failed', { message: (e as Error).message }) }
+}
+function onEnduranceLap(lap: Lap): boolean {
+  const c = enduranceHourly
+  if (!c) return !!lap.aiDriven
+  c.lap(lap)
+  if (lap.aiDriven) { lap.aiDriven = true; saveEnduranceReport(c).catch(() => {}); return true }
+  return false
+}
+
 function onRawFrame(f: TelemetryFrame) {
+  try {
+    const c = enduranceHourly
+    if (c && !c.finished) {
+      c.frame(f)
+      if (Date.now() - enduranceSaveAt > 30000) { enduranceSaveAt = Date.now(); saveEnduranceReport(c).catch(() => {}) }
+    }
+  } catch (e) { log.telem('endurance hourly report failed', { message: (e as Error).message }) }
   try {
     if (freeRoamOdo && f.sim === 'ac') { freeRoamOdo.odo = stepOdo(freeRoamOdo.odo, f as { time: number; speed: number }); odoCheckpoint.update(freeRoamOdo.odo.metres) }
   } catch (e) { log.telem('free roam odometer failed', { message: (e as Error).message }) }
@@ -635,6 +666,8 @@ app.whenReady().then(async () => {
   await store.migrateTiming().catch(() => {})
   await writeExamplePack().catch(() => {})
   // v1.4.3: put back Documents\Assetto Corsa\cfg\race.ini if a previous run crashed while AC was running
+  // BotMate: put back new_behaviour.ini if a previous run ended before the endurance session's restore
+  processRunning('acs.exe').then(async (a) => a || await processRunning('acs_pro.exe')).then((running) => running ? false : restoreEnduranceRejoin(join(app.getPath('documents'), 'Assetto Corsa')).then(async (r) => { if (r) console.log('[apex] BotMate REJOIN setting restored'); return (await restoreBotMatePhysicsAccess(join(app.getPath('documents'), 'Assetto Corsa')).catch(() => false)) || r })).catch(() => {})
   recoverRaceIni(join(app.getPath('documents'), 'Assetto Corsa')).then((r) => { if (r) console.log('[apex] race.ini recovery:', r) }).catch(() => {})
   // v1.5.2: a 2REAL mode-settings backup left by a crashed run is put back (when AC isn't running)
   recoverTwoReal(join(app.getPath('documents'), 'Assetto Corsa'), join(dataDir(), '2real-backup'), processRunning).then((r) => { if (r) console.log('[apex] 2REAL settings recovery:', r) }).catch(() => {})
@@ -665,7 +698,7 @@ app.whenReady().then(async () => {
   slotStore = new SlotStore(dataDir())
   await slotStore.migrate((await store.profile()).name || settings.driverName || 'Driver').then((r) => { if (r.migrated) console.log('[apex] career.json moved into save slot 1; backup at', r.backup) }).catch((e) => console.error('[apex] save-slot migration failed:', e))
   startupStatus(STARTUP_STATUS.telemetry)
-  manager = new TelemetryManager(settings, captureEvents({ saveSession: (x) => store.saveSession(x), send, fixtureAllowed: () => fixtureDataAllowed(process.env), watch: onRawFrame }))
+  manager = new TelemetryManager(settings, captureEvents({ saveSession: (x) => store.saveSession(x), send, fixtureAllowed: () => fixtureDataAllowed(process.env), watch: onRawFrame, lapHook: (lap) => onEnduranceLap(lap) }))
   manager.start()
   startupStatus(STARTUP_STATUS.companions)
   // UI-only: nobody is listening while the race tray has no window (paused there). Capture is NOT paused.
@@ -753,6 +786,11 @@ app.whenReady().then(async () => {
   ipcMain.handle('challenges:set', async (_e, c) => { if (!isPlainObject(c)) return false; await store.saveChallenges(c as never); return true })
   // career
   ipcMain.handle('career:get', () => store.career())
+  ipcMain.handle('endurance:reports', async (_e, roundId: unknown) => {
+    if (typeof roundId !== 'string' || !roundId) return null
+    if (enduranceHourly && enduranceHourly.roundId === roundId) return enduranceHourly.file()
+    try { return JSON.parse(await fsp.readFile(enduranceReportFile(roundId), 'utf8')) as EnduranceReportFile } catch { return null }
+  })
   // v1.5.1 save slots (careerSlots.ts): the working career.json + 5 manual slots + 3 rotating autosaves
   const drv = async () => (await store.profile()).name || settings.driverName || 'Driver'
   // one slot operation at a time (autosave rotation after quick back-to-back purchases must not interleave)
@@ -976,6 +1014,9 @@ app.whenReady().then(async () => {
     const fieldDamage = harness ? [] : await readFieldDamage(env.docs).catch(() => [])
     // v1.5.6: the session is over: the CSP damage app goes idle until Apex starts the next career session
     if (!harness) await disableCspDamageState(env.docs).catch(() => false)
+    if (!harness) await restoreEnduranceRejoin(env.docs).catch(() => false)
+    if (!harness) await restoreBotMatePhysicsAccess(env.docs).catch(() => false)
+    if (enduranceHourly && enduranceHourly.roundId === spec.tag.id) { enduranceHourly.finished = true; await saveEnduranceReport(enduranceHourly); enduranceHourly = null }
     const benchResult = bench ? await finishBench(bench, env.docs, !!spec.tag.fixture).catch(() => null) : null
     // v1.5.33: the larger of the live odometer and its checkpoint (an app restart mid-drive resets the live one)
     const odoCp = spec.tag.kind === 'freeroam' ? (odoCheckpoint.current?.tagId === spec.tag.id ? odoCheckpoint.current : await readOdo()) : null
@@ -1051,10 +1092,23 @@ app.whenReady().then(async () => {
     }
     // v1.5.11: Pure handles career weather (WeatherFX style = Pure, no live controller); the calendar conditions ride in race.ini
     const pure = harness || !spec.conditions || settings.pureWeather === false ? null : await preparePureWeather(env.acRoot, env.docs).catch(() => null)
+    // BotMate endurance: check BotMate and CSP, and turn on "get back to the race after going to the pits" (REJOIN) for this session only.
+    let botmate: { message: string; rejoin: boolean } | null = null
+    let physicsNote = ''
+    const botmateEndurance = spec.careerSeries === 'endurance' && !harness
+    if (botmateEndurance) {
+      const status = await detectBotMate(env.acRoot, env.docs).catch(() => null)
+      const pa = await prepareBotMatePhysicsAccess(env.acRoot, env.docs, spec.track).catch(() => null)
+      physicsNote = pa?.message ?? 'BotMate physics access could not be set.'
+      const rj = await applyEnduranceRejoin(env.docs).catch(() => ({ changed: false, backup: null }))
+      botmate = { message: (status ? botMateLaunchMessage(status) : 'BotMate status could not be checked.') + ' ' + physicsNote, rejoin: rj.changed }
+    }
     if (csp?.state?.enabled && spec.damagePenaltyPct && spec.player) spec = { ...spec, player: { ...spec.player, restrictorPct: Math.max(0, spec.player.restrictorPct - spec.damagePenaltyPct) }, damagePenaltyPct: undefined }
     syncCrewChiefNames([spec.driverName, ...(Array.isArray(spec.grid) ? spec.grid.map((g) => g?.driverName) : [])])
     try {
       const h = harness ? await harness.launch(spec, env) : await launchAc(spec, env, { dataDir: app.getPath('userData'), openExternal: (u) => shell.openExternal(u), preferDirect })
+      enduranceHourly = botmateEndurance && spec.tag.kind === 'weekend' ? new EnduranceHourlyCollector(spec.tag.id) : null
+      enduranceSaveAt = Date.now()
       freeRoamOdo = spec.tag.kind === 'freeroam' ? { tagId: spec.tag.id, odo: newOdo() } : null
       if (spec.tag.kind === 'freeroam') { odoCheckpoint.start(spec.tag.id, { mapKey: spec.freeRoamKey?.mapKey ?? null, carUid: spec.freeRoamKey?.carUid ?? null }); odoCheckpoint.flush() }
       // v1.5.33: the try-out is a 5-lap race too; it gets the same finish detection and latch
@@ -1075,8 +1129,20 @@ app.whenReady().then(async () => {
       watchRace(h, env, bench, restore).catch(() => { restore?.() })
       // v1.5.2: hand the race over to the tray (window destroyed after the renderer reports where it was). Runs after this handler returns.
       setTimeout(() => { raceTray?.begin({ method: h.method, iniPath: h.iniPath, startedAt: h.startedAt, spec, docs: env.docs } as ActiveRace).catch((e) => console.error('[apex] tray hand-off failed:', e)) }, 0)
-      return { ok: true, method: h.method, iniPath: h.iniPath, twoReal: twoRealApplied, cspDamage: csp ? { installed: csp.installed, enabled: !!csp.state?.enabled, error: csp.error ?? null } : null, pure: pure ? { applied: pure.applied, changed: pure.changed } : null }
-    } catch (err) { if (twoRealApplied) await restoreTwoReal(env.docs, twoBackup).catch(() => false); return { ok: false, error: (err as Error).message } }
+      return { ok: true, method: h.method, iniPath: h.iniPath, botmate, twoReal: twoRealApplied, cspDamage: csp ? { installed: csp.installed, enabled: !!csp.state?.enabled, error: csp.error ?? null } : null, pure: pure ? { applied: pure.applied, changed: pure.changed } : null }
+    } catch (err) { if (twoRealApplied) await restoreTwoReal(env.docs, twoBackup).catch(() => false); if (botmateEndurance) { await restoreEnduranceRejoin(env.docs).catch(() => false); await restoreBotMatePhysicsAccess(env.docs).catch(() => false) } return { ok: false, error: (err as Error).message } }
+  })
+  // BotMate status for the endurance briefing, and install from the user's own download (BotMate is not bundled).
+  ipcMain.handle('botmate:status', async () => {
+    const env = harness?.env() ?? await detectEnv((await cars.load()).cars, app.getPath('documents'))
+    return detectBotMate(env.acRoot, env.docs).catch(() => null)
+  })
+  ipcMain.handle('botmate:install', async () => {
+    const env = await detectEnv((await cars.load()).cars, app.getPath('documents'))
+    if (!env.acRoot) return { ok: false, message: 'Assetto Corsa folder not found. Scan your cars in Settings first.' }
+    const r = await dialog.showOpenDialog(win!, { title: 'Choose your BotMate download (.rar, .zip, .7z) or the extracted BotMate folder', properties: ['openFile', 'openDirectory'], filters: [{ name: 'BotMate download', extensions: ['rar', 'zip', '7z'] }] })
+    if (r.canceled || !r.filePaths[0]) return { ok: false, message: 'No file chosen.' }
+    return installBotMateFrom(r.filePaths[0], env.acRoot, app.getPath('documents'), dataDir()).catch((e) => ({ ok: false, message: (e as Error).message }))
   })
   // v1.5.11 Pure weather status (Settings → Career and the race briefing)
   ipcMain.handle('ac:pureStatus', async () => {
