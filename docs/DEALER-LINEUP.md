@@ -1,6 +1,6 @@
 # Dealership line-up
 
-Buyable cars: 447. Verified prices: 197. Flagged estimates: 250.
+Buyable cars: 454. Verified prices: 202. Flagged estimates: 252.
 
 Each table marks the column that matches the car: road, performance, race, rally, classic or prototype. A car is listed only when its download page was accepted. Gaps name models with no verified legit mod in this pass. No download link was invented.
 
@@ -91,11 +91,16 @@ Gap: Added DB11, V12 Vantage, 2018 Vantage, DBS, V12 Vanquish, Vanquish V12, DB5
 
 Gap: Added RS3, S3, A4 B8, S4 B8, RS4 B8, RS6 Performance, RS2, RS5 and TT 225. Still no accepted A3, A5 or TT RS. The 2014 TT and TTS pages were GT7 conversions. The A4 page lists front-wheel drive and 264 bhp, so that price stays an estimate. The RS4 B7 page lists a 6-speed automatic, and the road car was manual only, so it was not added.
 
-## Bentley (1)
+## Bentley (6)
 
 | Model | Era | Road | Performance | Race | Rally | Classic | Prototype | Price type |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Bentley Continental GT | 2000s |  | listed |  |  |  |  | New list price |
+| Bentley Continental GT3-R (2014) | 2010s |  | listed |  |  |  |  | New list price |
+| Bentley Mulliner Bacalar (2021) | 2020s |  | listed |  |  |  |  | New list price |
+| Bentley Mulliner Batur (2024) | 2020s |  | listed |  |  |  |  | New list price |
+| Bentley Hunaudières Concept (1999) | 1990s |  |  |  |  |  | listed | Estimate |
+| Bentley Speed 8 LMP (2003) | 2000s |  |  |  |  |  | listed | Estimate |
 
 
 Gap: Added Continental GT. Flying Spur listed 726 bhp, above the stock car. Bentayga pages stated a Forza model.
@@ -757,14 +762,16 @@ Gap: no road, luxury, super or hyper car is listed for this maker.
 
 Gap: Added Clio III RS and Megane RS.
 
-## Rolls-Royce (1)
+## Rolls-Royce (3)
 
 | Model | Era | Road | Performance | Race | Rally | Classic | Prototype | Price type |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Rolls-Royce Cullinan | 2010s |  | listed |  |  |  |  | New list price |
+| Rolls-Royce Wraith (2014) | 2010s |  | listed |  |  |  |  | New list price |
+| Rolls-Royce Phantom (2019) | 2010s | listed |  |  |  |  |  | New list price |
 
 
-Gap: Added Cullinan. Phantom and Ghost pages were encrypted.
+Gap: Added Cullinan, Phantom and Wraith. The Phantom and Wraith mods are encrypted. The Ghost mod was not added: its page lists all-wheel drive and a ten-speed gearbox.
 
 ## Ruf (3)
 
