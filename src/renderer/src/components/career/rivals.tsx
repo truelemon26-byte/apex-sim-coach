@@ -208,6 +208,12 @@ export function Inbox({ limit: _limit = 6 }: { limit?: number }) {
                   <div className="dim" style={{ fontSize: 11.5, marginTop: 2 }}>
                     {open.from.name} · {open.from.role}
                   </div>
+                  {open.brand?.kartGoverningBody && open.brand.logo !== open.brand.kartGoverningBody.logo && (
+                    <div className="row" data-testid="email-kart-governing-body" style={{ gap: 8, alignItems: 'center', marginTop: 6, fontSize: 11.5 }}>
+                      {brandLogo(open.brand.kartGoverningBody.logo) && <img src={brandLogo(open.brand.kartGoverningBody.logo)!} alt={open.brand.kartGoverningBody.name} style={{ height: 20, maxWidth: 110, objectFit: 'contain' }} />}
+                      <span className="dim">Governing body: {open.brand.kartGoverningBody.name}</span>
+                    </div>
+                  )}
                   {open.brand?.address && (
                     <div className="dim mono" data-testid="email-brand-address" style={{ fontSize: 10.5, opacity: 0.78, marginTop: 1 }}>
                       &lt;{open.brand.address}&gt;

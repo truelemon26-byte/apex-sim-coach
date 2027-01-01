@@ -1,6 +1,10 @@
 import { motion } from 'framer-motion'
 import { useCalm } from '../../lib/motion'
 import { Lock } from 'lucide-react'
+import { kartGoverningBody } from '@shared/career/kartGoverningBody'
+import type { CareerState } from '@shared/career'
+import motorsportUkLogo from '../../assets/logos/motorsport-uk.png'
+import fiaKartingLogo from '../../assets/logos/fia-karting.svg'
 import alfa_romeo_default from '../../assets/brands/alfa-romeo.svg'
 import honda_default from '../../assets/brands/honda.svg'
 import peugeot_default from '../../assets/brands/peugeot.svg'
@@ -140,7 +144,7 @@ export var BRAND_HERO_GRID = {
   gap: 12
 }
 
-export function BrandHero({ id, brand, title, line, colour, locked, selected, delay = 0, testid, onClick, tall }: {
+export function BrandHero({ id, brand, title, line, colour, locked, selected, delay = 0, testid, onClick, tall, career }: {
   id: string
   brand: string
   title: string
@@ -152,9 +156,10 @@ export function BrandHero({ id, brand, title, line, colour, locked, selected, de
   testid: string
   onClick: () => void
   tall: boolean
+  career?: Pick<CareerState, 'seasons' | 'currentSeason'>
 }) {
   const calm = useCalm()
-  const logo = (BRAND_LOGOS as Record<string, string>)[id]
+  const logo = id === 'brand-go-karts' ? brandLogoFor(id, career)?.src : (BRAND_LOGOS as Record<string, string>)[id]
   return (
     <motion.button
       type="button"
@@ -206,14 +211,17 @@ export function BrandHero({ id, brand, title, line, colour, locked, selected, de
   )
 }
 
-export function brandLogoFor(id?: string | null): { src: string; darkMark: boolean } | null {
+export function brandLogoFor(id?: string | null, career?: Pick<CareerState, 'seasons' | 'currentSeason'>): { src: string; darkMark: boolean } | null {
   if (!id) return null
+  if (id === 'brand-go-karts') {
+    return { src: kartGoverningBody(career).logoKey === 'fia-karting' ? fiaKartingLogo : motorsportUkLogo, darkMark: false }
+  }
   const src = (BRAND_LOGOS as Record<string, string>)[id]
   return src ? { src, darkMark: DARK_MARK.has(id) } : null
 }
 
-export function DealerBrandHeading({ label, brandId }: { label: string; brandId?: string | null }) {
-  const logo = brandLogoFor(brandId)
+export function DealerBrandHeading({ label, brandId, career }: { label: string; brandId?: string | null; career?: Pick<CareerState, 'seasons' | 'currentSeason'> }) {
+  const logo = brandLogoFor(brandId, career)
   return (
     <h2
       data-testid="dealer-heading"

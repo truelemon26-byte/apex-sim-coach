@@ -3,6 +3,7 @@ import { seriesById, type SeriesId } from './catalog'
 import { MAKER_CLUBS } from './makerClubs'
 import { standings, type CareerState } from './engine'
 import type { StewardOffence } from './stewards'
+import { kartGoverningBodyForSeason } from './kartGoverningBody'
 
 export interface StewardParty { car: number; name: string; number: number | null }
 
@@ -103,7 +104,9 @@ export function buildStewardDecision(st: CareerState, roundId: string): StewardD
   let season = st.seasons.find((s) => s.rounds.some((r) => r.id === roundId))
   const round = season?.rounds.find((r) => r.id === roundId)
   if (!season || !round) return null
-  const gov = governingBody(season.series)
+  const kartGov = season.series === 'kart' ? kartGoverningBodyForSeason(season) : null
+  const baseGov = governingBody(season.series)
+  const gov = kartGov ? { ...baseGov, body: kartGov.name, logo: kartGov.logoKey, seriesLogo: kartGov.logoKey } : baseGov
   const when = new Date(entry.at)
   const parties = entry.parties ?? []
   const rows = entry.offences.filter((o) => o.offender === 0 || o.victim === 0)
@@ -125,7 +128,7 @@ export function buildStewardDecision(st: CareerState, roundId: string): StewardD
       parties: o.victim == null ? partyLine(o.offender, parties) : `${partyLine(o.offender, parties)}; ${partyLine(o.victim, parties)}`,
       type: typeOf(o),
       evidence,
-      article: articleOf(o, season.series),
+      article: articleOf(o, kartGov?.logoKey === 'motorsport-uk' ? '' : season.series),
       decision
     }
   })

@@ -15,13 +15,14 @@ for (const line of text.split(/\r?\n/)) {
 }
 
 describe('1.0.56 dealership, matching and planner', () => {
-  it('every brand hero has a car, and every brand except Go Karts has a logo', () => {
+  it('every brand hero has a car, and every brand has a logo', () => {
     const catalog = allCareerCars([]).filter((c) => !c.dealerHidden)
     for (const brand of DEALER_BRANDS) {
       expect(carsForBrand(catalog, brand.brand).length, brand.brand).toBeGreaterThan(0)
-      if (brand.brand === 'Go Karts') expect(brandHero).not.toContain(`'${brand.id}'`)
-      else expect(brandHero, brand.id).toContain(`'${brand.id}'`)
+      expect(brandHero, brand.id).toContain(`'${brand.id}'`)
     }
+    expect(brandHero).toContain('../../assets/logos/motorsport-uk.png')
+    expect(brandHero).toContain('../../assets/logos/fia-karting.svg')
     expect(carsForBrand(catalog, 'Lola').some((c) => c.id === 'vin-lola-t70-mk2')).toBe(true)
     expect(catalog.find((c) => c.id === 'vin-lola-t70-mk2')?.manufacturer).toBe('Lola')
   })

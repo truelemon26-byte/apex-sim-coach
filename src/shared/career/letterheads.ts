@@ -4,6 +4,7 @@
 //   - UK Companies Act business stationery (gov.uk): legal entity name, document ref, formal clauses, statutory footer.
 //   - Company registration details use clearly generic placeholders (never invented registration numbers).
 import type { CareerState } from './engine'
+import { kartGoverningBody, kartGoverningBodyForSeason, type KartGoverningBody } from './kartGoverningBody'
 import { LICENCES, SERIES, fmtCr, type SeriesId } from './catalog'
 import { currentCareerYear, driverAge, fiaDriverCategory, superLicenceReadiness } from './driverRealism'
 import { activePenaltyPointTotal } from './racingRealism'
@@ -11,7 +12,8 @@ import { activePenaltyPointTotal } from './racingRealism'
 export interface OfficialLicenceDoc {
   kind: 'licence'
   governingBody: string
-  logoKey: 'fia' | 'motorsport-uk'
+  logoKey: KartGoverningBody['logoKey'] | 'fia'
+  karting?: boolean
   documentTitle: string
   documentRef: string
   driverName: string
@@ -36,6 +38,7 @@ export interface OfficialLicenceDoc {
 export interface OfficialContractDoc {
   kind: 'contract'
   teamName: string
+  governingBody?: string
   logoKey: string
   documentRef: string
   issueDate: string
@@ -88,13 +91,15 @@ export function buildLicenceDocument(st: CareerState, driverName = 'Driver'): Of
   const cat = fiaDriverCategory(st)
   const heldCircuit = LICENCES.filter(l => l.path === 'circuit' && st.licences.includes(l.id)).sort((a, b) => b.grade - a.grade)
   const top = heldCircuit[0] ?? LICENCES[0]
-  const isIntl = top.id === 'international' || top.id === 'national'
+  const careerSeason = st.seasons?.find((s) => s.id === st.currentSeason) ?? st.seasons?.at(-1)
+  const kartGov = careerSeason?.series === 'kart' ? kartGoverningBodyForSeason(careerSeason) : null
+  const isIntl = kartGov ? kartGov.logoKey === 'fia-karting' : top.id === 'international' || top.id === 'national'
   const today = st.calendar?.date ?? `${year}-03-01`
   const penaltyPoints = activePenaltyPointTotal(st.racingRealism?.penaltyPoints ?? [], today)
   const sl = superLicenceReadiness(st)
   const seqHex = String((st.seq ?? 1) + 1000).slice(-4)
 
-  return {
+  const doc: OfficialLicenceDoc = {
     kind: 'licence',
     governingBody: isIntl ? 'Fédération Internationale de l’Automobile (FIA)' : 'Motorsport UK (ASN)',
     logoKey: isIntl ? 'fia' : 'motorsport-uk',
@@ -118,6 +123,22 @@ export function buildLicenceDocument(st: CareerState, driverName = 'Driver'): Of
     signatory: isIntl ? 'FIA Sporting Department — Licencing Authority' : 'Motorsport UK — Competitor Licencing',
     footerNote: 'Issued under the FIA International Sporting Code & National Competition Rules. Annual validity: 1 January to 31 December.'
   }
+  if (!kartGov) return doc
+  const intl = kartGov.logoKey === 'fia-karting'
+  return {
+    ...doc,
+    karting: true,
+    governingBody: intl ? 'FIA Karting' : 'Motorsport UK (ASN)',
+    logoKey: kartGov.logoKey,
+    documentTitle: intl ? 'FIA KARTING COMPETITION LICENCE' : 'MOTORSPORT UK KARTING COMPETITION LICENCE',
+    documentRef: (intl ? 'FIAK-' : 'MSUK-') + doc.documentRef.split('-').slice(1).join('-'),
+    fiaCategory: intl ? 'FIA Karting · ' + cat.category : cat.category,
+    fiaGrade: intl ? doc.fiaGrade.replace(/^FIA\b/, 'FIA Karting') : doc.fiaGrade.replace(/^FIA\s+/, ''),
+    signatory: intl ? 'FIA Karting Sporting Department — Licencing Authority' : 'Motorsport UK — Competitor Licencing',
+    footerNote: intl
+      ? 'Issued under the FIA Karting competition rules. Annual validity: 1 January to 31 December.'
+      : 'Issued under the Motorsport UK competition rules. Annual validity: 1 January to 31 December.'
+  }
 }
 
 /** Build a formal Team Contract or Offer Letterhead document (UK Companies Act / FIA stationery conventions). */
@@ -135,7 +156,9 @@ export function buildContractDocument(params: {
   releaseClauseFee: number
   issueDate: string
   principalName?: string
+  career?: Pick<CareerState, 'seasons' | 'currentSeason'>
 }): OfficialContractDoc {
+  const kartGov = params.series === 'kart' ? kartGoverningBody(params.career) : null
   const seatLabels: Record<typeof params.seatType, OfficialContractDoc['seatType']> = {
     merit: 'Merit Race Seat',
     pay: 'Funded / Pay-Driver Seat',
@@ -153,7 +176,8 @@ export function buildContractDocument(params: {
   return {
     kind: 'contract',
     teamName: params.teamName,
-    logoKey: resolveTeamLogoKey(params.teamName),
+    logoKey: kartGov ? kartGov.logoKey : resolveTeamLogoKey(params.teamName),
+    ...(kartGov ? { governingBody: kartGov.name } : {}),
     documentRef: `CTR-${refCode}-${year}`,
     issueDate: params.issueDate,
     classification: 'CONFIDENTIAL — DRIVER SERVICES AGREEMENT',
@@ -166,7 +190,9 @@ export function buildContractDocument(params: {
       { heading: '2. Term & Option', body: `Contract duration: ${termText}. Performance review conducted at the close of each championship season.` },
       { heading: '3. Financial Terms', body: financialBody },
       { heading: '4. Release & Buyout Clause', body: `Early termination or transfer to another team requires a release buyout of ${fmtCr(params.releaseClauseFee)} payable by the Driver or acquiring team.` },
-      { heading: '5. Sporting & Medical Compliance', body: 'Driver must hold a valid competition licence, current FIA/ASN medical clearance, and remain free of FIA 12-point race suspensions. Team orders may be issued at the Team Principal’s discretion.' }
+      { heading: '5. Sporting & Medical Compliance', body: kartGov
+        ? 'Driver must hold a valid competition licence, current ' + kartGov.name + ' medical clearance, and remain free of ' + kartGov.name + ' 12-point race suspensions. Team orders may be issued at the Team Principal’s discretion.'
+        : 'Driver must hold a valid competition licence, current FIA/ASN medical clearance, and remain free of FIA 12-point race suspensions. Team orders may be issued at the Team Principal’s discretion.' }
     ],
     principalSignatory: params.principalName ?? `Team Principal, ${params.teamName}`,
     driverSignatory: params.driverName || 'Driver',

@@ -12,6 +12,7 @@ import { CarPhoto } from '../../components/career/media'
 import { CarBioPanel } from '../../components/career/CarBio'
 import { Credits } from '../../components/career/parts'
 import { useCareer } from '../../lib/career'
+import { kartGoverningBody } from '@shared/career/kartGoverningBody'
 import { useApp } from '../../lib/store'
 import { useCtx } from './ctx'
 import { TryoutLock } from './Tryout'
@@ -101,7 +102,7 @@ export function Dealer() {
         <div className="row spread" style={{ gap: 12, alignItems: 'center' }}>
           <div>
             <div className="eyebrow">Dealership</div>
-            <DealerBrandHeading label={manufacturer === 'all' ? 'Cars for sale' : manufacturer} brandId={brandDef?.id} />
+            <DealerBrandHeading label={manufacturer === 'all' ? 'Cars for sale' : manufacturer} brandId={brandDef?.id} career={st} />
           </div>
           <Credits value={st.credits} />
         </div>
@@ -109,7 +110,7 @@ export function Dealer() {
         <div data-testid="dealer-brand-heroes" style={{ ...BRAND_HERO_GRID, marginTop: 14 }}>
           {DEALER_BRANDS.map((b, i) => {
             const count = carsForBrand(all.filter((c) => !c.dealerHidden), b.brand).length
-            return <BrandHero key={b.id} id={b.id} brand={b.brand} title={b.title} line={`${count} car${count === 1 ? '' : 's'}`} colour={b.colour} locked={false} selected={manufacturer === b.brand} tall={false} delay={i * 0.02} testid={'dealer-brand-' + b.id} onClick={() => { setManufacturer(b.brand); setCategory('all'); setEra('all') }} />
+            return <BrandHero key={b.id} id={b.id} career={b.id === 'brand-go-karts' ? st : undefined} brand={b.brand} title={b.title} line={`${count} car${count === 1 ? '' : 's'}`} colour={b.colour} locked={false} selected={manufacturer === b.brand} tall={false} delay={i * 0.02} testid={'dealer-brand-' + b.id} onClick={() => { setManufacturer(b.brand); setCategory('all'); setEra('all') }} />
           })}
         </div>
         </>}
@@ -142,7 +143,7 @@ export function Dealer() {
             </select>
           </label>
         </div>
-        {brandDef?.brand === 'Go Karts' && <div className="dim" data-testid="kart-governing-body" style={{ fontSize: 12, marginTop: 10 }}>CIK-FIA, Commission Internationale de Karting. UK karting is governed by Motorsport UK. Official logos are not shown: FIA and Motorsport UK marks need prior written permission.</div>}
+        {brandDef?.brand === 'Go Karts' && <div className="dim" data-testid="kart-governing-body" style={{ fontSize: 12, marginTop: 10 }}>Governing body: {kartGoverningBody(st).name}.</div>}
         {!st.garage && <div className="dealer-bays" data-testid="dealer-garage-needed">Buy a garage first. The dealer will not sell a car until you have a bay.</div>}
         {bay.cap && <div className="dealer-bays" data-testid="dealer-bays">{bay.cap.name}: {bay.cap.used} of {bay.cap.capacity} bays used. {bay.cap.free ? `${bay.cap.free} free bay${bay.cap.free === 1 ? '' : 's'} ready for a car.` : bay.cap.canAddBay ? 'No free bay. Buy an extra bay in the Garage.' : 'No free bay. Move up a garage tier in the Garage.'}</div>}
         </>}

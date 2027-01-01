@@ -42,8 +42,8 @@ export function OfficialLicenceDocument({ doc }: { doc: OfficialLicenceDoc }) {
 
       <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10, fontSize: 12.5 }}>
         <div><div className="dim" style={{ fontSize: 10.5 }}>LICENCE HOLDER</div><b>{doc.driverName}</b> <span className="dim">(Age {doc.age}, b. {doc.birthYear})</span></div>
-        <div><div className="dim" style={{ fontSize: 10.5 }}>GRADE &amp; FIA EQUIVALENT</div><b>{doc.highestLicenceName}</b> <span className="dim">· {doc.fiaGrade}</span></div>
-        <div><div className="dim" style={{ fontSize: 10.5 }}>FIA CATEGORISATION</div><b>{doc.fiaCategory}</b></div>
+        <div><div className="dim" style={{ fontSize: 10.5 }}>{doc.karting && doc.logoKey === 'motorsport-uk' ? <>GRADE</> : <>GRADE &amp; FIA EQUIVALENT</>}</div><b>{doc.highestLicenceName}</b> <span className="dim">· {doc.fiaGrade}</span></div>
+        <div><div className="dim" style={{ fontSize: 10.5 }}>{doc.karting && doc.logoKey === 'motorsport-uk' ? 'DRIVER CATEGORISATION' : 'FIA CATEGORISATION'}</div><b>{doc.fiaCategory}</b></div>
         <div><div className="dim" style={{ fontSize: 10.5 }}>ARDS / MEDICAL</div><b>{doc.ardsStatus}</b> · <span className="dim">{doc.medicalStatus}</span></div>
         <div><div className="dim" style={{ fontSize: 10.5 }}>PENALTY POINTS (12 MO)</div><b style={{ color: doc.penaltyPoints >= 8 ? '#ff4d6d' : undefined }}>{doc.penaltyPoints} / {doc.penaltyLimit}</b>{doc.raceBanActive ? ' · RACE BAN ACTIVE' : ''}</div>
         <div><div className="dim" style={{ fontSize: 10.5 }}>SUPER LICENCE POINTS</div><b>{doc.superLicencePoints} / {doc.superLicenceRequired}</b></div>
@@ -72,8 +72,9 @@ export function OfficialContractDocument({ doc }: { doc: OfficialContractDoc }) 
     >
       <div className="row spread" style={{ alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.14)', paddingBottom: 12, marginBottom: 14 }}>
         <div className="row" style={{ gap: 12, alignItems: 'center' }}>
-          {logo ? <img src={logo} alt={doc.teamName} style={{ height: 32, maxWidth: 96, objectFit: 'contain' }} /> : <FileText size={24} />}
+          {logo ? <img src={logo} alt={doc.governingBody ?? doc.teamName} style={{ height: 32, maxWidth: 96, objectFit: 'contain' }} /> : <FileText size={24} />}
           <div>
+            {doc.governingBody && <div style={{ fontSize: 10.5, letterSpacing: '0.12em', textTransform: 'uppercase', opacity: 0.72 }}>{doc.governingBody}</div>}
             <div style={{ fontSize: 15, fontWeight: 800 }}>{doc.teamName}</div>
             <div style={{ fontSize: 10.5, letterSpacing: '0.1em', opacity: 0.7 }}>{doc.classification}</div>
           </div>

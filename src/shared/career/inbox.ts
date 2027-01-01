@@ -28,6 +28,7 @@ import { resolveDilemma, storyFacts, storyOf, storySummary } from './storyline'
 import { betHeadline } from './nemesisBet'
 import { buildStewardDecision } from './stewardDecision'
 import { auctionEmails } from './auction'
+import { kartGoverningBody, kartGoverningBodyForSeason, kartGoverningText, type KartGoverningBody } from './kartGoverningBody'
 
 export type InboxCategory = 'team' | 'sponsor' | 'rival' | 'offer' | 'league'
 export type InboxFilter = 'all' | 'unread' | 'team' | 'sponsors' | 'rivals' | 'offers' | 'workshop' | 'starred' | 'archived'
@@ -63,6 +64,8 @@ export type EmailAction =
   | { kind: 'decline-auction'; id: string; label: string }
 
 export interface EmailBrand {
+  /** Governing body shown on karting emails, chosen from the relevant karting season. */
+  kartGoverningBody?: { name: string; logo: KartGoverningBody['logoKey'] }
   org: string
   /** Display-only realistic sender address (no real email is ever sent). */
   address: string
@@ -439,8 +442,10 @@ export function buildInbox(st: CareerState): Email[] {
     if (n.kind === 'result') continue // covered by the engineer's debrief with the real numbers
     if (n.kind === 'season' && n.text.startsWith('Mid-season R&D package')) continue // v1.5.43: its own R&D email above
     const m = NEWS_FROM[n.kind] ?? NEWS_FROM.info
-    const subject = n.text.length > 70 ? `${n.text.slice(0, 67).replace(/\s+\S*$/, '')}…` : n.text
-    out.push({ id: `news:${n.id}`, at: n.at, from: m.from, category: m.cat, filters: m.filters, subject, preview: n.text, sections: [{ kind: 'text', text: n.text }], actions: m.jump ? [{ kind: 'jump', tab: m.jump, label: 'Open' }] : [], priority: 'normal' })
+    const newsGov = kartEmailGoverningBody({ id: 'news:' + n.id } as Email, st)
+    const newsText = newsGov ? kartGoverningText(n.text, newsGov) : n.text
+    const subject = newsText.length > 70 ? `${newsText.slice(0, 67).replace(/\s+\S*$/, '')}…` : newsText
+    out.push({ id: `news:${n.id}`, at: n.at, from: m.from, category: m.cat, filters: m.filters, subject, preview: newsText, sections: [{ kind: 'text', text: newsText }], actions: m.jump ? [{ kind: 'jump', tab: m.jump, label: 'Open' }] : [], priority: 'normal' })
   }
   // Monthly car auction invites (live for 1 in-game day)
   out.push(...auctionEmails(st))
@@ -468,7 +473,7 @@ export function buildInbox(st: CareerState): Email[] {
   const seen = new Set<string>()
   return out
     .filter((e) => (seen.has(e.id) ? false : (seen.add(e.id), true)))
-    .map((e) => ({ ...e, brand: resolveEmailBrand(e, st) }))
+    .map((e) => applyKartEmail(e, st))
     .sort((a, b) => b.at.localeCompare(a.at))
 }
 
@@ -531,6 +536,7 @@ const GOV_BRAND_MAP: Record<string, { domain: string; colour: string; badge: str
   sro: { domain: 'sro-motorsports.com', colour: '#0ea5e9', badge: 'SRO Motorsports' },
   btcc: { domain: 'btcc.net', colour: '#ef4444', badge: 'TOCA · BTCC' },
   'motorsport-uk': { domain: 'motorsportuk.org', colour: '#2563eb', badge: 'Motorsport UK' },
+  'fia-karting': { domain: 'fiakarting.com', colour: '#1d4ed8', badge: 'FIA Karting' },
   wec: { domain: 'fiawec.com', colour: '#0284c7', badge: 'FIA WEC' },
   elms: { domain: 'europeanlemansseries.com', colour: '#f97316', badge: 'ELMS' },
   wrc: { domain: 'wrc.com', colour: '#e11d48', badge: 'FIA WRC' },
@@ -541,7 +547,133 @@ const GOV_BRAND_MAP: Record<string, { domain: string; colour: string; badge: str
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 24) || 'motorsport'
 
+const GOVERNING_EMAIL_LOGOS = new Set(Object.keys(GOV_BRAND_MAP))
+
+/** The governing body of the karting season this email belongs to, or null when it is not a karting email. */
+export function kartEmailGoverningBody(email: Email, st: CareerState): KartGoverningBody | null {
+  const seasons = st.seasons ?? []
+  const current = seasons.find((x) => x.id === st.currentSeason) ?? seasons.at(-1)
+  const forSeason = (season: Season | undefined) => season?.series === 'kart' ? kartGoverningBodyForSeason(season) : null
+  const id = email.id
+
+  const roundMatch = /^(?:debrief|practice|stewards):(.+)$/.exec(id)
+  if (roundMatch) {
+    const season = seasons.find((x) => x.rounds.some((r) => r.id === roundMatch[1]))
+    if (season) return forSeason(season)
+  }
+  if (id.startsWith('standings:') || id.startsWith('rd:')) {
+    const season = seasons.find((x) => id.startsWith('standings:' + x.id + ':') || id.startsWith('rd:' + x.id + ':'))
+    if (season) return forSeason(season)
+  }
+  if (id.startsWith('invite:')) return null
+  if (id.startsWith('offer:team:')) {
+    const t = TEAMS.find((x) => id === 'offer:team:' + x.id)
+    if (t) {
+      if (!t.series.includes('kart')) return null
+      return t.series.every((x) => x === 'kart') || current?.series === 'kart' ? kartGoverningBody(st) : null
+    }
+  }
+  if (id.startsWith('branch-offer:')) {
+    const bo = BRANCH_OFFERS.find((x) => id === 'branch-offer:' + x.id)
+    if (bo) return bo.unlocks.includes('kart') ? kartGoverningBody(st) : null
+  }
+  if (id.startsWith('damage:') || id.startsWith('upgrade:')) {
+    const own = (st.cars ?? []).find((c) => id.startsWith('damage:' + c.uid + ':') || id.startsWith('upgrade:' + c.uid + ':'))
+    const def = own ? allCareerCars(st.modList).find((c) => c.id === own.carId) : undefined
+    if (def) {
+      if (def.series !== 'kart') {
+        // A kart season may still be run with another car; otherwise keep workshop mail with its own vehicle.
+        return current?.series === 'kart' && current.carUid === own!.uid ? forSeason(current) : null
+      }
+      return kartGoverningBody(st)
+    }
+  }
+  if (id.startsWith('challenge:')) {
+    const c = (st.challenges ?? []).find((x) => id === 'challenge:' + x.id)
+    if (c) return c.series === 'kart' ? kartGoverningBody(st) : null
+  }
+  if (id.startsWith('promo:')) {
+    const d = (st.promotedDrivers ?? []).find((x) => id === 'promo:' + x.name + ':' + (x.leftAt ?? x.promotedAt))
+    if (d) {
+      const last = d.history.at(-1)
+      const season = last ? seasons.find((x) => x.number === last.season) : undefined
+      if (season && season.series === d.fromSeries) return forSeason(season)
+      return d.fromSeries === 'kart' ? kartGoverningBody(st) : null
+    }
+  }
+  if (id.startsWith('news:')) {
+    const n = (st.news ?? []).find((x) => id === 'news:' + x.id)
+    const m = n?.text.match(/^Season (\d+) (?:of the |over:|closed early:)/)
+    if (m) {
+      const season = seasons.find((x) => x.number === Number(m[1]))
+      if (season) return forSeason(season)
+    }
+    const roundSeason = n?.sessionId ? seasons.find((x) => x.rounds.some((r) => r.id === n.sessionId)) : undefined
+    if (roundSeason) return forSeason(roundSeason)
+  }
+  return forSeason(current)
+}
+
 export function resolveEmailBrand(email: Email, st: CareerState): EmailBrand {
+  const base = resolveSenderBrand(email, st)
+  const gov = kartEmailGoverningBody(email, st)
+  if (!gov) return base
+  const g = GOV_BRAND_MAP[gov.logoKey]
+  const usesGoverningBrand = !base.logo || GOVERNING_EMAIL_LOGOS.has(base.logo)
+  const league = email.category === 'league'
+  const sponsor = email.category === 'sponsor' || email.id.startsWith('offer:sponsor:') || email.id.startsWith('renew:sponsor:')
+  const replace = league || (!sponsor && usesGoverningBrand)
+  return {
+    ...base,
+    ...(replace ? {
+      logo: gov.logoKey,
+      colour: email.category === 'team' && !st.team ? base.colour : g.colour,
+      badge: g.badge,
+      address: league ? (base.address.split('@')[0] || 'sporting') + '@' + g.domain : base.address
+    } : {}),
+    kartGoverningBody: { name: gov.name, logo: gov.logoKey }
+  }
+}
+
+function applyKartEmail(email: Email, st: CareerState): Email {
+  const brand = resolveEmailBrand(email, st)
+  const gov = kartEmailGoverningBody(email, st)
+  if (!gov) return { ...email, brand }
+  const text = (v: string) => kartGoverningText(v, gov)
+  const sections = email.sections.map((sec): EmailSection => {
+    switch (sec.kind) {
+      case 'text': return { ...sec, text: text(sec.text) }
+      case 'stats': return { ...sec, title: text(sec.title), rows: sec.rows.map((r) => ({ ...r, label: text(r.label), value: text(r.value) })) }
+      case 'terms': return { ...sec, title: text(sec.title), rows: sec.rows.map((r) => ({ ...r, label: text(r.label), value: text(r.value) })) }
+      case 'list': return { ...sec, title: text(sec.title), items: sec.items.map(text) }
+      case 'table': return { ...sec, title: text(sec.title), head: sec.head.map(text), rows: sec.rows.map((r) => r.map(text)), ...(sec.note !== undefined ? { note: text(sec.note) } : {}) }
+      case 'steward-doc': return {
+        ...sec,
+        doc: {
+          ...sec.doc,
+          body: text(sec.doc.body),
+          stamp: text(sec.doc.stamp),
+          appeal: text(sec.doc.appeal),
+          incidents: sec.doc.incidents.map((i) => ({ ...i, type: text(i.type), evidence: text(i.evidence), article: text(i.article), decision: text(i.decision) }))
+        }
+      }
+    }
+  })
+  return {
+    ...email,
+    from: { ...email.from, name: text(email.from.name), role: text(email.from.role) },
+    brand: { ...brand, org: text(brand.org) },
+    subject: text(email.subject),
+    preview: text(email.preview),
+    sections,
+    actions: email.actions.map((a) => {
+      if (a.kind === 'reply') return { ...a, options: a.options.map(text) }
+      return { ...a, label: text(a.label) }
+    })
+  }
+}
+
+function resolveSenderBrand(email: Email, st: CareerState): EmailBrand {
   if (email.brand) return email.brand
   // 1. Official Stewarding decision emails
   const stewardSec = email.sections.find((s): s is Extract<EmailSection, { kind: 'steward-doc' }> => s.kind === 'steward-doc')

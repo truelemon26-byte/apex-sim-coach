@@ -18,8 +18,8 @@ describe('Dealership brand page heading logo', () => {
   })
 
   it('renders nothing (no broken image) when the brand has no logo or on the all-brands heading', () => {
-    const noLogoHtml = renderToStaticMarkup(createElement(DealerBrandHeading, { label: 'Go Karts', brandId: 'brand-go-karts' }))
-    expect(noLogoHtml).toContain('Go Karts')
+    const noLogoHtml = renderToStaticMarkup(createElement(DealerBrandHeading, { label: 'Unknown brand', brandId: 'brand-unknown' }))
+    expect(noLogoHtml).toContain('Unknown brand')
     expect(noLogoHtml).not.toContain('data-testid="dealer-heading-logo"')
     expect(noLogoHtml).not.toContain('<img')
 
@@ -33,7 +33,8 @@ describe('Dealership brand page heading logo', () => {
     const missing = DEALER_BRANDS.filter((b) => !brandLogoFor(b.id))
     const present = DEALER_BRANDS.filter((b) => !!brandLogoFor(b.id))
     expect(present.length).toBeGreaterThan(40)
-    expect(missing.some((b) => b.id === 'brand-go-karts')).toBe(true)
+    expect(missing.some((b) => b.id === 'brand-go-karts')).toBe(false)
+    expect(present.some((b) => b.id === 'brand-go-karts')).toBe(true)
     console.log('MISSING_DEALER_BRAND_LOGOS:', missing.map((b) => `${b.brand} (${b.id})`).join(', '))
     console.log('PRESENT_DEALER_BRAND_LOGOS_COUNT:', present.length, 'MISSING_COUNT:', missing.length)
   })

@@ -28,7 +28,8 @@ export function Team() {
     salaryPerRound: st.funding?.reserveRole?.retainerPerRound ?? contractSalary(st),
     seasonContribution: st.funding?.payDriverSeatActive?.seasonFeePaid,
     releaseClauseFee: 6000,
-    issueDate: st.calendar?.date ?? '2026-03-01'
+    issueDate: st.calendar?.date ?? '2026-03-01',
+    career: st
   }) : null
   return (
     <div>
