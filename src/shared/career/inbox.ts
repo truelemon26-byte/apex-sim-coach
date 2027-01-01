@@ -25,6 +25,7 @@ import { fmtDay } from './conditions'
 import { resolveDilemma, storyFacts, storyOf, storySummary } from './storyline'
 import { betHeadline } from './nemesisBet'
 import { buildStewardDecision } from './stewardDecision'
+import { auctionEmails } from './auction'
 
 export type InboxCategory = 'team' | 'sponsor' | 'rival' | 'offer' | 'league'
 export type InboxFilter = 'all' | 'unread' | 'team' | 'sponsors' | 'rivals' | 'offers' | 'workshop' | 'starred' | 'archived'
@@ -56,6 +57,9 @@ export type EmailAction =
   | { kind: 'reply'; options: string[] }
   /** v1.5.38 audit: answer a story email (dilemma) straight from the inbox */
   | { kind: 'story-choice'; dilemma: string; choice: string; label: string }
+  | { kind: 'accept-auction'; id: string; label: string }
+  | { kind: 'decline-auction'; id: string; label: string }
+
 export interface EmailBrand {
   org: string
   /** Display-only realistic sender address (no real email is ever sent). */
@@ -407,6 +411,8 @@ export function buildInbox(st: CareerState): Email[] {
     const subject = n.text.length > 70 ? `${n.text.slice(0, 67).replace(/\s+\S*$/, '')}…` : n.text
     out.push({ id: `news:${n.id}`, at: n.at, from: m.from, category: m.cat, filters: m.filters, subject, preview: n.text, sections: [{ kind: 'text', text: n.text }], actions: m.jump ? [{ kind: 'jump', tab: m.jump, label: 'Open' }] : [], priority: 'normal' })
   }
+  // Monthly car auction invites (live for 1 in-game day)
+  out.push(...auctionEmails(st))
   // v1.5.11: calendar emails arrive (unread) when simulated time reaches their date
   for (const x of arrivedItems(st, 'email')) {
     const cat = x.cat as EmailCat

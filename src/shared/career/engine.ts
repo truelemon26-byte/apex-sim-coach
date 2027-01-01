@@ -209,6 +209,8 @@ export interface CareerState {
   contract?: import('./teamLife').Contract
   /** Phase 2 (B3): hardship waivers used (entry + travel waived once per season after the loan / bailout; seasonEconomy.ts) */
   hardship?: HardshipRecord[]
+  /** Monthly car auction invites, no-repeat car log, and active bid hold (auction.ts). */
+  auction?: import('./auction').AuctionState
 }
 
 // ───────────────────────────── v1.5.1 sponsor try-out (types + gate; the logic lives in tryout.ts)

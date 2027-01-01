@@ -18,7 +18,7 @@ import {
   sessionMinutes, DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, eventFormatFor, raceLapsForRound, raceSessionLabel, stageLabel,
   manualEndIsDnf, blindCompleted,
   type UnlockDef, type CareerCar, type CareerLap, type CareerState, type SessionKind, type GridPlan, type ParsedResult, type Season, type Round,
-  syncCalendar, simulateCalendar, advanceCalendarTo, expireStaleInterviews, type SimMode, type SimReport,
+  syncCalendar, simulateCalendar, advanceCalendarTo, expireStaleInterviews, syncAuction, type SimMode, type SimReport,
   advanceStory
 } from '@shared/career'
 import { acEnv, installedAcCars, pinSkinFor, poolWithSkins, skinsFor, twoRealEnabled, twoRealStatus } from './acCareer'
@@ -157,7 +157,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
     const raw = (await api.career.get()) as CareerState
     // v1.5.11: old saves get a career calendar (in-game date + the running season's emails / news) on load
     // v1.5.36: the storyline catches up quietly (earlier beats recorded, only the latest shown)
-    const synced = settleNemesisBet(advanceStory(expireStaleInterviews(syncCalendar(raw))))
+    const synced = syncAuction(settleNemesisBet(advanceStory(expireStaleInterviews(syncCalendar(raw)))))
     // unlocks already earned by an older save are recorded quietly (listed in the cabinet, not replayed)
     const { state: st, fresh } = applyUnlocks(synced)
     set({ st, loaded: true })
@@ -166,7 +166,7 @@ export const useCareer = create<CareerUI>((set, get) => ({
   },
   save: async (st0) => {
     const prev = get().st
-    const { state: st, fresh } = applyUnlocks(settleNemesisBet(advanceStory(expireStaleInterviews(syncCalendar(st0)))))
+    const { state: st, fresh } = applyUnlocks(syncAuction(settleNemesisBet(advanceStory(expireStaleInterviews(syncCalendar(st0))))))
     set({ st })
     if (fresh.length) {
       const show = fresh.slice(0, 4)
