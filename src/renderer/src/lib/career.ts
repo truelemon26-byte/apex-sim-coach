@@ -549,9 +549,10 @@ export const useCareer = create<CareerUI>((set, get) => ({
     if (!st.active || st.active.roundId !== roundId || st.active.kind !== kind || st.active.stageIndex !== stageIndex) get().startSession(roundId, kind, stageIndex)
     set((s) => ({ gridPlans: { ...s.gridPlans, [roundId]: built.grid } }))
     const r = await api.ac.launch(built.spec)
+    const botmateNote = r.botmate?.message ? ' ' + r.botmate.message : ''
     if (!r.ok) { set({ toast: { text: `Couldn't launch AC: ${r.error}. The session stays live — laps from telemetry still count.`, tone: 'err' } }); return }
     set({ st: (await api.career.get()) as CareerState })
-    set({ acLaunch: { tagId: built.spec.tag.id, label: built.spec.tag.label, method: r.method, roundId, kind, at: new Date().toISOString() }, toast: { text: `Launching ${built.spec.tag.label} in Assetto Corsa ${r.method === 'cm' ? 'through Content Manager' : 'directly (race.ini, original backed up)'}${r.twoReal && built.twoReal?.settings ? ` with ${built.twoReal.settings.TRAFFIC_DENSITY} 2REAL traffic cars` : ''}.`, tone: 'ok' } })
+    set({ acLaunch: { tagId: built.spec.tag.id, label: built.spec.tag.label, method: r.method, roundId, kind, at: new Date().toISOString() }, toast: { text: `Launching ${built.spec.tag.label} in Assetto Corsa ${r.method === 'cm' ? 'through Content Manager' : 'directly (race.ini, original backed up)'}${r.twoReal && built.twoReal?.settings ? ` with ${built.twoReal.settings.TRAFFIC_DENSITY} 2REAL traffic cars` : ''}.${botmateNote}`, tone: 'ok' } })
   },
   launchFreeRoam: async (o) => {
     let st = get().st
