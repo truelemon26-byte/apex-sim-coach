@@ -19,10 +19,14 @@ export const CAR_SALES_BLURBS: Readonly<Record<string, string>> = {
   "f1-racingbulls-vcarb02": "The VCARB 02 competed in the 2025 Formula One World Championship for Racing Bulls and is powered by the Honda RBPTH003 power unit. It was the last Racing Bulls car to use Honda RBPT-badged engines.",
   "f1-redbull-rb21": "The Red Bull RB21 is Oracle Red Bull Racing's 2025 Formula One car, powered by the Honda RBPTH003 turbocharged V6. Red Bull's driver lineup for the first two races of 2025 included defending champion Max Verstappen.",
   "f1-williams-fw47": "The Williams FW47 is Williams' 2025 Formula One car, launched at Silverstone and powered by the Mercedes-AMG V6 hybrid engine.",
+  "f2-dallara-224": "Dallara's 2024 FIA Formula 2 one-make chassis, the F2 2024 is powered by a 3.4-litre single-turbocharged Mecachrome V6 rated at 620 hp and 570 Nm with a Hewland 6-speed paddle-shift sequential gearbox.",
   "f2-lotus-98t": "Built for the 1986 Formula One World Championship and driven by Ayrton Senna, the Lotus 98T was the last Lotus to carry John Player's famous black and gold colours. It uses a turbocharged 1.5-litre Renault V6.",
   "f2-lotus-exos-125-s1": "The Lotus T125, also known as the Lotus Exos, is a single-seater open-wheel sports car produced by Lotus Cars. It is powered by a Cosworth 3.8 litre GP V8 producing 640 bhp, linked to a six-speed semi-automatic gearbox.",
+  "f3-dallara-f312": "Dallara's Formula 3 race car introduced for 2012, the F312 uses a carbon-sandwich monocoque with a 2,800 mm wheelbase and a minimum weight of 565 kg including driver and ballast.",
+  "f3-dallara-f317": "Built by Dallara for Formula Three competition, the F317 pairs a 2,800 mm wheelbase chassis and pushrod suspension with a 2.0-litre naturally aspirated inline-four engine and a 6-speed sequential gearbox.",
   "f3-lotus-exos-125": "Also known as the Lotus Exos, the T125 is a single-seater open-wheel sports car produced by Lotus Cars. Owners could join the Exos Experience, and the car is powered by a Cosworth 3.8 litre GP V8 producing 640 bhp.",
   "f3-tatuus-fa01": "Designed, developed and built by Tatuus for the Formula Abarth series, the Tatuus FA01 uses a carbon-fibre monocoque and a 1.4-litre turbocharged inline-four.",
+  "f3-tatuus-ft60": "Built by Tatuus as the successor to the FT-50 for the Toyota Racing Series, the FT-60 combines a carbon-fibre monocoque with a turbocharged 2.0-litre Toyota 8AR-FTS inline-four and a Sadev 6-speed paddle-shift sequential gearbox.",
   "gt-audi-r8-lms": "The Audi R8 LMS Ultra won the 2012 24 Hours of Spa, driven by Phoenix Racing. In GT3 specification, the R8 LMS Ultra can pull 1.8g in corners.",
   "gt-audi-r8-lms-2016": "The second-generation Audi R8 LMS is the racing version of the R8, with a race-specification V10 and an Audi Space Frame. Its aerodynamic concept includes a fully lined underfloor and an integrated rear diffuser.",
   "gt-bmw-m3-gt2": "The BMW Motorsport/Schnitzer Motorsport M3 GT2 won the 2010 24 Hours of Nürburgring. Rahal Letterman Racing entered factory-backed E92 M3s in the 2009 American Le Mans Series GT2 category.",
@@ -62,6 +66,14 @@ export const CAR_SALES_BLURBS: Readonly<Record<string, string>> = {
   "kart-rental": "Sodi rental karts are offered with GX200 or GX390 four-stroke, single-cylinder, air-cooled engines.",
   "kart-shifter": "At the heart of a KZ kart is a 125 cc two-stroke engine with a six-speed manual gearbox. These shifter karts are fast and responsive, with the gearbox giving excellent control over acceleration.",
   "kart-super": "Superkarts have full aerodynamic bodykits and a longer wheelbase than most karts. British Division 1 is open to 250 cc twin-cylinder engines, and 250 cc superkarts can reach 155 mph.",
+  "lmp2-alpine-a450": "Based on the carbon-monocoque Oreca 03 LMP2 chassis designed by David Floury, the 2013 Alpine A450 marked Alpine's return to international endurance racing and the 24 Hours of Le Mans.",
+  "lmp2-dallara-p217": "Dallara's 2017-regulation LMP2 prototype, the P217 combines a carbon-fibre chassis and pushrod double-wishbone suspension with a mid-mounted 4.2-litre Gibson GK428 V8 and an Xtrac P1159F 6-speed sequential transmission.",
+  "lmp2-ligier-js-p217": "One of four LMP2 chassis homologated by the ACO, FIA and IMSA for the 2017 regulations, the Ligier JS P217 pairs an HP Composites carbon monocoque with a 600 hp 4.2-litre Gibson GK428 V8 and a Hewland 6-speed sequential gearbox.",
+  "lmp2-oreca-03r-nissan": "Evolved from the Oreca 03 carbon-monocoque LMP2 prototype, the Oreca 03R Nissan uses a dry-sump 4.5-litre 90-degree aluminium Nissan VK45DE V8 mounted longitudinally behind the cockpit.",
+  "lmp3-duqueine-d08": "Designed and built by Duqueine Engineering as the successor to the Norma M30 for ACO Generation II LMP3 regulations, the D08 uses a carbon monocoque and a 455 hp 5.6-litre Nissan VK56DE V8 with an Xtrac 6-speed sequential gearbox.",
+  "lmp3-ginetta-g61-lt-p3": "Ginetta's British-engineered second-generation LMP3 prototype, the G61-LT-P3 pairs a carbon monocoque weighing 950 kg with a mid-mounted 5.6-litre Nissan VK56 V8 rated at 455 bhp and a 6-speed sequential gearbox.",
+  "lmp3-ligier-js-p320": "Built by Onroak Automotive to ACO Generation II LMP3 regulations, the Ligier JS P320 pairs a carbon monocoque with a 5.6-litre Nissan VK56 V8 producing 455 hp through an Xtrac 6-speed sequential gearbox.",
+  "lmp3-norma-m30": "Built by Norma Auto Concept for the first generation of LMP3 competition, the M30 features a carbon monocoque chassis, a 5.0-litre Nissan VK50 V8 rated at 420 hp and 550 Nm, and an Xtrac 6-speed sequential gearbox.",
   "mod-skoda-130-rs-gr2": "Nicknamed the 'Porsche of the East', the Škoda 130 RS saw the Blahna and Hlávka crew finish first in the under 1300 cc class at the 1977 Rallye Monte Carlo. In 1981, Škoda 130 RS cars won six out of eight races and secured the European Touring Car Championship title for Škoda.",
   "offroad-bmw-x5-2004": "The BMW E53 is the first-generation X5, and the first SUV produced by BMW. The 4.8is, shipping from April 2004, uses a 4.8-litre V8.",
   "offroad-bmw-x5m-f85": "The BMW M version of the F15 X5 is the F85, released in 2015, with a 4.4-litre V8 using M TwinPower Turbo and an M-tuned xDrive system.",
@@ -439,7 +451,7 @@ export const CAR_SALES_BLURBS: Readonly<Record<string, string>> = {
   "vw-lupo": "The Volkswagen Fox is a compact front-engine, front-wheel-drive car produced by Volkswagen of Brazil.",
   "vw-passat": "The Volkswagen Passat is a large family car manufactured by Volkswagen since 1973. It is offered with front-wheel drive or four-wheel drive.",
   "vw-polo-classic": "The Volkswagen Polo is a subcompact produced by Volkswagen from 1975. It is sold in Europe and other markets, mainly as a hatchback.",
-  "vw-scirocco": "The Volkswagen Scirocco is a sport compact car manufactured in two generations from 1974 to 1992. Its name comes from the Mediterranean wind.",
+  "vw-scirocco": "The Volkswagen Scirocco is a sport compact car manufactured in two generations from 1974 to 1992. Its name comes from the Mediterranean wind."
 }
 
 export function carSalesBlurb(carId: string): string | undefined {
