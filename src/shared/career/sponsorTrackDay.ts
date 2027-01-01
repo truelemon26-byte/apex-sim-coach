@@ -206,9 +206,9 @@ export var FALLBACK_TRACKS = [{
   folder: "magione",
   lengthM: 2507
 }, {
-  key: "ac:vallelunga:classic_circuit",
+  key: "ac:ks_vallelunga:classic_circuit",
   name: "Autodromo di Vallelunga (Classic)",
-  folder: "vallelunga",
+  folder: "ks_vallelunga",
   layout: "classic_circuit",
   lengthM: 3228
 }, {

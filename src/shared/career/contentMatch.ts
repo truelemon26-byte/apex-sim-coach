@@ -24,6 +24,29 @@ const TRACK_ALIASES: Record<string, { folder: string; layout?: string }> = {
   'spa-francorchamps 1966': { folder: 'spa_1966' },
   'rouen-les-essarts 1962': { folder: 'rouen_1962', layout: 'long' },
   'montjuic 1975': { folder: 'montjuich1975' },
+  // Installed folders/layouts read from Liam's content/tracks on 1 Jan 2027.
+  'reims-gueux 1950': { folder: 'rmi_reims1950' },
+  'avus': { folder: 'avus' },
+  'brooklands motor circuit': { folder: 'brooklands', layout: 'layout_long' },
+  'daytona beach': { folder: 'aa_Daytona_Beach' },
+  'spa-francorchamps 1938': { folder: 'rj_spa_1938' },
+  'nordschleife 1967': { folder: '67nord' },
+  'monaco 1966': { folder: 'monaco_1966' },
+  'le mans 1967': { folder: 'rj_lemans_1967' },
+  'brno 1965': { folder: 'gb_brno65' },
+  'kyalami 1967': { folder: 'kyalami_1967' },
+  'watkins glen 1967': { folder: 'glen_reworked' },
+  'sebring 1970': { folder: 'seb70' },
+  'long beach 1979': { folder: '79beach' },
+  'dijon-prenois 1979': { folder: 'dijon-prenois1979', layout: 'gp' },
+  'goodwood': { folder: 'goodwood_circuit', layout: 'dry' },
+  'hockenheimring gp 1988': { folder: 'hockenheimring1988', layout: 'gp' },
+  'paul ricard 1988': { folder: 'paul_ricard1988' },
+  'adelaide 1988': { folder: 'adelaide_1988' },
+  'hungaroring 1988': { folder: 'hungaroring1988' },
+  'suzuka 1988 (no chicane)': { folder: 'suzuka1988', layout: 'no_chicane' },
+  'jacarepagua 1988': { folder: 'jacarepagua1988' },
+  'detroit 1988': { folder: 'detroit1988' },
 }
 
 const BRAND_WORDS = new Set([
@@ -116,6 +139,19 @@ export function findInstalledCar(want: { id?: string; name: string; era?: string
   return ac.find((c) => nameHit(want.name, c) && eraFits(want, c))
 }
 
+
+/** Years written in a track name, folder or layout. A name fallback must not treat a different year as the same track. */
+function yearsOf(value: string): string[] {
+  return [...new Set((value.match(/\b(?:19|20)\d{2}\b/g) ?? []))]
+}
+
+function yearsAgree(want: string, track: ScannedTrack): boolean {
+  const wanted = yearsOf(want)
+  const found = yearsOf([track.name, track.folder ?? '', track.layout ?? ''].join(' '))
+  if (!wanted.length) return found.length === 0
+  return wanted.every((y) => found.includes(y)) && found.every((y) => wanted.includes(y))
+}
+
 export function findInstalledTrack(want: { name: string; folder?: string; layout?: string }, tracks: ScannedTrack[]): ScannedTrack | undefined {
   const ac = tracks.filter((t) => !t.sim || t.sim === 'ac')
   const alias = Object.entries(TRACK_ALIASES).find(([name]) => normContent(name) === normContent(want.name))?.[1]
@@ -128,5 +164,5 @@ export function findInstalledTrack(want: { name: string; folder?: string; layout
       if (exact) return exact
     } else if (hits[0]) return hits[0]
   }
-  return ac.find((t) => nameHit(want.name, { id: t.folder ?? '', name: t.name }) && (!layout || !t.layout || t.layout.toLowerCase() === layout))
+  return ac.find((t) => nameHit(want.name, { id: t.folder ?? '', name: t.name }) && yearsAgree(want.name, t) && (!layout || !t.layout || t.layout.toLowerCase() === layout))
 }
