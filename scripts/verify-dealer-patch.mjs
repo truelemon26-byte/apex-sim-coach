@@ -1,7 +1,7 @@
 // Verifies updater.exe against an unpacked base 1.0.56 Windows build.
 // usage: node scripts/verify-dealer-patch.mjs <win-unpacked dir> <updater.exe> <manifest.json>
 import { createHash } from 'node:crypto'
-import { readFileSync, existsSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { readFileSync, createReadStream, existsSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join, resolve, dirname, sep } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { createRequire } from 'node:module'
@@ -12,7 +12,11 @@ const ap = (p) => p.split('/').join(sep)
 const [appDir, updater, manifestPath] = process.argv.slice(2).map((p) => resolve(p))
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
 const asarPath = join(appDir, 'resources', 'app.asar')
-const sha = (p) => createHash('sha256').update(readFileSync(p)).digest('hex')
+const sha = async (p) => {
+  const h = createHash('sha256')
+  for await (const chunk of createReadStream(p)) h.update(chunk)
+  return h.digest('hex')
+}
 const fail = (m) => { console.error('VERIFY FAIL: ' + m); process.exit(1) }
 const norm = (l) => l.map((p) => p.replace(/\\/g, '/'))
 
@@ -28,7 +32,7 @@ try {
   console.log('fuse read failed:', e.message)
 }
 
-const before = sha(asarPath)
+const before = await sha(asarPath)
 const beforeList = new Set(norm(asar.listPackage(asarPath)))
 console.log('base asar sha256', before, 'entries', beforeList.size, 'size', statSync(asarPath).size)
 
@@ -61,11 +65,11 @@ for (const p of afterList) {
   if (manifest.replace.includes(p.slice(1))) continue
 }
 console.log('glb entries in patched asar:', [...afterList].filter((p) => p.endsWith('.glb')).length, ' base:', [...beforeList].filter((p) => p.endsWith('.glb')).length)
-const patched = sha(asarPath)
+const patched = await sha(asarPath)
 console.log('patched asar sha256', patched)
 
 r = spawnSync(updater, ['--dir', appDir, '--yes'], { stdio: 'inherit' })
-if (r.status !== 0 || sha(asarPath) !== patched) fail('second run changed the patched asar')
+if (r.status !== 0 || await sha(asarPath) !== patched) fail('second run changed the patched asar')
 
 if (process.platform === 'win32' && process.env.SMOKE_LAUNCH === '1') {
   const ps = join(dirname(updater), 'smoke-launch.ps1')
@@ -87,7 +91,7 @@ if (process.platform === 'win32' && process.env.SMOKE_LAUNCH === '1') {
 asar.uncacheAll()
 r = spawnSync(updater, ['--dir', appDir, '--restore', '--yes'], { stdio: 'inherit' })
 if (r.status !== 0) fail('restore exited ' + r.status)
-if (sha(asarPath) !== before) fail('restore did not reproduce the original app.asar')
+if (await sha(asarPath) !== before) fail('restore did not reproduce the original app.asar')
 console.log('restore OK: app.asar identical to base')
 const backups = join(process.env.USERPROFILE || process.env.HOME, 'Documents', 'ApexCareerSim_Backups')
 console.log('backups:', existsSync(backups) ? readdirSync(backups) : 'none')

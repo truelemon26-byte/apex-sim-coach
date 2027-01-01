@@ -37,14 +37,13 @@ jobs:
       - name: Build base 1.0.56 (f4a6197)
         shell: bash
         run: |
-          git worktree add --detach ../apex-base f4a6197
-          cd ../apex-base
-          git lfs pull
-          cmd //c "mklink /J node_modules \"$GITHUB_WORKSPACE\\node_modules\"" || ln -s "$GITHUB_WORKSPACE/node_modules" node_modules
+          # The only app source change is Dealer.tsx; rebuild it in the same checkout.
+          git checkout f4a6197 -- src/renderer/src/pages/career/Dealer.tsx
           npx electron-vite build
+          df -h . "$USERPROFILE" || true
       - name: Diff compiled output
         shell: bash
-        run: node scripts/make-dealer-patch.mjs ../apex-base/out out-patched tools/dealer-patch/patch
+        run: node scripts/make-dealer-patch.mjs out out-patched tools/dealer-patch/patch
       - name: Build updater.exe
         shell: bash
         working-directory: tools/dealer-patch
@@ -56,7 +55,6 @@ jobs:
           cat updater.exe.sha256
       - name: Package base app (--dir) for verification
         shell: bash
-        working-directory: ../apex-base
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
         run: npx electron-builder --win --dir --x64 --publish never
@@ -64,7 +62,7 @@ jobs:
         shell: bash
         env:
           SMOKE_LAUNCH: '1'
-        run: node scripts/verify-dealer-patch.mjs ../apex-base/release-artifacts/win-unpacked updater.exe tools/dealer-patch/patch/manifest.json
+        run: node scripts/verify-dealer-patch.mjs release-artifacts/win-unpacked updater.exe tools/dealer-patch/patch/manifest.json
       - name: Publish prerelease
         shell: bash
         env:

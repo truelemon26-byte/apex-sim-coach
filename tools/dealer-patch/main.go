@@ -757,13 +757,30 @@ func restore(dir, asarPath string) error {
 		return err
 	}
 	aside := filepath.Join(bdir, "app.asar.patched-before-restore")
+	if _, err := os.Stat(aside); err == nil {
+		aside += "." + time.Now().Format("2006-01-02_150405")
+	}
+	moved := aside
 	if err := os.Rename(asarPath, aside); err != nil {
-		os.Rename(tmp, filepath.Join(bdir, "app.asar.unused-restore-copy"))
-		return fmt.Errorf("cannot move current app.asar aside: %v", err)
+		// The backup may be on a different drive: keep a copy there and move the
+		// installed file aside on its own drive.
+		if err2 := copyFile(asarPath, aside); err2 != nil {
+			return fmt.Errorf("cannot save current app.asar to backup, nothing was changed: %v", err2)
+		}
+		moved = asarPath + ".before-restore-" + time.Now().Format("2006-01-02_150405")
+		if err3 := os.Rename(asarPath, moved); err3 != nil {
+			return fmt.Errorf("cannot move current app.asar aside: %v", err3)
+		}
 	}
 	if err := os.Rename(tmp, asarPath); err != nil {
-		os.Rename(aside, asarPath)
+		os.Rename(moved, asarPath)
 		return fmt.Errorf("restore failed, current app.asar put back: %v", err)
+	}
+	if moved != aside {
+		// The backup copy above holds the patched archive.
+		if err := os.Remove(moved); err != nil {
+			fmt.Println("Left an extra copy of the patched app.asar at", moved)
+		}
 	}
 	if _, err := os.Stat(filepath.Join(bdir, "app.asar.unpacked")); err == nil {
 		if err := copyDir(filepath.Join(bdir, "app.asar.unpacked"), asarPath+".unpacked"); err != nil {
