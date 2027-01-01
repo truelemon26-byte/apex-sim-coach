@@ -21,6 +21,7 @@ import {
 import { DEFAULT_DRIVER_MODEL_ID, EMOTES, REMOVED_DRIVERS, emoteById } from './driver3d'
 import type { CarLink, ModListEntry } from './mapping'
 import { mixCalendar, travelBand, type PoolTrack } from './tracks'
+import { rotateLayouts } from './layoutRotation'
 import type { ContentNotice, ContentSnapshot } from './content'
 import { CIRCUIT_ONLY_LABEL, SERIES_GROUP, CLASS_GROUP_LABEL, CLASS_GROUP_RULE, restrictionFor, suitableForSeries, trackSuitable } from './suitability'
 import { inRegion, inferRegion, regionById, regionStatus, homeRegionFor, promoteRegion, relegateRegion, type RegionId } from './regions'
@@ -1059,6 +1060,8 @@ export function newSeason(st: CareerState, o: { series: SeriesId; car: CareerCar
   }))
   // v1.5.1 field size from the accepted grid (try-out benchmark): drivers include Liam
   const field = gridFor(st, o.series, o.tier)
+  // New seasons rotate through the suitable layouts of each venue. Rounds already stored on a save are left as they are.
+  rounds.splice(0, rounds.length, ...rotateLayouts(rounds, o.tracks, o.series, number, field.drivers).map((r) => ({ ...r, fallback: o.fallback || !series.trackTypes.includes(r.track.type) })))
   const nRivals = Math.max(1, field.drivers - 1)
   // Real-world series use verified 2025 official driver & team rosters; fictional/clubman series keep rivalNamePool.
   const realRoster = realGridForSeries(o.series)

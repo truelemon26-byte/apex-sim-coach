@@ -20,6 +20,7 @@ import { news, rng, tx, eventCosts, type CareerState, type CostLine, type Rival,
 import { suitableForSeries } from './suitability'
 import { inRegion, type RegionId } from './regions'
 import { mixCalendar, type PoolTrack } from './tracks'
+import { rotateLayouts } from './layoutRotation'
 import { EVENT_SESSION_NAME, SPRINT_LAPS, fullLengthOnly, isRoadEventTrack, lengthLapAdjust } from './eventFormat'
 import { buildOneMakeGrid, type GridPlan, type InstalledAcCar } from './grid'
 import { checkOneMake } from './balance'
@@ -265,6 +266,8 @@ export function acceptCup(st: CareerState, o: AcceptOptions): CareerState {
     const main = parent.rounds.find((r) => r.index === am)!
     return { id: `c${number}r${i + 1}`, index: i + 1, afterMain: am, track: tracks[i], fallback: false, date: new Date(new Date(main.date).getTime() + gap / 2).toISOString(), status: 'upcoming' as const }
   })
+  const rotatedCup = rotateLayouts(rounds, pool, series, number, gridFor(st, series, 1).drivers)
+  rounds.splice(0, rounds.length, ...rotatedCup)
   const rivals: Rival[] = parent.rivals.map((r) => ({ id: r.id, name: r.name, colour: r.colour, points: 0, cons: r.cons, pace: +(1 + (r.pace - 1) * CUP_PACE_SQUEEZE).toFixed(4) }))
   const cup: CupSeason = {
     id: `cup${number}`, number, seasonId: parent.id, seasonNumber: parent.number, series, name: cupTitle(series, o.car.name), car: o.car, loan: !o.car.ownedUid, rounds, rivals, points: 0, done: false,
