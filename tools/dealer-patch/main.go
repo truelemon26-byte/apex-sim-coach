@@ -63,7 +63,7 @@ func main() {
 }
 
 func run() error {
-	fmt.Println("Apex Career Sim 1.0.56 - combined patch updater (2027-01-01)")
+	fmt.Println("Apex Career Sim 1.0.56 - realism & storyline patch updater (2027-01-01)")
 	fmt.Println("------------------------------------------------")
 	m, files, err := loadPatch()
 	if err != nil {
