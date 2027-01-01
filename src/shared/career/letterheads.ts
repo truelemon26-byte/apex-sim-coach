@@ -4,7 +4,7 @@
 //   - UK Companies Act business stationery (gov.uk): legal entity name, document ref, formal clauses, statutory footer.
 //   - Company registration details use clearly generic placeholders (never invented registration numbers).
 import type { CareerState } from './engine'
-import { LICENCES, fmtCr, type SeriesId } from './catalog'
+import { LICENCES, SERIES, fmtCr, type SeriesId } from './catalog'
 import { currentCareerYear, driverAge, fiaDriverCategory, superLicenceReadiness } from './driverRealism'
 import { activePenaltyPointTotal } from './racingRealism'
 
@@ -158,11 +158,11 @@ export function buildContractDocument(params: {
     issueDate: params.issueDate,
     classification: 'CONFIDENTIAL — DRIVER SERVICES AGREEMENT',
     driverName: params.driverName || 'Driver',
-    seriesLabel: String(params.series).toUpperCase(),
+    seriesLabel: SERIES.find((s) => s.id === params.series)?.name ?? String(params.series).toUpperCase(),
     seatType: seatLabels[params.seatType],
     termText,
     clauses: [
-      { heading: '1. Appointment & Championship', body: `${params.teamName} appoints ${params.driverName || 'Driver'} as ${seatLabels[params.seatType]} for the ${String(params.series).toUpperCase()} championship programme.` },
+      { heading: '1. Appointment & Championship', body: `${params.teamName} appoints ${params.driverName || 'Driver'} as ${seatLabels[params.seatType]} for the ${SERIES.find((s) => s.id === params.series)?.name ?? String(params.series).toUpperCase()} championship programme.` },
       { heading: '2. Term & Option', body: `Contract duration: ${termText}. Performance review conducted at the close of each championship season.` },
       { heading: '3. Financial Terms', body: financialBody },
       { heading: '4. Release & Buyout Clause', body: `Early termination or transfer to another team requires a release buyout of ${fmtCr(params.releaseClauseFee)} payable by the Driver or acquiring team.` },

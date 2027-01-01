@@ -5,6 +5,8 @@
 // for it exists, and FIXTURE data is labelled. Interactive actions (accept / negotiate / decline offers, accept a challenge, quick
 // replies, star / archive / read) are pure state transitions here; "jump" actions are navigation done by the UI.
 import { rdPackageText } from './upgradeSystem'
+import { createPassTracker, plural, resolvePlayerCar, seriesDisplayName, seriesShortName, type PassPicker } from './mediaText'
+import { BRANCH_OFFER_BANK, DEBRIEF_BANK, RD_UPGRADE_BANK, SPONSOR_RENEWAL_BANK, STANDINGS_EMAIL_BANK, TEAM_OFFER_BANK, WORKSHOP_DAMAGE_BANK } from './mediaBanks'
 import { SERIES, SPONSORS, STAGE_LABEL, TEAMS, fmtCr, type SponsorDef } from './catalog'
 import { contractLabel, contractRemaining, sponsorClash, sponsorDeal, sponsorLength, sponsorLengths, sponsorOfferCopy, sponsorOfferOpen, sponsorSlotCount, type SponsorLengthId } from './sponsorCareer'
 import { MAKER_CLUBS, clubProgress, makerClubById } from './makerClubs'
@@ -108,7 +110,7 @@ function standingsTable(season: Season): EmailSection {
   return { kind: 'table', title: `Championship standings · Season ${season.number}`, head: season.teams ? ['Pos', 'Driver', 'Pts', 'Team'] : ['Pos', 'Driver', 'Pts'], rows: season.teams ? rows : rows.map((r) => r.slice(0, 3)), highlight: me }
 }
 
-function debriefEmail(st: CareerState, season: Season, r: Round): Email | null {
+function debriefEmail(st: CareerState, season: Season, r: Round, picker?: PassPicker): Email | null {
   const res = r.result
   if (!res) return null
   const race = r.race ?? null
@@ -134,7 +136,22 @@ function debriefEmail(st: CareerState, season: Season, r: Round): Email | null {
   if (res.restarted) notes.push(`Restarted ${res.restarted}× (prize cut).`)
   const dmg = (r.sessionDamage ?? []).flatMap((d) => DAMAGE_ZONES.filter((k) => d.zones[k] >= 0.5).map((k) => `${ZONE_LABEL[k]} +${Math.round(d.zones[k])}% (${d.key})`))
   const sections: EmailSection[] = [
-    { kind: 'text', text: `Round ${r.index} at ${r.track.name} is in the books${res.dnf ? ', but it ended early' : ''}. Here is the full debrief from the data we recorded.` },
+    { kind: 'text', text: (() => {
+      const carInfo = resolvePlayerCar(st, season.carUid, season)
+      const group = res.dnf ? 'dnf' : res.position === 1 ? 'win' : res.position <= 3 ? 'podium' : res.position <= 10 ? 'points' : 'back'
+      const pool = DEBRIEF_BANK.filter((t) => t.group === group)
+      const tpl = (picker ?? createPassTracker(st, 'debrief')).pick(pool, `debrief:${season.id}:${r.id}`, Math.min(4, pool.length - 1))
+      const zones = r.sessionDamage?.at(-1)?.zones ?? null
+      const damagePct = zones ? Math.max(0, Math.round(100 - performanceImpact(zones).conditionPct)) : 0
+      const rr = (r.rivalResults ?? []).map((x) => ({ x, p: season.rivals.find((v) => v.id === x.id) })).filter((y) => y.p).sort((a, b) => Math.abs(a.x.position - (res.position ?? 99)) - Math.abs(b.x.position - (res.position ?? 99)))[0]
+      return tpl.text({
+        round: r.index, track: r.track.name, series: ser, car: carInfo.label,
+        position: res.position, dnf: !!res.dnf, clean: res.clean,
+        gained: r.qualifying?.position && !res.dnf ? r.qualifying.position - res.position : undefined,
+        damagePct, penalties: r.stewards?.length ?? 0,
+        rivalName: rr?.p?.name, rivalAhead: rr ? rr.x.position < (res.position ?? 99) : undefined
+      })
+    })() },
     { kind: 'stats', title: 'Race result & telemetry', rows }
   ]
   if (notes.length) sections.push({ kind: 'list', title: 'Engineer notes', items: notes })
@@ -167,7 +184,7 @@ function practiceEmail(st: CareerState, season: Season, r: Round): Email | null 
     actions: [{ kind: 'jump', tab: 'weekend', label: 'Open the briefing' }, { kind: 'reply', options: ['Got it. I’ll work on those sectors.', 'Can we look at a setup change?', 'Understood, Sam.'] }], priority: 'normal', fixture: !!p.fixture }
 }
 
-function sponsorOffer(st: CareerState, d: SponsorDef, ib: InboxState): Email | null {
+function sponsorOffer(st: CareerState, d: SponsorDef, ib: InboxState, recentIds?: string[]): Email | null {
   if (st.sponsors.some((s) => s.id === d.id) || licenceGrade(st) < d.minLicenceGrade) return null
   if (d.requiresFlag && !st.story?.flags[d.requiresFlag]) return null
   if (d.level && !sponsorOfferOpen(st, d)) return null
@@ -179,7 +196,8 @@ function sponsorOffer(st: CareerState, d: SponsorDef, ib: InboxState): Email | n
   const slots = sponsorSlotCount(st)
   const full = st.sponsors.length >= slots
   const clash = sponsorClash(st, d)
-  const copy = sponsorOfferCopy(st, d)
+  const copy = sponsorOfferCopy(st, d, recentIds)
+  if (recentIds) recentIds.push(copy.id)
   const chosen = sponsorLength(d, dec?.length)
   const deal = sponsorDeal(d, st.startedAt ?? '', chosen.id)
   const terms = [
@@ -201,11 +219,15 @@ function sponsorOffer(st: CareerState, d: SponsorDef, ib: InboxState): Email | n
     actions: [...sponsorLengths(d).map((x) => ({ kind: 'choose-sponsor-length' as const, id: d.id, length: x.id, label: x.label })), { kind: 'accept-sponsor' as const, id: d.id, label: `Accept ${chosen.label}`, ...(blocked ? { disabled: blocked } : {}) }, ...(dec?.status === 'negotiated' || dec?.status === 'firm' ? [] : [{ kind: 'negotiate-sponsor' as const, id: d.id, label: 'Negotiate length or pay' }]), { kind: 'decline-offer' as const, label: 'Decline' }, { kind: 'jump' as const, tab: 'team' as const, label: 'Sponsors & teams' }], priority: 'high' }
 }
 
-function teamOfferEmail(st: CareerState, t: (typeof TEAMS)[number], ib: InboxState): Email | null {
+function teamOfferEmail(st: CareerState, t: (typeof TEAMS)[number], ib: InboxState, picker?: PassPicker): Email | null {
   const id = `offer:team:${t.id}`
   if (ib.offers[id]) return null
-  return { id, at: st.startedAt ?? new Date(0).toISOString(), from: { name: t.name, role: 'Team principal' }, category: 'offer', filters: ['team', 'offers'], subject: `Contract offer · ${t.name}`, preview: `${fmtCr(t.salary)} a round${t.coversEntry ? ' · entry fees covered' : ''}`,
-    sections: [{ kind: 'text', text: `Your average finishes have caught our eye. We want you in our car for the coming rounds.` }, { kind: 'terms', title: 'Contract', rows: [{ label: 'Car', value: t.series.join(', ') }, { label: 'Salary', value: `${fmtCr(t.salary)} per round` }, { label: 'Podium bonus', value: `${fmtCr(Math.round(t.salary * 0.5))} per podium` }, { label: 'Target', value: t.clause }, { label: 'Entry fees', value: t.coversEntry ? 'Covered by the team' : 'Paid by you' }, { label: 'Repair cover', value: '+10% sponsor repair cover with a team contract' }] }],
+  const carInfo = resolvePlayerCar(st)
+  const seriesLabel = t.series.map((sid) => seriesShortName(st, sid)).join(', ')
+  const ctx = { teamName: t.name, seriesLabel, car: carInfo.label, salary: fmtCr(t.salary), coversEntry: t.coversEntry, clause: t.clause, wins: st.stats.wins, podiums: st.stats.podiums }
+  const tpl = (picker ?? createPassTracker(st, 'teamOffer')).pick(TEAM_OFFER_BANK, `teamOffer:${t.id}:${st.stats.races}:${st.stats.wins}`, 6)
+  return { id, at: st.startedAt ?? new Date(0).toISOString(), from: { name: t.name, role: 'Team principal' }, category: 'offer', filters: ['team', 'offers'], subject: tpl.subject(ctx), preview: `${fmtCr(t.salary)} a round${t.coversEntry ? ' · entry fees covered' : ''}`,
+    sections: [{ kind: 'text', text: tpl.body(ctx) }, { kind: 'terms', title: 'Contract', rows: [{ label: 'Series', value: seriesLabel }, { label: 'Salary', value: `${fmtCr(t.salary)} per round` }, { label: 'Podium bonus', value: `${fmtCr(Math.round(t.salary * 0.5))} per podium` }, { label: 'Target', value: t.clause }, { label: 'Entry fees', value: t.coversEntry ? 'Covered by the team' : 'Paid by you' }, { label: 'Repair cover', value: '+10% sponsor repair cover with a team contract' }] }],
     actions: [{ kind: 'accept-team', id: t.id, label: 'Sign' }, { kind: 'decline-offer', label: 'Decline' }, { kind: 'jump', tab: 'team', label: 'Sponsors & teams' }], priority: 'high' }
 }
 
@@ -236,6 +258,8 @@ function promotionEmails(st: CareerState): Email[] {
 
 function workshopEmails(st: CareerState): Email[] {
   const out: Email[] = []
+  const wdPicker = createPassTracker(st, 'workshopDamage')
+  const rdPicker = createPassTracker(st, 'rdUpgrade')
   const catalog = allCareerCars(st.modList)
   for (const own of st.cars) {
     const def = catalog.find((c) => c.id === own.carId)
@@ -244,8 +268,10 @@ function workshopEmails(st: CareerState): Email[] {
     if (hasDamage(z)) {
       const q = repairQuote(st, own, def)
       const imp = performanceImpact(z)
-      out.push({ id: `damage:${own.uid}:${own.damage?.updatedAt ?? ''}`, at: own.damage?.updatedAt ?? new Date(0).toISOString(), from: WORKSHOP, category: 'team', filters: ['workshop', 'team'], subject: `Workshop report · ${def.name} at ${Math.round(imp.conditionPct)}%`, preview: `${faultsFor(z).length} faults · repair ${fmtCr(q.net)} after ${q.sponsorPct}% sponsor cover`,
-        sections: [{ kind: 'text', text: 'The car came back damaged. Unrepaired damage carries into your next session and costs power in Assetto Corsa.' }, { kind: 'stats', title: 'Condition', rows: [{ label: 'Condition', value: `${Math.round(imp.conditionPct)}%`, tone: 'bad' }, { label: 'Top speed', value: `−${imp.topSpeedPct}%` }, { label: 'Cornering grip', value: `−${imp.corneringGripPct}%` }, { label: 'Braking stability', value: `−${imp.brakingStabilityPct}%` }, ...(imp.pullSide ? [{ label: 'Pulls', value: `${imp.pullSide} (${imp.pullDeg}°)` }] : [])] },
+      const flts = faultsFor(z)
+      const wdTpl = wdPicker.pick(WORKSHOP_DAMAGE_BANK, `damage:${own.uid}:${own.damage?.updatedAt ?? ''}`, 4)
+      out.push({ id: `damage:${own.uid}:${own.damage?.updatedAt ?? ''}`, at: own.damage?.updatedAt ?? new Date(0).toISOString(), from: WORKSHOP, category: 'team', filters: ['workshop', 'team'], subject: `Workshop report · ${def.name} at ${Math.round(imp.conditionPct)}%`, preview: `${plural(flts.length, 'fault')} · repair ${fmtCr(q.net)} after ${q.sponsorPct}% sponsor cover`,
+        sections: [{ kind: 'text', text: wdTpl.text({ car: def.name, conditionPct: Math.round(imp.conditionPct), faultCount: flts.length, netCost: fmtCr(q.net), sponsorPct: q.sponsorPct }) }, { kind: 'stats', title: 'Condition', rows: [{ label: 'Condition', value: `${Math.round(imp.conditionPct)}%`, tone: 'bad' }, { label: 'Top speed', value: `−${imp.topSpeedPct}%` }, { label: 'Cornering grip', value: `−${imp.corneringGripPct}%` }, { label: 'Braking stability', value: `−${imp.brakingStabilityPct}%` }, ...(imp.pullSide ? [{ label: 'Pulls', value: `${imp.pullSide} (${imp.pullDeg}°)` }] : [])] },
           { kind: 'list', title: 'Faults found', items: faultsFor(z).map((f) => `${f.part}: ${f.issue}. ${f.effect}.`), tone: 'bad' }, { kind: 'terms', title: 'Repair quote', rows: [{ label: 'Bill', value: fmtCr(q.total) }, { label: `Sponsors cover ${q.sponsorPct}%`, value: `−${fmtCr(q.sponsorCovered)}` }, { label: 'You pay', value: fmtCr(q.net) }] }],
         actions: [{ kind: 'jump', tab: 'garage', label: 'Repair in the Garage', sel: own.uid }], priority: 'high' })
     }
@@ -254,7 +280,7 @@ function workshopEmails(st: CareerState): Email[] {
     if (ns && st.credits >= upgradeCost(def, ns)) items.push(`${STAGE_LABEL[ns]} kit: ${fmtCr(upgradeCost(def, ns))} (more power for the whole field's spec, higher event tiers)`)
     for (const p of ENGINE_PARTS) { const n = partLevel(own, p.id) + 1; if (n <= 3 && partLevelAllowed(own.stage, n) && st.credits >= partUpgradeCost(def, p.id, n)) items.push(`${p.short} L${n} · ${p.tiers[n]}: ${fmtCr(partUpgradeCost(def, p.id, n))}`) }
     if (items.length) out.push({ id: `upgrade:${own.uid}:${own.stage}:${ENGINE_PARTS.map((p) => partLevel(own, p.id)).join('')}`, at: st.ledger.at(-1)?.at ?? new Date(0).toISOString(), from: { name: 'R&D department', role: 'Engineering' }, category: 'team', filters: ['team'], subject: `R&D · ${items.length} upgrade${items.length > 1 ? 's' : ''} affordable for the ${def.name}`, preview: items[0],
-      sections: [{ kind: 'text', text: `With ${fmtCr(st.credits)} in the bank these are within reach. Hover the engine in the Garage to fit parts.` }, { kind: 'list', title: 'Available now', items, tone: 'info' }], actions: [{ kind: 'jump', tab: 'garage', label: 'Open the engine bay', sel: own.uid }], priority: 'normal' })
+      sections: [{ kind: 'text', text: rdPicker.pick(RD_UPGRADE_BANK, `rd:${own.uid}:${own.stage}:${items.length}`, 3).text(def.name, fmtCr(st.credits), items.length) }, { kind: 'list', title: 'Available now', items, tone: 'info' }], actions: [{ kind: 'jump', tab: 'garage', label: 'Open the engine bay', sel: own.uid }], priority: 'normal' })
   }
   return out
 }
@@ -326,6 +352,12 @@ export function declineInvite(st: CareerState, seriesId: string, at = new Date()
 export function buildInbox(st: CareerState): Email[] {
   const ib = inboxOf(st)
   const out: Email[] = []
+  const debPicker = createPassTracker(st, 'debrief')
+  const teamPicker = createPassTracker(st, 'teamOffer')
+  const branchPicker = createPassTracker(st, 'branchOffer')
+  const renewPicker = createPassTracker(st, 'sponsorRenewal')
+  const standingsPicker = createPassTracker(st, 'standingsEmail')
+  const spOfferRecent: string[] = [...(st.mediaMemory?.recent?.sponsorOffer ?? [])]
   const cur = st.seasons.find((s) => !s.done) ?? st.seasons.at(-1)
   for (const season of st.seasons) for (const r of season.rounds) {
     const d = debriefEmail(st, season, r); if (d) out.push(d)
@@ -337,18 +369,18 @@ export function buildInbox(st: CareerState): Email[] {
     const table = standings(cur)
     const me = table.findIndex((x) => x.id === 'me') + 1
     out.push({ id: `standings:${cur.id}:${done.length}`, at: last.date, from: LEAGUE, category: 'league', filters: ['team', 'rivals'], subject: `Standings · Season ${cur.number} after R${last.index}`, preview: `You are P${me} with ${cur.points} pts · leader ${table[0]?.id === 'me' ? 'you' : table[0]?.name} ${table[0]?.points ?? 0} pts`,
-      sections: [{ kind: 'text', text: `${done.length} of ${cur.rounds.length} rounds done.${me === 1 ? ' You lead the championship.' : ` ${(table[0]?.points ?? 0) - cur.points} points to the lead.`}` }, standingsTable(cur)], actions: [{ kind: 'jump', tab: 'season', label: 'Full standings' }], priority: 'normal' })
+      sections: [{ kind: 'text', text: standingsPicker.pick(STANDINGS_EMAIL_BANK, `standings:${cur.id}:${done.length}`, 3).text({ doneCount: done.length, totalRounds: cur.rounds.length, me, points: cur.points, gapToLead: Math.max(0, (table[0]?.points ?? 0) - cur.points), leaderName: table[0]?.id === 'me' ? 'you' : (table[0]?.name ?? 'the leader'), series: seriesDisplayName(st, cur.series) }) }, standingsTable(cur)], actions: [{ kind: 'jump', tab: 'season', label: 'Full standings' }], priority: 'normal' })
   }
-  for (const d of SPONSORS) { const e = sponsorOffer(st, d, ib); if (e) out.push(e) }
+  for (const d of SPONSORS) { const e = sponsorOffer(st, d, ib, spOfferRecent); if (e) out.push(e) }
   for (const sp of st.sponsors) {
     const renew = ib.offers[`renew:sponsor:${sp.id}`]
     const d = SPONSORS.find((x) => x.id === sp.id)
     if (!renew || !d || renew.status === 'accepted' || renew.status === 'declined') continue
     out.push({ id: `renew:sponsor:${sp.id}`, at: renew.at, from: { name: d.name, role: 'Sponsorship manager' }, category: 'offer', filters: ['sponsors', 'offers'], subject: `Renewal · ${d.name}`, preview: `Season review · ${fmtCr(sp.retainer ?? d.retainer)} a round`,
-      sections: [{ kind: 'text', text: `The season is done. We tracked the objectives and we want another term. You can keep ${contractLabel(sp)}, or pick another length they offer.` }, { kind: 'terms', title: 'Renewal', rows: [{ label: 'Current length', value: `${contractLabel(sp)} · ${contractRemaining(sp)}` }, { label: 'Retainer', value: fmtCr(sp.retainer ?? d.retainer) }, { label: 'Objectives hit', value: String(sp.hits ?? 0) }, { label: 'Objectives missed', value: String(sp.misses ?? 0) }] }],
+      sections: [{ kind: 'text', text: renewPicker.pick(SPONSOR_RENEWAL_BANK, `renew:${sp.id}:${renew.at}`, 4).body({ sponsorName: d.name, car: resolvePlayerCar(st).label, contractLabel: contractLabel(sp), hits: sp.hits ?? 0, misses: sp.misses ?? 0 }) }, { kind: 'terms', title: 'Renewal', rows: [{ label: 'Current length', value: `${contractLabel(sp)} · ${contractRemaining(sp)}` }, { label: 'Retainer', value: fmtCr(sp.retainer ?? d.retainer) }, { label: 'Objectives hit', value: String(sp.hits ?? 0) }, { label: 'Objectives missed', value: String(sp.misses ?? 0) }] }],
       actions: [{ kind: 'accept-sponsor', id: d.id, label: 'Renew' }, { kind: 'negotiate-sponsor', id: d.id, label: 'Counter' }, { kind: 'decline-offer', label: 'Decline' }], priority: 'high' })
   }
-  for (const t of teamOffers(st)) { const e = teamOfferEmail(st, t, ib); if (e) out.push(e) }
+  for (const t of teamOffers(st)) { const e = teamOfferEmail(st, t, ib, teamPicker); if (e) out.push(e) }
   // Realistic career ladder Team Offers (earned via regional progression or 40 FIA Super Licence pts for F1)
   for (const bo of BRANCH_OFFERS) {
     if (branchOfferStatus(st, bo.id) !== 'pending') continue
@@ -358,9 +390,8 @@ export function buildInbox(st: CareerState): Email[] {
     const reqMet = sl
       ? `FIA Super Licence: ${sl.points}/${sl.required} pts (last 3 seasons) + F2 International`
       : `${srcShort}: National (Top 3) ✓ · European (Top 3) ✓ · International (P1) ✓`
-    const body = sl
-      ? `With ${sl.points} FIA Super Licence points and your F2 International campaign, you qualify for Formula 1. ${bo.teamName} are offering you a works seat.`
-      : `Your results across National, European and International ${srcShort} have earned a step up. ${bo.teamName} are offering you a seat.`
+    const boPool = BRANCH_OFFER_BANK.filter((x) => x.kind === (sl ? 'f1' : 'stepup'))
+    const body = branchPicker.pick(boPool, `branch:${bo.id}:${today}`, 3).body({ teamName: bo.teamName, title: bo.title, srcShort, unlockSummary: bo.unlockSummary, slPoints: sl?.points, slRequired: sl?.required })
     out.push({
       id: `branch-offer:${bo.id}`,
       at: `${today}T09:30:00.000Z`,

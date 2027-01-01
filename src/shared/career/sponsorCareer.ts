@@ -2,6 +2,8 @@
 import { SPONSORS, type SponsorDef } from './catalog'
 import { restoreSponsorId } from './brandRestore'
 import { news, type CareerState } from './engine'
+import { mediaMemoryOf, pickWithoutRepeat, resolvePlayerCar } from './mediaText'
+import { SPONSOR_APPROACH_BANK } from './mediaBanks'
 
 export type SponsorDeal = CareerState['sponsors'][number]
 
@@ -105,18 +107,25 @@ export function sponsorOfferOpen(st: CareerState, sp: SponsorDef): boolean {
   return tier >= 4 || st.stats.wins >= 2 || st.reputation >= 8
 }
 
-const OPENERS = [
-  'We have been watching your recent rounds and want a proper conversation.',
-  'Your name came up in our partner meeting this week.',
-  'The results sheet is doing the talking, and we would like to be on the car.',
-  'A short deal first, with room to grow if the objectives land.'
-]
-
-export function sponsorOfferCopy(st: CareerState, sp: SponsorDef): { subject: string; intro: string } {
-  const i = Math.abs(hash(`${sp.id}|${st.stats.races}|${st.reputation}|${st.stats.podiums}`)) % OPENERS.length
-  const last = [...st.seasons].reverse().flatMap((s) => s.rounds).find((r) => r.result)
-  const situation = last?.result?.position === 1 ? 'That win changed the tone of this offer.' : (st.stats.podiums > 0 ? 'The podiums are why this landed now.' : 'We are coming in early, before the bigger names do.')
-  return { subject: `Sponsorship approach · ${sp.name}`, intro: `${OPENERS[i]} ${situation}` }
+export function sponsorOfferCopy(st: CareerState, sp: SponsorDef, recentIds?: readonly string[]): { id: string; subject: string; intro: string } {
+  const car = resolvePlayerCar(st)
+  const last = [...st.seasons].reverse().flatMap((s) => [...s.rounds].reverse()).find((r) => r.result)
+  const tpl = pickWithoutRepeat(
+    SPONSOR_APPROACH_BANK,
+    recentIds ?? mediaMemoryOf(st).recent.sponsorOffer ?? [],
+    `${sp.id}|${st.stats.races}|${st.reputation}|${st.stats.podiums}`,
+    8
+  )
+  const ctx = {
+    sponsorName: sp.name,
+    car: car.label,
+    lastWin: last?.result?.position === 1 && !last?.result?.dnf,
+    podiums: st.stats.podiums,
+    wins: st.stats.wins,
+    races: st.stats.races,
+    track: last?.track.name
+  }
+  return { id: tpl.id, subject: tpl.subject(ctx), intro: tpl.intro(ctx) }
 }
 
 /** After a season: multi-season deals tick down, a poor season ends the deal, and a good one offers renewal. */

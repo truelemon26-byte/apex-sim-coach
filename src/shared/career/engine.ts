@@ -219,6 +219,8 @@ export interface CareerState {
   funding?: import('./fundingAndContracts').FundingContractsState
   /** Racing realism: rolling 12-month licence penalty points, race bans, injuries, training & pit strategy. */
   racingRealism?: import('./racingRealism').RacingRealismState
+  /** Save-compatible repeat memory for dynamic emails, offers, press questions and Paddock Feed articles (mediaText.ts). */
+  mediaMemory?: import('./mediaText').MediaTextMemory
 }
 
 // ───────────────────────────── v1.5.1 sponsor try-out (types + gate; the logic lives in tryout.ts)

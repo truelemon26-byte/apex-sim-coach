@@ -7,8 +7,10 @@
 // v1.5.34: the bank is 85+ templates (interviewBank.ts), sessions are 4 questions picked by context (outcome, story, people,
 // paddock), and a question asked in any of the previous INTERVIEW_COOLDOWN_ROUNDS press sessions is never asked again until it
 // has rested (chronological plan over every settled round + the persisted CareerState.interviews.recent history).
-import { CAREER_CARS, SPONSORS, TEAMS } from './catalog'
-import { news, rng, tx, type CareerState, type Round, type Season } from './engine'
+import { SPONSORS, TEAMS } from './catalog'
+import { news, rng, teamOffers, tx, type CareerState, type Round, type Season } from './engine'
+import { formatCarLabel, carWithArticle, fnvHash, mediaMemoryOf, pickWithoutRepeat, recordMediaUse, resolvePlayerCar, seriesDisplayName } from './mediaText'
+import { teammateView } from './teamLife'
 import { performanceImpact } from './damage'
 import { addDays, dayOf, nightPlanFor } from './conditions'
 import { calendarDate } from './calendar'
@@ -35,6 +37,15 @@ export interface InterviewFacts {
   firstWin?: boolean; firstPodium?: boolean; races?: number; winStreak?: number; podiumStreak?: number
   /** v1.5.34: rounds still to run in this season, and whether a Clubman Cup season is live */
   roundsLeft?: number; cupActive?: boolean
+  /** v1.5.56: richer car, teammate, steward, gap, offer, tier & track-history context */
+  carMake?: string; carModel?: string; carYear?: number
+  teammate?: string
+  penalties?: number
+  gapToWin?: number
+  seriesTier?: number
+  hasTeamOffer?: boolean; teamOfferName?: string
+  trackVisits?: number
+  isPreRace?: boolean
 }
 export interface InterviewAnswer { id: string; tone: InterviewTone; text: string }
 export interface InterviewQuestion { id: string; context: InterviewContext; journalist: string; outlet: string; tag: string; text: string; answers: InterviewAnswer[] }
@@ -47,9 +58,9 @@ export interface InterviewState { done: Record<string, InterviewResult>; /** v1.
 /** Questions in a press session. */
 export const INTERVIEW_QUESTIONS = 4
 /** A question rests for this many press sessions before it can be asked again. */
-export const INTERVIEW_COOLDOWN_ROUNDS = 8
+export const INTERVIEW_COOLDOWN_ROUNDS = 12
 /** How many asked questions the save remembers. */
-export const INTERVIEW_RECENT_KEEP = 40
+export const INTERVIEW_RECENT_KEEP = 64
 
 export const MEDIA_BONUS: Record<number, number> = { 3: 200, 2: 130, 1: 60, 0: 0, [-1]: 0, [-2]: 0, [-3]: 0 }
 export const INTERVIEW_CAP = 650
@@ -126,8 +137,8 @@ const JOURNALISTS: [string, string][] = [['Hollie Brannigan', 'Paddock Wire'], [
   ['Priya Lennox', 'The Pit Straight'], ['Callum Ferris', 'BBC Radio Motorsport'], ['Ingrid Halvorsen', 'Racecraft Monthly'], ['Jamal Okafor', 'Trackside Live'], ['Fiona McAllister', 'The Chequered Post'], ['Dominic Rourke', 'Late Braking Podcast'], ['Elena Vasquez', 'Grid Insider'], ['Gareth Pryce', 'Motorsport Gazette']]
 
 const LEGACY_BANK: Tpl[] = [
-  { id: 'race-pace', ctx: 'post-race', tag: 'Post-Race Parc Fermé', when: (f) => !!f.position && !f.dnf,
-    q: (f) => `${P(f.position)} at ${f.track}. From the outside the gap to the front seemed to open up in the second half of the race, just as the tyres went off. Was that pace, a tyre call, or something you would rather keep inside the garage?`,
+  { id: 'race-pace', ctx: 'post-race', tag: 'Post-Race Parc Fermé', when: (f) => !!f.position && f.position > 1 && !f.dnf,
+    q: (f) => `${P(f.position)} at ${f.track} in ${carWithArticle(f.car)}. From the outside the gap to the front seemed to open up in the second half of the race, just as the tyres went off. Was that pace, a tyre call, or something you would rather keep inside the garage?`,
     a: {
       technical: (f) => `Honestly, the rear started to go away about two-thirds of the way in and I had to manage it through the long corners. I protected the tyres instead of chasing lap times, which cost a few tenths a lap but kept ${P(f.position)} safe. We have the data to understand it and I already know where I am leaving time.`,
       'blame-car': () => `The car just was not there today. Every time I pushed, it pushed back, and there is only so much a driver can do when the balance is all over the place. We need to look hard at what we brought to this track.`,
@@ -151,7 +162,7 @@ const LEGACY_BANK: Tpl[] = [
       bold: () => `I was not settling, I was studying. I know exactly where the leader is weak now, and that is going to matter more than one move today. Next time I will not wait.`
     } },
   { id: 'incident', ctx: 'incident', tag: 'Paddock Mic', when: (f) => !!f.dnf || f.damagePct >= 20,
-    q: (f) => `The car came back with ${Math.round(f.damagePct)}% damage${f.dnf ? ' and a retirement' : ''}. The stewards have looked at the footage and the replays are already all over social media. Talk us through what happened from inside the cockpit.`,
+    q: (f) => `${f.damagePct >= 5 ? `${carWithArticle(f.car)[0].toUpperCase() + carWithArticle(f.car).slice(1)} came back with ${Math.round(f.damagePct)}% damage${f.dnf ? ' and a retirement' : ''}` : `Your race in ${carWithArticle(f.car)} ended in retirement at ${f.track}`}. The stewards have looked at the footage and the replays are already all over social media. Talk us through what happened from inside the cockpit.`,
     a: {
       'own-it': () => `That is on me. I went for a gap that was closing and by the time I knew it I was already committed. The mechanics have a long night ahead because of my mistake, and I owe them one.`,
       'blame-crew': () => `The set-up we went with made the car very nervous on the brakes, and I did say that before the race. When the guys get it wrong in the garage it ends up looking like a driver error on track. We need to have some conversations.`,
@@ -159,15 +170,15 @@ const LEGACY_BANK: Tpl[] = [
       'contradict-stewards': () => `Whatever the stewards say, I know what I felt and I was not at fault. The telemetry can be read however you want, but I was there. I do not accept any of it.`
     } },
   { id: 'repair-bill', ctx: 'damage', tag: 'Workshop Briefing', when: (f) => f.damagePct >= 8,
-    q: (f) => `Repair bills in this series can wreck a season budget. With ${Math.round(f.damagePct)}% damage on the car after ${f.track}, how worried are you about the cost, and does it change how you race next time?`,
+    q: (f) => `Repair bills in this series can wreck a season budget. With ${Math.round(f.damagePct)}% damage on ${carWithArticle(f.car)} after ${f.track}, how worried are you about the cost, and does it change how you race next time?`,
     a: {
       technical: () => `We looked at the damage zones straight away and most of it is bodywork and cooling, not the core of the car. The repair is capped and planned for, so it will not change how I race. It does make me think harder about which kerbs I use.`,
       'blame-car': () => `The car is fragile, plain and simple. You touch a kerb and something breaks, and that is not how a race car should be. It is costing us money we should be spending on going faster.`,
       'own-it': () => `I made the bill bigger than it needed to be and I know it. Next time I will pick my battles with the budget in mind. That is part of growing up as a driver.`,
       'sponsor-plug': (f) => `This is where having partners like ${sp(f)} matters. They help cover days like this so we can stay focused on racing. We will get the car turned round and be back on the pace.`
     } },
-  { id: 'quali', ctx: 'post-quali', tag: 'Qualifying Mixed Zone', when: (f) => !!f.grid,
-    q: (f) => `You start ${P(f.grid)} tomorrow. Your middle sector looked strong but the final sector cost you. Is the race car better than the qualifying car, or are you just hoping for a chaotic start?`,
+  { id: 'quali', ctx: 'post-quali', tag: 'Qualifying Mixed Zone', when: (f) => !f.isPreRace && !!f.grid,
+    q: (f) => `You started ${P(f.grid)} at ${f.track}. Your middle sector looked strong in qualifying, but the final sector cost you. Was ${carWithArticle(f.car)} stronger on race pace than over one lap?`,
     a: {
       technical: () => `We set the car up for long runs, so it is a bit soft over one lap in the last sector. That was a deliberate choice and I am comfortable with it. On old tyres I think we will be quicker than the people around us.`,
       bold: (f) => `From ${P(f.grid)} I can see the front. I do not need chaos, I need two clean corners and the people ahead of me to feel me in their mirrors. Tomorrow will be a lot more fun than today.`,
@@ -177,7 +188,7 @@ const LEGACY_BANK: Tpl[] = [
   { id: 'rival-jab', ctx: 'rival', tag: 'Paddock Mic', when: (f) => !!f.rival,
     q: (f) => `${rv(f)} told our microphone earlier that you "drive like the mirrors are optional" and that it is only a matter of time before you make a big mistake. Do you want to respond?`,
     a: {
-      'mind-games': (f) => `It is nice to know ${rf(f)} spends that much time looking at my car. Maybe if those mirrors were pointed forward a bit more, we would be having this chat about ${rf(f)}'s pace instead. I will keep racing hard and fair.`,
+      'mind-games': (f) => `It is nice to know ${rf(f)} spends that much time looking at the back of ${carWithArticle(f.car)}. Maybe if those mirrors were pointed forward a bit more, we would be having this chat about ${rf(f)}'s pace instead. I will keep racing hard and fair.`,
       'trash-talk': (f) => `${rf(f)} talks a lot for someone who keeps finding my gearbox in their visor. If they have a problem, they can sort it out on the track instead of whining to journalists. Frankly, I do not rate them.`,
       diplomatic: (f) => `I respect ${rf(f)}, we have had some great battles and I hope there are more to come. We race hard but I have never seen us cross the line. I am happy to sit down and talk about it if there is a concern.`,
       humble: () => `If I have made someone uncomfortable on track, I will look at the footage and learn from it. Every driver in this field races close. I would rather answer with clean racing than with words.`
@@ -198,8 +209,8 @@ const LEGACY_BANK: Tpl[] = [
       'trash-talk': () => `Let's be honest, this programme has limits and everyone can see them. If a proper team calls, I am not going to pretend I would not pick up. Some people here know exactly what they have been holding back.`,
       humble: () => `It is flattering to be talked about, but I have a lot to learn yet. I would rather earn a bigger seat by beating people than by talking. Ask me again in a year.`
     } },
-  { id: 'title-fight', ctx: 'championship', tag: 'Championship Desk', when: (f) => !!f.champPos,
-    q: (f) => `You are ${P(f.champPos)} in the championship${f.champGap ? `, ${f.champGap} points off the top` : ''}. The bookmakers have strong opinions on how this title goes. Are you a genuine contender, or is this a learning year?`,
+  { id: 'title-fight', ctx: 'championship', tag: 'Championship Desk', when: (f) => !!f.champPos && f.champPos <= 5,
+    q: (f) => `You sit ${P(f.champPos)} in the ${f.series} standings${f.champGap ? `, ${f.champGap} points off the top` : ''}. The bookmakers have strong opinions on how this title goes. Are you a genuine contender in ${carWithArticle(f.car)}, or is this still a building year?`,
     a: {
       bold: (f) => `I am a contender. ${f.champPos === 1 ? 'I am leading, and I intend to stay there.' : 'The gap is nothing over the races left.'} I did not come into this season to learn quietly. The bookmakers can keep their opinions.`,
       humble: () => `Every round I learn something new about this car and these tracks. If that turns into a title push, brilliant. If not, I will be a better driver next year.`,
@@ -216,9 +227,9 @@ const LEGACY_BANK: Tpl[] = [
     } }
 ]
 
-const PRE_BANK: Tpl[] = [
+export const PRE_BANK: Tpl[] = [
   { id: 'pre-car', ctx: 'pre-race', tag: 'Pre-Race Media Day', when: () => true,
-    q: (f) => `The ${f.car} is the car for ${f.track}. What do you want from it before the weekend starts?`,
+    q: (f) => `${carWithArticle(f.car)[0].toUpperCase() + carWithArticle(f.car).slice(1)} rolls out at ${f.track} this weekend. What do you want to feel from it in first practice?`,
     a: {
       technical: () => `I want a balance I can trust from the first flying lap, not a car that only works for one corner. Friday is for finding that. Saturday is for using it.`,
       humble: () => `I want it to be honest. If it is nervous I would rather know on Friday than discover it in the race. The team and I will work through that properly.`,
@@ -255,13 +266,84 @@ const PRE_BANK: Tpl[] = [
       'sponsor-plug': (f) => `I owe ${sp(f)} a professional weekend: the car home, the name visible, and no silly headlines. They have backed the programme properly.`,
       diplomatic: () => `I owe them a serious effort, not a performance for the cameras. The result will be what it is. The way we go about it is the part I control.`,
       humble: () => `The best thanks is a tidy race rather than a speech. I know what a bad weekend costs the people who pay for this.`,
-      technical: () => `I owe them consistency, because that is what their targets actually measure. A wild lap and a damaged car helps nobody.`
+      technical: (f) => `I owe them consistency, because that is what their targets actually measure. A wild lap and a damaged ${formatCarLabel(f.car)} helps nobody.`
+    } },
+  { id: 'pre-tyres', ctx: 'pre-race', tag: 'Pre-Race Media Day', when: () => true,
+    q: (f) => `${f.track} is notoriously hard on tyres. How are you approaching set-up on ${carWithArticle(f.car)} before practice?`,
+    a: {
+      technical: (f) => `We are starting with a conservative rear balance on ${carWithArticle(f.car)} so the tyres survive the final third of the race. Qualifying pace means nothing if you fall off a cliff with five laps to go.`,
+      bold: () => `Qualify at the front and run in clean air — that is the best tyre management there is. We are setting it up to attack from lap one.`,
+      humble: () => `We have a decent starting baseline from the engineers, and Friday practice will tell us where the real wear is.`
+    } },
+  { id: 'pre-weather', ctx: 'pre-race', tag: 'Pre-Race Media Day', when: (f) => !!f.wet,
+    q: (f) => `Rain is in the forecast for ${f.track}. Does a wet track play into the hands of ${carWithArticle(f.car)}?`,
+    a: {
+      bold: (f) => `Bring it on. Wet weather levels the field and ${carWithArticle(f.car)} gives great feedback on a damp kerb.`,
+      technical: (f) => `We will soften the roll bars slightly and look for traction off the slower corners. In the rain at ${f.track}, keeping the nose clean on lap one is half the battle.`,
+      humble: () => `Nobody truly relaxes in the rain here, so it is about patience, clear visors and staying on the island.`
+    } },
+  { id: 'pre-night', ctx: 'pre-race', tag: 'Pre-Race Media Day', when: (f) => !!f.timeOfDay && f.timeOfDay !== 'day',
+    q: (f) => `We are running ${f.timeOfDay === 'dusk' ? 'into the dusk' : 'under the lights'} at ${f.track}. How does that change your preparation?`,
+    a: {
+      technical: (f) => `Track temperature will drop quickly as the light goes, which shifts the balance of ${carWithArticle(f.car)} towards understeer. We have planned for that in the set-up sheet.`,
+      humble: () => `Braking references look completely different once the sun drops, so I want plenty of laps in practice to lock them in.`,
+      bold: () => `Night and twilight sessions are where the best drivers separate themselves. I cannot wait to get out there.`
+    } },
+  { id: 'pre-teammate', ctx: 'pre-race', tag: 'Pre-Race Media Day', when: (f) => !!f.teammate,
+    q: (f) => `You and ${f.teammate} share the awning this weekend at ${f.track}. How much set-up work do you split in practice?`,
+    a: {
+      technical: (f) => `We usually split aero and damper runs in FP1 so ${carWithArticle(f.car)} gets twice the data before qualifying. It is the smartest way to work a tight schedule.`,
+      diplomatic: (f) => `${f.teammate} and I work well together until the visor goes down. After that, we both want to beat each other cleanly.`,
+      bold: () => `We share the baseline, then I go my own way for qualifying. Everybody wants to be the quicker side of the garage.`
+    } },
+  { id: 'pre-return-track', ctx: 'pre-race', tag: 'Pre-Race Media Day', when: (f) => (f.trackVisits ?? 0) >= 1,
+    q: (f) => `You have raced at ${f.track} before. Does having laps in the bank here give you an early edge in ${carWithArticle(f.car)}?`,
+    a: {
+      technical: (f) => `Knowing the bumps and kerb heights saves us half a session. It lets us spend practice fine-tuning ${carWithArticle(f.car)} rather than learning the layout.`,
+      humble: () => `Every visit is slightly different with the weather and the grid, so we will not take anything for granted.`,
+      bold: (f) => `I know every millimetre of ${f.track}. We are unloading ready to fight for pole.`
+    } },
+  { id: 'pre-streak', ctx: 'pre-race', tag: 'Pre-Race Media Day', when: (f) => (f.winStreak ?? 0) >= 2 || (f.podiumStreak ?? 0) >= 3,
+    q: (f) => `You arrive at ${f.track} on a blistering run of form. Do you feel like the driver everyone else is trying to beat?`,
+    a: {
+      humble: (f) => `Form only lasts as long as the work you put in. ${f.track} owes us nothing, so we start from zero on Friday morning.`,
+      bold: (f) => `Look at the trophy shelf — of course we are the target. Let them chase ${carWithArticle(f.car)} if they can.`,
+      technical: () => `We are in a good rhythm because our process is calm and repeatable. Keep the execution tidy and the results look after themselves.`
+    } },
+  { id: 'pre-offer', ctx: 'pre-race', tag: 'Pre-Race Media Day', when: (f) => !!f.hasTeamOffer && !!f.teamOfferName,
+    q: (f) => `With ${f.teamOfferName} reportedly keen to sign you, is contract noise a distraction heading into ${f.track}?`,
+    a: {
+      diplomatic: (f) => `Not at all. It is nice to be wanted by outfits like ${f.teamOfferName}, but the best way to handle contract talk is to put ${carWithArticle(f.car)} on the front row.`,
+      deflect: () => `No comment on paddock gossip before a race weekend. Ask me again after the chequered flag.`,
+      bold: (f) => `Good drivers always have options. Right now my only focus is winning at ${f.track}.`
+    } },
+  { id: 'pre-quali-plan', ctx: 'pre-race', tag: 'Pre-Race Media Day', when: () => true,
+    q: (f) => `How crucial is qualifying position at ${f.track} in ${f.series}?`,
+    a: {
+      technical: (f) => `Track position is huge here because the slipstream is short and the braking zones are tight. Getting ${carWithArticle(f.car)} onto the first two rows makes Sunday twice as manageable.`,
+      bold: (f) => `I would rather start on pole, obviously, but ${carWithArticle(f.car)} has the overtaking punch to come through if we have to.`,
+      humble: () => `Qualifying well keeps you out of the turn-one chaos, which is always priority number one.`
+    } },
+  { id: 'pre-finale', ctx: 'pre-race', tag: 'Pre-Race Media Day', when: (f) => (f.roundsLeft ?? 5) <= 2,
+    q: (f) => `We are into the closing stretch of the ${f.series} season at ${f.track}. Does the pressure feel different when the championship is on the line?`,
+    a: {
+      humble: () => `You feel the extra edge in the paddock, definitely. The trick is keeping the routine exactly the same once you buckle into the seat.`,
+      bold: (f) => `This is the part of the season I live for. Big weekends at places like ${f.track} are where careers are made.`,
+      diplomatic: (f) => `Every point matters double now. We want ${carWithArticle(f.car)} quick, reliable and out of the stewards\' room.`
+    } },
+  { id: 'pre-damage-reset', ctx: 'pre-race', tag: 'Pre-Race Media Day', when: (f) => f.damagePct >= 10,
+    q: (f) => `${carWithArticle(f.car)[0].toUpperCase() + carWithArticle(f.car).slice(1)} is carrying battle scars into ${f.track}. Does that make you more cautious into turn one?`,
+    a: {
+      technical: (f) => `We know exactly what the condition is and we will respect the kerbs a little more, but you cannot drive timidly in ${f.series} or you get swallowed up.`,
+      humble: () => `The crew have worked hard to keep us rolling, so I owe them a clean weekend and a tidy return to parc fermé.`,
+      bold: () => `Scars or no scars, when the lights go out I am racing for every position.`
     } }
 ]
 
 /** Every press question template (v1.5.7 originals + the v1.5.34 expansion). Pre-race media day is separate and is not drawn from this bank. */
 export const BANK: Tpl[] = [...LEGACY_BANK, ...EXTRA_BANK]
 export const INTERVIEW_BANK_SIZE = BANK.length
+export const PRE_INTERVIEW_BANK_SIZE = PRE_BANK.length
 
 // ───────────────────────── building sessions from the career
 
@@ -273,7 +355,7 @@ const WET = new Set(['drizzle', 'light_rain', 'rain'])
 
 export function factsFor(st: CareerState, season: Season, r: Round, hist: InterviewHistory = EMPTY_HIST): InterviewFacts {
   const res = r.result
-  const car = st.cars.find((c) => c.uid === season.carUid)
+  const carInfo = resolvePlayerCar(st, season.carUid, season)
   const zones = r.sessionDamage?.at(-1)?.zones ?? null
   const damagePct = zones ? Math.max(0, Math.round(100 - performanceImpact(zones).conditionPct)) : 0
   const fault: InterviewFacts['fault'] = (res?.dnf && res.dnf.reason !== 'ac-closed') || (damagePct >= 20 && res?.clean === false) ? 'self' : damagePct >= 20 ? 'other' : 'none'
@@ -289,13 +371,27 @@ export function factsFor(st: CareerState, season: Season, r: Round, hist: Interv
   let timeOfDay: InterviewFacts['timeOfDay']
   try { timeOfDay = r.raceConditions?.timeOfDay ?? nightPlanFor(season, r).timeOfDay } catch { timeOfDay = undefined }
   const idx = season.rounds.findIndex((x) => x.id === r.id)
+  const raceStand = r.standings?.find((x) => x.kind === 'race')
+  const myRow = raceStand?.rows.find((x) => x.me)
+  const gapToWin = myRow?.gap != null && Number.isFinite(myRow.gap) ? Math.abs(myRow.gap) : undefined
+  const mate = teammateView(st, season)
+  const offers = teamOffers(st)
+  const trackVisits = st.seasons.reduce((acc, s) => acc + s.rounds.filter((x) => x.status === 'done' && x.track.name === r.track.name).length, 0)
   return {
-    track: r.track.name, series: st.seriesNames[season.series] ?? season.series, car: (car && CAREER_CARS.find((c) => c.id === car.carId)?.name) || 'the car', round: r.index,
+    track: r.track.name, series: seriesDisplayName(st, season.series), car: carInfo.label, round: r.index,
+    carMake: carInfo.make, carModel: carInfo.model, carYear: carInfo.year,
     position, grid, field: season.rivals.length + 1, dnf: !!res?.dnf, dnfReason: res?.dnf?.reason,
     damagePct, fault, clean: res?.clean,
     rival: rr?.p ? { name: rr.p.name, position: rr.x.position, ahead: rr.x.position < me } : undefined,
     sponsor: spDef?.d ? { name: spDef.d.name, objective: open?.label ?? null } : undefined,
     team: st.team ? TEAMS.find((t) => t.id === st.team!.id)?.name : undefined,
+    teammate: mate?.name,
+    penalties: r.stewards?.length ?? 0,
+    gapToWin,
+    seriesTier: season.tier,
+    hasTeamOffer: offers.length > 0,
+    teamOfferName: offers[0]?.name,
+    trackVisits,
     champPos: mePos || undefined, champGap: mePos > 1 ? tbl[0].points - (tbl[mePos - 1]?.points ?? 0) : undefined,
     gained: position && grid ? grid - position : undefined,
     wet: r.raceConditions ? WET.has(r.raceConditions.weather) : undefined,
@@ -381,7 +477,7 @@ export function interviewPlan(st: CareerState): Plan {
     const done = st.interviews?.done?.[id]
     // questions asked in the previous sessions of this plan + those the save remembers from earlier rounds
     const window = asked.slice(-INTERVIEW_COOLDOWN_ROUNDS).flat()
-    const remembered = saved.filter((x) => x.roundAt < r.date && x.interview !== id).slice(-INTERVIEW_RECENT_KEEP).map((x) => x.id)
+    const remembered = [...(mediaMemoryOf(st).recent.interview ?? []), ...saved.filter((x) => x.roundAt < r.date && x.interview !== id).slice(-INTERVIEW_RECENT_KEEP).map((x) => x.id)]
     const recentIds = [...remembered, ...window]
     const rnd = rng('interview|' + season.id + '|' + r.id)
     // an interview already given keeps the questions it was given with (answer keys are question ids)
@@ -424,12 +520,19 @@ export function preRaceOpens(r: Round): string { return addDays(dayOf(r.date), -
 export function preRaceDeadline(r: Round): string { return dayOf(r.date) }
 
 function sessionFrom(st: CareerState, season: Season, r: Round, id: string, at: string, title: string, tag: string, pool: Tpl[], n: number): Interview {
-  const f = factsFor(st, season, r)
+  const f: InterviewFacts = { ...factsFor(st, season, r), isPreRace: true }
   const rnd = rng('interview|' + id)
-  const picked: Tpl[] = []
   const eligible = pool.filter((t) => { try { return t.when(f) } catch { return false } })
-  const bag = [...eligible]
-  while (picked.length < n && bag.length) picked.push(bag.splice(Math.floor(rnd() * bag.length), 1)[0])
+  const recent = [...(st.interviews?.recent ?? []).map((x) => x.id), ...(mediaMemoryOf(st).recent.preInterview ?? [])]
+  const picked: Tpl[] = []
+  const localRecent = [...recent]
+  for (let i = 0; i < n && picked.length < eligible.length; i++) {
+    const remaining = eligible.filter((t) => !picked.includes(t))
+    if (!remaining.length) break
+    const chosen = pickWithoutRepeat(remaining, localRecent, `${id}|q${i}`, 10)
+    picked.push(chosen)
+    localRecent.push(chosen.id)
+  }
   const journalists = shuffle(JOURNALISTS, rnd)
   const questions: InterviewQuestion[] = picked.map((t, i) => ({
     id: t.id, context: t.ctx, tag: t.tag, journalist: journalists[i % journalists.length][0], outlet: journalists[i % journalists.length][1], text: t.q(f),
@@ -492,8 +595,9 @@ export function expireStaleInterviews<T extends CareerState>(st: T): T {
   return { ...st, interviews: { done: st.interviews?.done ?? {}, recent: st.interviews?.recent, missed } }
 }
 function withLiveHook(st: CareerState, iv: Interview): Interview {
-  const hook = livePressHooks(st)[0]
-  if (!hook || !iv.questions[0]) return iv
+  const hooks = livePressHooks(st)
+  if (!hooks.length || !iv.questions[0]) return iv
+  const hook = hooks[fnvHash(iv.id) % hooks.length]
   const q = iv.questions[0]
   return { ...iv, questions: [{ ...q, text: `${q.text} ${hook}` }, ...iv.questions.slice(1)] }
 }
@@ -547,8 +651,8 @@ export function answerInterview(st: CareerState, id: string, answers: Record<str
   const spiky = Object.entries(answers).some(([, aid]) => /:(trash-talk|mind-games)$/.test(aid))
   s = { ...s, reputation: Math.max(0, (s.reputation ?? 0) + rep), rivalRoster: spiky && rivalName ? s.rivalRoster.map((p) => (p.name === rivalName ? { ...p, rivalry: Math.min(100, p.rivalry + 8) } : p)) : s.rivalRoster }
   const result: InterviewResult = { at, title: iv.title, answers, scores, credits, fine: fineApplied, rep, breakdown, headline, quote: lead.text.split('. ')[0].replace(/\.$/, '') + '.' }
-  // v1.5.34: remember what was asked so the next sessions rest these questions (persisted in the career save)
   const recent = [...(s.interviews?.recent ?? []).filter((x) => x.interview !== id), ...iv.questions.map((q) => ({ id: q.id, roundAt: iv.at, interview: id }))].slice(-INTERVIEW_RECENT_KEEP)
   s = { ...s, interviews: { done: { ...(s.interviews?.done ?? {}), [id]: result }, recent, missed: s.interviews?.missed } }
+  s = recordMediaUse(s, id.startsWith('ivpre:') ? 'preInterview' : 'interview', iv.questions.map((q) => q.id), INTERVIEW_RECENT_KEEP)
   return news(s, 'info', `Press: "${headline}". ${credits ? `+${credits} cr in media bonuses.` : 'No media bonus.'}${fineApplied ? ` Fined ${fineApplied} cr.` : ''}`, undefined, at)
 }

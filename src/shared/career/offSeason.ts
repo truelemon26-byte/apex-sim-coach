@@ -108,6 +108,7 @@ export function generateOffSeasonTransfers(st, windowKey, date, season) {
   }
   const kinds = ["factory-signing", "promotion", "swap", "rookie-callup"];
   const sLabel = SERIES.find(s => s.id === series)?.short ?? series;
+  const trPicker = createPassTracker(st, 'offSeasonTransfer');
   return {
     transfers: chosen.map((driverName, idx) => {
       const fromTeam = driverTeams[driverName] ?? pick(teamNames, windowKey + ":from:" + driverName);
@@ -116,8 +117,10 @@ export function generateOffSeasonTransfers(st, windowKey, date, season) {
       driverTeams[driverName] = toTeam;
       const kind = kinds[(hashStr(windowKey + ":k:" + driverName) + idx) % kinds.length];
       const moveDate = addDays(dayOf(date), idx * 4 + 1);
-      const headline = kind === "factory-signing" ? `${driverName} signs factory deal with ${toTeam}` : kind === "promotion" ? `${driverName} promoted to ${toTeam} for next campaign` : kind === "rookie-callup" ? `${toTeam} call up ${driverName} from ${fromTeam}` : `Silly season: ${driverName} switches from ${fromTeam} to ${toTeam}`;
-      const detail = kind === "factory-signing" ? `After strong pace in ${sLabel}, ${driverName} leaves ${fromTeam} to lead ${toTeam}'s programme on a multi-round works contract.` : kind === "promotion" ? `${toTeam} have snapped up ${driverName} following a standout run with ${fromTeam}.` : kind === "rookie-callup" ? `${toTeam} confirmed ${driverName} will step into their seat after impressing in testing.` : `Paddock musical chairs: ${driverName} departs ${fromTeam} and joins ${toTeam} ahead of the next championship.`;
+      const bank = OFFSEASON_TRANSFER_BANK[kind];
+      const tpl = trPicker.pick(bank, `${windowKey}:${driverName}:${idx}`, 3);
+      const headline = tpl.headline(driverName, fromTeam, toTeam);
+      const detail = tpl.detail(driverName, fromTeam, toTeam, sLabel);
       return {
         id: `tr:${windowKey}:${idx}`,
         season: seasonNo,

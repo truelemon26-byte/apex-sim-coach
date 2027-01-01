@@ -36,8 +36,8 @@ const seq = (seed: number) => { let x = seed; return () => { x = (x * 9301 + 492
 
 describe('#1 press conferences: a much bigger, context-aware bank with a cooldown', () => {
   it('has 87 questions, 76 of them new in v1.5.34, all with unique ids', () => {
-    expect(INTERVIEW_BANK_SIZE).toBe(87)
-    expect(EXTRA_BANK.length).toBe(76)
+    expect(INTERVIEW_BANK_SIZE).toBe(130)
+    expect(EXTRA_BANK.length).toBe(119)
     expect(EXTRA_BANK.length).toBeGreaterThanOrEqual(50)
     expect(new Set(BANK.map((t) => t.id)).size).toBe(BANK.length)
   })

@@ -13,6 +13,8 @@ import { personaOf, STYLE_INFO, AGGRESSION_INFO, type DriverPersona } from './dr
 import { ENGINE_PARTS, partLevel } from './engineParts'
 import { arrivedItems, isFresh, NEWS_CAT_LABEL, type NewsCat } from './calendar'
 import { isRallySeries } from './fourByFour'
+import { createPassTracker, resolvePlayerCar, type PassPicker } from './mediaText'
+import { FEED_DRIVER_VOICE_BANK, FEED_RECAP_BANK } from './mediaBanks'
 
 export type AccountKind = 'media' | 'driver' | 'team' | 'fan' | 'odds' | 'sponsor'
 export const ACCOUNT_BADGE: Record<AccountKind, string> = { media: 'Media', driver: 'Driver', team: 'Race Team', fan: 'Fan', odds: 'Odds', sponsor: 'Sponsor' }
@@ -153,12 +155,22 @@ function favouriteOf(st: CareerState) { return titleMarket(st)[0] ?? null }
 const minutes = (iso: string, m: number) => new Date(new Date(iso).getTime() + m * 60000).toISOString()
 const pickOf = <T,>(xs: T[], r: () => number) => xs[Math.floor(r() * xs.length)]
 
-function driverVoice(p: DriverPersona | undefined, pos: number, track: string, playerAhead: boolean, r: () => number): string {
+function driverVoice(p: DriverPersona | undefined, pos: number, track: string, playerAhead: boolean, seed: string, picker: PassPicker): string {
   const a = p?.aggressionType ?? 'calculated'
   const happy = pos <= 3
-  if (a === 'relentless' || a === 'opportunistic') return happy ? pickOf([`P${pos} at ${track}. Told you all I would be there when it mattered. Next.`, `Sent it, made it stick, P${pos}. Some people race with the handbrake on. Not me.`], r) : playerAhead ? pickOf([`P${pos} at ${track}. Got held up behind someone who thinks the mirrors are decorative. Plenty to say about that, saving it for the track.`, `Not my day. Not my fault either. See you next round, and I will not be as polite.`], r) : `P${pos}. Gutted. I will be back angrier.`
-  if (a === 'clean' || a === 'defensive') return happy ? `P${pos} at ${track}! Massive thanks to the crew, the car was mega all race. Clean fight with everyone around me, that is how it should be.` : `P${pos} today at ${track}. Tough one. Learned a lot about the car on long runs. Head down, back to the sim.`
-  return happy ? `P${pos} at ${track}. Executed the plan. ${STYLE_INFO[p?.style ?? 'smooth-apex'].strengths[0]} made the difference.` : `P${pos}. We lacked a bit of ${(STYLE_INFO[p?.style ?? 'smooth-apex'].weaknesses[0] ?? 'pace').toLowerCase()} today. Data tells us where. Onwards.`
+  const info = STYLE_INFO[p?.style ?? 'smooth-apex']
+  if (a === 'relentless' || a === 'opportunistic') {
+    const pool: readonly { id: string; text: (pos: number, track: string) => string }[] = happy ? FEED_DRIVER_VOICE_BANK.aggressiveHappy : playerAhead ? FEED_DRIVER_VOICE_BANK.aggressiveHeld : FEED_DRIVER_VOICE_BANK.aggressiveSad
+    return picker.pick(pool, seed, Math.min(3, pool.length - 1)).text(pos, track)
+  }
+  if (a === 'clean' || a === 'defensive') {
+    const pool: readonly { id: string; text: (pos: number, track: string) => string }[] = happy ? FEED_DRIVER_VOICE_BANK.cleanHappy : FEED_DRIVER_VOICE_BANK.cleanSad
+    return picker.pick(pool, seed, Math.min(3, pool.length - 1)).text(pos, track)
+  }
+  if (happy) {
+    return picker.pick(FEED_DRIVER_VOICE_BANK.calculatedHappy, seed, 2).text(pos, track, info.strengths[0])
+  }
+  return picker.pick(FEED_DRIVER_VOICE_BANK.calculatedSad, seed, 2).text(pos, track, info.weaknesses[0] ?? 'pace')
 }
 
 /** The whole Paddock Feed for the career, newest first. Replies carry replyTo. */
@@ -170,6 +182,9 @@ export function buildFeed(st: CareerState, playerName?: string): Post[] {
   const eng = (seed: string, base: number) => { const r = rng(`eng|${seed}`); return { likes: Math.round(base * (0.4 + r() * 1.6)), reposts: Math.round(base * 0.18 * (0.3 + r())) } }
   const add = (p: Omit<Post, 'likes' | 'reposts'> & { base?: number }) => { const e = eng(p.id, p.base ?? 120); const { base: _b, ...rest } = p; posts.push({ ...rest, ...e }) }
   const me = (playerName || '').trim() || 'You'
+  const recapPicker = createPassTracker(st, 'feedRecap')
+  const voicePicker = createPassTracker(st, 'feedDriver')
+  const carInfo = resolvePlayerCar(st, season?.carUid, season)
   const anchor = season?.rounds.filter((r) => r.status === 'done').at(-1)?.date ?? season?.startDate ?? st.startedAt ?? '2026-01-01T12:00:00.000Z'
   if (season) {
     const sname = seriesName(st, season.series)
@@ -182,7 +197,14 @@ export function buildFeed(st: CareerState, playerName?: string): Post[] {
       const rnd = rng(`feed|${r.id}`)
       const recapId = `recap-${r.id}`
       add({ id: recapId, at: minutes(r.date, 25), account: 'circuitchronicle', series: season.series, tags: [tag(sname), tag(r.track.name)], topic: 'result', base: 400,
-        text: res.dnf ? `${sname} R${r.index} at ${r.track.name}: ${winner} takes it, while ${me}'s car is out with a ${res.dnf.reason === 'ac-closed' ? 'session failure' : 'retirement'}. Full recap and the moment it went wrong.` : `${sname} R${r.index} at ${r.track.name}: ${winner === me ? `${me} wins` : `${winner} wins`}. ${me} finishes P${res.position}${res.clean ? ' with a clean race' : ''}. Recap, gaps and the overtakes everyone is talking about.`,
+        text: (() => {
+          const grp = res.dnf ? 'dnf' : winner === me ? 'win' : res.position <= 3 ? 'podium' : 'finish'
+          const pool = FEED_RECAP_BANK.filter((x) => x.group === grp)
+          return recapPicker.pick(pool, `recap:${r.id}`, Math.min(3, pool.length - 1)).text({
+            series: sname, round: r.index, track: r.track.name, winner, me, car: carInfo.label,
+            pos: res.position, dnf: !!res.dnf, dnfReason: res.dnf?.reason, clean: res.clean
+          })
+        })(),
         card: { kind: res.position <= 3 && !res.dnf ? 'podium' : 'result', title: `R${r.index} · ${r.track.name}`, lines: order.slice(0, 5).map((o) => `P${o.pos}  ${o.name}`), accent: SERIES.find((s) => s.id === season.series)?.colour ?? '#e11d48' } })
       if (r.stewards?.length) add({ id: `stewards-${r.id}`, at: minutes(r.date, 40), account: 'circuitchronicle', series: season.series, tags: [tag(r.track.name)], topic: 'result', base: 160,
         text: `Stewards at ${r.track.name}: ${r.stewards.length} offence${r.stewards.length === 1 ? '' : 's'} judged after the race. League points moved. No in-race drive-through was given.`,
@@ -206,7 +228,7 @@ export function buildFeed(st: CareerState, playerName?: string): Post[] {
       const close = rr.sort((a, b) => Math.abs(a.position - (res.position ?? 99)) - Math.abs(b.position - (res.position ?? 99)))[0]
       if (close) {
         const acc = byName.get(close.name)
-        if (acc) add({ id: `drv-${r.id}`, at: minutes(r.date, 50), account: acc.id, series: season.series, tags: [tag(r.track.name)], topic: 'result', base: 160, text: driverVoice(acc.persona, close.position, r.track.name, !res.dnf && res.position < close.position, rnd) })
+        if (acc) add({ id: `drv-${r.id}`, at: minutes(r.date, 50), account: acc.id, series: season.series, tags: [tag(r.track.name)], topic: 'result', base: 160, text: driverVoice(acc.persona, close.position, r.track.name, !res.dnf && res.position < close.position, `drv:${r.id}:${acc.id}`, voicePicker) })
         add({ id: `fan-${r.id}`, at: minutes(r.date, 70), account: pickOf(FANS, rnd).id, replyTo: recapId, series: season.series, tags: [], base: 60, text: !res.dnf && res.position < close.position ? `That move on ${close.name} was the best thing I have seen all season. The rivalry is real now.` : `${close.name} had ${me}'s number today. Rematch next round please, I have already bought tickets.` })
       }
       if (res.position <= 3 && !res.dnf) add({ id: `fanhype-${r.id}`, at: minutes(r.date, 40), account: 'flatoutfandom', series: season.series, tags: [tag(sname), '#Podium'], base: 220, text: `P${res.position} at ${r.track.name}!! ${me} is on the box and the grandstand went absolutely mental. ${pickOf(['This is a title charge, change my mind.', 'Someone get this driver a factory seat.', 'Onboard of the final lap is pure cinema.'], rnd)}` })
@@ -242,7 +264,7 @@ export function buildFeed(st: CareerState, playerName?: string): Post[] {
         text: `${s.name}, round ${w}: ${order[0]} wins from ${order[1]} and ${order[2]}. ${pickOf([`${order[3]} recovered from the back after a first-lap spin.`, `A last-lap lunge decided it.`, `Track limits cost ${order[3]} a podium.`, 'Tyre strategy split the field.'], r)}`,
         card: { kind: 'result', title: `${s.short} · Round ${w}`, lines: order.slice(0, 3).map((n, i) => `P${i + 1}  ${n}`), accent: s.colour } })
       const wAcc = byName.get(order[0])
-      if (wAcc) add({ id: `${id}-drv`, at: minutes(at, 30), account: wAcc.id, series: s.id, otherClass: true, tags: [tag(s.short)], base: 90, text: driverVoice(wAcc.persona, 1, `round ${w}`, false, r) })
+      if (wAcc) add({ id: `${id}-drv`, at: minutes(at, 30), account: wAcc.id, series: s.id, otherClass: true, tags: [tag(s.short)], base: 90, text: driverVoice(wAcc.persona, 1, `round ${w}`, false, `other:${s.id}:${wAcc.name}:${w}`, voicePicker) })
       const team = [...TEAMS, ...EXTRA_TEAMS].find((t) => t.series.includes(s.id))
       if (team) add({ id: `${id}-team`, at: minutes(at, 55), account: `team-${team.id}`, series: s.id, otherClass: true, tags: [tag(team.name)], base: 70, text: pickOf([`Debrief done after ${s.short} round ${w}. Engineers found two tenths in the slow corners. Back in the workshop Monday.`, `Weekend build-up: fresh dampers, new brake ducts, same hunger. ${order[1]} looked mega in the sim this week.`, `Scouting update: we are watching a few names in the lower classes very closely. Big season ahead.`], r) })
       if (w === weeks) add({ id: `${id}-odds`, at: minutes(at, 80), account: 'paddocklineuk', series: s.id, otherClass: true, tags: [tag(s.short), '#Outright'], topic: 'odds', base: 50, text: `${s.short} title favourite: ${order[0]} ${oddsFor(0.38).frac}, ${order[1]} ${oddsFor(0.24).frac}, ${order[2]} ${oddsFor(0.15).frac}. In-game flavour odds.` })

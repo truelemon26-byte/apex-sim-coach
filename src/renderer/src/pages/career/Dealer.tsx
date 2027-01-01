@@ -6,7 +6,7 @@ import {
   GRADE_LABEL, CIRCUIT_ONLY_LABEL, RESTRICTED_LABEL, restrictedClassOf, buyCar, carBayCheck, flaggedFor, fmtCr, mappingRows, validateModList, stockCarClass, RACING_CLASS_META, carPerfIndex, nonProClassFromPi,
   type CareerCar, type MapStatus } from '@shared/career'
 import { Card, CardHead, swap } from '../../components/ui'
-import { BrandHero, BRAND_HERO_GRID } from '../../components/career/BrandHero'
+import { BrandHero, BRAND_HERO_GRID, DealerBrandHeading } from '../../components/career/BrandHero'
 import { DEALER_BRANDS, carsForBrand, eraBandOf, DEALER_CATEGORY_LABEL } from '@shared/career'
 import { CarPhoto } from '../../components/career/media'
 import { CarBioPanel } from '../../components/career/CarBio'
@@ -101,7 +101,7 @@ export function Dealer() {
         <div className="row spread" style={{ gap: 12, alignItems: 'center' }}>
           <div>
             <div className="eyebrow">Dealership</div>
-            <h2 style={{ margin: '4px 0 0', fontSize: 24 }}>{manufacturer === 'all' ? 'Cars for sale' : manufacturer}</h2>
+            <DealerBrandHeading label={manufacturer === 'all' ? 'Cars for sale' : manufacturer} brandId={brandDef?.id} />
           </div>
           <Credits value={st.credits} />
         </div>

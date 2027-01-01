@@ -205,3 +205,41 @@ export function BrandHero({ id, brand, title, line, colour, locked, selected, de
     </motion.button>
   )
 }
+
+export function brandLogoFor(id?: string | null): { src: string; darkMark: boolean } | null {
+  if (!id) return null
+  const src = (BRAND_LOGOS as Record<string, string>)[id]
+  return src ? { src, darkMark: DARK_MARK.has(id) } : null
+}
+
+export function DealerBrandHeading({ label, brandId }: { label: string; brandId?: string | null }) {
+  const logo = brandLogoFor(brandId)
+  return (
+    <h2
+      data-testid="dealer-heading"
+      style={{ margin: '4px 0 0', fontSize: 24, display: 'inline-flex', alignItems: 'center', gap: 10 }}
+    >
+      <span>{label}</span>
+      {logo && (
+        <span
+          data-testid="dealer-heading-logo"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            height: 28,
+            padding: logo.darkMark ? '2px 6px' : 0,
+            borderRadius: logo.darkMark ? 6 : 0,
+            background: logo.darkMark ? 'rgba(236,238,242,0.94)' : 'transparent'
+          }}
+        >
+          <img
+            src={logo.src}
+            alt=""
+            style={{ height: logo.darkMark ? 22 : 28, width: 'auto', maxWidth: 88, objectFit: 'contain', display: 'block' }}
+          />
+        </span>
+      )}
+    </h2>
+  )
+}
