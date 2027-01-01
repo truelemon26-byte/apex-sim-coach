@@ -3,6 +3,7 @@
 // ECB euro reference rate on 30 Dec 2026: 1 EUR = 0.83448 GBP.
 // https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-gbp.en.html
 import type { CareerCar, SeriesId } from './catalog'
+import { gmcSierraDealer } from './gmcSierra'
 
 export const EUR_GBP_2026_12_30 = 0.83448
 export const STEAM_AC = 'https://store.steampowered.com/app/244210/Assetto_Corsa/'
@@ -393,6 +394,13 @@ export function factsFor(car: CareerCar & { downloadUrl?: string; manufacturer?:
   const eraBand = eraBandOf(car)
   if (published) return { manufacturer, category, downloadUrl, eraBand, priceTypeLabel: PRICE_TYPE_LABEL[published.priceBasis], ...published, priceEstimate: published.priceBasis === 'estimate' ? true : undefined }
   const est = ESTIMATE_BY_CATEGORY[category]
+  const sierra = gmcSierraDealer(car.id)
+  if (sierra) return {
+    manufacturer, category, downloadUrl, eraBand, priceTypeLabel: PRICE_TYPE_LABEL.estimate,
+    price: sierra.price, priceBasis: 'estimate', priceEstimate: true,
+    priceSourceUrl: 'https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-gbp.en.html',
+    priceNote: 'Estimate: no published list or sale price was verified for this exact vehicle. Original dealership estimate for this GMC Sierra variant.',
+  }
   return {
     manufacturer, category, downloadUrl, eraBand, priceTypeLabel: PRICE_TYPE_LABEL.estimate,
     price: est.price, priceBasis: 'estimate', priceEstimate: true,

@@ -9,6 +9,7 @@ import { Card, CardHead, swap } from '../../components/ui'
 import { BrandHero, BRAND_HERO_GRID, DealerBrandHeading } from '../../components/career/BrandHero'
 import { DEALER_BRANDS, carsForBrand, eraBandOf, DEALER_CATEGORY_LABEL } from '@shared/career'
 import { CarPhoto } from '../../components/career/media'
+import { gmcSierraDealer } from '@shared/career/gmcSierra'
 import { CarBioPanel } from '../../components/career/CarBio'
 import { Credits } from '../../components/career/parts'
 import { useCareer } from '../../lib/career'
@@ -167,10 +168,11 @@ export function Dealer() {
                   <div>
                     <div style={{ fontWeight: 800, fontSize: 15 }}>{c.name}{isNew && <span className="chip cyan" data-testid="dealer-new" style={{ fontSize: 9.5, marginLeft: 6 }}>New</span>}</div>
                     <div className="dim" style={{ fontSize: 11.5 }}><span className="chip" data-testid="dealer-car-class" style={{ fontSize: 10, marginRight: 6 }}>{RACING_CLASS_META[racingClass(c)].label}</span>{c.grade ? <span className="chip amber" data-testid="s-class-chip" style={{ fontSize: 10, marginRight: 6 }}>{(GRADE_LABEL as Record<string, string>)[c.grade]}</span> : `Tier ${c.tier}`} · {c.eraBand || eraBandOf(c)}{c.drivetrain ? ` · ${c.drivetrain}` : ''}</div>
+                    {gmcSierraDealer(c.id) && <div style={{ marginTop: 6 }}><span className="chip cyan" data-testid="dealer-drivetrain" style={{ fontSize: 12, fontWeight: 800 }}>{gmcSierraDealer(c.id)!.drivetrainLabel}</span></div>}
                   </div>
                   <div className="mono" style={{ fontWeight: 900, fontSize: 16 }} data-testid="dealer-price">{fmtCr(c.price)}</div>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'center', margin: '10px 0' }}><CarPhoto car={c} link={st.links[c.id]} width={296} /></div>
+                <div style={{ display: 'flex', justifyContent: 'center', margin: '10px 0' }}><CarPhoto car={c} link={st.links[c.id]} width={296} skin={gmcSierraDealer(c.id)?.skin} /></div>
                 <CarBioPanel car={c} link={st.links[c.id]} />
                 <div style={{ display: 'grid', gap: 5 }}>
                   {c.specs && (
