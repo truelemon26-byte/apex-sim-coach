@@ -75,7 +75,19 @@ const NAV: { section: string; items: { id: Route; label: string; icon: typeof Ga
 const PAGES: Record<Route, React.ComponentType> = { profile: Profile, tracks: Tracks, track: TrackBreakdown, dashboard: Dashboard, live: Live, sessions: Sessions, analysis: Analysis, coach: Coach, programme: Programme, tips: Tips, goals: Goals, settings: SettingsPage, legends: Legends, mechanics: Mechanics, challenges: Challenges, career: Career }
 
 export default function App() {
-  const { route, go, init, ready, settings, saveSettings, detected, statuses, callout, onboarding, profile, sessions, progress } = useApp()
+  const route = useApp((s) => s.route)
+  const go = useApp((s) => s.go)
+  const init = useApp((s) => s.init)
+  const ready = useApp((s) => s.ready)
+  const settings = useApp((s) => s.settings)
+  const saveSettings = useApp((s) => s.saveSettings)
+  const detected = useApp((s) => s.detected)
+  const statuses = useApp((s) => s.statuses)
+  const callout = useApp((s) => s.callout)
+  const onboarding = useApp((s) => s.onboarding)
+  const profile = useApp((s) => s.profile)
+  const sessions = useApp((s) => s.sessions)
+  const progress = useApp((s) => s.progress)
   const [speaking, setSpeaking] = useState(false)
   // v1.5.38: music, greeting and screen narration wait for the cold-start intro to hand over (lib/startupGate.ts)
   const revealed = useStartupRevealed()
@@ -214,6 +226,7 @@ export default function App() {
       {ready && !onboarding && <BreakReminder />}
       <Subtitles />
       {ready && <JumpNotice />}
+      {ready && <ContentLoadNotice />}
       <AnimatePresence>{ready && onboarding && <Onboarding key="onboarding" />}</AnimatePresence>
       <AnimatePresence>
         {showCallout && (
@@ -244,6 +257,16 @@ function JumpNotice() {
       {banner.message}
     </div>
   )
+}
+
+function ContentLoadNotice() {
+  const [text, setText] = useState<string | null>(null)
+  useEffect(() => { const off = api.content?.onProgress?.((p) => {
+    const msg = (p as { message?: string; done?: boolean })?.message
+    setText((p as { done?: boolean })?.done ? null : (msg || 'Scanning content…'))
+  }); return () => { off?.() } }, [])
+  if (!text) return null
+  return <div data-testid="content-load" style={{ position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)', zIndex: 90, padding: '10px 16px', borderRadius: 10, background: '#121820', color: '#e8eef6', fontWeight: 700 }}>{text}</div>
 }
 
 function Loading() {

@@ -37,7 +37,7 @@ Installed by hand into `C:\Program Files (x86)\Steam\steamapps\common\assettocor
 - `extension\lua\new-modes\traffic\` now holds 2REAL's mode (`manifest.ini`, `mode.lua`, `settings.ini`, `description.txt`); CSP's stock mode files moved to `new-modes\traffic\disabled\`.
 - `extension\lua\tools\csp-traffic-tool` moved to `tools\disabled\csp-traffic-tool` (as the vendor installer does).
 - `cache\lua` and `cache\lua_shaders` emptied (rebuilt by CSP).
-- Backups: `C:\Users\liamg\Documents\ApexSimCoach\backups\2real-install-20261211\` (old traffic mode, old csp-traffic-tool, `traffic__settings.ini`, both caches).
+- Backups: `%USERPROFILE%\Documents\ApexSimCoach\backups\2real-install-20261211\` (old traffic mode, old csp-traffic-tool, `traffic__settings.ini`, both caches).
 - Not installed: Shutoko traffic mod (track not installed), the 2REAL carpack (not supplied: 2REAL's own traffic cars need it).
 - Liam's existing `traffic__settings.ini` (`TRAFFIC_DENSITY=100`) was left alone.
 - To undo: run 2REAL's `uninstall.bat`, or copy the backup folders back.

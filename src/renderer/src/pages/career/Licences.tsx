@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
 import { Check, Lock, ShieldCheck } from 'lucide-react'
-import { LICENCES, buyLicence, fmtCr, licenceProgress } from '@shared/career'
+import { LICENCES, buildLicenceDocument, buyLicence, fmtCr, licenceProgress } from '@shared/career'
+import { OfficialLicenceDocument } from '../../components/career/OfficialDocument'
 import { Card, CardHead } from '../../components/ui'
 import { LicenceCard } from '../../components/career/fx'
 import { LicenceModelPreview } from '../../components/career/LicenceModelPreview'
@@ -19,8 +20,9 @@ export function Licences() {
   const held = LICENCES.filter((l) => st.licences.includes(l.id)).length
   return (
     <div>
+    <OfficialLicenceDocument doc={buildLicenceDocument(st, driverName)} />
     <div className="card" data-tour="licences" style={{ padding: '22px 26px', marginBottom: 16, background: 'linear-gradient(120deg, rgba(34,211,238,0.10), rgba(10,12,20,0.6) 60%)' }}>
-      <div className="eyebrow">Apex licence centre · fictional ladder</div>
+      <div className="eyebrow">FIA / Motorsport UK · Competition Licences</div>
       <div style={{ fontSize: 44, fontWeight: 900, letterSpacing: '-0.035em', lineHeight: 1 }}>Licence Centre</div>
       <div className="row" style={{ gap: 18, marginTop: 10, fontSize: 13 }}><span><b className="mono" style={{ fontSize: 20 }}>{held}</b> / {LICENCES.length} held</span><span><b className="mono" style={{ fontSize: 20 }}>{ctx.programmeTests}</b> programme tests</span><span><b className="mono" style={{ fontSize: 20 }}>{ctx.challenges}</b> challenge stages</span></div>
       <div className="dim" style={{ fontSize: 12, marginTop: 6 }}>Tests are the Challenge ladder stages and programme tests — each one launches in Assetto Corsa from the Challenge page.</div>
@@ -68,7 +70,7 @@ export function Licences() {
           })}
         </Card>
       ))}
-      <div className="dim" style={{ fontSize: 11.5, gridColumn: '1 / -1' }}>Progress counts your real Challenge ladder: {ctx.programmeTests} programme tests (gate tests or Academy module exams) and {ctx.challenges} stages passed. Clean races and rally stages count career events. Touring and Formula need the Club licence; GT3/GT4 need National; Endurance needs International.</div>
+      <div className="dim" style={{ fontSize: 11.5, gridColumn: '1 / -1' }}>Progress counts your real Challenge ladder: {ctx.programmeTests} programme tests (gate tests or Academy module exams) and {ctx.challenges} stages passed. Clean races and rally stages count career events. Touring, Junior Formula and LMP3 need the Club licence (FIA Grade C); GT4, GT3, LMP2, F3 and F2 need National (FIA Grade B); Endurance Hypercar and F1 need International (FIA Grade A / Super Licence).</div>
     </div>
     </div>
   )

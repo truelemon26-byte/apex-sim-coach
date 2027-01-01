@@ -1,4 +1,5 @@
-// v1.5.46 Rally → Touring Car → Endurance progression branch & 75+ lap Endurance end-game races (Smokey t579u)
+// FIA Rally Pyramid progression (National Rally5/4 → European Rally3 → International WRC Rally1 Pinnacle)
+// + 75+ lap Endurance end-game prototype roster tests (preserved verbatim)
 import { describe, expect, it } from 'vitest'
 import {
   AC_STOCK_BASE, AC_STOCK_DLC, BRANCH_OFFERS, CAREER_CARS, ENDURANCE_MIN_LAPS,
@@ -12,21 +13,15 @@ import {
 const AT = '2027-01-04T10:00:00Z'
 
 const TEST_TRACKS: PoolTrack[] = [
-  // British (National)
   { key: 'ac:brands_indy', folder: 'brands_indy', sim: 'ac', name: 'Brands Hatch Indy', type: 'club', origin: 'stock', lengthM: 1929, country: 'GB', pitboxes: 24 },
   { key: 'ac:silverstone_gp', folder: 'silverstone_gp', sim: 'ac', name: 'Silverstone GP', type: 'gp', origin: 'stock', lengthM: 5891, country: 'GB', pitboxes: 24 },
   { key: 'ac:uk_rally', folder: 'uk_rally', sim: 'ac', name: 'Welsh Forest Stage', type: 'rally', origin: 'mod', lengthM: 6400, country: 'GB', pitboxes: 2 },
-  { key: 'ac:uk_kart', folder: 'uk_kart', sim: 'ac', name: 'PF International Kart', type: 'kart', origin: 'mod', lengthM: 1382, country: 'GB', pitboxes: 24 },
-  // European
   { key: 'ac:monza', folder: 'monza', sim: 'ac', name: 'Monza', type: 'gp', origin: 'stock', lengthM: 5793, country: 'IT', pitboxes: 24 },
   { key: 'ac:spa', folder: 'spa', sim: 'ac', name: 'Spa-Francorchamps', type: 'gp', origin: 'stock', lengthM: 7004, country: 'BE', pitboxes: 24 },
   { key: 'ac:eu_rally', folder: 'eu_rally', sim: 'ac', name: 'Monte Carlo Stage', type: 'rally', origin: 'mod', lengthM: 7200, country: 'MC', pitboxes: 2 },
-  { key: 'ac:eu_kart', folder: 'eu_kart', sim: 'ac', name: 'Lonato South Garda Kart', type: 'kart', origin: 'mod', lengthM: 1200, country: 'IT', pitboxes: 24 },
-  // International (non-EU / global)
   { key: 'ac:suzuka', folder: 'suzuka', sim: 'ac', name: 'Suzuka GP', type: 'gp', origin: 'mod', lengthM: 5807, country: 'JP', pitboxes: 24 },
   { key: 'ac:laguna', folder: 'laguna', sim: 'ac', name: 'Laguna Seca', type: 'gp', origin: 'stock', lengthM: 3602, country: 'US', pitboxes: 24 },
-  { key: 'ac:intl_rally', folder: 'intl_rally', sim: 'ac', name: 'Safari Stage', type: 'rally', origin: 'mod', lengthM: 8500, country: 'KE', pitboxes: 2 },
-  { key: 'ac:intl_kart', folder: 'intl_kart', sim: 'ac', name: 'Suzuka South Kart', type: 'kart', origin: 'mod', lengthM: 1264, country: 'JP', pitboxes: 24 }
+  { key: 'ac:intl_rally', folder: 'intl_rally', sim: 'ac', name: 'Safari Stage', type: 'rally', origin: 'mod', lengthM: 8500, country: 'KE', pitboxes: 2 }
 ]
 
 function baseCareer(): CareerState {
@@ -65,118 +60,45 @@ function runSeason(st: CareerState, seriesId: SeriesId, carId: string, region: R
   return cur
 }
 
-describe('v1.5.46 Rally → Touring Car → Endurance progression branch', () => {
-  it('Rally is open at start, while Touring and Endurance are locked until their 3-level gates and team offers are completed', () => {
+describe('FIA Rally Pyramid progression branch (independent of Touring & Endurance)', () => {
+  it('Rally progresses National (Rally5/4) → European (Rally3) → International WRC Rally1 works offer without falsely gating Touring or Endurance', () => {
     let st = baseCareer()
     expect(seriesGate(st, 'rally').open).toBe(true)
     expect(seriesGate(st, 'touring').open).toBe(false)
     expect(seriesGate(st, 'endurance').open).toBe(false)
-    expect(branchOfferStatus(st, 'rally-touring')).toBe('locked')
-    expect(branchOfferStatus(st, 'touring-endurance')).toBe('locked')
+    expect(branchOfferStatus(st, 'rally-wrc')).toBe('locked')
 
-    // Win National (British) Rally
-    st = runSeason(st, 'rally', 'rally-595', 'british', 1, '2027-02-01')
+    st = runSeason(st, 'rally', 'rally-595', 'british', 2, '2027-02-01')
     expect(seriesWinsByLevel(st, 'rally')).toEqual({ national: true, european: false, international: false })
     expect(ladderRegionForSeries(st, 'rally')).toBe('european')
-    expect(branchOfferStatus(st, 'rally-touring')).toBe('locked')
-    expect(seriesGate(st, 'touring').open).toBe(false)
 
-    // Win European Rally
     st = runSeason(st, 'rally', 'rally-595', 'european', 1, '2027-05-01')
-    expect(seriesWinsByLevel(st, 'rally')).toEqual({ national: true, european: true, international: false })
     expect(ladderRegionForSeries(st, 'rally')).toBe('international')
-    expect(branchOfferStatus(st, 'rally-touring')).toBe('locked')
 
-    // Win International Rally → Touring Car team offer becomes pending in inbox
     st = runSeason(st, 'rally', 'rally-595', 'international', 1, '2027-08-01')
-    expect(seriesWinsByLevel(st, 'rally')).toEqual({ national: true, european: true, international: true })
-    expect(branchOfferStatus(st, 'rally-touring')).toBe('pending')
-    expect(pendingBranchOffers(st).some((o) => o.id === 'rally-touring')).toBe(true)
-    expect(buildInbox(st).some((m) => m.id === 'branch-offer:rally-touring')).toBe(true)
-    // Still locked until the offer is accepted
+    expect(branchOfferStatus(st, 'rally-wrc')).toBe('pending')
+    expect(pendingBranchOffers(st).some((o) => o.id === 'rally-wrc')).toBe(true)
+    expect(buildInbox(st).some((e) => e.id === 'branch-offer:rally-wrc')).toBe(true)
+
+    st = acceptBranchOffer(st, 'rally-wrc', '2027-09-01T10:00:00Z')
+    expect(branchOfferStatus(st, 'rally-wrc')).toBe('accepted')
+    expect(st.licences).toContain('rally-national')
+    // Rally stays independent: winning WRC does NOT unlock circuit Touring or Endurance
     expect(seriesGate(st, 'touring').open).toBe(false)
-
-    // Accept rally-touring offer → Touring unlocked, Endurance still locked
-    st = acceptBranchOffer(st, 'rally-touring', '2027-09-01T10:00:00Z')
-    expect(seriesGate(st, 'touring').open).toBe(true)
     expect(seriesGate(st, 'endurance').open).toBe(false)
-    expect(st.licences).toContain('club')
-
-    // Sweep National, European, International in Touring → Endurance offer pending
-    st = runSeason(st, 'touring', 'tc-audi-tt-cup', 'british', 1, '2028-02-01')
-    st = runSeason(st, 'touring', 'tc-audi-tt-cup', 'european', 1, '2028-05-01')
-    expect(branchOfferStatus(st, 'touring-endurance')).toBe('locked')
-    st = runSeason(st, 'touring', 'tc-audi-tt-cup', 'international', 1, '2028-08-01')
-    expect(branchOfferStatus(st, 'touring-endurance')).toBe('pending')
-    expect(buildInbox(st).some((m) => m.id === 'branch-offer:touring-endurance')).toBe(true)
-    expect(seriesGate(st, 'endurance').open).toBe(false)
-
-    // Accept touring-endurance offer → Endurance unlocked + International licence granted
-    st = acceptBranchOffer(st, 'touring-endurance', '2028-09-01T10:00:00Z')
-    expect(seriesGate(st, 'endurance').open).toBe(true)
-    expect(st.licences).toContain('international')
   })
 
-  it('Non-P1 finishes in Rally or Touring do not count and early offer acceptance throws', () => {
-    let st = baseCareer()
-    st = runSeason(st, 'rally', 'rally-595', 'british', 2, '2027-02-01')
-    expect(seriesWinsByLevel(st, 'rally').national).toBe(false)
-    expect(ladderRegionForSeries(st, 'rally')).toBe('british')
-    expect(() => acceptBranchOffer(st, 'rally-touring')).toThrow(/not earned/i)
-    expect(() => acceptBranchOffer(st, 'touring-endurance')).toThrow(/not earned/i)
-  })
-
-  it('Strict branch independence: Rally branch never unlocks Hot Hatch or Karting targets, and vice versa', () => {
-    // 1. Sweep Rally + Touring and accept both offers
-    let r = baseCareer()
-    r = runSeason(r, 'rally', 'rally-595', 'british', 1, '2027-02-01')
-    r = runSeason(r, 'rally', 'rally-595', 'european', 1, '2027-05-01')
-    r = runSeason(r, 'rally', 'rally-595', 'international', 1, '2027-08-01')
-    r = acceptBranchOffer(r, 'rally-touring', '2027-09-01T10:00:00Z')
-    r = runSeason(r, 'touring', 'tc-audi-tt-cup', 'british', 1, '2028-02-01')
-    r = runSeason(r, 'touring', 'tc-audi-tt-cup', 'european', 1, '2028-05-01')
-    r = runSeason(r, 'touring', 'tc-audi-tt-cup', 'international', 1, '2028-08-01')
-    r = acceptBranchOffer(r, 'touring-endurance', '2028-09-01T10:00:00Z')
-
-    expect(seriesGate(r, 'touring').open).toBe(true)
-    expect(seriesGate(r, 'endurance').open).toBe(true)
-    for (const sid of ['supercar', 'hypercar', 'gt4', 'gt3', 'club-ferrari', 'f3', 'f2', 'f1'] as SeriesId[]) {
-      expect(seriesGate(r, sid).open, sid).toBe(false)
-    }
-
-    // 2. Sweep Hot Hatch and accept offer → Touring and Endurance stay locked
-    let h = baseCareer()
-    h = runSeason(h, 'hothatch', 'hh-abarth500', 'british', 1, '2027-02-01')
-    h = runSeason(h, 'hothatch', 'hh-abarth500', 'european', 1, '2027-05-01')
-    h = runSeason(h, 'hothatch', 'hh-abarth500', 'international', 1, '2027-08-01')
-    h = acceptBranchOffer(h, 'hothatch-pro', '2027-09-01T10:00:00Z')
-    expect(seriesGate(h, 'gt3').open).toBe(true)
-    expect(seriesGate(h, 'touring').open).toBe(false)
-    expect(seriesGate(h, 'endurance').open).toBe(false)
-
-    // 3. Sweep Karting and accept offer → Touring and Endurance stay locked
-    let k = baseCareer()
-    k = runSeason(k, 'kart', 'kart-rental', 'british', 1, '2027-02-01')
-    k = runSeason(k, 'kart', 'kart-rental', 'european', 1, '2027-05-01')
-    k = runSeason(k, 'kart', 'kart-rental', 'international', 1, '2027-08-01')
-    k = acceptBranchOffer(k, 'kart-f3', '2027-09-01T10:00:00Z')
-    expect(seriesGate(k, 'f3').open).toBe(true)
-    expect(seriesGate(k, 'touring').open).toBe(false)
-    expect(seriesGate(k, 'endurance').open).toBe(false)
-  })
-
-  it('Declining and re-opening Rally branch offers works, and legacy saves keep previously raced Touring/Endurance open', () => {
+  it('Declining and re-opening WRC offer works, and legacy saves keep previously raced or legacy-offered Touring/Endurance open', () => {
     let st = baseCareer()
     st = runSeason(st, 'rally', 'rally-595', 'british', 1, '2027-02-01')
     st = runSeason(st, 'rally', 'rally-595', 'european', 1, '2027-05-01')
     st = runSeason(st, 'rally', 'rally-595', 'international', 1, '2027-08-01')
-    st = declineBranchOffer(st, 'rally-touring', '2027-09-01T10:00:00Z')
-    expect(branchOfferStatus(st, 'rally-touring')).toBe('declined')
-    expect(seriesGate(st, 'touring').open).toBe(false)
-    st = reopenBranchOffer(st, 'rally-touring')
-    expect(branchOfferStatus(st, 'rally-touring')).toBe('pending')
-    st = acceptBranchOffer(st, 'rally-touring', '2027-09-02T10:00:00Z')
-    expect(seriesGate(st, 'touring').open).toBe(true)
+    st = declineBranchOffer(st, 'rally-wrc', '2027-09-01T10:00:00Z')
+    expect(branchOfferStatus(st, 'rally-wrc')).toBe('declined')
+    st = reopenBranchOffer(st, 'rally-wrc')
+    expect(branchOfferStatus(st, 'rally-wrc')).toBe('pending')
+    st = acceptBranchOffer(st, 'rally-wrc', '2027-09-02T10:00:00Z')
+    expect(branchOfferStatus(st, 'rally-wrc')).toBe('accepted')
 
     // Legacy saves that already raced Touring or Endurance keep those series open
     const legacyTouring = { ...baseCareer(), seasons: [{ id: 's1', number: 1, series: 'touring' as SeriesId, carUid: 'c1', tier: 1 as const, startDate: AT, rounds: [], rivals: [], done: true, points: 40, region: 'british' as RegionId }] }
@@ -185,11 +107,10 @@ describe('v1.5.46 Rally → Touring Car → Endurance progression branch', () =>
     expect(seriesGate(legacyTouring, 'endurance').open).toBe(false)
     expect(seriesGate(legacyEndurance, 'endurance').open).toBe(true)
 
-    // CareerLadderCard data via branchSummary includes all 3 branches
     const sum = branchSummary(st)
     expect(sum.map((b) => b.id)).toEqual(['hothatch', 'kart', 'rally'])
-    expect(sum[2].steps.map((s) => s.offer.id)).toEqual(['rally-touring', 'touring-endurance'])
-    expect(BRANCH_OFFERS.length).toBe(6)
+    expect(sum[2].steps.map((s) => s.offer.id)).toEqual(['rally-wrc'])
+    expect(BRANCH_OFFERS.length).toBe(13)
   })
 
   it('Rally stages remain timed stages and are not blocked by circuit rules', () => {

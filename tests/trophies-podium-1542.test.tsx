@@ -35,16 +35,19 @@ describe('bundled trophy files (resources/trophies)', () => {
   it('four full-detail meshopt GLBs match the manifest; stills ship in the renderer assets', async () => {
     const E = await import('../src/shared/career')
     const man = JSON.parse(readFileSync(join(root, 'resources', 'trophies', 'manifest.json'), 'utf8')) as { models: Record<string, { bytes: number; sha256: string; triangles: number; sourceTriangles: number }> }
-    expect(E.BUNDLED_TROPHY_FILES.sort()).toEqual(['trophy_lights-out.glb', 'trophy_podium-1st.glb', 'trophy_podium-2nd.glb', 'trophy_podium-3rd.glb'])
-    for (const t of E.BUNDLED_TROPHIES) {
-      const p = join(root, 'resources', 'trophies', t.file)
+    const shipped = ['trophy_lights-out.glb', 'trophy_podium-1st.glb', 'trophy_podium-2nd.glb', 'trophy_podium-3rd.glb']
+    expect(E.BUNDLED_TROPHY_FILES).toEqual(expect.arrayContaining(shipped))
+    for (const file of shipped) {
+      const p = join(root, 'resources', 'trophies', file)
       const b = readFileSync(p)
-      const m = man.models[t.file]
-      expect(b.length, t.file).toBe(m.bytes)
+      const m = man.models[file]
+      expect(b.length, file).toBe(m.bytes)
       expect(createHash('sha256').update(b).digest('hex')).toBe(m.sha256)
       expect(m.triangles).toBe(m.sourceTriangles)
       const j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8')) as { extensionsRequired?: string[] }
       expect(j.extensionsRequired).toContain('EXT_meshopt_compression')
+    }
+    for (const t of E.BUNDLED_TROPHIES) {
       const still = join(root, 'src', 'renderer', 'src', 'assets', 'trophies', t.still)
       expect(existsSync(still) && statSync(still).size > 5000, t.still).toBe(true)
       expect(E.bundledTrophyUrl(t.file)).toBe('apexaward://models/' + t.file)

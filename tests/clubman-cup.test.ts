@@ -112,9 +112,10 @@ describe('one-make car per cup', () => {
     expect(cupTitle('vwclub', 'VW Golf Mk1 GTI')).toBe('VW Club Golf Mk1 GTI Cup')
     expect(cupTitle('hothatch', 'Abarth 500 EsseEsse')).toBe('Hot Hatch Abarth 500 EsseEsse Cup')
   })
-  it('cars above club tier (Audi S1 AWD) are never cup cars', () => {
+  it('a manufacturer hot hatch such as the Audi S1 is eligible for the Hot Hatch cup', () => {
     const o = chooseCupCar({ links: {}, cars: [] }, 'hothatch', { cars, installed: [{ id: 'ks_audi_a1s1', skins: [] }] })
-    expect(o.ok).toBe(false)
+    expect(o.ok).toBe(true)
+    expect(o.ok && o.choice.name).toMatch(/Audi S1/)
   })
 })
 

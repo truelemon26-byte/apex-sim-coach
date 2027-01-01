@@ -13,6 +13,8 @@ import { performanceImpact } from './damage'
 import { addDays, dayOf, nightPlanFor } from './conditions'
 import { calendarDate } from './calendar'
 import { EXTRA_BANK, P, rf, rv, sp, type Tpl } from './interviewBank'
+import { currentAttitude, attitudePayFactor, sponsorAttitude, teamAttitude } from './driverAttitude'
+import { livePressHooks, psychAnalysis } from './pressMind'
 
 export type InterviewTone = 'own-it' | 'blame-car' | 'blame-crew' | 'sponsor-plug' | 'technical' | 'mind-games' | 'trash-talk' | 'deflect' | 'contradict-stewards' | 'humble' | 'bold' | 'diplomatic'
 export type InterviewContext = 'pre-race' | 'post-race' | 'win' | 'podium' | 'incident' | 'damage' | 'post-quali' | 'rival' | 'sponsor' | 'team' | 'championship' | 'paddock'
@@ -37,7 +39,7 @@ export interface InterviewFacts {
 export interface InterviewAnswer { id: string; tone: InterviewTone; text: string }
 export interface InterviewQuestion { id: string; context: InterviewContext; journalist: string; outlet: string; tag: string; text: string; answers: InterviewAnswer[] }
 export interface Interview { id: string; at: string; title: string; tag: string; facts: InterviewFacts; questions: InterviewQuestion[] }
-export interface InterviewScore { points: number; credits: number; sponsorBonus: number; fanBonus: number; fine: number; rep: number; reaction: string }
+export interface InterviewScore { points: number; credits: number; sponsorBonus: number; fanBonus: number; fine: number; rep: number; reaction: string; analysis?: string }
 export interface InterviewResult { at: string; title: string; answers: Record<string, string>; scores: Record<string, InterviewScore>; credits: number; fine: number; rep: number; breakdown: { label: string; amount: number }[]; headline: string; quote: string }
 export interface InterviewRecent { id: string; roundAt: string; interview: string }
 export interface InterviewMiss { at: string; title: string; status: 'expired' }
@@ -405,7 +407,8 @@ export function interviewPlan(st: CareerState): Plan {
 /** A press session (4 questions) for a settled real round. */
 export function interviewFor(st: CareerState, season: Season, r: Round): Interview | null {
   if (!realRound(r)) return null
-  return interviewPlan(st).byRound.get(r.id + '|' + season.id) ?? null
+  const iv = interviewPlan(st).byRound.get(r.id + '|' + season.id) ?? null
+  return iv ? withLiveHook(st, iv) : null
 }
 
 const todayOf = (st: CareerState) => calendarDate(st)
@@ -438,7 +441,8 @@ function sessionFrom(st: CareerState, season: Season, r: Round, id: string, at: 
 /** Thursday-style media day for a round that has not been settled yet. */
 export function preRaceInterview(st: CareerState, season: Season, r: Round): Interview | null {
   if (r.result?.fixture || r.fallback) return null
-  return sessionFrom(st, season, r, `ivpre:${season.id}:${r.id}`, `${preRaceOpens(r)}T09:00:00.000Z`, `Media day · R${r.index} ${r.track.name}`, 'Pre-Race Media Day', PRE_BANK, 3)
+  const iv = sessionFrom(st, season, r, `ivpre:${season.id}:${r.id}`, `${preRaceOpens(r)}T09:00:00.000Z`, `Media day · R${r.index} ${r.track.name}`, 'Pre-Race Media Day', PRE_BANK, 3)
+  return withLiveHook(st, iv)
 }
 
 function postStillOpen(st: CareerState, season: Season, r: Round, today: string): Interview | null {
@@ -487,6 +491,13 @@ export function expireStaleInterviews<T extends CareerState>(st: T): T {
   if (!changed) return st
   return { ...st, interviews: { done: st.interviews?.done ?? {}, recent: st.interviews?.recent, missed } }
 }
+function withLiveHook(st: CareerState, iv: Interview): Interview {
+  const hook = livePressHooks(st)[0]
+  if (!hook || !iv.questions[0]) return iv
+  const q = iv.questions[0]
+  return { ...iv, questions: [{ ...q, text: `${q.text} ${hook}` }, ...iv.questions.slice(1)] }
+}
+
 export function findInterview(st: CareerState, id: string): Interview | null {
   for (const iv of interviewPlan(st).byRound.values()) if (iv.id === id) return iv
   for (const s of st.seasons) for (const r of s.rounds) {
@@ -512,7 +523,7 @@ export function answerInterview(st: CareerState, id: string, answers: Record<str
   for (const q of iv.questions) {
     const a = q.answers.find((x) => x.id === answers[q.id])
     if (!a) throw new Error('Answer every question first.')
-    const s = scoreAnswer(a.tone, q.context, iv.facts)
+    const s = { ...scoreAnswer(a.tone, q.context, iv.facts), analysis: psychAnalysis(a, iv.facts) }
     scores[q.id] = s
     media += s.credits; sponsor += s.sponsorBonus; fan += s.fanBonus; fine += s.fine; rep += s.rep
     if (s.points > bp) { bp = s.points; best = a }
@@ -521,7 +532,11 @@ export function answerInterview(st: CareerState, id: string, answers: Record<str
   const raw = media + sponsor + fan
   const scale = raw > INTERVIEW_CAP ? INTERVIEW_CAP / raw : 1
   const breakdown = [{ label: 'Media bonus', amount: Math.round(media * scale) }, { label: 'Sponsor bonus', amount: Math.round(sponsor * scale) }, { label: 'Fan-buzz bonus', amount: Math.round(fan * scale) }].filter((x) => x.amount > 0)
-  const credits = breakdown.reduce((n, x) => n + x.amount, 0)
+  const attitude = currentAttitude(st)
+  const sponsorId = st.sponsors[0]?.id
+  const teamId = st.team?.id
+  const fit = sponsorId ? attitudePayFactor(attitude, sponsorAttitude(sponsorId)) : teamId ? attitudePayFactor(attitude, teamAttitude(teamId)) : 1
+  const credits = Math.round(breakdown.reduce((n, x) => n + x.amount, 0) * fit)
   const lead = wp <= -3 ? worst! : best!
   const headline = `${driverName} ${HEADLINE[lead.tone]} after ${iv.facts.track}`
   let s: CareerState = st

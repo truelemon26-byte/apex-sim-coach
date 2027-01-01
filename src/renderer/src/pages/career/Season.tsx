@@ -7,7 +7,7 @@ import {
   EVENT_TIERS, SERIES, STAFF, TRACK_TYPE_LABEL, TRANSPORT, EVENT_FORMAT_LABEL, eventFormatFor, buildPool, buyTransport, buyTyres, championshipPrize, costTotal, drivable, endSeason, eventCosts, fireStaff, fmtCr, hireStaff, standings,
   CIRCUIT_ONLY_LABEL, RESTRICTED_LABEL, roundBadges, restrictionFor, trackSuitable, installedState, REGIONS, regionStatus, regionsDone, regionById, inRegion, suitableForSeries, seriesTypeFits, missingRecTracksForRegion, countryLabel,
   SERIES_GROUP, MAKER_CLUBS, VW_CLUB_PRIZE_CAR, clubsForCar, eligibleCarsFor, isMakerClub, clubProgress, inboxOf, type CareerCar, CLASS_GROUP_LABEL, CLASS_GROUP_RULE, fmtLen, type RegionId, type PoolTrack, licenceById, maxEventTier, newSeason, seasonPool, travelBand, tyreCapacity, tyreSetPrice, type SeriesId, type TrackType,
-  seriesGate, ladderRegionForSeries
+  seriesGate, ladderRegionForSeries, isRallySeries, calendarDate, calendarOf, fmtDay, plannerNextRound, seasonFor, SEASON_LABEL, type SimMode
 } from '@shared/career'
 import { Card, CardHead } from '../../components/ui'
 import { TrackPhoto } from '../../components/career/media'
@@ -22,11 +22,47 @@ import { CareerLadderCard } from '../../components/career/CareerLadderCard'
 
 const TYPES = Object.keys(TRACK_TYPE_LABEL) as TrackType[]
 
+function PlannerClock() {
+  const { st, simulateTime } = useCareer()
+  const { go } = useCtx()
+  const today = calendarDate(st)
+  const next = plannerNextRound(st)
+  const report = calendarOf(st).reports.find((r) => r.to === today) ?? null
+  const season = seasonFor(today, 'north')
+  const run = (mode: SimMode) => simulateTime(mode, { pauseOnMajor: true })
+  return (
+    <Card hover={false} style={{ padding: 18, marginBottom: 14 }} data-testid="planner-clock">
+      <div className="row spread" style={{ gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+        <div>
+          <div className="eyebrow">Season planner · in-game date</div>
+          <div data-testid="planner-date" style={{ fontSize: 28, fontWeight: 900, marginTop: 4 }}>{fmtDay(today, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div>
+          <div className="row" style={{ gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
+            <span className="chip cyan" data-testid="planner-season">{SEASON_LABEL[season]} · Pure seasonal weather</span>
+            {next && <span className="chip" data-testid="planner-next-race">Next race: R{next.index} {next.track.name} · {fmtDay(next.date, { weekday: 'short', day: 'numeric', month: 'short' })}</span>}
+          </div>
+        </div>
+        <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+          <button className="btn sm" data-testid="sim-day" onClick={() => run({ kind: 'day' })}>+1 day</button>
+          <button className="btn sm" data-testid="sim-week" onClick={() => run({ kind: 'week' })}>+1 week</button>
+          <button className="btn sm" data-testid="sim-next-race" onClick={() => run({ kind: 'nextRace' })}>Simulate to next race</button>
+          <button className="btn sm primary" data-testid="sim-next-major" onClick={() => run({ kind: 'nextMajor' })}>Simulate to next major event</button>
+          {next && <button className="btn sm" data-testid="planner-race-weekend" onClick={() => go('weekend', next.id)}>Race weekend</button>}
+        </div>
+      </div>
+      {report && <div data-testid="sim-report" style={{ marginTop: 12, fontSize: 13 }}>
+        <b>What happened</b>
+        <div data-testid="sim-report-message" style={{ marginTop: 4 }}>{report.message}</div>
+      </div>}
+    </Card>
+  )
+}
+
 export function Season() {
   const { st } = useCareer()
   const season = st.seasons.find((s) => !s.done)
   return (
     <div data-tour="season">
+      <PlannerClock />
       {season ? <Calendar /> : <SeasonSetup />}
       <SeasonHistory />
       <CareerLadderCard />
@@ -101,8 +137,8 @@ function SeasonSetup() {
         <label className="field">Event tier (max {max})<select className="input" value={Math.min(tier, max)} onChange={(e) => setTier(Number(e.target.value))}>{EVENT_TIERS.filter((t) => t.tier <= max).map((t) => <option key={t.tier} value={t.tier}>{t.name} · entry {fmtCr(t.entry)} · win {fmtCr(t.prize[0])}</option>)}</select></label>
       </div>
       <div className="dim" style={{ fontSize: 12.5, marginTop: 10 }} data-testid="season-length-note">
-        {n} {series.id === 'rally' ? 'rally events, each a set of stages' : 'rounds'}. Race as many weekends as you like — the {profile.level === 'semipro' ? 'Semi-Pro' : profile.level} plan only sets a weekly minimum before your score drops. {d && (d.ok ? `Drivable in: ${d.why}.` : `Not drivable yet: ${d.why}`)}
-        <div style={{ fontSize: 11, marginTop: 3 }} data-testid="season-length-why">Season length grows with the tier: club seasons run 6–8 rounds, national 8–10 and international 10–12 (endurance two fewer; rally 5–8 stage events). Seasons you've already started keep their length.</div>
+        {n} {isRallySeries(series.id) ? 'rally events, each a set of stages' : 'rounds'}. Race as many weekends as you like — the {profile.level === 'semipro' ? 'Semi-Pro' : profile.level} plan only sets a weekly minimum before your score drops. {d && (d.ok ? `Drivable in: ${d.why}.` : `Not drivable yet: ${d.why}`)}
+        <div style={{ fontSize: 11, marginTop: 3 }} data-testid="season-length-why">Season length grows with the tier: Clubman runs 12–16 rounds, Intermediate 14–16, Expert (National) 16–20 and Masters (International) 20–24 (endurance two fewer; rally 10–16 stage events). Seasons you've already started keep their length.</div>
       </div>
       {locked && <div className="chip amber" style={{ marginTop: 8 }}>Needs the {licenceById(series.minLicence!).name}</div>}
       {!gate.open && <div className="chip amber" data-testid="season-branch-lock" style={{ marginTop: 8 }}><Lock size={11} /> {gate.reason}</div>}

@@ -74,7 +74,7 @@ describe('v1.0.7 ideal line and sponsor gifts', () => {
   it('gifts on about 1 in 16 real race podiums, charges nothing, and skips a non-podium', () => {
     expect(SPONSOR_GIFT_CHANCE).toBeCloseTo(1 / 16)
     let st = career()
-    st = { ...st, sponsors: [{ id: 'sparkplug', since: '2027-01-01T00:00:00Z', met: [] }] }
+    st = { ...st, sponsors: [{ id: 'rw-monster', since: '2027-01-01T00:00:00Z', met: [] }] }
     let gifts = 0
     for (let i = 0; i < 160; i++) {
       const next = sponsorGift(st, st.seasons[0], abarth, `gift-probe-${i}`, '2027-02-01T00:00:00Z')

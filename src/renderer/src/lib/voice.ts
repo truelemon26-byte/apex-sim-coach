@@ -1,14 +1,11 @@
-// Renderer voice service. One voice speaks both the menus and the coach.
-// v1.5.12: pre-recorded clips (resources/voiceover) play first. Anything they don't cover is spoken by the local
-// Kokoro voice in the main process. No network voice service is called.
-// Long text is split into sentences; the next sentence is synthesised while the current one plays.
-import { api } from './api'
+// Renderer voice service. Playback reads only the pre-recorded clips in resources/voiceover.
+// A line with no recording shows its text as a subtitle, is logged, and never starts another voice.
 import { useApp } from './store'
 import type { ElevenKind } from '@shared/voice/eleven'
 import { NAME_DB, nameClipIds } from '@shared/voice/names'
-import { isPauseText, spokenLine, type SpeechVars, type Spoken } from '@shared/voice/dialogue'
+import { isPauseText, recordedIdForText, spokenLine, type SpeechVars, type Spoken } from '@shared/voice/dialogue'
 import { humanise, pick, sentenceChunks, Vars } from '@shared/voice/phrases'
-import { clipUrl, hasClip, justAnnounced, narrateEvent, narrateScreen, noteScreen, onVoiceover, screensQuiet, voBusy } from './voiceover'
+import { clipIdForText, clipUrl, hasClip, justAnnounced, narrateEvent, narrateScreen, noteScreen, onVoiceover, screensQuiet, useSubtitle, voBusy } from './voiceover'
 import { delivery, impulseResponse, moodFor, ROOMS, shapeText, wetDry, type Delivery, type Mood, type ReverbLevel } from '@shared/voice/expression'
 
 export type Priority = 'nav' | 'coach' | 'callout'
@@ -79,39 +76,55 @@ async function play(item: Item) {
     audio.onended = done
     audio.onerror = () => { current && (current.audio = undefined); done() }
     audio.play().catch(() => done())
-  } else done() // ElevenLabs only: no clip = silence, never a robotic fallback voice
+  } else {
+    const vo = useApp.getState().settings.voiceover
+    if (vo?.subtitles !== false && item.text.trim()) useSubtitle.setState({ text: item.text })
+    console.warn('[narration] no recording for', item.clipId || item.key || item.text)
+    done()
+  }
 }
 
-const pending = new Map<string, Promise<string | null>>()
 const NAME_CLIPS = nameClipIds()
+/** Fixed coach lines that were never recorded as their own clip. Each plays the closest existing recording. */
+const PHRASE_CLIP: Record<string, string> = {
+  'qualifying ended early. dnf. you start from the back. the field times are simulated.': 'session.forfeit',
+  'practice ended early. dnf. those laps do not count. the field times are simulated.': 'nar.race.dnf.01',
+  'five laps done. bring it in, let\'s see what the sponsors think.': 'tryout.intro',
+  'no finish in the cup this time.': 'nar.race.dnf.01'
+}
 function recordedNameUrl(text: string): string | null {
   const k = text.trim().toLowerCase()
   const hit = NAME_DB.find((e) => e.name.toLowerCase() === k || e.say.toLowerCase() === k)
   return hit ? clipUrl(NAME_CLIPS.get(hit.name) ?? '') : null
 }
+function phraseClip(text: string): string | null {
+  const key = text.replace(/\s+/g, ' ').trim().toLowerCase()
+  if (PHRASE_CLIP[key]) return PHRASE_CLIP[key]
+  if (/^cup podium\. p\d+\.$/.test(key) || /^p\d+ in the cup\.$/.test(key)) return 'nar.cup.result.01'
+  if (/ has sent you a challenge\.$/.test(key)) return 'event.challenge'
+  return null
+}
+function recordedUrl(item: Item): string | null {
+  if (item.clipId) {
+    const direct = clipUrl(item.clipId)
+    if (direct) return direct
+  }
+  if (item.key) {
+    const keyed = clipUrl(item.key) ?? (item.key.startsWith('menu.') ? clipUrl(`nav.${item.key.slice(5)}`) : null)
+    if (keyed) return keyed
+  }
+  const named = recordedNameUrl(item.text)
+  if (named) return named
+  const byText = clipIdForText(item.text) ?? recordedIdForText(item.text) ?? phraseClip(item.text)
+  return byText ? clipUrl(byText) : null
+}
 function synth(item: Item): Promise<string | null> {
   if (item.pause || isPauseText(item.text) || item.clipId === 'seg.x') { lastEngine = 'clip'; lastError = ''; return Promise.resolve(pauseUrl()) }
-  if (item.clipId) {
-    const url = clipUrl(item.clipId)
-    if (url) { lastEngine = 'clip'; lastError = ''; return Promise.resolve(url) }
-  } else {
-    const named = recordedNameUrl(item.text)
-    if (named) { lastEngine = 'clip'; lastError = ''; return Promise.resolve(named) }
-  }
-  const s = useApp.getState().settings.voice
-  const st = item.d ? { speed: item.d.speed, noiseScale: item.d.noiseScale, noiseW: item.d.noiseW } : undefined
-  const k = `${s.narrator?.engine ?? ''}|${s.narrator?.rawId ?? ''}|${s.engine}|${s.kokoroVoice}|${s.piperVoice}|${s.rate}|${s.pack}|${item.key ?? ''}|${st ? `${st.speed.toFixed(2)}/${st.noiseScale.toFixed(2)}/${st.noiseW.toFixed(2)}` : ''}|${item.text}`
-  let p = pending.get(k)
-  if (!p) {
-    const s2 = useApp.getState().settings.voice
-    p = api.voice.speak({
-      text: item.text, key: item.key, voice: s2.piperVoice, rate: s2.rate, pack: s2.pack, engine: 'kokoro',
-      kokoroVoice: s2.kokoroVoice, narrator: s2.narrator?.engine === 'kokoro' ? s2.narrator : { engine: 'kokoro', rawId: s2.kokoroVoice },
-    }).then((r: { url?: string } | null) => { if (r?.url) { lastEngine = 'kokoro'; lastError = ''; return r.url } lastError = 'no-clip'; return null }).catch((e: { message?: string }) => { lastError = String(e?.message ?? e); return null })
-    pending.set(k, p)
-    if (pending.size > 40) pending.delete(pending.keys().next().value as string)
-  }
-  return p
+  const url = recordedUrl(item)
+  if (url) { lastEngine = 'clip'; lastError = ''; return Promise.resolve(url) }
+  lastEngine = ''
+  lastError = 'no-clip'
+  return Promise.resolve(null)
 }
 
 function next() {
@@ -188,7 +201,7 @@ function routeThroughRoom(audio: HTMLAudioElement, level: ReverbLevel, d?: Deliv
   } catch { /* Web Audio unavailable: plays dry */ }
 }
 
-/** Play recorded segments back to back. A segment with no clip is spoken by Kokoro on its own. */
+/** Play recorded segments back to back. A segment with no clip is shown as text and skipped; the queue continues. */
 export function speakSequence(parts: Spoken[], priority: Priority = 'coach') {
   const st = useApp.getState().settings.voice
   if (priority === 'nav' ? !st.menuNarration : !st.coachVoice) return
@@ -259,12 +272,7 @@ export function narrateRoute(route: string, vars: Vars = {}) {
   if (screensQuiet()) return // back from a race: the debrief is the only line
   if (voBusy()) return // a review or event is talking; don't talk over it
   if (narrateScreen(`nav.${route}`)) return // recorded line, or already explained
-  if (!useApp.getState().settings.voice.menuNarration) return
   noteScreen(`nav.${route}`)
-  const seq = spokenLine(`nav.${route}`, vars as SpeechVars)
-  if (seq?.parts.length) { speakSequence(seq.parts, 'nav'); return }
-  const p = pick(`nav.${route}`, vars)
-  narrate(p.text || NAV_LINES[`nav.${route}`] || '', p.text ? p.key : `nav.${route}`)
 }
 
 export function stopSpeaking() { queue.length = 0; stopCurrent(); emit(false) }

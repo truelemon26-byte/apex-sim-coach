@@ -106,7 +106,7 @@ describe('series pools and suitability', () => {
   })
   const pool = buildPool(laptopEntries)
   it('no race series pool (every non-rally series, every region) holds a non-complete circuit', () => {
-    for (const s of SERIES.filter((x) => x.id !== 'rally')) for (const region of [undefined, 'british', 'european', 'international'] as const) {
+    for (const s of SERIES.filter((x) => x.id !== 'rally' && x.id !== 'offroad' && x.id !== 'pickup' && x.id !== 'suv')) for (const region of [undefined, 'british', 'european', 'international'] as const) {
       const bad = poolForSeries(s, pool, ['ac'], region).tracks.filter((t) => !isCompleteCircuit(t).complete)
       expect(bad.map((t) => t.name), s.id + ' ' + region).toEqual([])
     }
@@ -114,6 +114,8 @@ describe('series pools and suitability', () => {
   it('the rally series keeps its stage roads: Trento-Bondone, Touristenfahrten, Highlands Drift and the A2B roads', () => {
     const rally = poolForSeries(SERIES.find((s) => s.id === 'rally')!, pool, ['ac']).tracks.map((t) => t.key)
     for (const k of ['ac:trento_bondone', 'ac:nordschleife/touristenfahrten', 'ac:highlands/layout_drift', 'ac:s2s_bourne_to_old_0f282c23']) expect(rally, k).toContain(k)
+    const offroad = poolForSeries(SERIES.find((s) => s.id === 'offroad')!, pool, ['ac']).tracks.map((t) => t.key)
+    for (const k of ['ac:trento_bondone', 'ac:nordschleife/touristenfahrten', 'ac:highlands/layout_drift', 'ac:s2s_bourne_to_old_0f282c23']) expect(offroad, k).toContain(k)
   })
   it('every Clubman series rejects each non-complete layout for a race and accepts it for a timed event', () => {
     for (const s of ['hothatch', 'vwclub', 'touring'] as SeriesId[]) for (const t of NOT_COMPLETE.filter((x) => x !== RALLY)) {

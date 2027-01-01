@@ -7,6 +7,9 @@ import { DriverPhoto } from '../../components/career/photos'
 import { RaceTrophyModel } from '../../components/career/RaceTrophyModel'
 import { useApp } from '../../lib/store'
 import { useCareer } from '../../lib/career'
+import { brandLogo } from '../../lib/brandLogos'
+import { buildContractDocument } from '@shared/career'
+import { OfficialContractDocument } from '../../components/career/OfficialDocument'
 
 export function Team() {
   const { st, act } = useCareer()
@@ -14,8 +17,22 @@ export function Team() {
   const offers = teamOffers(st)
   const branchOffers = pendingBranchOffers(st)
   const team = st.team ? TEAMS.find((t) => t.id === st.team!.id) : null
+  const activeTeamName = st.team ? (TEAMS.find((t) => t.id === st.team!.id)?.name ?? st.team.id) : st.funding?.reserveRole?.teamName ?? null
+  const activeContractDoc = activeTeamName ? buildContractDocument({
+    teamName: activeTeamName,
+    driverName,
+    series: st.funding?.reserveRole?.series ?? st.seasons.find((s) => s.id === st.currentSeason)?.series ?? 'touring',
+    seatType: st.funding?.reserveRole ? 'reserve' : st.funding?.payDriverSeatActive ? 'pay' : 'merit',
+    lengthSeasons: 2,
+    optionYear: true,
+    salaryPerRound: st.funding?.reserveRole?.retainerPerRound ?? contractSalary(st),
+    seasonContribution: st.funding?.payDriverSeatActive?.seasonFeePaid,
+    releaseClauseFee: 6000,
+    issueDate: st.calendar?.date ?? '2026-03-01'
+  }) : null
   return (
     <div>
+      {activeContractDoc && <OfficialContractDocument doc={activeContractDoc} />}
       {branchOffers.length > 0 && (
         <Card hover={false} style={{ padding: 18, marginBottom: 16 }} data-testid="team-branch-offers">
           <CardHead icon={<Award size={16} />} title="Career Step-Up Team Offers" right={<span className="chip amber" style={{ fontSize: 10.5 }}>Earned by winning National, European & International</span>} />
@@ -44,7 +61,7 @@ export function Team() {
                 const locked = licenceGrade(st) < s.minLicenceGrade ? `Needs a grade ${s.minLicenceGrade} licence` : !hasStoryFlag(st, s.requiresFlag) ? 'Storyline deal: unlocked by a story choice' : null
                 return (
                   <div key={s.id} data-testid={`sponsor-${s.id}`} data-locked={!!locked} style={{ padding: 12, borderRadius: 12, marginTop: 8, border: `1px solid ${on ? s.colour : 'var(--line)'}`, background: on ? `${s.colour}14` : 'rgba(255,255,255,0.02)', opacity: locked && !on ? 0.6 : 1 }}>
-                    <div className="row spread"><b style={{ color: s.colour }}>{s.name}</b><span className="mono" style={{ fontSize: 12 }}>{fmtCr(on?.retainer ?? s.retainer)}/round{on && moraleRetainerBonus(st, on.retainer ?? s.retainer) ? ` +${fmtCr(moraleRetainerBonus(st, on.retainer ?? s.retainer))} morale` : ''}</span></div>
+                    <div className="row spread"><b style={{ color: s.colour, display: 'flex', alignItems: 'center', gap: 8 }}>{brandLogo(s.logo) && <img src={brandLogo(s.logo)!} alt="" width={22} height={22} style={{ objectFit: 'contain' }} />}{s.name}</b><span className="mono" style={{ fontSize: 12 }}>{fmtCr(on?.retainer ?? s.retainer)}/round{on && moraleRetainerBonus(st, on.retainer ?? s.retainer) ? ` +${fmtCr(moraleRetainerBonus(st, on.retainer ?? s.retainer))} morale` : ''}</span></div>
                     {on && <div className="dim" data-testid={`sponsor-length-${s.id}`} style={{ fontSize: 12, marginTop: 4 }}>{contractLabel(on)} · {contractRemaining(on)}</div>}
                     <div className="row" style={{ gap: 6, marginTop: 4, flexWrap: 'wrap' }}><span className="chip" style={{ fontSize: 10.5 }}>{SPONSOR_ARCHETYPE_LABEL[sponsorArchetype(s)]}</span>{locked && <span className="chip amber" style={{ fontSize: 10.5 }}>{locked}</span>}</div>
                     {s.pitch && <div className="dim" style={{ fontSize: 11.5, marginTop: 4 }}>{s.pitch}</div>}
@@ -69,8 +86,9 @@ export function Team() {
             const offered = offers.some((o) => o.id === t.id)
             return (
               <motion.div key={t.id} whileHover={{ x: 3 }} style={{ padding: 12, borderRadius: 12, marginTop: 8, border: '1px solid var(--line)', opacity: offered || st.team?.id === t.id ? 1 : 0.55 }}>
-                <div className="row spread"><b style={{ color: t.colour }}>{t.name}</b><span className="mono" style={{ fontSize: 12 }}>{fmtCr(t.salary)}/round</span></div>
-                <div className="dim" style={{ fontSize: 11.5 }}>Needs licence grade {t.minGrade} · {t.clause}</div>
+                <div className="row spread"><b style={{ color: t.colour, display: 'flex', alignItems: 'center', gap: 8 }}>{brandLogo(t.logo) && <img src={brandLogo(t.logo)!} alt="" width={22} height={22} style={{ objectFit: 'contain' }} />}{t.name}</b><span className="mono" style={{ fontSize: 12 }}>{fmtCr(t.salary)}/round</span></div>
+                <div className="dim" style={{ fontSize: 11.5 }}>Car: {t.series.join(', ')} · {fmtCr(t.salary)}/round · podium {fmtCr(Math.round(t.salary * 0.5))} · target: {t.clause}</div>
+                <div className="dim" style={{ fontSize: 11.5 }}>Needs licence grade {t.minGrade}</div>
                 {st.team?.id !== t.id && <button className="btn sm" style={{ marginTop: 6 }} disabled={!offered} title={offered ? undefined : `Offers come after 4 real (non-FIXTURE) race results, with licence grade ${t.minGrade}+ and an average finish of P${t.minGrade >= 3 ? 4 : 7} or better over your last 8 races.`} onClick={() => act((x) => signTeam(x, t.id), { celebrate: { kind: 'sponsor', who: t.name, colour: t.colour, title: `Signed for ${t.name}`, sub: t.clause }, say: `Contract signed with ${t.name}.` })}>{offered ? 'Sign contract' : 'No offer yet'}</button>}
               </motion.div>
             )

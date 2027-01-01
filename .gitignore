@@ -1,8 +1,16 @@
+# Dependencies & build output
 node_modules/
 out/
+out-*/
 dist/
 release-artifacts/
-*.log
+
+# Compiled patch updaters & checksums
+*.exe
+*.exe.sha256
+tools/dealer-patch/patch/files/
+
+# Tool scratch & caches
 tools/headers/off_*
 !tools/headers/*.cpp
 tools/headers/acc
@@ -11,6 +19,20 @@ tools/headers/off_ams2
 tools/legends/run-bundle.cjs
 tools/commons/cand/
 __pycache__/
+
+# Generated screenshots & test artifacts
+screenshots-*/
+coverage/
+test-results/
+playwright-report/
+
+# Logs, env & OS files
+*.log
+npm-debug.log*
+.env
+.env.*
+.DS_Store
+Thumbs.db
 
 # v1.5.35: code-signing secrets must never be committed
 *.key

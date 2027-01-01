@@ -16,14 +16,16 @@ describe('series board', () => {
     }
   })
 
-  it('the dealership renders those lists, plus standings, entry and prize, and never a blank card', () => {
+  it('the dealership is a shop: car cards stay, and race-series panels are not on that screen', () => {
     const src = readFileSync(new URL('../src/renderer/src/pages/career/Dealer.tsx', import.meta.url), 'utf8')
-    for (const id of ['series-cars', 'series-tracks', 'series-rounds', 'series-standings', 'series-entry', 'series-prize']) {
-      expect(src, id).toContain(`data-testid="${id}"`)
-    }
+    expect(src).toContain('data-testid="series-cars"')
     expect(src).toContain('series-cars-empty')
-    expect(src).toContain('series-tracks-empty')
-    expect(src).toContain('series-standings-empty')
-    expect(src).toContain('seriesBoard(')
+    expect(src).toContain('dealer-filters')
+    for (const id of ['series-tracks', 'series-rounds', 'series-standings', 'series-entry', 'series-prize']) {
+      expect(src, id).not.toContain(`data-testid="${id}"`)
+    }
+    const season = readFileSync(new URL('../src/renderer/src/pages/career/Season.tsx', import.meta.url), 'utf8')
+    expect(season).toContain('eligibleCarsFor(')
+    expect(season).toContain('planner-clock')
   })
 })

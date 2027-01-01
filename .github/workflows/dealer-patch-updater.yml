@@ -1,0 +1,96 @@
+name: Realism & Storyline 1.0.56 patch updater
+
+on:
+  push:
+    branches:
+      - cursor/realism-storyline-2027-01-01
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  updater:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+      - name: Install
+        run: npm ci
+      - name: Build patched realism & storyline app
+        run: npx electron-vite build
+      - name: Save patched out
+        shell: bash
+        run: mv out out-patched
+      - name: Build combined-patched 1.0.56 (745342e)
+        shell: bash
+        run: |
+          rm -rf src
+          git checkout 745342e -- src
+          npx electron-vite build
+          mv out out-combined
+      - name: Build dealer-patched 1.0.56 (6783b31)
+        shell: bash
+        run: |
+          rm -rf src
+          git checkout 6783b31 -- src
+          npx electron-vite build
+          mv out out-dealer
+      - name: Build base 1.0.56 (f4a6197)
+        shell: bash
+        run: |
+          rm -rf src
+          git checkout f4a6197 -- src
+          npx electron-vite build
+          df -h . "$USERPROFILE" || true
+      - name: Diff compiled output against base 1.0.56, dealer patch, and combined patch
+        shell: bash
+        run: node scripts/make-dealer-patch.mjs out out-patched tools/dealer-patch/patch out-dealer out-combined
+      - name: Build updater.exe
+        shell: bash
+        working-directory: tools/dealer-patch
+        run: |
+          GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o ../../updater.exe .
+          cd ../..
+          sha256sum updater.exe | sed 's#\*./##; s# updater.exe# updater.exe#' > updater.exe.sha256
+          ls -l updater.exe
+          cat updater.exe.sha256
+      - name: Package base app (--dir) for verification
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          node scripts/ensure-sharp-stub.mjs
+          node scripts/ensure-win-natives.mjs
+          npx electron-builder --win --dir --x64 --publish never
+      - name: Verify updater against base 1.0.56 app
+        shell: bash
+        env:
+          SMOKE_LAUNCH: '1'
+        run: node scripts/verify-dealer-patch.mjs release-artifacts/win-unpacked updater.exe tools/dealer-patch/patch/manifest.json
+      - name: Publish prerelease
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v1.0.56-realism-storyline-2027-01-01"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; not altering it."
+            exit 1
+          fi
+          gh release create "$TAG" updater.exe updater.exe.sha256 \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Apex Career Sim 1.0.56 realism & storyline patch (2027-01-01)" \
+            --notes "Realism & Storyline updater for Apex Career Sim 1.0.56 (works on base 1.0.56, 1.0.56 + dealer patch, and 1.0.56 + combined patch). Includes driver age & FIA/ASN age limits, FIA Driver Categorisation (Bronze–Platinum) with WEC Hypercar/LMGT3 crew rules, ARDS/medical/Jan–Dec licence renewal, Super Licence ISC theory & FP1 100 km points, realistic promotion speed, season budgets/scholarships/pay drivers/driver managers/manufacturer academies/multi-year contracts & release clauses/reserve roles/shootouts/team orders, FIA 12-point licence penalty bans, rare short crash injuries, post-race mechanical reliability rulings, real F1/F2/F3/WEC/WRC points systems, mandatory pit stops, between-round physical training, connected Car Setup Editor (apex_career.ini), streamlined career-milestone Storyline (auctions kept; Formula cars blocked from regular dealership), and researched FIA/Motorsport UK & team contract letterheads. Close the app, double-click updater.exe. Original app.asar is backed up to Documents\\ApexCareerSim_Backups\\<timestamp>. To undo, run: updater.exe --restore"

@@ -97,11 +97,10 @@ describe('name clips', () => {
     expect(todo.some((j: { id: string }) => j.id.startsWith('name.'))).toBe(false)
     expect(jobs.filter((j: { id: string }) => j.id.startsWith('name.')).length).toBe(NAME_DB.length)
   })
-  it('plays a name clip for the written name and the spoken form before Kokoro', () => {
+  it('plays a name clip for the written name and the spoken form, and never calls a local TTS engine', () => {
     const voice = src('src/renderer/src/lib/voice.ts')
-    const synth = voice.slice(voice.indexOf('function synth'), voice.indexOf('function next'))
-    expect(synth.indexOf('recordedNameUrl')).toBeGreaterThan(-1)
-    expect(synth.indexOf('recordedNameUrl')).toBeLessThan(synth.indexOf("engine: 'kokoro'"))
+    expect(voice).toContain('recordedNameUrl')
+    expect(voice).not.toMatch(/api\.voice\.speak|engine: 'kokoro'/)
     const ids = nameClipIds()
     const bySay = new Map<string, string>()
     for (const e of NAME_DB) {
@@ -176,9 +175,9 @@ describe('event mapping', () => {
     expect(celebrationAnnouncement({ kind: 'podium', position: 3 }).sfx).toBe('sfx.podium')
     expect(celebrationAnnouncement({ kind: 'result', position: 6 }, { grid: 9 }).sfx).toBe('sfx.posgain')
     expect(celebrationAnnouncement({ kind: 'result', position: 12 }, { grid: 9 })).toEqual({ clips: ['frag.finished', 'pos.12', 'race.result'], sfx: 'sfx.poslose' })
-    expect(celebrationAnnouncement({ kind: 'sponsor', title: 'Brakeline Pads signed' }).clips).toEqual(['sponsor.brakeline'])
+    expect(celebrationAnnouncement({ kind: 'sponsor', title: 'Brembo signed' }).clips).toEqual(['sponsor.brakeline'])
     expect(celebrationAnnouncement({ kind: 'licence', title: 'x' }).sfx).toBe('sfx.levelup')
-    expect(sponsorIdFromTitle('Gridlock Insurance signed')).toBe('gridlock')
+    expect(sponsorIdFromTitle('Bosch signed')).toBe('gridlock')
     for (const k of ['podium', 'result', 'season', 'garage', 'car', 'purchase', 'livery', 'licence', 'sponsor']) for (const c of celebrationAnnouncement({ kind: k, position: 2 }).clips) expect(ids.has(c), c).toBe(true)
     for (const v of Object.values(CUE_TO_SFX)) if (v) expect(v).toMatch(/^sfx\./)
   })

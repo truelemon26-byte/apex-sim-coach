@@ -24,7 +24,7 @@ function SettingsLink() {
   return <div className="dim" style={{ fontSize: 11.5, marginTop: 10 }}>Cup options (invitations, skins) are in <button className="btn sm" style={{ padding: '1px 8px', fontSize: 11 }} data-testid="cup-settings-link" onClick={() => openCareerSettings('cup')}>Settings → Career · Clubman Cup</button></div>
 }
 
-export function CupPage() {
+export function CupPage({ embedded = false }: { embedded?: boolean }) {
   const { st } = useCareer()
   const sync = useCup((s) => s.sync)
   useEffect(() => { sync() }, [])
@@ -34,7 +34,7 @@ export function CupPage() {
   return (
     <motion.div variants={stagger} initial="hidden" animate="show" data-testid="cup-page">
       {inv.state === 'pending' && !cup && <CupInviteCard />}
-      {cup ? <Running cup={cup} /> : <div style={{ marginTop: inv.state === 'pending' ? 16 : 0 }}><NoCup inv={inv} /></div>}
+      {cup ? <Running cup={cup} /> : <div style={{ marginTop: inv.state === 'pending' ? 16 : 0 }}><NoCup inv={inv} embedded={embedded} /></div>}
       {finished.length > 0 && (
         <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="cup-history">
           <CardHead icon={<Trophy size={16} />} title="Past cup seasons" />
@@ -51,7 +51,7 @@ export function CupPage() {
   )
 }
 
-function NoCup({ inv }: { inv: ReturnType<typeof cupInvite> }) {
+function NoCup({ inv, embedded = false }: { inv: ReturnType<typeof cupInvite>; embedded?: boolean }) {
   const { st, cars } = useCareer()
   const { go } = useCtx()
   const avail = cupAvailability(st, { cars: cars(), installed: installedAcCars() })
@@ -70,6 +70,7 @@ function NoCup({ inv }: { inv: ReturnType<typeof cupInvite> }) {
         {!st.seasons.some((s) => !s.done) && <button className="btn sm primary" onClick={() => go('season')}>Plan a Clubman season</button>}
         {inv.state === 'none' && st.seasons.some((s) => !s.done) && <button className="btn sm primary" onClick={() => go('weekend')}>Go to the race weekend</button>}
       </div>
+      {!embedded && <>
       <b style={{ fontSize: 13, display: 'block', marginTop: 16 }}>The three cups and the car each would use</b>
       <div style={{ display: 'grid', gap: 6, marginTop: 8 }} data-testid="cup-availability">
         {avail.map((a) => {
@@ -83,6 +84,7 @@ function NoCup({ inv }: { inv: ReturnType<typeof cupInvite> }) {
           )
         })}
       </div>
+      </>}
     </Card>
   )
 }

@@ -16,6 +16,7 @@ import { existsSync, promises as fs } from 'fs'
 import { join, resolve } from 'path'
 import type { CarEntry } from '../../shared/cars'
 import { applyLapsIni, buildRaceIni, parseLapsIni, parseRaceOut, type LaunchSpec, type ParsedResult } from '../../shared/career/acLaunch'
+import { buildSetupIni, SETUP_FILE } from '../../shared/career/carSetup'
 
 export interface AcEnv { acRoot: string | null; docs: string; cmExe: string | null; steamRunning: boolean; weathers: string[]; method: 'cm' | 'direct' | 'unavailable'; notes: string[] }
 
@@ -63,13 +64,21 @@ export function acRootFrom(cars: CarEntry[]): string | null {
   const root = resolve(c.path, '..', '..', '..') // <root>/content/cars/<id>
   return existsSync(join(root, 'acs.exe')) || existsSync(join(root, 'acs_pro.exe')) ? root : null
 }
+let weatherCache: { root: string; names: string[] } | null = null
+export function cacheWeathers(acRoot: string | null, names: string[]) { weatherCache = acRoot ? { root: acRoot, names } : null }
+export async function scanWeathers(acRoot: string | null): Promise<string[]> {
+  if (!acRoot) return []
+  try { return (await fs.readdir(join(acRoot, 'content', 'weather'), { withFileTypes: true })).filter((d) => d.isDirectory()).map((d) => d.name).sort() } catch { return [] }
+}
+
 export async function detectEnv(cars: CarEntry[], documentsDir: string): Promise<AcEnv> {
   const acRoot = acRootFrom(cars)
   const docs = join(documentsDir, 'Assetto Corsa')
   const cmExe = await findContentManager()
   const steamRunning = await processRunning('steam.exe')
   let weathers: string[] = []
-  if (acRoot) try { weathers = (await fs.readdir(join(acRoot, 'content', 'weather'), { withFileTypes: true })).filter((d) => d.isDirectory()).map((d) => d.name).sort() } catch { weathers = [] }
+  if (acRoot && weatherCache?.root === acRoot) weathers = weatherCache.names
+  else if (acRoot) { weathers = await scanWeathers(acRoot); cacheWeathers(acRoot, weathers) }
   const notes: string[] = []
   if (!acRoot) notes.push('Assetto Corsa folder not found from the car scan (needs acs.exe next to content\\cars).')
   if (cmExe) notes.push(`Content Manager found: ${cmExe}`); else notes.push('Content Manager not registered (acmanager: handler missing) — using the direct AC method.')
@@ -79,7 +88,34 @@ export async function detectEnv(cars: CarEntry[], documentsDir: string): Promise
 
 export interface LaunchHandle { method: 'cm' | 'direct'; iniPath: string; startedAt: number; spec: LaunchSpec }
 
+
+/**
+ * Write the player's saved car setup to Documents\Assetto Corsa\setups\<car>\<track>\apex_career.ini
+ * and ...\generic\apex_career.ini so both Assetto Corsa and ApexDamagePersist.lua load it cleanly.
+ */
+export async function writeCareerSetupFile(docs: string, carModel: string, trackFolder: string, setup: Record<string, unknown>): Promise<string[]> {
+  if (!docs || !carModel) return []
+  const ini = buildSetupIni(setup)
+  const targets = [
+    join(docs, 'setups', carModel, 'generic', SETUP_FILE),
+    ...(trackFolder ? [join(docs, 'setups', carModel, trackFolder, SETUP_FILE)] : [])
+  ]
+  const written: string[] = []
+  for (const dest of targets) {
+    try {
+      await fs.mkdir(resolve(dest, '..'), { recursive: true })
+      await fs.writeFile(dest, ini, 'utf8')
+      written.push(dest)
+    } catch { /* non-fatal */ }
+  }
+  return written
+}
+
 export async function launchAc(spec: LaunchSpec, env: AcEnv, o: { dataDir: string; openExternal: (url: string) => Promise<void>; preferDirect?: boolean }): Promise<LaunchHandle> {
+  if (spec.careerSetup) {
+    await writeCareerSetupFile(env.docs, spec.car.model, spec.track.folder, spec.careerSetup)
+    if (!spec.setup) spec = { ...spec, setup: SETUP_FILE }
+  }
   const ini = buildRaceIni(spec)
   const startedAt = Date.now()
   if (env.cmExe && !o.preferDirect) {

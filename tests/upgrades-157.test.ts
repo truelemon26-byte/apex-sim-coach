@@ -197,7 +197,7 @@ describe('#5 paddock feed', () => {
     const ans = Object.fromEntries(iv.questions.map((q) => [q.id, q.answers[0].id]))
     st = answerInterview(st, iv.id, ans, 'Smokey')
     const posts = buildFeed(st)
-    const media = posts.find((p) => p.topic === 'interview')!
+    const media = posts.find((p) => p.topic === 'interview' && p.text.startsWith('INTERVIEW:'))!
     expect(media.text).toMatch(/Smokey/)
     expect(posts.some((p) => p.replyTo === media.id)).toBe(true)
   })

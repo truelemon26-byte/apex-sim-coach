@@ -60,7 +60,7 @@ export function LineChart({ series, height = 140, xMax, yMin, yMax, cursor, onCu
   return (
     <div className="chart-wrap" ref={ref} onMouseMove={handle} onMouseLeave={() => onCursor?.(null)}>
       {label && <div className="stat-label" style={{ position: 'absolute', left: padL + 6, top: 2, zIndex: 2 }}>{label}</div>}
-      <svg width={w} height={height}>
+      <svg className="ui-chart" width={w} height={height}>
         <defs>
           {series.map((s, i) => (
             <linearGradient key={i} id={`fill-${i}-${s.color.replace(/[^a-z0-9]/gi, '')}`} x1="0" y1="0" x2="0" y2="1">

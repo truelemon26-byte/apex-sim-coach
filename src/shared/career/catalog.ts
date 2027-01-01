@@ -9,17 +9,25 @@
 import type { SimId } from '../types'
 import type { CarClass } from '../cars'
 import { S_CLASS_CARS } from './sclass'
+import { SPECIAL_SERIES_DEALER_CARS } from './specialSeriesCars'
+import { DRIVE_DEALER_CARS } from './driveCars'
+import { EVENT_DEALER_CARS } from './dealerExtras'
+import { ROAD_LINEUP_CARS } from './roadLineup'
+import { ROAD_MOD_CARS } from './roadMods'
+import { LMP_FORMULA_MOD_CARS } from './lmpFormulaCars'
+import { applyCatalogueFacts } from './catalogueOverlay'
+import { seriesForFolder } from './fourByFour'
 import { MAKER_CLUBS, makerClubById, withClubs, type MakerClubId } from './makerClubs'
 
 export const CURRENCY = 'Apex Credits'
 export const CUR = 'AC¢'
 export const fmtCr = (n: number) => `${n < 0 ? '−' : ''}${Math.abs(Math.round(n)).toLocaleString('en-GB')} ${CUR}`
 
-export type BaseSeriesId = 'hothatch' | 'kart' | 'vwclub' | 'rally' | 'touring' | 'gt4' | 'gt3' | 'supercar' | 'hypercar' | 'endurance' | 'formula' | 'f3' | 'f2' | 'f1'
+export type BaseSeriesId = 'hothatch' | 'kart' | 'vwclub' | 'rally' | 'touring' | 'gt4' | 'gt3' | 'lmp3' | 'lmp2' | 'supercar' | 'hypercar' | 'endurance' | 'formula' | 'f3' | 'f2' | 'f1' | 'transit' | 'offroad' | 'pickup' | 'suv'
 /** v1.5.9: the base series plus one manufacturer club per marque (makerClubs.ts). */
 export type SeriesId = BaseSeriesId | MakerClubId
 /** The three starter series plus rally — everything else is a later-career ladder step gated by licence. */
-export const STARTER_SERIES: SeriesId[] = ['hothatch', 'kart', 'vwclub', 'rally']
+export const STARTER_SERIES: SeriesId[] = ['hothatch', 'kart', 'vwclub', 'rally', 'transit', 'offroad', 'pickup', 'suv']
 export type TrackType = 'street' | 'club' | 'kart' | 'gp' | 'rally' | 'hillclimb' | 'rallycross'
 export const TRACK_TYPE_LABEL: Record<TrackType, string> = { street: 'Street / town', club: 'Short club circuit', kart: 'Kart track', gp: 'GP circuit', rally: 'Rally stage', hillclimb: 'Hillclimb', rallycross: 'Rallycross' }
 
@@ -67,27 +75,45 @@ export const SERIES: Series[] = [
   { id: 'gt3', name: 'GT3 Sprint Masters', editableName: true, short: 'GT3', colour: '#fb923c', discipline: 'circuit', minLicence: 'national', recSeries: 'GT3',
     blurb: 'Full GT3 machinery on long Grand Prix circuits (3.8 km+).',
     trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
+  { id: 'lmp3', name: 'LMP3 Prototype Cup', editableName: true, short: 'LMP3', colour: '#a78bfa', discipline: 'circuit', minLicence: 'club', recSeries: 'LMP3',
+    blurb: 'Entry-level ACO Le Mans Prototypes (ELMS / Asian LMS / IMSA VP LMP3) on full GP circuits — the real bridge from GT3 into prototype racing.',
+    trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
+  { id: 'lmp2', name: 'LMP2 Endurance Series', editableName: true, short: 'LMP2', colour: '#8b5cf6', discipline: 'circuit', minLicence: 'national', recSeries: 'LMP2',
+    blurb: 'High-downforce Gibson-era and classic LMP2 prototypes (ELMS / 24h Le Mans / IMSA LMP2) — the final prototype step before WEC Hypercar.',
+    trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
   { id: 'endurance', name: 'Endurance Prototype Cup', editableName: true, short: 'Endurance', colour: '#c084fc', discipline: 'circuit', minLicence: 'international', recSeries: 'Endurance / prototype',
     blurb: 'End-game 75+ lap endurance races in top-tier LMP1-H, LMH/LMDh and Group C prototypes on the great endurance venues.',
     trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
   { id: 'supercar', name: 'Clubman Supercar Series', editableName: true, short: 'Supercar', colour: '#f97316', discipline: 'circuit', minLicence: 'national', recSeries: 'Clubman Supercar',
-    blurb: 'Road-legal and track-bred supercars (Ferrari 458, McLaren MP4-12C, Audi R8, Huracán Performante) on full circuits. Unlocked via the Hot Hatch branch.',
+    blurb: 'Road-legal and track-bred supercars (Ferrari 458, McLaren MP4-12C, Audi R8, Huracán Performante) on full circuits. Unlocked via Touring → GT4.',
     trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
   { id: 'hypercar', name: 'Clubman Hypercar Series', editableName: true, short: 'Hypercar', colour: '#ec4899', discipline: 'circuit', minLicence: 'international', recSeries: 'Clubman Hypercar',
-    blurb: 'Flagship hypercars (LaFerrari, Pagani Huayra, McLaren P1, Porsche 918, Zonda R) on Grand Prix circuits. Unlocked via the Hot Hatch branch.',
+    blurb: 'Flagship hypercars (LaFerrari, Pagani Huayra, McLaren P1, Porsche 918, Zonda R) on Grand Prix circuits. Unlocked at the LMP2 → Endurance pinnacle.',
     trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
   { id: 'formula', name: 'Single-Seater Ladder', editableName: true, short: 'Formula', colour: '#facc15', discipline: 'circuit', minLicence: 'club', recSeries: 'Formula ladder',
-    blurb: 'F4 → F3 → F2/F1-style single-seaters on long circuits (3.8 km+). Unforgiving and fast.',
+    blurb: 'Step one out of Karting on the FIA Global Pathway: FIA Formula 4 & Formula Regional single-seaters on full circuits.',
     trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
-  { id: 'f3', name: 'Formula 3 Championship', editableName: true, short: 'F3', colour: '#facc15', discipline: 'circuit', minLicence: 'club', recSeries: 'Formula 3',
-    blurb: 'Step one out of Karting: junior single-seaters on full circuits. Win National, European and International in Karting and accept the F3 team offer.',
+  { id: 'f3', name: 'Formula 3 Championship', editableName: true, short: 'F3', colour: '#facc15', discipline: 'circuit', minLicence: 'national', recSeries: 'Formula 3',
+    blurb: 'Step two on the FIA Global Pathway: FIA Formula 3 single-seaters. Earned by graduating from Junior Formula (F4 / Regional).',
     trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
   { id: 'f2', name: 'Formula 2 Championship', editableName: true, short: 'F2', colour: '#eab308', discipline: 'circuit', minLicence: 'national', recSeries: 'Formula 2',
-    blurb: 'High-downforce feeder single-seaters on Grand Prix circuits. Win National, European and International in F3 and accept the F2 team offer.',
+    blurb: 'Final feeder step before Formula 1. Top 3 in F2 International awards 40 FIA Super Licence points.',
     trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
   { id: 'f1', name: 'Formula 1 World Championship', editableName: true, short: 'F1', colour: '#ef4444', discipline: 'circuit', minLicence: 'international', recSeries: 'Formula 1',
-    blurb: 'The pinnacle of open-wheel racing on Grand Prix circuits. Win National, European and International in F2 and accept the F1 works offer.',
-    trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' }
+    blurb: 'The pinnacle of single-seater motorsport. Requires 40 FIA Super Licence points over 3 seasons, an F2 International campaign, and an F1 works offer.',
+    trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
+  { id: 'transit', name: 'Transit Van Cup', editableName: true, short: 'Transit', colour: '#94a3b8', discipline: 'circuit',
+    blurb: 'One-make Ford Transit races on street roads and club circuits. Every car on the grid is the same model as yours for that round. The model can change from round to round.',
+    trackTypes: ['street', 'club', 'gp'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit', recSeries: 'Transit vans' },
+  { id: 'offroad', name: 'Classic 4x4 Trophy', editableName: true, short: 'Classic 4x4', colour: '#a3e635', discipline: 'rally',
+    blurb: 'Older, slower 4x4s: Series Land Rovers, classic Jeeps, the Defender 90 and small off-roaders. Ballast and restrictor keep the class within about 1.5% .',
+    trackTypes: ['rally', 'hillclimb', 'street'], fallbackTypes: ['rallycross'], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'rally', recSeries: '4x4' },
+  { id: 'pickup', name: 'Pickup and Truck Trophy', editableName: true, short: 'Pickup', colour: '#84cc16', discipline: 'rally',
+    blurb: 'Pickups and work trucks on gravel and tarmac roads. Faster trucks carry ballast and a restrictor so the class stays within about 1.5%.',
+    trackTypes: ['rally', 'hillclimb', 'street'], fallbackTypes: ['rallycross'], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'rally', recSeries: '4x4' },
+  { id: 'suv', name: 'Performance SUV Trophy', editableName: true, short: 'SUV', colour: '#65a30d', discipline: 'rally',
+    blurb: 'Performance SUVs: Cayenne, Macan, Levante, Range Rover, X5 and the modern Defender. Ballast and restrictor keep the class within about 1.5%.',
+    trackTypes: ['rally', 'hillclimb', 'street'], fallbackTypes: ['rallycross'], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'rally', recSeries: '4x4' }
 ]
 // v1.5.9 manufacturer clubs: a full series each, on its parent series' circuit types and season format (makerClubs.ts)
 for (const c of MAKER_CLUBS) {
@@ -144,6 +170,23 @@ export interface CareerCar {
   name: string
   era: string
   price: number
+  /** Real manufacturer, used by the dealership heroes. */
+  manufacturer?: string
+  /** Road, luxury, super, hyper, GT, BTCC, endurance, rally, F1, junior formula, kart or 4x4. */
+  category?: string
+  /** Legitimate download or official store page for the Assetto Corsa car. */
+  downloadUrl?: string
+  priceSourceUrl?: string
+  priceBasis?: 'list' | 'used' | 'auction' | 'published-cap' | 'estimate'
+  priceNote?: string
+  /** True when no published price was found and the figure is a flagged estimate. */
+  priceEstimate?: true
+  /** Hidden from the dealership when no legitimate download could be verified. Saves that own the id still resolve. */
+  dealerHidden?: true
+  /** Decade band used by the dealership era filter, derived from the model year. */
+  eraBand?: string
+  /** Plain-language price type shown in the dealership. */
+  priceTypeLabel?: string
   /** Undefined when not known (recommended-list cars until linked to a scanned car). */
   drivetrain?: 'FWD' | 'RWD' | 'AWD'
   class: CarClass
@@ -156,6 +199,8 @@ export interface CareerCar {
   /** From an external recommended mod list (JSON plug-in). */
   modUrl?: string
   acFolderGuess?: string
+  /** True when the car is catalogued but must not be gridded until the content scan finds its folder. */
+  needsInstall?: boolean
   /** Present for cars from the recommended list (career-mods.json). */
   rec?: RecInfo
 }
@@ -280,7 +325,7 @@ export const CAREER_CARS: CareerCar[] = [
     sims: [AMS2('Superkart 250cc', [['superkart']])], modNote: 'No stock karts in Assetto Corsa — link a kart mod, or drive in AMS2.' },
 
   // Classic VW
-  { id: 'vw-beetle', series: 'vwclub', tier: 1, name: 'VW Beetle club racer', era: '1960s–80s', price: 6200, drivetrain: 'RWD', class: 'touring', body: 'beetle',
+  { id: 'vw-beetle', series: 'vwclub', tier: 1, name: 'Volkswagen New Beetle Cup', era: '1999–2000', price: 6200, drivetrain: 'FWD', class: 'touring', body: 'beetle',
     sims: [AMS2('Volkswagen Fusca', [['fusca']], 'base', { note: 'AMS2 "Copa Fusca", "Fusca Classic FL" or "Fusca Hot Cars" (the Brazilian Beetle).' })], modNote: 'No stock VW in Assetto Corsa — link a mod, or drive the Fusca in AMS2.' },
   { id: 'vw-gol', series: 'vwclub', tier: 1, name: 'VW Gol classic', era: '1980s', price: 6500, drivetrain: 'FWD', class: 'touring', body: 'hatch',
     sims: [AMS2('Volkswagen Gol', [['gol']], 'base', { note: 'AMS2 "Gol Classic B/FL" or "Gol Hot Cars".' })], modNote: 'No stock VW in Assetto Corsa — link a mod, or drive in AMS2.' },
@@ -311,6 +356,52 @@ export const CAREER_CARS: CareerCar[] = [
 ]
 // v1.5.2: S-class hot hatches (Liam's mod cars) join the dealership as tier 4 of the Hot Hatch series.
 CAREER_CARS.push(...S_CLASS_CARS)
+// Drive-19 Transit, Classic 4x4, Pickup and Performance SUV cars.
+CAREER_CARS.push(...DRIVE_DEALER_CARS)
+// Installer (3) tournament cars whose ids are not in the drive-19 list stay buyable, on the matching class.
+{
+  const have = new Set(CAREER_CARS.map((c) => c.id))
+  for (const raw of SPECIAL_SERIES_DEALER_CARS as unknown as CareerCar[]) {
+    if (have.has(raw.id)) continue
+    const folder = raw.acFolderGuess ?? ''
+    const series = raw.id.startsWith('transit-') ? 'transit' : (seriesForFolder(folder) ?? 'offroad')
+    CAREER_CARS.push({ ...raw, series })
+    have.add(raw.id)
+  }
+}
+// Tournament, vintage-cup and formula-team cars that were missing from the dealership. Same ids as the events.
+{
+  const have = new Set(CAREER_CARS.map((c) => c.id))
+  for (const car of EVENT_DEALER_CARS) {
+    if (have.has(car.id)) continue
+    CAREER_CARS.push(car)
+    have.add(car.id)
+  }
+}
+// Official Kunos road, GT and race cars that fill each manufacturer's line-up.
+{
+  const have = new Set(CAREER_CARS.map((c) => c.id))
+  for (const car of ROAD_LINEUP_CARS) {
+    if (have.has(car.id)) continue
+    CAREER_CARS.push(car)
+    have.add(car.id)
+  }
+}
+// Common road mods that passed a live Assetto World page check.
+{
+  const have = new Set(CAREER_CARS.map((c) => c.id))
+  for (const car of [...ROAD_MOD_CARS, ...LMP_FORMULA_MOD_CARS]) {
+    if (have.has(car.id)) continue
+    CAREER_CARS.push(car)
+    have.add(car.id)
+  }
+}
+for (const car of CAREER_CARS) Object.assign(car, applyCatalogueFacts(car))
+// Older club and cup ids that the one-category de-duplication folded into the vintage catalogue car.
+for (const [alias, source] of [['rec-touring-bmw-m3-e30-group-a', 'vin-bmw-m3-gra'], ['rec-touring-mercedes-benz-190e-evo-ii', 'vin-merc-190e']] as const) {
+  const car = CAREER_CARS.find((c) => c.id === source)
+  if (car && !CAREER_CARS.some((c) => c.id === alias)) CAREER_CARS.push({ ...car, id: alias, dealerHidden: true })
+}
 export const careerCarById = (id: string) => CAREER_CARS.find((c) => c.id === id)
 
 // ───────────────────────────── garages & facilities
@@ -465,17 +556,18 @@ export const HELMET_DEFAULT_OWNED: HelmetLiveryId[] = ['hl-rookie']
 export type LicenceId = 'novice' | 'club' | 'national' | 'international' | 'rally-novice' | 'rally-club' | 'rally-national'
 export interface LicenceDef {
   id: LicenceId; path: 'circuit' | 'rally'; name: string; grade: number; price: number; eventTier: 1 | 2 | 3 | 4
+  fiaGrade?: string
   req: { programmeTests?: number; challenges?: number; cleanRaces?: number; rallyStages?: number; challengeTier?: string }
   blurb: string
 }
 export const LICENCES: LicenceDef[] = [
-  { id: 'novice', path: 'circuit', name: 'Apex Novice Permit', grade: 1, price: 0, eventTier: 1, req: {}, blurb: 'Free with your first garage. Tier 1 club events.' },
-  { id: 'club', path: 'circuit', name: 'Apex Club Licence', grade: 2, price: 1500, eventTier: 2, req: { programmeTests: 1, challenges: 2, cleanRaces: 3 }, blurb: 'Tier 2 events.' },
-  { id: 'national', path: 'circuit', name: 'Apex National Licence', grade: 3, price: 6000, eventTier: 3, req: { programmeTests: 3, challenges: 6, cleanRaces: 8 }, blurb: 'Tier 3 events and team contracts.' },
-  { id: 'international', path: 'circuit', name: 'Apex International Licence', grade: 4, price: 18000, eventTier: 4, req: { programmeTests: 6, challenges: 12, cleanRaces: 20, challengeTier: 'silver' }, blurb: 'Tier 4 Masters events.' },
-  { id: 'rally-novice', path: 'rally', name: 'Stage Rally Novice Card', grade: 1, price: 0, eventTier: 1, req: {}, blurb: 'Free. Tier 1 tarmac events.' },
-  { id: 'rally-club', path: 'rally', name: 'Stage Rally Club Licence', grade: 2, price: 1800, eventTier: 2, req: { programmeTests: 1, rallyStages: 6 }, blurb: 'Tier 2 events, gravel stages.' },
-  { id: 'rally-national', path: 'rally', name: 'National Rally Licence', grade: 3, price: 7000, eventTier: 4, req: { programmeTests: 3, rallyStages: 20, challenges: 4 }, blurb: 'Tier 3–4 events.' }
+  { id: 'novice', path: 'circuit', name: 'Apex Novice Permit', grade: 1, fiaGrade: 'FIA Grade D (National)', price: 0, eventTier: 1, req: {}, blurb: 'Free with your first garage. Grassroots club racing, Karting, Hot Hatch & One-Make Cups.' },
+  { id: 'club', path: 'circuit', name: 'Apex Club Licence', grade: 2, fiaGrade: 'FIA Grade C (ITC-C)', price: 1500, eventTier: 2, req: { programmeTests: 1, challenges: 2, cleanRaces: 3 }, blurb: 'FIA International Grade C equivalent. Touring Cars (BTCC / TCR), Junior Formula (F4 / Regional) & LMP3.' },
+  { id: 'national', path: 'circuit', name: 'Apex National Licence', grade: 3, fiaGrade: 'FIA Grade B (ITB)', price: 6000, eventTier: 3, req: { programmeTests: 3, challenges: 6, cleanRaces: 8 }, blurb: 'FIA International Grade B equivalent. GT4, GT3, LMP3, LMP2, Formula 3, Formula 2 & team contracts.' },
+  { id: 'international', path: 'circuit', name: 'Apex International Licence', grade: 4, fiaGrade: 'FIA Grade A / Super Licence', price: 18000, eventTier: 4, req: { programmeTests: 6, challenges: 12, cleanRaces: 20, challengeTier: 'silver' }, blurb: 'FIA Grade A / Super Licence tier. Endurance Hypercar prototypes (24h Le Mans) & Formula 1 (40+ SL pts).' },
+  { id: 'rally-novice', path: 'rally', name: 'Stage Rally Novice Card', grade: 1, fiaGrade: 'FIA Rally5 / Rally4', price: 0, eventTier: 1, req: {}, blurb: 'Free. Entry-level National 2WD tarmac & gravel rally stages (Rally5 / Rally4).' },
+  { id: 'rally-club', path: 'rally', name: 'Stage Rally Club Licence', grade: 2, fiaGrade: 'FIA ITC-R (Rally3)', price: 1800, eventTier: 2, req: { programmeTests: 1, rallyStages: 6 }, blurb: 'European & regional 4WD rally stages (Rally3).' },
+  { id: 'rally-national', path: 'rally', name: 'National Rally Licence', grade: 3, fiaGrade: 'FIA WRC2 / Rally1', price: 7000, eventTier: 4, req: { programmeTests: 3, rallyStages: 20, challenges: 4 }, blurb: 'International WRC2 & WRC Rally1 championship events.' }
 ]
 export const licenceById = (id: string) => LICENCES.find((l) => l.id === id)!
 
@@ -523,45 +615,37 @@ export interface SponsorDef {
   livery?: string
   exclusive?: boolean
   penalty?: string
+  logo?: string
 }
 export const SPONSORS: SponsorDef[] = [
-  { id: 'pitstop-cafe', name: 'Pitstop Café', colour: '#d97706', retainer: 120, minLicenceGrade: 0, level: 'grassroots', category: 'food', winBonus: 80, podiumBonus: 40, livery: 'Café sticker on the rear quarter', penalty: 'Miss two finish targets and the café ends the deal.', pitch: 'A local café that writes early. A short deal, paid every round you finish.',
-    objectives: [{ id: 'finish', label: 'Finish the race', pay: 60, kind: 'top-n', n: 16 }] },
-  { id: 'village-motors', name: 'Village Motors', colour: '#64748b', retainer: 150, minLicenceGrade: 0, level: 'grassroots', category: 'dealer', winBonus: 100, podiumBonus: 50, livery: 'Dealer name on the door', penalty: 'A DNF costs the next retainer.', pitch: 'The high-street garage. They want the car seen, not a title.',
-    objectives: [{ id: 'top8', label: 'Finish top 8', pay: 80, kind: 'top-n', n: 8 }] },
-  { id: 'local-tyres', name: 'High Street Tyres', colour: '#334155', retainer: 140, minLicenceGrade: 0, level: 'grassroots', category: 'tyres', winBonus: 90, podiumBonus: 45, livery: 'Tyre logo on both front wings', exclusive: true, penalty: 'No second tyre sponsor while this deal runs.', pitch: 'A tyre shop that wants exclusivity on the car.',
-    objectives: [{ id: 'clean3', label: '3 clean laps in a row', pay: 70, kind: 'clean-run', n: 3 }] },
-  { id: 'brakeline', name: 'Brakeline Pads', colour: '#ff2d55', retainer: 400, minLicenceGrade: 1, level: 'club', category: 'brakes', winBonus: 250, podiumBonus: 120, objectives: [{ id: 'clean5', label: '5 clean laps in a row in a race', pay: 300, kind: 'clean-run', n: 5 }, { id: 'top5', label: 'Finish top 5 vs pace targets', pay: 400, kind: 'top-n', n: 5 }] },
-  { id: 'kerbside', name: 'Kerbside Coffee', colour: '#c68a62', retainer: 300, minLicenceGrade: 1, level: 'club', category: 'food', winBonus: 180, podiumBonus: 90, objectives: [{ id: 'spread', label: 'Race lap spread under 1.2 s', pay: 350, kind: 'spread', n: 1.2 }, { id: 'all', label: 'Start every round this season', pay: 1200, kind: 'all-rounds', n: 0 }] },
-  { id: 'gridlock', name: 'Gridlock Insurance', colour: '#22d3ee', retainer: 700, minLicenceGrade: 2, objectives: [{ id: 'clean8', label: '8 clean laps in a row in a race', pay: 500, kind: 'clean-run', n: 8 }, { id: 'podium', label: 'Podium vs pace targets', pay: 700, kind: 'top-n', n: 3 }] },
-  { id: 'dustdevil', name: 'Dust Devil Tyres', colour: '#ffb020', retainer: 500, minLicenceGrade: 1, objectives: [{ id: 'stage', label: 'Beat the stage target on every stage of a rally', pay: 600, kind: 'stage-target', n: 0 }, { id: 'top3', label: 'Rally podium vs targets', pay: 600, kind: 'top-n', n: 3 }] },
-  // v1.5.36 (A4): twelve more fictional sponsors across all four tiers, with distinct contract archetypes
-  { id: 'pitlanepies', name: 'Pitlane Pies', colour: '#d9a441', retainer: 350, minLicenceGrade: 1, tier: 1, archetype: 'retainer', pitch: 'A family bakery from Oulton: modest money, paid every round, no drama.',
-    objectives: [{ id: 'all', label: 'Start every round this season', pay: 900, kind: 'all-rounds', n: 0 }, { id: 'spread', label: 'Race lap spread under 1.5 s', pay: 250, kind: 'spread', n: 1.5 }] },
-  { id: 'sparkplug', name: 'Sparkplug Energy', colour: '#a3e635', retainer: 120, minLicenceGrade: 1, tier: 1, archetype: 'podium-bonus', pitch: 'Tiny retainer, big money if you stand on the podium. Win and they go wild.',
-    objectives: [{ id: 'win', label: 'Win the race', pay: 1200, kind: 'top-n', n: 1 }, { id: 'podium', label: 'Podium finish', pay: 500, kind: 'top-n', n: 3 }] },
-  { id: 'telemetrix', name: 'Telemetrix Data', colour: '#38bdf8', retainer: 300, minLicenceGrade: 1, tier: 1, archetype: 'storyline', requiresFlag: 'dataDriven', pitch: 'A data-logging start-up. They only back drivers who work the data with their engineer.',
-    objectives: [{ id: 'spread', label: 'Race lap spread under 1.0 s', pay: 500, kind: 'spread', n: 1.0 }, { id: 'clean6', label: '6 clean laps in a row in a race', pay: 300, kind: 'clean-run', n: 6 }] },
-  { id: 'northfield', name: 'Northfield Building Society', colour: '#1e40af', retainer: 900, minLicenceGrade: 2, tier: 2, archetype: 'retainer', pitch: 'Old-fashioned and dependable: a steady cheque for showing up and finishing.',
-    objectives: [{ id: 'all', label: 'Start every round this season', pay: 2000, kind: 'all-rounds', n: 0 }, { id: 'top8', label: 'Finish in the top 8', pay: 300, kind: 'top-n', n: 8 }] },
-  { id: 'ironbridge', name: 'Ironbridge Oils', colour: '#f97316', retainer: 500, minLicenceGrade: 2, tier: 2, archetype: 'clean-driver', pitch: 'They pay for clean, tidy races. Every incident-free finish earns a bonus.',
-    objectives: [{ id: 'cleanrace', label: 'Finish a race with no incidents', pay: 700, kind: 'clean-race', n: 0 }, { id: 'clean10', label: '10 clean laps in a row in a race', pay: 500, kind: 'clean-run', n: 10 }] },
-  { id: 'pwmedia', name: 'Paddock Wire Media', colour: '#e11d48', retainer: 400, minLicenceGrade: 2, tier: 2, archetype: 'storyline', requiresFlag: 'mediaStar', pitch: 'The paddock news site. They want the driver who gives them headlines, so results matter.',
-    objectives: [{ id: 'podium', label: 'Podium finish', pay: 900, kind: 'top-n', n: 3 }, { id: 'win', label: 'Win the race', pay: 1500, kind: 'top-n', n: 1 }] },
-  { id: 'meridian', name: 'Meridian Watches', colour: '#cbd5e1', retainer: 1600, minLicenceGrade: 3, tier: 3, archetype: 'retainer', pitch: 'Swiss-style precision branding. A big retainer for a consistent, reliable season.',
-    objectives: [{ id: 'all', label: 'Start every round this season', pay: 3500, kind: 'all-rounds', n: 0 }, { id: 'spread', label: 'Race lap spread under 0.8 s', pay: 800, kind: 'spread', n: 0.8 }] },
-  { id: 'redshift', name: 'Redshift Telecom', colour: '#ef4444', retainer: 500, minLicenceGrade: 3, tier: 3, archetype: 'podium-bonus', pitch: 'High risk, high reward: a small retainer and a huge cheque for every win.',
-    objectives: [{ id: 'win', label: 'Win the race', pay: 4000, kind: 'top-n', n: 1 }, { id: 'podium', label: 'Podium finish', pay: 1800, kind: 'top-n', n: 3 }] },
-  { id: 'castleford', name: 'Castleford Insurance', colour: '#14b8a6', retainer: 1100, minLicenceGrade: 3, tier: 3, archetype: 'clean-driver', pitch: 'An insurer that hates repair bills. Clean races are worth real money here.',
-    objectives: [{ id: 'cleanrace', label: 'Finish a race with no incidents', pay: 1500, kind: 'clean-race', n: 0 }, { id: 'clean12', label: '12 clean laps in a row in a race', pay: 1000, kind: 'clean-run', n: 12 }] },
-  { id: 'aurora', name: 'Aurora Aviation', colour: '#818cf8', retainer: 3000, minLicenceGrade: 4, tier: 4, archetype: 'retainer', pitch: 'A private-jet operator. Masters money, paid steadily all season.',
-    objectives: [{ id: 'all', label: 'Start every round this season', pay: 6000, kind: 'all-rounds', n: 0 }, { id: 'top5', label: 'Finish in the top 5', pay: 1500, kind: 'top-n', n: 5 }] },
-  { id: 'zenith', name: 'Zenith Capital', colour: '#facc15', retainer: 1200, minLicenceGrade: 4, tier: 4, archetype: 'podium-bonus', pitch: 'A hedge fund that only cares about winning. Huge win bonus, little else.',
-    objectives: [{ id: 'win', label: 'Win the race', pay: 9000, kind: 'top-n', n: 1 }, { id: 'podium', label: 'Podium finish', pay: 4000, kind: 'top-n', n: 3 }] },
-  { id: 'albion', name: 'Albion Heritage Motors', colour: '#16a34a', retainer: 2500, minLicenceGrade: 4, tier: 4, archetype: 'storyline', requiresFlag: 'loyal', pitch: 'A British heritage marque that backs drivers who stayed loyal to their small team.',
-    objectives: [{ id: 'cleanrace', label: 'Finish a race with no incidents', pay: 2500, kind: 'clean-race', n: 0 }, { id: 'all', label: 'Start every round this season', pay: 5000, kind: 'all-rounds', n: 0 }] },
-  { id: 'vantage', name: 'Vantage Factory Partners', colour: '#0ea5e9', retainer: 3500, minLicenceGrade: 4, tier: 4, archetype: 'storyline', requiresFlag: 'factorySeat', pitch: 'The factory programme\'s commercial arm. Only for drivers who took a factory seat.',
-    objectives: [{ id: 'podium', label: 'Podium finish', pay: 3000, kind: 'top-n', n: 3 }, { id: 'clean8', label: '8 clean laps in a row in a race', pay: 1200, kind: 'clean-run', n: 8 }] }
+  { id: 'rw-halfords', name: 'Halfords', colour: '#f97316', retainer: 180, minLicenceGrade: 0, tier: 1, archetype: 'retainer', level: 'grassroots', category: 'retail', logo: 'halfords', winBonus: 80, podiumBonus: 40, livery: 'Halfords mark on the rear quarter', pitch: 'The high-street motor store. A small retainer for a car they can point at.',
+    objectives: [{ id: 'finish', label: 'Finish the race', pay: 80, kind: 'top-n', n: 16 }] },
+  { id: 'rw-demon', name: 'Demon Tweeks', colour: '#f97316', retainer: 400, minLicenceGrade: 1, tier: 1, archetype: 'clean-driver', level: 'club', category: 'parts', logo: 'demon', winBonus: 120, podiumBonus: 60, pitch: 'Race parts supplier. They pay when the car comes home clean.',
+    objectives: [{ id: 'clean3', label: '3 clean laps in a row', pay: 120, kind: 'clean-run', n: 3 }] },
+  { id: 'rw-motul', name: 'Motul', colour: '#d71920', retainer: 700, minLicenceGrade: 2, tier: 2, archetype: 'retainer', level: 'national', category: 'oil', logo: 'motul', winBonus: 400, podiumBonus: 200, pitch: 'Engine oil partner. Steady money for a full season of starts.',
+    objectives: [{ id: 'all', label: 'Start every round this season', pay: 1600, kind: 'all-rounds', n: 0 }] },
+  { id: 'rw-castrol', name: 'Castrol', colour: '#0b6b3a', retainer: 800, minLicenceGrade: 2, tier: 2, archetype: 'clean-driver', level: 'national', category: 'oil', logo: 'castrol', winBonus: 450, podiumBonus: 220, pitch: 'They want clean, tidy races and a car that finishes.',
+    objectives: [{ id: 'cleanrace', label: 'Finish a race with no incidents', pay: 900, kind: 'clean-race', n: 0 }] },
+  { id: 'rw-pirelli', name: 'Pirelli', colour: '#ffd100', retainer: 650, minLicenceGrade: 2, tier: 2, archetype: 'podium-bonus', level: 'national', category: 'tyres', logo: 'pirelli', exclusive: true, winBonus: 1400, podiumBonus: 700, livery: 'Pirelli mark on both front wings', penalty: 'No second tyre sponsor while this deal runs.', pitch: 'Tyre partner. Modest retainer, stronger money for a podium.',
+    objectives: [{ id: 'podium', label: 'Podium finish', pay: 1400, kind: 'top-n', n: 3 }, { id: 'stage', label: 'Beat the stage target on every stage of a rally', pay: 600, kind: 'stage-target', n: 0 }] },
+  { id: 'rw-brembo', name: 'Brembo', colour: '#c8102e', retainer: 1400, minLicenceGrade: 3, tier: 3, archetype: 'clean-driver', level: 'national', category: 'brakes', logo: 'brembo', winBonus: 800, podiumBonus: 400, pitch: 'Brake partner. Clean laps and incident-free finishes pay.',
+    objectives: [{ id: 'clean10', label: '10 clean laps in a row in a race', pay: 1200, kind: 'clean-run', n: 10 }, { id: 'top5', label: 'Finish top 5', pay: 400, kind: 'top-n', n: 5 }] },
+  { id: 'rw-sparco', name: 'Sparco', colour: '#e10600', retainer: 1100, minLicenceGrade: 3, tier: 3, archetype: 'storyline', level: 'national', category: 'kit', logo: 'sparco', requiresFlag: 'mediaStar', winBonus: 1500, podiumBonus: 900, pitch: 'Racewear partner. They want the driver who gives them headlines.',
+    objectives: [{ id: 'all', label: 'Start every round this season', pay: 2400, kind: 'all-rounds', n: 0 }, { id: 'podium', label: 'Podium finish', pay: 900, kind: 'top-n', n: 3 }] },
+  { id: 'rw-mobil1', name: 'Mobil 1', colour: '#0b1f4b', retainer: 1600, minLicenceGrade: 3, tier: 3, archetype: 'podium-bonus', level: 'international', category: 'oil', logo: 'mobil1', winBonus: 4000, podiumBonus: 2200, pitch: 'They pay properly when you stand on the podium.',
+    objectives: [{ id: 'podium', label: 'Podium finish', pay: 2200, kind: 'top-n', n: 3 }, { id: 'win', label: 'Win the race', pay: 4000, kind: 'top-n', n: 1 }] },
+  { id: 'rw-bosch', name: 'Bosch', colour: '#e20015', retainer: 1300, minLicenceGrade: 1, tier: 1, archetype: 'storyline', level: 'club', category: 'electronics', logo: 'bosch', requiresFlag: 'dataDriven', winBonus: 900, podiumBonus: 500, pitch: 'Electronics partner. They only back drivers who work the data.',
+    objectives: [{ id: 'top5', label: 'Finish top 5', pay: 900, kind: 'top-n', n: 5 }, { id: 'spread', label: 'Race lap spread under 1.0 s', pay: 500, kind: 'spread', n: 1 }] },
+  { id: 'rw-shell', name: 'Shell', colour: '#ffd500', retainer: 3200, minLicenceGrade: 4, tier: 4, archetype: 'retainer', level: 'international', category: 'fuel', logo: 'shell', winBonus: 2000, podiumBonus: 1000, pitch: 'Fuel partner at Masters level. A large retainer for a full season.',
+    objectives: [{ id: 'all', label: 'Start every round this season', pay: 6000, kind: 'all-rounds', n: 0 }] },
+  { id: 'rw-redbull', name: 'Red Bull', colour: '#1e3a8a', retainer: 1800, minLicenceGrade: 4, tier: 4, archetype: 'podium-bonus', level: 'international', category: 'energy', logo: 'redbull', winBonus: 9000, podiumBonus: 3500, pitch: 'Win bonus first. The retainer is secondary.',
+    objectives: [{ id: 'win', label: 'Win the race', pay: 9000, kind: 'top-n', n: 1 }, { id: 'podium', label: 'Podium finish', pay: 3500, kind: 'top-n', n: 3 }] },
+  { id: 'rw-michelin', name: 'Michelin', colour: '#003da5', retainer: 2800, minLicenceGrade: 4, tier: 4, archetype: 'storyline', level: 'international', category: 'tyres', logo: 'michelin', exclusive: true, requiresFlag: 'loyal', winBonus: 2500, podiumBonus: 1200, pitch: 'Endurance tyre partner. They back drivers who stayed loyal to their team.',
+    objectives: [{ id: 'cleanrace', label: 'Finish a race with no incidents', pay: 2500, kind: 'clean-race', n: 0 }] },
+  { id: 'rw-rolex', name: 'Rolex', colour: '#0b3d2e', retainer: 3600, minLicenceGrade: 4, tier: 4, archetype: 'storyline', level: 'international', category: 'watch', logo: 'rolex', requiresFlag: 'factorySeat', winBonus: 3000, podiumBonus: 1800, pitch: 'Timing partner. Masters money for a factory-seat season.',
+    objectives: [{ id: 'all', label: 'Start every round this season', pay: 7000, kind: 'all-rounds', n: 0 }, { id: 'top5', label: 'Finish in the top 5', pay: 1800, kind: 'top-n', n: 5 }] },
+  { id: 'rw-monster', name: 'Monster Energy', colour: '#84cc16', retainer: 1500, minLicenceGrade: 4, tier: 4, archetype: 'podium-bonus', level: 'international', category: 'energy', logo: 'monster', winBonus: 5000, podiumBonus: 2000, pitch: 'Tiny patience, big money if you stand on the podium.',
+    objectives: [{ id: 'win', label: 'Win the race', pay: 5000, kind: 'top-n', n: 1 }, { id: 'podium', label: 'Podium finish', pay: 2000, kind: 'top-n', n: 3 }] }
 ]
 /** Tier of a sponsor (the original four: their licence grade). */
 export const sponsorTier = (d: SponsorDef): SponsorTier => (d.tier ?? (Math.max(1, Math.min(4, d.minLicenceGrade)) as SponsorTier))
@@ -578,17 +662,32 @@ export function sponsorUnlockText(d: SponsorDef): string {
   return `${SPONSOR_TIER_LABEL[t]} tier · licence grade ${d.minLicenceGrade}+${d.requiresFlag ? ' · storyline deal (unlocked by a story choice)' : ''}`
 }
 
-export interface TeamDef { id: string; name: string; colour: string; series: SeriesId[]; minGrade: number; salary: number; coversEntry: boolean; clause: string }
+export interface TeamDef { id: string; name: string; colour: string; series: SeriesId[]; minGrade: number; salary: number; coversEntry: boolean; clause: string; logo?: string; brand?: string }
 export const TEAMS: TeamDef[] = [
-  { id: 'redline', name: 'Redline Motorsport', colour: '#ff2d55', series: ['hothatch', 'vwclub'], minGrade: 2, salary: 600, coversEntry: true, clause: 'Average finish P6 or better vs pace targets.' },
-  { id: 'northern', name: 'Northern Lights Racing', colour: '#22d3ee', series: ['kart', 'hothatch'], minGrade: 2, salary: 500, coversEntry: true, clause: 'No more than 2 races with incidents per season.' },
-  { id: 'gravelworks', name: 'Gravelworks Rally Team', colour: '#ffb020', series: ['rally'], minGrade: 2, salary: 650, coversEntry: true, clause: 'Beat the stage target on half the stages.' },
-  { id: 'apexworks', name: 'Apex Works', colour: '#a78bfa', series: ['hothatch', 'kart', 'vwclub', 'rally'], minGrade: 3, salary: 1400, coversEntry: true, clause: 'Podium in the championship vs pace targets.' },
-  // v1.5.36 (A1/A3) later-tier teams: GT4 / GT3, Formula, Endurance and a factory GT programme
-  { id: 'vortexgt', name: 'Vortex GT Racing', colour: '#f472b6', series: ['gt4', 'gt3', 'supercar', 'touring'], minGrade: 3, salary: 2200, coversEntry: true, clause: 'Average finish P5 or better in GT races.' },
-  { id: 'kestrel', name: 'Kestrel Formula Team', colour: '#facc15', series: ['formula', 'f3', 'f2', 'f1'], minGrade: 3, salary: 2000, coversEntry: true, clause: 'Beat your teammate in the championship.' },
-  { id: 'halcyon', name: 'Halcyon Endurance', colour: '#c084fc', series: ['endurance', 'hypercar', 'gt3'], minGrade: 4, salary: 4200, coversEntry: true, clause: 'Finish every race: no DNFs.' },
-  { id: 'apexfactory', name: 'Apex Factory GT', colour: '#0ea5e9', series: ['gt3', 'supercar', 'hypercar', 'endurance', 'f1'], minGrade: 4, salary: 6000, coversEntry: true, clause: 'Podium in the championship.' }
+  { id: 'rw-dynamics', name: 'Team Dynamics', colour: '#e10600', series: ['touring', 'hothatch'], minGrade: 2, salary: 900, coversEntry: true, clause: 'Average finish P6 or better in touring cars.', logo: 'dynamics', brand: 'honda' },
+  { id: 'rw-wsr', name: 'West Surrey Racing', colour: '#1c69d4', series: ['touring'], minGrade: 2, salary: 950, coversEntry: true, clause: 'Podium in the touring championship.', logo: 'wsr', brand: 'bmw' },
+  { id: 'rw-motorbase', name: 'Motorbase Performance', colour: '#1d4ed8', series: ['touring'], minGrade: 2, salary: 880, coversEntry: true, clause: 'Finish every touring round you start.', logo: 'motorbase', brand: 'ford' },
+  { id: 'rw-msport', name: 'M-Sport', colour: '#1d4ed8', series: ['rally'], minGrade: 2, salary: 650, coversEntry: true, clause: 'Beat the stage target on half the stages.', logo: 'msport', brand: 'ford' },
+  { id: 'rw-tgr', name: 'Toyota Gazoo Racing', colour: '#eb0a1e', series: ['rally'], minGrade: 3, salary: 1400, coversEntry: true, clause: 'Podium on a rally.', logo: 'tgr', brand: 'toyota' },
+  { id: 'rw-hyundai', name: 'Hyundai Motorsport', colour: '#002c5f', series: ['rally'], minGrade: 3, salary: 1300, coversEntry: true, clause: 'Finish every stage you start.', logo: 'hyundai-motorsport', brand: 'hyundai' },
+  { id: 'rw-akkodis', name: 'Akkodis ASP', colour: '#00a19c', series: ['gt3', 'endurance', 'gt4'], minGrade: 3, salary: 2800, coversEntry: true, clause: 'Average finish P5 or better in the Mercedes.', logo: 'akkodis', brand: 'mercedes' },
+  { id: 'rw-craft', name: 'Craft-Bamboo Racing', colour: '#9ca3af', series: ['gt3', 'endurance'], minGrade: 3, salary: 2600, coversEntry: true, clause: 'Finish every GT race you start.', logo: 'craft', brand: 'mercedes' },
+  { id: 'rw-afcorse', name: 'AF Corse', colour: '#f5d000', series: ['gt3', 'endurance', 'supercar'], minGrade: 3, salary: 3000, coversEntry: true, clause: 'Podium in the championship.', logo: 'afcorse', brand: 'ferrari' },
+  { id: 'rw-manthey', name: 'Manthey Racing', colour: '#e5e7eb', series: ['gt3', 'endurance', 'gt4'], minGrade: 3, salary: 3100, coversEntry: true, clause: 'Beat your teammate in the championship.', logo: 'manthey', brand: 'porsche' },
+  { id: 'rw-wrt', name: 'Team WRT', colour: '#1c69d4', series: ['gt3', 'gt4', 'endurance'], minGrade: 3, salary: 2900, coversEntry: true, clause: 'Average finish P5 or better.', logo: 'wrt', brand: 'bmw' },
+  { id: 'rw-rowe', name: 'Walkenhorst Motorsport', colour: '#1c69d4', series: ['gt3', 'endurance'], minGrade: 3, salary: 2500, coversEntry: true, clause: 'No more than 1 DNF in the season.', logo: 'walkenhorst', brand: 'bmw' },
+  { id: 'rw-ironlynx', name: 'Iron Lynx', colour: '#f5d000', series: ['gt3', 'endurance'], minGrade: 3, salary: 2700, coversEntry: true, clause: 'Finish every race: no DNFs.', logo: 'ironlynx', brand: 'lamborghini' },
+  { id: 'rw-garage59', name: 'Garage 59', colour: '#ff8000', series: ['gt3', 'gt4'], minGrade: 3, salary: 2400, coversEntry: true, clause: 'Average finish P6 or better.', logo: 'garage59', brand: 'mclaren' },
+  { id: 'rw-pfaff', name: 'Pfaff Motorsports', colour: '#d5001c', series: ['gt3', 'endurance'], minGrade: 3, salary: 2550, coversEntry: true, clause: 'Podium at least twice in the season.', logo: 'pfaff', brand: 'porsche' },
+  { id: 'rw-prema', name: 'PREMA Racing', colour: '#e10600', series: ['f2', 'f3', 'formula'], minGrade: 3, salary: 2000, coversEntry: true, clause: 'Beat your teammate in the championship.', logo: 'prema', brand: 'prema' },
+  { id: 'rw-art', name: 'ART Grand Prix', colour: '#e10600', series: ['f2', 'f3'], minGrade: 3, salary: 1900, coversEntry: true, clause: 'Score points in every round you start.', logo: 'art', brand: 'art' },
+  { id: 'rw-hitech', name: 'Hitech', colour: '#00a3e0', series: ['f2', 'f3'], minGrade: 3, salary: 1850, coversEntry: true, clause: 'Beat your teammate in the championship.', logo: 'hitech', brand: 'hitech' },
+  { id: 'rw-mp', name: 'MP Motorsport', colour: '#ff6a00', series: ['f2', 'f3'], minGrade: 3, salary: 1800, coversEntry: true, clause: 'Podium in the championship.', logo: 'mp', brand: 'mp' },
+  { id: 'rw-trident', name: 'Trident', colour: '#1d4ed8', series: ['f2', 'f3'], minGrade: 3, salary: 1750, coversEntry: true, clause: 'Finish every round you start.', logo: 'trident', brand: 'trident' },
+  { id: 'rw-ferrari-f1', name: 'Scuderia Ferrari', colour: '#dc0000', series: ['f1', 'formula'], minGrade: 4, salary: 7000, coversEntry: true, clause: 'Podium in the championship.', logo: 'ferrari', brand: 'ferrari' },
+  { id: 'rw-mercedes-f1', name: 'Mercedes-AMG Petronas', colour: '#00d2be', series: ['f1', 'formula'], minGrade: 4, salary: 7200, coversEntry: true, clause: 'Beat your teammate in the championship.', logo: 'mercedes', brand: 'mercedes' },
+  { id: 'rw-redbull-f1', name: 'Oracle Red Bull Racing', colour: '#1e3a8a', series: ['f1', 'formula'], minGrade: 4, salary: 7400, coversEntry: true, clause: 'Win the championship.', logo: 'redbullteam', brand: 'redbull' },
+  { id: 'rw-mclaren-f1', name: 'McLaren Formula 1 Team', colour: '#ff8000', series: ['f1', 'formula'], minGrade: 4, salary: 7100, coversEntry: true, clause: 'Podium in the championship.', logo: 'mclaren', brand: 'mclaren' }
 ]
 
 export const RIVAL_NAMES = ['Tommy Vance', 'Priya Halden', 'Jonah Krell', 'Ana Ruiz', 'Callum Reid', 'Niamh Doyle', 'Felix Brandt', 'Sofia Marchetti', 'Owen Pryce', 'Kenji Arai', 'Lena Vos', 'Marcus Hale', 'Isla Fenwick', 'Dario Conti', 'Freya Lund']
@@ -608,19 +707,28 @@ export function rivalNamePool(region?: string | null): { main: string[]; extra: 
 export interface EventTierDef { tier: 1 | 2 | 3 | 4; name: string; entry: number; prize: number[]; raceLaps: number; qualiLaps: number; practiceLaps: number; stages: number }
 /** prize[] = credits for P1..P12 vs pace targets. */
 export const EVENT_TIERS: EventTierDef[] = [
-  { tier: 1, name: 'Clubman', entry: 150, prize: [1600, 1200, 1000, 850, 750, 650, 560, 480, 400, 340, 280, 240], raceLaps: 10, qualiLaps: 3, practiceLaps: 5, stages: 3 },
-  { tier: 2, name: 'Intermediate', entry: 400, prize: [3200, 2400, 1900, 1600, 1400, 1200, 1000, 860, 720, 600, 500, 420], raceLaps: 15, qualiLaps: 3, practiceLaps: 6, stages: 4 },
-  { tier: 3, name: 'Expert', entry: 900, prize: [6200, 4600, 3700, 3100, 2600, 2200, 1900, 1600, 1350, 1150, 950, 800], raceLaps: 20, qualiLaps: 3, practiceLaps: 6, stages: 5 },
-  { tier: 4, name: 'Masters', entry: 1800, prize: [11000, 8200, 6600, 5500, 4700, 4000, 3400, 2900, 2450, 2050, 1700, 1400], raceLaps: 25, qualiLaps: 3, practiceLaps: 8, stages: 6 }
+  // Per-race purses and the Clubman/Intermediate/Expert/Masters entry fees below are flagged estimates.
+  // Published figures that were verified are season fees or season awards, not these per-race purses:
+  // British F4 2026 registration £27,500 per car (BARC 2026 sporting regulations).
+  // GT4 European Series 2026 €34,000 full season and €6,200 per event, excluding VAT.
+  // GT World Challenge Europe 2026 €95,000 full season for Pro/Gold/Silver.
+  // BTCC 2024 driver registration £26,410 plus VAT.
+  // British F4 2026 pays cup winners £25,000 toward the next season (https://fiaformula4.com/prizes/).
+  // Race wins stay estimated so a club season can still fund the next real-priced car.
+  { tier: 1, name: 'Clubman', entry: 150, prize: [2000, 1400, 1000, 800, 700, 600, 500, 400, 320, 260, 200, 150], raceLaps: 10, qualiLaps: 3, practiceLaps: 5, stages: 3 },
+  { tier: 2, name: 'Intermediate', entry: 400, prize: [4000, 2800, 2000, 1600, 1400, 1200, 1000, 800, 640, 520, 400, 300], raceLaps: 15, qualiLaps: 3, practiceLaps: 6, stages: 4 },
+  { tier: 3, name: 'Expert', entry: 900, prize: [8000, 5600, 4000, 3200, 2800, 2400, 2000, 1600, 1280, 1040, 800, 600], raceLaps: 20, qualiLaps: 3, practiceLaps: 6, stages: 5 },
+  { tier: 4, name: 'Masters', entry: 1800, prize: [25000, 12000, 8000, 5000, 4000, 3000, 2500, 2000, 1500, 1000, 750, 500], raceLaps: 25, qualiLaps: 3, practiceLaps: 8, stages: 6 }
 ]
 /** One-make cup prize money for P1..P12 (moved here from cup.ts in v1.5.6 so the repair cap can see it; cup.ts re-exports it). */
 export const CUP_PRIZE = [1100, 850, 700, 580, 500, 430, 370, 320, 270, 230, 190, 160]
 /** Season championship prize. Clubman hot hatch title is 16,000. P2 is 55% and P3 is 30%. Rounded to 100. */
-export const CHAMPIONSHIP_BASE = 16000
+/** Championship prize. Clubman title is the published British F4 2026 cup contribution of £25,000. Higher tiers scale from that figure. */
+export const CHAMPIONSHIP_BASE = 25000
 export const CHAMPIONSHIP_TIER = [1, 1.75, 3, 5.5] as const
 export const CHAMPIONSHIP_PLACE = [1, 0.55, 0.3] as const
 export const SERIES_PRIZE_FACTOR: Record<string, number> = {
-  kart: 0.75, hothatch: 1, vwclub: 1, rally: 1.15, touring: 1.5, gt4: 2.2, formula: 3.2, gt3: 3.6, endurance: 4.2
+  kart: 0.75, hothatch: 1, vwclub: 1, rally: 1.15, transit: 0.9, offroad: 1.2, pickup: 1.25, suv: 1.35, touring: 1.5, gt4: 2.2, formula: 3.2, gt3: 3.6, endurance: 4.2
 }
 export function championshipPrize(series: string, tier: number, position: number): number {
   if (position < 1 || position > 3) return 0
@@ -643,11 +751,28 @@ export const POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1, 0, 0]
 export const pointsForPlace = (position: number) => POINTS[position - 1] ?? 0
 export const CLEAN_LAP_BONUS = 25
 export const CONSISTENCY_BONUS = 200
-/** Per-event consumables by series: tyres (one set) and fuel. */
+/**
+ * Per-event consumables. Touring, GT4, GT3 and endurance tyre sets use the Michelin
+ * 24H Series 2026 price list, excluding VAT, four tyres, converted at 1 EUR = 0.83448 GBP:
+ * touring 24/61-17 Pilot Sport GT S8M €408; GT4 30/68-18 Pilot Sport Cup GT H2 €601;
+ * GT3 and endurance 31/71-18 Pilot Sport Cup GT H2 €652.
+ * https://www.24hseries.com/gfx/TEAM%20INFO/05%20Michelin%20Tyres/Michelin_24H_SERIES_tyre_prices_2026.pdf
+ * Fuel uses the DESNZ UK unleaded pump price of 148.3p/litre on 21 Dec 2026
+ * (https://assets.publishing.service.gov.uk/media/6b2942e9151adcdc01d0cbb5/Weekly_Fuel_Prices_21-12-26.xlsx).
+ * Litres per event, and tyre/fuel figures for series with no published set price, stay flagged estimates.
+ * Published season entry fees, not used as the per-race club fee: British F4 2026 £27,500
+ * (BARC sporting regulations); GT4 European Series 2026 €34,000 season / €6,200 event;
+ * GT World Challenge Europe 2026 €95,000 season; BTCC 2024 driver registration £26,410 + VAT.
+ */
 export const CONSUMABLES: Record<SeriesId, { tyreSet: number; fuel: number }> = withClubs({
-  hothatch: { tyreSet: 220, fuel: 60 }, kart: { tyreSet: 140, fuel: 20 }, vwclub: { tyreSet: 180, fuel: 50 }, rally: { tyreSet: 260, fuel: 70 },
-  touring: { tyreSet: 420, fuel: 120 }, gt4: { tyreSet: 700, fuel: 180 }, gt3: { tyreSet: 1400, fuel: 300 }, supercar: { tyreSet: 1100, fuel: 240 }, hypercar: { tyreSet: 1900, fuel: 420 }, endurance: { tyreSet: 2200, fuel: 520 }, formula: { tyreSet: 900, fuel: 160 }, f3: { tyreSet: 750, fuel: 140 }, f2: { tyreSet: 1200, fuel: 220 }, f1: { tyreSet: 2400, fuel: 380 }
+  hothatch: { tyreSet: 220, fuel: 60 }, kart: { tyreSet: 140, fuel: 20 }, vwclub: { tyreSet: 180, fuel: 50 }, rally: { tyreSet: 260, fuel: 70 }, transit: { tyreSet: 200, fuel: 80 }, offroad: { tyreSet: 280, fuel: 90 }, pickup: { tyreSet: 300, fuel: 100 }, suv: { tyreSet: 320, fuel: 100 },
+  touring: { tyreSet: 1362, fuel: 120 }, gt4: { tyreSet: 2006, fuel: 180 }, gt3: { tyreSet: 2176, fuel: 300 }, lmp3: { tyreSet: 1950, fuel: 340 }, lmp2: { tyreSet: 2100, fuel: 420 }, supercar: { tyreSet: 1100, fuel: 240 }, hypercar: { tyreSet: 1900, fuel: 420 }, endurance: { tyreSet: 2176, fuel: 520 }, formula: { tyreSet: 900, fuel: 160 }, f3: { tyreSet: 750, fuel: 140 }, f2: { tyreSet: 1200, fuel: 220 }, f1: { tyreSet: 2400, fuel: 380 }
 })
+/** Sponsor retainers and team salaries remain flagged estimates. No published club retainer or driver salary was verified for these named deals.
+ * Published club kart meeting fees, not used as the shared Clubman entry: Camberley Kart Club 2026 £65 members / £75 non-members;
+ * Forest Edge Kart Club 2026 £65 / £75; Hunts Kart Racing Club 2026 £80 / £90; Dunkeswell Kart Club 2026 £85 / £95.
+ * The career Clubman entry stays £150 because one fee covers kart, hatch, VW club and rally, and no single published figure covers all four.
+ */
 /** Wear per event as a fraction of car price (plus repairs per incident). */
 export const MAINTENANCE_RATE = 0.012
 export const REPAIR_PER_INCIDENT = 0.004
@@ -656,17 +781,21 @@ export const REPAIR_PER_INCIDENT = 0.004
 export const TRAVEL = { domestic: { km: 250, cost: 90 }, europe: { km: 1300, cost: 380 }, far: { km: 9000, cost: 900 } }
 export const EU = new Set(['IE', 'FR', 'BE', 'NL', 'DE', 'IT', 'ES', 'PT', 'AT', 'CH', 'DK', 'SE', 'NO', 'FI', 'PL', 'CZ', 'HU', 'SK', 'SI', 'HR', 'LU', 'MC', 'GR', 'EE', 'LV', 'LT'])
 
-/** Starting money: cheapest garage + cheapest starter car + small change (3–8%). */
-export const STARTING_CREDITS = 19000
+/**
+ * Starting money. Garage lock-up is £12,000. The cheapest verified starter used for the opening buy
+ * is a flagged kart estimate, so the grant covers the lock-up, that starter, and a small remainder.
+ * Real road-car list prices are higher than the old fictional ladder; see catalogueOverlay.ts.
+ */
+export const STARTING_CREDITS = 78000
 export const ROOKIE_LOAN = { amount: 5000, repayRate: 0.15, maxPerSeason: 1 }
 export const SPONSOR_BAILOUT = { amount: 2500, threshold: 400 }
 /** v1.5.5: cars sell for 50% of the purchase price and 50% of upgrades (engine.ts sellValue) */
 export const RESALE = { car: 0.5, upgrades: 0.5 }
 /** Travel multiplier by series: karts fit in a van with no trailer. */
-export const SERIES_TRAVEL: Record<SeriesId, number> = withClubs({ hothatch: 1, kart: 0.5, vwclub: 1, rally: 1.1, touring: 1.2, gt4: 1.5, gt3: 2, supercar: 1.8, hypercar: 2.4, endurance: 2.5, formula: 1.8, f3: 1.5, f2: 2, f1: 2.8 })
+export const SERIES_TRAVEL: Record<SeriesId, number> = withClubs({ hothatch: 1, kart: 0.5, vwclub: 1, rally: 1.1, transit: 1, offroad: 1.2, pickup: 1.25, suv: 1.3, touring: 1.2, gt4: 1.5, gt3: 2, lmp3: 2.1, lmp2: 2.3, supercar: 1.8, hypercar: 2.4, endurance: 2.5, formula: 1.8, f3: 1.5, f2: 2, f1: 2.8 })
 
 /** Setup systems unlocked at a stage (cumulative: a Stage 2 car also gets Street and Stage 1 advice). */
 export const unlockedSystems = (stage: Stage) => STAGES.slice(0, STAGES.indexOf(stage) + 1).flatMap((s) => STAGE_SETUP_FOCUS[s].systems)
 
 export const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
-export const BODY: Record<SeriesId, CareerCar['body']> = withClubs<CareerCar['body']>({ hothatch: 'hatch', kart: 'kart', vwclub: 'hatch', rally: 'rally', touring: 'coupe', gt4: 'coupe', gt3: 'coupe', supercar: 'coupe', hypercar: 'coupe', endurance: 'proto', formula: 'formula', f3: 'formula', f2: 'formula', f1: 'formula' })
+export const BODY: Record<SeriesId, CareerCar['body']> = withClubs<CareerCar['body']>({ hothatch: 'hatch', kart: 'kart', vwclub: 'hatch', rally: 'rally', transit: 'hatch', offroad: 'rally', pickup: 'rally', suv: 'rally', touring: 'coupe', gt4: 'coupe', gt3: 'coupe', lmp3: 'proto', lmp2: 'proto', supercar: 'coupe', hypercar: 'coupe', endurance: 'proto', formula: 'formula', f3: 'formula', f2: 'formula', f1: 'formula' })

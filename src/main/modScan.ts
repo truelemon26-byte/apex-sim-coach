@@ -4,6 +4,10 @@
 import { promises as fs } from 'fs'
 import { join } from 'path'
 import type { AcContentScan } from '../shared/career/modDeps'
+import { beginContentScan } from './contentGate'
+
+let cachedScan: AcContentScan | null = null
+export function cachedAcContent(): AcContentScan | null { return cachedScan }
 
 async function subdirs(p: string): Promise<string[]> {
   try { return (await fs.readdir(p, { withFileTypes: true })).filter((d) => d.isDirectory()).map((d) => d.name) } catch { return [] }
@@ -19,12 +23,14 @@ export async function trackLayouts(trackDir: string): Promise<string[]> {
 }
 
 export async function scanAcContent(acRoot: string | null, now = () => new Date().toISOString()): Promise<AcContentScan> {
-  if (!acRoot) return { acRoot: null, cars: [], tracks: [], scannedAt: now() }
+  if (!beginContentScan('mods')) return cachedScan ?? { acRoot: null, cars: [], tracks: [], scannedAt: now() }
+  if (!acRoot) { cachedScan = { acRoot: null, cars: [], tracks: [], scannedAt: now() }; return cachedScan }
   try {
     await fs.access(join(acRoot, 'content'))
-  } catch { return { acRoot: null, cars: [], tracks: [], scannedAt: now(), error: `No content folder in ${acRoot}` } }
+  } catch { cachedScan = { acRoot: null, cars: [], tracks: [], scannedAt: now(), error: `No content folder in ${acRoot}` }; return cachedScan }
   const cars = await subdirs(join(acRoot, 'content', 'cars'))
   const tracks: AcContentScan['tracks'] = []
   for (const folder of await subdirs(join(acRoot, 'content', 'tracks'))) tracks.push({ folder, layouts: await trackLayouts(join(acRoot, 'content', 'tracks', folder)) })
-  return { acRoot, cars: cars.sort(), tracks: tracks.sort((a, b) => a.folder.localeCompare(b.folder)), scannedAt: now() }
+  cachedScan = { acRoot, cars: cars.sort(), tracks: tracks.sort((a, b) => a.folder.localeCompare(b.folder)), scannedAt: now() }
+  return cachedScan
 }

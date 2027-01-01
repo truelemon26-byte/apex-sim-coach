@@ -7,6 +7,7 @@ import { useCalm } from '../../lib/motion'
 import { disposeObject3D, disposeRenderer } from '../../lib/threeDispose'
 import type { LicenceDef } from '@shared/career'
 import { licenceModelFor, licenceModelUrl } from '@shared/career/licenceModels'
+import { fitLicenceModel } from '@shared/career/licenceFit'
 
 const COLOUR: Record<string, string> = {
   novice: '#9aa3b5', club: '#35f29a', national: '#3b82f6', international: '#ffd23f',
@@ -51,30 +52,36 @@ export function LicenceReveal({ l, onDone }: { l: LicenceDef; onDone?: () => voi
       r.outputColorSpace = T.SRGBColorSpace
       el.appendChild(r.domElement)
       const scene = new T.Scene()
-      const cam = new T.PerspectiveCamera(32, (el.clientWidth || 420) / (el.clientHeight || 320), 0.01, 20)
-      cam.position.set(0, 0.15, 2.2)
+      const w = el.clientWidth || 420
+      const h = el.clientHeight || 320
+      const cam = new T.PerspectiveCamera(32, w / h, 0.01, 50)
       scene.add(new T.HemisphereLight(0xffffff, 0x222233, 1.1))
       const key = new T.DirectionalLight(0xffffff, 1.6); key.position.set(2, 3, 2); scene.add(key)
       const rim = new T.PointLight(colour, 8, 6); rim.position.set(-1.5, 0.5, -1); scene.add(rim)
       const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder)
       const gltf = await loader.loadAsync(url).catch(() => null)
       if (!gltf) return // missing / broken file: the flat licence card stays
-      model = gltf.scene
+      const pivot = new T.Group()
+      model = pivot
       if (dead) { disposeObject3D(gltf.scene); return }
       const root = gltf.scene
       const box = new T.Box3().setFromObject(root)
       const size = box.getSize(new T.Vector3()); const centre = box.getCenter(new T.Vector3())
-      root.position.sub(centre)
-      const s = 1.4 / Math.max(size.x, size.y, size.z)
-      root.scale.setScalar(s)
-      root.position.y = -0.6
-      scene.add(root)
+      const fit = fitLicenceModel({ size, centre, aspect: w / h, fovDeg: 32, fill: 0.78 })
+      root.scale.setScalar(fit.scale)
+      root.position.set(fit.offset.x, fit.offset.y, fit.offset.z)
+      pivot.add(root)
+      pivot.position.y = reduce ? 0 : -0.45
+      scene.add(pivot)
+      cam.position.set(0, 0, fit.cameraZ)
+      cam.lookAt(0, 0, 0)
+      cam.updateProjectionMatrix()
       const t0 = performance.now()
       const loop = () => {
         if (dead) return
         const t = (performance.now() - t0) / 1000
-        root.rotation.y = reduce ? 0.5 : t * 0.45
-        root.position.y = reduce ? 0 : -0.6 + Math.min(0.6, t * 0.8)
+        pivot.rotation.y = reduce ? 0.45 : t * 0.45
+        pivot.position.y = reduce ? 0 : -0.45 + Math.min(0.45, t * 0.6)
         r.render(scene, cam)
         if (!reduce) raf = requestAnimationFrame(loop)
       }

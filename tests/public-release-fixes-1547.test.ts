@@ -40,7 +40,7 @@ const AT = '2027-01-04T10:00:00Z'
 
 function baseState(): CareerState {
   let st = startCareer(emptyCareer(), AT)
-  st = { ...st, credits: 5_000_000, licences: ['novice', 'club', 'national', 'international', 'rally-novice'] }
+  st = { ...st, credits: 20_000_000, licences: ['novice', 'club', 'national', 'international', 'rally-novice'] }
   st = buyGarage(st, 'compound')
   return st
 }
@@ -75,15 +75,15 @@ describe('v1.5.47 public-release fixes', () => {
     expect(st.ladder?.region).toBe('british')
   })
 
-  it('Dealership lock: locked-class cars cannot be purchased early', () => {
+  it('Dealership: any car can be bought with credits, including cars from a locked class', () => {
     const st = baseState()
     const enduranceCar = allCareerCars([]).find((c) => c.series === 'endurance')!
     const f1Car = allCareerCars([]).find((c) => c.series === 'f1')!
     const gt3Car = allCareerCars([]).find((c) => c.series === 'gt3')!
-    expect(() => buyCar(st, enduranceCar)).toThrow(/Locked/i)
-    expect(() => buyCar(st, f1Car)).toThrow(/Locked/i)
-    expect(() => buyCar(st, gt3Car)).toThrow(/Locked/i)
-    // Starter class (Hot Hatch) remains purchasable
+    expect(() => buyCar(st, enduranceCar)).not.toThrow()
+    expect(() => buyCar(st, f1Car)).toThrow(/Formula/i)
+    expect(() => buyCar(st, f1Car, undefined, { fromAuction: true })).not.toThrow()
+    expect(() => buyCar(st, gt3Car)).not.toThrow()
     expect(() => buyCar(st, careerCarById('hh-abarth500')!)).not.toThrow()
   })
 
@@ -228,14 +228,14 @@ describe('v1.5.47 follow-up: remaining labels and other launch paths', () => {
 describe('Apex Career Sim Beta 1.0 rename', () => {
   it('shows Apex Career Sim Beta 1.0 and keeps internal version numeric', async () => {
     const v = await import('../src/shared/appVersion')
-    expect(v.APP_VERSION).toBe('1.0.54')
+    expect(v.APP_VERSION).toBe('1.0.56')
     expect(v.APP_TITLE).toBe('Apex Career Sim Beta 1.0')
     const pkg = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8'))
     expect(pkg.productName).toBe('Apex Career Sim')
     expect(pkg.name).toBe('apex-sim-coach')
     const yml = readFileSync(resolve(ROOT, 'electron-builder.yml'), 'utf8')
     expect(yml).toContain('productName: Apex Career Sim')
-    expect(yml).toContain('artifactName: Apex-Career-Sim-Beta-${version}-Setup.')
+    expect(yml).toContain('artifactName: Apex-Career-Sim-Drive-${version}-drive-22-Setup.')
     expect(readFileSync(resolve(ROOT, 'src/main/index.ts'), 'utf8')).toContain("app.setPath('userData', join(app.getPath('appData'), 'Apex Sim Coach'))")
   })
 

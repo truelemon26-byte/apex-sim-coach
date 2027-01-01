@@ -4,10 +4,14 @@ import { APP_TITLE } from '../shared/appVersion'
 import { ElevenKeyStore, ElevenVoiceCache, elevenQuota } from './elevenlabs'
 import { elevenSettings, elevenUsable, type ElevenKind } from '../shared/voice/eleven'
 import { ContentWatcher } from './contentWatch'
+import { contentFingerprint, fingerprintMatches, type ContentFingerprint } from './contentCache'
+import { contentSessionActive, setContentSessionActive } from './contentGate'
+import { scanAcContent } from './modScan'
 import { crashHint } from './ac/crash'
-import { installCrashHandlers, log } from './log'
+import { flushLogs, installCrashHandlers, log } from './log'
 import { installGlobalFetchGuard, installSessionGuard } from './netGuard'
 import { basename, join } from 'path'
+import { spawn } from 'child_process'
 import { homedir } from 'os'
 import { existsSync, readdirSync } from 'fs'
 import { pathToFileURL } from 'url'
@@ -28,22 +32,27 @@ import { parseIbt } from './telemetry/decoders/iracing'
 import { LapRecorder } from '../shared/recorder'
 import type { DriverProfile, Session, Settings, SimId, TelemetryFrame } from '../shared/types'
 import { clearVoiceCache, installKokoro, installPiper, KOKORO_VOICES, KokoroVoice, kokoroSpeak, kokoroStatus, listPacks, packClip, packsDir, PIPER_VOICES, piperSpeak, piperStatus, PiperVoiceId, stopKokoro, warmKokoro, writeExamplePack } from './voice'
-import { ensurePiperVoice, synthesizeSpeech } from './tts'
+import { ensurePiperVoice } from './tts'
 import { TrackLibraryService } from './tracks/service'
 import { CarLibraryService } from './cars/service'
 import { rememberT300Fans, setT300Fans, t300Status } from './t300'
-import { calibrateCrewChief, crewChiefStatus, ensureCrewChief, syncCrewChiefNames } from './crewchief'
+import { applyCrewChiefBoost, calibrateCrewChief, crewChiefStatus, ensureCrewChief, syncCrewChiefNames } from './crewchief'
+import { SessionAudioMix, fileMixStore, windowsSessionBackend } from './sessionAudio'
+import { clampEngineVolume } from '../shared/sessionAudio'
+import { SpotifyBridge, spotifyWatchScript } from './spotifyBridge'
+import type { NowPlaying } from '../shared/spotifyMusic'
 import { crewChiefGame } from '../shared/crewchief'
 import { testSimHub } from './telemetry/simhub'
 import { applyAc, previewAc } from './wheel'
 import { allowUserImage, carBio, carMedia, isAllowedImage, trackMedia } from './cars/media'
 import { loadShowroomModel, loadShowroomPhoto, listSkins, skinPlateInfo, backupSkin, restoreSkin, createSkinFolder, listSkinFiles } from './cars/showroom'
-import { applyCustomSkin, applyCustomSkinForLaunch, writeCustomSkin, type CustomSkinSpec } from './cars/customSkin'
+import { writeCustomSkin, type CustomSkinSpec } from './cars/customSkin'
+import { isolatePlayerSkin, restoreFactorySkins, PLAYER_SKIN } from './cars/playerOnlySkin'
 import { pinSkin } from '../shared/career/engine'
 import { acModelFor } from '../shared/career/careerLaunch'
 import { allCareerCars, type CarLink } from '../shared/career/mapping'
 import { careerCarById } from '../shared/career/catalog'
-import { closeAcGracefully, detectEnv, ensureContentManager, launchAc, processRunning, processState, readRaceOut, readRaceOutSettled, waitForResult, type AcEnv, type LaunchHandle } from './ac/launcher'
+import { acRootFrom, cacheWeathers, closeAcGracefully, detectEnv, ensureContentManager, launchAc, processRunning, processState, readRaceOut, readRaceOutSettled, scanWeathers, waitForResult, type AcEnv, type LaunchHandle } from './ac/launcher'
 import { LiveRaceTracker, buildLatch, parseLatch, type FinishLatch } from '../shared/career/finishLatch'
 import { OdoCheckpointer, parseCheckpoint, settleMetres, type OdoCheckpoint } from '../shared/career/freeRoamCheckpoint'
 import { JumpStartWatch, SessionEndMonitor, endKindFor, sessionFrameLog, type JumpBanner } from '../shared/career/sessionEnd'
@@ -52,6 +61,11 @@ import { SharedMemory } from './telemetry/shm'
 import { RaceTray, type ActiveRace, type Persisted, type WinLike } from './raceTray'
 import { makeTrayUi } from './trayUi'
 import { fitBounds, type Rect } from '../shared/trayMode'
+import { normaliseDisplayMode, type DisplayMode } from '../shared/displayMode'
+import { applyDisplayMode, captureWindowedBounds, fillsDisplay, windowedTarget } from './displayMode'
+import { readCarSetupProfile } from './ac/carSetupPhysics'
+import { importWardrobeSource, listLibraryZips, listSavedModels, readCatalog, saveWardrobePiece } from './wardrobeStudio'
+import { carAllowsAlloyCustomisation } from './cars/alloyEligibility'
 import { randomUUID } from 'crypto'
 import { defaultPacksFolder, installPacks, scanPacks } from './tracks/packInstaller'
 import type { PackInstallItem } from '../shared/tracklib/packs'
@@ -64,6 +78,7 @@ import { isCmInstallUri } from '../shared/career/cmInstall'
 import { recoverRaceIni } from './ac/launcher'
 import { applyTwoReal, detectTwoReal, recoverTwoReal, restoreTwoReal } from './ac/twoReal'
 import { disableCspDamageState, prepareCspDamage, readFieldDamage, syncCspDamageAfterSave } from './ac/cspDamageApp'
+import { clearStewardLog, ensureStewardsApp, readStewardLog } from './ac/cspStewardsApp'
 import { openSplash, type SplashHandle } from './splash'
 import { INTRO_FILE, INTRO_RESOURCE_DIR, STARTUP_STATUS, StartupCoordinator, introMode, parseRange, splashCloseDelay, type RevealReason } from '../shared/startup'
 import { preparePureWeather, pureStatus } from './ac/pureWeather'
@@ -152,6 +167,19 @@ function revealWindowed(w: BrowserWindow) {
 }
 let manager: TelemetryManager | null = null
 let settings: Settings
+let sessionAudio: SessionAudioMix | null = null
+let spotify: SpotifyBridge | null = null
+
+function launchSpotWheel() {
+  const candidates = [
+    join(process.resourcesPath, 'spotwheel', 'SpotWheel.exe'),
+    join(process.env.ProgramFiles || 'C:\\Program Files', 'SpotWheel', 'SpotWheel.exe'),
+    join(process.env.LOCALAPPDATA || '', 'SpotWheel', 'SpotWheel.exe')
+  ]
+  const exe = candidates.find((p) => p && existsSync(p))
+  if (!exe) return
+  try { spawn(exe, ['--background'], { detached: true, stdio: 'ignore', windowsHide: true }).unref() } catch { /* SpotWheel is optional */ }
+}
 let slotStore: SlotStore
 
 /** Stop the sampler, read hardware + cfg, store bench.json (latest + last 10). */
@@ -239,7 +267,7 @@ function watchFrame(f: Record<string, unknown>) {
     writeLatch(w.latch).catch(() => {})
   }
   const now = Date.now()
-  if (now - w.loggedAt > 5000) {
+  if (now - w.loggedAt > 30000) {
     w.loggedAt = now
     log.telem('session watch', { tag: w.tagId, frames: w.frames, ...sessionFrameLog(f as never, w.monitor?.waiting() ?? 'no end check') })
   }
@@ -316,6 +344,7 @@ async function createWindow(o: { bounds?: Rect | null; maximised?: boolean; peek
   w.on('closed', () => { if (win === w) win = null; o.onClosed?.() })
   if (!peek) {
     const pin = () => pinWindowed(w)
+    wireDisplayMode(w)
     // v1.5.38: on a cold start with the intro playing, stay hidden until the hand-off (revealMainWindow) shows it
     w.once('ready-to-show', () => { if (o.holdForIntro && startupHeld) return; w.show(); pin() })
     w.on('unmaximize', pin)
@@ -335,14 +364,97 @@ async function createWindow(o: { bounds?: Rect | null; maximised?: boolean; peek
   return w
 }
 
-/** Borderless windowed fullscreen: fills the screen, stays a normal window, stays on top. */
+/** Mode currently applied to the main window (null until first shown). */
+let appliedDisplayMode: DisplayMode | null = null
+/** Mode to return to when leaving Fullscreen via F11 / Alt+Enter / the OS. */
+let lastNonFullscreenMode: DisplayMode = 'borderless'
+/** Ignore enter/leave-full-screen events caused by our own mode changes. */
+let suppressFullscreenSync = false
+let boundsSaveTimer: ReturnType<typeof setTimeout> | null = null
+const currentDisplayMode = () => normaliseDisplayMode(settings?.displayMode)
+function saveDisplaySettings() {
+  if (settings) store.saveSettings(settings).catch((e) => log.warn('display mode save failed', { message: e instanceof Error ? e.message : String(e) }))
+}
+function rememberWindowedBounds(w: BrowserWindow) {
+  if (!settings || appliedDisplayMode !== 'windowed' || w.isDestroyed()) return
+  const b = captureWindowedBounds(w, screen)
+  if (!b || JSON.stringify(b) === JSON.stringify(settings.windowedBounds)) return
+  settings = { ...settings, windowedBounds: b }
+  saveDisplaySettings()
+}
+function applyModeToWindow(w: BrowserWindow, mode: DisplayMode, previous: DisplayMode | null) {
+  suppressFullscreenSync = true
+  const r = applyDisplayMode(w, mode, screen, { savedBounds: settings?.windowedBounds ?? null, previousMode: previous })
+  appliedDisplayMode = mode
+  if (mode !== 'fullscreen') lastNonFullscreenMode = mode
+  setTimeout(() => { suppressFullscreenSync = false }, 1200)
+  if (mode !== 'fullscreen') setTimeout(() => {
+    if (w.isDestroyed() || appliedDisplayMode !== mode || w.isFullScreen()) return
+    if (mode === 'borderless') w.setBounds(screen.getDisplayMatching(w.getBounds()).bounds)
+    else if (mode === 'windowed' && fillsDisplay(w.getBounds(), screen.getAllDisplays())) w.setBounds(windowedTarget(settings?.windowedBounds, screen))
+  }, 350)
+  if (r.windowedBounds && settings && JSON.stringify(r.windowedBounds) !== JSON.stringify(settings.windowedBounds)) {
+    settings = { ...settings, windowedBounds: r.windowedBounds }
+    saveDisplaySettings()
+  }
+}
+/** Persist a mode chosen outside Settings (shortcut / OS fullscreen change), apply it and tell the renderer. */
+function commitDisplayMode(mode: DisplayMode, apply: boolean) {
+  const w = win && !win.isDestroyed() ? win : null
+  if (apply && w) applyModeToWindow(w, mode, appliedDisplayMode ?? currentDisplayMode())
+  else {
+    appliedDisplayMode = mode
+    if (mode !== 'fullscreen') lastNonFullscreenMode = mode
+  }
+  if (!settings) return
+  settings = { ...settings, displayMode: mode }
+  saveDisplaySettings()
+  log.info('display mode', { mode, source: apply ? 'shortcut' : 'os' })
+  send('display:changed', { displayMode: mode, windowedBounds: settings.windowedBounds })
+}
+function wireDisplayMode(w: BrowserWindow) {
+  const soon = () => {
+    if (appliedDisplayMode !== 'windowed') return
+    if (boundsSaveTimer) clearTimeout(boundsSaveTimer)
+    boundsSaveTimer = setTimeout(() => { boundsSaveTimer = null; rememberWindowedBounds(w) }, 400)
+  }
+  w.on('resize', soon)
+  w.on('move', soon)
+  w.on('close', () => rememberWindowedBounds(w))
+  w.on('enter-full-screen', () => {
+    if (suppressFullscreenSync || currentDisplayMode() === 'fullscreen') return
+    commitDisplayMode('fullscreen', false)
+  })
+  w.on('leave-full-screen', () => {
+    if (suppressFullscreenSync || currentDisplayMode() !== 'fullscreen') return
+    commitDisplayMode(lastNonFullscreenMode === 'fullscreen' ? 'borderless' : lastNonFullscreenMode, true)
+  })
+  w.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown' || input.isAutoRepeat) return
+    if (!(input.key === 'F11' || (input.alt && input.key === 'Enter'))) return
+    event.preventDefault()
+    commitDisplayMode(currentDisplayMode() === 'fullscreen' ? (lastNonFullscreenMode === 'fullscreen' ? 'borderless' : lastNonFullscreenMode) : 'fullscreen', true)
+  })
+}
+/** Borderless windowed fullscreen: fills the screen, stays a normal window, stays on top. Also re-applies the saved display mode. */
 function pinWindowed(w: BrowserWindow) {
   if (w.isDestroyed()) return
+  const mode = currentDisplayMode()
+  if (mode !== 'borderless') {
+    applyModeToWindow(w, mode, appliedDisplayMode)
+    if (mode !== 'windowed') w.focus()
+    return
+  }
   if (w.isFullScreen()) w.setFullScreen(false)
   const area = screen.getDisplayMatching(w.getBounds()).bounds
+  w.setResizable(true)
+  w.setMaximizable(false)
   w.setBounds(area)
+  w.setResizable(false)
   w.setAlwaysOnTop(true, 'screen-saver')
   w.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
+  appliedDisplayMode = 'borderless'
+  lastNonFullscreenMode = 'borderless'
   w.focus()
   w.moveTop()
 }
@@ -533,6 +645,23 @@ app.whenReady().then(async () => {
   const profileName = await store.profile().then((p) => p.name).catch(() => settings.driverName)
   syncCrewChiefNames([...careerNames, profileName || settings.driverName])
   ensureCrewChief(settings.crewChief ?? {}).then((r) => log.info('crew chief', { result: r })).catch(() => {})
+  applyCrewChiefBoost(settings.crewChief?.boost ?? 1)
+  sessionAudio = new SessionAudioMix(
+    windowsSessionBackend(dataDir()),
+    fileMixStore(join(dataDir(), 'session-audio.json')),
+    () => settings.engineVolume ?? 0.6,
+    async () => (await processRunning('acs.exe')) || (await processRunning('acs_pro.exe')),
+    (msg) => console.log(msg)
+  )
+  spotify = new SpotifyBridge(
+    spotifyWatchScript(process.resourcesPath, app.getAppPath()),
+    (now) => send('spotify:now', now),
+    (msg) => console.log(msg)
+  )
+  if (process.env.APEX_TRAY_HARNESS !== '1') {
+    spotify.start()
+    launchSpotWheel()
+  }
   slotStore = new SlotStore(dataDir())
   await slotStore.migrate((await store.profile()).name || settings.driverName || 'Driver').then((r) => { if (r.migrated) console.log('[apex] career.json moved into save slot 1; backup at', r.backup) }).catch((e) => console.error('[apex] save-slot migration failed:', e))
   startupStatus(STARTUP_STATUS.telemetry)
@@ -559,10 +688,18 @@ app.whenReady().then(async () => {
   ipcMain.handle('settings:set', async (_e, s: Settings) => {
     if (!isPlainObject(s)) bad('settings')
     const portsChanged = JSON.stringify(s.ports) !== JSON.stringify(settings.ports) || s.gt7Ip !== settings.gt7Ip || s.autoDetect !== settings.autoDetect || JSON.stringify(s.simhub) !== JSON.stringify(settings.simhub)
-    settings = s
-    await store.saveSettings(s)
-    if (portsChanged) manager?.restart(s)
-    return s
+    const prevMode = normaliseDisplayMode(settings.displayMode)
+    const nextMode = s.displayMode === undefined ? prevMode : normaliseDisplayMode(s.displayMode)
+    const keptBounds = settings.windowedBounds
+    settings = { ...s, displayMode: nextMode, engineVolume: clampEngineVolume(s.engineVolume ?? 0.6), ...(keptBounds ? { windowedBounds: keptBounds } : {}) }
+    await store.saveSettings(settings)
+    applyCrewChiefBoost(settings.crewChief?.boost ?? 1)
+    if (nextMode !== prevMode && win && !win.isDestroyed()) {
+      applyModeToWindow(win, nextMode, appliedDisplayMode ?? prevMode)
+      log.info('display mode', { mode: nextMode, source: 'settings' })
+    }
+    if (portsChanged) manager?.restart(settings)
+    return settings
   })
   ipcMain.handle('sessions:list', async () => store.visible(await store.index()))
   ipcMain.handle('sessions:get', async (_e, id: string) => { if (!isSafeId(id)) return null; const x = await store.session(id); return x && store.visible([x]).length ? x : null })
@@ -598,17 +735,8 @@ app.whenReady().then(async () => {
   ipcMain.handle('voice:status', () => ({ piper: piperStatus(), kokoro: kokoroStatus(), kokoroVoices: KOKORO_VOICES, voices: PIPER_VOICES, packs: listPacks().map(({ dir, ...p }) => ({ ...p, dir })), packsDir: packsDir() }))
   ipcMain.handle('voice:install', async (_e, voice: PiperVoiceId) => installPiper(voice, (label, pct) => send('voice:progress', { label, pct })))
   ipcMain.handle('voice:installKokoro', async () => installKokoro((label, pct) => send('voice:progress', { label, pct })))
-  /** Unified TTS: voice-pack clip -> selected narrator -> other neural engine -> null (renderer uses the system voice). */
-  ipcMain.handle('voice:speak', async (_e, req: { style?: unknown; text: string; key?: string; voice: PiperVoiceId; rate: number; pack: string; engine?: 'kokoro' | 'piper' | 'system'; kokoroVoice?: KokoroVoice; narrator?: { engine: 'kokoro' | 'piper'; rawId: string } }) => {
-    const narrator = req.engine === 'system' ? undefined : req.narrator
-    const engine = req.engine === 'system' ? 'system' : narrator?.engine ?? req.engine
-    const voiceId = narrator?.rawId ?? (engine === 'piper' ? req.voice : req.kokoroVoice)
-    const num = (v: unknown, a: number, b: number) => (typeof v === 'number' && isFinite(v) ? Math.max(a, Math.min(b, v)) : undefined)
-    const st = isPlainObject(req.style) ? req.style as Record<string, unknown> : undefined
-    const style = st ? { speed: num(st.speed, 0.8, 1.25), noiseScale: num(st.noiseScale, 0.3, 1.2), noiseW: num(st.noiseW, 0.3, 1.3) } : undefined
-    const r = await synthesizeSpeech(req.text, voiceId, engine, { key: req.key, pack: req.pack, rate: req.rate, kokoroVoice: req.kokoroVoice, piperVoice: req.voice, style }, (label, pct, voice) => send('voice:download', { label, pct, voice }))
-    return r.file ? { url: `apexaudio://clip/?f=${encodeURIComponent(allowAudio(r.file))}`, engine: r.engine, notes: r.notes } : null
-  })
+  /** Narration is pre-recorded only. Runtime TTS (Kokoro, Piper, system) is disabled so a missing clip stays silent. */
+  ipcMain.handle('voice:speak', async () => null)
   /** Download a Piper voice model on demand (when selected or previewed). */
   ipcMain.handle('voice:ensurePiper', async (_e, rawId: string) => {
     try {
@@ -755,6 +883,10 @@ app.whenReady().then(async () => {
     const { acId, skin, lib } = await resolveShowroomAcId(uid, installed)
     return loadShowroomPhoto(acId, lib.cars, skin)
   })
+  ipcMain.handle('career:showroomSetupProfile', async (_e, carPath: string) => {
+    if (typeof carPath !== 'string' || !carPath.trim()) return null
+    try { return await readCarSetupProfile(carPath) } catch { return null }
+  })
   ipcMain.handle('career:listShowroomSkins', async (_e, uid: string, installed: boolean) => {
     if (typeof uid !== 'string') return []
     const lib = await cars.load()
@@ -801,24 +933,35 @@ app.whenReady().then(async () => {
   ipcMain.handle('career:saveCustomSkin', async (_e, uid: string, installed: boolean, spec: CustomSkinSpec, explicitPath?: string, explicitSkin?: string) => {
     const resolved = await resolveSkinDir(uid, installed, explicitPath, explicitSkin)
     if (!resolved || !spec || typeof spec !== 'object') return false
-    return writeCustomSkin(resolved.skinDir, { ...spec, skin: resolved.skin })
+    const alloy = await carAllowsAlloyCustomisation(resolved.entryPath) ? spec.alloy : 'stock'
+    const playerDir = join(resolved.entryPath, 'skins', PLAYER_SKIN)
+    return writeCustomSkin(playerDir, { ...spec, alloy, skin: PLAYER_SKIN })
   })
   ipcMain.handle('career:applyCustomSkin', async (_e, uid: string, installed: boolean, spec: CustomSkinSpec, explicitPath?: string, explicitSkin?: string) => {
     const resolved = await resolveSkinDir(uid, installed, explicitPath, explicitSkin)
     if (!resolved) return { ok: false, wrote: [] as string[], skin: explicitSkin || '' }
-    const result = await applyCustomSkin(resolved.entryPath, resolved.skin, spec && typeof spec === 'object' ? spec : null)
+    if (spec && typeof spec === 'object') {
+      const alloy = await carAllowsAlloyCustomisation(resolved.entryPath) ? spec.alloy : 'stock'
+      await writeCustomSkin(join(resolved.entryPath, 'skins', PLAYER_SKIN), { ...spec, alloy, skin: PLAYER_SKIN })
+    }
+    const skin = await isolatePlayerSkin(resolved.entryPath, resolved.skin)
+    const result = { ok: skin === PLAYER_SKIN, wrote: skin === PLAYER_SKIN ? [PLAYER_SKIN] : [] as string[], skin: skin || resolved.skin }
     if (result.ok) await pinCareerSkin(resolved.entryPath, resolved.skin)
-    return result
+    return { ...result, skin: skin || result.skin }
   })
   ipcMain.handle('career:carBio', async (_e, carId: string) => (typeof carId === 'string' ? carBio(carId, (await cars.load()).cars) : { tags: [], specs: {}, torqueCurve: [], powerCurve: [] }))
   ipcMain.handle('career:trackMedia', async (_e, folder: string, layout?: string) => (typeof folder === 'string' ? trackMedia(folder, typeof layout === 'string' ? layout : undefined, (await tracks.load()).entries) : {}))
   // v1.4.2 Launch in Assetto Corsa (Content Manager preferred, direct race.ini fallback)
-  ipcMain.handle('wardrobe:list', async () => {
-    const dir = wardrobeDir()
-    try {
-      const names = (await fsp.readdir(dir)).filter((n) => /^(suit|gloves|boots)_.*\.glb$/i.test(n))
-      return names.map((name) => ({ name, url: 'apexwardrobe://m/' + name }))
-    } catch { return [] }
+  ipcMain.handle('wardrobe:list', async () => listSavedModels(wardrobeDir()))
+  ipcMain.handle('wardrobe:catalog', async () => readCatalog(wardrobeDir()))
+  ipcMain.handle('wardrobe:import', async (_e, sourcePath: string) => typeof sourcePath === 'string' ? importWardrobeSource(wardrobeDir(), sourcePath) : { ok: false, error: 'No file path.' })
+  ipcMain.handle('wardrobe:save', async (_e, name: string, bytes: Uint8Array, catalog: unknown) => {
+    try { return { ok: true, ...await saveWardrobePiece(wardrobeDir(), name, bytes, catalog) } }
+    catch (e) { return { ok: false, error: e instanceof Error ? e.message : 'Save failed.' } }
+  })
+  ipcMain.handle('wardrobe:library', async () => {
+    const roots = [join(homedir(), 'Desktop', 'Asseto', '3D Models'), join(homedir(), 'Desktop', '3D Models')]
+    return (await Promise.all(roots.map((r) => listLibraryZips(r)))).flat()
   })
   ipcMain.handle('ac:env', async () => harness?.env() ?? detectEnv((await cars.load()).cars, app.getPath('documents')))
   let watching: LaunchHandle | null = null
@@ -840,6 +983,11 @@ app.whenReady().then(async () => {
     if (freeRoamOdo?.tagId === spec.tag.id) freeRoamOdo = null
     const sw = sessionWatch?.tagId === spec.tag.id ? sessionWatch : null
     if (sw) sessionWatch = null
+    manager?.setSessionLive(false)
+    setContentSessionActive(false)
+    spotify?.setSessionRunning(false)
+    sessionAudio?.tick().catch(() => {})
+    watcher.resume()
     const damage: Zones | null = sw?.damage.result() ?? null
     // v1.5.33: the finish latch (in memory, or on disk after an app restart mid-race) is evidence the session finished
     if (sw?.latch) { sw.tracker.flushPending(); sw.latch = { ...sw.latch, ...sw.tracker.snapshot() } }
@@ -852,16 +1000,19 @@ app.whenReady().then(async () => {
     // v1.5.33: was `sw?.jump.note`, which threw for every practice, qualifying and stage session (no jump watch),
     // so their result was never sent and a finished session could only be ended by hand, as a DNF.
     const jumpStart = sw?.jump?.note ?? null
+    const stewardLog = harness ? '' : await readStewardLog(env.docs).catch(() => '')
     if (watching === h) {
       watching = null
       const crash = await crashHint(env.docs, h.startedAt).catch(() => null)
-      send('ac:result', { tag: spec.tag, method: h.method, result: r?.parsed ?? null, file: r?.file ?? null, crash: r || autoEnded ? null : crash, bench: benchResult, ...(freeRoamMetres != null ? { freeRoamMetres } : {}), ...(damage ? { damage } : {}), ...(fieldDamage.length ? { fieldDamage } : {}), ...(autoEnded ? { autoEnded } : {}), ...(finishLatch ? { finishLatch } : {}), ...(telemetry ? { telemetry } : {}), ...(jumpStart ? { jumpStart } : {}) })
+      send('ac:result', { tag: spec.tag, method: h.method, result: r?.parsed ?? null, file: r?.file ?? null, crash: r || autoEnded ? null : crash, bench: benchResult, ...(freeRoamMetres != null ? { freeRoamMetres } : {}), ...(damage ? { damage } : {}), ...(fieldDamage.length ? { fieldDamage } : {}), ...(autoEnded ? { autoEnded } : {}), ...(finishLatch ? { finishLatch } : {}), ...(telemetry ? { telemetry } : {}), ...(jumpStart ? { jumpStart } : {}), ...(stewardLog ? { stewardLog } : {}) })
       await writeLatch(null)
+      if (env.acRoot && spec.car?.model) await restoreFactorySkins(join(env.acRoot, 'content', 'cars', spec.car.model)).catch(() => {})
       if (spec.tag.kind === 'freeroam') odoCheckpoint.clear() // the miles are in this result now: never counted again
     }
   }
   ipcMain.handle('ac:launch', async (_e, spec: LaunchSpec, preferDirect?: boolean) => {
     if (!isPlainObject(spec) || !isPlainObject(spec.car) || !isPlainObject(spec.track) || !isPlainObject(spec.tag) || typeof spec.car.model !== 'string' || typeof spec.track.folder !== 'string') return { ok: false, error: 'Invalid launch request.' }
+    await refreshContentIfStale('before launch')
     const lib = await cars.load()
     const env = harness?.env() ?? await detectEnv(lib.cars, app.getPath('documents'))
     if (env.method === 'unavailable') return { ok: false, error: env.notes.join(' ') }
@@ -869,8 +1020,10 @@ app.whenReady().then(async () => {
     const launchPath = launchCar?.path || (env.acRoot ? join(env.acRoot, 'content', 'cars', spec.car.model) : '')
     if (launchPath && spec.car.skin && existsSync(launchPath)) {
       try {
-        await applyCustomSkinForLaunch(launchPath, spec.car.skin)
-        await pinCareerSkin(launchPath, spec.car.skin)
+        const chosenSkin = spec.car.skin
+        const launchSkin = await isolatePlayerSkin(launchPath, chosenSkin)
+        if (launchSkin) spec = { ...spec, car: { ...spec.car, skin: launchSkin } }
+        await pinCareerSkin(launchPath, chosenSkin)
         log.info('custom skin ready for launch', { car: spec.car.model, skin: spec.car.skin })
       } catch (err) {
         log.info('custom skin launch bake failed', { car: spec.car.model, skin: spec.car.skin, error: (err as Error).message })
@@ -892,6 +1045,10 @@ app.whenReady().then(async () => {
     // v1.5.6 CSP damage persistence: install / update apps\lua\ApexDamagePersist and write this session's Garage damage before AC starts.
     // When the app will put the real damage on the car, the simulated damage restrictor (v1.5.4) is dropped so it isn't counted twice.
     const csp = harness ? null : await prepareCspDamage(env.acRoot, env.docs, spec).catch(() => null)
+    if (!harness && env.acRoot) {
+      await ensureStewardsApp(env.acRoot).catch(() => null)
+      if (spec.session === 'race') await clearStewardLog(env.docs).catch(() => null)
+    }
     // v1.5.11: Pure handles career weather (WeatherFX style = Pure, no live controller); the calendar conditions ride in race.ini
     const pure = harness || !spec.conditions || settings.pureWeather === false ? null : await preparePureWeather(env.acRoot, env.docs).catch(() => null)
     if (csp?.state?.enabled && spec.damagePenaltyPct && spec.player) spec = { ...spec, player: { ...spec.player, restrictorPct: Math.max(0, spec.player.restrictorPct - spec.damagePenaltyPct) }, damagePenaltyPct: undefined }
@@ -905,6 +1062,11 @@ app.whenReady().then(async () => {
       await writeLatch(null) // a latch left by an earlier session never applies to this one
       sessionWatch = ['weekend', 'stage', 'cup', 'rival', 'tryout'].includes(spec.tag.kind) ? { tagId: spec.tag.id, kind: spec.tag.kind === 'tryout' ? 'tryout' : spec.session, track: spec.track.folder, car: spec.car.model, targetLaps: spec.laps ?? null, monitor: endKind ? new SessionEndMonitor({ kind: endKind, laps: spec.laps, track: spec.track.folder, car: spec.car.model }) : null, damage: new DamageTracker(), autoEnded: null, finishedReason: null, closing: false, frames: 0, loggedAt: 0, jump: endKind === 'race' && spec.tag.kind !== 'tryout' ? new JumpStartWatch() : null, jumpPhase: null, jumpShown: null, tracker: new LiveRaceTracker(), latch: null, latchVersion: 0, latchSavedAt: 0 } : null
       log.telem('session watch started', { tag: spec.tag.id, kind: spec.tag.kind, session: spec.session, laps: spec.laps ?? null, track: spec.track.folder, endCheck: endKind })
+      manager?.setSessionLive(true)
+      setContentSessionActive(true)
+      spotify?.setSessionRunning(true)
+      sessionAudio?.tick().catch(() => {})
+      watcher.pause()
       watching = h
       // v1.5.1: the sponsor try-out (and "Re-run benchmark") also benchmarks the PC while AC runs
       const bench = spec.tag.kind === 'tryout' || spec.tag.kind === 'bench' ? await startBench({ id: spec.tag.id, dir: join(dataDir(), 'bench', 'raw'), presentMonPath: settings.presentMonPath, dataDir: dataDir() }).catch(() => null) : null
@@ -1001,6 +1163,8 @@ app.whenReady().then(async () => {
   })
   // SimHub
   ipcMain.handle('simhub:test', (_e, host: string, port: number) => (typeof host === 'string' && Number.isInteger(+port) && +port > 0 && +port < 65536 ? testSimHub(host, +port) : { ok: false, status: 'error', error: 'Invalid host or port.' }))
+  ipcMain.handle('spotify:now', () => spotify?.current() ?? { title: '', artist: '', status: 'unknown', source: 'none' })
+  ipcMain.handle('spotify:duck', (_e, on: unknown) => { spotify?.duck(on === true); return true })
   ipcMain.handle('crewchief:status', () => crewChiefStatus(settings.crewChief?.exe))
   ipcMain.handle('crewchief:calibrate', async (_e, game: string) => {
     const id = typeof game === 'string' ? game : ''
@@ -1058,8 +1222,8 @@ app.whenReady().then(async () => {
   ipcMain.handle('voice:openPacks', () => shell.openPath(packsDir()))
   ipcMain.handle('app:info', () => ({ version: app.getVersion(), platform: process.platform, dataDir: dataDir() }))
   ipcMain.handle('app:openData', () => shell.openPath(dataDir()))
+  ipcMain.handle('updates:check', async () => checkForUpdates(app.getVersion()))
   ipcMain.handle('app:openExternal', (_e, url: unknown) => {
-ipcMain.handle('updates:check', async () => checkForUpdates(app.getVersion()))
     if (isSafeExternalUrl(url) || (typeof url === 'string' && isCmInstallUri(url))) { shell.openExternal(url as string).catch(() => {}); return true }
     return false
   })
@@ -1137,10 +1301,32 @@ ipcMain.handle('updates:check', async () => checkForUpdates(app.getVersion()))
   warmKokoro()
   // v1.4.4: rescan AC/CM cars and tracks at every start-up (background), then tell the renderer so Career can
   // diff against what it last saw ("New content detected"); then watch content/cars + content/tracks.
+  const progress = (message: string, done = false) => { startupStatus(message); send('content:progress', { message, done }) }
   const rescanAll = async (reason: string) => {
-    await Promise.all([tracks.rescan(settings.trackFolders ?? []).catch(() => null), cars.load().then(() => cars.rescan(settings.trackFolders ?? [])).catch(() => null)])
+    progress('Scanning tracks…')
+    await tracks.rescan(settings.trackFolders ?? []).catch(() => null)
+    progress('Scanning cars…')
+    await cars.load().then(() => cars.rescan(settings.trackFolders ?? [])).catch(() => null)
+    const acRoot = acRootFrom((await cars.load()).cars)
+    progress('Scanning mods and weather…')
+    await scanAcContent(acRoot).catch(() => null)
+    cacheWeathers(acRoot, await scanWeathers(acRoot))
+    progress('Scanning skins…')
+    for (const car of (await cars.load()).cars) if (car.sim === 'ac' && car.path) await listAcSkins(car.id, (await cars.load()).cars).catch(() => [])
+    const fp = await contentFingerprint(acRoot)
+    await store.writeJson('content-fingerprint.json', fp).catch(() => {})
     send('tracks:changed', null); send('cars:changed', null); send('content:changed', { reason })
+    progress('Content scan finished', true)
   }
+  const refreshContentIfStale = async (reason: string) => {
+    const lib = await cars.load()
+    const acRoot = acRootFrom(lib.cars)
+    const saved = await store.readJson<ContentFingerprint | null>('content-fingerprint.json', null)
+    const now = await contentFingerprint(acRoot)
+    if (fingerprintMatches(saved, now) && lib.scannedAt) return
+    await rescanAll(reason)
+  }
+  ipcMain.handle('content:rescan', async () => { await rescanAll('manual rescan'); return true })
   // v1.5 track-pack installer: list packs, show what's inside, then install only the ticked track folders into AC
   let packAbort: AbortController | null = null
   let packScanned = new Set<string>()
@@ -1223,8 +1409,12 @@ ipcMain.handle('updates:check', async () => checkForUpdates(app.getVersion()))
     } finally { watcher.resume(); packAbort = null }
   })
   ipcMain.handle('packs:cancel', () => { packAbort?.abort(); return true })
-  const watcher = new ContentWatcher((what) => { rescanAll(`${what.join(' & ')} folder changed`).catch(() => {}) })
-  rescanAll('start-up').then(() => watcher.watch(tracks.lib.reports.filter((r) => r.sim === 'ac').flatMap((r) => r.roots))).catch(() => {})
+  const watcher = new ContentWatcher((what) => { if (!contentSessionActive()) rescanAll(`${what.join(' & ')} folder changed`).catch(() => {}) })
+  startupStatus(STARTUP_STATUS.content)
+  await refreshContentIfStale('start-up').catch(() => {})
+  startupStatus('Scanning skins…')
+  for (const car of (await cars.load()).cars) if (car.sim === 'ac' && car.path) await listAcSkins(car.id, (await cars.load()).cars).catch(() => [])
+  watcher.watch(tracks.lib.reports.filter((r) => r.sim === 'ac').flatMap((r) => r.roots))
   app.on('before-quit', () => watcher.close())
   // v1.5.2 what is paused in tray mode: UI-only streams and idle-time work. NOT paused: telemetry capture, shared memory, driving-time flush, the AC-exit watcher.
   const watchRoots = () => tracks.lib.reports.filter((r) => r.sim === 'ac').flatMap((r) => r.roots)
@@ -1235,7 +1425,7 @@ ipcMain.handle('updates:check', async () => checkForUpdates(app.getVersion()))
   // nothing to resume here: the reopened window (?reopen=tray) starts quiet and doesn't re-announce its screen
   raceTray.registerHook({ name: 'voiceover narration', pause: () => { if (win && !win.isDestroyed()) win.webContents.send('voiceover:stop') }, resume: () => {} })
 
-  // v1.5.38: main-process start-up finished (saves, telemetry, companion apps); the intro can hand over once it ends
+  // Content scans finish before the dashboard is revealed.
   mainInitDone = true
   maybeAppReady()
 })
@@ -1259,6 +1449,7 @@ let quitFlushed = false
 let quitAutosaved = false
 app.on('before-quit', (e) => {
   try { odoCheckpoint.flush() } catch { /* best effort */ } // v1.5.33: a tray quit mid-drive keeps the miles
+  try { flushLogs() } catch { /* best effort */ }
   raceTray?.flushForQuit().catch(() => {}) // a race still running keeps its hand-off record so the next start can settle it
   // v1.5.1: autosave the career on quit (Settings → Career autosave)
   if (!quitAutosaved && slotStore && settings?.careerAutosave !== false) {

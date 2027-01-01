@@ -5,6 +5,8 @@ import type { CarEntry } from '../cars'
 import { acStockStatus } from './acStock'
 import { recCars, matchRecCar } from './recommended'
 import { BODY, SERIES, norm, type CareerCar, type SeriesId, type SimMapping, type Stage } from './catalog'
+import { applyCatalogueFacts } from './catalogueOverlay'
+import { MOD_DOWNLOADS } from './modDownloadFolders'
 
 export interface CarLink { sim: SimId; carId: string; name: string; auto?: boolean; source?: 'scanner' | 'manual' | 'modlist'; how?: 'folder-guess' | 'thumbnail-hint' | 'name' }
 /** Recommended mod list plug-in format (e.g. from Assetto World research). */
@@ -85,9 +87,14 @@ export function allCareerCars(modList: ModListEntry[] = []): CareerCar[] {
     const idx = out.findIndex((c) => norm(c.name) === norm(m.carName))
     if (idx >= 0) { out[idx] = { ...out[idx], modUrl: m.url ?? out[idx].modUrl, acFolderGuess: m.acFolderGuess ?? out[idx].acFolderGuess }; continue }
     out.push({ id: `mod-${slug(m.carName)}`, series: m.series, tier: m.tier ?? 1, name: m.carName, era: 'mod', price: DEFAULT_PRICE[m.tier ?? 1] ?? 6600,
-      drivetrain: 'FWD', class: m.series === 'kart' ? 'kart' : 'road', body: BODY[m.series], sims: [], modNote: 'Recommended mod — install it in Assetto Corsa, then rescan cars.', modUrl: m.url, acFolderGuess: m.acFolderGuess })
+      drivetrain: 'FWD', class: m.series === 'kart' ? 'kart' : 'road', body: BODY[m.series], sims: [], modNote: 'Recommended mod — install it in Assetto Corsa, then rescan cars.',       modUrl: m.url, acFolderGuess: m.acFolderGuess })
   }
-  return out
+  const mapped = out.map((car) => applyCatalogueFacts(car))
+  for (const [alias, source] of [['rec-touring-bmw-m3-e30-group-a', 'vin-bmw-m3-gra'], ['rec-touring-mercedes-benz-190e-evo-ii', 'vin-merc-190e']] as const) {
+    const car = mapped.find((c) => c.id === source)
+    if (car && !mapped.some((c) => c.id === alias)) mapped.push({ ...car, id: alias, tier: 1, dealerHidden: true })
+  }
+  return mapped
 }
 
 export function validateModList(raw: unknown): { entries: ModListEntry[]; errors: string[] } {
@@ -106,13 +113,43 @@ export function validateModList(raw: unknown): { entries: ModListEntry[]; errors
   return { entries, errors }
 }
 
-/** Auto-link scanned AC cars to career cars: exact folder match on acFolderGuess, else close name match. Manual links are kept. */
+/** Folder ids a career car's linked download installs as, plus any folder the catalogue already lists for it. */
+function expectedFolders(car: CareerCar): string[] {
+  const ids: string[] = []
+  const dl = MOD_DOWNLOADS[car.id]
+  if (dl) ids.push(dl.folder)
+  if (car.acFolderGuess) ids.push(car.acFolderGuess)
+  if (car.rec?.thumbHint) ids.push(car.rec.thumbHint)
+  for (const m of car.sims) if (m.sim === 'ac' && m.ownership === 'mod') ids.push(...m.ids)
+  return [...new Set(ids.map((id) => id.toLowerCase()))]
+}
+
+const loose = (s: string) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '')
+
+/** Fallback when the folder differs: the installed ui_car.json name is the linked mod's name, with a matching brand and year when both are known. */
+function downloadNameHit(car: CareerCar, c: CarEntry): boolean {
+  const dl = MOD_DOWNLOADS[car.id]
+  if (!dl) return false
+  const want = loose(dl.name)
+  if (!want || (loose(c.name) !== want && loose(c.id) !== loose(dl.folder))) return false
+  if (c.brand && dl.brand && dl.brand !== 'Other' && loose(c.brand) !== loose(dl.brand) && !loose(c.brand).includes(loose(dl.brand)) && !loose(dl.brand).includes(loose(c.brand))) return false
+  if (c.year && dl.year && Math.abs(c.year - Number(dl.year)) > 1) return false
+  return true
+}
+
+/** Auto-link scanned AC cars to career cars: the folder the linked download installs as, else that mod's ui_car name, else exact folder match on acFolderGuess, else close name match. Manual links are kept. */
 export function autoLinks(cars: CareerCar[], library: CarEntry[], existing: Record<string, CarLink>): Record<string, CarLink> {
   const out = { ...existing }
   const acCars = library.filter((c) => c.sim === 'ac' && c.source === 'scanned')
   for (const car of cars) {
     if (out[car.id] && !out[car.id].auto) continue
     const stockAc = car.sims.find((m) => m.sim === 'ac')
+    if (stockAc && stockAc.ownership !== 'mod' && acCars.some((c) => stockAc.ids.includes(c.id))) continue // stock car present — no link needed
+    const folders = expectedFolders(car)
+    const byFolder = folders.length ? acCars.find((c) => folders.includes(c.id.toLowerCase())) : undefined
+    if (byFolder) { out[car.id] = { sim: 'ac', carId: byFolder.id, name: byFolder.name, auto: true, source: 'modlist', how: 'folder-guess' }; continue }
+    const byDownloadName = acCars.find((c) => downloadNameHit(car, c))
+    if (byDownloadName) { out[car.id] = { sim: 'ac', carId: byDownloadName.id, name: byDownloadName.name, auto: true, source: 'scanner', how: 'name' }; continue }
     if (stockAc && acCars.some((c) => stockAc.ids.includes(c.id))) continue // stock car present — no link needed
     if (car.rec && !stockAc) {
       const m = matchRecCar(car, library)

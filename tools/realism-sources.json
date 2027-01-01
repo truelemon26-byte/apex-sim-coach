@@ -1,0 +1,197 @@
+{
+  "generatedAt": "2027-01-01",
+  "note": "Verified real-world motorsport rules, budgets, points systems, categorisations, licence requirements, and letterhead legal conventions used in Apex Career Sim.",
+  "sources": {
+    "funding_and_budgets": [
+      {
+        "topic": "Junior career cost (~£1m over 12 years) & driver managers",
+        "source": "BBC Sport",
+        "url": "https://www.bbc.com/sport/formula1/articles/c5y77exrqkeo",
+        "facts": [
+          "George Russell stated his father invested about £1m over 12 years",
+          "Charles Leclerc's family ran out of money at 13; manager Nicolas Todt helped get him into Ferrari Driver Academy"
+        ]
+      },
+      {
+        "topic": "Silverstone Autosport BRDC Award",
+        "source": "BRDC",
+        "url": "https://brdc.co.uk/young-drivers/silverstone-autosport-brdc-award/",
+        "facts": [
+          "Winner receives £200,000, an F1 test (Aston Martin Aramco F1), BRDC Full Membership",
+          "Finalists do fitness & simulator tests plus 2 days of driving (GT3, LMP3, F2) judged on pace, consistency, feedback and attitude",
+          "Eligible: competing below FIA F3 or F3 rookie, age 16+ by October tests and under 24"
+        ]
+      },
+      {
+        "topic": "Pay drivers",
+        "source": "Autosport",
+        "url": "https://www.autosport.com/f1/news/what-is-an-f1-pay-driver-all-to-know-about-the-controversial-tag/10605779/",
+        "facts": [
+          "A pay driver races for free or pays for a seat by bringing personal, family or sponsor budget to the team"
+        ]
+      },
+      {
+        "topic": "Driver managers",
+        "source": "Motorsport.com",
+        "url": "https://www.motorsport.com/f1/news/who-are-the-formula-1-drivers-managers-and-what-do-they-do/10642048/",
+        "facts": [
+          "Managers negotiate contracts, find seats and funding, and represent drivers with teams and sponsors"
+        ]
+      }
+    ],
+    "academies": [
+      {
+        "topic": "Ferrari Driver Academy",
+        "source": "Ferrari",
+        "url": "https://www.ferrari.com/en-EN/fda/mission",
+        "facts": [
+          "Founded in 2009 to develop young drivers through junior categories toward Formula 1"
+        ]
+      },
+      {
+        "topic": "Red Bull Junior Team",
+        "source": "Red Bull",
+        "url": "https://www.redbull.com/int-en/juniorteam/red-bull-junior-team-about-2021-2025",
+        "facts": [
+          "Supports junior drivers across single-seaters with backing and pathway to F1 seats"
+        ]
+      }
+    ],
+    "contracts_and_roles": [
+      {
+        "topic": "Multi-year F1 contracts and exit/release clauses",
+        "source": "The Race & RaceFans",
+        "url": "https://www.the-race.com/formula-1/f1-driver-contracts-when-do-they-expire/",
+        "secondaryUrl": "https://www.racefans.net/2025/04/17/drivers-multi-year-contracts-dont-mean-anything-if-theres-an-exit-clause-russell/",
+        "facts": [
+          "Drivers sign multi-year deals with option years and performance/buyout exit clauses"
+        ]
+      },
+      {
+        "topic": "Reserve and simulator drivers",
+        "source": "Red Bull & Formula1.com",
+        "url": "https://www.redbull.com/au-en/red-bull-reserve-driver-role",
+        "secondaryUrl": "https://www.formula1.com/en/latest/article/who-are-the-reserve-drivers-for-each-f1-team-in-2026.Ce8YvwuVJGLkVNgERX21U",
+        "facts": [
+          "Reserve drivers do simulator development work and stand by to replace race drivers when unavailable"
+        ]
+      },
+      {
+        "topic": "Team orders",
+        "source": "The Guardian",
+        "url": "https://www.theguardian.com/sport/2010/dec/10/fia-removes-f1-team-orders-ban",
+        "facts": [
+          "FIA lifted the F1 team orders ban for the 2011 season onwards"
+        ]
+      }
+    ],
+    "licences_and_rules": [
+      {
+        "topic": "Motorsport UK Competition Licence, ARDS, annual renewal",
+        "source": "Motorsport UK",
+        "url": "https://getstarted.motorsportuk.org/competition-licence/",
+        "facts": [
+          "Race Club licence costs £119, minimum age 14+, requires ARDS test, valid 12 months January to December"
+        ]
+      },
+      {
+        "topic": "FIA Karting medical examination",
+        "source": "FIA Karting",
+        "url": "https://www.fiakarting.com/page/how-start",
+        "facts": [
+          "International karting licences require a medical examination"
+        ]
+      },
+      {
+        "topic": "FIA Super Licence, age limits, theory test, FP1 Super Licence",
+        "source": "BBC Sport (FIA International Sporting Code Appendix L)",
+        "url": "https://www.bbc.com/sport/formula1/articles/c1l8v4perrjo",
+        "facts": [
+          "Requires FIA International Grade A licence, age 18+ (17 by FIA exemption), ISC theory test, 80% of 2 seasons, 40 Super Licence points over 2-3 seasons",
+          "Free-practice-only Super Licence allows earning 1 Super Licence point per 100 km completed in F1 FP1"
+        ]
+      },
+      {
+        "topic": "FIA 12 penalty points race ban",
+        "source": "BBC Sport",
+        "url": "https://www.bbc.com/sport/formula1/articles/cr4z573e2z4o",
+        "facts": [
+          "Accumulating 12 penalty points on an FIA Super Licence within a rolling 12-month period triggers an automatic one-race suspension"
+        ]
+      },
+      {
+        "topic": "FIA Driver Categorisation & WEC crew rules",
+        "source": "FIA & FIA WEC",
+        "url": "https://www.fia.com/fia-driver-categorisation",
+        "secondaryUrl": "https://www.fiawec.com/en/news/fia-driver-categorisation/8258",
+        "facts": [
+          "Four categories: Bronze, Silver, Gold, Platinum based on age, career record, and race pace",
+          "WEC Hypercar prohibits Bronze drivers",
+          "WEC LMGT3 requires 2-3 driver crew with at least one Bronze and another Bronze or Silver"
+        ]
+      },
+      {
+        "topic": "FIA Medical Guidelines for Drivers",
+        "source": "FIA",
+        "url": "https://www.fia.com/sites/default/files/medical_guidelines_for_drivers_2027.pdf",
+        "facts": [
+          "Drivers require medical assessment and clearance before returning to competition after injury"
+        ]
+      }
+    ],
+    "points_and_formats": [
+      {
+        "topic": "FIA Formula 2 format, age limit, mandatory pit stop & points",
+        "source": "FIA Formula 2 FAQ",
+        "url": "https://www.fiaformula2.com/en/information/faq-f2.40XbkitzxRr5KJTQFaVNm7",
+        "facts": [
+          "Minimum age 17 with Grade A or B licence",
+          "Sprint Race top 8: 10-8-6-5-4-3-2-1",
+          "Feature Race top 10: 25-18-15-12-10-8-6-4-2-1 with mandatory pit stop",
+          "Pole position: 2 pts; Fastest lap (in top 10): 1 pt",
+          "2026 F2 calendar has 14 rounds"
+        ]
+      },
+      {
+        "topic": "FIA Formula 3 format & points",
+        "source": "FIA Formula 3 FAQ",
+        "url": "https://www.fiaformula3.com/en/information/faq-f3.1b32hxM3vjA7nwTHGBDESg",
+        "facts": [
+          "Sprint Race top 10: 10-9-8-7-6-5-4-3-2-1 (top 12 reverse grid)",
+          "Feature Race top 10: 25-18-15-12-10-8-6-4-2-1",
+          "Pole position: 2 pts; Fastest lap (in top 10): 1 pt"
+        ]
+      },
+      {
+        "topic": "F1 2026 calendar & reliability",
+        "source": "Formula 1 & Motorsport.com",
+        "url": "https://corp.formula1.com/formula-1-and-fia-announce-2026-calendar/",
+        "secondaryUrl": "https://www.motorsport.com/f1/news/which-top-team-lost-the-most-laps-to-reliability-in-2026/10882872/",
+        "facts": [
+          "2026 F1 calendar has 24 Grands Prix",
+          "Mechanical reliability failures still cause retirements in modern F1"
+        ]
+      }
+    ],
+    "letterheads": [
+      {
+        "topic": "UK Limited Company business stationery & letterhead legal requirements",
+        "source": "GOV.UK (Companies Act)",
+        "url": "https://www.gov.uk/running-a-limited-company/signs-stationery-and-promotional-material",
+        "facts": [
+          "Company name must appear on all business letters and official documents",
+          "Business letters must display registered company number, registered office address, and place of registration (e.g. England & Wales)",
+          "Apex Career Sim uses clearly generic placeholder registration text rather than inventing company numbers"
+        ]
+      },
+      {
+        "topic": "Motorsport UK competition licence format",
+        "source": "Motorsport UK",
+        "url": "https://getstarted.motorsportuk.org/competition-licence/",
+        "facts": [
+          "Displays ASN crest, licence grade, calendar-year validity (Jan-Dec), driver identity, medical/ARDS status, and governing body endorsement"
+        ]
+      }
+    ]
+  }
+}
