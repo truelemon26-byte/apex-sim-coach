@@ -155,7 +155,7 @@ export function Inbox({ limit: _limit = 6 }: { limit?: number }) {
                   <div className="row" style={{ gap: 8, minWidth: 0 }}>
                     <input type="checkbox" aria-label={`Select ${subject}`} checked={picked.includes(m.id)} onClick={(e) => e.stopPropagation()} onChange={() => setPicked((xs) => xs.includes(m.id) ? xs.filter((x) => x !== m.id) : [...xs, m.id])} />
                     {isUn ? <span data-testid={`unread-${m.id}`} style={{ width: 8, height: 8, borderRadius: 4, background: 'var(--accent)', flex: 'none' }} /> : <Mail size={13} style={{ flex: 'none', opacity: 0.5 }} />}
-                    <span className="chip" style={{ fontSize: 9.5, flex: 'none' }}>{sender}</span>
+                    {brandLogo(m.brand?.logo) ? <img src={brandLogo(m.brand?.logo)!} alt="" style={{ height: 14, maxWidth: 34, objectFit: 'contain', flex: 'none' }} /> : null}<span className="chip" style={{ fontSize: 9.5, flex: 'none' }}>{sender}</span>
                     <span style={{ flex: 1 }} />
                     <button className="btn ghost sm" aria-label="Star" onClick={(e) => { e.stopPropagation(); act((s) => toggleStar(s, m.id)) }} style={{ color: star ? '#facc15' : undefined }}><Star size={13} fill={star ? '#facc15' : 'none'} /></button>
                     <button className="btn ghost sm" aria-label="Archive" onClick={(e) => { e.stopPropagation(); act((s) => toggleArchive(s, m.id)) }}><Archive size={13} /></button>
@@ -171,10 +171,50 @@ export function Inbox({ limit: _limit = 6 }: { limit?: number }) {
       </div>
       <div data-testid="inbox-reading-pane" style={{ overflow: 'auto', border: '1px solid var(--line)', borderRadius: 12, padding: 14 }}>
         {!open && <div className="dim" style={{ fontSize: 13 }}>Select an email to read it.</div>}
-        {open && (
-          <div style={{ display: 'grid', gap: 10 }}>
-            <div style={{ fontWeight: 800 }}>{open.subject}</div>
-            <div className="dim" style={{ fontSize: 11 }}>From {open.from.name}, {open.from.role}</div>
+        {open && (() => {
+          const logoUrl = brandLogo(open.brand?.logo)
+          const accent = open.brand?.colour ?? 'var(--accent)'
+          return (
+          <div key={open.id} className="email-reader-enter" style={{ display: 'grid', gap: 10 }}>
+            <div
+              data-testid="email-brand-header"
+              className="email-brand-header"
+              style={{
+                borderTop: `3px solid ${accent}`,
+                background: `linear-gradient(135deg, ${accent}1a 0%, rgba(255,255,255,0.025) 65%)`,
+              }}
+            >
+              <div className="row" style={{ gap: 12, alignItems: 'center', minWidth: 0 }}>
+                {logoUrl ? (
+                  <div className="email-brand-logo-wrap">
+                    <img src={logoUrl} alt={open.brand?.org ?? open.from.name} className="email-brand-logo" />
+                  </div>
+                ) : (
+                  <div className="email-brand-monogram" style={{ borderColor: accent, color: accent }}>
+                    {(open.brand?.org ?? open.from.name).slice(0, 2).toUpperCase()}
+                  </div>
+                )}
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div className="row" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                    <span style={{ fontWeight: 800, fontSize: 13.5 }}>{open.brand?.org ?? open.from.name}</span>
+                    {open.brand?.badge && (
+                      <span className="chip" style={{ fontSize: 9.5, borderColor: `${accent}66`, color: accent }}>
+                        {open.brand.badge}
+                      </span>
+                    )}
+                  </div>
+                  <div className="dim" style={{ fontSize: 11.5, marginTop: 2 }}>
+                    {open.from.name} · {open.from.role}
+                  </div>
+                  {open.brand?.address && (
+                    <div className="dim mono" data-testid="email-brand-address" style={{ fontSize: 10.5, opacity: 0.78, marginTop: 1 }}>
+                      &lt;{open.brand.address}&gt;
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+            <div style={{ fontWeight: 800, fontSize: 15 }}>{open.subject}</div>
             {open.sections.map((s, k) => (
               <div key={k}>
                 {s.kind === 'steward-doc' ? <StewardDoc doc={s.doc} /> : s.kind === 'text' ? <p style={{ margin: 0, fontSize: 13, lineHeight: 1.55 }}>{s.text}</p>
@@ -191,7 +231,8 @@ export function Inbox({ limit: _limit = 6 }: { limit?: number }) {
                 : <button key={k} className={a.kind.startsWith('accept') ? 'btn primary sm' : 'btn sm'} disabled={'disabled' in a && !!a.disabled} title={'disabled' in a ? a.disabled : ''} onClick={() => doAction(open, a)}>{a.label}</button>)}
             </div>
           </div>
-        )}
+          )
+        })()}
       </div>
       </div>
     </div>

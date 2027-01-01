@@ -2,7 +2,21 @@
 export var allThree = w => w.national && w.european && w.international;
 export var missingThree = (w, series) => ["national", "european", "international"].filter(lv => !w[lv]).map(lv => series + " " + lv + " championship");
 export function formulaStepEligibility(wins) {
+  const f4 = wins.formula ?? NO_LEVEL_WINS;
   return {
+    "kart-formula": {
+      step: "kart-formula",
+      offersFor: "formula",
+      eligible: !!wins.kart.international,
+      missing: wins.kart.international ? [] : ["International kart championship"]
+    },
+    "formula-f3": {
+      step: "formula-f3",
+      offersFor: "f3",
+      eligible: allThree(f4),
+      missing: missingThree(f4, "Junior Formula (F4/FR)")
+    },
+    // Legacy alias kept for save/caller compatibility
     "kart-f3": {
       step: "kart-f3",
       offersFor: "f3",
@@ -26,7 +40,7 @@ export function formulaStepEligibility(wins) {
 /** Series for which team offers are currently earned. */
 export function formulaOfferSeriesEarned(wins) {
   const e = formulaStepEligibility(wins);
-  return Object.values(e).filter(x => x.eligible).map(x => x.offersFor);
+  return [...new Set(Object.values(e).filter(x => x.eligible).map(x => x.offersFor))];
 }
 export var NO_LEVEL_WINS = {
   national: false,

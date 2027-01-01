@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { REAL_GRIDS } from './realGrids'
 export var REAL_SPONSORS = [{
   id: "rw-halfords",
   name: "Halfords",
@@ -529,19 +530,10 @@ export var REAL_TEAMMATES = Object.fromEntries(REAL_TEAMS.map(t => [t.id, {
   name: t.drivers[0],
   bio: `${t.name} driver. The team car is a ${t.brand} entry.`
 }]));
-export var REAL_SERIES = /* @__PURE__ */new Set(["gt3", "gt4", "touring", "endurance", "supercar", "hypercar", "f1", "f2", "f3", "formula"]);
-export var REAL_DRIVERS = {
-  gt3: ["Raffaele Marciello", "Jules Gounon", "Alessandro Pier Guidi", "James Calado", "Kevin Estre", "Dries Vanthoor", "Charles Weerts", "Sheldon van der Linde", "Marco Wittmann", "Mirko Bortolotti", "Andrea Caldarelli", "Laurens Vanthoor", "Matt Campbell", "Nicki Thiim", "Maro Engel", "Daniel Juncadella", "Robin Frijns", "Kelvin van der Linde", "Ricardo Feller", "Christopher Mies", "Franck Perera", "Jordan Pepper", "Ben Barnicoat", "Alex Albon"],
-  gt4: ["Jamie Caroline", "Tom Gamble", "Michael Johnston", "Alain Valente", "Charlie Eastwood", "Matt Topham", "Ian Loggie", "Michael O’Brien", "Sennan Fielding", "Blake Angliss", "Jack Mitchell", "Finlay Hutchison"],
-  touring: ["Ash Sutton", "Tom Ingram", "Colin Turkington", "Jake Hill", "Gordon Shedden", "Matt Neal", "Josh Cook", "Dan Cammish", "Tom Chilton", "Aiden Moffat", "Rory Butcher", "Árón Taylor-Smith", "Michael Crees", "Sam Osborne"],
-  endurance: ["Sebastien Buemi", "Brendon Hartley", "Kamui Kobayashi", "Mike Conway", "Jose Maria Lopez", "Nyck de Vries", "Stoffel Vandoorne", "Nick Cassidy", "Sebastien Ogier", "Robert Kubica", "Antonio Fuoco", "Miguel Molina", "Earl Bamber", "Neel Jani", "Andre Lotterer"],
-  f1: ["Max Verstappen", "Lando Norris", "Oscar Piastri", "Charles Leclerc", "Lewis Hamilton", "George Russell", "Carlos Sainz", "Fernando Alonso", "Lance Stroll", "Pierre Gasly", "Esteban Ocon", "Alex Albon", "Yuki Tsunoda", "Nico Hulkenberg", "Oliver Bearman", "Kimi Antonelli", "Liam Lawson", "Isack Hadjar", "Gabriel Bortoleto", "Franco Colapinto"],
-  f2: ["Gabriel Bortoleto", "Isack Hadjar", "Paul Aron", "Zane Maloney", "Kush Maini", "Victor Martins", "Jak Crawford", "Richard Verschoor", "Enzo Fittipaldi", "Josep Maria Marti", "Dennis Hauger", "Roman Stanek"],
-  f3: ["Luke Browning", "Arvid Lindblad", "Tim Tramnitz", "Noah Stromsted", "Charlie Wurz", "Santiago Ramos", "Martinius Stenshorne", "Nikola Tsolov", "Laurens van Hoepen", "Callum Voisin", "Tuukka Taponen", "Matias Zagazeta"],
-  formula: ["Max Verstappen", "Lando Norris", "Charles Leclerc", "George Russell", "Oscar Piastri", "Lewis Hamilton", "Fernando Alonso", "Carlos Sainz"],
-  supercar: ["Jenson Button", "Jimmie Johnson", "Romain Grosjean", "Scott Dixon", "Tony Kanaan", "Helio Castroneves", "Sebastien Bourdais", "Will Power"],
-  hypercar: ["Sebastien Buemi", "Brendon Hartley", "Kamui Kobayashi", "Mike Conway", "Earl Bamber", "Neel Jani", "Andre Lotterer", "Nick Cassidy"]
-};
+export var REAL_SERIES = /* @__PURE__ */new Set(["f1", "f2", "f3", "formula", "endurance", "lmp2", "lmp3", "gt3", "gt4", "touring", "rally", "kart"]);
+export var REAL_DRIVERS = Object.fromEntries(
+  Object.entries(REAL_GRIDS).map(([k, v]) => [k, v ? v.entries.map((x) => x.driver) : []])
+);
 export var isRealSeries = series => !!series && REAL_SERIES.has(series);
 /** Real drivers first for GT, touring, endurance and single-seaters; fictional names fill any remaining seats. */
 export function seasonDriverPool(region, series, fictional) {

@@ -23,9 +23,9 @@ export interface RegionDef {
 export const MIN_TRACKS_FOR_REGION = 2
 
 export const REGIONS: RegionDef[] = [
-  { id: 'british', name: 'British Championship', short: 'British', blurb: 'National home rounds in Great Britain. Win the championship (P1) to advance to Europe.', areas: ['british'] },
-  { id: 'european', name: 'European Championship', short: 'European', blurb: 'Rounds across Europe. Win the championship (P1) to earn an International berth.', areas: ['european'], after: 'british' },
-  { id: 'international', name: 'International Series', short: 'International', blurb: 'A world tour. Win P1 across National, European and International to receive a Team Offer for the next tier.', areas: ['british', 'european', 'americas', 'middleeast', 'fareast', 'africa', 'oceania'], after: 'european' },
+  { id: 'british', name: 'British Championship', short: 'British', blurb: 'National home rounds in Great Britain. Finish Top 3 in the championship to promote to Europe.', areas: ['british'] },
+  { id: 'european', name: 'European Championship', short: 'European', blurb: 'Rounds across Europe. Finish Top 3 to promote to International (bottom two relegate to National).', areas: ['european'], after: 'british' },
+  { id: 'international', name: 'International Series', short: 'International', blurb: 'A world tour. Win P1 in International (after clearing National & European) to receive a Team Offer for the next tier.', areas: ['british', 'european', 'americas', 'middleeast', 'fareast', 'africa', 'oceania'], after: 'european' },
   { id: 'americas', name: 'Americas Championship', short: 'Americas', blurb: 'Home rounds in the Americas. Top 3 invites you to Europe.', areas: ['americas'] },
   { id: 'middleeast', name: 'Middle East Championship', short: 'Middle East', blurb: 'Home rounds in the Middle East. Top 3 invites you to Europe.', areas: ['middleeast'] },
   { id: 'fareast', name: 'Far East Series', short: 'Far East', blurb: 'Japan, China, South-East Asia and neighbours. Top 3 invites you to Europe.', areas: ['fareast'], contentGated: true },
@@ -116,7 +116,7 @@ export function homeRegionFor(code: string | undefined): RegionId {
 }
 
 /** Clubman, then each step up. Winning the International Series opens the next one. */
-export const CLASS_LADDER = ['hothatch', 'touring', 'gt4', 'gt3', 'formula', 'endurance'] as const
+export const CLASS_LADDER = ['hothatch', 'touring', 'gt4', 'gt3', 'endurance'] as const
 
 /** Next league after a top-3 finish. Home Europe skips a duplicate European season. */
 export function promoteRegion(home: RegionId, region: RegionId): RegionId | null {
@@ -125,8 +125,9 @@ export function promoteRegion(home: RegionId, region: RegionId): RegionId | null
   return 'european'
 }
 
-/** One league down from the International Series. */
-export function relegateRegion(home: RegionId): RegionId {
+/** One league down after finishing bottom two (International → European, European → Home National). */
+export function relegateRegion(home: RegionId, from: RegionId = 'international'): RegionId {
+  if (from === 'european') return home
   return home === 'european' ? home : 'european'
 }
 

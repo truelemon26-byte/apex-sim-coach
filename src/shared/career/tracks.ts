@@ -14,6 +14,8 @@ export interface PoolTrack {
   key: string
   sim: SimId
   name: string
+  /** Official full circuit name (e.g. Autodromo Nazionale Monza); `name` keeps the spoken voiceover short name. */
+  officialName?: string
   type: TrackType
   country?: string
   lengthM?: number
@@ -43,33 +45,34 @@ export interface PoolTrack {
   author?: string
 }
 
-const ac = (folder: string, layout: string | undefined, name: string, type: TrackType, country: string | undefined, lengthM?: number, note?: string): PoolTrack =>
-  ({ key: trackKey('ac', folder, layout), sim: 'ac', name, type, country, lengthM, origin: 'stock', folder, layout, note })
+const ac = (folder: string, layout: string | undefined, name: string, type: TrackType, country: string | undefined, lengthM?: number, note?: string, officialName?: string): PoolTrack =>
+  ({ key: trackKey('ac', folder, layout), sim: 'ac', name, officialName, type, country, lengthM, origin: 'stock', folder, layout, note })
+export const officialTrackName = (t: Pick<PoolTrack, 'name' | 'officialName'>): string => t.officialName ?? t.name
 const ams2 = (file: string, name: string, type: TrackType, country: string | undefined, note?: string): PoolTrack =>
   ({ key: trackKey('ams2', file), sim: 'ams2', name, type, country, origin: 'stock', folder: file, note })
 
 /** Stock tracks (AC folder ids from the Legends catalogue; AMS2 layout files from shared/tracklib/ams2.ts). */
 export const STOCK_TRACKS: PoolTrack[] = [
   // Assetto Corsa
-  ac('ks_brands_hatch', 'indy', 'Brands Hatch Indy', 'club', 'GB', 1929),
-  ac('magione', undefined, 'Magione', 'club', 'IT', 2507),
-  ac('ks_vallelunga', 'club_circuit', 'Vallelunga Club', 'club', 'IT', 1747),
-  ac('ks_silverstone', 'national', 'Silverstone National', 'club', 'GB', 2639),
+  ac('ks_brands_hatch', 'indy', 'Brands Hatch Indy', 'club', 'GB', 1929, undefined, 'Brands Hatch Circuit (Indy)'),
+  ac('magione', undefined, 'Magione', 'club', 'IT', 2507, undefined, "Autodromo dell'Umbria (Magione)"),
+  ac('ks_vallelunga', 'club_circuit', 'Vallelunga Club', 'club', 'IT', 1747, undefined, 'Autodromo Vallelunga (Club)'),
+  ac('ks_silverstone', 'national', 'Silverstone National', 'club', 'GB', 2639, undefined, 'Silverstone Circuit (National)'),
   ac('ks_red_bull_ring', 'layout_national', 'Red Bull Ring National', 'club', 'AT', 2336),
   ac('ks_monza66', 'junior', 'Monza Junior (1966)', 'club', 'IT', 2405),
   ac('ks_black_cat_county', 'layout_short', 'Black Cat County Short', 'club', 'US', 6542, 'Fictional Kunos circuit set in the U.S.A.'),
   ac('ks_highlands', 'layout_short', 'Highlands Short', 'club', 'GB', 1714, 'Fictional Kunos circuit set in Scotland.'),
   ac('ks_nurburgring', 'layout_sprint_a', 'Nürburgring Sprint', 'club', 'DE', 3629),
-  ac('ks_brands_hatch', 'gp', 'Brands Hatch GP', 'gp', 'GB', 3908),
-  ac('ks_silverstone', 'gp', 'Silverstone GP', 'gp', 'GB', 5891),
-  ac('monza', undefined, 'Monza', 'gp', 'IT', 5793),
-  ac('imola', undefined, 'Imola', 'gp', 'IT', 4909),
-  ac('mugello', undefined, 'Mugello', 'gp', 'IT', 5245),
-  ac('spa', undefined, 'Spa-Francorchamps', 'gp', 'BE', 7004),
+  ac('ks_brands_hatch', 'gp', 'Brands Hatch GP', 'gp', 'GB', 3908, undefined, 'Brands Hatch Circuit (GP)'),
+  ac('ks_silverstone', 'gp', 'Silverstone GP', 'gp', 'GB', 5891, undefined, 'Silverstone Circuit (GP)'),
+  ac('monza', undefined, 'Monza', 'gp', 'IT', 5793, undefined, 'Autodromo Nazionale Monza'),
+  ac('imola', undefined, 'Imola', 'gp', 'IT', 4909, undefined, 'Autodromo Enzo e Dino Ferrari (Imola)'),
+  ac('mugello', undefined, 'Mugello', 'gp', 'IT', 5245, undefined, 'Autodromo Internazionale del Mugello'),
+  ac('spa', undefined, 'Spa-Francorchamps', 'gp', 'BE', 7004, undefined, 'Circuit de Spa-Francorchamps'),
   ac('ks_red_bull_ring', 'layout_gp', 'Red Bull Ring GP', 'gp', 'AT', 4318),
-  ac('ks_laguna_seca', undefined, 'Laguna Seca', 'gp', 'US', 3602),
-  ac('ks_zandvoort', undefined, 'Zandvoort', 'gp', 'NL', 4307),
-  ac('ks_vallelunga', 'extended_circuit', 'Vallelunga', 'gp', 'IT', 4085),
+  ac('ks_laguna_seca', undefined, 'Laguna Seca', 'gp', 'US', 3602, undefined, 'WeatherTech Raceway Laguna Seca'),
+  ac('ks_zandvoort', undefined, 'Zandvoort', 'gp', 'NL', 4307, undefined, 'Circuit Zandvoort'),
+  ac('ks_vallelunga', 'extended_circuit', 'Vallelunga', 'gp', 'IT', 4085, undefined, 'Autodromo Vallelunga Piero Taruffi'),
   // v1.5: the rest of the stock Kunos / DLC layouts (lengths from their ui_track.json on Liam's install)
   ac('ks_silverstone', 'international', 'Silverstone International', 'gp', 'GB', 3619),
   ac('ks_silverstone1967', undefined, 'Silverstone 1967', 'gp', 'GB', 4710),

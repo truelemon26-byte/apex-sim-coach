@@ -1,0 +1,106 @@
+[
+  {
+    "file": "src/renderer/src/assets/logos/f1.svg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AF1.svg",
+    "downloadUrl": "https://upload.wikimedia.org/wikipedia/commons/3/33/F1.svg",
+    "license": "Public domain",
+    "mime": "image/svg+xml"
+  },
+  {
+    "file": "src/renderer/src/assets/logos/f2.svg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AFIA_Formula_2_Championship_logo.svg",
+    "downloadUrl": "https://upload.wikimedia.org/wikipedia/commons/9/96/FIA_Formula_2_Championship_logo.svg",
+    "license": "Public domain",
+    "mime": "image/svg+xml"
+  },
+  {
+    "file": "src/renderer/src/assets/logos/f3.svg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AFIA_Formula_3_Championship_logo_%282026%29.svg",
+    "downloadUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d9/FIA_Formula_3_Championship_logo_%282026%29.svg",
+    "license": "Public domain",
+    "mime": "image/svg+xml"
+  },
+  {
+    "file": "src/renderer/src/assets/logos/wec.png",
+    "source": "https://commons.wikimedia.org/wiki/File%3AFIA_WEC_Logo_2024.png",
+    "downloadUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4c/FIA_WEC_Logo_2024.png",
+    "license": "CC0",
+    "mime": "image/png"
+  },
+  {
+    "file": "src/renderer/src/assets/logos/wrc.svg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AWRC.svg",
+    "downloadUrl": "https://upload.wikimedia.org/wikipedia/commons/9/9c/WRC.svg",
+    "license": "Public domain",
+    "mime": "image/svg+xml"
+  },
+  {
+    "file": "src/renderer/src/assets/logos/aco.svg",
+    "source": "https://commons.wikimedia.org/wiki/File%3A24_Hours_of_Le_Mans_logo_%28since_2014%29.svg",
+    "downloadUrl": "https://upload.wikimedia.org/wikipedia/commons/f/fd/24_Hours_of_Le_Mans_logo_%28since_2014%29.svg",
+    "license": "Public domain",
+    "mime": "image/svg+xml"
+  },
+  {
+    "file": "src/renderer/src/assets/logos/elms.png",
+    "source": "https://commons.wikimedia.org/wiki/File%3AEuropean_Le_Mans_Series_Logo_2018.png",
+    "downloadUrl": "https://upload.wikimedia.org/wikipedia/commons/6/6c/European_Le_Mans_Series_Logo_2018.png",
+    "license": "Public domain",
+    "mime": "image/png"
+  },
+  {
+    "file": "src/renderer/src/assets/logos/motorsport-uk.png",
+    "source": "https://commons.wikimedia.org/wiki/File%3AMotorsport-UK-Logo-2020.png",
+    "downloadUrl": "https://upload.wikimedia.org/wikipedia/commons/0/0d/Motorsport-UK-Logo-2020.png",
+    "license": "CC BY-SA 4.0",
+    "mime": "image/png"
+  },
+  {
+    "file": "src/renderer/src/assets/logos/williams.svg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AWilliams_Racing_2022_logo.svg",
+    "downloadUrl": "https://upload.wikimedia.org/wikipedia/commons/8/8b/Williams_Racing_2022_logo.svg",
+    "license": "CC BY-SA 4.0",
+    "mime": "image/svg+xml"
+  },
+  {
+    "file": "src/renderer/src/assets/logos/alpine.svg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AAlpine_F1_Team_Logo.svg",
+    "downloadUrl": "https://upload.wikimedia.org/wikipedia/commons/7/7e/Alpine_F1_Team_Logo.svg",
+    "license": "Public domain",
+    "mime": "image/svg+xml"
+  },
+  {
+    "file": "src/renderer/src/assets/logos/haas.svg",
+    "source": "https://commons.wikimedia.org/wiki/File%3AMoneygram_Haas_F1_Team.svg",
+    "downloadUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d5/Moneygram_Haas_F1_Team.svg",
+    "license": "CC BY-SA 4.0",
+    "mime": "image/svg+xml"
+  },
+  {
+    "file": "src/renderer/src/assets/logos/sauber.png",
+    "source": "https://commons.wikimedia.org/wiki/File%3ALogo_of_Stake_F1_Team_Kick_Sauber.png",
+    "downloadUrl": "https://upload.wikimedia.org/wikipedia/commons/e/e4/Logo_of_Stake_F1_Team_Kick_Sauber.png",
+    "license": "CC0",
+    "mime": "image/png"
+  },
+  {
+    "file": "src/renderer/src/assets/logos/bmw-m.svg",
+    "source": "https://commons.wikimedia.org/wiki/File%3ABMW_M_logo.svg",
+    "downloadUrl": "https://upload.wikimedia.org/wikipedia/commons/b/b3/BMW_M_logo.svg",
+    "license": "Public domain",
+    "mime": "image/svg+xml"
+  },
+  {
+    "file": "src/renderer/src/assets/logos/porsche.svg",
+    "source": "https://commons.wikimedia.org/wiki/File%3APorsche_wordmark.svg",
+    "downloadUrl": "https://upload.wikimedia.org/wikipedia/commons/1/12/Porsche_wordmark.svg",
+    "license": "Public domain",
+    "mime": "image/svg+xml"
+  },
+  {
+    "file": "src/renderer/src/assets/logos/wrt.png",
+    "source": "Derived with transparent alpha from existing src/renderer/src/assets/logos/wrt.jpg",
+    "license": "Team WRT trademark (local existing asset converted to RGBA PNG)",
+    "mime": "image/png"
+  }
+]

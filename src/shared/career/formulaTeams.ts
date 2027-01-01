@@ -250,11 +250,11 @@ export var F1$1 = [{
   preferredStyle: style(55, 80, 55, 60, 85, 75),
   preferredAttitude: "professional",
   philosophy: "Data-led and methodical: clean execution, tyre management and a calm, professional public image.",
-  drivers: ["Kimi Antonelli", "George Russell"],
+  drivers: ["Kimi Antonelli","George Russell"],
   car: f1Car("Mercedes F1 2025", ["asw-mercedes_2025.7z", "asw-f1-2026-mercedes-amg-w17-e-performance.zip"], ["f1_mercedes_202[5-9]", "mercedes_w17", "mercedes.*w17", "(^|[^a-z])w17([^0-9]|$)", "mercedes.*202[5-9]"], ["mercedes", "petronas", "antonelli", "russell"])
 }, {
   id: "f1-mclaren",
-  name: "McLaren Formula 1 Team",
+  name: "McLaren Mastercard F1 Team",
   shortName: "McLaren",
   brand: "McLaren",
   colour: "#ff8000",
@@ -262,7 +262,7 @@ export var F1$1 = [{
   preferredStyle: style(60, 78, 60, 65, 82, 80),
   preferredAttitude: "loyal-team-player",
   philosophy: "Papaya rules: two equal drivers, fair racing between teammates and a collaborative, engineering-first culture.",
-  drivers: ["Lando Norris", "Oscar Piastri"],
+  drivers: ["Lando Norris","Oscar Piastri"],
   car: f1Car("McLaren MCL39", ["asw-f1-2025-mclaren-mcl39.zip"], ["mclaren_mcl39", "mcl39", "mclaren.*mcl3"], ["mclaren"])
 }, {
   id: "f1-redbull",
@@ -274,7 +274,7 @@ export var F1$1 = [{
   preferredStyle: style(85, 60, 85, 55, 75, 85),
   preferredAttitude: "confident",
   philosophy: "Aggressive, high-commitment driving built around a lead driver; relentless standards and fast, decisive strategy.",
-  drivers: ["Max Verstappen", "Isack Hadjar"],
+  drivers: ["Max Verstappen","Isack Hadjar"],
   car: f1Car("Red Bull RB21", ["red_bull_rb21.rar"], ["red_bull_rb2", "rb2[1-9]", "red.?bull.*rb"], ["red.?bull", "oracle"])
 }, {
   id: "f1-ferrari",
@@ -286,11 +286,11 @@ export var F1$1 = [{
   preferredStyle: style(70, 68, 70, 60, 72, 78),
   preferredAttitude: "confident",
   philosophy: "Passionate racing heritage with huge expectation: bold qualifying pace, racecraft and pride in the Scuderia.",
-  drivers: ["Charles Leclerc", "Lewis Hamilton"],
+  drivers: ["Charles Leclerc","Lewis Hamilton"],
   car: f1Car("Ferrari SF-25", ["asw-f1-2025-ferrari-sf-25.zip"], ["ferrari_sf[-_ ]?25", "sf[-_ ]?25", "ferrari.*sf[-_ ]?2[4-9]", "sf[-_ ]?24"], ["ferrari", "hamilton", "leclerc"])
 }, {
   id: "f1-racingbulls",
-  name: "Visa Cash App Racing Bulls",
+  name: "Visa Cash App Racing Bulls F1 Team",
   shortName: "Racing Bulls",
   brand: "Racing Bulls",
   colour: "#6692ff",
@@ -298,7 +298,7 @@ export var F1$1 = [{
   preferredStyle: style(78, 58, 75, 50, 65, 72),
   preferredAttitude: "confident",
   philosophy: "Red Bull junior team: bold, attacking young drivers who take chances and learn fast.",
-  drivers: ["Liam Lawson", "Arvid Lindblad"],
+  drivers: ["Liam Lawson","Arvid Lindblad"],
   car: f1Car("Racing Bulls", [], ["racing.?bulls", "vcarb", "alphatauri", "(^|[^a-z])rb(?!2[1-9])"], ["racing.?bulls", "visa", "cash.?app"])
 }, {
   id: "f1-williams",
@@ -310,7 +310,7 @@ export var F1$1 = [{
   preferredStyle: style(55, 72, 55, 60, 78, 70),
   preferredAttitude: "professional",
   philosophy: "Rebuilding independent team: disciplined racecraft, consistency and steady development.",
-  drivers: ["Carlos Sainz", "Alexander Albon"],
+  drivers: ["Alexander Albon","Carlos Sainz Jr."],
   car: f1Car("Williams FW47", ["asw-f1-2025-williams-fw47.zip"], ["fw4[7-9]", "williams.*fw"], ["williams", "atlassian"])
 }, {
   id: "f1-astonmartin",
@@ -322,7 +322,7 @@ export var F1$1 = [{
   preferredStyle: style(58, 74, 58, 62, 76, 72),
   preferredAttitude: "professional",
   philosophy: "Factory project aiming upward: technical feedback, consistency and measured racecraft.",
-  drivers: ["Fernando Alonso", "Lance Stroll"],
+  drivers: ["Fernando Alonso","Lance Stroll"],
   car: f1Car("Aston Martin AMR25", ["asw-f1-2025-aston-martin-amr25.zip"], ["amr2[5-9]", "aston.*amr"], ["aston", "aramco"])
 }, {
   id: "f1-alpine",
@@ -334,7 +334,7 @@ export var F1$1 = [{
   preferredStyle: style(65, 66, 62, 58, 70, 72),
   preferredAttitude: "loyal-team-player",
   philosophy: "Works team that values clean execution, teamwork and opportunistic results on the right weekends.",
-  drivers: ["Pierre Gasly", "Franco Colapinto"],
+  drivers: ["Pierre Gasly","Franco Colapinto"],
   car: f1Car("Alpine A526", ["asw-f1-2026-alpine-a526b.rar", "asw-pack-f1-2024-alpine-a524.zip"], ["f1_2026_a526", "a526", "alpine.*a526", "alpine_a524", "a524"], ["alpine", "bwt"])
 }, {
   id: "f1-haas",
@@ -346,7 +346,7 @@ export var F1$1 = [{
   preferredStyle: style(68, 60, 65, 52, 66, 68),
   preferredAttitude: "outspoken",
   philosophy: "Lean independent team: opportunistic strategy, robust racers and straight talking.",
-  drivers: ["Oliver Bearman", "Rafael Câmara"],
+  drivers: ["Oliver Bearman","Esteban Ocon"],
   car: f1Car("Haas VF-25", ["asw-f1-2025-haas-vf-25.zip"], ["vf[-_ ]?2[5-9]", "haas.*vf"], ["haas"])
 }, {
   id: "f1-audi",
@@ -358,7 +358,7 @@ export var F1$1 = [{
   preferredStyle: style(55, 75, 55, 60, 78, 68),
   preferredAttitude: "professional",
   philosophy: "Manufacturer project building for the long term: structured development, consistency and composure.",
-  drivers: ["Nico Hülkenberg", "Gabriel Bortoleto"],
+  drivers: ["Nico Hülkenberg","Gabriel Bortoleto"],
   car: f1Car("Audi F1 2026", ["asw-f1-2026-audi-fom.rar"], ["f1_2026_audi", "audi.*fom", "audi.*f1", "f1.*audi"], ["audi", "revolut"])
 }, {
   id: "f1-cadillac",
@@ -370,7 +370,7 @@ export var F1$1 = [{
   preferredStyle: style(62, 68, 60, 55, 72, 70),
   preferredAttitude: "confident",
   philosophy: "New American works entry: ambitious, bold and building experience from the back of the grid.",
-  drivers: ["Sergio Pérez", "Valtteri Bottas"],
+  drivers: ["Sergio Pérez","Valtteri Bottas"],
   car: f1Car("Cadillac F1 2026", ["asw-grand-prix-2026-cad26.zip"], ["gp_2026_cad26", "cad26", "cadillac"], ["cadillac"])
 }];
 export var F2 = [{
@@ -383,7 +383,7 @@ export var F2 = [{
   preferredStyle: style(70, 72, 68, 60, 80, 80),
   preferredAttitude: "professional",
   philosophy: "Benchmark junior team: relentless preparation, race-winning pace and high expectations.",
-  drivers: [],
+  drivers: ["Sebastián Montoya","Mari Boya"],
   car: f2Car("PREMA Racing", ["prema"])
 }, {
   id: "f2-campos",
@@ -395,7 +395,7 @@ export var F2 = [{
   preferredStyle: style(68, 70, 66, 58, 78, 76),
   preferredAttitude: "confident",
   philosophy: "Reigning teams' champion: aggressive racecraft and belief in young, fast drivers.",
-  drivers: ["Noel León", "Nikola Tsolov"],
+  drivers: ["Noel León","Nikola Tsolov"],
   car: f2Car("Campos Racing", ["campos"])
 }, {
   id: "f2-invicta",
@@ -407,7 +407,7 @@ export var F2 = [{
   preferredStyle: style(66, 72, 64, 60, 80, 78),
   preferredAttitude: "professional",
   philosophy: "Former teams' champion: consistent weekends, strong strategy and polished racecraft.",
-  drivers: ["Joshua Dürksen"],
+  drivers: ["Rafael Câmara","Joshua Dürksen"],
   car: f2Car("Invicta Racing", ["invicta", "redbulljuniorteam", "f3_evolution"])
 }, {
   id: "f2-rodin",
@@ -419,7 +419,7 @@ export var F2 = [{
   preferredStyle: style(72, 66, 70, 56, 74, 78),
   preferredAttitude: "confident",
   philosophy: "Drivers' champion team: attacking racers who fight for wins.",
-  drivers: ["Alex Dunne", "Martinius Stenshorne"],
+  drivers: ["Martinius Stenshorne","Alex Dunne"],
   car: f2Car("Rodin Motorsport", ["rodin", "carlin"])
 }, {
   id: "f2-hitech",
@@ -431,7 +431,7 @@ export var F2 = [{
   preferredStyle: style(64, 70, 62, 58, 74, 72),
   preferredAttitude: "professional",
   philosophy: "Engineering-led team: technical feedback, tyre management and steady points.",
-  drivers: ["Ritomo Miyata"],
+  drivers: ["Ritomo Miyata","Colton Herta"],
   car: f2Car("Hitech", ["hitech", "hitech.?gp", "rs_racing"])
 }, {
   id: "f2-art",
@@ -443,7 +443,7 @@ export var F2 = [{
   preferredStyle: style(62, 74, 60, 62, 78, 74),
   preferredAttitude: "professional",
   philosophy: "Historic junior team: methodical development and consistent racecraft.",
-  drivers: [],
+  drivers: ["Kush Maini","Tasanapol Inthraphuvasak"],
   car: f2Car("ART Grand Prix", ["art.?grand", "(^|[^a-z])art([^a-z]|$)"])
 }, {
   id: "f2-mp",
@@ -455,7 +455,7 @@ export var F2 = [{
   preferredStyle: style(70, 64, 68, 54, 70, 74),
   preferredAttitude: "confident",
   philosophy: "Opportunistic racers: bold moves and capitalising on rivals' mistakes.",
-  drivers: ["Gabriele Minì", "Oliver Goethe"],
+  drivers: ["Gabriele Minì","Oliver Goethe"],
   car: f2Car("MP Motorsport", ["mp.?motorsport", "(^|[^a-z])mp([^a-z]|$)"])
 }, {
   id: "f2-dams",
@@ -467,11 +467,11 @@ export var F2 = [{
   preferredStyle: style(60, 72, 58, 60, 76, 70),
   preferredAttitude: "loyal-team-player",
   philosophy: "Experienced French team: teamwork, consistency and clean weekends.",
-  drivers: ["Dino Beganovic"],
+  drivers: ["Dino Beganovic","Roman Bilinski"],
   car: f2Car("DAMS Lucas Oil", ["dams", "lucas.?oil", "arden"])
 }, {
   id: "f2-trident",
-  name: "TRIDENT",
+  name: "Trident",
   shortName: "Trident",
   brand: "Trident",
   colour: "#1d4ed8",
@@ -479,7 +479,7 @@ export var F2 = [{
   preferredStyle: style(66, 66, 64, 56, 70, 70),
   preferredAttitude: "loyal-team-player",
   philosophy: "Family-run Italian team: hard-working, loyal drivers and steady improvement.",
-  drivers: ["Laurens van Hoepen", "John Bennett"],
+  drivers: ["Laurens van Hoepen","John Bennett"],
   car: f2Car("TRIDENT", ["trident", "irondames"])
 }, {
   id: "f2-var",
@@ -491,19 +491,19 @@ export var F2 = [{
   preferredStyle: style(62, 68, 60, 58, 70, 68),
   preferredAttitude: "loyal-team-player",
   philosophy: "Development-focused team: patient progress, clean racing and driver growth.",
-  drivers: ["Rafael Villagómez"],
+  drivers: ["Nico Varrone","Rafael Villagómez"],
   car: f2Car("Van Amersfoort Racing", ["van.?amersfoort", "(^|[^a-z])var([^a-z]|$)"])
 }, {
-  id: "f2-ln4",
-  name: "LN4 Fusion",
-  shortName: "LN4",
-  brand: "LN4 Fusion",
+  id: "f2-aix",
+  name: "AIX Racing",
+  shortName: "AIX",
+  brand: "AIX Racing",
   colour: "#c6f432",
   tier: 4,
   preferredStyle: style(64, 70, 62, 60, 72, 72),
   preferredAttitude: "confident",
   philosophy: "New entry for 2027: ambitious newcomers looking for hungry, confident drivers.",
-  drivers: [],
+  drivers: ["Emerson Fittipaldi Jr.","Cian Shields"],
   car: f2Car("LN4 Fusion", ["ln4", "fusion", "x44", "varandayellow"])
 }];
 export var F3 = [{
@@ -516,7 +516,7 @@ export var F3 = [{
   preferredStyle: style(68, 68, 66, 56, 74, 74),
   preferredAttitude: "confident",
   philosophy: "Back-to-back teams' champion: fast, confident racers and aggressive racecraft.",
-  drivers: ["Ugo Ugochukwu", "Théophile Naël"],
+  drivers: ["Théophile Naël","Ugo Ugochukwu","Ernesto Rivera"],
   car: f3Car("Campos Racing", ["campos"])
 }, {
   id: "f3-prema",
@@ -528,7 +528,7 @@ export var F3 = [{
   preferredStyle: style(70, 72, 68, 60, 78, 78),
   preferredAttitude: "professional",
   philosophy: "Benchmark junior team: preparation, consistency and winning standards.",
-  drivers: ["James Wharton", "José Garfias"],
+  drivers: ["James Wharton","José Garfias","Louis Sharp"],
   car: f3Car("PREMA Racing", ["prema"])
 }, {
   id: "f3-trident",
@@ -540,7 +540,7 @@ export var F3 = [{
   preferredStyle: style(66, 66, 64, 56, 70, 72),
   preferredAttitude: "loyal-team-player",
   philosophy: "Family-run team: loyal, hard-working drivers and steady progress.",
-  drivers: ["Freddie Slater", "Noah Strømsted"],
+  drivers: ["Noah Strømsted","Freddie Slater","Matteo De Palo"],
   car: f3Car("Trident", ["trident", "irondames"])
 }, {
   id: "f3-mp",
@@ -552,7 +552,7 @@ export var F3 = [{
   preferredStyle: style(70, 62, 68, 54, 68, 72),
   preferredAttitude: "confident",
   philosophy: "Opportunistic racers who take chances in traffic.",
-  drivers: ["Tuukka Taponen", "Mattia Colnaghi"],
+  drivers: ["Mattia Colnaghi","Tuukka Taponen","Alessandro Giusti"],
   car: f3Car("MP Motorsport", ["mp.?motorsport", "(^|[^a-z])mp([^a-z]|$)"])
 }, {
   id: "f3-hitech",
@@ -564,7 +564,7 @@ export var F3 = [{
   preferredStyle: style(62, 70, 60, 58, 74, 70),
   preferredAttitude: "professional",
   philosophy: "Engineering-led team: technical feedback and consistent weekends.",
-  drivers: ["Fionn McLaughlin"],
+  drivers: ["Fionn McLaughlin","Jin Nakamura","Michael Shin"],
   car: f3Car("Hitech", ["hitech", "rs_racing"])
 }, {
   id: "f3-art",
@@ -576,7 +576,7 @@ export var F3 = [{
   preferredStyle: style(60, 74, 58, 62, 76, 72),
   preferredAttitude: "professional",
   philosophy: "Historic junior team: methodical development of young drivers.",
-  drivers: [],
+  drivers: ["Taito Kato","Maciej Gładysz","Kanato Le"],
   car: f3Car("ART Grand Prix", ["art.?grand", "(^|[^a-z])art([^a-z]|$)"])
 }, {
   id: "f3-rodin",
@@ -588,7 +588,7 @@ export var F3 = [{
   preferredStyle: style(70, 64, 68, 54, 68, 72),
   preferredAttitude: "confident",
   philosophy: "Attacking team that rewards bold racecraft.",
-  drivers: ["Brando Badoer"],
+  drivers: ["Pedro Clerot","Brando Badoer","Christian Ho"],
   car: f3Car("Rodin Motorsport", ["rodin", "carlin"])
 }, {
   id: "f3-var",
@@ -600,7 +600,7 @@ export var F3 = [{
   preferredStyle: style(60, 68, 58, 58, 70, 68),
   preferredAttitude: "loyal-team-player",
   philosophy: "Development-focused team: patience, clean racing and driver growth.",
-  drivers: [],
+  drivers: ["Hiyu Yamakoshi","Enzo Deligny","Bruno del Pino"],
   car: f3Car("Van Amersfoort Racing", ["van.?amersfoort", "(^|[^a-z])var([^a-z]|$)"])
 }, {
   id: "f3-dams",
@@ -612,7 +612,7 @@ export var F3 = [{
   preferredStyle: style(58, 70, 56, 60, 72, 66),
   preferredAttitude: "loyal-team-player",
   philosophy: "Teamwork and consistency while building experience in F3.",
-  drivers: ["Nicola Lacorte"],
+  drivers: ["Nicola Lacorte","Nandhavud Bhirombhakdi","Gerrard Xie"],
   car: f3Car("DAMS Lucas Oil", ["dams"])
 }, {
   id: "f3-aix",
@@ -624,7 +624,7 @@ export var F3 = [{
   preferredStyle: style(60, 66, 58, 56, 68, 64),
   preferredAttitude: "reserved",
   philosophy: "Small team giving young drivers mileage: finish races, learn and stay out of trouble.",
-  drivers: ["Yevan David"],
+  drivers: ["Yevan David","Fernando Barrichello","Brad Benavides"],
   car: f3Car("AIX Racing", ["aix", "x44", "varandablack"])
 }];
 export function build(series, seeds) {
@@ -665,7 +665,7 @@ export function build(series, seeds) {
 }
 export var FORMULA_TEAMS = [...build("f3", F3), ...build("f2", F2), ...build("f1", F1$1)];
 export var formulaTeamsFor = series => FORMULA_TEAMS.filter(t => t.series === series);
-export var formulaTeamById = id => FORMULA_TEAMS.find(t => t.id === id);
+export var formulaTeamById = id => FORMULA_TEAMS.find(t => t.id === (id === "f2-ln4" ? "f2-aix" : id));
 /** Attitude profiles teams compare against (see formulaDriverProfile.attitudeMatch). */
 export var ATTITUDE_ARCHETYPES = {
   professional: {

@@ -73,6 +73,10 @@ export function carEligibleFor(series: string, car: { id: string; series: string
     const brand = car.manufacturer || ''
     return !!brand && brand === club.brand
   }
+  if (series === 'lmp3') return car.series === 'lmp3' || (car.series === 'endurance' && car.class === 'lmp3')
+  if (series === 'lmp2') return car.series === 'lmp2' || (car.series === 'endurance' && car.class === 'lmp2')
+  if (series === 'f3') return car.series === 'f3' || car.id === 'rec-formula-dallara-320' || car.id === 'f3-tatuus-ft60'
+  if (series === 'f2') return car.series === 'f2' || car.id === 'rec-formula-dallara-f2-2018'
   if (car.series !== series) return false
   return series !== 'endurance' || isEnduranceTopCar(car)
 }

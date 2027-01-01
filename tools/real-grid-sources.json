@@ -1,0 +1,211 @@
+{
+  "generatedAt": "2027-01-01",
+  "seasonPolicy": "Most recent completed official championship season (2026) verified from official 2026 series entry lists and cross-checked with Wikipedia 2026 season pages. Strict car-matching: driverCars is set ONLY when the exact 2026 car exists in the AC catalogue; otherwise unset (normal class pool).",
+  "series": [
+    {
+      "seriesId": "f1",
+      "championship": "2026 FIA Formula One World Championship",
+      "season": 2026,
+      "governingBody": "Fédération Internationale de l'Automobile (FIA)",
+      "sourceUrls": [
+        "https://en.wikipedia.org/wiki/2026_Formula_One_World_Championship",
+        "https://www.speedsport-magazine.com/motorsport/formula-1/2026/entry-list"
+      ],
+      "teamsCount": 11,
+      "driversCount": 22,
+      "exactCatalogueCars": [
+        "Audi R26 (f1-audi-r26)",
+        "Cadillac MAC-26 (f1-cadillac-mac26)"
+      ],
+      "unsetDriverCarsNotInCatalogue": [
+        "Mercedes-AMG F1 W17, McLaren MCL40, Ferrari SF-26, Red Bull RB22, Williams FW48, Aston Martin AMR26, Alpine A526, Haas VF-26, Racing Bulls VCARB 03 (catalogue currently holds 2025 chassis only — driverCars left unset so 2026 drivers are not paired with 2025 cars)."
+      ]
+    },
+    {
+      "seriesId": "f2",
+      "championship": "2026 FIA Formula 2 Championship",
+      "season": 2026,
+      "governingBody": "Fédération Internationale de l'Automobile (FIA)",
+      "sourceUrls": [
+        "https://en.wikipedia.org/wiki/2026_Formula_2_Championship",
+        "https://www.fia.com/system/files/decision-document/2026_yas_marina_event_-_f2_entry_list_-_yas_marina_2026.pdf"
+      ],
+      "teamsCount": 11,
+      "driversCount": 22,
+      "exactCatalogueCars": [
+        "Dallara F2 2024 (f2-dallara-224) — spec chassis for all 11 teams"
+      ],
+      "unsetDriverCarsNotInCatalogue": []
+    },
+    {
+      "seriesId": "f3",
+      "championship": "2026 FIA Formula 3 Championship",
+      "season": 2026,
+      "governingBody": "Fédération Internationale de l'Automobile (FIA)",
+      "sourceUrls": [
+        "https://en.wikipedia.org/wiki/2026_FIA_Formula_3_Championship",
+        "https://www.speedsport-magazine.com/motorsport/formula-level3/gp3-series/2026-entrylist.html"
+      ],
+      "teamsCount": 10,
+      "driversCount": 20,
+      "exactCatalogueCars": [],
+      "unsetDriverCarsNotInCatalogue": [
+        "Spec Dallara F3 2025 chassis is not in the AC catalogue (driverCars unset; uses normal F3 class pool)."
+      ]
+    },
+    {
+      "seriesId": "formula",
+      "championship": "2026 Formula Regional European Championship (FRECA)",
+      "season": 2026,
+      "governingBody": "Fédération Internationale de l'Automobile (FIA)",
+      "sourceUrls": [
+        "https://en.wikipedia.org/wiki/2026_Formula_Regional_European_Championship"
+      ],
+      "teamsCount": 10,
+      "driversCount": 20,
+      "exactCatalogueCars": [],
+      "unsetDriverCarsNotInCatalogue": [
+        "Spec Tatuus FR-19 is not in the AC catalogue (driverCars unset; uses normal junior formula class pool)."
+      ]
+    },
+    {
+      "seriesId": "endurance",
+      "championship": "2026 FIA World Endurance Championship (Hypercar)",
+      "season": 2026,
+      "governingBody": "Automobile Club de l'Ouest (ACO) / FIA",
+      "sourceUrls": [
+        "https://en.wikipedia.org/wiki/2026_FIA_World_Endurance_Championship"
+      ],
+      "teamsCount": 9,
+      "driversCount": 20,
+      "exactCatalogueCars": [
+        "Ferrari 499P (rec-endurance-ferrari-499p-lmh-2023)",
+        "Cadillac V-Series.R (rec-endurance-cadillac-v-lmdh)",
+        "Peugeot 9X8 (rec-endurance-d-peugeot-9x8-2022-lmh)"
+      ],
+      "unsetDriverCarsNotInCatalogue": [
+        "Toyota TR010 Hybrid, BMW M Hybrid V8, Genesis GMR-001, Alpine A424, Aston Martin Valkyrie (driverCars unset; uses normal endurance prototype class pool)."
+      ]
+    },
+    {
+      "seriesId": "lmp2",
+      "championship": "2026 European Le Mans Series (LMP2)",
+      "season": 2026,
+      "governingBody": "Automobile Club de l'Ouest (ACO)",
+      "sourceUrls": [
+        "https://en.wikipedia.org/wiki/2026_European_Le_Mans_Series"
+      ],
+      "teamsCount": 10,
+      "driversCount": 20,
+      "exactCatalogueCars": [
+        "Oreca 07 (rec-endurance-oreca-07-lmp2) — all 10 teams"
+      ],
+      "unsetDriverCarsNotInCatalogue": []
+    },
+    {
+      "seriesId": "lmp3",
+      "championship": "2026 European Le Mans Series (LMP3)",
+      "season": 2026,
+      "governingBody": "Automobile Club de l'Ouest (ACO)",
+      "sourceUrls": [
+        "https://en.wikipedia.org/wiki/2026_European_Le_Mans_Series"
+      ],
+      "teamsCount": 10,
+      "driversCount": 20,
+      "exactCatalogueCars": [],
+      "unsetDriverCarsNotInCatalogue": [
+        "2026 ELMS LMP3 Gen3 Ligier JS P325 and Duqueine D09 are not in the AC catalogue (catalogue has Gen2 JS P320 / D08; driverCars unset)."
+      ]
+    },
+    {
+      "seriesId": "gt3",
+      "championship": "2026 GT World Challenge Europe & FIA WEC LMGT3",
+      "season": 2026,
+      "governingBody": "SRO Motorsports Group",
+      "sourceUrls": [
+        "https://en.wikipedia.org/wiki/2026_GT_World_Challenge_Europe",
+        "https://en.wikipedia.org/wiki/2026_FIA_World_Endurance_Championship"
+      ],
+      "teamsCount": 11,
+      "driversCount": 24,
+      "exactCatalogueCars": [
+        "BMW M4 GT3 Evo (rec-gt3-bmw-m4-gt3-evo)",
+        "Mercedes-AMG GT3 Evo (rec-gt3-mercedes-amg-gt3-evo)",
+        "Chevrolet Corvette Z06 GT3.R (rec-gt3-chevrolet-corvette-z06-gt3r-2024)"
+      ],
+      "unsetDriverCarsNotInCatalogue": [
+        "Ferrari 296 GT3 Evo, McLaren 720S GT3 Evo, Porsche 911 GT3 R (992.2), Aston Martin Vantage AMR GT3 Evo (driverCars unset; uses normal GT3 class pool)."
+      ]
+    },
+    {
+      "seriesId": "gt4",
+      "championship": "2026 GT4 European Series",
+      "season": 2026,
+      "governingBody": "SRO Motorsports Group",
+      "sourceUrls": [
+        "https://en.wikipedia.org/wiki/2026_GT4_European_Series"
+      ],
+      "teamsCount": 10,
+      "driversCount": 20,
+      "exactCatalogueCars": [
+        "BMW M4 GT4 Evo (rec-gt4-bmw-m4-gt4-evo)",
+        "Mercedes-AMG GT4 (rec-gt4-mercedes-benz-amg-gt4)",
+        "Ford Mustang GT4 (rec-gt4-ford-mustang-gt4)",
+        "Lotus Emira GT4 (rec-gt4-lotus-lm-gt4-emira-2024)"
+      ],
+      "unsetDriverCarsNotInCatalogue": [
+        "Audi R8 LMS GT4 Evo, Porsche 718 Cayman GT4 RS Clubsport, Toyota GR Supra GT4 Evo2 (driverCars unset; uses normal GT4 class pool)."
+      ]
+    },
+    {
+      "seriesId": "touring",
+      "championship": "2026 British Touring Car Championship (BTCC) & FIA TCR World Tour",
+      "season": 2026,
+      "governingBody": "TOCA (BTCC) / FIA",
+      "sourceUrls": [
+        "https://en.wikipedia.org/wiki/2026_British_Touring_Car_Championship",
+        "https://en.wikipedia.org/wiki/2026_TCR_World_Tour"
+      ],
+      "teamsCount": 10,
+      "driversCount": 22,
+      "exactCatalogueCars": [],
+      "unsetDriverCarsNotInCatalogue": [
+        "2026 BTCC NGTC cars (Hyundai i30 Fastback N, Ford Focus Titanium Saloon, Toyota Corolla GR Sport, Mercedes-AMG A35 Saloon, BMW 330i M Sport LCI, Audi S3 Saloon) and 2026 TCR World Tour cars (Elantra N EV TCR, Cupra León VZ TCR) are not individually in the AC catalogue (driverCars unset)."
+      ]
+    },
+    {
+      "seriesId": "rally",
+      "championship": "2026 FIA World Rally Championship (WRC Rally1 & WRC2)",
+      "season": 2026,
+      "governingBody": "Fédération Internationale de l'Automobile (FIA)",
+      "sourceUrls": [
+        "https://en.wikipedia.org/wiki/2026_World_Rally_Championship",
+        "https://en.wikipedia.org/wiki/2026_WRC2_Championship"
+      ],
+      "teamsCount": 8,
+      "driversCount": 20,
+      "exactCatalogueCars": [
+        "Ford Fiesta Rally2 (rec-rally-ford-fiesta-rally2) — M-Sport WRC2"
+      ],
+      "unsetDriverCarsNotInCatalogue": [
+        "Toyota GR Yaris Rally1, Hyundai i20 N Rally1, Ford Puma Rally1, Lancia Ypsilon Rally2 HF Integrale, Toyota GR Yaris Rally2, Škoda Fabia RS Rally2 (driverCars unset; uses normal rally class pool)."
+      ]
+    },
+    {
+      "seriesId": "kart",
+      "championship": "2026 FIA Karting World Championship (OK & KZ)",
+      "season": 2026,
+      "governingBody": "CIK-FIA",
+      "sourceUrls": [
+        "https://www.vroomkart.com/news/46904/hoogendoorn-and-venant-crowned-fia-karting-world-champions",
+        "https://www.motorsport-xl.de/news/2026/CIK-FIA/FIA-Karting-Vier-Teamtitel-fuer-vier-verschiedene-Rennstaelle-62115.html"
+      ],
+      "teamsCount": 10,
+      "driversCount": 16,
+      "exactCatalogueCars": [],
+      "unsetDriverCarsNotInCatalogue": [
+        "Brand-specific OK/KZ kart chassis (Parolin, MP, Tony Kart, KR, Energy, Exprit, Birel ART, CRG, Sodi) are not separate AC mods (driverCars unset; uses normal kart class pool)."
+      ]
+    }
+  ]
+}

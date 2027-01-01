@@ -5,6 +5,7 @@ import { useCalm } from '../../lib/motion'
 import { disposeObject3D, disposeRenderer } from '../../lib/threeDispose'
 import { LICENCES } from '@shared/career'
 import { LICENCE_MODELS, licenceModelUrl, type LicenceModelId } from '@shared/career/licenceModels'
+import { fitLicenceModel } from '@shared/career/licenceFit'
 
 export function LicenceModelPreview() {
   const [sel, setSel] = useState<LicenceModelId>('rookie')
@@ -32,12 +33,13 @@ export function LicenceModelPreview() {
         if (!(probe.getContext('webgl2') || probe.getContext('webgl'))) { setFailed(true); return }
         const renderer = new T.WebGLRenderer({ antialias: true, alpha: true })
         renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1))
-        renderer.setSize(el.clientWidth || 420, el.clientHeight || 320)
+        const initW = el.clientWidth || 420
+        const initH = el.clientHeight || 340
+        renderer.setSize(initW, initH)
         renderer.outputColorSpace = T.SRGBColorSpace
         el.replaceChildren(renderer.domElement)
         const scene = new T.Scene()
-        const cam = new T.PerspectiveCamera(32, (el.clientWidth || 420) / (el.clientHeight || 320), 0.01, 20)
-        cam.position.set(0, 0.1, 2.3)
+        const cam = new T.PerspectiveCamera(32, initW / initH, 0.01, 50)
         scene.add(new T.HemisphereLight(0xffffff, 0x222233, 1.2))
         const key = new T.DirectionalLight(0xffffff, 1.8); key.position.set(2, 3, 2); scene.add(key)
         const fill = new T.DirectionalLight(0xbfd4ff, 0.6); fill.position.set(-2, 1, -1); scene.add(fill)
@@ -48,20 +50,39 @@ export function LicenceModelPreview() {
         const root = gltf.scene
         const box = new T.Box3().setFromObject(root)
         const size = box.getSize(new T.Vector3()); const centre = box.getCenter(new T.Vector3())
-        root.position.sub(centre)
-        root.scale.setScalar(1.5 / Math.max(size.x, size.y, size.z))
-        scene.add(root)
+        const pivot = new T.Group()
+        const applyFit = (w: number, h: number) => {
+          const fit = fitLicenceModel({ size, centre, aspect: w / Math.max(1, h), fovDeg: 32, fill: 0.78 })
+          root.scale.setScalar(fit.scale)
+          root.position.set(fit.offset.x, fit.offset.y, fit.offset.z)
+          cam.aspect = w / Math.max(1, h)
+          cam.position.set(0, 0, fit.cameraZ)
+          cam.lookAt(0, 0, 0)
+          cam.updateProjectionMatrix()
+          renderer.setSize(w, h)
+        }
+        pivot.add(root)
+        scene.add(pivot)
+        applyFit(el.clientWidth || initW, el.clientHeight || initH)
+        const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => {
+          if (dead) return
+          const w = el.clientWidth || initW
+          const h = el.clientHeight || initH
+          applyFit(w, h)
+          if (reduce) renderer.render(scene, cam)
+        }) : null
+        ro?.observe(el)
         const t0 = performance.now()
         const loop = () => {
           if (dead) return
-          root.rotation.y = reduce ? 0.5 : ((performance.now() - t0) / 1000) * 0.45
+          pivot.rotation.y = reduce ? 0.45 : ((performance.now() - t0) / 1000) * 0.45
           renderer.render(scene, cam)
           if (!reduce) raf = requestAnimationFrame(loop)
         }
         loop()
         // v1.5.38 audit: switching models (or leaving the tab) frees the old model's geometry, materials and textures
         // and the WebGL context; before, only the renderer was disposed and every model viewed stayed in GPU memory
-        dispose = () => { disposeObject3D(root); disposeRenderer(renderer) }
+        dispose = () => { ro?.disconnect(); disposeObject3D(pivot); disposeRenderer(renderer) }
       } catch {
         if (!dead) setFailed(true)
       }

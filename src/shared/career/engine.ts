@@ -2,6 +2,7 @@
 // ledger always replays to the balance (verifyLedger). Race results are scored against pace targets
 // built from Liam's own recorded laps (or a record-based estimate), never against an invented AI race.
 import { gridFor, TEAM_NAMES, type GridSetting, type Team } from './gridSize'
+import { realGridForSeries } from './realGrids'
 import { entryLengthScale, hardshipEligible, prizeLengthScale, wearFactor, type HardshipRecord } from './seasonEconomy'
 import { carEligibleFor, isMakerClub, makerClubById, seriesPrizeCar } from './makerClubs'
 import { seasonClassMismatch } from './carClass'
@@ -23,7 +24,7 @@ import { mixCalendar, travelBand, type PoolTrack } from './tracks'
 import type { ContentNotice, ContentSnapshot } from './content'
 import { CIRCUIT_ONLY_LABEL, SERIES_GROUP, CLASS_GROUP_LABEL, CLASS_GROUP_RULE, restrictionFor, suitableForSeries, trackSuitable } from './suitability'
 import { inRegion, inferRegion, regionById, regionStatus, homeRegionFor, promoteRegion, relegateRegion, type RegionId } from './regions'
-import { BRANCH_OFFERS, branchOfferStatus, freeRoamOnlyReason, hasAllThreeLevelWins, ladderRegionForSeries, seriesGate, seriesWinsByLevel } from './branches'
+import { BRANCH_OFFERS, branchOfferStatus, freeRoamOnlyReason, hasAllThreeLevelWins, ladderRegionForSeries, seriesGate, seriesWinsByLevel, hasEarnedBranchOffer } from './branches'
 import { isParisRaceRoute } from '../tracklib/retired'
 import { fullLengthOnly } from './eventFormat'
 import { isCompleteCircuit } from './completeCircuit'
@@ -886,28 +887,115 @@ export function newSeason(st: CareerState, o: { series: SeriesId; car: CareerCar
   // v1.5.1 field size from the accepted grid (try-out benchmark): drivers include Liam
   const field = gridFor(st, o.series, o.tier)
   const nRivals = Math.max(1, field.drivers - 1)
-  // v1.5.42: European / International seasons draw a fresh field from their own pool (rivalNamePool); British and the rest keep the home pool
+  // Real-world series use verified 2025 official driver & team rosters; fictional/clubman series keep rivalNamePool.
+  const realRoster = realGridForSeries(o.series)
   const namePool = rivalNamePool(o.region)
-  let names = [...namePool.main].map((x) => ({ x, k: r() })).sort((a, b) => a.k - b.k).map((x) => x.x).slice(0, Math.min(11, nRivals))
-  if (nRivals > 11) {
-    const left = [...namePool.main].filter((x) => !names.includes(x)), xr = rng(`${seed}|grid`)
-    names = [...names, ...[...left, ...namePool.extra].map((x) => ({ x, k: xr() })).sort((a, b) => a.k - b.k).map((x) => x.x).slice(0, nRivals - 11)]
+  let names: string[]
+  if (realRoster && realRoster.entries.length > 0) {
+    names = realRoster.entries.map((x) => x.driver).slice(0, nRivals)
+    if (names.length < nRivals) {
+      const xr = rng(`${seed}|grid`)
+      const extras = [...namePool.main, ...namePool.extra].filter((x) => !names.includes(x)).map((x) => ({ x, k: xr() })).sort((a, b) => a.k - b.k).map((x) => x.x)
+      names = [...names, ...extras].slice(0, nRivals)
+    }
+  } else {
+    // v1.5.42: European / International seasons draw a fresh field from their own pool (rivalNamePool); British and the rest keep the home pool
+    names = [...namePool.main].map((x) => ({ x, k: r() })).sort((a, b) => a.k - b.k).map((x) => x.x).slice(0, Math.min(11, nRivals))
+    if (nRivals > 11) {
+      const left = [...namePool.main].filter((x) => !names.includes(x)), xr = rng(`${seed}|grid`)
+      names = [...names, ...[...left, ...namePool.extra].map((x) => ({ x, k: xr() })).sort((a, b) => a.k - b.k).map((x) => x.x).slice(0, nRivals - 11)]
+    }
   }
-  // v1.5.7: AI drivers promoted with the player join this grid as its front-runners (driverPersona.ts)
-  const fol = followersFor(st, o.tier).map((d) => d.name)
+  // v1.5.7: AI drivers promoted with the player join fictional/clubman grids as front-runners; real series preserve authentic rosters
+  const fol = realRoster ? [] : followersFor(st, o.tier).map((d) => d.name)
   if (fol.length) names = [...fol.slice(0, names.length), ...names.filter((x) => !fol.includes(x))].slice(0, names.length)
   const shift = o.level === 'casual' ? 0.01 : o.level === 'pro' ? -0.008 : 0
   const spreadN = Math.max(10, names.length - 1)
-  let rivals: Rival[] = names.map((name, i) => ({ id: `rv${i}`, name, pace: +(0.975 + (i / spreadN) * 0.075 + (r() - 0.5) * 0.006 + shift).toFixed(4), cons: +(0.002 + r() * 0.006).toFixed(4), colour: RIVAL_COLOURS[i % RIVAL_COLOURS.length], points: 0 }))
-  // team leagues: Liam + a midfield team-mate in team 1, the rest paired in pace order (2 per team)
+  let rivals: Rival[] = names.map((name, i) => ({ id: `rv${i}`, name, pace: +(0.975 + (i / spreadN) * 0.075 + (r() - 0.5) * 0.006 + shift).toFixed(4), cons: +(0.002 + r() * 0.006).toFixed(4), colour: realRoster?.entries.find((e) => e.driver === name)?.teamColour ?? RIVAL_COLOURS[i % RIVAL_COLOURS.length], points: 0 }))
+  // team leagues: pair drivers with their real 2026 teams when available, keeping exact teamCount (2 per team, 1 teammate in tm0) and stable tm0..tmN ids
   let teams: Team[] | undefined
   if (field.teams) {
-    const tr = rng(`${seed}|teams`)
-    const tn = [...TEAM_NAMES].map((x) => ({ x, k: tr() })).sort((a, b) => a.k - b.k).map((x) => x.x)
-    teams = Array.from({ length: Math.ceil((rivals.length + 1) / 2) }, (_, i) => ({ id: `tm${i}`, name: tn[i % tn.length] + (i >= tn.length ? ` ${Math.floor(i / tn.length) + 1}` : ''), colour: RIVAL_COLOURS[i % RIVAL_COLOURS.length] }))
-    const mate = Math.floor(rivals.length / 2)
-    const others = rivals.map((_, i) => i).filter((i) => i !== mate)
-    rivals = rivals.map((rv, i) => ({ ...rv, teamId: i === mate ? 'tm0' : `tm${Math.floor(others.indexOf(i) / 2) + 1}` }))
+    const targetTeams = Math.ceil((rivals.length + 1) / 2)
+    if (realRoster && realRoster.entries.length > 0) {
+      const playerTeamDef = st.team ? TEAMS.find((t) => t.id === st.team!.id) : undefined
+      const groups = new Map<string, { name: string; colour: string; drivers: (typeof realRoster.entries)[number][] }>()
+      for (const e of realRoster.entries) {
+        const g = groups.get(e.team) ?? { name: e.team, colour: e.teamColour, drivers: [] }
+        g.drivers.push(e)
+        groups.set(e.team, g)
+      }
+      const allGroups = [...groups.values()]
+      // Prefer real teams that field 2+ drivers so every AI team has authentic teammates
+      const pairGroups = allGroups.filter((g) => g.drivers.length >= 2)
+      const singleGroups = allGroups.filter((g) => g.drivers.length === 1)
+      const tm0Name = playerTeamDef?.name ?? allGroups[0].name
+      const tm0Col = playerTeamDef?.colour ?? allGroups[0].colour
+      teams = [{ id: 'tm0', name: tm0Name, colour: tm0Col }]
+      const assigned: { driver: string; teamId: string; colour: string }[] = []
+      const usedDrivers = new Set<string>()
+
+      // 1. Pick 1 teammate for tm0 (preferring a driver from tm0Name if present, else a driver from a single-driver entry or the first pair)
+      const tm0Group = groups.get(tm0Name)
+      const mateEntry = tm0Group?.drivers[0] ?? singleGroups[0]?.drivers[0] ?? pairGroups[0]?.drivers[0] ?? realRoster.entries[0]
+      if (mateEntry) {
+        assigned.push({ driver: mateEntry.driver, teamId: 'tm0', colour: tm0Col })
+        usedDrivers.add(mateEntry.driver)
+      }
+
+      // 2. Build exactly targetTeams - 1 AI teams, each with 2 drivers from their real team when available
+      const usedTeamNames = new Set<string>([tm0Name])
+      const orderedGroups = [...pairGroups, ...singleGroups].filter((g) => !usedTeamNames.has(g.name))
+      for (const g of orderedGroups) {
+        if (teams.length >= targetTeams) break
+        const avail = g.drivers.filter((d) => !usedDrivers.has(d.driver))
+        if (avail.length < 2) continue
+        const tid = `tm${teams.length}`
+        teams.push({ id: tid, name: g.name, colour: g.colour })
+        usedTeamNames.add(g.name)
+        for (const d of avail.slice(0, 2)) {
+          assigned.push({ driver: d.driver, teamId: tid, colour: g.colour })
+          usedDrivers.add(d.driver)
+        }
+      }
+      // 3. Fill any remaining AI team slots (if a real grid has fewer than targetTeams - 1 two-driver teams) with unused real drivers, then fallback pool
+      const remainingEntries = realRoster.entries.filter((e) => !usedDrivers.has(e.driver))
+      const fallbackPool = [...namePool.main, ...namePool.extra].filter((n) => !usedDrivers.has(n))
+      let tni = 0
+      while (teams.length < targetTeams) {
+        const first = remainingEntries.shift()
+        const second = remainingEntries.shift()
+        let tName = first && !usedTeamNames.has(first.team) ? first.team : TEAM_NAMES[tni++ % TEAM_NAMES.length]
+        while (usedTeamNames.has(tName)) tName = `${TEAM_NAMES[tni++ % TEAM_NAMES.length]} ${teams.length}`
+        const tCol = first?.teamColour ?? RIVAL_COLOURS[teams.length % RIVAL_COLOURS.length]
+        const tid = `tm${teams.length}`
+        teams.push({ id: tid, name: tName, colour: tCol })
+        usedTeamNames.add(tName)
+        const d1 = first?.driver ?? fallbackPool.shift() ?? `Driver ${assigned.length + 1}`
+        const d2 = second?.driver ?? fallbackPool.shift() ?? `Driver ${assigned.length + 2}`
+        assigned.push({ driver: d1, teamId: tid, colour: tCol })
+        assigned.push({ driver: d2, teamId: tid, colour: tCol })
+        usedDrivers.add(d1); usedDrivers.add(d2)
+      }
+
+      const trimmed = assigned.slice(0, nRivals)
+      names = trimmed.map((a) => a.driver)
+      rivals = trimmed.map((a, i) => ({
+        id: `rv${i}`,
+        name: a.driver,
+        pace: +(0.975 + (i / spreadN) * 0.075 + (r() - 0.5) * 0.006 + shift).toFixed(4),
+        cons: +(0.002 + r() * 0.006).toFixed(4),
+        colour: a.colour,
+        points: 0,
+        teamId: a.teamId,
+      }))
+    } else {
+      const tr = rng(`${seed}|teams`)
+      const tn = [...TEAM_NAMES].map((x) => ({ x, k: tr() })).sort((a, b) => a.k - b.k).map((x) => x.x)
+      teams = Array.from({ length: targetTeams }, (_, i) => ({ id: `tm${i}`, name: tn[i % tn.length] + (i >= tn.length ? ` ${Math.floor(i / tn.length) + 1}` : ''), colour: RIVAL_COLOURS[i % RIVAL_COLOURS.length] }))
+      const mate = Math.floor(rivals.length / 2)
+      const others = rivals.map((_, i) => i).filter((i) => i !== mate)
+      rivals = rivals.map((rv, i) => ({ ...rv, teamId: i === mate ? 'tm0' : `tm${Math.floor(others.indexOf(i) / 2) + 1}` }))
+    }
   }
   const season: Season = { id: `season${number}`, number, series: o.series, carUid: o.carUid, tier: o.tier, startDate: o.startDate, rounds, rivals, done: false, points: 0, region: o.region ?? inferRegion(rounds), ...(teams ? { teams, playerTeam: 'tm0' } : {}) }
   // v1.4.2: every season rival gets (or keeps) a persistent profile with an AI rating for AC grids
@@ -1197,7 +1285,7 @@ export function teamStandings(season: Season): { id: string; name: string; point
   }).sort((a, b) => b.points - a.points)
 }
 
-/** Top 3 promotes a league. An International win opens the next class and licence. Bottom two in International drop a league. */
+/** Top 3 promotes a league (National → European → International). Clearing all levels (or 40 FIA Super Licence pts in F2) earns a step-up Team Offer. Bottom two in European or International relegate a league. */
 function applyLadder(st: CareerState, season: Season, pos: number, field: number, at: string, completed = true): CareerState {
   const ladder = st.ladder ?? { home: (season.region ?? 'british') as RegionId, region: (season.region ?? 'british') as RegionId, classIndex: 0 }
   const bySeries: Partial<Record<SeriesId, RegionId>> = { ...(ladder.bySeries ?? {}) }
@@ -1207,32 +1295,45 @@ function applyLadder(st: CareerState, season: Season, pos: number, field: number
   if (!completed) {
     return news(withRegion(region), 'season', `Season ${season.number} closed early: championship win, rewards and progression forfeited (complete all scheduled rounds to win a championship).`, undefined, at)
   }
-  const branchOffer = BRANCH_OFFERS.find((o) => o.sourceSeries === season.series)
+  const earnedOffersFor = (s: CareerState) =>
+    BRANCH_OFFERS.filter((o) => o.sourceSeries === season.series && hasEarnedBranchOffer(s, o) && branchOfferStatus(s, o.id) === 'pending')
+
   if (region === 'international') {
+    const s = withRegion('international')
+    const earned = earnedOffersFor(s)
+    if (earned.length) {
+      const primary = earned[0]
+      const extra = earned.length > 1 ? ` (plus ${earned.slice(1).map((o) => o.title).join(', ')})` : ''
+      return news(s, 'contract', `${base} Step-up earned! ${primary.teamName} have sent a ${primary.title} to your inbox${extra}.`, undefined, at)
+    }
     if (pos === 1) {
-      const s = withRegion('international')
-      if (branchOffer && hasAllThreeLevelWins(seriesWinsByLevel(s, season.series)) && branchOfferStatus(s, branchOffer.id) === 'pending') {
-        return news(s, 'contract', `${base} International champion! You have won National, European and International — ${branchOffer.teamName} have sent a ${branchOffer.title} to your inbox.`, undefined, at)
-      }
-      return news(s, 'season', `${base} International champion! Win all 3 levels (National, European & International) to receive a Team Offer for the next tier.`, undefined, at)
+      return news(s, 'season', `${base} International champion! Clear National and European (Top 3) to receive a Team Offer for the next tier.`, undefined, at)
     }
     if (field >= 3 && pos >= field - 1) {
-      const down = relegateRegion(ladder.home)
+      const down = relegateRegion(ladder.home, 'international')
       return news(withRegion(down), 'season', `${base} Bottom two in the International Series. Relegated to the ${regionById(down)?.name}.`, undefined, at)
     }
-    return news(withRegion('international'), 'season', `${base} You stay in the International Series. Win P1 to complete the International level.`, undefined, at)
+    return news(s, 'season', `${base} You stay in the International Series. Win P1 (or earn 40 FIA Super Licence points in F2) to step up.`, undefined, at)
   }
-  if (pos === 1) {
+  if (pos <= 3) {
     const up = promoteRegion(ladder.home, region)
     if (up) {
       const s = withRegion(up)
-      if (branchOffer && hasAllThreeLevelWins(seriesWinsByLevel(s, season.series)) && branchOfferStatus(s, branchOffer.id) === 'pending') {
-        return news(s, 'contract', `${base} Champion! You have won National, European and International — ${branchOffer.teamName} have sent a ${branchOffer.title} to your inbox.`, undefined, at)
+      const earned = earnedOffersFor(s)
+      if (earned.length) {
+        const primary = earned[0]
+        return news(s, 'contract', `${base} Top-3 finish! All levels cleared — ${primary.teamName} have sent a ${primary.title} to your inbox.`, undefined, at)
       }
-      return news(s, 'season', `${base} Champion (P1)! Promoted to the ${regionById(up)?.name} next season.`, undefined, at)
+      return news(s, 'season', `${base} ${pos === 1 ? 'Champion (P1)' : `P${pos} podium`}! Promoted to the ${regionById(up)?.name} next season.`, undefined, at)
     }
   }
-  return news(withRegion(region), 'season', `${base} Only P1 advances — you stay in the ${regionById(region)?.short} championship.`, undefined, at)
+  if (region === 'european' && field >= 3 && pos >= field - 1) {
+    const down = relegateRegion(ladder.home, 'european')
+    if (down !== region) {
+      return news(withRegion(down), 'season', `${base} Bottom two in the European Championship. Relegated to the ${regionById(down)?.name}.`, undefined, at)
+    }
+  }
+  return news(withRegion(region), 'season', `${base} Top 3 advances — you stay in the ${regionById(region)?.short} championship to build pace.`, undefined, at)
 }
 
 export function endSeason(st: CareerState, seasonId: string, at = new Date().toISOString()): CareerState {

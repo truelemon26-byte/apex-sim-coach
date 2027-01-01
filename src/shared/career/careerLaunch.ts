@@ -31,6 +31,7 @@ import { EVENT_SESSION_NAME, eventFormatFor, raceLapsForRound, raceSessionLabel,
 import { calendarDate, roundConditions } from './calendar'
 import { challengeTimeOfDay, conditionsFor } from './conditions'
 import { isRallySeries } from './fourByFour'
+import { realDriverCarMap } from './realGrids'
 
 export const DEFAULT_TIME_MIN = 14 * 60
 const hash = (s: string) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0 }
