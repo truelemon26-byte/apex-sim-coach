@@ -31,7 +31,8 @@ export type ChampionshipLevel = 'national' | 'european' | 'international'
 export const CHAMPIONSHIP_LEVELS: readonly ChampionshipLevel[] = ['national', 'european', 'international']
 
 export type BranchOfferId =
-  | 'hothatch-touring'
+  | 'hothatch-supercar'
+  | 'supercar-touring'
   | 'touring-gt4'
   | 'gt4-gt3'
   | 'gt3-lmp3'
@@ -45,7 +46,7 @@ export type BranchOfferId =
   | 'f2-lmp2'
   | 'rally-wrc'
 
-export type LegacyBranchOfferId = 'hothatch-pro' | 'kart-f3' | 'rally-touring' | 'touring-endurance' | 'gt3-endurance'
+export type LegacyBranchOfferId = 'hothatch-touring' | 'hothatch-pro' | 'kart-f3' | 'rally-touring' | 'touring-endurance' | 'gt3-endurance'
 export type AnyBranchOfferId = BranchOfferId | LegacyBranchOfferId
 export type BranchOfferStatus = 'locked' | 'pending' | 'accepted' | 'declined'
 
@@ -70,6 +71,8 @@ export interface BranchOfferDef {
   pinnacle?: boolean
   /** True when this step is a realistic cross-discipline move (e.g. F3 → GT3). */
   crossover?: boolean
+  /** True when this step unlocks directly on earning the prerequisite wins (no invitation/accept gate). */
+  direct?: boolean
   /** Minimum FIA Super Licence points required (40 for Formula 1 per FIA Appendix L Art. 13). */
   minSuperLicencePoints?: number
 }
@@ -95,11 +98,24 @@ export const SUPER_LICENCE_POINTS_TABLE: Partial<Record<SeriesId, readonly numbe
 const JUNIOR_REGIONAL_SL_POINTS: readonly number[] = [12, 10, 7, 5, 3, 2, 1]
 
 export const BRANCH_OFFERS: readonly BranchOfferDef[] = [
-  // ── Tin-Top, GT & Endurance Ladder (Hot Hatch → Touring → GT4 → GT3 → Endurance Hypercar Pinnacle)
+  // ── Tin-Top, GT & Endurance Ladder (Hot Hatch → Supercar → Touring → GT4 → GT3 → Endurance Hypercar Pinnacle)
   {
-    id: 'hothatch-touring',
+    id: 'hothatch-supercar',
     branch: 'hothatch',
     sourceSeries: 'hothatch',
+    unlocks: ['supercar', 'club-lamborghini', 'club-nissan'],
+    title: 'Clubman Supercar Series Progression',
+    teamName: 'Clubman Supercar Championship',
+    teamRole: 'Series Coordinator',
+    grantLicences: ['club', 'national'],
+    fiaGrade: 'National / Class A',
+    unlockSummary: 'Clubman Supercar Series (National → European → International) & Lamborghini / Nissan Supercar clubs',
+    direct: true
+  },
+  {
+    id: 'supercar-touring',
+    branch: 'hothatch',
+    sourceSeries: 'supercar',
     unlocks: ['touring', 'club-mercedes'],
     title: 'Touring Car Seat Offer',
     teamName: 'Team Dynamics',
@@ -113,15 +129,15 @@ export const BRANCH_OFFERS: readonly BranchOfferDef[] = [
     branch: 'hothatch',
     sourceSeries: 'touring',
     unlocks: [
-      'gt4', 'supercar',
-      'club-lotus', 'club-mclaren', 'club-porsche', 'club-lamborghini', 'club-nissan'
+      'gt4',
+      'club-lotus', 'club-mclaren', 'club-porsche'
     ],
-    title: 'GT4 & Supercar Programme Offer',
+    title: 'GT4 Programme Offer',
     teamName: 'Garage 59',
     teamRole: 'Programme Director',
     grantLicences: ['national'],
     fiaGrade: 'FIA Grade B (ITB)',
-    unlockSummary: 'GT4 Clubsport, Clubman Supercar & Lotus / McLaren / Porsche / Lamborghini / Nissan clubs'
+    unlockSummary: 'GT4 Clubsport & Lotus / McLaren / Porsche clubs'
   },
   {
     id: 'gt4-gt3',
@@ -272,6 +288,7 @@ export const BRANCH_OFFERS: readonly BranchOfferDef[] = [
  * Existing players who accepted an old offer keep every series it originally unlocked.
  */
 export const LEGACY_OFFER_UNLOCKS: Record<LegacyBranchOfferId, readonly SeriesId[]> = {
+  'hothatch-touring': ['touring', 'club-mercedes'],
   'hothatch-pro': [
     'touring', 'supercar', 'hypercar', 'gt4', 'gt3',
     'club-lamborghini', 'club-pagani', 'club-nissan',
@@ -285,7 +302,8 @@ export const LEGACY_OFFER_UNLOCKS: Record<LegacyBranchOfferId, readonly SeriesId
 
 /** Legacy offer IDs that count as having accepted a new offer ID on migrated saves. */
 export const LEGACY_OFFER_EQUIVALENTS: Partial<Record<BranchOfferId, readonly LegacyBranchOfferId[]>> = {
-  'hothatch-touring': ['hothatch-pro', 'rally-touring'],
+  'hothatch-supercar': ['hothatch-pro'],
+  'supercar-touring': ['hothatch-touring', 'hothatch-pro', 'rally-touring'],
   'touring-gt4': ['hothatch-pro'],
   'gt4-gt3': ['hothatch-pro'],
   'gt3-lmp3': ['gt3-endurance', 'touring-endurance'],
@@ -458,6 +476,7 @@ export function branchOfferStatus(st: CareerState, offerId: AnyBranchOfferId): B
   if (isOfferAcceptedDirectlyOrLegacy(st, def.id)) return 'accepted'
   const rec = st.inbox?.offers?.['branch:' + def.id]
   if (!hasEarnedBranchOffer(st, def)) return 'locked'
+  if (def.direct) return 'accepted'
   if (rec?.status === 'declined') return 'declined'
   return 'pending'
 }
@@ -568,9 +587,12 @@ export function seriesGate(st: CareerState, seriesId: SeriesId): SeriesGateResul
   if (st.seasons.some((s) => s.series === seriesId)) {
     return { open: true, reason: null, offer: primary, status: 'accepted', wins: seriesWinsByLevel(st, primary.sourceSeries) }
   }
-  // Legacy save compatibility: accepted an old offer that unlocked this series
+  // Legacy save compatibility: accepted an old offer that unlocked this series (including older saves where touring-gt4 unlocked supercar)
   const ibOffers = st.inbox?.offers
   if (ibOffers) {
+    if ((seriesId === 'supercar' || seriesId === 'club-lamborghini' || seriesId === 'club-nissan') && ibOffers['branch:touring-gt4']?.status === 'accepted') {
+      return { open: true, reason: null, offer: primary, status: 'accepted', wins: seriesWinsByLevel(st, primary.sourceSeries) }
+    }
     for (const [legacyId, unlocked] of Object.entries(LEGACY_OFFER_UNLOCKS) as [LegacyBranchOfferId, readonly SeriesId[]][]) {
       if (unlocked.includes(seriesId) && ibOffers['branch:' + legacyId]?.status === 'accepted') {
         return { open: true, reason: null, offer: primary, status: 'accepted', wins: seriesWinsByLevel(st, primary.sourceSeries) }
@@ -694,8 +716,8 @@ export function branchSummary(st: CareerState): BranchSummary[] {
   return [
     {
       id: 'hothatch',
-      title: 'Hot Hatch → Touring → GT4 → GT3 → LMP3 → LMP2 → Hypercar',
-      subtitle: 'Real ACO/IMSA sports-car progression: climb from Hot Hatch through Touring Cars (BTCC/TCR), GT4, GT3, LMP3 and LMP2 to WEC Hypercar.',
+      title: 'Hot Hatch → Supercar → Touring → GT4 → GT3 → LMP3 → LMP2 → Hypercar',
+      subtitle: 'Climb from Hot Hatch directly into Clubman Supercars, then Touring Cars (BTCC/TCR), GT4, GT3, LMP3 and LMP2 to WEC Hypercar.',
       pinnacleLabel: 'Pinnacle: WEC Hypercar / 24h Le Mans',
       entrySeries: 'hothatch',
       steps: buildSteps('hothatch')

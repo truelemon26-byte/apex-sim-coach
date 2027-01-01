@@ -61,6 +61,10 @@ function clubToTouringOffer(): CareerState {
   st = runSeason(st, 'hothatch', 'hh-abarth500', 'british', 1, '2027-02-01')
   st = runSeason(st, 'hothatch', 'hh-abarth500', 'european', 1, '2027-05-01')
   st = runSeason(st, 'hothatch', 'hh-abarth500', 'international', 1, '2027-08-01')
+  const scCar = allCareerCars([]).find((c) => c.series === 'supercar')!
+  st = runSeason(st, 'supercar', scCar.id, 'british', 1, '2027-10-01')
+  st = runSeason(st, 'supercar', scCar.id, 'european', 1, '2028-01-01')
+  st = runSeason(st, 'supercar', scCar.id, 'international', 1, '2028-04-01')
   return st
 }
 
@@ -100,7 +104,7 @@ describe('Career freedom: staying at club level', () => {
 
 describe('Career freedom: staying in BTCC (Touring)', () => {
   it('Touring can be raced for several seasons, in any league already reached, without moving up', () => {
-    let st = acceptBranchOffer(clubToTouringOffer(), 'hothatch-touring', '2027-09-01T10:00:00Z')
+    let st = acceptBranchOffer(clubToTouringOffer(), 'supercar-touring', '2027-09-01T10:00:00Z')
     expect(seriesGate(st, 'touring').open).toBe(true)
     const touringCar = allCareerCars([]).find((c) => c.series === 'touring' && c.id === 'tc-audi-tt-cup') ?? allCareerCars([]).find((c) => c.series === 'touring')!
     for (let i = 0; i < 3; i++) {
@@ -121,7 +125,7 @@ describe('Career freedom: staying in BTCC (Touring)', () => {
   })
 
   it('a bottom-two finish does not force the driver out of the league they were in', () => {
-    let st = acceptBranchOffer(clubToTouringOffer(), 'hothatch-touring', '2027-09-01T10:00:00Z')
+    let st = acceptBranchOffer(clubToTouringOffer(), 'supercar-touring', '2027-09-01T10:00:00Z')
     const touringCar = allCareerCars([]).find((c) => c.series === 'touring')!
     st = runSeason(st, 'touring', touringCar.id, 'british', 1, '2027-10-01')
     st = runSeason(st, 'touring', touringCar.id, 'european', 2, '2028-10-01')
@@ -136,9 +140,9 @@ describe('Career freedom: staying in BTCC (Touring)', () => {
 describe('Career freedom: declining offers', () => {
   it('declining the step-up offer keeps club level open, and the offer can be re-opened later', () => {
     let st = clubToTouringOffer()
-    expect(branchOfferStatus(st, 'hothatch-touring')).toBe('pending')
-    st = declineBranchOffer(st, 'hothatch-touring', '2027-09-01T10:00:00Z')
-    expect(branchOfferStatus(st, 'hothatch-touring')).toBe('declined')
+    expect(branchOfferStatus(st, 'supercar-touring')).toBe('pending')
+    st = declineBranchOffer(st, 'supercar-touring', '2027-09-01T10:00:00Z')
+    expect(branchOfferStatus(st, 'supercar-touring')).toBe('declined')
     expect(seriesGate(st, 'touring').open).toBe(false)
     for (const region of ['british', 'european', 'international'] as RegionId[]) {
       expect(selectable(st, 'hothatch', region)).toBe(true)

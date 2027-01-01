@@ -160,3 +160,121 @@ function hash(s: string): number {
   for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619)
   return h >>> 0
 }
+
+import { GARAGES, type CareerCar } from './catalog'
+import { GARAGE_TRADE_IN, garageCapacity } from './garageCapacity'
+import { hasAllThreeLevelWins, seriesWinsByLevel } from './branches'
+import { allCareerCars } from './mapping'
+import { rng } from './engine'
+
+export const SUPERCAR_STEPUP_SPONSOR_ID = 'supercar-stepup'
+
+export interface SupercarSponsorBrand {
+  brandName: string
+  division: string
+  logoKey: string
+  colour: string
+  domain: string
+  signatory: string
+  match: RegExp
+}
+
+/**
+ * Supercar manufacturers that have BOTH supercar-class cars in the dealership AND
+ * a verified brand logo asset in src/renderer/src/assets/brands/.
+ */
+export const SUPERCAR_SPONSOR_BRANDS: readonly SupercarSponsorBrand[] = [
+  { brandName: 'Ferrari', division: 'Ferrari S.p.A. — Corse Clienti', logoKey: 'ferrari', colour: '#dc0000', domain: 'corseclienti.ferrari.com', signatory: 'Antonello Coletta, Head of Endurance & Corse Clienti', match: /\bferrari\b/i },
+  { brandName: 'McLaren', division: 'McLaren Automotive — Customer Racing', logoKey: 'mclaren', colour: '#ff8000', domain: 'customerracing.mclaren.com', signatory: 'Ian Morgan, Director of Motorsport', match: /\bmclaren\b/i },
+  { brandName: 'Lamborghini', division: 'Automobili Lamborghini — Squadra Corse', logoKey: 'lamborghini', colour: '#f59e0b', domain: 'squadracorse.lamborghini.com', signatory: 'Giorgio Sanna, Head of Motorsport', match: /\blamborghini\b/i },
+  { brandName: 'Porsche', division: 'Porsche Motorsport — Customer Programme', logoKey: 'porsche', colour: '#d5001c', domain: 'motorsport.porsche.com', signatory: 'Thomas Laudenbach, VP Porsche Motorsport', match: /\bporsche\b/i },
+  { brandName: 'Aston Martin', division: 'Aston Martin Racing — Partner Programme', logoKey: 'aston-martin', colour: '#006f62', domain: 'racing.astonmartin.com', signatory: 'Adam Carter, Head of Endurance Motorsport', match: /\baston\b/i },
+  { brandName: 'Audi', division: 'Audi Sport — Customer Racing', logoKey: 'audi', colour: '#c0c0c8', domain: 'customerracing.audi-sport.com', signatory: 'Chris Reinke, Head of Audi Sport Customer Racing', match: /\baudi\b/i },
+  { brandName: 'Mercedes-AMG', division: 'Mercedes-AMG Customer Racing', logoKey: 'amg', colour: '#00a19c', domain: 'customerracing.mercedes-amg.com', signatory: 'Stefan Wendl, Head of Mercedes-AMG Customer Racing', match: /\bmercedes\b|\bamg\b/i },
+  { brandName: 'Nissan', division: 'NISMO Customer Racing', logoKey: 'nissan', colour: '#ef4444', domain: 'nismo.nissan-motorsport.com', signatory: 'Takao Katagiri, Head of Motorsport Business', match: /\bnissan\b/i },
+  { brandName: 'Lotus', division: 'Lotus Motorsport — Customer Programme', logoKey: 'lotus', colour: '#eab308', domain: 'motorsport.lotuscars.com', signatory: 'Gavan Kershaw, Director of Vehicle Attributes', match: /\blotus\b/i },
+  { brandName: 'Maserati', division: 'Maserati Corse — Customer Programme', logoKey: 'maserati', colour: '#1d4ed8', domain: 'corse.maserati.com', signatory: 'Giovanni Sgro, Head of Maserati Corse', match: /\bmaserati\b/i },
+  { brandName: 'Alfa Romeo', division: 'Alfa Romeo — Squadra Corse', logoKey: 'alfa-romeo', colour: '#b5121b', domain: 'corse.alfaromeo.com', signatory: 'Cristiano Fiorio, Head of Strategic Projects', match: /\balfa\b/i },
+  { brandName: 'Chevrolet', division: 'Chevrolet Racing — Corvette Programme', logoKey: 'chevrolet', colour: '#d97706', domain: 'racing.chevrolet.com', signatory: 'Laura Wontrop Klauser, Sports Car Racing Manager', match: /\bchevrolet\b|\bcorvette\b/i },
+  { brandName: 'Bentley', division: 'Bentley Motorsport — Customer Programme', logoKey: 'bentley', colour: '#10b981', domain: 'motorsport.bentleymotors.com', signatory: 'Paul Williams, Director of Motorsport', match: /\bbentley\b/i },
+  { brandName: 'Jaguar', division: 'Jaguar SVO Motorsport', logoKey: 'jaguar', colour: '#059669', domain: 'motorsport.jaguar.com', signatory: 'James Barclay, Managing Director Motorsport', match: /\bjaguar\b/i },
+  { brandName: 'Lexus', division: 'Lexus Gazoo Racing — Customer Programme', logoKey: 'lexus', colour: '#94a3b8', domain: 'motorsport.lexus.com', signatory: 'Jeff Bal, Senior Manager Motorsports', match: /\blexus\b/i },
+  { brandName: 'Dodge', division: 'SRT Motorsports — Customer Programme', logoKey: 'dodge', colour: '#dc2626', domain: 'srtmotorsports.dodge.com', signatory: 'Tim Kuniskis, Head of Performance', match: /\bdodge\b|\bviper\b/i }
+]
+
+/** Exact net cost to upgrade from Level 1 garage (Lock-up) to Level 2 garage (Industrial unit) after trade-in. */
+export function supercarGarageUpgradeGrant(): { amount: number; fromName: string; toName: string } {
+  const lvl1 = GARAGES[0]
+  const lvl2 = GARAGES[1]
+  const tradeIn = Math.round(lvl1.price * GARAGE_TRADE_IN)
+  return {
+    amount: Math.max(0, lvl2.price - tradeIn),
+    fromName: lvl1.name,
+    toName: lvl2.name
+  }
+}
+
+export function sponsorBrandForCar(car: Pick<CareerCar, 'name'> & { brand?: string }): SupercarSponsorBrand | null {
+  const hay = `${car.brand ?? ''} ${car.name}`
+  return SUPERCAR_SPONSOR_BRANDS.find((b) => b.match.test(hay)) ?? null
+}
+
+export interface SupercarManufacturerOffer {
+  earned: boolean
+  claimed: boolean
+  brand: SupercarSponsorBrand
+  car: CareerCar
+  installed: boolean
+  garageUpgradeGrant: number
+  garageFrom: string
+  garageTo: string
+  deliveryDestination: 'garage' | 'sponsor-storage'
+}
+
+/**
+ * Computes the official supercar manufacturer sponsorship offer earned upon winning
+ * Hot Hatch National (Top 3), European (Top 3) and International (P1).
+ * Prefers an installed (linked) supercar so the player can race it immediately.
+ */
+export function supercarManufacturerOffer(st: CareerState): SupercarManufacturerOffer | null {
+  const earned = hasAllThreeLevelWins(seriesWinsByLevel(st, 'hothatch'))
+  const claimed = st.inbox?.offers?.[`offer:sponsor:${SUPERCAR_STEPUP_SPONSOR_ID}`]?.status === 'accepted'
+  const ownedIds = new Set([
+    ...(st.cars ?? []).map((c) => c.carId),
+    ...(st.sponsorStorage ?? []).map((c) => c.carId)
+  ])
+  const allSupercars = allCareerCars(st.modList)
+    .filter((c) => c.series === 'supercar')
+    .map((car) => ({ car, brand: sponsorBrandForCar(car) }))
+    .filter((x): x is { car: CareerCar; brand: SupercarSponsorBrand } => !!x.brand)
+  if (!allSupercars.length) return null
+
+  const unowned = allSupercars.filter((x) => !ownedIds.has(x.car.id))
+  const pool0 = unowned.length ? unowned : allSupercars
+  // Prefer modern production supercars (under 500k) over multi-million vintage collector unicorns when available
+  const modern = pool0.filter((x) => x.car.price <= 500000)
+  const pool1 = modern.length ? modern : pool0
+  // Prefer installed (linked in AC) cars first so the player can actually race the awarded car
+  const linked = pool1.filter((x) => !!st.links?.[x.car.id])
+  const stock = pool1.filter((x) => x.car.id.startsWith('sc-'))
+  const finalPool = linked.length ? linked : stock.length ? stock : pool1
+
+  const hhSeasons = (st.seasons ?? []).filter((s) => s.series === 'hothatch' && s.done).length
+  const r = rng(`supercar-mfg-sponsor|${st.startedAt ?? 'career'}|${hhSeasons > 0 ? 1 : 0}`)
+  const pick = finalPool[Math.floor(r() * finalPool.length)] ?? finalPool[0]
+  const grant = supercarGarageUpgradeGrant()
+  const cap = garageCapacity(st)
+  const deliveryDestination: 'garage' | 'sponsor-storage' = st.garage && cap && cap.free > 0 ? 'garage' : 'sponsor-storage'
+
+  return {
+    earned,
+    claimed,
+    brand: pick.brand,
+    car: pick.car,
+    installed: !!st.links?.[pick.car.id],
+    garageUpgradeGrant: grant.amount,
+    garageFrom: grant.fromName,
+    garageTo: grant.toName,
+    deliveryDestination
+  }
+}

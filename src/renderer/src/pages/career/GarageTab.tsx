@@ -24,7 +24,7 @@ import { api } from '../../lib/api'
 import { stageSetup, useCtx } from './ctx'
 import { CarDiagnostics } from '../../components/career/diagnostics'
 import { EngineBay, PaddleConversion } from '../../components/career/EngineBay'
-import { activeDoor, damageOf, doorStyles, garageCapacity, garageOffers, hasDamage, performanceImpact, setGarageDoor } from '@shared/career'
+import { activeDoor, damageOf, doorStyles, garageCapacity, garageOffers, hasDamage, moveSponsorCarToGarage, performanceImpact, setGarageDoor } from '@shared/career'
 import { playSfxEvent } from '../../lib/voiceover'
 
 export function GarageTab() {
@@ -34,7 +34,44 @@ export function GarageTab() {
   const [selected, setSelected] = useState<string | null>(sel ?? st.cars[0]?.uid ?? null)
   const [doorReplay, setDoorReplay] = useState(0)
   useEffect(() => { if (sel) setSelected(sel) }, [sel])
-  if (!st.garage) return <Card style={{ padding: 22 }}><div className="dim">No garage yet.</div><button className="btn primary" style={{ marginTop: 10 }} onClick={() => go('hub')}>Buy a garage</button></Card>
+  const storedSponsorCars = st.sponsorStorage ?? []
+  const sponsorStorageBlock = storedSponsorCars.length > 0 ? (
+    <Card style={{ padding: 18, marginTop: 16 }} data-testid="sponsor-storage-card">
+      <CardHead icon={<ArrowUpCircle size={16} />} title="Sponsor storage" />
+      <div className="dim" style={{ fontSize: 12.5, marginBottom: 10 }}>
+        Manufacturer-awarded cars held here are owned by you, but cannot be entered in races until moved into a free bay in your garage.
+      </div>
+      <div style={{ display: 'grid', gap: 8 }}>
+        {storedSponsorCars.map((item) => {
+          const cDef = catalog.find((c) => c.id === item.carId)
+          const cCap = st.garage ? garageCapacity(st) : null
+          const canMove = !!(st.garage && cCap && cCap.free > 0)
+          const blockedReason = !st.garage
+            ? 'No garage owned yet — buy a garage to move this car in for use.'
+            : !cCap || cCap.free <= 0
+              ? `No free bay in your ${cCap?.name ?? 'garage'} (${cCap?.used ?? 0}/${cCap?.capacity ?? 0} in use) — upgrade your garage or add a bay to move this car in.`
+              : null
+          return (
+            <div key={item.uid} data-testid={`sponsor-stored-${item.uid}`} className="row spread" style={{ padding: '10px 12px', borderRadius: 10, border: '1px solid var(--line)', gap: 10 }}>
+              <div>
+                <div style={{ fontWeight: 700, fontSize: 13 }}>{cDef?.name ?? item.carId}</div>
+                <div className="dim" style={{ fontSize: 11.5 }}>{item.sponsorName} · Stored {new Date(item.storedAt).toLocaleDateString('en-GB')}</div>
+                {blockedReason && <div className="dim" data-testid={`sponsor-stored-reason-${item.uid}`} style={{ fontSize: 11.5, color: '#f59e0b', marginTop: 3 }}>{blockedReason}</div>}
+              </div>
+              {canMove ? (
+                <button className="btn primary sm" data-testid={`move-sponsor-car-${item.uid}`} onClick={() => act((s) => moveSponsorCarToGarage(s, item.uid), { ok: `Moved ${cDef?.name ?? item.carId} to your garage.` })}>
+                  Move to garage
+                </button>
+              ) : (
+                <span className="chip">Stored</span>
+              )}
+            </div>
+          )
+        })}
+      </div>
+    </Card>
+  ) : null
+  if (!st.garage) return <div><Card style={{ padding: 22 }}><div className="dim">No garage yet.</div><button className="btn primary" style={{ marginTop: 10 }} onClick={() => go('hub')}>Buy a garage</button></Card>{sponsorStorageBlock}</div>
   // v1.5.34: every bay number on this screen comes from garageCapacity() (the same helper the Dealership and buyCar use)
   const cap = garageCapacity(st)!
   const g = garageById(cap.tier)
@@ -59,6 +96,7 @@ export function GarageTab() {
         </GaragePhoto>
         <div style={{ padding: 14 }}><GarageCollection slots={cap.capacity} cars={st.cars} catalog={catalog} links={st.links} selected={selected} onSelect={setSelected} /></div>
       </Card>
+      {sponsorStorageBlock}
 
       <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 16, marginTop: 16 }}>
         <Card style={{ padding: 18 }}>

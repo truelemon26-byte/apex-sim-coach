@@ -199,3 +199,88 @@ export function buildContractDocument(params: {
     statutoryFooter: `${params.teamName} · Motorsport Division · Registered Entity: [Generic Registered Motorsport Entity] · Registered Office: [Team Headquarters, Applicable Jurisdiction]`
   }
 }
+
+
+export interface OfficialManufacturerAwardDoc {
+  kind: 'manufacturer-award'
+  manufacturerName: string
+  brandName: string
+  logoKey: string
+  accentColour: string
+  documentTitle: string
+  documentRef: string
+  issueDate: string
+  driverName: string
+  carName: string
+  carId: string
+  seriesLabel: string
+  garageUpgradeGrant: number
+  garageLabelFrom: string
+  garageLabelTo: string
+  deliveryDestination: 'garage' | 'sponsor-storage'
+  clauses: { heading: string; body: string }[]
+  signatory: string
+  statutoryFooter: string
+}
+
+export function buildManufacturerAwardDocument(opts: {
+  st: CareerState
+  manufacturerName: string
+  brandName: string
+  logoKey: string
+  accentColour: string
+  signatory: string
+  driverName?: string
+  carId: string
+  carName: string
+  garageUpgradeGrant: number
+  garageLabelFrom: string
+  garageLabelTo: string
+  deliveryDestination: 'garage' | 'sponsor-storage'
+}): OfficialManufacturerAwardDoc {
+  const year = currentCareerYear(opts.st)
+  const today = opts.st.calendar?.date ?? `${year}-03-01`
+  const prefix = opts.brandName.replace(/[^A-Za-z]/g, '').toUpperCase().slice(0, 4) || 'MFG'
+  const seqHex = String((opts.st.seq ?? 1) + 4000).slice(-4)
+  const deliveryClause = opts.deliveryDestination === 'garage'
+    ? `Vehicle delivery is scheduled directly to your active garage bay at zero acquisition cost.`
+    : `Because no free garage bay is currently available, the vehicle will be placed in secure Sponsor Storage upon acceptance. Once garage space is available, move it from Sponsor Storage into your garage to enter events.`
+  return {
+    kind: 'manufacturer-award',
+    manufacturerName: opts.manufacturerName,
+    brandName: opts.brandName,
+    logoKey: opts.logoKey,
+    accentColour: opts.accentColour,
+    documentTitle: 'OFFICIAL MANUFACTURER SPONSORSHIP & VEHICLE ALLOCATION',
+    documentRef: `${prefix}-SC-${year}-${seqHex}`,
+    issueDate: today,
+    driverName: opts.driverName || 'Driver',
+    carName: opts.carName,
+    carId: opts.carId,
+    seriesLabel: 'Clubman Supercar Series (National)',
+    garageUpgradeGrant: opts.garageUpgradeGrant,
+    garageLabelFrom: opts.garageLabelFrom,
+    garageLabelTo: opts.garageLabelTo,
+    deliveryDestination: opts.deliveryDestination,
+    clauses: [
+      {
+        heading: '1. Factory Vehicle Allocation (Complimentary)',
+        body: `Following your National, European and International Hot Hatch championship victories, ${opts.manufacturerName} awards ${opts.driverName || 'the Driver'} one complimentary ${opts.carName} for competition in the Clubman Supercar Series.`
+      },
+      {
+        heading: '2. Garage Expansion Allowance',
+        body: `To support the step up from clubman tin-tops, a one-off facility allowance of ${fmtCr(opts.garageUpgradeGrant)} is included — matching the exact net upgrade cost from ${opts.garageLabelFrom} to ${opts.garageLabelTo}. No additional cash retainer is attached to this allocation.`
+      },
+      {
+        heading: '3. Delivery & Storage',
+        body: deliveryClause
+      },
+      {
+        heading: '4. Series Progression',
+        body: `Entry to the Clubman Supercar Series (National) is open immediately. Clearing National, European and International stages in Supercars unlocks the next step on the career ladder.`
+      }
+    ],
+    signatory: opts.signatory,
+    statutoryFooter: `${opts.manufacturerName} · Customer Motorsport Programme · Issued via Apex Career Competition Desk`
+  }
+}

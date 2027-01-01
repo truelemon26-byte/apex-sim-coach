@@ -110,7 +110,7 @@ describe('FIA Rally Pyramid progression branch (independent of Touring & Enduran
     const sum = branchSummary(st)
     expect(sum.map((b) => b.id)).toEqual(['hothatch', 'kart', 'rally'])
     expect(sum[2].steps.map((s) => s.offer.id)).toEqual(['rally-wrc'])
-    expect(BRANCH_OFFERS.length).toBe(13)
+    expect(BRANCH_OFFERS.length).toBe(14)
   })
 
   it('Rally stages remain timed stages and are not blocked by circuit rules', () => {

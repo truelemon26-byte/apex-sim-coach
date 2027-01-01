@@ -214,3 +214,35 @@ export const OFFSEASON_TRANSFER_BANK = {
     { id: 'tr-sw-4', headline: (d: string, _f: string, t: string) => `Paddock shuffle sends ${d} to ${t}`, detail: (d: string, f: string, t: string, s: string) => `${t} have completed their ${s} line-up by signing ${d} away from rivals ${f}.` }
   ]
 } as const
+
+
+export interface SupercarManufacturerSponsorCtx {
+  manufacturerName: string
+  brandName: string
+  carName: string
+  garageGrant: string
+  garageFrom: string
+  garageTo: string
+}
+export const SUPERCAR_MANUFACTURER_SPONSOR_BANK: readonly { id: string; subject: (c: SupercarManufacturerSponsorCtx) => string; body: (c: SupercarManufacturerSponsorCtx) => string }[] = [
+  {
+    id: 'sc-mfg-1',
+    subject: (c) => `Official Sponsorship & Vehicle Allocation · ${c.brandName} (${c.carName})`,
+    body: (c) => `Sweeping the National, European and International Hot Hatch titles did not go unnoticed at ${c.manufacturerName}. We are awarding you a complimentary ${c.carName} to headline your move into the Clubman Supercar Series, alongside ${c.garageGrant} to cover the upgrade from a ${c.garageFrom} to an ${c.garageTo}.`
+  },
+  {
+    id: 'sc-mfg-2',
+    subject: (c) => `${c.brandName} Customer Racing · Free ${c.carName} Allocation`,
+    body: (c) => `Winning International Hot Hatch P1 after clearing National and European puts you straight onto our customer programme shortlist. ${c.manufacturerName} is placing a free ${c.carName} in your name for the Clubman Supercar Series, plus ${c.garageGrant} specifically earmarked for upgrading from ${c.garageFrom} to ${c.garageTo}.`
+  },
+  {
+    id: 'sc-mfg-3',
+    subject: (c) => `${c.manufacturerName} · Supercar Step-Up Allocation`,
+    body: (c) => `Your clean sweep through the Hot Hatch ladder earned factory backing. Accept the formal allocation below to take delivery of a complimentary ${c.carName} for the Clubman Supercar Series, together with ${c.garageGrant} covering the ${c.garageFrom} to ${c.garageTo} garage step.`
+  },
+  {
+    id: 'sc-mfg-4',
+    subject: (c) => `Complimentary ${c.carName} & Garage Grant · ${c.brandName}`,
+    body: (c) => `From grassroots front-drive to full supercar competition: ${c.manufacturerName} wants you in our colours for the Clubman Supercar Series. Sign below to claim your free ${c.carName} and the ${c.garageGrant} facility grant covering a ${c.garageFrom} to ${c.garageTo} upgrade.`
+  }
+]

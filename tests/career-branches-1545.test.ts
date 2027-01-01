@@ -58,34 +58,43 @@ function runSeason(st: CareerState, seriesId: SeriesId, carId: string, region: R
 }
 
 describe('Realistic Career Progression Ladders (Tin-Top/GT/Endurance & FIA Global Pathway)', () => {
-  it('Tin-Top → GT → Endurance steps unlock sequentially: Hot Hatch → Touring → GT4 (+ Supercar) → GT3 → Endurance (+ Hypercar)', () => {
+  it('Tin-Top → GT → Endurance steps unlock sequentially: Hot Hatch → Supercar (direct) → Touring → GT4 → GT3 → Endurance (+ Hypercar)', () => {
     let st = baseCareer()
     for (const sid of ['touring', 'gt4', 'supercar', 'gt3', 'lmp3', 'lmp2', 'endurance', 'hypercar'] as SeriesId[]) {
       expect(seriesGate(st, sid).open, sid).toBe(false)
     }
 
-    // Step 1: Hot Hatch → Touring
+    // Step 1: Hot Hatch → Supercar (direct progression)
     st = runSeason(st, 'hothatch', 'hh-abarth500', 'british', 2, '2027-02-01') // Top 3 promotes!
     expect(seriesWinsByLevel(st, 'hothatch')).toEqual({ national: true, european: false, international: false })
     expect(ladderRegionForSeries(st, 'hothatch')).toBe('european')
     st = runSeason(st, 'hothatch', 'hh-abarth500', 'european', 3, '2027-05-01') // Top 3 promotes!
     expect(ladderRegionForSeries(st, 'hothatch')).toBe('international')
     st = runSeason(st, 'hothatch', 'hh-abarth500', 'international', 1, '2027-08-01')
-    expect(branchOfferStatus(st, 'hothatch-touring')).toBe('pending')
-    expect(pendingBranchOffers(st).some((o) => o.id === 'hothatch-touring')).toBe(true)
-    expect(buildInbox(st).some((e) => e.id === 'branch-offer:hothatch-touring')).toBe(true)
-    st = acceptBranchOffer(st, 'hothatch-touring', '2027-09-01T10:00:00Z')
+    expect(branchOfferStatus(st, 'hothatch-supercar')).toBe('accepted')
+    expect(seriesGate(st, 'supercar').open).toBe(true)
+    expect(seriesGate(st, 'touring').open).toBe(false)
+
+    // Step 2: Supercar → Touring
+    const scCar = allCareerCars([]).find((c) => c.series === 'supercar')!
+    st = runSeason(st, 'supercar', scCar.id, 'british', 1, '2027-09-01')
+    st = runSeason(st, 'supercar', scCar.id, 'european', 1, '2027-11-01')
+    st = runSeason(st, 'supercar', scCar.id, 'international', 1, '2028-01-01')
+    expect(branchOfferStatus(st, 'supercar-touring')).toBe('pending')
+    expect(pendingBranchOffers(st).some((o) => o.id === 'supercar-touring')).toBe(true)
+    expect(buildInbox(st).some((e) => e.id === 'branch-offer:supercar-touring')).toBe(true)
+    st = acceptBranchOffer(st, 'supercar-touring', '2028-02-01T10:00:00Z')
     expect(seriesGate(st, 'touring').open).toBe(true)
     expect(seriesGate(st, 'gt4').open).toBe(false)
     expect(seriesGate(st, 'gt3').open).toBe(false)
     expect(seriesGate(st, 'endurance').open).toBe(false)
 
-    // Step 2: Touring → GT4 & Supercar
+    // Step 3: Touring → GT4
     const tcCar = allCareerCars([]).find((c) => c.series === 'touring')!
-    st = runSeason(st, 'touring', tcCar.id, 'british', 1, '2027-10-01')
-    st = runSeason(st, 'touring', tcCar.id, 'european', 1, '2028-01-01')
-    st = runSeason(st, 'touring', tcCar.id, 'international', 1, '2028-04-01')
-    st = acceptBranchOffer(st, 'touring-gt4', '2028-05-01T10:00:00Z')
+    st = runSeason(st, 'touring', tcCar.id, 'british', 1, '2028-03-01')
+    st = runSeason(st, 'touring', tcCar.id, 'european', 1, '2028-05-01')
+    st = runSeason(st, 'touring', tcCar.id, 'international', 1, '2028-07-01')
+    st = acceptBranchOffer(st, 'touring-gt4', '2028-08-01T10:00:00Z')
     expect(seriesGate(st, 'gt4').open).toBe(true)
     expect(seriesGate(st, 'supercar').open).toBe(true)
     expect(seriesGate(st, 'gt3').open).toBe(false)
@@ -209,9 +218,9 @@ describe('Realistic Career Progression Ladders (Tin-Top/GT/Endurance & FIA Globa
 
     const sum = branchSummary(st)
     expect(sum.map((b) => b.id)).toEqual(['hothatch', 'kart', 'rally'])
-    expect(sum[0].steps.map((s) => s.offer.id)).toEqual(['hothatch-touring', 'touring-gt4', 'gt4-gt3', 'gt3-lmp3', 'lmp3-lmp2', 'lmp2-endurance'])
+    expect(sum[0].steps.map((s) => s.offer.id)).toEqual(['hothatch-supercar', 'supercar-touring', 'touring-gt4', 'gt4-gt3', 'gt3-lmp3', 'lmp3-lmp2', 'lmp2-endurance'])
     expect(sum[1].steps.map((s) => s.offer.id)).toEqual(['kart-formula', 'formula-f3', 'f3-f2', 'f2-f1', 'formula-gt3', 'f2-lmp2'])
     expect(sum[2].steps.map((s) => s.offer.id)).toEqual(['rally-wrc'])
-    expect(BRANCH_OFFERS.length).toBe(13)
+    expect(BRANCH_OFFERS.length).toBe(14)
   })
 })

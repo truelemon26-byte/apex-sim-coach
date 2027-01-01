@@ -62,7 +62,7 @@ export const useCup = create<CupUI>((set, get) => ({
       try { const next = enterCupRound(st, roundId, car, new Date()); await C.save(next); st = next } catch (e) { C.setToast(err(e), 'err'); return }
     }
     // v1.5.34: Liam's own car in the cup gets the same pre-session damage check (a loaned cup car arrives clean)
-    if (found.cup.car.ownedUid && !(await guardDamagedLaunch(found.cup.car.ownedUid, `${found.round.track?.name ?? 'the'} ${found.cup.superLevel ? 'Super Car Cup' : 'Clubman Cup'} round`))) return
+    if (found.cup.car.ownedUid && !(await guardDamagedLaunch(found.cup.car.ownedUid, `${found.round.track?.name ?? 'the'} Clubman Cup round`))) return
     st = useCareer.getState().st
     const f = findCupRound(st, roundId)!
     const env = await acEnv(true)
@@ -123,7 +123,7 @@ export const useCup = create<CupUI>((set, get) => ({
     }
     const r = findCupRound(useCareer.getState().st, L.roundId)?.round.result
     if (r) {
-      useCareer.setState({ celebration: { kind: r.position <= 3 && finished ? 'podium' : 'result', position: r.position, roundId: L.roundId, title: finished ? (r.position <= 3 ? `P${r.position} — Cup podium!` : `P${r.position}`) : 'Did not finish', sub: `${found.round.track.name} · ${found.cup.superLevel ? 'Super Car Cup' : 'Clubman Cup'} · Assetto Corsa result${msg.tag.fixture ? ` · would pay ${fmtCr(r.prize)}` : ''}`, amount: msg.tag.fixture ? undefined : r.prize, fixture: !!msg.tag.fixture } })
+      useCareer.setState({ celebration: { kind: r.position <= 3 && finished ? 'podium' : 'result', position: r.position, roundId: L.roundId, title: finished ? (r.position <= 3 ? `P${r.position} — Cup podium!` : `P${r.position}`) : 'Did not finish', sub: `${found.round.track.name} · Clubman Cup · Assetto Corsa result${msg.tag.fixture ? ` · would pay ${fmtCr(r.prize)}` : ''}`, amount: msg.tag.fixture ? undefined : r.prize, fixture: !!msg.tag.fixture } })
       speak(finished ? (r.position <= 3 ? `Cup podium. P${r.position}.` : `P${r.position} in the Cup.`) : 'No finish in the Cup this time.', { priority: 'coach' })
     }
   }

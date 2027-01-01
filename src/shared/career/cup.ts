@@ -27,14 +27,10 @@ import { acModelFor, pickWeather, DEFAULT_TIME_MIN, type LaunchContext } from '.
 import { buildRaceIni, oneMakeLaunch, parseIni, type LaunchSpec } from './acLaunch'
 import { careerAggressionOffset, careerAiLevel, profileByName } from './rivals'
 import { freeRoamOnlyReason } from './branches'
-import { SUPER_CUP_PAY_SCALE, activeSuperCup, finishSuperCup, superCupAwardId, superCupBrand, syncSuperCup } from './superCarCup'
 import { allCareerCars } from './mapping'
 import type { CarLink } from './mapping'
 
 export type CupSeriesId = 'hothatch' | 'vwclub' | 'touring'
-export type AnyCupSeriesId = CupSeriesId | 'supercar'
-/** Super Car Cup level (superCarCup.ts). */
-export type SuperCupLevel = 'national' | 'european' | 'international'
 export const CUP_SERIES: CupSeriesId[] = ['hothatch', 'vwclub', 'touring']
 export const isCupSeries = (s: string): s is CupSeriesId => (CUP_SERIES as string[]).includes(s)
 
@@ -81,7 +77,7 @@ export interface CupSeason {
   /** the normal Clubman season this cup runs alongside */
   seasonId: string
   seasonNumber: number
-  series: AnyCupSeriesId
+  series: CupSeriesId
   name: string
   car: CupCarChoice
   loan: boolean
@@ -96,29 +92,10 @@ export interface CupSeason {
   /** award id of the cup trophy, set when the cup season ends on the podium */
   awardId?: string
   closedBy?: 'complete' | 'season-ended'
-  /** Super Car Cup: the level of this cup season (series 'supercar'). Absent = Clubman Cup. */
-  superLevel?: SuperCupLevel
 }
 export interface CupDecision { seasonId: string; series: CupSeriesId; status: 'accepted' | 'declined'; at: string }
 export interface CupAward { id: string; at: string; cupSeasonId: string; title: string }
-/** Ladder position saved when a Super Car Cup is accepted and restored when it ends. */
-export interface SuperCupPause {
-  cupId: string
-  ladder?: CareerState['ladder']
-  /** st.inbox.offers as it was (branch step-up offers live here). */
-  offers?: Record<string, unknown>
-  hadInbox: boolean
-}
-export interface SuperCupDecision { seasonId: string; level: SuperCupLevel; status: 'accepted' | 'declined'; at: string }
-/** Super Car Cup: permanent level unlocks, per-season decisions, its cup seasons and awards. */
-export interface SuperCupState {
-  unlocked: { national: boolean; european: boolean; international: boolean }
-  decisions: SuperCupDecision[]
-  seasons: CupSeason[]
-  awards: CupAward[]
-  pause?: SuperCupPause
-}
-export interface CupState { decisions: CupDecision[]; seasons: CupSeason[]; awards: CupAward[]; /** Super Car Cup (absent on older saves). */ super?: SuperCupState }
+export interface CupState { decisions: CupDecision[]; seasons: CupSeason[]; awards: CupAward[] }
 export const emptyCup = (): CupState => ({ decisions: [], seasons: [], awards: [] })
 export const cupOf = (st: Pick<CareerState, 'cup'>): CupState => ({ ...emptyCup(), ...(st.cup ?? {}) })
 
@@ -236,8 +213,7 @@ export function cupAvailability(st: Pick<CareerState, 'links' | 'cars'>, o: { ca
 const asSeason = (c: CupSeason): Season => ({ id: c.id, number: c.number, series: c.series, carUid: c.car.ownedUid ?? '', tier: 1, startDate: c.startDate, rounds: c.rounds, rivals: c.rivals, done: c.done, points: c.points, finalPosition: c.finalPosition, region: c.region })
 
 export const activeCup = (st: Pick<CareerState, 'cup'>): CupSeason | undefined => cupOf(st).seasons.find((c) => !c.done)
-export const superSeasons = (st: Pick<CareerState, 'cup'>): CupSeason[] => st.cup?.super?.seasons ?? []
-export const findCupRound = (st: Pick<CareerState, 'cup'>, roundId: string) => { for (const c of [...cupOf(st).seasons, ...superSeasons(st)]) { const r = c.rounds.find((x) => x.id === roundId); if (r) return { cup: c, round: r } } return null }
+export const findCupRound = (st: Pick<CareerState, 'cup'>, roundId: string) => { for (const c of cupOf(st).seasons) { const r = c.rounds.find((x) => x.id === roundId); if (r) return { cup: c, round: r } } return null }
 
 /** Cup rounds follow `afterMain`, spread evenly over the normal rounds still to run (one per gap at most). */
 export function interleavePlan(remainingMain: number[], n: number): number[] {
@@ -261,7 +237,6 @@ export function acceptCup(st: CareerState, o: AcceptOptions): CareerState {
   if (inv.state !== 'pending' || !inv.season || !inv.series) fail(inv.state === 'accepted' ? 'You are already in the Cup this season.' : inv.reason)
   const parent = inv.season!, series = inv.series!
   if (activeCup(st)) fail('Finish the current Cup season first.')
-  if (activeSuperCup(st)) fail('Finish the Super Car Cup first.')
   const remainingRounds = parent.rounds.filter((r) => r.status !== 'done').sort((a, b) => a.index - b.index)
   const afterMain = interleavePlan(remainingRounds.map((r) => r.index), CUP_ROUNDS[o.level])
   const n = afterMain.length
@@ -324,20 +299,14 @@ export const nextCupRound = (cup: CupSeason | undefined) => cup?.rounds.find((r)
 export function cupCosts(st: CareerState, cup: CupSeason, round: CupRound, car: CareerCar): CostLine[] {
   const lines = eventCosts(st, asSeason(cup), round, car)
   return lines.map((l): CostLine => {
-    if (l.kind === 'entry') return { ...l, label: `${cup.superLevel ? superCupBrand(cup.superLevel) : CUP_BRAND} entry fee`, amount: l.amount === 0 ? 0 : CUP_ENTRY }
+    if (l.kind === 'entry') return { ...l, label: `${CUP_BRAND} entry fee`, amount: l.amount === 0 ? 0 : CUP_ENTRY }
     if (l.kind === 'tyres') return { kind: 'tyres', label: 'Control tyres (supplied by the Cup)', amount: 0 }
     if (l.kind === 'maintenance' && cup.loan) return { kind: 'maintenance', label: `Loan-car hire (${car.name})`, amount: cupLoanFee(car), note: 'Covers servicing and damage to the loaned car.' }
     return l
   })
 }
 const weekStart = (d: Date) => { const x = new Date(d); const day = (x.getDay() + 6) % 7; x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - day); return x.getTime() }
-const mapCup = (st: CareerState, cupId: string, f: (c: CupSeason) => CupSeason): CareerState => {
-  if (superSeasons(st).some((c) => c.id === cupId)) {
-    const c0 = cupOf(st)
-    return { ...st, cup: { ...c0, super: { ...c0.super!, seasons: c0.super!.seasons.map((c) => (c.id === cupId ? f(c) : c)) } } }
-  }
-  return { ...st, cup: { ...cupOf(st), seasons: cupOf(st).seasons.map((c) => (c.id === cupId ? f(c) : c)) } }
-}
+const mapCup = (st: CareerState, cupId: string, f: (c: CupSeason) => CupSeason): CareerState => ({ ...st, cup: { ...cupOf(st), seasons: cupOf(st).seasons.map((c) => (c.id === cupId ? f(c) : c)) } })
 const mapCupRound = (st: CareerState, roundId: string, f: (r: CupRound, c: CupSeason) => CupRound): CareerState => {
   const found = findCupRound(st, roundId)
   return found ? mapCup(st, found.cup.id, (c) => ({ ...c, rounds: c.rounds.map((r) => (r.id === roundId ? f(r, c) : r)) })) : st
@@ -354,7 +323,7 @@ export function enterCupRound(st: CareerState, roundId: string, car: CareerCar, 
   const block = cupRoundBlock(st, cup, round)
   if (block) fail(block)
   const ws = weekStart(now)
-  if ([...cupOf(st).seasons, ...superSeasons(st)].flatMap((c) => c.rounds).some((r) => r.enteredAt && weekStart(new Date(r.enteredAt)) === ws)) fail('One Cup round a week. The next one opens from Monday.')
+  if (cupOf(st).seasons.flatMap((c) => c.rounds).some((r) => r.enteredAt && weekStart(new Date(r.enteredAt)) === ws)) fail('One Cup round a week. The next one opens from Monday.')
   const lines = cupCosts(st, cup, round, car)
   const total = lines.reduce((a, l) => a + l.amount, 0)
   if (st.credits < total) fail(`This Cup round costs ${fmtCr(total)} and you have ${fmtCr(st.credits)}. Take a rookie loan, a sponsor bailout, or sell something.`)
@@ -386,11 +355,9 @@ export function settleCupRound(st: CareerState, roundId: string, o: CupOutcome, 
   const field = cup.rivals.length + 1
   const pos = Math.max(1, Math.min(field, Math.round(o.finished ? o.position : field)))
   const points = o.finished ? POINTS[pos - 1] ?? 0 : 0
-  const scale = cup.superLevel ? SUPER_CUP_PAY_SCALE[cup.superLevel] : 1
-  let prize = o.finished ? Math.round(cupPrize(pos) * scale) * (1 + (st.staff.includes('engineer') ? 0.05 : 0)) : 0
+  let prize = o.finished ? cupPrize(pos) * (1 + (st.staff.includes('engineer') ? 0.05 : 0)) : 0
   const bonuses: { label: string; amount: number }[] = []
-  const cleanBonus = Math.round(CUP_CLEAN_LAP_BONUS * scale)
-  if (o.finished && o.cleanLaps) bonuses.push({ label: `${o.cleanLaps} clean lap${o.cleanLaps > 1 ? 's' : ''} × ${cleanBonus}`, amount: o.cleanLaps * cleanBonus })
+  if (o.finished && o.cleanLaps) bonuses.push({ label: `${o.cleanLaps} clean lap${o.cleanLaps > 1 ? 's' : ''} × ${CUP_CLEAN_LAP_BONUS}`, amount: o.cleanLaps * CUP_CLEAN_LAP_BONUS })
   if (o.finished && o.spreadOk) bonuses.push({ label: 'Consistency bonus', amount: CONSISTENCY_BONUS })
   const result: Round['result'] = { position: pos, points, prize: Math.round(prize), bonuses, costs: 0, basis: 'ac-result', clean: o.incidents === 0, fixture: o.fixture, ...(o.finished ? {} : { dnf: { reason: 'quit' as const, detail: 'Did not complete the race distance.' } }) }
   const rivalPts = new Map((o.order ?? []).map((x) => [x.id, POINTS[x.position - 1] ?? 0]))
@@ -421,11 +388,10 @@ export function settleCupRound(st: CareerState, roundId: string, o: CupOutcome, 
 }
 
 function addAward(st: CareerState, cup: CupSeason, kind: CupAwardKind, title: string, detail: string, tier: Trophy['tier'], at: string): CareerState {
-  const id = cup.superLevel ? superCupAwardId(cup.superLevel, kind) : cupAwardId(cup.series as CupSeriesId, kind)
+  const id = cupAwardId(cup.series, kind)
   const tid = `tr${(st.seq + 1).toString(36)}`
   const trophy: Trophy = { id: tid, at, title, detail, tier, seasonId: cup.seasonId, award: id, hardcore: st.hardcore === true && !st.hardcoreBroken }
   const c = cupOf(st)
-  if (cup.superLevel && c.super) return { ...st, seq: st.seq + 1, trophies: [...st.trophies, trophy], cup: { ...c, super: { ...c.super, awards: [...c.super.awards, { id, at, cupSeasonId: cup.id, title }] } } }
   return { ...st, seq: st.seq + 1, trophies: [...st.trophies, trophy], cup: { ...c, awards: [...c.awards, { id, at, cupSeasonId: cup.id, title }] } }
 }
 
@@ -436,30 +402,28 @@ export function cupStandings(cup: CupSeason): { id: string; name: string; points
 
 /** Finish the cup season: championship bonus and trophy (only when real, non-fixture rounds were settled). */
 export function endCupSeason(st: CareerState, cupId: string, at = new Date().toISOString(), why: CupSeason['closedBy'] = 'complete'): CareerState {
-  const cup = [...cupOf(st).seasons, ...superSeasons(st)].find((c) => c.id === cupId) ?? fail('Cup season not found.')
+  const cup = cupOf(st).seasons.find((c) => c.id === cupId) ?? fail('Cup season not found.')
   if (cup.done) fail('Cup season already finished.')
   const pos = cupStandings(cup).findIndex((x) => x.id === 'me') + 1
   const settled = cup.rounds.some((r) => r.status === 'done' && r.result && !r.result.fixture)
   const raced = cup.rounds.filter((r) => r.status === 'done' && r.result && r.result.points >= 0 && !r.result.dnf).length
   let s = mapCup(st, cupId, (c) => ({ ...c, done: true, finalPosition: pos, closedBy: why }))
-  const bonus = pos <= 3 && settled ? Math.round(CUP_CHAMPION_BONUS[pos - 1] * (cup.superLevel ? SUPER_CUP_PAY_SCALE[cup.superLevel] : 1)) : 0
+  const bonus = pos <= 3 && settled ? CUP_CHAMPION_BONUS[pos - 1] : 0
   if (bonus) s = tx(s, bonus, 'prize', `${cup.name} championship: P${pos}`, cupId, at)
   const done = cup.rounds.filter((r) => r.status === 'done' && r.result && !r.result.fixture)
   const perfect = settled && done.length === cup.rounds.length && done.every((r) => r.result!.position === 1)
   if (pos <= 3 && settled) {
     const kind: CupAwardKind = pos === 1 ? 'champion' : pos === 2 ? 'runner-up' : 'third'
     s = addAward(s, cup, kind, pos === 1 ? `${cup.name} champion` : `${cup.name}: P${pos}`, `Season ${cup.seasonNumber}, ${CUP_BRAND}, one-make (${cup.car.name})`, pos === 1 ? 'championship' : pos === 2 ? 'silver' : 'bronze', at)
-    s = mapCup(s, cupId, (c) => ({ ...c, awardId: cup.superLevel ? superCupAwardId(cup.superLevel, kind) : cupAwardId(cup.series as CupSeriesId, kind) }))
+    s = mapCup(s, cupId, (c) => ({ ...c, awardId: cupAwardId(cup.series, kind) }))
   }
   if (perfect) s = addAward(s, cup, 'perfect-season', `${cup.name}: perfect season`, `Won all ${cup.rounds.length} cup rounds`, 'special', at)
   void raced
-  if (cup.superLevel) s = finishSuperCup(s, cupId, pos === 1 && settled, at)
   return news(s, 'season', `${cup.name} over: P${pos} with ${cup.points} points${why === 'season-ended' ? ' (the normal season ended first)' : ''}.`, undefined, at)
 }
 
 /** Closes the cup when its last round is settled or its normal season has ended. Safe to call any time. */
 export function syncCup(st: CareerState, at = new Date().toISOString()): CareerState {
-  st = syncSuperCup(st, at)
   const cup = activeCup(st)
   if (!cup) return st
   if (cup.rounds.every((r) => r.status === 'done')) return endCupSeason(st, cup.id, at, 'complete')
@@ -556,10 +520,9 @@ export function cupBriefing(st: CareerState, cup: CupSeason, round: CupRound | u
   const r = round ?? cup.rounds[0]
   const fairness = specFairnessPreview(st, cup, r, installed)
   const carLine = cup.loan ? `${cup.car.name}: loaned by the Cup (free to use, ${fmtCr(cupLoanFee({ price: carPrice }))} hire per round, damage covered)` : `${cup.car.name}: your own car`
-  const grid = gridFor(st, cup.superLevel ? 'hothatch' : cup.series, 1)
-  const bScale = cup.superLevel ? SUPER_CUP_PAY_SCALE[cup.superLevel] : 1
+  const grid = gridFor(st, cup.series, 1)
   return {
-    title: cup.name, car: carLine, loan: cup.loan, laps: r ? cupLapsFor(r.track) : CUP_RACE_LAPS, rounds: cup.rounds.length, entry: CUP_ENTRY, winPrize: Math.round(CUP_PRIZE[0] * bScale), championBonus: Math.round(CUP_CHAMPION_BONUS[0] * bScale),
+    title: cup.name, car: carLine, loan: cup.loan, laps: r ? cupLapsFor(r.track) : CUP_RACE_LAPS, rounds: cup.rounds.length, entry: CUP_ENTRY, winPrize: CUP_PRIZE[0], championBonus: CUP_CHAMPION_BONUS[0],
     field: Math.min(cup.rivals.length + 1, grid.drivers), fairness,
     upgradeNote: cup.car.ownedUid ? 'Your own car’s upgrade stage and setup do not apply: the Cup runs everyone on the stock-spec model with the default setup.' : 'Loaned cup cars are stock spec with the default setup.'
   }

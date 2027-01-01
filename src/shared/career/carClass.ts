@@ -311,14 +311,14 @@ export function proBranchForCar(car) {
   return null;
 }
 export var PRO_BRANCH_LABEL = {
-  hothatch: "Hot Hatch → Touring → GT → Endurance (Le Mans) ladder",
+  hothatch: "Hot Hatch → Supercar → Touring → GT → Endurance (Le Mans) ladder",
   kart: "Karting → F4/FR → F3 → F2 → F1 (FIA Global Pathway)",
   rally: "FIA Rally Pyramid (Rally5/4 → Rally3 → WRC Rally1)"
 };
 /** Which Pro branches the player has unlocked via accepted career-ladder offers. */
 export function unlockedProBranches(st) {
   const out = [];
-  if (branchOfferStatus(st, "hothatch-touring") === "accepted" || branchOfferStatus(st, "touring-gt4") === "accepted" || branchOfferStatus(st, "gt4-gt3") === "accepted" || branchOfferStatus(st, "gt3-lmp3") === "accepted" || branchOfferStatus(st, "lmp3-lmp2") === "accepted" || branchOfferStatus(st, "lmp2-endurance") === "accepted" || branchOfferStatus(st, "gt3-endurance") === "accepted" || branchOfferStatus(st, "hothatch-pro") === "accepted") out.push("hothatch");
+  if (branchOfferStatus(st, "hothatch-supercar") === "accepted" || branchOfferStatus(st, "supercar-touring") === "accepted" || branchOfferStatus(st, "hothatch-touring") === "accepted" || branchOfferStatus(st, "touring-gt4") === "accepted" || branchOfferStatus(st, "gt4-gt3") === "accepted" || branchOfferStatus(st, "gt3-lmp3") === "accepted" || branchOfferStatus(st, "lmp3-lmp2") === "accepted" || branchOfferStatus(st, "lmp2-endurance") === "accepted" || branchOfferStatus(st, "gt3-endurance") === "accepted" || branchOfferStatus(st, "hothatch-pro") === "accepted") out.push("hothatch");
   if (branchOfferStatus(st, "kart-formula") === "accepted" || branchOfferStatus(st, "formula-f3") === "accepted" || branchOfferStatus(st, "kart-f3") === "accepted" || branchOfferStatus(st, "f3-f2") === "accepted" || branchOfferStatus(st, "f2-f1") === "accepted") out.push("kart");
   if (branchOfferStatus(st, "rally-wrc") === "accepted" || branchOfferStatus(st, "rally-touring") === "accepted" || branchOfferStatus(st, "touring-endurance") === "accepted") out.push("rally");
   return out;

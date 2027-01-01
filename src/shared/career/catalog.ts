@@ -85,7 +85,7 @@ export const SERIES: Series[] = [
     blurb: 'End-game 75+ lap endurance races in top-tier LMP1-H, LMH/LMDh and Group C prototypes on the great endurance venues.',
     trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
   { id: 'supercar', name: 'Clubman Supercar Series', editableName: true, short: 'Supercar', colour: '#f97316', discipline: 'circuit', minLicence: 'national', recSeries: 'Clubman Supercar',
-    blurb: 'Road-legal and track-bred supercars (Ferrari 458, McLaren MP4-12C, Audi R8, Huracán Performante) on full circuits. Unlocked via Touring → GT4.',
+    blurb: 'Road-legal and track-bred supercars (Ferrari 458, McLaren MP4-12C, Audi R8, Huracán Performante) on full circuits. Direct progression from Hot Hatch.',
     trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
   { id: 'hypercar', name: 'Clubman Hypercar Series', editableName: true, short: 'Hypercar', colour: '#ec4899', discipline: 'circuit', minLicence: 'international', recSeries: 'Clubman Hypercar',
     blurb: 'Flagship hypercars (LaFerrari, Pagani Huayra, McLaren P1, Porsche 918, Zonda R) on Grand Prix circuits. Unlocked at the LMP2 → Endurance pinnacle.',

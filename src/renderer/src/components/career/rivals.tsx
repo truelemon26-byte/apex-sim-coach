@@ -1,5 +1,6 @@
 // v1.4.2 rival challenge inbox + rival roster. Challenges arrive as cards with a taunt; accept (stake
 // held in escrow), decline (small reputation cost) or let them expire. Accepted ones launch in AC.
+import { OfficialManufacturerAwardDocument } from './OfficialDocument'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Archive, Check, Mail, Reply, Rocket, Star, Swords, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -225,7 +226,7 @@ export function Inbox({ limit: _limit = 6 }: { limit?: number }) {
             <div style={{ fontWeight: 800, fontSize: 15 }}>{open.subject}</div>
             {open.sections.map((s, k) => (
               <div key={k}>
-                {s.kind === 'steward-doc' ? <StewardDoc doc={s.doc} /> : s.kind === 'text' ? <p style={{ margin: 0, fontSize: 13, lineHeight: 1.55 }}>{s.text}</p>
+                {s.kind === 'steward-doc' ? <StewardDoc doc={s.doc} /> : s.kind === 'manufacturer-award-doc' ? <OfficialManufacturerAwardDocument doc={s.doc} /> : s.kind === 'text' ? <p style={{ margin: 0, fontSize: 13, lineHeight: 1.55 }}>{s.text}</p>
                   : s.kind === 'stats' ? <div><div className="eyebrow">{s.title}</div><div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: 6, marginTop: 4 }}>{s.rows.map((r) => <div key={r.label} style={{ padding: 8, borderRadius: 8, border: '1px solid var(--line)' }}><div className="dim" style={{ fontSize: 10.5 }}>{r.label}</div><b className="mono" style={{ color: toneCol(r.tone) }}>{r.value}</b></div>)}</div></div>
                   : s.kind === 'table' ? <div><div className="eyebrow">{s.title}</div><table style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse', marginTop: 4 }}><thead><tr>{s.head.map((h) => <th key={h} style={{ textAlign: 'left', opacity: 0.6, fontWeight: 600 }}>{h}</th>)}</tr></thead><tbody>{s.rows.map((r, ri) => <tr key={ri} style={{ background: ri === s.highlight ? 'rgba(255,120,40,0.12)' : undefined, fontWeight: ri === s.highlight ? 800 : 400 }}>{r.map((c, ci) => <td key={ci} style={{ padding: '3px 4px', borderTop: '1px solid var(--line)' }}>{c}</td>)}</tr>)}</tbody></table>{s.note && <div className="dim" style={{ fontSize: 11 }}>{s.note}</div>}</div>
                   : s.kind === 'list' ? <div><div className="eyebrow" style={{ color: toneCol(s.tone) }}>{s.title}</div><ul style={{ margin: '4px 0 0', paddingLeft: 18, fontSize: 12.5, lineHeight: 1.5 }}>{s.items.map((x) => <li key={x}>{x}</li>)}</ul></div>

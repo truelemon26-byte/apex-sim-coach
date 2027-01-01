@@ -41,7 +41,7 @@ import { addFp1Distance, annualLicenceRenewalDue, checkLicenceAge, currentCareer
 import { academyById, defaultFundingState, managerById, releaseClauseCost, resolveTeamOrder, type DriverManagerDef, type FundingContractsState } from './fundingAndContracts'
 import { carryFollowers, followersFor, promoteDrivers } from './driverPersona'
 import type { CupState } from './cup'
-import { syncSuperCup } from './superCarCup'
+
 import { deliverRdPackages } from './upgradeSystem'
 import { ENGINE_TYPES } from './engineTypes'
 import { ENGINE_PARTS, PART_MAX_LEVEL, partLevel, partLevelAllowed } from './engineParts'
@@ -53,6 +53,7 @@ export type LedgerKind = 'start' | 'garage' | 'car' | 'upgrade' | 'livery' | 'ra
   | 'wages' | 'staff' | 'transport' | 'facility' | 'prize' | 'bonus' | 'sponsor' | 'salary' | 'challenge' | 'loan' | 'repayment' | 'bailout' | 'sale' | 'migration' | 'wager' | 'session'
 export interface LedgerEntry { id: string; at: string; amount: number; kind: LedgerKind; label: string; balanceAfter: number; ref?: string }
 
+export interface SponsorStoredCar { uid: string; carId: string; sponsorName: string; storedAt: string }
 export interface OwnedCar { uid: string; carId: string; stage: Stage; livery: string | null; skins: string[]; activeSkin: string | null; boughtAt: string; spent: number; events: number; setup?: Record<string, unknown>; /** v1.5.4 damage carried from earlier sessions until repaired (damage.ts) */ damage?: import('./damage').CarDamage; /** v1.5.7 engine-bay part upgrade levels 0..3 (engineParts.ts) */ parts?: Partial<Record<import('./engineParts').EnginePartId, number>>; /** v1.5.7 paddle-shift conversion fitted (stick-shift-only cars) */ paddleShiftConverted?: boolean; /** v1.5.43 calibration % (0..100) of newly fitted engine parts; missing = fully calibrated (upgradeSystem.ts) */ calibration?: Partial<Record<import('./engineParts').EnginePartId, number>>; /** v1.5.43 engine wear % (0..100); missing = fresh */ wear?: number; /** v1.5.43 engine map; missing = standard */ engineMap?: import('./upgradeSystem').EngineMap; /** v1.5.43 cooling & reliability package level 0..3; missing = stock */ cooling?: number; /** v1.5.43 engine rebuilds done */ rebuilds?: number; /** Engine type fitted in the bay. Missing = the car's original engine (engineTypes.ts). */ engineType?: import('./engineTypes').EngineTypeId }
 export interface Avatar { skin: string; suit: string; gloves: string; boots: string; number: number }
 export interface CareerLap { n: number; time: number; valid: boolean; timing: 'official' | 'estimated' | 'unreliable'; sessionId: string; car: string; sim: SimId; fixture?: boolean; /** v1.5.4 sector splits (s) when AC's result file has them */ sectors?: number[]; /** v1.5.4 track-limit cuts AC counted on the lap */ cuts?: number }
@@ -101,6 +102,8 @@ export interface CareerState {
   ledger: LedgerEntry[]
   garage: { tier: GarageTier; slots: number; facilities: FacilityId[] } | null
   cars: OwnedCar[]
+  /** Free manufacturer-sponsored cars held when the player has no garage or no free bay. Owned, but cannot be raced until moved to the garage. */
+  sponsorStorage?: SponsorStoredCar[]
   activeCar: string | null
   liveries: string[]
   /** v1.4.6 helmet liveries (catalogue ids from HELMET_LIVERIES): owned + the one shown on the driver */
@@ -358,15 +361,33 @@ export function migrateCareer(raw: unknown): CareerState {
       const home = (last?.region && last.region !== 'international' ? last.region : 'british') as RegionId
       merged.ladder = { home, region: (last?.region ?? home) as RegionId, classIndex: 0 }
     }
-    // Super Car Cup: older saves have no super state (never invited); a malformed one is repaired, unlocks stay booleans
-    if (merged.cup && typeof merged.cup === 'object') {
-      const sc = merged.cup.super
-      if (sc && typeof sc === 'object') {
-        merged.cup = { ...merged.cup, super: { ...sc, unlocked: { national: !!sc.unlocked?.national, european: !!sc.unlocked?.european, international: !!sc.unlocked?.international }, decisions: Array.isArray(sc.decisions) ? sc.decisions : [], seasons: Array.isArray(sc.seasons) ? sc.seasons : [], awards: Array.isArray(sc.awards) ? sc.awards : [] } }
-      } else if (sc !== undefined) {
-        const { super: _drop, ...rest } = merged.cup
-        merged.cup = rest
+    // Sponsor storage: old saves default to an empty list
+    merged.sponsorStorage = Array.isArray(merged.sponsorStorage)
+      ? merged.sponsorStorage.filter((x) => x && typeof x.uid === 'string' && typeof x.carId === 'string')
+      : []
+    // Legacy invite-only Super Car Cup migration: restore any paused ladder/offers, preserve earned trophies in cup.awards, and drop cup.super
+    if (merged.cup && typeof merged.cup === 'object' && 'super' in merged.cup) {
+      const legacyCup = merged.cup as typeof merged.cup & {
+        super?: {
+          pause?: { ladder?: CareerState['ladder']; offers?: Record<string, unknown>; hadInbox?: boolean }
+          awards?: { id: string; at: string; cupSeasonId: string; title: string }[]
+        }
       }
+      const sc = legacyCup.super
+      if (sc && typeof sc === 'object') {
+        if (sc.pause?.ladder) merged.ladder = sc.pause.ladder
+        if (sc.pause?.hadInbox && sc.pause.offers && merged.inbox) {
+          merged.inbox = { ...merged.inbox, offers: sc.pause.offers as NonNullable<CareerState['inbox']>['offers'] }
+        }
+        if (Array.isArray(sc.awards) && sc.awards.length) {
+          const existing = Array.isArray(legacyCup.awards) ? legacyCup.awards : []
+          const seen = new Set(existing.map((a) => a.id))
+          const extra = sc.awards.filter((a) => a && typeof a.id === 'string' && !seen.has(a.id))
+          legacyCup.awards = [...existing, ...extra]
+        }
+      }
+      const { super: _drop, ...cleanCup } = legacyCup
+      merged.cup = cleanCup
     }
     // v1.5.8: owned emotes are known clip names only
     merged.emotes = [...new Set((Array.isArray(merged.emotes) ? merged.emotes : []).filter((x) => typeof x === 'string' && !!emoteById(x)))]
@@ -960,6 +981,7 @@ export function blockTrack(st: CareerState, key: string): CareerState {
 export function newSeason(st: CareerState, o: { series: SeriesId; car: CareerCar; carUid: string; tier: 1 | 2 | 3 | 4; tracks: PoolTrack[]; fallback: boolean; level: LearningLevel; startDate: string; seed?: string; region?: RegionId }): CareerState {
   if (st.seasons.some((s) => !s.done)) fail('Finish the current season first.')
   if (!carEligibleFor(o.series, o.car)) { const club = makerClubById(o.series); fail(club ? `${club.name} is for ${club.brand} owners: enter in a ${club.brand} you own.` : `The ${o.car.name} isn't eligible for this series.`) }
+  if ((st.sponsorStorage ?? []).some((c) => c.uid === o.carUid)) fail('That car is in Sponsor storage. Move it into your garage first before racing it.')
   const ownedEntry = st.cars.find((c) => c.uid === o.carUid)
   if (!ownedEntry) fail('You don’t own that car.')
   {
@@ -1449,8 +1471,26 @@ function applyLadder(st: CareerState, season: Season, pos: number, field: number
   const earnedOffersFor = (s: CareerState) =>
     BRANCH_OFFERS.filter((o) => o.sourceSeries === season.series && hasEarnedBranchOffer(s, o) && branchOfferStatus(s, o.id) === 'pending')
 
+  const applyDirectHothatchProgression = (s: CareerState): { state: CareerState; progressed: boolean } => {
+    if (season.series !== 'hothatch') return { state: s, progressed: false }
+    if (!hasAllThreeLevelWins(seriesWinsByLevel(s, 'hothatch'))) return { state: s, progressed: false }
+    const nextBySeries: Partial<Record<SeriesId, RegionId>> = { ...(s.ladder?.bySeries ?? {}) }
+    if (!nextBySeries.supercar) nextBySeries.supercar = ladder.home
+    const licences = [...s.licences]
+    for (const lic of ['club', 'national'] as const) if (!licences.includes(lic)) licences.push(lic)
+    return {
+      state: { ...s, licences, ladder: { ...(s.ladder ?? ladder), bySeries: nextBySeries } },
+      progressed: true
+    }
+  }
+
   if (region === 'international') {
-    const s = withRegion('international')
+    let s = withRegion('international')
+    const direct = applyDirectHothatchProgression(s)
+    if (direct.progressed) {
+      s = direct.state
+      return news(s, 'contract', `${base} Hot Hatch National, European and International titles complete! You have progressed directly into the Clubman Supercar Series (National), and a supercar manufacturer sponsorship offer has arrived in your inbox.`, undefined, at)
+    }
     const earned = earnedOffersFor(s)
     if (earned.length) {
       const primary = earned[0]
@@ -1469,7 +1509,12 @@ function applyLadder(st: CareerState, season: Season, pos: number, field: number
   if (pos <= 3) {
     const up = promoteRegion(ladder.home, region)
     if (up) {
-      const s = withRegion(up)
+      let s = withRegion(up)
+      const direct = applyDirectHothatchProgression(s)
+      if (direct.progressed) {
+        s = direct.state
+        return news(s, 'contract', `${base} Top-3 finish! All Hot Hatch levels cleared — you have progressed directly into the Clubman Supercar Series (National), and a supercar manufacturer sponsorship offer has arrived in your inbox.`, undefined, at)
+      }
       const earned = earnedOffersFor(s)
       if (earned.length) {
         const primary = earned[0]
@@ -1512,8 +1557,6 @@ export function endSeason(st: CareerState, seasonId: string, at = new Date().toI
   // v1.5.7: the top AI drivers move up the ranks with the player
   s = promoteDrivers(s, { ...season, done: true, ...(closedEarly ? { closedEarly: true } : {}), finalPosition: pos }, table, at)
   s = applyLadder(s, season, pos, table.length, at, completed)
-  // Super Car Cup: close it with its season and put the ladder back exactly where it was before the cup
-  if (s.cup?.super) s = syncSuperCup(s, at)
   return s
 }
 
@@ -1534,6 +1577,25 @@ export function awardPrizeCar(st: CareerState, season: Pick<Season, 'id' | 'numb
   const [uid, seq] = nextId(st, 'car')
   const s: CareerState = { ...st, seq, cars: [...st.cars, { uid, carId: car.id, stage: 'street', livery: null, skins: [], activeSkin: null, boughtAt: at, spent: car.price, events: 0 }] }
   return news(s, 'season', `${label} champion! Your prize ${car.name} is in the garage.`, undefined, at)
+}
+
+/** Move a free manufacturer-sponsored car from Sponsor storage into the player's garage once space is available. */
+export function moveSponsorCarToGarage(st: CareerState, uid: string, at = new Date().toISOString()): CareerState {
+  const storage = st.sponsorStorage ?? []
+  const item = storage.find((x) => x.uid === uid)
+  if (!item) throw new CareerError('Stored sponsor car not found.')
+  if (!st.garage) throw new CareerError('Buy a garage before moving a car out of Sponsor storage.')
+  const cap = garageCapacity(st)
+  if (!cap || cap.free <= 0) throw new CareerError(`No free bay in your ${cap?.name ?? 'garage'} (${cap?.used ?? 0}/${cap?.capacity ?? 0} in use). Upgrade your garage or add a bay first.`)
+  const carDef = allCareerCars(st.modList).find((c) => c.id === item.carId)
+  const owned: OwnedCar = { uid: item.uid, carId: item.carId, stage: 'street', livery: null, skins: [], activeSkin: null, boughtAt: at, spent: 0, events: 0 }
+  const next: CareerState = {
+    ...st,
+    cars: [...st.cars, owned],
+    activeCar: st.activeCar ?? owned.uid,
+    sponsorStorage: storage.filter((x) => x.uid !== uid)
+  }
+  return news(next, 'sponsor', `Moved ${carDef?.name ?? item.carId} from Sponsor storage into your ${cap.name}.`, undefined, at)
 }
 
 // ───────────────────────────── training & attributes

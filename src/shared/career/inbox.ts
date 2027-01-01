@@ -6,9 +6,9 @@
 // replies, star / archive / read) are pure state transitions here; "jump" actions are navigation done by the UI.
 import { rdPackageText } from './upgradeSystem'
 import { createPassTracker, plural, resolvePlayerCar, seriesDisplayName, seriesShortName, type PassPicker } from './mediaText'
-import { BRANCH_OFFER_BANK, DEBRIEF_BANK, RD_UPGRADE_BANK, SPONSOR_RENEWAL_BANK, STANDINGS_EMAIL_BANK, TEAM_OFFER_BANK, WORKSHOP_DAMAGE_BANK } from './mediaBanks'
+import { BRANCH_OFFER_BANK, DEBRIEF_BANK, RD_UPGRADE_BANK, SPONSOR_RENEWAL_BANK, STANDINGS_EMAIL_BANK, SUPERCAR_MANUFACTURER_SPONSOR_BANK, TEAM_OFFER_BANK, WORKSHOP_DAMAGE_BANK } from './mediaBanks'
 import { SERIES, SPONSORS, STAGE_LABEL, TEAMS, fmtCr, type SponsorDef } from './catalog'
-import { contractLabel, contractRemaining, sponsorClash, sponsorDeal, sponsorLength, sponsorLengths, sponsorOfferCopy, sponsorOfferOpen, sponsorSlotCount, type SponsorLengthId } from './sponsorCareer'
+import { SUPERCAR_STEPUP_SPONSOR_ID, contractLabel, contractRemaining, sponsorClash, sponsorDeal, sponsorLength, sponsorLengths, sponsorOfferCopy, sponsorOfferOpen, sponsorSlotCount, supercarManufacturerOffer, type SponsorLengthId } from './sponsorCareer'
 import { MAKER_CLUBS, clubProgress, makerClubById } from './makerClubs'
 import { BRANCH_OFFERS, branchOfferStatus, superLicenceStatus, type BranchOfferId } from './branches'
 import { calendarDate } from './calendar'
@@ -23,7 +23,8 @@ import { ENGINE_PARTS, partLevel, partLevelAllowed, partUpgradeCost } from './en
 import { allCareerCars } from './mapping'
 import { ENGINEER } from './weekend'
 import { arrivedItems, EMAIL_CAT_LABEL, type EmailCat } from './calendar'
-import { superCupBrand, superCupChampionBonus, superCupInvite, superCupPrizeTable } from './superCarCup'
+import { buildManufacturerAwardDocument } from './letterheads'
+import { garageCapacity } from './garageCapacity'
 import { fmtDay } from './conditions'
 import { resolveDilemma, storyFacts, storyOf, storySummary } from './storyline'
 import { betHeadline } from './nemesisBet'
@@ -45,6 +46,7 @@ export type EmailSection =
   | { kind: 'list'; title: string; items: string[]; tone?: Tone }
   | { kind: 'terms'; title: string; rows: { label: string; value: string }[] }
   | { kind: 'steward-doc'; doc: import('./stewardDecision').StewardDecisionDoc }
+  | { kind: 'manufacturer-award-doc'; doc: import('./letterheads').OfficialManufacturerAwardDoc }
 export type EmailAction =
   | { kind: 'jump'; tab: CareerJump; label: string; sel?: string }
   | { kind: 'accept-sponsor'; id: string; label: string; disabled?: string }
@@ -353,25 +355,62 @@ export function declineInvite(st: CareerState, seriesId: string, at = new Date()
   return withInbox(st, (x) => ({ ...x, archived: addTo(x.archived, `invite:${seriesId}:${cycle}`), offers: { ...x.offers, [`invite:${seriesId}:${cycle}`]: { status: 'declined', at } } }))
 }
 
-/** Super Car Cup invitation letter for the current season, at the highest unlocked level. */
-function superCupEmails(st: CareerState): Email[] {
-  const inv = superCupInvite(st)
-  if (!inv.level || !inv.season || (inv.state !== 'pending' && inv.state !== 'accepted' && inv.state !== 'declined')) return []
-  const brand = superCupBrand(inv.level)
-  const win = superCupPrizeTable(inv.level)[0], champ = superCupChampionBonus(inv.level)[0]
-  const status = inv.state === 'accepted' ? 'You accepted: the cup is on your Cup tab.' : inv.state === 'declined' ? 'You declined this season. The invitation comes round again next season.' : 'Accept or decline on the invitation card on your Hub or the Cup tab. Declining is fine: it comes round again next season.'
-  return [{
-    id: `supercup-invite:${inv.season.id}:${inv.level}`, at: inv.season.startDate, from: LEAGUE, category: 'offer', filters: ['offers'],
-    subject: `Invitation · ${brand}, Season ${inv.season.number}`,
-    preview: `You are invited to the ${brand}.`,
+/** Official manufacturer sponsorship & free supercar allocation earned on completing Hot Hatch National, European and International P1. */
+function supercarManufacturerSponsorEmail(st: CareerState, ib: InboxState, picker: ReturnType<typeof createPassTracker>): Email | null {
+  const offer = supercarManufacturerOffer(st)
+  if (!offer || !offer.earned || offer.claimed) return null
+  const id = `offer:sponsor:${SUPERCAR_STEPUP_SPONSOR_ID}`
+  if (ib.offers[id]?.status === 'declined') return null
+  const today = calendarDate(st)
+  const tpl = picker.pick(SUPERCAR_MANUFACTURER_SPONSOR_BANK, `sc-mfg:${offer.brand.logoKey}:${offer.car.id}:${today}`, 3)
+  const ctx = {
+    manufacturerName: offer.brand.division,
+    brandName: offer.brand.brandName,
+    carName: offer.car.name,
+    garageGrant: fmtCr(offer.garageUpgradeGrant),
+    garageFrom: offer.garageFrom,
+    garageTo: offer.garageTo
+  }
+  const doc = buildManufacturerAwardDocument({
+    st,
+    manufacturerName: offer.brand.division,
+    brandName: offer.brand.brandName,
+    logoKey: offer.brand.logoKey,
+    accentColour: offer.brand.colour,
+    signatory: offer.brand.signatory,
+    driverName: 'Driver',
+    carId: offer.car.id,
+    carName: offer.car.name,
+    garageUpgradeGrant: offer.garageUpgradeGrant,
+    garageLabelFrom: offer.garageFrom,
+    garageLabelTo: offer.garageTo,
+    deliveryDestination: offer.deliveryDestination
+  })
+  return {
+    id,
+    at: `${today}T09:45:00.000Z`,
+    from: { name: offer.brand.division, role: 'Manufacturer Motorsport Programme' },
+    brand: {
+      org: offer.brand.division,
+      address: `programme@${offer.brand.domain}`,
+      logo: offer.brand.logoKey,
+      colour: offer.brand.colour,
+      badge: 'Manufacturer Sponsor'
+    },
+    category: 'offer',
+    filters: ['sponsors', 'offers'],
+    subject: tpl.subject(ctx),
+    preview: `Free ${offer.car.name} + ${fmtCr(offer.garageUpgradeGrant)} garage upgrade grant (${offer.garageFrom} → ${offer.garageTo}).`,
     sections: [
-      { kind: 'text', text: `The ${brand} organisers invite you to their one-make supercar cup, run alongside Season ${inv.season.number}. Every driver races the identical supercar, so it comes down to you.` },
-      { kind: 'stats', title: 'Prize money', rows: [{ label: 'Round win', value: fmtCr(win) }, { label: 'Champion bonus', value: fmtCr(champ) }] },
-      { kind: 'text', text: 'While you race the Super Car Cup your career-ladder position is held. When the cup ends you are back exactly where you were before it started.' },
-      { kind: 'text', text: status }
+      { kind: 'text', text: tpl.body(ctx) },
+      { kind: 'manufacturer-award-doc', doc }
     ],
-    actions: [], priority: 'high'
-  }]
+    actions: [
+      { kind: 'accept-sponsor', id: SUPERCAR_STEPUP_SPONSOR_ID, label: `Accept Free ${offer.car.name} & Sponsorship` },
+      { kind: 'jump', tab: 'garage', label: 'Garage' }
+    ],
+    priority: 'high'
+  }
 }
 
 export function buildInbox(st: CareerState): Email[] {
@@ -455,7 +494,8 @@ export function buildInbox(st: CareerState): Email[] {
   }
   for (const c of st.challenges ?? []) if (c.status === 'open' || c.status === 'accepted') out.push(challengeEmail(st, c))
   out.push(...promotionEmails(st), ...workshopEmails(st), ...inviteEmails(st))
-  out.push(...superCupEmails(st))
+  const scMfgEmail = supercarManufacturerSponsorEmail(st, ib, branchPicker)
+  if (scMfgEmail) out.push(scMfgEmail)
   // v1.5.43 mid-season R&D packages of the AI field (car performance only, AI skill unchanged)
   if (cur) for (const p of cur.rdPackages ?? []) out.push({ id: `rd:${cur.id}:${p.n}`, at: p.at, from: LEAGUE, category: 'league', filters: ['team'], subject: `Mid-season R&D · package ${p.n} for the field after round ${p.afterRound}`, preview: rdPackageText(p),
     sections: [{ kind: 'text', text: rdPackageText(p) }, { kind: 'stats', title: 'Package ' + p.n, rows: [{ label: 'AI RESTRICTOR', value: p.reliefPct ? `−${p.reliefPct}%` : 'unchanged', tone: p.reliefPct ? 'warn' : 'info' }, { label: 'Field R&D this season', value: `−${(cur.rdPackages ?? []).filter((x) => x.n <= p.n).reduce((a, x) => a + x.reliefPct, 0)}%` }, { label: 'Your PI at the time', value: String(p.playerPi) }, { label: 'AI skill (AI_LEVEL)', value: 'unchanged', tone: 'good' }] },
@@ -680,6 +720,7 @@ function applyKartEmail(email: Email, st: CareerState): Email {
           incidents: sec.doc.incidents.map((i) => ({ ...i, type: text(i.type), evidence: text(i.evidence), article: text(i.article), decision: text(i.decision) }))
         }
       }
+      case 'manufacturer-award-doc': return sec
     }
   })
   return {
@@ -819,6 +860,35 @@ export function negotiateSponsor(st: CareerState, sponsorId: string, at = new Da
 export function acceptSponsorOffer(st: CareerState, sponsorId: string, at = new Date().toISOString()): CareerState {
   const id = `offer:sponsor:${sponsorId}`
   const prev = inboxOf(st).offers[id]
+  if (sponsorId === SUPERCAR_STEPUP_SPONSOR_ID) {
+    const offer = supercarManufacturerOffer(st)
+    if (!offer || !offer.earned) throw new CareerError('Complete Hot Hatch National, European and International (P1) first to earn the supercar manufacturer sponsorship.')
+    if (offer.claimed || prev?.status === 'accepted') throw new CareerError('You have already claimed this manufacturer sponsorship offer.')
+    let s = offer.garageUpgradeGrant > 0
+      ? tx(st, offer.garageUpgradeGrant, 'sponsor', `${offer.brand.brandName}: garage upgrade allowance (${offer.garageFrom} → ${offer.garageTo})`, `sponsor:${SUPERCAR_STEPUP_SPONSOR_ID}`, at)
+      : st
+    const seq = s.seq + 1
+    const uid = `car${seq.toString(36)}`
+    const cap = garageCapacity(s)
+    const canPark = !!(s.garage && cap && cap.free > 0)
+    if (canPark) {
+      s = {
+        ...s,
+        seq,
+        cars: [...s.cars, { uid, carId: offer.car.id, stage: 'street', livery: null, skins: [], activeSkin: null, boughtAt: at, spent: 0, events: 0 }],
+        activeCar: s.activeCar ?? uid
+      }
+      s = news(s, 'sponsor', `${offer.brand.division} delivered your free ${offer.car.name} straight to your garage, plus ${fmtCr(offer.garageUpgradeGrant)} for the ${offer.garageFrom} → ${offer.garageTo} garage upgrade.`, undefined, at)
+    } else {
+      s = {
+        ...s,
+        seq,
+        sponsorStorage: [...(s.sponsorStorage ?? []), { uid, carId: offer.car.id, sponsorName: offer.brand.division, storedAt: at }]
+      }
+      s = news(s, 'sponsor', `${offer.brand.division} placed your free ${offer.car.name} in Sponsor storage (no free garage bay yet), plus ${fmtCr(offer.garageUpgradeGrant)} for the ${offer.garageFrom} → ${offer.garageTo} garage upgrade. Move it to your garage once space is free.`, undefined, at)
+    }
+    return withInbox(s, (ib) => ({ ...ib, read: addTo(ib.read, id), offers: { ...ib.offers, [id]: { status: 'accepted', bonus: offer.garageUpgradeGrant, at } } }))
+  }
   if (st.sponsors.some((x) => x.id === sponsorId)) {
     const d = SPONSORS.find((x) => x.id === sponsorId)!
     const current = st.sponsors.find((x) => x.id === sponsorId)!

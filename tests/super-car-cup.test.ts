@@ -1,235 +1,250 @@
-// Super Car Cup: unlock by Clubman Cup wins at all three levels, level gating, permanent highest-level invitations,
-// decline, higher payouts, exact ladder restore, save migration.
 import { describe, expect, it } from 'vitest'
+import fs from 'node:fs'
+import path from 'node:path'
+import * as career from '../src/shared/career'
 import {
-  CUP_CHAMPION_BONUS, CUP_PRIZE, STOCK_TRACKS, acceptSuperCup, activeSuperCup, allCareerCars, buyCar, buyGarage, careerCarById, chooseSuperCupCar,
-  clubmanCupWinsByLevel, declineSuperCup, emptyCareer, endSeason, enterCupRound, enterRound, migrateCareer, newSeason, setGridSize,
-  settleCupRound, settleRound, startCareer, superCupInvite, superCupInviteLevel, superCupPrizeTable, superCupUnlocks, syncCup, tx,
-  type CareerState, type CupSeason, type InstalledAcCar, type PoolTrack
+  GARAGES, GARAGE_TRADE_IN, SUPERCAR_SPONSOR_BRANDS, SUPERCAR_STEPUP_SPONSOR_ID,
+  acceptBranchOffer, acceptSponsorOffer, allCareerCars, branchOfferStatus, buildInbox,
+  buyCar, buyGarage, careerCarById, emptyCareer, endSeason, enterRound, garageCapacity,
+  ladderRegionForSeries, migrateCareer, moveSponsorCarToGarage, newSeason, poolForSeries,
+  reachedRegionsForSeries, seriesById, seriesGate, settleRound, startCareer,
+  supercarGarageUpgradeGrant, supercarManufacturerOffer, type CareerState, type PoolTrack, type RegionId, type SeriesId
 } from '../src/shared/career'
 
-const tracks: PoolTrack[] = STOCK_TRACKS.filter((t) => t.sim === 'ac')
-const installed: InstalledAcCar[] = [{ id: 'ferrari_458', skins: ['red'] }, { id: 'abarth500', skins: ['00_red'] }]
+const AT = '2027-01-04T10:00:00Z'
 
-function career(): CareerState {
-  let st = buyGarage(startCareer(emptyCareer(), '2027-01-04T10:00:00Z', { hardcore: false }), 'lockup')
-  st = setGridSize(st, { teams: 6, clubman: 8, source: 'manual' })
-  st = buyCar(tx(st, 500000, 'bonus', 'test funds'), careerCarById('hh-abarth500')!)
-  st = newSeason(st, { series: 'hothatch', car: careerCarById('hh-abarth500')!, carUid: st.cars[0].uid, tier: 1, tracks, fallback: false, level: 'pro', startDate: '2027-01-05T10:00:00Z', seed: 'sc-test' })
-  return st
-}
+const TRACKS: PoolTrack[] = [
+  { key: 'ac:brands_indy', folder: 'brands_indy', sim: 'ac', name: 'Brands Hatch Indy', type: 'club', origin: 'stock', lengthM: 1929, country: 'GB', pitboxes: 24 },
+  { key: 'ac:silverstone_gp', folder: 'silverstone_gp', sim: 'ac', name: 'Silverstone GP', type: 'gp', origin: 'stock', lengthM: 5891, country: 'GB', pitboxes: 24 },
+  { key: 'ac:donington_gp', folder: 'donington_gp', sim: 'ac', name: 'Donington GP', type: 'gp', origin: 'mod', lengthM: 4020, country: 'GB', pitboxes: 24 },
+  { key: 'ac:monza', folder: 'monza', sim: 'ac', name: 'Monza', type: 'gp', origin: 'stock', lengthM: 5793, country: 'IT', pitboxes: 24 },
+  { key: 'ac:spa', folder: 'spa', sim: 'ac', name: 'Spa-Francorchamps', type: 'gp', origin: 'stock', lengthM: 7004, country: 'BE', pitboxes: 24 },
+  { key: 'ac:imola', folder: 'imola', sim: 'ac', name: 'Imola', type: 'gp', origin: 'stock', lengthM: 4909, country: 'IT', pitboxes: 24 },
+  { key: 'ac:suzuka', folder: 'suzuka', sim: 'ac', name: 'Suzuka GP', type: 'gp', origin: 'mod', lengthM: 5807, country: 'JP', pitboxes: 24 },
+  { key: 'ac:laguna', folder: 'laguna', sim: 'ac', name: 'Laguna Seca', type: 'gp', origin: 'stock', lengthM: 3602, country: 'US', pitboxes: 24 },
+  { key: 'ac:interlagos', folder: 'interlagos', sim: 'ac', name: 'Interlagos', type: 'gp', origin: 'mod', lengthM: 4309, country: 'BR', pitboxes: 24 }
+]
 
-/** a finished Clubman Cup season recorded as champion (or not) at a league region */
-function clubCup(st: CareerState, id: string, region: 'british' | 'european' | 'international', champion = true): CareerState {
-  const parent = st.seasons[0]
-  const c: CupSeason = {
-    id, number: 1, seasonId: parent.id, seasonNumber: parent.number, series: 'hothatch', name: 'Hot Hatch Cup', car: { carId: 'hh-abarth500', name: 'Abarth', model: 'abarth500', ownedUid: null },
-    loan: true, rounds: [], rivals: [], points: 50, done: true, finalPosition: champion ? 1 : 2, startDate: '2027-01-01T00:00:00Z', region, skins: 'varied',
-    awardId: champion ? 'clubman-cup/hothatch/champion' : 'clubman-cup/hothatch/runner-up'
-  }
-  const cup = st.cup ?? { decisions: [], seasons: [], awards: [] }
-  return { ...st, cup: { ...cup, seasons: [...cup.seasons, c] } }
-}
-const allThree = (st: CareerState) => clubCup(clubCup(clubCup(st, 'k1', 'british'), 'k2', 'european'), 'k3', 'international')
-
-let week = 0
-function playSuper(st: CareerState, win: boolean): CareerState {
-  // settle every super cup round; player P1 every round to win the cup, or last to lose it
-  for (let guard = 0; guard < 80; guard++) {
-    const cup = activeSuperCup(st)
-    if (!cup) break
-    const r = cup.rounds.find((x) => x.status !== 'done')!
-    const parent = st.seasons.find((s) => s.id === cup.seasonId)!
-    const main = parent.rounds.find((m) => m.index === r.afterMain)!
-    if (!parent.done && main.status !== 'done') {
-      const car = careerCarById('hh-abarth500')!
-      const idx = parent.rounds.findIndex((m) => m.status !== 'done')
-      const mr = parent.rounds[idx]
-      st = enterRound(st, mr.id, car, 'pro', new Date(new Date(mr.date).getTime() + 3600000))
-      st = settleRound(st, mr.id, { position: 4, cleanLaps: 4, spreadOk: false, incidents: 0, cleanRun: 4, spread: 1 }, car)
-      continue
-    }
-    const car = allCareerCars().find((c) => c.id === cup.car.carId)!
-    st = enterCupRound(st, r.id, car, new Date(new Date('2028-01-03T10:00:00Z').getTime() + 7 * 86400000 * week++))
-    const field = cup.rivals.length + 1
-    st = settleCupRound(st, r.id, { position: win ? 1 : field, finished: true, cleanLaps: 0, incidents: 0, order: cup.rivals.map((rv, i) => ({ id: rv.id, position: win ? i + 2 : i + 1 })) }, car)
-    st = syncCup(st)
+function makeCareer(opts?: { garage?: 'lockup' | 'unit' | 'none' }): CareerState {
+  let st = startCareer(emptyCareer(), AT)
+  st = { ...st, credits: 500_000, licences: ['novice', 'club', 'national'] }
+  if (opts?.garage === 'none') {
+    st = { ...st, garage: null }
+  } else {
+    st = buyGarage(st, opts?.garage ?? 'lockup')
   }
   return st
 }
-const accept = (st: CareerState) => acceptSuperCup(st, { car: chooseSuperCupCar(st, { cars: allCareerCars(), installed }).ok ? (chooseSuperCupCar(st, { cars: allCareerCars(), installed }) as { choice: CupSeason['car'] }).choice : (() => { throw new Error('no car') })(), tracks, level: 'pro', now: '2027-02-01T10:00:00Z' })
 
-describe('Super Car Cup unlock', () => {
-  it('needs Clubman Cup championships at all three levels', () => {
-    const base = career()
-    expect(superCupInvite(base).state).toBe('locked')
-    expect(superCupInvite(clubCup(clubCup(base, 'a', 'british'), 'b', 'european')).state).toBe('locked')
-    expect(superCupInvite(clubCup(allThree(base), 'x', 'international', false)).level).toBe('national')
-    const runnerUpIntl = clubCup(clubCup(clubCup(base, 'a', 'british'), 'b', 'european'), 'c', 'international', false)
-    expect(clubmanCupWinsByLevel(runnerUpIntl).international).toBe(false)
-    expect(superCupInvite(runnerUpIntl).state).toBe('locked')
-    const ok = allThree(base)
-    expect(superCupInvite(ok)).toMatchObject({ state: 'pending', level: 'national' })
-  })
-
-  it('decline is for this season only; the invitation returns next season', () => {
-    let st = declineSuperCup(allThree(career()))
-    expect(superCupInvite(st).state).toBe('declined')
-    const cur = st.seasons.find((s) => !s.done)!
-    st = { ...st, seasons: st.seasons.map((s) => (s.id === cur.id ? { ...s, done: true } : s)), currentSeason: null }
-    st = newSeason(st, { series: 'hothatch', car: careerCarById('hh-abarth500')!, carUid: st.cars[0].uid, tier: 1, tracks, fallback: false, level: 'pro', startDate: '2027-06-01T10:00:00Z', seed: 'sc2' })
-    expect(superCupInvite(st)).toMatchObject({ state: 'pending', level: 'national' })
-  })
-
-  it('level gating: National win unlocks European, European win unlocks International; highest level only, forever', () => {
-    // the app ends a season only when the player presses end season (Season.tsx -> endSeason)
-    const nextSeason = (st: CareerState, seed: string): CareerState => {
-      const cur = st.seasons.find((s) => !s.done)
-      if (cur) st = endSeason(st, cur.id)
-      expect(st.seasons.every((s) => s.done)).toBe(true)
-      return newSeason(st, { series: 'hothatch', car: careerCarById('hh-abarth500')!, carUid: st.cars[0].uid, tier: 1, tracks, fallback: false, level: 'pro', startDate: '2027-06-01T10:00:00Z', seed })
-    }
-    let st = accept(allThree(career()))
-    expect(activeSuperCup(st)?.superLevel).toBe('national')
-    st = playSuper(st, true)
-    expect(activeSuperCup(st)).toBeUndefined()
-    expect(superCupUnlocks(st)).toEqual({ national: true, european: true, international: false })
-
-    // season 2: European invitation
-    st = nextSeason(st, 'sc3')
-    expect(superCupInvite(st)).toMatchObject({ state: 'pending', level: 'european' })
-    st = accept(st)
-    expect(activeSuperCup(st)?.superLevel).toBe('european')
-    st = playSuper(st, false) // losing European does not drop back
-    expect(superCupInviteLevel(st)).toBe('european')
-
-    // season 3: still European after the loss
-    st = nextSeason(st, 'sc4')
-    expect(superCupInvite(st)).toMatchObject({ state: 'pending', level: 'european' })
-    st = declineSuperCup(st)
-    expect(superCupInvite(st).state).toBe('declined')
-
-    // season 4: declined last season, European again
-    st = nextSeason(st, 'sc5')
-    expect(superCupInvite(st)).toMatchObject({ state: 'pending', level: 'european' })
-    st = accept(st)
-    expect(activeSuperCup(st)?.superLevel).toBe('european')
-    st = playSuper(st, true)
-    expect(superCupInviteLevel(st)).toBe('international')
-
-    // season 5: International
-    st = nextSeason(st, 'sc6')
-    expect(superCupInvite(st)).toMatchObject({ state: 'pending', level: 'international' })
-    st = accept(st)
-    expect(activeSuperCup(st)?.superLevel).toBe('international')
-    st = playSuper(st, false)
-
-    // season 6: still International after losing it; stored unlocks survive a save round-trip
-    st = nextSeason(st, 'sc7')
-    expect(superCupInvite(st)).toMatchObject({ state: 'pending', level: 'international' })
-    const loaded = migrateCareer(JSON.parse(JSON.stringify(st)))
-    expect(superCupInvite(loaded)).toMatchObject({ state: 'pending', level: 'international' })
-    expect(loaded.cup?.super?.unlocked).toEqual({ national: true, european: true, international: true })
-    // a stale stored flag can never lower the level either
-    const stale = JSON.parse(JSON.stringify(st))
-    stale.cup.super.unlocked = { national: true, european: false, international: false }
-    expect(superCupInviteLevel(migrateCareer(stale))).toBe('international')
-  })
-
-  it('payouts are higher than the Clubman Cup and rise by level', () => {
-    const n = superCupPrizeTable('national'), e = superCupPrizeTable('european'), i = superCupPrizeTable('international')
-    for (let k = 0; k < CUP_PRIZE.length; k++) {
-      expect(n[k]).toBeGreaterThan(CUP_PRIZE[k]); expect(e[k]).toBeGreaterThan(n[k]); expect(i[k]).toBeGreaterThan(e[k])
-    }
-    expect(n[0]).toBe(1650); expect(e[0]).toBe(2200); expect(i[0]).toBe(2750)
-    expect(Math.round(CUP_CHAMPION_BONUS[0] * 1.5)).toBe(3600)
-  })
-
-  it('restores the exact ladder position and step-up offers from before the cup', () => {
-    let st = allThree(career())
-    st = { ...st, ladder: { home: 'british', region: 'european', classIndex: 0, bySeries: { hothatch: 'european' } }, inbox: { read: [], starred: [], archived: [], replies: {}, offers: { 'branch:hothatch-touring': { status: 'declined', at: 'x' } } } as CareerState['inbox'] }
-    const ladderBefore = JSON.parse(JSON.stringify(st.ladder))
-    const offersBefore = JSON.parse(JSON.stringify(st.inbox!.offers))
-    st = accept(st)
-    // ladder moves and a step-up offer is accepted while the cup runs
-    st = { ...st, ladder: { home: 'british', region: 'international', classIndex: 0, bySeries: { hothatch: 'international' } }, inbox: { ...st.inbox!, offers: { ...st.inbox!.offers, 'branch:hothatch-touring': { status: 'accepted', at: 'y' } } } }
-    st = playSuper(st, false)
-    expect(activeSuperCup(st)).toBeUndefined()
-    expect(st.ladder).toEqual(ladderBefore)
-    expect(st.inbox!.offers).toEqual(offersBefore)
-  })
-
-  it('old saves without Super Car Cup data load unchanged', () => {
-    const st = career()
-    const raw = JSON.parse(JSON.stringify(st))
-    delete raw.cup
-    const loaded = migrateCareer(raw)
-    expect(loaded.cup?.super).toBeUndefined()
-    expect(superCupInvite(loaded).state).toBe('locked')
-    const bad = JSON.parse(JSON.stringify(st))
-    bad.cup = { decisions: [], seasons: [], awards: [], super: { unlocked: { national: true } } }
-    const fixed = migrateCareer(bad)
-    expect(fixed.cup?.super?.seasons).toEqual([])
-    expect(fixed.cup?.super?.unlocked).toEqual({ national: true, european: false, international: false })
-  })
-})
-
-import { ensureRoster, fullLengthOnly, inRegion, specForCupRound, suitableForSeries, areaOf } from '../src/shared/career'
-
-describe('Super Car Cup calendars and one-make launch', () => {
-  const nextSeason = (st: CareerState, seed: string): CareerState => {
-    const cur = st.seasons.find((s) => !s.done)
-    if (cur) st = endSeason(st, cur.id)
-    return newSeason(st, { series: 'hothatch', car: careerCarById('hh-abarth500')!, carUid: st.cars[0].uid, tier: 1, tracks, fallback: false, level: 'pro', startDate: '2027-06-01T10:00:00Z', seed })
+function runSeason(st: CareerState, series: SeriesId, carId: string, region: RegionId, finishPos: number, startDate: string): CareerState {
+  const catalog = allCareerCars(st.modList)
+  const car = careerCarById(carId) ?? catalog.find((c) => c.id === carId)!
+  let cur = st
+  let owned = cur.cars.find((c) => c.carId === car.id)
+  if (!owned) {
+    cur = buyCar(cur, car, startDate + 'T08:00:00Z')
+    owned = cur.cars.find((c) => c.carId === car.id)!
   }
-  const checkCalendar = (st: CareerState, level: string, region: 'british' | 'european' | 'international') => {
-    const cup = activeSuperCup(st)!
-    expect(cup.superLevel).toBe(level)
-    expect(cup.region).toBe(region)
-    expect(cup.rounds.length).toBeGreaterThanOrEqual(3)
-    const full = new Set(fullLengthOnly(tracks).map((t) => t.key))
-    for (const r of cup.rounds) {
-      expect(inRegion(r.track, region), `${level}: ${r.track.name} (${r.track.country})`).toBe(true)
-      expect(suitableForSeries(r.track, 'supercar').ok, `${level}: ${r.track.name} suits supercar`).toBe(true)
-      expect(full.has(r.track.key), `${level}: ${r.track.name} full length`).toBe(true)
-    }
-    return cup
+  const pool = poolForSeries(seriesById(series)!, TRACKS, ['ac'], region).tracks
+  cur = newSeason(cur, { series, car, carUid: owned.uid, tier: 1, tracks: pool, fallback: true, level: 'casual', startDate, region })
+  const season = cur.seasons.at(-1)!
+  const rivalOrder = season.rivals.map((rv, idx) => ({ id: rv.id, position: idx + 1 >= finishPos ? idx + 2 : idx + 1 }))
+  for (const r of season.rounds) {
+    cur = enterRound(cur, r.id, car, 'casual', new Date(startDate + 'T10:00:00Z'))
+    cur = settleRound(cur, r.id, { position: finishPos, basis: 'ac-result', cleanLaps: 5, incidents: 0, spreadOk: true, cleanRun: 5, spread: 0.2 }, car, rivalOrder, startDate + 'T15:00:00Z')
   }
+  return endSeason(cur, season.id, startDate + 'T18:00:00Z')
+}
 
-  it('each level picks full-length supercar-suitable tracks from its own region, and the one-make launch check passes', () => {
-    let st = accept(allThree(career()))
-    let cup = checkCalendar(st, 'national', 'british')
-    // one-make launch check on the first National round
-    st = ensureRoster(st, 'supercar', cup.rivals.map((r) => r.name))
-    cup = activeSuperCup(st)!
-    const built = specForCupRound(st, cup, cup.rounds[0], { driverName: 'Test', installed, weathers: ['3_clear'], pool: [cup.car.model], model: cup.car.model, skin: null })
-    expect(built.fairness.problems).toEqual([])
-    expect(built.fairness.ok).toBe(true)
-    expect(cup.car.model).toBe('ferrari_458')
-    const models = new Set(built.grid.entries.map((e) => e.model.toLowerCase()))
-    expect([...models]).toEqual(['ferrari_458'])
+function winHotHatchTriple(st: CareerState): CareerState {
+  let s = runSeason(st, 'hothatch', 'hh-abarth500', 'british', 1, '2027-02-01')
+  s = runSeason(s, 'hothatch', 'hh-abarth500', 'european', 1, '2027-05-01')
+  s = runSeason(s, 'hothatch', 'hh-abarth500', 'international', 1, '2027-08-01')
+  return s
+}
 
-    st = playSuper(st, true)
-    st = accept(nextSeason(st, 'eu'))
-    cup = checkCalendar(st, 'european', 'european')
-    st = ensureRoster(st, 'supercar', cup.rivals.map((r) => r.name))
-    cup = activeSuperCup(st)!
-    expect(specForCupRound(st, cup, cup.rounds[0], { driverName: 'Test', installed, weathers: ['3_clear'], pool: [cup.car.model], model: cup.car.model, skin: null }).fairness.ok).toBe(true)
-    st = playSuper(st, true)
-    st = accept(nextSeason(st, 'intl'))
-    checkCalendar(st, 'international', 'international')
+describe('Super Car series direct progression & manufacturer sponsorship', () => {
+  it('removes the old invite-only Super Car Cup exports and invitation emails', () => {
+    expect('superCupInvite' in career).toBe(false)
+    expect('acceptSuperCup' in career).toBe(false)
+    expect('activeSuperCup' in career).toBe(false)
+    const st = winHotHatchTriple(makeCareer({ garage: 'unit' }))
+    const mail = buildInbox(st)
+    expect(mail.some((e) => e.id.startsWith('supercup-invite:'))).toBe(false)
   })
-})
 
-import { buildInbox } from '../src/shared/career'
-describe('Super Car Cup invitation email', () => {
-  it('appears only once invited, at the invited level', () => {
-    const locked = career()
-    expect(buildInbox(locked).some((e) => e.id.startsWith('supercup-invite:'))).toBe(false)
-    const st = allThree(career())
-    const mail = buildInbox(st).find((e) => e.id.startsWith('supercup-invite:'))
-    expect(mail?.subject).toMatch(/National Super Car Cup/)
-    const declined = declineSuperCup(st)
-    expect(buildInbox(declined).find((e) => e.id.startsWith('supercup-invite:'))?.sections.some((x) => x.kind === 'text' && /declined this season/.test(x.text))).toBe(true)
+  it('Hot Hatch National, European & International P1 progresses directly into Super Car National', () => {
+    let st = makeCareer({ garage: 'unit' })
+    expect(seriesGate(st, 'supercar').open).toBe(false)
+
+    st = runSeason(st, 'hothatch', 'hh-abarth500', 'british', 1, '2027-02-01')
+    expect(seriesGate(st, 'supercar').open).toBe(false)
+    st = runSeason(st, 'hothatch', 'hh-abarth500', 'european', 1, '2027-05-01')
+    expect(seriesGate(st, 'supercar').open).toBe(false)
+
+    st = runSeason(st, 'hothatch', 'hh-abarth500', 'international', 1, '2027-08-01')
+    // Direct progression: no pending invitation or accept gate required
+    expect(branchOfferStatus(st, 'hothatch-supercar')).toBe('accepted')
+    expect(seriesGate(st, 'supercar').open).toBe(true)
+    expect(ladderRegionForSeries(st, 'supercar')).toBe('british')
+    expect(st.licences).toContain('national')
+  })
+
+  it('sends an official manufacturer sponsorship email with logo, letterhead header, free installed supercar and exact L1->L2 garage upgrade grant', () => {
+    // Verify every configured manufacturer brand logo asset exists on disk
+    const brandsDir = path.resolve(process.cwd(), 'src/renderer/src/assets/brands')
+    const files = fs.readdirSync(brandsDir).map((f) => f.replace(/\.[^.]+$/, '').toLowerCase())
+    for (const b of SUPERCAR_SPONSOR_BRANDS) {
+      expect(files, `missing brand logo asset for ${b.logoKey}`).toContain(b.logoKey)
+    }
+
+    let st = makeCareer({ garage: 'unit' })
+    // Mark a specific supercar as installed/linked in AC; selection must prefer installed cars
+    st = { ...st, links: { 'sc-mclaren-570s': { sim: 'ac', carId: 'ks_mclaren_570s', name: 'McLaren 570S' } } }
+    st = winHotHatchTriple(st)
+
+    const offer = supercarManufacturerOffer(st)!
+    expect(offer.earned).toBe(true)
+    expect(offer.claimed).toBe(false)
+    expect(offer.installed).toBe(true)
+    expect(offer.car.id).toBe('sc-mclaren-570s')
+    expect(offer.brand.logoKey).toBe('mclaren')
+
+    // Exact cash award = Level 1 (Lock-up) -> Level 2 (Industrial unit) net upgrade cost
+    const expectedGrant = GARAGES[1].price - Math.round(GARAGES[0].price * GARAGE_TRADE_IN)
+    expect(expectedGrant).toBe(39000)
+    expect(supercarGarageUpgradeGrant().amount).toBe(expectedGrant)
+    expect(offer.garageUpgradeGrant).toBe(expectedGrant)
+
+    const mail = buildInbox(st)
+    const email = mail.find((e) => e.id === `offer:sponsor:${SUPERCAR_STEPUP_SPONSOR_ID}`)
+    expect(email).toBeDefined()
+    expect(email!.brand?.logo).toBe('mclaren')
+    expect(email!.brand?.org).toContain('McLaren')
+    const docSec = email!.sections.find((s) => s.kind === 'manufacturer-award-doc')
+    expect(docSec).toBeDefined()
+    if (docSec && docSec.kind === 'manufacturer-award-doc') {
+      expect(docSec.doc.logoKey).toBe('mclaren')
+      expect(docSec.doc.manufacturerName).toContain('McLaren')
+      expect(docSec.doc.documentTitle).toContain('OFFICIAL MANUFACTURER SPONSORSHIP')
+      expect(docSec.doc.carId).toBe('sc-mclaren-570s')
+      expect(docSec.doc.garageUpgradeGrant).toBe(expectedGrant)
+    }
+
+    // Accepting in a garage with a free bay delivers the free supercar straight to the garage + exact 39,000 cr grant
+    const creditsBefore = st.credits
+    const accepted = acceptSponsorOffer(st, SUPERCAR_STEPUP_SPONSOR_ID, '2027-08-05T10:00:00Z')
+    expect(accepted.credits - creditsBefore).toBe(expectedGrant)
+    const delivered = accepted.cars.find((c) => c.carId === 'sc-mclaren-570s')
+    expect(delivered).toBeDefined()
+    expect(delivered!.spent).toBe(0)
+    expect(accepted.sponsorStorage ?? []).toHaveLength(0)
+    // Cannot be claimed twice
+    expect(() => acceptSponsorOffer(accepted, SUPERCAR_STEPUP_SPONSOR_ID)).toThrow(/already claimed/)
+  })
+
+  it('sends the free supercar to Sponsor storage when garage is full or absent, blocks racing it, and moves it to the garage once space frees up', () => {
+    // Player has a 1-bay Lock-up garage occupied by their Hot Hatch (0 free bays)
+    let st = makeCareer({ garage: 'lockup' })
+    st = { ...st, links: { 'sc-ferrari-458': { sim: 'ac', carId: 'ferrari_458', name: 'Ferrari 458 Italia' } } }
+    st = winHotHatchTriple(st)
+    expect(garageCapacity(st)!.free).toBe(0)
+
+    const creditsBefore = st.credits
+    const expectedGrant = supercarGarageUpgradeGrant().amount
+    st = acceptSponsorOffer(st, SUPERCAR_STEPUP_SPONSOR_ID, '2027-08-05T10:00:00Z')
+    expect(st.credits - creditsBefore).toBe(expectedGrant)
+    // Free car went to Sponsor storage, NOT into st.cars
+    expect(st.cars.some((c) => c.carId === 'sc-ferrari-458')).toBe(false)
+    expect(st.sponsorStorage).toHaveLength(1)
+    const stored = st.sponsorStorage![0]
+    expect(stored.carId).toBe('sc-ferrari-458')
+
+    // Stored car cannot be raced until moved to the garage
+    const ferrariDef = allCareerCars(st.modList).find((c) => c.id === 'sc-ferrari-458')!
+    const pool = poolForSeries(seriesById('supercar')!, TRACKS, ['ac'], 'british').tracks
+    expect(() => newSeason(st, { series: 'supercar', car: ferrariDef, carUid: stored.uid, tier: 1, tracks: pool, fallback: true, level: 'casual', startDate: '2027-09-01', region: 'british' }))
+      .toThrow(/Sponsor storage/)
+
+    // Cannot move while garage still has 0 free bays
+    expect(() => moveSponsorCarToGarage(st, stored.uid)).toThrow(/No free bay/)
+
+    // Upgrade from Lock-up (L1) to Industrial unit (L2) using the sponsorship grant, then move car to garage
+    st = buyGarage(st, 'unit')
+    expect(garageCapacity(st)!.free).toBeGreaterThan(0)
+    st = moveSponsorCarToGarage(st, stored.uid, '2027-08-06T10:05:00Z')
+    expect(st.sponsorStorage).toHaveLength(0)
+    const moved = st.cars.find((c) => c.uid === stored.uid)
+    expect(moved).toBeDefined()
+    expect(moved!.spent).toBe(0)
+
+    // Now it CAN enter Super Car National!
+    st = newSeason(st, { series: 'supercar', car: ferrariDef, carUid: moved!.uid, tier: 1, tracks: pool, fallback: true, level: 'casual', startDate: '2027-09-01', region: 'british' })
+    expect(st.seasons.at(-1)!.series).toBe('supercar')
+    expect(st.seasons.at(-1)!.region).toBe('british')
+  })
+
+  it('also places the free supercar in Sponsor storage when the player owns no garage at all', () => {
+    let st = winHotHatchTriple(makeCareer({ garage: 'unit' }))
+    st = { ...st, garage: null, links: { 'sc-audi-r8-plus': { sim: 'ac', carId: 'ks_audi_r8_plus', name: 'Audi R8 V10 Plus' } } }
+    st = acceptSponsorOffer(st, SUPERCAR_STEPUP_SPONSOR_ID, '2027-08-05T10:00:00Z')
+    expect(st.sponsorStorage).toHaveLength(1)
+    expect(st.sponsorStorage![0].carId).toBe('sc-audi-r8-plus')
+    expect(() => moveSponsorCarToGarage(st, st.sponsorStorage![0].uid)).toThrow(/Buy a garage/)
+  })
+
+  it('winning Super Car National, European & International progresses to Touring (next stage) while keeping reached leagues selectable', () => {
+    let st = makeCareer({ garage: 'unit' })
+    st = winHotHatchTriple(st)
+    const scCar = allCareerCars([]).find((c) => c.series === 'supercar')!
+
+    st = runSeason(st, 'supercar', scCar.id, 'british', 1, '2027-09-01')
+    expect(ladderRegionForSeries(st, 'supercar')).toBe('european')
+    expect(branchOfferStatus(st, 'supercar-touring')).toBe('locked')
+
+    st = runSeason(st, 'supercar', scCar.id, 'european', 1, '2027-11-01')
+    expect(ladderRegionForSeries(st, 'supercar')).toBe('international')
+    expect(branchOfferStatus(st, 'supercar-touring')).toBe('locked')
+
+    st = runSeason(st, 'supercar', scCar.id, 'international', 1, '2028-01-01')
+    expect(branchOfferStatus(st, 'supercar-touring')).toBe('pending')
+    // Career freedom: every reached supercar league remains selectable
+    expect(reachedRegionsForSeries(st, 'supercar')).toEqual(expect.arrayContaining(['british', 'european', 'international']))
+
+    st = acceptBranchOffer(st, 'supercar-touring', '2028-02-01T10:00:00Z')
+    expect(seriesGate(st, 'touring').open).toBe(true)
+  })
+
+  it('migrates old saves with legacy cup.super data: restores paused ladder/offers, keeps trophies, strips cup.super, and defaults sponsorStorage', () => {
+    const base = makeCareer({ garage: 'unit' })
+    const legacy = {
+      ...base,
+      ladder: { home: 'british', region: 'british', classIndex: 0, bySeries: { hothatch: 'british' } },
+      inbox: { read: [], starred: [], archived: [], replies: {}, offers: {} },
+      cup: {
+        decisions: [],
+        seasons: [],
+        awards: [],
+        super: {
+          unlocked: { national: true, european: false, international: false },
+          decisions: [],
+          seasons: [],
+          awards: [{ id: 'super-car-cup/national/champion', at: '2027-06-01T12:00:00Z', cupSeasonId: 'sc1', title: 'National Super Car Cup champion' }],
+          pause: {
+            cupId: 'sc1',
+            ladder: { home: 'british', region: 'european', classIndex: 0, bySeries: { hothatch: 'european' } },
+            offers: { 'branch:touring-gt4': { status: 'accepted', at: '2027-05-01T10:00:00Z' } },
+            hadInbox: true
+          }
+        }
+      }
+    }
+    const migrated = migrateCareer(legacy)
+    expect('super' in (migrated.cup ?? {})).toBe(false)
+    expect(migrated.ladder?.region).toBe('european')
+    expect(migrated.ladder?.bySeries?.hothatch).toBe('european')
+    expect(migrated.inbox?.offers['branch:touring-gt4']?.status).toBe('accepted')
+    expect(migrated.cup?.awards.some((a) => a.id === 'super-car-cup/national/champion')).toBe(true)
+    expect(migrated.sponsorStorage).toEqual([])
   })
 })
