@@ -428,14 +428,20 @@ function isOfferAcceptedDirectlyOrLegacy(st: CareerState, offerId: BranchOfferId
 }
 
 /** Whether the player has met the on-track sporting criteria for a step-up offer. */
-export function hasEarnedBranchOffer(st: Pick<CareerState, 'seasons' | 'ladder'>, def: BranchOfferDef): boolean {
+export function hasEarnedBranchOffer(st: Pick<CareerState, 'seasons' | 'ladder'> & { realism?: { fp1PointsEarned?: number; birthYear?: number }; calendar?: { date: string }; createdAt?: string }, def: BranchOfferDef): boolean {
   const wins = seriesWinsByLevel(st, def.sourceSeries)
   if (def.minSuperLicencePoints) {
     const sl = superLicenceStatus(st)
-    // FIA F1 rule: must hold ≥ 40 Super Licence points over the last 3 seasons AND have completed an F2 International season
-    const hasF2Intl = st.seasons.some((s) => s.series === 'f2' && completedSeasonPosition(s) != null && levelForRegion(s.region ?? inferRegion(s.rounds), st.ladder?.home ?? 'british') === 'international')
-    return sl.points >= def.minSuperLicencePoints && (hasF2Intl || hasAllThreeLevelWins(wins))
+    const fp1Pts = st.realism?.fp1PointsEarned ?? 0
+    const totalSl = sl.points + fp1Pts
+    // FIA F1 rule: ≥ 40 Super Licence points over the last 3 seasons (incl. FP1 100km points) AND completed F2 International/European
+    const hasF2 = st.seasons.some((s) => s.series === 'f2' && completedSeasonPosition(s) != null && levelForRegion(s.region ?? inferRegion(s.rounds), st.ladder?.home ?? 'british') !== 'national')
+    return totalSl >= def.minSuperLicencePoints && (hasF2 || hasAllThreeLevelWins(wins))
   }
+  // Realistic single-seater promotion speed: don't force 3 separate regional championships at F4 and F3
+  if (def.id === 'kart-formula') return wins.european || wins.international
+  if (def.id === 'formula-f3') return wins.national || wins.european || wins.international
+  if (def.id === 'f3-f2') return wins.european || wins.international
   return hasAllThreeLevelWins(wins)
 }
 

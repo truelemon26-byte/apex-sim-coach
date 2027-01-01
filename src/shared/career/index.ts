@@ -102,3 +102,5 @@ export { ENDURANCE_CUPS, enduranceCupById, enduranceEligible, startEndurance, se
 export { canEnterTournamentAlongsideFormula, tournamentClashCheck, vintageRaceLaps } from './formulaCalendar'
 export * from './licenceFit'
 export * from './lmpFormulaCars'
+
+export * from './driverRealism'

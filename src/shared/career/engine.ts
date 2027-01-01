@@ -37,6 +37,7 @@ import { migrateSponsors, reviewSponsorSeason, sponsorClash, sponsorDeal, sponso
 import { restoreTeamId } from './brandRestore'
 import { parcFermeBlock } from './parcFerme'
 import { ensureRoster, type RivalChallenge, type RivalProfile } from './rivals'
+import { addFp1Distance, annualLicenceRenewalDue, checkLicenceAge, currentCareerYear, gradeSuperLicenceTheory, initDriverRealism, type DriverRealismState } from './driverRealism'
 import { carryFollowers, followersFor, promoteDrivers } from './driverPersona'
 import type { CupState } from './cup'
 import { deliverRdPackages } from './upgradeSystem'
@@ -211,6 +212,8 @@ export interface CareerState {
   hardship?: HardshipRecord[]
   /** Monthly car auction invites, no-repeat car log, and active bid hold (auction.ts). */
   auction?: import('./auction').AuctionState
+  /** Driver realism profile: age/birthYear, ARDS, medical, annual renewal, Super Licence theory & FP1 running. */
+  realism?: import('./driverRealism').DriverRealismState
 }
 
 // ───────────────────────────── v1.5.1 sponsor try-out (types + gate; the logic lives in tryout.ts)
@@ -461,7 +464,7 @@ export function news(st: CareerState, kind: NewsItem['kind'], text: string, sess
 
 // ───────────────────────────── start, garage, cars
 
-export function startCareer(st: CareerState, at?: string, o: { hardcore?: boolean; tryout?: boolean; nationality?: string } = {}): CareerState {
+export function startCareer(st: CareerState, at?: string, o: { hardcore?: boolean; tryout?: boolean; startingAge?: number; nationality?: string } = {}): CareerState {
   if (st.started) return st
   // v1.4.4: Hardcore is chosen at the start and defaults ON for new careers
   const hardcore = o.hardcore ?? st.hardcore ?? true
@@ -469,7 +472,8 @@ export function startCareer(st: CareerState, at?: string, o: { hardcore?: boolea
   const tryout: TryoutState | undefined = o.tryout ? { status: 'required', attempts: 0, live: null, result: null, lastFail: null } : st.tryout
   const s = tx({ ...st, started: true, startedAt: at ?? new Date().toISOString(), hardcore, ...(tryout ? { tryout } : {}) }, STARTING_CREDITS, 'start', 'Starting credits', undefined, at)
   const home = homeRegionFor(o.nationality)
-  return news({ ...s, ladder: { home, region: home, classIndex: 0 } }, 'info', `Career started with ${fmtCr(STARTING_CREDITS)}${hardcore ? ' in Hardcore mode (restarting or quitting a race = DNF)' : ''}. ${o.tryout ? 'First job: the sponsor try-out.' : 'First job: find a garage.'} Home championship: ${regionById(home)?.name ?? 'British'}.`, undefined, at)
+  const realism = initDriverRealism(s, o.startingAge)
+  return news({ ...s, realism, ladder: { home, region: home, classIndex: 0 } }, 'info', `Career started with ${fmtCr(STARTING_CREDITS)}${hardcore ? ' in Hardcore mode (restarting or quitting a race = DNF)' : ''}. ${o.tryout ? 'First job: the sponsor try-out.' : 'First job: find a garage.'} Home championship: ${regionById(home)?.name ?? 'British'}.`, undefined, at)
 }
 
 const facilityOk = (tier: GarageTier, min: GarageTier) => GARAGES.findIndex((g) => g.id === tier) >= GARAGES.findIndex((g) => g.id === min)
@@ -646,10 +650,69 @@ export function licenceProgress(st: CareerState, l: LicenceDef, ctx: LicenceCont
 export function buyLicence(st: CareerState, id: LicenceId, ctx: LicenceContext): CareerState {
   const l = licenceById(id)
   if (st.licences.includes(id)) fail('Already held.')
+  if (st.realism) {
+    const ageCheck = checkLicenceAge(st, id)
+    if (!ageCheck.ok) fail(ageCheck.reason ?? `Minimum age ${ageCheck.minAge} required for ${l.name}.`)
+  }
   const p = licenceProgress(st, l, ctx)
   if (!p.ok) fail(`Requirements not met: ${p.rows.filter((r) => !r.ok).map((r) => `${r.label} ${r.have}/${r.need}`).join('; ')}`)
+  const year = currentCareerYear(st)
+  const nextRealism: DriverRealismState = st.realism
+    ? {
+        ...st.realism,
+        ards: st.realism.ards.passed ? st.realism.ards : { passed: true, passedAt: st.calendar?.date ?? new Date().toISOString(), method: 'ards-session' },
+        medical: { cleared: true, validYear: year, lastCheckAt: st.calendar?.date ?? new Date().toISOString() },
+        licenceRenewedYear: year
+      }
+    : initDriverRealism(st)
   const s = tx(st, -l.price, 'licence', l.name)
-  return news({ ...s, licences: [...s.licences, id] }, 'licence', `Licence upgraded: ${l.name}.`)
+  return news({ ...s, licences: [...s.licences, id], realism: nextRealism }, 'licence', `Licence upgraded: ${l.name} (medical & ARDS endorsed for ${year}).`)
+}
+
+export function completeArdsAssessment(st: CareerState, bestLapMs?: number, at?: string): CareerState {
+  const cur = st.realism ?? initDriverRealism(st)
+  const when = at ?? st.calendar?.date ?? new Date().toISOString()
+  const realism: DriverRealismState = { ...cur, ards: { passed: true, passedAt: when, method: 'ards-session', bestLapMs } }
+  return news({ ...st, realism }, 'licence', 'ARDS Circuit Racing Assessment passed — cleared for Motorsport UK / FIA competition licence.', undefined, when)
+}
+
+export function renewAnnualLicences(st: CareerState, at?: string): CareerState {
+  const due = annualLicenceRenewalDue(st)
+  if (!due.due) return st
+  const when = at ?? st.calendar?.date ?? new Date().toISOString()
+  const cur = st.realism ?? initDriverRealism(st)
+  const charge = st.credits >= due.totalFee ? due.totalFee : Math.max(0, st.credits)
+  let s = charge > 0 ? tx(st, -charge, 'licence', `${due.year} Annual ASN Licence & Medical Renewal`, `licence-renewal:${due.year}`, when) : st
+  const realism: DriverRealismState = {
+    ...cur,
+    medical: { cleared: true, validYear: due.year, lastCheckAt: when },
+    licenceRenewedYear: due.year
+  }
+  return news({ ...s, realism }, 'licence', `${due.year} competition licence & medical renewed (valid 01 Jan – 31 Dec ${due.year}).`, undefined, when)
+}
+
+export function submitSuperLicenceTheory(st: CareerState, answers: number[], at?: string): { state: CareerState; passed: boolean; score: number; total: number } {
+  const res = gradeSuperLicenceTheory(answers)
+  const cur = st.realism ?? initDriverRealism(st)
+  const when = at ?? st.calendar?.date ?? new Date().toISOString()
+  const realism: DriverRealismState = {
+    ...cur,
+    superLicenceTheory: { passed: res.passed || !!cur.superLicenceTheory?.passed, score: res.score, passedAt: res.passed ? when : cur.superLicenceTheory?.passedAt }
+  }
+  const state = res.passed
+    ? news({ ...st, realism }, 'licence', `FIA Super Licence ISC Theory Test passed (${res.score}/${res.total}).`, undefined, when)
+    : { ...st, realism }
+  return { state, ...res }
+}
+
+export function logFp1Running(st: CareerState, distanceKm: number, trackName?: string, at?: string): { state: CareerState; pointsAdded: number } {
+  const cur = st.realism ?? initDriverRealism(st)
+  const { realism, pointsAdded } = addFp1Distance(cur, distanceKm)
+  const when = at ?? st.calendar?.date ?? new Date().toISOString()
+  const state = pointsAdded > 0
+    ? news({ ...st, realism }, 'licence', `F1 FP1 Free Practice Super Licence: +${pointsAdded} SL pt (${realism.fp1KmLogged} km logged${trackName ? ` at ${trackName}` : ''}).`, undefined, when)
+    : { ...st, realism }
+  return { state, pointsAdded }
 }
 export const licenceTier = (st: CareerState, path: 'circuit' | 'rally') => Math.max(0, ...LICENCES.filter((l) => l.path === path && st.licences.includes(l.id)).map((l) => l.eventTier))
 export const licenceGrade = (st: CareerState) => Math.max(0, ...LICENCES.filter((l) => st.licences.includes(l.id)).map((l) => l.grade))
