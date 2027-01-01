@@ -68,7 +68,7 @@ describe('LMP3, LMP2, F3 & F2 verified Assetto World cars', () => {
     expect(lmp2.map((c) => c.name)).toContain('Ligier JS P217 LMP2')
     expect(lmp2.map((c) => c.name)).toContain('Dallara P217 LMP2')
 
-    expect(f3.length).toBe(6)
+    expect(f3.length).toBe(4)
     expect(f3.map((c) => c.name)).toContain('Dallara F317')
     expect(f3.map((c) => c.name)).toContain('Dallara F312')
     expect(f3.map((c) => c.name)).toContain('Dallara 320')

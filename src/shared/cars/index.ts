@@ -5,7 +5,7 @@ import { isEngineFolder } from '../tracklib/validate'
 import type { AcCarSpecs } from './acData'
 
 export type CarClass =
-  | 'hypercar' | 'lmp2' | 'lmp3' | 'gte' | 'gt3' | 'gt4' | 'gt2' | 'cup' | 'tcr' | 'touring' | 'stock-car'
+  | 'hypercar' | 'lmp2' | 'lmp3' | 'gte' | 'gt1' | 'gt3' | 'gt4' | 'gt2' | 'cup' | 'tcr' | 'touring' | 'stock-car'
   | 'formula' | 'formula-junior' | 'historic-formula' | 'indycar' | 'road' | 'road-sport' | 'drift' | 'kart' | 'other'
 
 export type Drivetrain = 'RWD' | 'FWD' | 'AWD'
@@ -33,7 +33,7 @@ export interface CarScanReport { sim: SimId; label: string; roots: string[]; fou
 export interface CarLibrary { cars: CarEntry[]; reports: CarScanReport[]; scannedAt: string | null }
 
 export const CLASS_LABEL: Record<CarClass, string> = {
-  hypercar: 'Hypercar / LMDh', lmp2: 'LMP2', lmp3: 'LMP3', gte: 'GTE', gt3: 'GT3', gt4: 'GT4', gt2: 'GT2', cup: 'One-make cup (GTC)', tcr: 'TCR',
+  hypercar: 'Hypercar / LMDh', lmp2: 'LMP2', lmp3: 'LMP3', gte: 'GTE', gt1: 'GT1', gt3: 'GT3', gt4: 'GT4', gt2: 'GT2', cup: 'One-make cup (GTC)', tcr: 'TCR',
   touring: 'Touring car', 'stock-car': 'Stock car', formula: 'Formula (modern, high downforce)', 'formula-junior': 'Junior formula (F4/F3/FF)',
   'historic-formula': 'Historic formula', indycar: 'IndyCar', road: 'Road car', 'road-sport': 'Track-day / sports road car', drift: 'Drift car', kart: 'Kart', other: 'Other'
 }

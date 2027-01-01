@@ -73,7 +73,7 @@ describe('v1.5.46 Endurance eligibility: top prototypes only', () => {
 
   it('Hypercar series eligibility is unchanged', () => {
     const hc = eligibleCarsFor('hypercar', catalog())
-    expect(hc.length).toBe(10)
+    expect(hc.length).toBe(14)
     for (const c of hc) expect(c.series).toBe('hypercar')
   })
 })

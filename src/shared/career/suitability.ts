@@ -19,7 +19,7 @@ export const RESTRICTED_LABEL: Record<RestrictedClass, string> = {
 export const CIRCUIT_ONLY_LABEL = 'Circuit-only class'
 
 /** Career series whose cars are all circuit-only. GT4, touring, hot hatch, VW club and rally are not restricted. */
-export const CIRCUIT_ONLY_SERIES: Partial<Record<SeriesId, RestrictedClass>> = { gt3: 'gt', supercar: 'gt', hypercar: 'lemans', formula: 'formula', f3: 'formula', f2: 'formula', f1: 'formula', kart: 'kart', endurance: 'lemans' }
+export const CIRCUIT_ONLY_SERIES: Partial<Record<SeriesId, RestrictedClass>> = { gt3: 'gt', supercar: 'gt', hypercar: 'lemans', formula: 'formula', f3: 'formula', f2: 'formula', f1: 'formula', kart: 'kart', lmp3: 'lemans', lmp2: 'lemans', endurance: 'lemans' }
 
 const norm = (s: string) => ` ${s.toLowerCase().replace(/[_\-./]+/g, ' ').replace(/\s+/g, ' ').replace(/\broad course\b/g, 'circuit')} `
 

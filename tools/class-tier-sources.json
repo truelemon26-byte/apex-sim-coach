@@ -1,0 +1,109 @@
+{
+  "auditedAt": "2027-01-01",
+  "scope": "Apex Career Sim car classes, series eligibility, tiers, licences, prizes, travel, season length, budgets, ages, and Super Licence points",
+  "changes": [
+    {
+      "id": "wec-hypercar-sl-points-2027",
+      "files": [
+        "src/shared/career/branches.ts"
+      ],
+      "oldState": "SUPER_LICENCE_POINTS_TABLE.endurance = [30, 24, 20, 16, 12, 10, 8, 6, 4, 2] (2026 scale)",
+      "newState": "SUPER_LICENCE_POINTS_TABLE.endurance = [30, 25, 20, 15, 12, 9, 7, 5, 3, 2] (2027 FIA Appendix L realignment)",
+      "source": "https://www.grandprix.com/news/fia-realigns-formula-e-and-wec-super-licence-points-for-2027.html"
+    },
+    {
+      "id": "class-b-class-a-licence-mapping",
+      "files": [
+        "src/shared/career/carClass.ts"
+      ],
+      "oldState": "RACING_CLASS_META.B required 'class-b' and A required 'class-a' (neither exists in LICENCES), crashing carPurchaseCheck() on 48 cars and blocking Supercars for National licence holders",
+      "newState": "Mapped Class B to 'national' (FIA Grade B, matching supercar minLicence) and Class A to 'international' (FIA Grade A, matching hypercar minLicence), kept legacy class-b/class-a save compatibility, and made licenceById lookups null-safe",
+      "source": "https://www.fia.com/system/files/documents/appendix_l_2026_publie_le_10_decembre_2025_2.pdf"
+    },
+    {
+      "id": "lmp3-lmp2-prototype-integration",
+      "files": [
+        "src/shared/career/carClass.ts",
+        "src/shared/career/tierProfiles.ts",
+        "src/shared/career/suitability.ts",
+        "src/shared/career/seasonLength.ts",
+        "src/shared/career/endurance.ts",
+        "src/shared/career/catalogueOverlay.ts"
+      ],
+      "oldState": "lmp3 and lmp2 were omitted from PRO_SERIES, seriesAllowedClasses (allowing D/C/B/A road cars), proBranchForSeries, unlockedProBranches, fallbackSeriesPi, TIER_PROFILES (defaulted to Clubman), CIRCUIT_ONLY_SERIES (allowed public roads), seasonLength endurance offset, endurance.ts isEnduranceSeriesCar, and catalogueOverlay categoryOf (Dallara P217 priced as junior-formula £81k; Ginetta G61-LT-P3 priced as road £18k)",
+      "newState": "Wired lmp3 and lmp2 as Pro endurance prototype tiers across all 6 modules, restricted to permanent circuits ('lemans'), applied endurance season length offset, enabled Endurance Series entry, and fixed categoryOf precedence so ACO prototypes price/categorise as endurance",
+      "source": "https://racer.com/2024/06/14/fia-aco-announce-regulatory-changes-for-hypercar-lmp2-and-hydrogen"
+    },
+    {
+      "id": "series-prize-and-travel-scaling",
+      "files": [
+        "src/shared/career/catalog.ts"
+      ],
+      "oldState": "SERIES_PRIZE_FACTOR omitted supercar, hypercar, lmp3, lmp2, f3, f2, f1 (all fell back to 1.0x = Hot Hatch) while formula (F4/FR) was 3.2x; SERIES_TRAVEL had formula (1.8) higher than FIA F3 (1.5)",
+      "newState": "Progressive SERIES_PRIZE_FACTOR across all 20 base series (kart 0.75 -> touring 1.5 -> formula 1.8 -> gt4 2.2 -> supercar 2.4 -> f3 2.8 -> lmp3 3.0 -> gt3 3.6 -> lmp2 3.9 -> f2 4.0 -> hypercar 4.2 -> endurance 4.5 -> f1 5.5) and progressive SERIES_TRAVEL (formula 1.4 -> f3 1.8 -> f2 2.1 -> f1 2.8)",
+      "source": "https://www.fia.com/regulation/category/662"
+    },
+    {
+      "id": "formula-ladder-reclassification",
+      "files": [
+        "src/shared/career/catalog.ts",
+        "src/shared/career/dealerExtras.ts"
+      ],
+      "oldState": "10 modern 2025/2026 F1 cars and 13 historic F1 cars were in 'formula' (Junior Formula / F4); Lotus 98T (1986 1000+ hp F1) was in 'f2'; Lotus Exos T125 (640 hp V8 / 650 kg) and Tatuus FA01 (180 hp Formula Abarth / F4) were in 'f3'; Ferrari 500 F2 was in 'formula'",
+      "newState": "Moved 10 modern 2025/2026 F1 cars, 13 historic F1 cars, and Lotus 98T to 'f1'; moved Tatuus FA01 to 'formula' (F4/Junior); moved Lotus Exos T125 to 'f2'",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Tatuus_FA010",
+        "https://en.wikipedia.org/wiki/Lotus_T125",
+        "https://www.f1-fansite.com/f1-cars/lotus-98t/"
+      ]
+    },
+    {
+      "id": "gt-prototype-reclassification",
+      "files": [
+        "src/shared/career/roadLineup.ts",
+        "src/shared/career/roadMods.ts",
+        "src/shared/career/catalogueOverlay.ts"
+      ],
+      "oldState": "Praga R1 (592-643 kg carbon prototype) was in GT4; Maserati MC12 GT1 (755 hp FIA GT1) was in GT3; Glickenhaus SCG 003 (N24 SP-X/GT3 racer) was in Supercar; BMW M3 GT2, Corvette C7.R, Ferrari 458 GT2, Lotus Evora GTE had class 'gt3'; Aston Martin Vantage GT4 had class 'road-sport'; McLaren F1 GTR matched 'f1' category",
+      "newState": "Reclassified Praga R1 from 'gt4' to 'cup' (keeping LMP3 strictly at its 5 ACO LMP3s); tagged Maserati MC12 GT1 as class 'gt1' (keeping Endurance strictly at its 10 top prototypes); moved Glickenhaus SCG 003 to 'gt3'; set GTE/GT2 cars to class 'gte' and Vantage GT4 to class 'gt4'; excluded 'f1 gtr' from F1 category in catalogueOverlay",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Praga_R1",
+        "https://en.wikipedia.org/wiki/Maserati_MC12",
+        "https://carcody.com/maserati-mc12-how-a-ferrari-enzo-based-homologation-car-became-a-gt1-winner/"
+      ]
+    },
+    {
+      "id": "road-hypercar-supercar-vintage-leaks",
+      "files": [
+        "src/shared/career/roadMods.ts",
+        "src/shared/career/dealerExtras.ts",
+        "src/shared/career/catalog.ts"
+      ],
+      "oldState": "Bugatti Veyron/Chiron and Koenigsegg Agera were in 'hothatch'; 19 supercars (Huracan, MC20, LFA, Aston DB11/DBS/Vantage/Vanquish, Ferrari F355/California/Testarossa, Viper, etc.) and Rolls-Royce Cullinan were in 'hothatch'; 26 vintage Le Mans prototypes/endurance racers (Porsche 917/30, Jaguar XJR-9, Nissan R90CK, Toyota GT-One, Audi R8R, Ferrari 330 P4, Ford GT40, etc.) and 10 vintage supercars/hypercars were in 'touring'; VW Gol & Passat classics had class 'touring' (priced as £236k BTCC)",
+      "newState": "Moved Bugatti Veyron, Bugatti Chiron, Koenigsegg Agera & Alfa Romeo 33 Stradale to 'hypercar'; moved 19 road supercars & 9 vintage supercars to 'supercar'; moved Rolls-Royce Cullinan to 'suv'; set VW Gol & Passat classics to class 'road' (kept vintage Le Mans prototypes out of Endurance to preserve the 10-car top Endurance prototype roster)",
+      "source": "https://en.wikipedia.org/wiki/Bugatti_Chiron"
+    },
+    {
+      "id": "four-by-four-and-utility-class-fixes",
+      "files": [
+        "src/shared/career/fourByFour.ts",
+        "src/shared/career/catalog.ts",
+        "src/shared/career/roadMods.ts",
+        "src/shared/career/carClass.ts"
+      ],
+      "oldState": "Mercedes-Benz G 63 AMG and Toyota Hilux Revo GRS were in 'offroad' (Classic 4x4); Nissan Patrol 2020 4x4 was in 'pickup'; Jeep Wrangler Rubicon was in 'suv' (Class B); VW Tiguan R was Class D; transit/offroad/pickup/suv allowed all classes ['D','C','B','A','Pro']",
+      "newState": "Moved G 63 AMG to 'suv', Hilux Revo GRS to 'pickup', Nissan Patrol and Wrangler Rubicon to 'offroad', promoted Tiguan R to Class B 'road-sport', and scoped seriesAllowedClasses to ['D','C'] for transit/offroad/pickup and ['D','C','B'] for suv",
+      "source": "https://en.wikipedia.org/wiki/Toyota_Hilux"
+    },
+    {
+      "id": "ages-and-budgets-completeness",
+      "files": [
+        "src/shared/career/driverRealism.ts",
+        "src/shared/career/fundingAndContracts.ts"
+      ],
+      "oldState": "SERIES_MIN_AGE and SERIES_SEASON_BUDGET omitted vwclub, transit, offroad, pickup, suv, supercar, hypercar",
+      "newState": "Added explicit age limits and scaled season budgets for all 7 remaining non-club series",
+      "source": "https://www.fia.com/system/files/documents/appendix_l_2026_publie_le_10_decembre_2025_2.pdf"
+    }
+  ]
+}

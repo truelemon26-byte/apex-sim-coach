@@ -7,7 +7,7 @@ export const EVENT_DEALER_CARS: ExtraCar[] = [
   {
     "id": "vin-alfa-158",
     "name": "Alfa Romeo 158 Alfetta",
-    "series": "formula",
+    "series": "f1",
     "tier": 3,
     "era": "1950s",
     "price": 1,
@@ -21,7 +21,7 @@ export const EVENT_DEALER_CARS: ExtraCar[] = [
   {
     "id": "vin-maserati-250f",
     "name": "Maserati 250F",
-    "series": "formula",
+    "series": "f1",
     "tier": 3,
     "era": "1950s",
     "price": 1,
@@ -97,7 +97,7 @@ export const EVENT_DEALER_CARS: ExtraCar[] = [
   {
     "id": "vin-mercedes-w196",
     "name": "Mercedes-Benz W196",
-    "series": "formula",
+    "series": "f1",
     "tier": 3,
     "era": "1950s",
     "price": 1,
@@ -299,7 +299,7 @@ export const EVENT_DEALER_CARS: ExtraCar[] = [
   {
     "id": "vin-lotus-25",
     "name": "Lotus 25",
-    "series": "formula",
+    "series": "f1",
     "tier": 3,
     "era": "1960s",
     "price": 1,
@@ -319,7 +319,7 @@ export const EVENT_DEALER_CARS: ExtraCar[] = [
   {
     "id": "vin-lotus-49",
     "name": "Lotus 49",
-    "series": "formula",
+    "series": "f1",
     "tier": 3,
     "era": "1960s",
     "price": 1,
@@ -379,7 +379,7 @@ export const EVENT_DEALER_CARS: ExtraCar[] = [
   {
     "id": "vin-ferrari-312-67",
     "name": "Ferrari 312/67",
-    "series": "formula",
+    "series": "f1",
     "tier": 3,
     "era": "1960s",
     "price": 1,
@@ -399,7 +399,7 @@ export const EVENT_DEALER_CARS: ExtraCar[] = [
   {
     "id": "vin-alfa-33",
     "name": "Alfa Romeo 33 Stradale",
-    "series": "touring",
+    "series": "hypercar",
     "tier": 3,
     "era": "1960s",
     "price": 1,
@@ -627,7 +627,7 @@ export const EVENT_DEALER_CARS: ExtraCar[] = [
   {
     "id": "vin-lotus-72d",
     "name": "Lotus 72D",
-    "series": "formula",
+    "series": "f1",
     "tier": 3,
     "era": "1970s",
     "price": 1,
@@ -667,7 +667,7 @@ export const EVENT_DEALER_CARS: ExtraCar[] = [
   {
     "id": "vin-miura-sv",
     "name": "Lamborghini Miura SV",
-    "series": "touring",
+    "series": "supercar",
     "tier": 3,
     "era": "1970s",
     "price": 1,
@@ -747,7 +747,7 @@ export const EVENT_DEALER_CARS: ExtraCar[] = [
   {
     "id": "vin-mclaren-m23",
     "name": "McLaren M23",
-    "series": "formula",
+    "series": "f1",
     "tier": 3,
     "era": "1970s",
     "price": 1,
@@ -761,7 +761,7 @@ export const EVENT_DEALER_CARS: ExtraCar[] = [
   {
     "id": "vin-tyrrell-p34",
     "name": "Formula 1 Tyrrell P34",
-    "series": "formula",
+    "series": "f1",
     "tier": 3,
     "era": "1970s",
     "price": 1,
@@ -949,7 +949,7 @@ export const EVENT_DEALER_CARS: ExtraCar[] = [
   {
     "id": "vin-ferrari-f40",
     "name": "Ferrari F40",
-    "series": "touring",
+    "series": "supercar",
     "tier": 3,
     "era": "1980s",
     "price": 1,
@@ -969,7 +969,7 @@ export const EVENT_DEALER_CARS: ExtraCar[] = [
   {
     "id": "vin-ferrari-288gto",
     "name": "Ferrari 288 GTO",
-    "series": "touring",
+    "series": "supercar",
     "tier": 3,
     "era": "1980s",
     "price": 1,
@@ -1009,7 +1009,7 @@ export const EVENT_DEALER_CARS: ExtraCar[] = [
   {
     "id": "vin-countach",
     "name": "Lamborghini Countach",
-    "series": "touring",
+    "series": "supercar",
     "tier": 3,
     "era": "1980s",
     "price": 1,
@@ -1049,7 +1049,7 @@ export const EVENT_DEALER_CARS: ExtraCar[] = [
   {
     "id": "vin-ruf-yellowbird",
     "name": "Ruf Yellowbird",
-    "series": "touring",
+    "series": "supercar",
     "tier": 3,
     "era": "1980s",
     "price": 1,
@@ -1089,7 +1089,7 @@ export const EVENT_DEALER_CARS: ExtraCar[] = [
   {
     "id": "vin-mclaren-mp4-4",
     "name": "McLaren MP4/4",
-    "series": "formula",
+    "series": "f1",
     "tier": 3,
     "era": "1980s",
     "price": 1,
@@ -1103,7 +1103,7 @@ export const EVENT_DEALER_CARS: ExtraCar[] = [
   {
     "id": "vin-mclaren-mp4-1b",
     "name": "McLaren MP4/1B",
-    "series": "formula",
+    "series": "f1",
     "tier": 3,
     "era": "1980s",
     "price": 1,
@@ -1117,7 +1117,7 @@ export const EVENT_DEALER_CARS: ExtraCar[] = [
   {
     "id": "vin-lotus-101",
     "name": "Lotus 101",
-    "series": "formula",
+    "series": "f1",
     "tier": 3,
     "era": "1980s",
     "price": 1,
@@ -1277,7 +1277,7 @@ export const EVENT_DEALER_CARS: ExtraCar[] = [
   {
     "id": "vin-skyline-r34",
     "name": "Nissan Skyline GT-R R34",
-    "series": "touring",
+    "series": "supercar",
     "tier": 3,
     "era": "1990s",
     "price": 1,
@@ -1417,7 +1417,7 @@ export const EVENT_DEALER_CARS: ExtraCar[] = [
   {
     "id": "vin-williams-fw14b",
     "name": "Formula 1 Williams FW14B 1992",
-    "series": "formula",
+    "series": "f1",
     "tier": 3,
     "era": "1990s",
     "price": 1,
@@ -1473,7 +1473,7 @@ export const EVENT_DEALER_CARS: ExtraCar[] = [
   {
     "id": "vin-honda-nsx-na1",
     "name": "Honda NSX NA1",
-    "series": "touring",
+    "series": "supercar",
     "tier": 3,
     "era": "1990s",
     "price": 1,
@@ -1487,7 +1487,7 @@ export const EVENT_DEALER_CARS: ExtraCar[] = [
   {
     "id": "vin-ferrari-512-tr",
     "name": "Ferrari 512 Testarossa",
-    "series": "touring",
+    "series": "supercar",
     "tier": 3,
     "era": "1990s",
     "price": 1,
@@ -1501,7 +1501,7 @@ export const EVENT_DEALER_CARS: ExtraCar[] = [
   {
     "id": "vin-ruf-ctr2",
     "name": "Ruf CTR2",
-    "series": "touring",
+    "series": "supercar",
     "tier": 3,
     "era": "1990s",
     "price": 1,
@@ -1683,8 +1683,8 @@ export const EVENT_DEALER_CARS: ExtraCar[] = [
   {
     "id": "f1-mercedes-w16",
     "name": "Mercedes-AMG F1 W16 E Performance",
-    "series": "formula",
-    "tier": 3,
+    "series": "f1",
+    "tier": 4,
     "era": "2025",
     "price": 1,
     "class": "formula",
@@ -1698,8 +1698,8 @@ export const EVENT_DEALER_CARS: ExtraCar[] = [
   {
     "id": "f1-mclaren-mcl39",
     "name": "McLaren MCL39",
-    "series": "formula",
-    "tier": 3,
+    "series": "f1",
+    "tier": 4,
     "era": "2025",
     "price": 1,
     "class": "formula",
@@ -1713,8 +1713,8 @@ export const EVENT_DEALER_CARS: ExtraCar[] = [
   {
     "id": "f1-redbull-rb21",
     "name": "Red Bull RB21",
-    "series": "formula",
-    "tier": 3,
+    "series": "f1",
+    "tier": 4,
     "era": "2025",
     "price": 1,
     "class": "formula",
@@ -1728,8 +1728,8 @@ export const EVENT_DEALER_CARS: ExtraCar[] = [
   {
     "id": "f1-racingbulls-vcarb02",
     "name": "Racing Bulls VCARB 02",
-    "series": "formula",
-    "tier": 3,
+    "series": "f1",
+    "tier": 4,
     "era": "2025",
     "price": 1,
     "class": "formula",
@@ -1743,8 +1743,8 @@ export const EVENT_DEALER_CARS: ExtraCar[] = [
   {
     "id": "f1-williams-fw47",
     "name": "Williams FW47",
-    "series": "formula",
-    "tier": 3,
+    "series": "f1",
+    "tier": 4,
     "era": "2025",
     "price": 1,
     "class": "formula",
@@ -1758,8 +1758,8 @@ export const EVENT_DEALER_CARS: ExtraCar[] = [
   {
     "id": "f1-aston-martin-amr25",
     "name": "Aston Martin AMR25",
-    "series": "formula",
-    "tier": 3,
+    "series": "f1",
+    "tier": 4,
     "era": "2025",
     "price": 1,
     "class": "formula",
@@ -1773,8 +1773,8 @@ export const EVENT_DEALER_CARS: ExtraCar[] = [
   {
     "id": "f1-alpine-a525",
     "name": "Alpine A525",
-    "series": "formula",
-    "tier": 3,
+    "series": "f1",
+    "tier": 4,
     "era": "2025",
     "price": 1,
     "class": "formula",
@@ -1788,8 +1788,8 @@ export const EVENT_DEALER_CARS: ExtraCar[] = [
   {
     "id": "f1-haas-vf25",
     "name": "Haas VF-25",
-    "series": "formula",
-    "tier": 3,
+    "series": "f1",
+    "tier": 4,
     "era": "2025",
     "price": 1,
     "class": "formula",
@@ -1803,8 +1803,8 @@ export const EVENT_DEALER_CARS: ExtraCar[] = [
   {
     "id": "f1-audi-r26",
     "name": "Audi R26",
-    "series": "formula",
-    "tier": 3,
+    "series": "f1",
+    "tier": 4,
     "era": "2026",
     "price": 1,
     "class": "formula",
@@ -1818,8 +1818,8 @@ export const EVENT_DEALER_CARS: ExtraCar[] = [
   {
     "id": "f1-cadillac-mac26",
     "name": "Cadillac MAC-26",
-    "series": "formula",
-    "tier": 3,
+    "series": "f1",
+    "tier": 4,
     "era": "2026",
     "price": 1,
     "class": "formula",

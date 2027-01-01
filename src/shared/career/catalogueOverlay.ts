@@ -338,13 +338,13 @@ export function manufacturerOf(car: Pick<CareerCar, 'name' | 'series' | 'body'> 
 export function categoryOf(car: Pick<CareerCar, 'series' | 'name' | 'class'>): DealerCategory {
   const n = car.name.toLowerCase()
   if (car.series === 'kart' || /kart/.test(n)) return 'kart'
-  if (car.series === 'f1' || /formula 1|\bf1\b|amr25|mcl39|rb21|fw47|sf-25|w16|vf-25|a525|r26|mac-26|vcarb/.test(n)) return 'f1'
+  if (car.series === 'lmp3' || car.series === 'lmp2' || car.series === 'endurance' || /lmp|lmh|lmdh|f1 gtr|787b|919|962|c9|499p|9x8|gr010|dbr1|db3s|330 p4|908|904|906|tz2|xjr-9|r90ck|gt-one|gt1|r8r|c-type|d-type|300 slr|w194|250 tri|lola t70|917|935|512m|le mans|group c|abarth 593/.test(n)) return 'endurance'
+  if (car.series === 'f1' || (/formula 1|\bf1\b|amr25|mcl39|rb21|fw47|sf-25|w16|vf-25|a525|r26|mac-26|vcarb/.test(n) && !/f1 gtr/.test(n))) return 'f1'
   if (car.series === 'f2' || car.series === 'f3' || car.series === 'formula' || /tatuus|mygale|dallara|formula 4|skip barber/.test(n)) return 'junior-formula'
   if (car.series === 'rally') return 'rally'
   // Touring is a career series, not a price class. Only named race cars take the BTCC figure.
   if (/\bbtcc\b|\btcr\b|\bdtm\b|group a|wtcc|super touring|v6 ti|evo ii|rs 2600|atcc|m235i racing|tt cup|tt rs vln|mx-5 cup/.test(n) || car.class === 'tcr' || car.class === 'touring') return 'btcc'
   if (car.class === 'cup' || (/\bcup\b/.test(n) && car.series !== 'hothatch')) return car.series === 'gt3' || car.series === 'gt4' ? 'gt' : 'btcc'
-  if (car.series === 'endurance' || /lmp|lmh|lmdh|787b|919|962|c9|499p|9x8|gr010|dbr1|db3s|330 p4|908|904|906|tz2|xjr-9|r90ck|gt-one|gt1|r8r|c-type|d-type|300 slr|w194|250 tri|lola t70|917|935|512m|le mans|group c|abarth 593/.test(n)) return 'endurance'
   if (car.series === 'gt3' || car.series === 'gt4' || /gt3|gt4|gte/.test(n)) return 'gt'
   if (car.series === 'hypercar' || /laferrari|huayra|918|p1|zonda|fxx|599xx|sesto|veyron|chiron|agera|koenigsegg|33 stradale/.test(n)) return 'hyper'
   if (car.series === 'supercar' || /gt-r|458|488|570s|huracan|aventador|r8|sls|db11|vantage|dbs|vanquish|db5|f-type|california|testarossa|mc20|granturismo mc|emira|gt350|gt500|yellowbird|ctr2|512 tr|miura|countach|f40|288 gto/.test(n)) return 'super'

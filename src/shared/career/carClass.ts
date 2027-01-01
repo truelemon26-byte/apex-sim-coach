@@ -52,8 +52,8 @@ export var RACING_CLASS_META = {
     colour: "#fb923c",
     tagline: "Supercars & track-bred sports cars",
     piRange: "PI 145–184",
-    requiredLicence: "class-b",
-    licenceLabel: "Class B Road Licence"
+    requiredLicence: "national",
+    licenceLabel: "Apex National Licence (FIA Grade B)"
   },
   A: {
     id: "A",
@@ -62,8 +62,8 @@ export var RACING_CLASS_META = {
     colour: "#f43f5e",
     tagline: "Hypercars & flagship road/track monsters",
     piRange: "PI 185+",
-    requiredLicence: "class-a",
-    licenceLabel: "Class A Road Licence"
+    requiredLicence: "international",
+    licenceLabel: "Apex International Licence (FIA Grade A)"
   },
   Pro: {
     id: "Pro",
@@ -76,8 +76,8 @@ export var RACING_CLASS_META = {
     licenceLabel: "Pro Road Licence (+ Career Ladder)"
   }
 };
-export var PRO_SERIES = /* @__PURE__ */new Set(["gt4", "gt3", "touring", "endurance", "f3", "f2", "f1", "formula"]);
-export var PRO_SCANNER_CLASSES = /* @__PURE__ */new Set(["gt4", "gt3", "gte", "gt2", "cup", "touring", "tcr", "formula", "formula-junior", "historic-formula", "indycar", "lmp2", "lmp3", "stock-car"]);
+export var PRO_SERIES = /* @__PURE__ */new Set(["gt4", "gt3", "touring", "lmp3", "lmp2", "endurance", "f3", "f2", "f1", "formula"]);
+export var PRO_SCANNER_CLASSES = /* @__PURE__ */new Set(["gt4", "gt3", "gte", "gt2", "gt1", "cup", "touring", "tcr", "formula", "formula-junior", "historic-formula", "indycar", "lmp1", "lmp2", "lmp3", "lmh", "lmdh", "stock-car"]);
 export var PROTO_REGEX = /\blmp[123]?\b|\blmh\b|\blmdh\b|group\s*c\b|\b919\b|\b962c?\b|\b787b\b|\bts040\b|\bgr010\b|\br18\b|\b9x8\b|\bmercedes[-\s_]*benz[-\s_]*c9\b|\bc9\b|\bprototype\b|\bdaytona\s*proto|\bgt1\b|\bgt3\b|\bgt4\b|\bgte\b|\bgt2\b|\bbtcc\b|\btcr\b|\bdtm\b|\bf1\b|\bf2\b|\bf3\b|\bf4\b|\bformula\b/i;
 export var ROAD_HYPERCAR_REGEX = /laferrari|mclaren\s*p1|\bp1\b|918\s*spyder|huayra|zonda|valkyrie|jesko|chiron|veyron|regera|agera|senna|centenario|veneno|sian|revuelto|sf90|fxx|vulcan|battista|nevera|gemera|speedtail|elva|valour|utopia|bolide|solus/i;
 export var ROAD_SUPERCAR_REGEX = /458|488|f8\s*tributo|812|f12|f40|f50|enzo|gallardo|huracan|huracán|aventador|murcielago|diablo|countach|mp4[-\s]?12c|570s|650s|720s|765lt|artura|r8\b|sls\s*amg|amg\s*gt(?!3|4)|gt[-\s]?r\s*nismo|911\s*gt[23]\s*rs|911\s*turbo|carrera\s*gt|viper|corvette\s*z06|corvette\s*zr1|ford\s*gt|nsx\b|evora|emira|vantage|db11|dbs\b|mc20|murci/i;
@@ -104,6 +104,10 @@ export function fallbackSeriesPi(car) {
       return 148;
     case "gt3":
       return 168;
+    case "lmp3":
+      return 182;
+    case "lmp2":
+      return 205;
     case "f3":
     case "formula":
       return 165;
@@ -290,7 +294,7 @@ export function previewUpgradeClass(own, def, patch, o = {}) {
 }
 /** Which career ladder branch governs a Pro series or Pro car. */
 export function proBranchForSeries(seriesId) {
-  if (seriesId === "touring" || seriesId === "gt4" || seriesId === "gt3" || seriesId === "supercar" || seriesId === "hypercar" || seriesId === "endurance") return "hothatch";
+  if (seriesId === "touring" || seriesId === "gt4" || seriesId === "gt3" || seriesId === "lmp3" || seriesId === "lmp2" || seriesId === "supercar" || seriesId === "hypercar" || seriesId === "endurance") return "hothatch";
   if (seriesId === "f3" || seriesId === "f2" || seriesId === "f1" || seriesId === "formula") return "kart";
   if (seriesId === "rally") return "rally";
   if (isMakerClub(seriesId)) {
@@ -314,7 +318,7 @@ export var PRO_BRANCH_LABEL = {
 /** Which Pro branches the player has unlocked via accepted career-ladder offers. */
 export function unlockedProBranches(st) {
   const out = [];
-  if (branchOfferStatus(st, "hothatch-touring") === "accepted" || branchOfferStatus(st, "touring-gt4") === "accepted" || branchOfferStatus(st, "gt4-gt3") === "accepted" || branchOfferStatus(st, "gt3-endurance") === "accepted" || branchOfferStatus(st, "hothatch-pro") === "accepted") out.push("hothatch");
+  if (branchOfferStatus(st, "hothatch-touring") === "accepted" || branchOfferStatus(st, "touring-gt4") === "accepted" || branchOfferStatus(st, "gt4-gt3") === "accepted" || branchOfferStatus(st, "gt3-lmp3") === "accepted" || branchOfferStatus(st, "lmp3-lmp2") === "accepted" || branchOfferStatus(st, "lmp2-endurance") === "accepted" || branchOfferStatus(st, "gt3-endurance") === "accepted" || branchOfferStatus(st, "hothatch-pro") === "accepted") out.push("hothatch");
   if (branchOfferStatus(st, "kart-formula") === "accepted" || branchOfferStatus(st, "formula-f3") === "accepted" || branchOfferStatus(st, "kart-f3") === "accepted" || branchOfferStatus(st, "f3-f2") === "accepted" || branchOfferStatus(st, "f2-f1") === "accepted") out.push("kart");
   if (branchOfferStatus(st, "rally-wrc") === "accepted" || branchOfferStatus(st, "rally-touring") === "accepted" || branchOfferStatus(st, "touring-endurance") === "accepted") out.push("rally");
   return out;
@@ -337,8 +341,8 @@ export function licenceUnlocksClass(st, cls, series) {
     if (series === "rally" && (held.has("rally-club") || held.has("rally-national"))) return true;
     return held.has("national") || held.has("class-b") || held.has("class-a") || held.has("international");
   }
-  if (cls === "B") return held.has("class-b") || held.has("class-a") || held.has("international");
-  if (cls === "A") return held.has("class-a") || held.has("international");
+  if (cls === "B") return held.has("national") || held.has("class-b") || held.has("class-a") || held.has("international");
+  if (cls === "A") return held.has("international") || held.has("class-a");
   return held.has("international");
 }
 /**
@@ -373,7 +377,7 @@ export function carPurchaseCheck(st, car, installed) {
     carClass: cls,
     requiredLicence: meta.requiredLicence,
     requiredLabel: meta.licenceLabel,
-    reason: `${meta.label} car — requires the ${licenceById(meta.requiredLicence).name} to purchase.`
+    reason: `${meta.label} car — requires the ${licenceById(meta.requiredLicence)?.name ?? meta.licenceLabel} to purchase.`
   };
   const branch = proBranchForCar(car);
   const gate = seriesGate(st, car.series);
@@ -427,9 +431,17 @@ export function seriesAllowedClasses(seriesId) {
       return ["B"];
     case "hypercar":
       return ["A"];
+    case "transit":
+    case "offroad":
+    case "pickup":
+      return ["D", "C"];
+    case "suv":
+      return ["D", "C", "B"];
     case "gt4":
     case "gt3":
     case "touring":
+    case "lmp3":
+    case "lmp2":
     case "endurance":
     case "f3":
     case "f2":
@@ -512,7 +524,7 @@ export var ENGINE_REQUIRED_CLASS = {
 };
 export function licenceNameForClass(cls, series) {
   if (cls === "C" && series === "rally") return licenceById("rally-club").name + " or " + licenceById("national").name;
-  return licenceById(RACING_CLASS_META[cls].requiredLicence).name;
+  return licenceById(RACING_CLASS_META[cls].requiredLicence)?.name ?? RACING_CLASS_META[cls].licenceLabel;
 }
 export function checkClassCeiling(st, own, def, next, installed) {
   const beforeClass = ownedCarClass(own, def, installed);

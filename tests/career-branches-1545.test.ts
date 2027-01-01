@@ -155,9 +155,9 @@ describe('Realistic Career Progression Ladders (Tin-Top/GT/Endurance & FIA Globa
     expect(seriesGate(st, 'f2').open).toBe(false)
 
     // F3 → F2
-    st = runSeason(st, 'f3', 'f3-tatuus-fa01', 'british', 1, '2028-06-01')
-    st = runSeason(st, 'f3', 'f3-tatuus-fa01', 'european', 1, '2028-09-01')
-    st = runSeason(st, 'f3', 'f3-tatuus-fa01', 'international', 1, '2028-12-01')
+    st = runSeason(st, 'f3', 'f3-dallara-f317', 'british', 1, '2028-06-01')
+    st = runSeason(st, 'f3', 'f3-dallara-f317', 'european', 1, '2028-09-01')
+    st = runSeason(st, 'f3', 'f3-dallara-f317', 'international', 1, '2028-12-01')
     st = acceptBranchOffer(st, 'f3-f2', '2029-01-01T10:00:00Z')
     expect(seriesGate(st, 'f2').open).toBe(true)
     expect(seriesGate(st, 'f1').open).toBe(false)
