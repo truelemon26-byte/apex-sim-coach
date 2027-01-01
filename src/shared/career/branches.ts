@@ -11,10 +11,10 @@
 //   • Grassroots / standalone series (VW Club, Transit Cup, Hot Hatch maker clubs, Classic 4x4, Pickup, SUV) remain open.
 //
 // Results-based progression:
-//   - National → European: finish Top 3 (P1–P3) in a completed National season.
-//   - European → International: finish Top 3 (P1–P3) in a completed European season (bottom 2 relegates to National).
+//   - National → European: finish Top 3 (P1–P3) in a completed National season (no relegation from National, the lowest league).
+//   - European → International: finish Top 3 (P1–P3) in a completed European season (bottom 3 relegates to National).
 //   - International → Next Series Team Offer: clear National (Top 3), European (Top 3), and win P1 in International
-//     (bottom 2 in International relegates to European).
+//     (International P2–P3 stay at International; only last place in International relegates to European).
 //   - Formula 1 ('f2-f1'): requires completing F2 International AND holding ≥ 40 FIA Super Licence points over the
 //     last 3 completed seasons (FIA ISC Appendix L, Art. 13 & Supplement 1: F2 P1–P3 = 40 pts, P4 = 30, F3 P1 = 30, etc.).
 //

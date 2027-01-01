@@ -24,7 +24,7 @@ export const MIN_TRACKS_FOR_REGION = 2
 
 export const REGIONS: RegionDef[] = [
   { id: 'british', name: 'British Championship', short: 'British', blurb: 'National home rounds in Great Britain. Finish Top 3 in the championship to promote to Europe.', areas: ['british'] },
-  { id: 'european', name: 'European Championship', short: 'European', blurb: 'Rounds across Europe. Finish Top 3 to promote to International (bottom two relegate to National).', areas: ['european'], after: 'british' },
+  { id: 'european', name: 'European Championship', short: 'European', blurb: 'Rounds across Europe. Finish Top 3 to promote to International (bottom three relegate to National).', areas: ['european'], after: 'british' },
   { id: 'international', name: 'International Series', short: 'International', blurb: 'A world tour. Win P1 in International (after clearing National & European) to receive a Team Offer for the next tier.', areas: ['british', 'european', 'americas', 'middleeast', 'fareast', 'africa', 'oceania'], after: 'european' },
   { id: 'americas', name: 'Americas Championship', short: 'Americas', blurb: 'Home rounds in the Americas. Top 3 invites you to Europe.', areas: ['americas'] },
   { id: 'middleeast', name: 'Middle East Championship', short: 'Middle East', blurb: 'Home rounds in the Middle East. Top 3 invites you to Europe.', areas: ['middleeast'] },
@@ -127,7 +127,7 @@ export function promoteRegion(home: RegionId, region: RegionId): RegionId | null
   return 'european'
 }
 
-/** One league down after finishing bottom two (International → European, European → Home National). */
+/** One league down after relegation: last place International → European, bottom three European → Home National. National has no relegation. */
 export function relegateRegion(home: RegionId, from: RegionId = 'international'): RegionId {
   if (from === 'european') return home
   return home === 'european' ? home : 'european'

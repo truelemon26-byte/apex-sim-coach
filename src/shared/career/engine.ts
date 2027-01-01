@@ -1458,7 +1458,7 @@ export function teamStandings(season: Season): { id: string; name: string; point
   }).sort((a, b) => b.points - a.points)
 }
 
-/** Top 3 promotes a league (National → European → International). Clearing all levels (or 40 FIA Super Licence pts in F2) earns a step-up Team Offer. Bottom two in European or International relegate a league. */
+/** Top 3 promotes a league (National → European → International). Clearing all levels (or 40 FIA Super Licence pts in F2) earns a step-up Team Offer. Bottom three in European relegate to National; last place in International relegates to European. National has no relegation. Top 3 is never relegated. */
 function applyLadder(st: CareerState, season: Season, pos: number, field: number, at: string, completed = true): CareerState {
   const ladder = st.ladder ?? { home: (season.region ?? 'british') as RegionId, region: (season.region ?? 'british') as RegionId, classIndex: 0 }
   const bySeries: Partial<Record<SeriesId, RegionId>> = { ...(ladder.bySeries ?? {}) }
@@ -1500,9 +1500,10 @@ function applyLadder(st: CareerState, season: Season, pos: number, field: number
     if (pos === 1) {
       return news(s, 'season', `${base} International champion! Clear National and European (Top 3) to receive a Team Offer for the next tier.`, undefined, at)
     }
-    if (field >= 3 && pos >= field - 1) {
+    // P1 clears the series; P2 and P3 stay at International. Only last place below the Top 3 is relegated.
+    if (pos > 3 && pos === field) {
       const down = relegateRegion(ladder.home, 'international')
-      return news(withRegion(down), 'season', `${base} Bottom two in the International Series. The ${regionById(down)?.name} is your current league next season, but you can choose to stay in the International Series.`, undefined, at)
+      return news(withRegion(down), 'season', `${base} Last place in the International Series. The ${regionById(down)?.name} is your current league next season, but you can choose to stay in the International Series.`, undefined, at)
     }
     return news(s, 'season', `${base} You stay in the International Series. Win P1 (or earn 40 FIA Super Licence points in F2) to step up.`, undefined, at)
   }
@@ -1523,10 +1524,11 @@ function applyLadder(st: CareerState, season: Season, pos: number, field: number
       return news(s, 'season', `${base} ${pos === 1 ? 'Champion (P1)' : `P${pos} podium`}! The ${regionById(up)?.name} is open next season. Move up, or stay in the ${regionById(region)?.short} championship if you prefer.`, undefined, at)
     }
   }
-  if (region === 'european' && field >= 3 && pos >= field - 1) {
+  // National is the lowest league and has no relegation. European Top 3 never relegates, even on small grids.
+  if (region === 'european' && pos > 3 && pos >= field - 2) {
     const down = relegateRegion(ladder.home, 'european')
     if (down !== region) {
-      return news(withRegion(down), 'season', `${base} Bottom two in the European Championship. The ${regionById(down)?.name} is your current league next season, but you can choose to stay in the European Championship.`, undefined, at)
+      return news(withRegion(down), 'season', `${base} Bottom three in the European Championship. The ${regionById(down)?.name} is your current league next season, but you can choose to stay in the European Championship.`, undefined, at)
     }
   }
   return news(withRegion(region), 'season', `${base} Top 3 advances — you stay in the ${regionById(region)?.short} championship to build pace.`, undefined, at)

@@ -124,7 +124,7 @@ describe('Career freedom: staying in BTCC (Touring)', () => {
     expect(seriesGate(st, 'gt4').open).toBe(false)
   })
 
-  it('a bottom-two finish does not force the driver out of the league they were in', () => {
+  it('a last-place finish does not force the driver out of the league they were in', () => {
     let st = acceptBranchOffer(clubToTouringOffer(), 'supercar-touring', '2027-09-01T10:00:00Z')
     const touringCar = allCareerCars([]).find((c) => c.series === 'touring')!
     st = runSeason(st, 'touring', touringCar.id, 'british', 1, '2027-10-01')
