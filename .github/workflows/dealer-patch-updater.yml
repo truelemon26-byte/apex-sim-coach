@@ -1,10 +1,12 @@
-name: Realism & Storyline 1.0.56 patch updater
+name: Patch updater (1.0.56)
 
 on:
-  push:
-    branches:
-      - cursor/realism-storyline-2027-01-01
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to publish'
+        required: false
+        default: 'v1.0.56-realism-storyline-2027-01-01b'
 
 permissions:
   contents: write
@@ -84,13 +86,14 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
         run: |
-          TAG="v1.0.56-realism-storyline-2027-01-01"
+          TAG="${INPUT_TAG:-v1.0.56-realism-storyline-2027-01-01b}"
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Release $TAG already exists; not altering it."
             exit 1
           fi
           gh release create "$TAG" updater.exe updater.exe.sha256 \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "Apex Career Sim 1.0.56 realism & storyline patch (2027-01-01)" \
-            --notes "Realism & Storyline updater for Apex Career Sim 1.0.56 (works on base 1.0.56, 1.0.56 + dealer patch, and 1.0.56 + combined patch). Includes driver age & FIA/ASN age limits, FIA Driver Categorisation (Bronze–Platinum) with WEC Hypercar/LMGT3 crew rules, ARDS/medical/Jan–Dec licence renewal, Super Licence ISC theory & FP1 100 km points, realistic promotion speed, season budgets/scholarships/pay drivers/driver managers/manufacturer academies/multi-year contracts & release clauses/reserve roles/shootouts/team orders, FIA 12-point licence penalty bans, rare short crash injuries, post-race mechanical reliability rulings, real F1/F2/F3/WEC/WRC points systems, mandatory pit stops, between-round physical training, connected Car Setup Editor (apex_career.ini), streamlined career-milestone Storyline (auctions kept; Formula cars blocked from regular dealership), and researched FIA/Motorsport UK & team contract letterheads. Close the app, double-click updater.exe. Original app.asar is backed up to Documents\\ApexCareerSim_Backups\\<timestamp>. To undo, run: updater.exe --restore"
+            --title "Apex Career Sim 1.0.56 realism & storyline patch (2027-01-01b)" \
+            --notes "Realism & Storyline updater for Apex Career Sim 1.0.56 (works on base 1.0.56, 1.0.56 + dealer patch, 1.0.56 + combined patch, and recognises an already-patched realism & storyline install as up to date). Identical app payload to v1.0.56-realism-storyline-2027-01-01, rebuilt from main with fixed updater console text. Close the app and double-click updater.exe. Original app.asar is backed up to Documents\\ApexCareerSim_Backups\\<timestamp>. To undo, run: updater.exe --restore"
