@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Archive, Check, Mail, Reply, Rocket, Star, Swords, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useCtx, type CareerTab } from '../../pages/career/ctx'
-import { BAND_LABEL, FORMAT_LABEL, acceptChallenge, declineChallenge, fmtCr, playerLevel, suggestedAiLevel, CHALLENGE_BAND, type RivalChallenge, buildInbox, filterInbox, inboxOf, unreadCount, markRead, markAllRead, toggleStar, toggleArchive, replyTo, negotiateSponsor, acceptSponsorOffer, chooseSponsorLength, acceptTeamOffer, declineOffer, acceptInvite, declineInvite, acceptBranchOffer, declineBranchOffer, acceptChallengeFromInbox, declineChallengeFromInbox, deleteEmails, INBOX_FILTERS, personaOf, promotedDriver, rivalGrowth, progressOf, POTENTIAL_LABEL, STYLE_INFO, AGGRESSION_INFO, type Email, type EmailAction, type InboxFilter } from '@shared/career'
+import { BAND_LABEL, FORMAT_LABEL, acceptChallenge, declineChallenge, fmtCr, playerLevel, suggestedAiLevel, CHALLENGE_BAND, type RivalChallenge, buildInbox, filterInbox, inboxOf, unreadCount, markRead, markAllRead, toggleStar, toggleArchive, replyTo, negotiateSponsor, acceptSponsorOffer, chooseSponsorLength, acceptTeamOffer, declineOffer, acceptInvite, declineInvite, acceptBranchOffer, declineBranchOffer, acceptAuctionInvite, declineAuctionInvite, acceptChallengeFromInbox, declineChallengeFromInbox, deleteEmails, INBOX_FILTERS, personaOf, promotedDriver, rivalGrowth, progressOf, POTENTIAL_LABEL, STYLE_INFO, AGGRESSION_INFO, type Email, type EmailAction, type InboxFilter } from '@shared/career'
 import { useCareer } from '../../lib/career'
 import { answerStoryEmail } from '@shared/career'
 import { CarPhoto, TrackPhoto } from './media'
@@ -130,6 +130,8 @@ export function Inbox({ limit: _limit = 6 }: { limit?: number }) {
     else if (a.kind === 'decline-invite') act((s) => declineInvite(s, a.id), { ok: 'Invitation declined. It will be offered again in 14 days if you still qualify.' })
     else if (a.kind === 'accept-branch-offer') act((s) => acceptBranchOffer(s, a.id), { ok: 'Team offer accepted! Next series unlocked.', say: 'Contract signed. Welcome to the next tier.' })
     else if (a.kind === 'decline-branch-offer') act((s) => declineBranchOffer(s, a.id), { ok: 'Team offer declined. You can still re-open it from the Season planner.' })
+    else if (a.kind === 'accept-auction') { if (act((s) => acceptAuctionInvite(s, a.id))) go('auction', a.id) }
+    else if (a.kind === 'decline-auction') act((s) => declineAuctionInvite(s, a.id), { ok: 'Auction invite declined. Fresh vehicles will be offered next month.' })
   }
   return (
     <div data-testid="career-inbox" style={{ display: 'grid', gap: 10 }}>
