@@ -61,12 +61,17 @@ describe('layout rotation', () => {
     expect(TRANSIT_TRACKS.map((t: { name: string; layout?: string }) => t.name + ':' + (t.layout ?? ''))).toEqual(before)
   })
 
-  it('records that only Rallycross Spa in the 4x4 list is absent from the laptop fixture', () => {
-    const names = (OFFROAD_4X4_TRACKS as { name: string }[]).map((t) => t.name)
-    expect(names).toContain('Rallycross Spa')
+  it('replaces Rallycross Spa with gravel o3-CROSS on the cross layout', () => {
+    const tracks = OFFROAD_4X4_TRACKS as { name: string; folder?: string; layout?: string; url?: string }[]
+    const names = tracks.map((t) => t.name)
+    expect(names).not.toContain('Rallycross Spa')
+    const round = tracks.find((t) => t.name === 'gravel o3-CROSS')
+    expect(round?.folder).toBe('gravel-o3-oval')
+    expect(round?.layout).toBe('cross')
+    expect(round?.url).toBe('https://www.assettoworld.com/track/gravel-o3-cross')
+    const installed = [{ folder: 'gravel-o3-oval', layout: 'cross', name: 'gravel o3-CROSS', sim: 'ac' }]
+    expect(findInstalledTrack(round!, installed)?.folder).toBe('gravel-o3-oval')
+    expect(findInstalledTrack(round!, installed)?.layout).toBe('cross')
     expect(findInstalledTrack({ name: 'Rallycross Spa' }, entries)).toBeUndefined()
-    expect(laptop.some((t) => t.folder === 'forestrallystage2')).toBe(true)
-    const forest = laptop.find((t) => t.folder === 'forestrallystage2')!
-    expect(Number(String(forest.layouts[0].pitboxes).trim())).toBe(4)
   })
 })

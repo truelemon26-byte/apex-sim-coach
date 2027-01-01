@@ -148,10 +148,12 @@ export var OFFROAD_4X4_TRACKS = [{
   stock: false
 }, {
   kind: "track",
-  name: "Rallycross Spa",
+  name: "gravel o3-CROSS",
   discipline: "Dirt / Rallycross",
-  url: "https://www.assettoworld.com/track/rallycross_spa",
-  stock: false
+  url: "https://www.assettoworld.com/track/gravel-o3-cross",
+  stock: false,
+  folder: "gravel-o3-oval",
+  layout: "cross"
 }, {
   kind: "track",
   name: "Rallycross Hell",
