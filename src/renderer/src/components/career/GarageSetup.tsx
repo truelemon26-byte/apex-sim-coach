@@ -85,13 +85,13 @@ export function GarageSetup({
       })}>Reset baseline</button></div> <div className="row" style={{
       gap: 6,
       flexWrap: "wrap"
-    }} data-testid="garage-setup-tabs">{TABS$1.map(t => <button className={tab === t.id ? "btn primary sm" : "btn sm"} onClick={() => setTab(t.id)}>{t.label}</button>)}</div>{tab === "tyres" && <div style={{
+    }} data-testid="garage-setup-tabs">{TABS$1.map(t => <button key={t.id} className={tab === t.id ? "btn primary sm" : "btn sm"} onClick={() => setTab(t.id)}>{t.label}</button>)}</div>{tab === "tyres" && <div style={{
       display: "grid",
       gap: 12
     }}> <div className="row" style={{
         gap: 8,
         flexWrap: "wrap"
-      }} data-testid="garage-tyre-presets">{TYRE_PRESETS.map(p => <button className={setup.compound === p.id ? "btn primary sm" : "btn sm"} data-testid={`tyre-${p.id}`} onClick={() => save({
+      }} data-testid="garage-tyre-presets">{TYRE_PRESETS.map(p => <button key={p.id} className={setup.compound === p.id ? "btn primary sm" : "btn sm"} data-testid={`tyre-${p.id}`} onClick={() => save({
           compound: p.id,
           compoundIndex: void 0,
           compoundName: void 0

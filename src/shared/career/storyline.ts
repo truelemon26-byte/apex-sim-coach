@@ -33,7 +33,7 @@ export interface StoryState {
   flags: Record<string, boolean>
   meters: StoryMeters
   dilemmas: Record<string, StoryDilemmaRecord>
-  bet?: { rivalId: string; rivalName: string; stake: number; at: string; racesAt?: number; status?: 'open' | 'won' | 'lost' | 'off'; outcome?: 'won' | 'lost' | 'off'; settledAt?: string; roundId?: string; payout?: number }
+  bet?: import('./nemesisBet').NemesisBet
   migratedFromActs?: boolean
 }
 
