@@ -220,3 +220,16 @@ describe('Super Car Cup calendars and one-make launch', () => {
     checkCalendar(st, 'international', 'international')
   })
 })
+
+import { buildInbox } from '../src/shared/career'
+describe('Super Car Cup invitation email', () => {
+  it('appears only once invited, at the invited level', () => {
+    const locked = career()
+    expect(buildInbox(locked).some((e) => e.id.startsWith('supercup-invite:'))).toBe(false)
+    const st = allThree(career())
+    const mail = buildInbox(st).find((e) => e.id.startsWith('supercup-invite:'))
+    expect(mail?.subject).toMatch(/National Super Car Cup/)
+    const declined = declineSuperCup(st)
+    expect(buildInbox(declined).find((e) => e.id.startsWith('supercup-invite:'))?.sections.some((x) => x.kind === 'text' && /declined this season/.test(x.text))).toBe(true)
+  })
+})

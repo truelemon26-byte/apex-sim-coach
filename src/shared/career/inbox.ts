@@ -353,6 +353,27 @@ export function declineInvite(st: CareerState, seriesId: string, at = new Date()
   return withInbox(st, (x) => ({ ...x, archived: addTo(x.archived, `invite:${seriesId}:${cycle}`), offers: { ...x.offers, [`invite:${seriesId}:${cycle}`]: { status: 'declined', at } } }))
 }
 
+/** Super Car Cup invitation letter for the current season, at the highest unlocked level. */
+function superCupEmails(st: CareerState): Email[] {
+  const inv = superCupInvite(st)
+  if (!inv.level || !inv.season || (inv.state !== 'pending' && inv.state !== 'accepted' && inv.state !== 'declined')) return []
+  const brand = superCupBrand(inv.level)
+  const win = superCupPrizeTable(inv.level)[0], champ = superCupChampionBonus(inv.level)[0]
+  const status = inv.state === 'accepted' ? 'You accepted: the cup is on your Cup tab.' : inv.state === 'declined' ? 'You declined this season. The invitation comes round again next season.' : 'Accept or decline on the invitation card on your Hub or the Cup tab. Declining is fine: it comes round again next season.'
+  return [{
+    id: `supercup-invite:${inv.season.id}:${inv.level}`, at: inv.season.startDate, from: LEAGUE, category: 'offer', filters: ['offers'],
+    subject: `Invitation · ${brand}, Season ${inv.season.number}`,
+    preview: `You are invited to the ${brand}.`,
+    sections: [
+      { kind: 'text', text: `The ${brand} organisers invite you to their one-make supercar cup, run alongside Season ${inv.season.number}. Every driver races the identical supercar, so it comes down to you.` },
+      { kind: 'stats', title: 'Prize money', rows: [{ label: 'Round win', value: fmtCr(win) }, { label: 'Champion bonus', value: fmtCr(champ) }] },
+      { kind: 'text', text: 'While you race the Super Car Cup your career-ladder position is held. When the cup ends you are back exactly where you were before it started.' },
+      { kind: 'text', text: status }
+    ],
+    actions: [], priority: 'high'
+  }]
+}
+
 export function buildInbox(st: CareerState): Email[] {
   const ib = inboxOf(st)
   const out: Email[] = []
@@ -434,6 +455,7 @@ export function buildInbox(st: CareerState): Email[] {
   }
   for (const c of st.challenges ?? []) if (c.status === 'open' || c.status === 'accepted') out.push(challengeEmail(st, c))
   out.push(...promotionEmails(st), ...workshopEmails(st), ...inviteEmails(st))
+  out.push(...superCupEmails(st))
   // v1.5.43 mid-season R&D packages of the AI field (car performance only, AI skill unchanged)
   if (cur) for (const p of cur.rdPackages ?? []) out.push({ id: `rd:${cur.id}:${p.n}`, at: p.at, from: LEAGUE, category: 'league', filters: ['team'], subject: `Mid-season R&D · package ${p.n} for the field after round ${p.afterRound}`, preview: rdPackageText(p),
     sections: [{ kind: 'text', text: rdPackageText(p) }, { kind: 'stats', title: 'Package ' + p.n, rows: [{ label: 'AI RESTRICTOR', value: p.reliefPct ? `−${p.reliefPct}%` : 'unchanged', tone: p.reliefPct ? 'warn' : 'info' }, { label: 'Field R&D this season', value: `−${(cur.rdPackages ?? []).filter((x) => x.n <= p.n).reduce((a, x) => a + x.reliefPct, 0)}%` }, { label: 'Your PI at the time', value: String(p.playerPi) }, { label: 'AI skill (AI_LEVEL)', value: 'unchanged', tone: 'good' }] },
