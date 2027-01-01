@@ -1,5 +1,4 @@
 // Career Mode (Assetto Corsa): garage → cars → upgrades → seasons launched in AC and settled from AC's results.
-import { PaddockFeed } from '../components/career/PaddockFeed'
 import { PressRoom } from '../components/career/PressRoom'
 import { pendingInterviews } from '@shared/career'
 import { openCareerSettings } from '../lib/careerSettingsNav'
@@ -53,7 +52,7 @@ const PAGE: Variants = { hidden: { opacity: 0, x: 40, filter: 'blur(6px)' }, sho
 
 const TABS: { id: CareerTab; label: string }[] = [
   { id: 'hub', label: 'Hub' }, { id: 'story', label: 'Storyline' }, { id: 'dealer', label: 'Dealership' }, { id: 'garage', label: 'Garage' }, { id: 'driver', label: 'Driver & kit' }, { id: 'helmets', label: 'Helmets' }, { id: 'licences', label: 'Licence centre' },
-  { id: 'season', label: 'Season planner & logistics' }, { id: 'weekend', label: 'Race weekend' }, { id: 'freeroam', label: 'Free Roam' }, { id: 'rivals', label: 'Rivals' }, { id: 'feed', label: 'Paddock Feed' }, { id: 'press', label: 'Press Room' }, { id: 'cup', label: 'Tournaments' }, { id: 'trophyroom', label: 'Trophy Room' }, { id: 'collectibles', label: 'Collectibles Room' }, { id: 'trophies', label: 'Trophies & unlocks' }, { id: 'team', label: 'Sponsors & teams' }, { id: 'ledger', label: 'Ledger' }, { id: 'mods', label: 'Mod dependencies' }, { id: 'halloffame', label: 'Hall of Fame' }, { id: 'saves', label: 'Saves' }, { id: 'tryout', label: 'Try-out & benchmark' }, { id: 'about', label: 'About & credits' }
+  { id: 'season', label: 'Season planner & logistics' }, { id: 'weekend', label: 'Race weekend' }, { id: 'freeroam', label: 'Free Roam' }, { id: 'rivals', label: 'Rivals' }, { id: 'cup', label: 'Tournaments' }, { id: 'trophyroom', label: 'Trophy Room' }, { id: 'collectibles', label: 'Collectibles Room' }, { id: 'trophies', label: 'Trophies & unlocks' }, { id: 'team', label: 'Sponsors & teams' }, { id: 'ledger', label: 'Ledger' }, { id: 'mods', label: 'Mod dependencies' }, { id: 'halloffame', label: 'Hall of Fame' }, { id: 'saves', label: 'Saves' }, { id: 'tryout', label: 'Try-out & benchmark' }, { id: 'about', label: 'About & credits' }
 ]
 
 export default function Career() {
@@ -93,7 +92,7 @@ export default function Career() {
     : tab === 'saves' ? <SavesPanel onLoaded={() => setTab('hub')} />
     : tab === 'halloffame' ? <HallOfFame />
     : gated ? (pending || (st.started && tab === 'tryout') ? <Tryout /> : <Start />)
-    : tab === 'tryout' ? <Tryout /> : tab === 'hub' ? <Hub /> : tab === 'mods' ? <ModDependencies /> : tab === 'dealer' ? <Dealer /> : tab === 'auction' ? <Auction /> : tab === 'garage' ? <GarageTab /> : tab === 'driver' ? <Driver /> : tab === 'helmets' ? <Helmets /> : tab === 'licences' ? <Licences /> : tab === 'season' || tab === 'calendar' ? <Season /> : tab === 'weekend' ? <Weekend /> : tab === 'freeroam' ? <FreeRoam /> : tab === 'team' ? <Team /> : tab === 'story' ? <Storyline /> : tab === 'trophies' ? <Trophies /> : tab === 'trophyroom' ? <TrophyRoom /> : tab === 'collectibles' ? <CollectiblesRoom /> : tab === 'cup' ? <Tournaments /> : tab === 'rivals' ? <Rivals /> : tab === 'feed' ? <PaddockFeed /> : tab === 'press' ? <PressRoom /> : tab === 'about' ? <About /> : <Ledger />
+    : tab === 'tryout' ? <Tryout /> : tab === 'hub' ? <Hub /> : tab === 'mods' ? <ModDependencies /> : tab === 'dealer' ? <Dealer /> : tab === 'auction' ? <Auction /> : tab === 'garage' ? <GarageTab /> : tab === 'driver' ? <Driver /> : tab === 'helmets' ? <Helmets /> : tab === 'licences' ? <Licences /> : tab === 'season' || tab === 'calendar' ? <Season /> : tab === 'weekend' ? <Weekend /> : tab === 'freeroam' ? <FreeRoam /> : tab === 'team' ? <Team /> : tab === 'story' ? <Storyline /> : tab === 'trophies' ? <Trophies /> : tab === 'trophyroom' ? <TrophyRoom /> : tab === 'collectibles' ? <CollectiblesRoom /> : tab === 'cup' ? <Tournaments /> : tab === 'rivals' ? <Rivals /> : tab === 'feed' || tab === 'press' ? <Storyline /> : tab === 'about' ? <About /> : <Ledger />
   return (
     <Ctx.Provider value={{ ask, go, sel }}>
       <MotionConfig reducedMotion={reduce ? 'always' : 'user'}>
