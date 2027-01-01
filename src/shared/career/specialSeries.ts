@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { transitLayouts } from './layoutRotation'
 import { tx } from './engine'
 import { canEnterTournamentAlongsideFormula } from './formulaCalendar'
 import { buildGrid, buildOneMakeGrid } from './grid'
@@ -147,10 +148,12 @@ export var OFFROAD_4X4_TRACKS = [{
   stock: false
 }, {
   kind: "track",
-  name: "Rallycross Spa",
+  name: "gravel o3-CROSS",
   discipline: "Dirt / Rallycross",
-  url: "https://www.assettoworld.com/track/rallycross_spa",
-  stock: false
+  url: "https://www.assettoworld.com/track/gravel-o3-cross",
+  stock: false,
+  folder: "gravel-o3-oval",
+  layout: "cross"
 }, {
   kind: "track",
   name: "Rallycross Hell",
@@ -279,13 +282,19 @@ export function startTransit(st, at = (/* @__PURE__ */new Date()).toISOString())
     carId: gate.cars[0].id,
     startedAt: at,
     done: false,
-    rounds: TRANSIT_TRACKS.map((track, i) => ({
+    rounds: TRANSIT_TRACKS.map((track, i) => {
+      const seasonNo = (st.transit?.seasons.length ?? 0) + 1
+      const options = track.folder ? transitLayouts(track.folder) : []
+      const pick = options.length > 1 ? options[(seasonNo - 1) % options.length] : null
+      const chosen = pick ? { ...track, layout: pick.layout, name: pick.name } : track
+      return {
       id: `${id}-r${i + 1}`,
       index: i + 1,
-      track,
+      track: chosen,
       laps: TRANSIT_SERIES.laps,
       status: "upcoming"
-    }))
+    }
+    })
   };
   return {
     ...tx(st, -TRANSIT_SERIES.entryFee, "entry", `${TRANSIT_SERIES.name} entry`, id, at),
