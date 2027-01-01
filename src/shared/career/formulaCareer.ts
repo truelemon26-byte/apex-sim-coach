@@ -50,6 +50,7 @@ export function formulaCareerOf(st) {
 export function formulaWinsOf(st) {
   return {
     kart: seriesWinsByLevel(st, "kart"),
+    formula: seriesWinsByLevel(st, "formula"),
     f3: seriesWinsByLevel(st, "f3"),
     f2: seriesWinsByLevel(st, "f2")
   };
@@ -591,6 +592,14 @@ export function formulaSeasonTeams(series, contract) {
 }
 /** Map a formula BranchOfferId to its progression step and target series. */
 export var FORMULA_BRANCH_STEP = {
+  "kart-formula": {
+    step: "kart-formula",
+    series: "formula"
+  },
+  "formula-f3": {
+    step: "formula-f3",
+    series: "f3"
+  },
   "kart-f3": {
     step: "kart-f3",
     series: "f3"

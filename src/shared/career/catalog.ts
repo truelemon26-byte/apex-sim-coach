@@ -14,6 +14,7 @@ import { DRIVE_DEALER_CARS } from './driveCars'
 import { EVENT_DEALER_CARS } from './dealerExtras'
 import { ROAD_LINEUP_CARS } from './roadLineup'
 import { ROAD_MOD_CARS } from './roadMods'
+import { LMP_FORMULA_MOD_CARS } from './lmpFormulaCars'
 import { applyCatalogueFacts } from './catalogueOverlay'
 import { seriesForFolder } from './fourByFour'
 import { MAKER_CLUBS, makerClubById, withClubs, type MakerClubId } from './makerClubs'
@@ -22,7 +23,7 @@ export const CURRENCY = 'Apex Credits'
 export const CUR = 'AC¢'
 export const fmtCr = (n: number) => `${n < 0 ? '−' : ''}${Math.abs(Math.round(n)).toLocaleString('en-GB')} ${CUR}`
 
-export type BaseSeriesId = 'hothatch' | 'kart' | 'vwclub' | 'rally' | 'touring' | 'gt4' | 'gt3' | 'supercar' | 'hypercar' | 'endurance' | 'formula' | 'f3' | 'f2' | 'f1' | 'transit' | 'offroad' | 'pickup' | 'suv'
+export type BaseSeriesId = 'hothatch' | 'kart' | 'vwclub' | 'rally' | 'touring' | 'gt4' | 'gt3' | 'lmp3' | 'lmp2' | 'supercar' | 'hypercar' | 'endurance' | 'formula' | 'f3' | 'f2' | 'f1' | 'transit' | 'offroad' | 'pickup' | 'suv'
 /** v1.5.9: the base series plus one manufacturer club per marque (makerClubs.ts). */
 export type SeriesId = BaseSeriesId | MakerClubId
 /** The three starter series plus rally — everything else is a later-career ladder step gated by licence. */
@@ -74,26 +75,32 @@ export const SERIES: Series[] = [
   { id: 'gt3', name: 'GT3 Sprint Masters', editableName: true, short: 'GT3', colour: '#fb923c', discipline: 'circuit', minLicence: 'national', recSeries: 'GT3',
     blurb: 'Full GT3 machinery on long Grand Prix circuits (3.8 km+).',
     trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
+  { id: 'lmp3', name: 'LMP3 Prototype Cup', editableName: true, short: 'LMP3', colour: '#a78bfa', discipline: 'circuit', minLicence: 'club', recSeries: 'LMP3',
+    blurb: 'Entry-level ACO Le Mans Prototypes (ELMS / Asian LMS / IMSA VP LMP3) on full GP circuits — the real bridge from GT3 into prototype racing.',
+    trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
+  { id: 'lmp2', name: 'LMP2 Endurance Series', editableName: true, short: 'LMP2', colour: '#8b5cf6', discipline: 'circuit', minLicence: 'national', recSeries: 'LMP2',
+    blurb: 'High-downforce Gibson-era and classic LMP2 prototypes (ELMS / 24h Le Mans / IMSA LMP2) — the final prototype step before WEC Hypercar.',
+    trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
   { id: 'endurance', name: 'Endurance Prototype Cup', editableName: true, short: 'Endurance', colour: '#c084fc', discipline: 'circuit', minLicence: 'international', recSeries: 'Endurance / prototype',
     blurb: 'End-game 75+ lap endurance races in top-tier LMP1-H, LMH/LMDh and Group C prototypes on the great endurance venues.',
     trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
   { id: 'supercar', name: 'Clubman Supercar Series', editableName: true, short: 'Supercar', colour: '#f97316', discipline: 'circuit', minLicence: 'national', recSeries: 'Clubman Supercar',
-    blurb: 'Road-legal and track-bred supercars (Ferrari 458, McLaren MP4-12C, Audi R8, Huracán Performante) on full circuits. Unlocked via the Hot Hatch branch.',
+    blurb: 'Road-legal and track-bred supercars (Ferrari 458, McLaren MP4-12C, Audi R8, Huracán Performante) on full circuits. Unlocked via Touring → GT4.',
     trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
   { id: 'hypercar', name: 'Clubman Hypercar Series', editableName: true, short: 'Hypercar', colour: '#ec4899', discipline: 'circuit', minLicence: 'international', recSeries: 'Clubman Hypercar',
-    blurb: 'Flagship hypercars (LaFerrari, Pagani Huayra, McLaren P1, Porsche 918, Zonda R) on Grand Prix circuits. Unlocked via the Hot Hatch branch.',
+    blurb: 'Flagship hypercars (LaFerrari, Pagani Huayra, McLaren P1, Porsche 918, Zonda R) on Grand Prix circuits. Unlocked at the LMP2 → Endurance pinnacle.',
     trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
   { id: 'formula', name: 'Single-Seater Ladder', editableName: true, short: 'Formula', colour: '#facc15', discipline: 'circuit', minLicence: 'club', recSeries: 'Formula ladder',
-    blurb: 'F4 → F3 → F2/F1-style single-seaters on long circuits (3.8 km+). Unforgiving and fast.',
+    blurb: 'Step one out of Karting on the FIA Global Pathway: FIA Formula 4 & Formula Regional single-seaters on full circuits.',
     trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
-  { id: 'f3', name: 'Formula 3 Championship', editableName: true, short: 'F3', colour: '#facc15', discipline: 'circuit', minLicence: 'club', recSeries: 'Formula 3',
-    blurb: 'Step one out of Karting: junior single-seaters on full circuits. Win National, European and International in Karting and accept the F3 team offer.',
+  { id: 'f3', name: 'Formula 3 Championship', editableName: true, short: 'F3', colour: '#facc15', discipline: 'circuit', minLicence: 'national', recSeries: 'Formula 3',
+    blurb: 'Step two on the FIA Global Pathway: FIA Formula 3 single-seaters. Earned by graduating from Junior Formula (F4 / Regional).',
     trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
   { id: 'f2', name: 'Formula 2 Championship', editableName: true, short: 'F2', colour: '#eab308', discipline: 'circuit', minLicence: 'national', recSeries: 'Formula 2',
-    blurb: 'High-downforce feeder single-seaters on Grand Prix circuits. Win National, European and International in F3 and accept the F2 team offer.',
+    blurb: 'Final feeder step before Formula 1. Top 3 in F2 International awards 40 FIA Super Licence points.',
     trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
   { id: 'f1', name: 'Formula 1 World Championship', editableName: true, short: 'F1', colour: '#ef4444', discipline: 'circuit', minLicence: 'international', recSeries: 'Formula 1',
-    blurb: 'The pinnacle of open-wheel racing on Grand Prix circuits. Win National, European and International in F2 and accept the F1 works offer.',
+    blurb: 'The pinnacle of single-seater motorsport. Requires 40 FIA Super Licence points over 3 seasons, an F2 International campaign, and an F1 works offer.',
     trackTypes: ['gp', 'club'], fallbackTypes: [], roundsPerSeason: { casual: 6, semipro: 8, pro: 10 }, licencePath: 'circuit' },
   { id: 'transit', name: 'Transit Van Cup', editableName: true, short: 'Transit', colour: '#94a3b8', discipline: 'circuit',
     blurb: 'One-make Ford Transit races on street roads and club circuits. Every car on the grid is the same model as yours for that round. The model can change from round to round.',
@@ -383,7 +390,7 @@ CAREER_CARS.push(...DRIVE_DEALER_CARS)
 // Common road mods that passed a live Assetto World page check.
 {
   const have = new Set(CAREER_CARS.map((c) => c.id))
-  for (const car of ROAD_MOD_CARS) {
+  for (const car of [...ROAD_MOD_CARS, ...LMP_FORMULA_MOD_CARS]) {
     if (have.has(car.id)) continue
     CAREER_CARS.push(car)
     have.add(car.id)
@@ -549,17 +556,18 @@ export const HELMET_DEFAULT_OWNED: HelmetLiveryId[] = ['hl-rookie']
 export type LicenceId = 'novice' | 'club' | 'national' | 'international' | 'rally-novice' | 'rally-club' | 'rally-national'
 export interface LicenceDef {
   id: LicenceId; path: 'circuit' | 'rally'; name: string; grade: number; price: number; eventTier: 1 | 2 | 3 | 4
+  fiaGrade?: string
   req: { programmeTests?: number; challenges?: number; cleanRaces?: number; rallyStages?: number; challengeTier?: string }
   blurb: string
 }
 export const LICENCES: LicenceDef[] = [
-  { id: 'novice', path: 'circuit', name: 'Apex Novice Permit', grade: 1, price: 0, eventTier: 1, req: {}, blurb: 'Free with your first garage. Tier 1 club events.' },
-  { id: 'club', path: 'circuit', name: 'Apex Club Licence', grade: 2, price: 1500, eventTier: 2, req: { programmeTests: 1, challenges: 2, cleanRaces: 3 }, blurb: 'Tier 2 events.' },
-  { id: 'national', path: 'circuit', name: 'Apex National Licence', grade: 3, price: 6000, eventTier: 3, req: { programmeTests: 3, challenges: 6, cleanRaces: 8 }, blurb: 'Tier 3 events and team contracts.' },
-  { id: 'international', path: 'circuit', name: 'Apex International Licence', grade: 4, price: 18000, eventTier: 4, req: { programmeTests: 6, challenges: 12, cleanRaces: 20, challengeTier: 'silver' }, blurb: 'Tier 4 Masters events.' },
-  { id: 'rally-novice', path: 'rally', name: 'Stage Rally Novice Card', grade: 1, price: 0, eventTier: 1, req: {}, blurb: 'Free. Tier 1 tarmac events.' },
-  { id: 'rally-club', path: 'rally', name: 'Stage Rally Club Licence', grade: 2, price: 1800, eventTier: 2, req: { programmeTests: 1, rallyStages: 6 }, blurb: 'Tier 2 events, gravel stages.' },
-  { id: 'rally-national', path: 'rally', name: 'National Rally Licence', grade: 3, price: 7000, eventTier: 4, req: { programmeTests: 3, rallyStages: 20, challenges: 4 }, blurb: 'Tier 3–4 events.' }
+  { id: 'novice', path: 'circuit', name: 'Apex Novice Permit', grade: 1, fiaGrade: 'FIA Grade D (National)', price: 0, eventTier: 1, req: {}, blurb: 'Free with your first garage. Grassroots club racing, Karting, Hot Hatch & One-Make Cups.' },
+  { id: 'club', path: 'circuit', name: 'Apex Club Licence', grade: 2, fiaGrade: 'FIA Grade C (ITC-C)', price: 1500, eventTier: 2, req: { programmeTests: 1, challenges: 2, cleanRaces: 3 }, blurb: 'FIA International Grade C equivalent. Touring Cars (BTCC / TCR), Junior Formula (F4 / Regional) & LMP3.' },
+  { id: 'national', path: 'circuit', name: 'Apex National Licence', grade: 3, fiaGrade: 'FIA Grade B (ITB)', price: 6000, eventTier: 3, req: { programmeTests: 3, challenges: 6, cleanRaces: 8 }, blurb: 'FIA International Grade B equivalent. GT4, GT3, LMP3, LMP2, Formula 3, Formula 2 & team contracts.' },
+  { id: 'international', path: 'circuit', name: 'Apex International Licence', grade: 4, fiaGrade: 'FIA Grade A / Super Licence', price: 18000, eventTier: 4, req: { programmeTests: 6, challenges: 12, cleanRaces: 20, challengeTier: 'silver' }, blurb: 'FIA Grade A / Super Licence tier. Endurance Hypercar prototypes (24h Le Mans) & Formula 1 (40+ SL pts).' },
+  { id: 'rally-novice', path: 'rally', name: 'Stage Rally Novice Card', grade: 1, fiaGrade: 'FIA Rally5 / Rally4', price: 0, eventTier: 1, req: {}, blurb: 'Free. Entry-level National 2WD tarmac & gravel rally stages (Rally5 / Rally4).' },
+  { id: 'rally-club', path: 'rally', name: 'Stage Rally Club Licence', grade: 2, fiaGrade: 'FIA ITC-R (Rally3)', price: 1800, eventTier: 2, req: { programmeTests: 1, rallyStages: 6 }, blurb: 'European & regional 4WD rally stages (Rally3).' },
+  { id: 'rally-national', path: 'rally', name: 'National Rally Licence', grade: 3, fiaGrade: 'FIA WRC2 / Rally1', price: 7000, eventTier: 4, req: { programmeTests: 3, rallyStages: 20, challenges: 4 }, blurb: 'International WRC2 & WRC Rally1 championship events.' }
 ]
 export const licenceById = (id: string) => LICENCES.find((l) => l.id === id)!
 
@@ -758,7 +766,7 @@ export const CONSISTENCY_BONUS = 200
  */
 export const CONSUMABLES: Record<SeriesId, { tyreSet: number; fuel: number }> = withClubs({
   hothatch: { tyreSet: 220, fuel: 60 }, kart: { tyreSet: 140, fuel: 20 }, vwclub: { tyreSet: 180, fuel: 50 }, rally: { tyreSet: 260, fuel: 70 }, transit: { tyreSet: 200, fuel: 80 }, offroad: { tyreSet: 280, fuel: 90 }, pickup: { tyreSet: 300, fuel: 100 }, suv: { tyreSet: 320, fuel: 100 },
-  touring: { tyreSet: 1362, fuel: 120 }, gt4: { tyreSet: 2006, fuel: 180 }, gt3: { tyreSet: 2176, fuel: 300 }, supercar: { tyreSet: 1100, fuel: 240 }, hypercar: { tyreSet: 1900, fuel: 420 }, endurance: { tyreSet: 2176, fuel: 520 }, formula: { tyreSet: 900, fuel: 160 }, f3: { tyreSet: 750, fuel: 140 }, f2: { tyreSet: 1200, fuel: 220 }, f1: { tyreSet: 2400, fuel: 380 }
+  touring: { tyreSet: 1362, fuel: 120 }, gt4: { tyreSet: 2006, fuel: 180 }, gt3: { tyreSet: 2176, fuel: 300 }, lmp3: { tyreSet: 1950, fuel: 340 }, lmp2: { tyreSet: 2100, fuel: 420 }, supercar: { tyreSet: 1100, fuel: 240 }, hypercar: { tyreSet: 1900, fuel: 420 }, endurance: { tyreSet: 2176, fuel: 520 }, formula: { tyreSet: 900, fuel: 160 }, f3: { tyreSet: 750, fuel: 140 }, f2: { tyreSet: 1200, fuel: 220 }, f1: { tyreSet: 2400, fuel: 380 }
 })
 /** Sponsor retainers and team salaries remain flagged estimates. No published club retainer or driver salary was verified for these named deals.
  * Published club kart meeting fees, not used as the shared Clubman entry: Camberley Kart Club 2026 £65 members / £75 non-members;
@@ -784,10 +792,10 @@ export const SPONSOR_BAILOUT = { amount: 2500, threshold: 400 }
 /** v1.5.5: cars sell for 50% of the purchase price and 50% of upgrades (engine.ts sellValue) */
 export const RESALE = { car: 0.5, upgrades: 0.5 }
 /** Travel multiplier by series: karts fit in a van with no trailer. */
-export const SERIES_TRAVEL: Record<SeriesId, number> = withClubs({ hothatch: 1, kart: 0.5, vwclub: 1, rally: 1.1, transit: 1, offroad: 1.2, pickup: 1.25, suv: 1.3, touring: 1.2, gt4: 1.5, gt3: 2, supercar: 1.8, hypercar: 2.4, endurance: 2.5, formula: 1.8, f3: 1.5, f2: 2, f1: 2.8 })
+export const SERIES_TRAVEL: Record<SeriesId, number> = withClubs({ hothatch: 1, kart: 0.5, vwclub: 1, rally: 1.1, transit: 1, offroad: 1.2, pickup: 1.25, suv: 1.3, touring: 1.2, gt4: 1.5, gt3: 2, lmp3: 2.1, lmp2: 2.3, supercar: 1.8, hypercar: 2.4, endurance: 2.5, formula: 1.8, f3: 1.5, f2: 2, f1: 2.8 })
 
 /** Setup systems unlocked at a stage (cumulative: a Stage 2 car also gets Street and Stage 1 advice). */
 export const unlockedSystems = (stage: Stage) => STAGES.slice(0, STAGES.indexOf(stage) + 1).flatMap((s) => STAGE_SETUP_FOCUS[s].systems)
 
 export const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
-export const BODY: Record<SeriesId, CareerCar['body']> = withClubs<CareerCar['body']>({ hothatch: 'hatch', kart: 'kart', vwclub: 'hatch', rally: 'rally', transit: 'hatch', offroad: 'rally', pickup: 'rally', suv: 'rally', touring: 'coupe', gt4: 'coupe', gt3: 'coupe', supercar: 'coupe', hypercar: 'coupe', endurance: 'proto', formula: 'formula', f3: 'formula', f2: 'formula', f1: 'formula' })
+export const BODY: Record<SeriesId, CareerCar['body']> = withClubs<CareerCar['body']>({ hothatch: 'hatch', kart: 'kart', vwclub: 'hatch', rally: 'rally', transit: 'hatch', offroad: 'rally', pickup: 'rally', suv: 'rally', touring: 'coupe', gt4: 'coupe', gt3: 'coupe', lmp3: 'proto', lmp2: 'proto', supercar: 'coupe', hypercar: 'coupe', endurance: 'proto', formula: 'formula', f3: 'formula', f2: 'formula', f1: 'formula' })

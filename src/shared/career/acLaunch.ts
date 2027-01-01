@@ -135,6 +135,11 @@ export function cspConditionKeys(timeMin: number, c: import('./conditions').Race
 }
 const b = (v: boolean) => (v ? 1 : 0)
 
+/** Sanitise a string written to an INI value (e.g. DRIVER_NAME): preserves UTF-8 accents, apostrophes and hyphens while stripping newlines and INI comment/delimiter chars. */
+export function sanitizeIniValue(value: string): string {
+  return String(value ?? '').replace(/[\r\n;#\[\]=]+/g, ' ').replace(/\s+/g, ' ').trim()
+}
+
 /** Spec for a session in the AC ini format. Single-session presets: one career session = one AC launch. */
 export function buildRaceIni(s: LaunchSpec): string {
   const solo = s.session === 'hotlap' || s.session === 'timeattack' || s.session === 'stage' || s.session === 'freeroam'
@@ -151,10 +156,10 @@ export function buildRaceIni(s: LaunchSpec): string {
     ...(s.twoReal?.active ? { __CM_CUSTOM_MODE: s.twoReal.mode } : {})
   }])
   const caps = s.balanceCaps
-  sec.push(['CAR_0', { SETUP: '', SKIN: s.car.skin ?? '', MODEL: '-', MODEL_CONFIG: '', ...safeBalance(s.player?.ballastKg, s.player?.restrictorPct, s.oneMake, null, Math.max(0, (s.stageRestrictorPct ?? 0) - Math.max(0, s.playerPartsReliefPct ?? 0)), caps), DRIVER_NAME: s.driverName, NATIONALITY: s.nationality ?? '' }])
+  sec.push(['CAR_0', { SETUP: '', SKIN: s.car.skin ?? '', MODEL: '-', MODEL_CONFIG: '', ...safeBalance(s.player?.ballastKg, s.player?.restrictorPct, s.oneMake, null, Math.max(0, (s.stageRestrictorPct ?? 0) - Math.max(0, s.playerPartsReliefPct ?? 0)), caps), DRIVER_NAME: sanitizeIniValue(s.driverName), NATIONALITY: s.nationality ?? '' }])
   grid.forEach((g, i) => sec.push([`CAR_${i + 1}`, {
     MODEL: g.model, SKIN: g.skin ?? '', SETUP: '', MODEL_CONFIG: '', AI_LEVEL: Math.round(g.aiLevel), AI_AGGRESSION: safeAiAggression(g.aiAggression, { trackType: s.trackType, model: g.model }),
-    DRIVER_NAME: g.driverName, NATIONALITY: '', ...safeBalance(g.ballastKg, g.restrictorPct, s.oneMake, null, Math.max(0, (s.stageRestrictorPct ?? 0) - Math.max(0, g.fieldReliefPct ?? 0)), caps)
+    DRIVER_NAME: sanitizeIniValue(g.driverName), NATIONALITY: '', ...safeBalance(g.ballastKg, g.restrictorPct, s.oneMake, null, Math.max(0, (s.stageRestrictorPct ?? 0) - Math.max(0, g.fieldReliefPct ?? 0)), caps)
   }]))
   const name = { practice: 'Practice', qualifying: 'Qualifying', race: 'Race', hotlap: 'Hotlap', timeattack: 'Time Attack', stage: 'Stage', freeroam: 'Free Roam' }[s.session]
   const session: Record<string, string | number> = { NAME: s.sessionName || name, TYPE: AC_SESSION_TYPE[s.session] }

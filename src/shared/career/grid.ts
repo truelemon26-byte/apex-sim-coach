@@ -24,7 +24,7 @@ import type { TrackType } from './catalog'
 export interface InstalledAcCar { id: string; skins: string[]; cls?: CarClass; name?: string; year?: number; tags?: string[]; bhp?: number; weightKg?: number; drivetrain?: 'FWD' | 'RWD' | 'AWD'; specs?: AcCarSpecs }
 
 /** Scanner classes that unambiguously belong to a series (used for loose matching of installed content). */
-export const LOOSE_CLASS: Partial<Record<SeriesId, CarClass[]>> = { kart: ['kart'], gt3: ['gt3'], gt4: ['gt4'], supercar: ['road-sport', 'gt4', 'gt3'], hypercar: ['hypercar', 'lmp2'], formula: ['formula', 'formula-junior'], f3: ['formula-junior', 'formula'], f2: ['formula'], f1: ['formula'], endurance: ['hypercar'], touring: ['touring', 'tcr'] }
+export const LOOSE_CLASS: Partial<Record<SeriesId, CarClass[]>> = { kart: ['kart'], gt3: ['gt3'], gt4: ['gt4'], lmp3: ['lmp3'], lmp2: ['lmp2'], supercar: ['road-sport', 'gt4', 'gt3'], hypercar: ['hypercar', 'lmp2'], formula: ['formula', 'formula-junior'], f3: ['formula-junior', 'formula'], f2: ['formula'], f1: ['formula'], endurance: ['hypercar'], touring: ['touring', 'tcr'] }
 
 /**
  * Every installed AC car folder that belongs to `series`. `grade` is the player's car grade: an S-class hot hatch is gridded
@@ -113,6 +113,8 @@ export interface BuildGridOptions {
   trackType?: TrackType | null
   /** v1.5.5 same spec as the player: maps an AI car folder to its folder for the player's upgrade stage (a Kunos stage variant), when installed */
   stageModel?: (model: string) => string
+  /** Real-world series: preferred installed AC folder per driver name (keeps team-mates in the same car). */
+  driverCars?: Record<string, string>
   /** v1.5.42: match each driver's car to their driving style (European / International seasons) */
   styleCars?: boolean
   /** v1.5.42: the player's current rival (by name): AI_AGGRESSION boosted above the rest of the field while he is the rival */
@@ -165,11 +167,14 @@ export function buildGrid(o: BuildGridOptions): GridPlan {
     : null
   const modelFor = (i: number): string => {
     if (o.oneMake || forceOneMake) return playerId
+    const realCar = o.driverCars?.[o.rivals[i].name]?.toLowerCase()
+    const realOk = !!realCar && pool.includes(realCar)
     const t = o.teamIds?.[i]
     if (t) {
-      if (!teamModel.has(t)) teamModel.set(t, pool[nextTeam++ % pool.length])
+      if (!teamModel.has(t)) teamModel.set(t, realOk ? realCar : pool[nextTeam++ % pool.length])
       return teamModel.get(t)!
     }
+    if (realOk) return realCar
     return styled ? styled[i] : pool[i % pool.length]
   }
   const installedIds = new Set(o.installed.map((c) => c.id.toLowerCase()))

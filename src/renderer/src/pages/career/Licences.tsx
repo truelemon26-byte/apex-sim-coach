@@ -68,7 +68,7 @@ export function Licences() {
           })}
         </Card>
       ))}
-      <div className="dim" style={{ fontSize: 11.5, gridColumn: '1 / -1' }}>Progress counts your real Challenge ladder: {ctx.programmeTests} programme tests (gate tests or Academy module exams) and {ctx.challenges} stages passed. Clean races and rally stages count career events. Touring and Formula need the Club licence; GT3/GT4 need National; Endurance needs International.</div>
+      <div className="dim" style={{ fontSize: 11.5, gridColumn: '1 / -1' }}>Progress counts your real Challenge ladder: {ctx.programmeTests} programme tests (gate tests or Academy module exams) and {ctx.challenges} stages passed. Clean races and rally stages count career events. Touring, Junior Formula and LMP3 need the Club licence (FIA Grade C); GT4, GT3, LMP2, F3 and F2 need National (FIA Grade B); Endurance Hypercar and F1 need International (FIA Grade A / Super Licence).</div>
     </div>
     </div>
   )

@@ -296,3 +296,61 @@ main.main:focus { outline: none; }
 main.main:focus-visible { outline: 2px solid var(--cyan, #2ee6ff); outline-offset: -2px; }
 [role="dialog"]:focus-visible { outline: 2px solid var(--cyan, #2ee6ff); outline-offset: 2px; }
 kbd { font-family: var(--mono, ui-monospace, monospace); font-size: 12px; padding: 1px 6px; border: 1px solid var(--line, rgba(255,255,255,0.2)); border-bottom-width: 2px; border-radius: 6px; background: rgba(255,255,255,0.04); }
+
+
+/* Branded motorsport email headers & subtle entrance animations */
+@keyframes apexEmailReveal {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes apexLogoPop {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+.email-reader-enter {
+  animation: apexEmailReveal 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.email-brand-header {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  transition: border-color 180ms ease, background 180ms ease;
+}
+.email-brand-logo-wrap {
+  width: 64px;
+  height: 40px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 7px;
+  flex: none;
+  animation: apexLogoPop 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.email-brand-logo {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.email-brand-monogram {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  flex: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .email-reader-enter,
+  .email-brand-logo-wrap {
+    animation: none;
+  }
+}

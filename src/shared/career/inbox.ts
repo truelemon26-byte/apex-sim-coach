@@ -8,7 +8,7 @@ import { rdPackageText } from './upgradeSystem'
 import { SERIES, SPONSORS, STAGE_LABEL, TEAMS, fmtCr, type SponsorDef } from './catalog'
 import { contractLabel, contractRemaining, sponsorClash, sponsorDeal, sponsorLength, sponsorLengths, sponsorOfferCopy, sponsorOfferOpen, sponsorSlotCount, type SponsorLengthId } from './sponsorCareer'
 import { MAKER_CLUBS, clubProgress, makerClubById } from './makerClubs'
-import { BRANCH_OFFERS, branchOfferStatus, type BranchOfferId } from './branches'
+import { BRANCH_OFFERS, branchOfferStatus, superLicenceStatus, type BranchOfferId } from './branches'
 import { calendarDate } from './calendar'
 import { daysBetween } from './conditions'
 import { CareerError, licenceGrade, news, nextStage, rng, signSponsor, signTeam, standings, teamOffers, tx, upgradeCost, type CareerState, type NewsItem, type Round, type Season } from './engine'
@@ -56,10 +56,20 @@ export type EmailAction =
   | { kind: 'reply'; options: string[] }
   /** v1.5.38 audit: answer a story email (dilemma) straight from the inbox */
   | { kind: 'story-choice'; dilemma: string; choice: string; label: string }
+export interface EmailBrand {
+  org: string
+  /** Display-only realistic sender address (no real email is ever sent). */
+  address: string
+  logo?: string
+  colour: string
+  badge?: string
+}
+
 export interface Email {
   id: string
   at: string
   from: { name: string; role: string }
+  brand?: EmailBrand
   category: InboxCategory
   filters: InboxFilter[]
   subject: string
@@ -335,11 +345,18 @@ export function buildInbox(st: CareerState): Email[] {
       actions: [{ kind: 'accept-sponsor', id: d.id, label: 'Renew' }, { kind: 'negotiate-sponsor', id: d.id, label: 'Counter' }, { kind: 'decline-offer', label: 'Decline' }], priority: 'high' })
   }
   for (const t of teamOffers(st)) { const e = teamOfferEmail(st, t, ib); if (e) out.push(e) }
-  // v1.5.45: Two-branch progression Team Offers (earned by winning P1 at National, European & International)
+  // Realistic career ladder Team Offers (earned via regional progression or 40 FIA Super Licence pts for F1)
   for (const bo of BRANCH_OFFERS) {
     if (branchOfferStatus(st, bo.id) !== 'pending') continue
     const srcShort = SERIES.find((s) => s.id === bo.sourceSeries)?.short ?? bo.sourceSeries
     const today = calendarDate(st)
+    const sl = bo.minSuperLicencePoints ? superLicenceStatus(st) : null
+    const reqMet = sl
+      ? `FIA Super Licence: ${sl.points}/${sl.required} pts (last 3 seasons) + F2 International`
+      : `${srcShort}: National (Top 3) ✓ · European (Top 3) ✓ · International (P1) ✓`
+    const body = sl
+      ? `With ${sl.points} FIA Super Licence points and your F2 International campaign, you qualify for Formula 1. ${bo.teamName} are offering you a works seat.`
+      : `Your results across National, European and International ${srcShort} have earned a step up. ${bo.teamName} are offering you a seat.`
     out.push({
       id: `branch-offer:${bo.id}`,
       at: `${today}T09:30:00.000Z`,
@@ -347,10 +364,10 @@ export function buildInbox(st: CareerState): Email[] {
       category: 'offer',
       filters: ['team', 'offers'],
       subject: `Team Offer · ${bo.title}`,
-      preview: `You swept National, European & International in ${srcShort}. Accept to unlock: ${bo.unlockSummary}.`,
+      preview: `${bo.teamName} offer (${bo.fiaGrade}). Accept to unlock: ${bo.unlockSummary}.`,
       sections: [
-        { kind: 'text', text: `Congratulations on winning National, European and International championships in ${srcShort}. ${bo.teamName} are offering you a seat to step up.` },
-        { kind: 'terms', title: 'Progression Offer', rows: [{ label: 'Team', value: bo.teamName }, { label: 'Unlocks', value: bo.unlockSummary }, { label: 'Requirement met', value: `${srcShort}: National ✓ · European ✓ · International ✓` }] }
+        { kind: 'text', text: body },
+        { kind: 'terms', title: 'Progression Offer', rows: [{ label: 'Team', value: bo.teamName }, { label: 'FIA Grade', value: bo.fiaGrade }, { label: 'Unlocks', value: bo.unlockSummary }, { label: 'Requirement met', value: reqMet }] }
       ],
       actions: [
         { kind: 'accept-branch-offer', id: bo.id, label: 'Accept Team Offer' },
@@ -412,8 +429,143 @@ export function buildInbox(st: CareerState): Email[] {
     })
   }
   const seen = new Set<string>()
-  return out.filter((e) => (seen.has(e.id) ? false : (seen.add(e.id), true))).sort((a, b) => b.at.localeCompare(a.at))
+  return out
+    .filter((e) => (seen.has(e.id) ? false : (seen.add(e.id), true)))
+    .map((e) => ({ ...e, brand: resolveEmailBrand(e, st) }))
+    .sort((a, b) => b.at.localeCompare(a.at))
 }
+
+const TEAM_BRAND_MAP: Record<string, { logo: string; domain: string; colour: string }> = {
+  'af corse': { logo: 'afcorse', domain: 'afcorse.it', colour: '#dc2626' },
+  'ferrari af corse': { logo: 'afcorse', domain: 'afcorse.it', colour: '#dc2626' },
+  'scuderia ferrari': { logo: 'ferrari', domain: 'scuderiaferrari.com', colour: '#e8002d' },
+  'scuderia ferrari hp': { logo: 'ferrari', domain: 'scuderiaferrari.com', colour: '#e8002d' },
+  'manthey racing': { logo: 'manthey', domain: 'manthey-racing.de', colour: '#22c55e' },
+  'team wrt': { logo: 'wrt', domain: 'w-racingteam.com', colour: '#2563eb' },
+  'bmw m team wrt': { logo: 'bmw-m', domain: 'w-racingteam.com', colour: '#2563eb' },
+  'akkodis asp': { logo: 'akkodis', domain: 'akkodis-asp.com', colour: '#00a19c' },
+  'craft-bamboo racing': { logo: 'craft', domain: 'craftbamboo.com', colour: '#f97316' },
+  'iron lynx': { logo: 'ironlynx', domain: 'ironlynx.it', colour: '#facc15' },
+  'garage 59': { logo: 'garage59', domain: 'garage59.co.uk', colour: '#f97316' },
+  'walkenhorst motorsport': { logo: 'walkenhorst', domain: 'walkenhorst-motorsport.de', colour: '#2563eb' },
+  'pfaff motorsports': { logo: 'pfaff', domain: 'pfaffmotorsports.com', colour: '#dc2626' },
+  'prema racing': { logo: 'prema', domain: 'premaracing.com', colour: '#dc2626' },
+  'art grand prix': { logo: 'art', domain: 'art-grandprix.com', colour: '#cbd5e1' },
+  'hitech': { logo: 'hitech', domain: 'hitechgp.co.uk', colour: '#e2e8f0' },
+  'hitech tgr': { logo: 'hitech', domain: 'hitechgp.co.uk', colour: '#e2e8f0' },
+  'mp motorsport': { logo: 'mp', domain: 'mpmotorsport.com', colour: '#f97316' },
+  'trident': { logo: 'trident', domain: 'tridentmotorsport.com', colour: '#2563eb' },
+  'trident motorsport': { logo: 'trident', domain: 'tridentmotorsport.com', colour: '#2563eb' },
+  'mercedes-amg petronas': { logo: 'mercedes', domain: 'mercedesamgf1.com', colour: '#27f4d2' },
+  'mercedes-amg petronas f1 team': { logo: 'mercedes', domain: 'mercedesamgf1.com', colour: '#27f4d2' },
+  'oracle red bull racing': { logo: 'redbullteam', domain: 'redbullracing.com', colour: '#3671c6' },
+  'mclaren formula 1 team': { logo: 'mclaren', domain: 'mclaren.com', colour: '#ff8000' },
+  'atlassian williams racing': { logo: 'williams', domain: 'williamsf1.com', colour: '#64c4ff' },
+  'bwt alpine f1 team': { logo: 'alpine', domain: 'alpinef1.com', colour: '#ff87bc' },
+  'aston martin aramco f1 team': { logo: 'aston-martin', domain: 'astonmartinf1.com', colour: '#229971' },
+  'moneygram haas f1 team': { logo: 'haas', domain: 'haasf1team.com', colour: '#b6babd' },
+  'audi revolut f1 team': { logo: 'audi', domain: 'audif1.com', colour: '#e11d48' },
+  'cadillac formula 1 team': { logo: 'cadillac', domain: 'cadillacf1team.com', colour: '#eab308' },
+  'tgr haas f1 team': { logo: 'haas', domain: 'haasf1team.com', colour: '#b6babd' },
+  'mclaren mastercard f1 team': { logo: 'mclaren', domain: 'mclaren.com', colour: '#ff8000' },
+  'atlassian williams f1 team': { logo: 'williams', domain: 'williamsf1.com', colour: '#64c4ff' },
+  'stake f1 team kick sauber': { logo: 'sauber', domain: 'sauber-group.com', colour: '#52e252' },
+  'visa cash app racing bulls f1 team': { logo: 'racing-bulls', domain: 'visacashapprb.com', colour: '#6692ff' },
+  'team dynamics': { logo: 'dynamics', domain: 'teamdynamics.co.uk', colour: '#ef4444' },
+  'west surrey racing': { logo: 'wsr', domain: 'wsr-racing.com', colour: '#2563eb' },
+  'motorbase performance': { logo: 'motorbase', domain: 'motorbaseperformance.co.uk', colour: '#facc15' },
+  'm-sport': { logo: 'msport', domain: 'm-sport.co.uk', colour: '#2563eb' },
+  'm-sport ford wrt': { logo: 'msport', domain: 'm-sport.co.uk', colour: '#2563eb' },
+  'toyota gazoo racing': { logo: 'tgr', domain: 'tgr-wrt.com', colour: '#e11d48' },
+  'toyota gazoo racing wrt': { logo: 'tgr', domain: 'tgr-wrt.com', colour: '#e11d48' },
+  'hyundai motorsport': { logo: 'hyundai-motorsport', domain: 'motorsport.hyundai.com', colour: '#0ea5e9' },
+  'hyundai shell mobis wrt': { logo: 'hyundai-motorsport', domain: 'motorsport.hyundai.com', colour: '#0ea5e9' },
+  'united autosports': { logo: 'elms', domain: 'unitedautosports.com', colour: '#0ea5e9' },
+  'rlr msport': { logo: 'elms', domain: 'rlrmsport.com', colour: '#38bdf8' },
+  'inter europol competition': { logo: 'elms', domain: 'intereuropolcompetition.com', colour: '#22c55e' },
+  'porsche penske motorsport': { logo: 'porsche', domain: 'porsche.com', colour: '#dc2626' },
+  'peugeot totalenergies': { logo: 'peugeot', domain: 'peugeot-sport.com', colour: '#38bdf8' },
+  'cadillac hertz team jota': { logo: 'cadillac', domain: 'cadillacracing.com', colour: '#eab308' },
+}
+
+const GOV_BRAND_MAP: Record<string, { domain: string; colour: string; badge: string }> = {
+  fia: { domain: 'fia.com', colour: '#1d4ed8', badge: 'FIA Official' },
+  aco: { domain: 'lemans.org', colour: '#2563eb', badge: 'ACO / Le Mans' },
+  sro: { domain: 'sro-motorsports.com', colour: '#0ea5e9', badge: 'SRO Motorsports' },
+  btcc: { domain: 'btcc.net', colour: '#ef4444', badge: 'TOCA · BTCC' },
+  'motorsport-uk': { domain: 'motorsportuk.org', colour: '#2563eb', badge: 'Motorsport UK' },
+  wec: { domain: 'fiawec.com', colour: '#0284c7', badge: 'FIA WEC' },
+  elms: { domain: 'europeanlemansseries.com', colour: '#f97316', badge: 'ELMS' },
+  wrc: { domain: 'wrc.com', colour: '#e11d48', badge: 'FIA WRC' },
+  f1: { domain: 'formula1.com', colour: '#e10600', badge: 'Formula 1' },
+  f2: { domain: 'fiaformula2.com', colour: '#0ea5e9', badge: 'FIA Formula 2' },
+  f3: { domain: 'fiaformula3.com', colour: '#f97316', badge: 'FIA Formula 3' },
+}
+
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 24) || 'motorsport'
+
+export function resolveEmailBrand(email: Email, st: CareerState): EmailBrand {
+  if (email.brand) return email.brand
+  // 1. Official Stewarding decision emails
+  const stewardSec = email.sections.find((s): s is Extract<EmailSection, { kind: 'steward-doc' }> => s.kind === 'steward-doc')
+  if (stewardSec) {
+    const logo = stewardSec.doc.bodyLogo || 'fia'
+    const g = GOV_BRAND_MAP[logo] ?? GOV_BRAND_MAP.fia
+    return { org: stewardSec.doc.body, address: `stewards@${g.domain}`, logo, colour: g.colour, badge: g.badge }
+  }
+  const fromLower = (email.from.name || '').trim().toLowerCase()
+  // 2. Real sponsors
+  const sp = SPONSORS.find((d) => d.name.toLowerCase() === fromLower || email.id.includes(`sponsor:${d.id}`))
+  if (sp) {
+    const logo = (sp as { logo?: string }).logo ?? slug(sp.name)
+    return { org: sp.name, address: `partnerships@${slug(sp.name)}.com`, logo, colour: sp.colour, badge: 'Official Partner' }
+  }
+  // 3. Real teams (by sender name, offer id, or active signed team)
+  const hitTeam = TEAM_BRAND_MAP[fromLower]
+  if (hitTeam) {
+    const local = email.category === 'offer' ? 'contracts' : 'racing'
+    return { org: email.from.name, address: `${local}@${hitTeam.domain}`, logo: hitTeam.logo, colour: hitTeam.colour, badge: email.category === 'offer' ? 'Seat Offer' : 'Team Desk' }
+  }
+  const catTeam = TEAMS.find((t) => t.name.toLowerCase() === fromLower || email.id === `offer:team:${t.id}`)
+  if (catTeam) {
+    const tb = TEAM_BRAND_MAP[catTeam.name.toLowerCase()]
+    return {
+      org: catTeam.name,
+      address: `contracts@${tb?.domain ?? slug(catTeam.name) + '.com'}`,
+      logo: tb?.logo ?? (catTeam as { logo?: string }).logo,
+      colour: catTeam.colour,
+      badge: 'Team Offer'
+    }
+  }
+  // 4. Active signed team for Race Engineer / Team emails
+  if (email.category === 'team') {
+    const signed = st.team ? TEAMS.find((t) => t.id === st.team!.id) : undefined
+    if (signed) {
+      const tb = TEAM_BRAND_MAP[signed.name.toLowerCase()]
+      return {
+        org: signed.name,
+        address: `race.engineering@${tb?.domain ?? slug(signed.name) + '.com'}`,
+        logo: tb?.logo ?? (signed as { logo?: string }).logo,
+        colour: signed.colour,
+        badge: 'Race Engineering'
+      }
+    }
+    return { org: 'Race Engineering', address: 'pitwall@apex-career.motorsport', logo: 'motorsport-uk', colour: '#38bdf8', badge: 'Pit Wall' }
+  }
+  // 5. League / Governing body / Series notices
+  if (email.category === 'league' || email.category === 'offer') {
+    const curSeries = st.seasons.find((s) => s.id === st.currentSeason)?.series
+    const logoKey = curSeries === 'f1' ? 'f1' : curSeries === 'f2' ? 'f2' : curSeries === 'f3' ? 'f3'
+      : curSeries === 'endurance' ? 'wec' : (curSeries === 'lmp2' || curSeries === 'lmp3') ? 'elms'
+      : (curSeries === 'gt3' || curSeries === 'gt4') ? 'sro' : curSeries === 'touring' ? 'btcc'
+      : curSeries === 'rally' ? 'wrc' : 'fia'
+    const g = GOV_BRAND_MAP[logoKey] ?? GOV_BRAND_MAP.fia
+    return { org: email.from.name, address: `sporting@${g.domain}`, logo: logoKey, colour: g.colour, badge: g.badge }
+  }
+  // 6. Rivals / Paddock
+  return { org: email.from.name, address: `${slug(email.from.name)}@paddock.motorsport`, colour: '#f59e0b', badge: 'Paddock' }
+}
+
 
 export const isUnread = (st: Pick<CareerState, 'inbox'>, id: string) => !inboxOf(st).read.includes(id)
 export function filterInbox(st: Pick<CareerState, 'inbox'>, mail: Email[], f: InboxFilter): Email[] {

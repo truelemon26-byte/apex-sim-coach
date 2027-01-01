@@ -290,9 +290,9 @@ export function previewUpgradeClass(own, def, patch, o = {}) {
 }
 /** Which career ladder branch governs a Pro series or Pro car. */
 export function proBranchForSeries(seriesId) {
-  if (seriesId === "gt4" || seriesId === "gt3") return "hothatch";
+  if (seriesId === "touring" || seriesId === "gt4" || seriesId === "gt3" || seriesId === "supercar" || seriesId === "hypercar" || seriesId === "endurance") return "hothatch";
   if (seriesId === "f3" || seriesId === "f2" || seriesId === "f1" || seriesId === "formula") return "kart";
-  if (seriesId === "touring" || seriesId === "endurance") return "rally";
+  if (seriesId === "rally") return "rally";
   if (isMakerClub(seriesId)) {
     const club = makerClubById(seriesId);
     return club ? proBranchForSeries(club.parent) : null;
@@ -302,22 +302,21 @@ export function proBranchForSeries(seriesId) {
 export function proBranchForCar(car) {
   const bySer = proBranchForSeries(car.series);
   if (bySer) return bySer;
-  if (["gt4", "gt3", "gte", "gt2"].includes(car.class)) return "hothatch";
+  if (["touring", "tcr", "gt4", "gt3", "gte", "gt2", "lmp2", "lmp3", "stock-car"].includes(car.class)) return "hothatch";
   if (["formula", "formula-junior", "historic-formula", "indycar"].includes(car.class)) return "kart";
-  if (["touring", "tcr", "lmp2", "lmp3", "stock-car"].includes(car.class)) return "rally";
   return null;
 }
 export var PRO_BRANCH_LABEL = {
-  hothatch: "Hot Hatch → GT ladder",
-  kart: "Karting → Formula / F1 ladder",
-  rally: "Rally → Touring & Endurance ladder"
+  hothatch: "Hot Hatch → Touring → GT → Endurance (Le Mans) ladder",
+  kart: "Karting → F4/FR → F3 → F2 → F1 (FIA Global Pathway)",
+  rally: "FIA Rally Pyramid (Rally5/4 → Rally3 → WRC Rally1)"
 };
 /** Which Pro branches the player has unlocked via accepted career-ladder offers. */
 export function unlockedProBranches(st) {
   const out = [];
-  if (branchOfferStatus(st, "hothatch-pro") === "accepted") out.push("hothatch");
-  if (branchOfferStatus(st, "kart-f3") === "accepted" || branchOfferStatus(st, "f3-f2") === "accepted" || branchOfferStatus(st, "f2-f1") === "accepted") out.push("kart");
-  if (branchOfferStatus(st, "rally-touring") === "accepted" || branchOfferStatus(st, "touring-endurance") === "accepted") out.push("rally");
+  if (branchOfferStatus(st, "hothatch-touring") === "accepted" || branchOfferStatus(st, "touring-gt4") === "accepted" || branchOfferStatus(st, "gt4-gt3") === "accepted" || branchOfferStatus(st, "gt3-endurance") === "accepted" || branchOfferStatus(st, "hothatch-pro") === "accepted") out.push("hothatch");
+  if (branchOfferStatus(st, "kart-formula") === "accepted" || branchOfferStatus(st, "formula-f3") === "accepted" || branchOfferStatus(st, "kart-f3") === "accepted" || branchOfferStatus(st, "f3-f2") === "accepted" || branchOfferStatus(st, "f2-f1") === "accepted") out.push("kart");
+  if (branchOfferStatus(st, "rally-wrc") === "accepted" || branchOfferStatus(st, "rally-touring") === "accepted" || branchOfferStatus(st, "touring-endurance") === "accepted") out.push("rally");
   return out;
 }
 /** Highest road/circuit car class unlocked by the player's licences (Pro still checks career ladder). */
