@@ -84,7 +84,7 @@ export function allCareerCars(modList: ModListEntry[] = []): CareerCar[] {
   const out = recCars()
   for (const m of modList) {
     if (!m || !m.carName || !m.series) continue
-    const idx = out.findIndex((c) => norm(c.name) === norm(m.carName))
+    const idx = out.findIndex((c) => norm(c.name) === norm(m.carName) || (MOD_DOWNLOADS[c.id]?.linkName !== undefined && norm(MOD_DOWNLOADS[c.id].linkName!) === norm(m.carName)))
     if (idx >= 0) { out[idx] = { ...out[idx], modUrl: m.url ?? out[idx].modUrl, acFolderGuess: m.acFolderGuess ?? out[idx].acFolderGuess }; continue }
     out.push({ id: `mod-${slug(m.carName)}`, series: m.series, tier: m.tier ?? 1, name: m.carName, era: 'mod', price: DEFAULT_PRICE[m.tier ?? 1] ?? 6600,
       drivetrain: 'FWD', class: m.series === 'kart' ? 'kart' : 'road', body: BODY[m.series], sims: [], modNote: 'Recommended mod — install it in Assetto Corsa, then rescan cars.',       modUrl: m.url, acFolderGuess: m.acFolderGuess })
@@ -131,7 +131,8 @@ function downloadNameHit(car: CareerCar, c: CarEntry): boolean {
   const dl = MOD_DOWNLOADS[car.id]
   if (!dl) return false
   const want = loose(dl.name)
-  if (!want || (loose(c.name) !== want && loose(c.id) !== loose(dl.folder))) return false
+  const legacy = dl.linkName ? loose(dl.linkName) === loose(c.name) : false
+  if (!want || (loose(c.name) !== want && !legacy && loose(c.id) !== loose(dl.folder))) return false
   if (c.brand && dl.brand && dl.brand !== 'Other' && loose(c.brand) !== loose(dl.brand) && !loose(c.brand).includes(loose(dl.brand)) && !loose(dl.brand).includes(loose(c.brand))) return false
   if (c.year && dl.year && Math.abs(c.year - Number(dl.year)) > 1) return false
   return true

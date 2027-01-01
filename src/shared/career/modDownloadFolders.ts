@@ -1,6 +1,6 @@
 // Assetto Corsa folder, ui name, brand and year of the mod each dealership card links to.
 // Taken from the linked Assetto World page (folder from its image path, the rest from its spec panel), checked 1 Jan 2027.
-export interface ModDownload { folder: string; name: string; brand: string; year: string }
+export interface ModDownload { folder: string; name: string; brand: string; year: string; linkName?: string }
 export const MOD_DOWNLOADS: Record<string, ModDownload> = {
   "hh-mini-jcw": { folder: "mini_cooper_johnworks_r56", name: "Mini John Cooper Works R56 2009", brand: "Mini", year: "2009" },
   "hh-polo-gts": { folder: "vw_polo_gti_2014", name: "Volkswagen Polo GTI 2014", brand: "Volkswagen", year: "2014" },
@@ -204,7 +204,7 @@ export const MOD_DOWNLOADS: Record<string, ModDownload> = {
   "road-aston-vantage-2018": { folder: "rtm_aston_vantage2018", name: "Aston Martin Vantage '18", brand: "Aston Martin", year: "2018" },
   "road-aston-dbs": { folder: "aston_martin_dbs", name: "Aston Martin DBS", brand: "Aston Martin", year: "2012" },
   "road-aston-vanquish": { folder: "pb_aston_vanquish_01", name: "Aston Martin V12 Vanquish", brand: "Aston Martin", year: "2001" },
-  "road-aston-vanquish-v12": { folder: "ad_am_vanquish_v12", name: "Aston Martin Vanquish V12", brand: "Aston Martin", year: "" },
+  "road-aston-vanquish-v12": { folder: "ad_am_vanquish_v12", name: "Aston Martin Vanquish (2012)", brand: "Aston Martin", year: "2012", linkName: "Aston Martin Vanquish V12" },
   "road-aston-db5": { folder: "manico_aston_martin_db5_64", name: "Aston Martin DB5 1964", brand: "Aston Martin", year: "1964" },
   "gt4-aston-vantage-gt4": { folder: "amr_v8_vantage_gt4_2019", name: "Aston Martin Vantage GT4 2019", brand: "Aston Martin", year: "2019" },
   "road-jaguar-project-8": { folder: "rw_jaguarxe_project8", name: "Jaguar XE SV Project 8", brand: "Jaguar", year: "2018" },

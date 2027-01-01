@@ -110,6 +110,8 @@ export function findInstalledCar(want: { id?: string; name: string; era?: string
   if (byFolder) return byFolder
   if (want.id === 'rally-595') return ac.find((c) => nameHit(want.name, c) && eraFits(want, c) && !/595ss|595 ss/i.test(c.id + ' ' + c.name))
   if (want.id === 'vw-beetle') return ac.find((c) => /beetle/i.test(c.id + ' ' + c.name) && /cup/i.test(c.id + ' ' + c.name) && eraFits(want, c))
+  // Keep the original mod-name match so this card does not pick up the 2001 Vanquish.
+  if (want.id === 'road-aston-vanquish-v12') return ac.find((c) => (nameHit('Aston Martin Vanquish V12', c) || normContent(c.name) === normContent(want.name)) && eraFits(want, c))
   return ac.find((c) => nameHit(want.name, c) && eraFits(want, c))
 }
 

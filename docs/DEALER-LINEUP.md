@@ -1,6 +1,6 @@
 # Dealership line-up
 
-Buyable cars: 447. Verified prices: 196. Flagged estimates: 251.
+Buyable cars: 447. Verified prices: 197. Flagged estimates: 250.
 
 Each table marks the column that matches the car: road, performance, race, rally, classic or prototype. A car is listed only when its download page was accepted. Gaps name models with no verified legit mod in this pass. No download link was invented.
 
@@ -54,7 +54,7 @@ Gap: no road, luxury, super or hyper car is listed for this maker.
 | Aston Martin DBS | 2010s |  | listed |  |  |  |  | New list price |
 | Aston Martin V12 Vanquish | 2000s |  | listed |  |  |  |  | Estimate |
 | Aston Martin V12 Vantage | 2010s |  | listed |  |  |  |  | New list price |
-| Aston Martin Vanquish V12 | Era not stated |  | listed |  |  |  |  | Estimate |
+| Aston Martin Vanquish (2012) | 2010s |  | listed |  |  |  |  | New list price |
 | Aston Martin Vantage | 2010s |  | listed |  |  |  |  | New list price |
 | Aston Martin Vantage GT4 | 2010s |  |  | listed |  |  |  | Estimate |
 
