@@ -60,19 +60,23 @@ export function Dealer() {
     <div>
       {tryoutPending(st) && <div style={{ marginBottom: 14 }}><TryoutLock what="The dealership is" /></div>}
       <Card hover={false} style={{ padding: 18 }}>
+        {manufacturer !== 'all' && <button type="button" className="btn sm" data-testid="dealer-back" onClick={() => { setManufacturer('all'); setCategory('all'); setEra('all') }} style={{ marginBottom: 14 }}>← Back to all brands</button>}
         <div className="row spread" style={{ gap: 12, alignItems: 'center' }}>
           <div>
             <div className="eyebrow">Dealership</div>
-            <h2 style={{ margin: '4px 0 0', fontSize: 24 }}>Cars for sale</h2>
+            <h2 style={{ margin: '4px 0 0', fontSize: 24 }}>{manufacturer === 'all' ? 'Cars for sale' : manufacturer}</h2>
           </div>
           <Credits value={st.credits} />
         </div>
+        {manufacturer === "all" && <>
         <div data-testid="dealer-brand-heroes" style={{ ...BRAND_HERO_GRID, marginTop: 14 }}>
           {DEALER_BRANDS.map((b, i) => {
             const count = carsForBrand(all.filter((c) => !c.dealerHidden), b.brand).length
             return <BrandHero key={b.id} id={b.id} brand={b.brand} title={b.title} line={`${count} car${count === 1 ? '' : 's'}`} colour={b.colour} locked={false} selected={manufacturer === b.brand} tall={false} delay={i * 0.02} testid={'dealer-brand-' + b.id} onClick={() => { setManufacturer(b.brand); setCategory('all'); setEra('all') }} />
           })}
         </div>
+        </>}
+        {manufacturer !== 'all' && <>
         <div className="dealer-filters" data-testid="dealer-filters">
           <label>Manufacturer
             <select className="input" data-testid="dealer-manufacturer" value={manufacturer} onChange={(e) => { setManufacturer(e.target.value); setCategory('all'); setEra('all') }}>
@@ -104,8 +108,10 @@ export function Dealer() {
         {brandDef?.brand === 'Go Karts' && <div className="dim" data-testid="kart-governing-body" style={{ fontSize: 12, marginTop: 10 }}>CIK-FIA, Commission Internationale de Karting. UK karting is governed by Motorsport UK. Official logos are not shown: FIA and Motorsport UK marks need prior written permission.</div>}
         {!st.garage && <div className="dealer-bays" data-testid="dealer-garage-needed">Buy a garage first. The dealer will not sell a car until you have a bay.</div>}
         {bay.cap && <div className="dealer-bays" data-testid="dealer-bays">{bay.cap.name}: {bay.cap.used} of {bay.cap.capacity} bays used. {bay.cap.free ? `${bay.cap.free} free bay${bay.cap.free === 1 ? '' : 's'} ready for a car.` : bay.cap.canAddBay ? 'No free bay. Buy an extra bay in the Garage.' : 'No free bay. Move up a garage tier in the Garage.'}</div>}
+        </>}
       </Card>
 
+        {manufacturer !== 'all' && <>
       <AnimatePresence mode="wait">
         <motion.div key={manufacturer + category + era + sort} variants={swap} initial="hidden" animate="show" exit="exit" className="grid" data-testid="series-cars" data-count={list.length} style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(330px, 1fr))', gap: 14, marginTop: 14 }}>
           {!list.length && <div data-testid="series-cars-empty" className="dim" style={{ fontSize: 13 }}>No cars match these filters.</div>}
@@ -184,6 +190,7 @@ export function Dealer() {
           })}
         </motion.div>
       </AnimatePresence>
+        </>}
 
       {/* v1.5.5 sell your cars back to the dealer for 50% of the price */}
       <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="dealer-sell">
