@@ -85,7 +85,7 @@ export const SUPER_LICENCE_POINTS_TABLE: Partial<Record<SeriesId, readonly numbe
   f2: [40, 40, 40, 30, 20, 10, 8, 6, 4, 3],
   f3: [30, 25, 20, 15, 12, 9, 7, 5, 3, 2],
   formula: [25, 20, 15, 10, 7, 5, 3, 2, 1],
-  endurance: [30, 24, 20, 16, 12, 10, 8, 6, 4, 2],
+  endurance: [30, 25, 20, 15, 12, 9, 7, 5, 3, 2],
   lmp2: [20, 16, 12, 10, 8, 6, 4, 2],
   lmp3: [10, 7, 5, 3, 2, 1],
   gt3: [15, 12, 10, 7, 5, 3, 2, 1],

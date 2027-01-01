@@ -49,7 +49,7 @@ export var enduranceOf = st => st.endurance ?? {
 export var activeEndurance = st => enduranceOf(st).seasons.find(s => !s.done) ?? null;
 /** BTCC touring cars and GT4 / GT3 cars may enter the Endurance Series. */
 export function isEnduranceSeriesCar(car) {
-  return car.series === "touring" || car.series === "gt4" || car.series === "gt3" || car.class === "gt3" || car.class === "gt4" || car.class === "touring";
+  return car.series === "touring" || car.series === "gt4" || car.series === "gt3" || car.series === "lmp3" || car.series === "lmp2" || car.series === "endurance" || car.class === "gt3" || car.class === "gt4" || car.class === "gte" || car.class === "gt2" || car.class === "gt1" || car.class === "touring" || car.class === "lmp3" || car.class === "lmp2" || car.class === "lmp1" || car.class === "lmh" || car.class === "lmdh";
 }
 export function ownedEnduranceCars(st) {
   const catalog = allCareerCars(st.modList);

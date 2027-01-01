@@ -40,8 +40,9 @@ export function roundsFor(series: SeriesId | string, tier: number, level: Learni
   const t = (Math.min(4, Math.max(1, Math.round(tier))) as 1 | 2 | 3 | 4)
   const lv: LearningLevel = level === 'casual' || level === 'pro' ? level : 'semipro'
   if (isRallySeries(series)) return RALLY_ROUNDS[t][lv]
-  const n = CIRCUIT_ROUNDS[t][lv] + (series === 'endurance' ? ENDURANCE_OFFSET : 0)
-  return Math.max(MIN_ROUNDS + (series === 'endurance' ? 1 : 0), n)
+  const isEndurance = series === 'endurance' || series === 'lmp2' || series === 'lmp3'
+  const n = CIRCUIT_ROUNDS[t][lv] + (isEndurance ? ENDURANCE_OFFSET : 0)
+  return Math.max(MIN_ROUNDS + (isEndurance ? 1 : 0), n)
 }
 
 /** Plain-English line for the season planner. */

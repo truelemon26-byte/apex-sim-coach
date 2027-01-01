@@ -280,13 +280,13 @@ export const CAREER_CARS: CareerCar[] = [
   { id: 'hc-ferrari-fxx-k', series: 'hypercar', tier: 3, name: 'Ferrari FXX K', era: 'Kunos stock', price: 230000, drivetrain: 'RWD', class: 'hypercar', body: 'coupe',
     sims: [AC(['ks_ferrari_fxx_k'], 'dlc')] },
   // v1.5.45 Single-Seater Karting → F3 → F2 → F1 ladder (verified Kunos stock folders from acStock.ts)
-  { id: 'f3-tatuus-fa01', series: 'f3', tier: 2, name: 'Tatuus FA01', era: 'Kunos stock', price: 38000, drivetrain: 'RWD', class: 'formula-junior', body: 'formula',
+  { id: 'f3-tatuus-fa01', series: 'formula', tier: 2, name: 'Tatuus FA01', era: 'Kunos stock', price: 38000, drivetrain: 'RWD', class: 'formula-junior', body: 'formula',
     sims: [AC(['tatuusfa1'], 'base')] },
-  { id: 'f3-lotus-exos-125', series: 'f3', tier: 2, name: 'Lotus Exos T125', era: 'Kunos stock', price: 58000, drivetrain: 'RWD', class: 'formula', body: 'formula',
+  { id: 'f3-lotus-exos-125', series: 'f2', tier: 3, name: 'Lotus Exos T125', era: 'Kunos stock', price: 58000, drivetrain: 'RWD', class: 'formula', body: 'formula',
     sims: [AC(['lotus_exos_125'], 'base')] },
   { id: 'f2-lotus-exos-125-s1', series: 'f2', tier: 3, name: 'Lotus Exos T125 S1', era: 'Kunos stock', price: 95000, drivetrain: 'RWD', class: 'formula', body: 'formula',
     sims: [AC(['lotus_exos_125_s1'], 'base')] },
-  { id: 'f2-lotus-98t', series: 'f2', tier: 3, name: 'Lotus 98T', era: 'Kunos stock', price: 110000, drivetrain: 'RWD', class: 'formula', body: 'formula',
+  { id: 'f2-lotus-98t', series: 'f1', tier: 3, name: 'Lotus 98T', era: 'Kunos stock', price: 110000, drivetrain: 'RWD', class: 'formula', body: 'formula',
     sims: [AC(['lotus_98t'], 'base')] },
   { id: 'f1-ferrari-312t', series: 'f1', tier: 3, name: 'Ferrari 312T', era: 'Kunos stock', price: 160000, drivetrain: 'RWD', class: 'formula', body: 'formula',
     sims: [AC(['ferrari_312t'], 'base')] },
@@ -327,7 +327,7 @@ export const CAREER_CARS: CareerCar[] = [
   // Classic VW
   { id: 'vw-beetle', series: 'vwclub', tier: 1, name: 'Volkswagen New Beetle Cup', era: '1999–2000', price: 6200, drivetrain: 'FWD', class: 'touring', body: 'beetle',
     sims: [AMS2('Volkswagen Fusca', [['fusca']], 'base', { note: 'AMS2 "Copa Fusca", "Fusca Classic FL" or "Fusca Hot Cars" (the Brazilian Beetle).' })], modNote: 'No stock VW in Assetto Corsa — link a mod, or drive the Fusca in AMS2.' },
-  { id: 'vw-gol', series: 'vwclub', tier: 1, name: 'VW Gol classic', era: '1980s', price: 6500, drivetrain: 'FWD', class: 'touring', body: 'hatch',
+  { id: 'vw-gol', series: 'vwclub', tier: 1, name: 'VW Gol classic', era: '1980s', price: 6500, drivetrain: 'FWD', class: 'road', body: 'hatch',
     sims: [AMS2('Volkswagen Gol', [['gol']], 'base', { note: 'AMS2 "Gol Classic B/FL" or "Gol Hot Cars".' })], modNote: 'No stock VW in Assetto Corsa — link a mod, or drive in AMS2.' },
   { id: 'vw-polo-classic', series: 'vwclub', tier: 1, name: 'VW Polo (classic)', era: '1980s–90s', price: 6300, drivetrain: 'FWD', class: 'road', body: 'hatch',
     sims: [], modNote: 'No stock classic Polo in AC or AMS2 — link an installed mod car.' },
@@ -337,7 +337,7 @@ export const CAREER_CARS: CareerCar[] = [
     sims: [], modNote: 'No stock Golf in AC or AMS2 — link an installed mod car.' },
   { id: 'vw-golf-mk2', series: 'vwclub', tier: 2, name: 'VW Golf Mk2 GTI 16V', era: '1985–91', price: 14000, drivetrain: 'FWD', class: 'road', body: 'hatch',
     sims: [], modNote: 'No stock Golf in AC or AMS2 — link an installed mod car.' },
-  { id: 'vw-passat', series: 'vwclub', tier: 2, name: 'VW Passat classic', era: '1980s', price: 11000, drivetrain: 'FWD', class: 'touring', body: 'coupe',
+  { id: 'vw-passat', series: 'vwclub', tier: 2, name: 'VW Passat classic', era: '1980s', price: 11000, drivetrain: 'FWD', class: 'road', body: 'coupe',
     sims: [AMS2('Volkswagen Passat Classic', [['passat']], 'base', { note: 'AMS2 "Passat Classic B/FL" or "Passat Hot Cars".' })], modNote: 'No stock VW in Assetto Corsa — link a mod, or drive in AMS2.' },
   { id: 'vw-scirocco', series: 'vwclub', tier: 3, name: 'VW Scirocco (Mk1/Mk2)', era: '1974–92', price: 19000, drivetrain: 'FWD', class: 'road', body: 'coupe',
     sims: [], modNote: 'No stock Scirocco in AC or AMS2 — link an installed mod car.' },
@@ -364,7 +364,7 @@ CAREER_CARS.push(...DRIVE_DEALER_CARS)
   for (const raw of SPECIAL_SERIES_DEALER_CARS as unknown as CareerCar[]) {
     if (have.has(raw.id)) continue
     const folder = raw.acFolderGuess ?? ''
-    const series = raw.id.startsWith('transit-') ? 'transit' : (seriesForFolder(folder) ?? 'offroad')
+    const series = raw.id.startsWith('transit-') ? 'transit' : raw.id === 'offroad-merc-g63' ? 'suv' : raw.id === 'offroad-toyota-hilux-revo' ? 'pickup' : (seriesForFolder(folder) ?? 'offroad')
     CAREER_CARS.push({ ...raw, series })
     have.add(raw.id)
   }
@@ -728,7 +728,7 @@ export const CHAMPIONSHIP_BASE = 25000
 export const CHAMPIONSHIP_TIER = [1, 1.75, 3, 5.5] as const
 export const CHAMPIONSHIP_PLACE = [1, 0.55, 0.3] as const
 export const SERIES_PRIZE_FACTOR: Record<string, number> = {
-  kart: 0.75, hothatch: 1, vwclub: 1, rally: 1.15, transit: 0.9, offroad: 1.2, pickup: 1.25, suv: 1.35, touring: 1.5, gt4: 2.2, formula: 3.2, gt3: 3.6, endurance: 4.2
+  kart: 0.75, transit: 0.9, hothatch: 1, vwclub: 1, rally: 1.15, offroad: 1.2, pickup: 1.25, suv: 1.35, touring: 1.5, formula: 1.8, gt4: 2.2, supercar: 2.4, f3: 2.8, lmp3: 3.0, gt3: 3.6, lmp2: 3.9, f2: 4.0, hypercar: 4.2, endurance: 4.5, f1: 5.5
 }
 export function championshipPrize(series: string, tier: number, position: number): number {
   if (position < 1 || position > 3) return 0
@@ -792,7 +792,7 @@ export const SPONSOR_BAILOUT = { amount: 2500, threshold: 400 }
 /** v1.5.5: cars sell for 50% of the purchase price and 50% of upgrades (engine.ts sellValue) */
 export const RESALE = { car: 0.5, upgrades: 0.5 }
 /** Travel multiplier by series: karts fit in a van with no trailer. */
-export const SERIES_TRAVEL: Record<SeriesId, number> = withClubs({ hothatch: 1, kart: 0.5, vwclub: 1, rally: 1.1, transit: 1, offroad: 1.2, pickup: 1.25, suv: 1.3, touring: 1.2, gt4: 1.5, gt3: 2, lmp3: 2.1, lmp2: 2.3, supercar: 1.8, hypercar: 2.4, endurance: 2.5, formula: 1.8, f3: 1.5, f2: 2, f1: 2.8 })
+export const SERIES_TRAVEL: Record<SeriesId, number> = withClubs({ hothatch: 1, kart: 0.5, vwclub: 1, rally: 1.1, transit: 1, offroad: 1.2, pickup: 1.25, suv: 1.3, touring: 1.2, gt4: 1.5, gt3: 2, lmp3: 2.1, lmp2: 2.3, supercar: 1.8, hypercar: 2.4, endurance: 2.5, formula: 1.4, f3: 1.8, f2: 2.1, f1: 2.8 })
 
 /** Setup systems unlocked at a stage (cumulative: a Stage 2 car also gets Street and Stage 1 advice). */
 export const unlockedSystems = (stage: Stage) => STAGES.slice(0, STAGES.indexOf(stage) + 1).flatMap((s) => STAGE_SETUP_FOCUS[s].systems)

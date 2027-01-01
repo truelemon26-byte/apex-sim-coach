@@ -34,12 +34,19 @@ export const DEFAULT_STARTING_AGE = 16
 export const SERIES_MIN_AGE: Partial<Record<SeriesId, number>> = {
   kart: 14,
   hothatch: 14,
+  vwclub: 14,
+  transit: 16,
+  offroad: 16,
+  pickup: 16,
+  suv: 16,
   rally: 16,
   touring: 16,
   gt4: 16,
+  supercar: 16,
   gt3: 16,
   lmp3: 16,
   lmp2: 17,
+  hypercar: 17,
   endurance: 17,
   formula: 15, // FIA F4
   f3: 16,      // FIA F3

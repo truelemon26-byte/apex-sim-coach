@@ -19,6 +19,13 @@ export interface SeriesBudget {
 export const SERIES_SEASON_BUDGET: Partial<Record<SeriesId, SeriesBudget>> = {
   kart: { series: 'kart', seasonEntryFee: 400, perRoundRunningCost: 80, realWorldRef: 'National/European karting £15k-£60k/yr (scaled)' },
   hothatch: { series: 'hothatch', seasonEntryFee: 750, perRoundRunningCost: 140, realWorldRef: 'One-make club championship (scaled)' },
+  vwclub: { series: 'vwclub', seasonEntryFee: 750, perRoundRunningCost: 140, realWorldRef: 'One-make classic club championship (scaled)' },
+  transit: { series: 'transit', seasonEntryFee: 600, perRoundRunningCost: 110, realWorldRef: 'Clubman commercial van trophy (scaled)' },
+  offroad: { series: 'offroad', seasonEntryFee: 900, perRoundRunningCost: 160, realWorldRef: 'Club 4x4 trial & raid series (scaled)' },
+  pickup: { series: 'pickup', seasonEntryFee: 1000, perRoundRunningCost: 180, realWorldRef: 'Pickup & utility truck trophy (scaled)' },
+  suv: { series: 'suv', seasonEntryFee: 1200, perRoundRunningCost: 200, realWorldRef: 'Performance SUV club series (scaled)' },
+  supercar: { series: 'supercar', seasonEntryFee: 3000, perRoundRunningCost: 400, realWorldRef: 'Supercar club track championship (scaled)' },
+  hypercar: { series: 'hypercar', seasonEntryFee: 5500, perRoundRunningCost: 650, realWorldRef: 'Hypercar invitational track series (scaled)' },
   touring: { series: 'touring', seasonEntryFee: 1800, perRoundRunningCost: 260, realWorldRef: 'National TCR / BTCC budget (scaled)' },
   gt4: { series: 'gt4', seasonEntryFee: 2800, perRoundRunningCost: 380, realWorldRef: 'GT4 customer racing budget (scaled)' },
   gt3: { series: 'gt3', seasonEntryFee: 4500, perRoundRunningCost: 550, realWorldRef: 'GT3 Pro-Am / Pro budget (scaled)' },
