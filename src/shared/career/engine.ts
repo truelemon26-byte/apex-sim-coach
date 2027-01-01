@@ -218,6 +218,8 @@ export interface CareerState {
   realism?: import('./driverRealism').DriverRealismState
   /** Funding, scholarships, driver manager, manufacturer academy, reserve role, shootouts & team orders. */
   funding?: import('./fundingAndContracts').FundingContractsState
+  /** Racing realism: rolling 12-month licence penalty points, race bans, injuries, training & pit strategy. */
+  racingRealism?: import('./racingRealism').RacingRealismState
 }
 
 // ───────────────────────────── v1.5.1 sponsor try-out (types + gate; the logic lives in tryout.ts)

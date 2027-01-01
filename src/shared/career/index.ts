@@ -105,3 +105,4 @@ export * from './lmpFormulaCars'
 
 export * from './driverRealism'
 export * from './fundingAndContracts'
+export * from './racingRealism'
