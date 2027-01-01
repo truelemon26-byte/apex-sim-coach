@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { FORMULA_TEAMS, formulaTeamById, formulaTeamsFor } from './formulaTeams'
+import { FORMULA_TEAMS, formulaTeamById, formulaTeamsFor, isF12026SpModFolder } from './formulaTeams'
 export var rx = p => new RegExp(p, "i");
 export var haystack = c => [c.id, c.name ?? "", c.brand ?? ""].join(" ");
 /** Index of the first pattern that matches, or -1. Lower index = more preferred pattern. */
@@ -103,7 +103,7 @@ export function distributeFieldLiveries(skins, slotCount, reserved = [], roundIn
     length: slotCount
   }, (_, i) => pool[i % pool.length]);
 }
-export function resolveTeamCar(team, installed = [], o = {}) {
+export function resolveTeamCar(team: any, installed: readonly { id: string; name?: string; brand?: string; skins?: string[] }[] = [], o: any = {}): { teamId: string; series: string; kind: string; name: string; model: string | null; skin: string | null; installed: boolean; fallback: boolean; fallbackCarId: string | null; author?: string | null; note: string } {
   const base = {
     teamId: team.id,
     series: team.series,
@@ -116,15 +116,20 @@ export function resolveTeamCar(team, installed = [], o = {}) {
       for (const c of installed) if (patternRank(formulaTeamById("f1-redbull").car.modelPatterns, haystack(c)) >= 0 && !/racing.?bulls|vcarb/i.test(haystack(c))) exclude.add(c.id.toLowerCase());
     }
     const hit = bestModel(team, installed, exclude);
-    if (hit) return {
-      ...base,
-      model: hit.car.id,
-      skin: bestSkin(team.car.skinPatterns, hit.car.skins),
-      installed: true,
-      fallback: false,
-      fallbackCarId: null,
-      note: team.brand + " team car: " + (hit.car.name ?? hit.car.id) + "."
-    };
+    if (hit) {
+      const spMod = isF12026SpModFolder(hit.car.id);
+      const author = spMod ? "SP Mod" : team.car.author ?? null;
+      return {
+        ...base,
+        model: hit.car.id,
+        skin: bestSkin(team.car.skinPatterns, hit.car.skins),
+        installed: true,
+        fallback: false,
+        fallbackCarId: null,
+        ...(author ? { author } : {}),
+        note: team.brand + " team car: " + (spMod ? team.car.name + " (SP Mod)" : (hit.car.name ?? hit.car.id)) + "."
+      };
+    }
     const archive = team.car.archives[0];
     return {
       ...base,
@@ -162,7 +167,7 @@ export function resolveTeamCar(team, installed = [], o = {}) {
   };
 }
 /** Resolve every team car in a series (or all formula teams). */
-export function resolveFormulaTeamCars(installed = [], series, o = {}) {
+export function resolveFormulaTeamCars(installed: readonly { id: string; name?: string; brand?: string; skins?: string[] }[] = [], series?: string, o: any = {}) {
   return (series ? formulaTeamsFor(series) : [...FORMULA_TEAMS]).map(t => resolveTeamCar(t, installed, o));
 }
 /** Re-resolve a previously stored car (e.g. on a contract) so a car installed later is picked up. */

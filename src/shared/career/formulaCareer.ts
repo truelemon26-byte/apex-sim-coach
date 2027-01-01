@@ -273,18 +273,22 @@ export function resolveLoanedFormulaCar(st, carUid, installedCars) {
     careerCar: found ? {
       ...found,
       name: resolvedCar.name,
-      series: seriesId
+      series: seriesId,
+      ...(seriesId === "f1" ? { era: "2026", dealerHidden: true } : {}),
+      ...(resolvedCar.author ? { credit: { ...(found.credit ?? {}), author: resolvedCar.author } } : {})
     } : {
       id: resolvedCar.model ?? loan.loanId,
       name: resolvedCar.name,
       series: seriesId,
       tier: seriesId === "f1" ? 4 : seriesId === "f2" ? 3 : 2,
-      era: "2025",
+      era: seriesId === "f1" ? "2026" : "2025",
       class: "formula",
       body: "formula",
       sims: [],
       price: 0,
-      drivetrain: "RWD"
+      drivetrain: "RWD",
+      ...(seriesId === "f1" ? { dealerHidden: true } : {}),
+      ...(resolvedCar.author ? { credit: { author: resolvedCar.author } } : {})
     },
     model: resolvedCar.model,
     skin: resolvedCar.skin

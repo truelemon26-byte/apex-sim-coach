@@ -19,6 +19,7 @@ import { assignStyleCars, carBiasOf, fieldReliefPct, rivalAggressionRaw, styleOf
 import type { DrivingStyle } from './driverPersona'
 import { STYLE_AGGRESSION, STYLE_PACE } from './driverPersona'
 import type { TrackType } from './catalog'
+import { resolveFormulaTeamCars } from './formulaTeamCars'
 
 /** An installed AC car. The optional fields feed the performance index (src/shared/career/perf.ts). */
 export interface InstalledAcCar { id: string; skins: string[]; cls?: CarClass; name?: string; year?: number; tags?: string[]; bhp?: number; weightKg?: number; drivetrain?: 'FWD' | 'RWD' | 'AWD'; specs?: AcCarSpecs }
@@ -49,6 +50,9 @@ export function classPool(series: SeriesId, careerCars: CareerCar[], links: Reco
     for (const c of installed) if (c.cls === 'lmp2' || c.cls === 'lmp3') enduranceBlocked.add(c.id.toLowerCase())
   }
   for (const c of installed) if (c.cls && loose.includes(c.cls) && !enduranceBlocked.has(c.id.toLowerCase())) ids.add(c.id.toLowerCase())
+  if (series === 'f1') {
+    for (const r of resolveFormulaTeamCars(installed, 'f1')) if (r.model) ids.add(r.model.toLowerCase())
+  }
   for (const id of enduranceBlocked) ids.delete(id)
   return [...ids].sort()
 }

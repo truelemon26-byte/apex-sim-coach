@@ -214,9 +214,29 @@ export var FORMULA_TIER_DEFAULTS = {
     }
   }
 };
-export var f1Car = (name, archives, modelPatterns, skinPatterns) => ({
+/** Exact SP Mod F1 2026 Assetto Corsa car folders per F1 career team (F1 career mode only; never in the dealership). */
+export var F1_2026_SPMOD_TEAM_FOLDERS = {
+  "f1-mercedes": "f1_2026_w17",
+  "f1-mclaren": "f1_2026_mcl40",
+  "f1-redbull": "f1_2026_rb22",
+  "f1-ferrari": "f1_2026_sf26b",
+  "f1-racingbulls": "f1_2026_vcarb03",
+  "f1-williams": "f1_2026_fw48",
+  "f1-astonmartin": "f1_2026_amr26b",
+  "f1-alpine": "f1_2026_a526B",
+  "f1-haas": "f1_2026_vf26",
+  "f1-audi": "f1_2026_r26",
+  "f1-cadillac": "f1_2026_mac26"
+};
+export var F1_2026_SPMOD_FOLDERS = new Set([
+  ...Object.values(F1_2026_SPMOD_TEAM_FOLDERS).map(f => f.toLowerCase()),
+  "f1_2026_sf26"
+]);
+export var isF12026SpModFolder = folder => typeof folder === "string" && F1_2026_SPMOD_FOLDERS.has(folder.trim().toLowerCase());
+export var f1Car = (name, archives, modelPatterns, skinPatterns, author = "SP Mod") => ({
   kind: "team",
   name,
+  author,
   archives,
   modelPatterns,
   skinPatterns,
@@ -251,7 +271,7 @@ export var F1$1 = [{
   preferredAttitude: "professional",
   philosophy: "Data-led and methodical: clean execution, tyre management and a calm, professional public image.",
   drivers: ["Kimi Antonelli","George Russell"],
-  car: f1Car("Mercedes F1 2025", ["asw-mercedes_2025.7z", "asw-f1-2026-mercedes-amg-w17-e-performance.zip"], ["f1_mercedes_202[5-9]", "mercedes_w17", "mercedes.*w17", "(^|[^a-z])w17([^0-9]|$)", "mercedes.*202[5-9]"], ["mercedes", "petronas", "antonelli", "russell"])
+  car: f1Car("Mercedes-AMG F1 W17", ["F1 2026 W17 v1.5.rar", "asw-mercedes_2025.7z", "asw-f1-2026-mercedes-amg-w17-e-performance.zip"], ["^f1_2026_w17(?:\\s|$)", "f1_mercedes_202[5-9]", "mercedes_w17", "mercedes.*w17", "(^|[^a-z])w17([^0-9]|$)", "mercedes.*202[5-9]"], ["antonelli", "russell", "mercedes", "petronas"], "SP Mod")
 }, {
   id: "f1-mclaren",
   name: "McLaren Mastercard F1 Team",
@@ -263,7 +283,7 @@ export var F1$1 = [{
   preferredAttitude: "loyal-team-player",
   philosophy: "Papaya rules: two equal drivers, fair racing between teammates and a collaborative, engineering-first culture.",
   drivers: ["Lando Norris","Oscar Piastri"],
-  car: f1Car("McLaren MCL39", ["asw-f1-2025-mclaren-mcl39.zip"], ["mclaren_mcl39", "mcl39", "mclaren.*mcl3"], ["mclaren"])
+  car: f1Car("McLaren MCL40", ["F1 2026 MCL40 v1.4.rar", "asw-f1-2025-mclaren-mcl39.zip"], ["^f1_2026_mcl40(?:\\s|$)", "mclaren_mcl39", "mcl39", "mclaren.*mcl3"], ["norris", "piastri", "mclaren"], "SP Mod")
 }, {
   id: "f1-redbull",
   name: "Oracle Red Bull Racing",
@@ -275,7 +295,7 @@ export var F1$1 = [{
   preferredAttitude: "confident",
   philosophy: "Aggressive, high-commitment driving built around a lead driver; relentless standards and fast, decisive strategy.",
   drivers: ["Max Verstappen","Isack Hadjar"],
-  car: f1Car("Red Bull RB21", ["red_bull_rb21.rar"], ["red_bull_rb2", "rb2[1-9]", "red.?bull.*rb"], ["red.?bull", "oracle"])
+  car: f1Car("Red Bull RB22", ["F1 2026 RB22 v1.4.rar", "red_bull_rb21.rar"], ["^f1_2026_rb22(?:\\s|$)", "red_bull_rb2", "rb2[1-9]", "red.?bull.*rb"], ["verstappen", "hadjar", "red.?bull", "oracle"], "SP Mod")
 }, {
   id: "f1-ferrari",
   name: "Scuderia Ferrari HP",
@@ -287,7 +307,7 @@ export var F1$1 = [{
   preferredAttitude: "confident",
   philosophy: "Passionate racing heritage with huge expectation: bold qualifying pace, racecraft and pride in the Scuderia.",
   drivers: ["Charles Leclerc","Lewis Hamilton"],
-  car: f1Car("Ferrari SF-25", ["asw-f1-2025-ferrari-sf-25.zip"], ["ferrari_sf[-_ ]?25", "sf[-_ ]?25", "ferrari.*sf[-_ ]?2[4-9]", "sf[-_ ]?24"], ["ferrari", "hamilton", "leclerc"])
+  car: f1Car("Ferrari SF-26", ["F1 2026 SF-26b.rar", "F1 2026 SF-26 v1.5.rar", "asw-f1-2025-ferrari-sf-25.zip"], ["^f1_2026_sf26b(?:\\s|$)", "^f1_2026_sf26(?:\\s|$)", "ferrari_sf[-_ ]?25", "sf[-_ ]?25", "ferrari.*sf[-_ ]?2[4-9]", "sf[-_ ]?24"], ["leclerc", "hamilton", "ferrari"], "SP Mod")
 }, {
   id: "f1-racingbulls",
   name: "Visa Cash App Racing Bulls F1 Team",
@@ -299,7 +319,7 @@ export var F1$1 = [{
   preferredAttitude: "confident",
   philosophy: "Red Bull junior team: bold, attacking young drivers who take chances and learn fast.",
   drivers: ["Liam Lawson","Arvid Lindblad"],
-  car: f1Car("Racing Bulls", [], ["racing.?bulls", "vcarb", "alphatauri", "(^|[^a-z])rb(?!2[1-9])"], ["racing.?bulls", "visa", "cash.?app"])
+  car: f1Car("Racing Bulls VCARB 03", ["F1 2026 VCARB03.rar"], ["^f1_2026_vcarb03(?:\\s|$)", "racing.?bulls", "vcarb", "alphatauri", "(^|[^a-z])rb(?!2[1-9])"], ["lawson", "lindblad", "racing.?bulls", "visa", "cash.?app"], "SP Mod")
 }, {
   id: "f1-williams",
   name: "Atlassian Williams F1 Team",
@@ -311,7 +331,7 @@ export var F1$1 = [{
   preferredAttitude: "professional",
   philosophy: "Rebuilding independent team: disciplined racecraft, consistency and steady development.",
   drivers: ["Alexander Albon","Carlos Sainz Jr."],
-  car: f1Car("Williams FW47", ["asw-f1-2025-williams-fw47.zip"], ["fw4[7-9]", "williams.*fw"], ["williams", "atlassian"])
+  car: f1Car("Williams FW48", ["F1 2026 FW48 v1.1.rar", "asw-f1-2025-williams-fw47.zip"], ["^f1_2026_fw48(?:\\s|$)", "fw4[7-9]", "williams.*fw"], ["albon", "sainz", "williams", "atlassian"], "SP Mod")
 }, {
   id: "f1-astonmartin",
   name: "Aston Martin Aramco F1 Team",
@@ -323,7 +343,7 @@ export var F1$1 = [{
   preferredAttitude: "professional",
   philosophy: "Factory project aiming upward: technical feedback, consistency and measured racecraft.",
   drivers: ["Fernando Alonso","Lance Stroll"],
-  car: f1Car("Aston Martin AMR25", ["asw-f1-2025-aston-martin-amr25.zip"], ["amr2[5-9]", "aston.*amr"], ["aston", "aramco"])
+  car: f1Car("Aston Martin AMR26", ["F1 2026 AMR26 v2.rar", "asw-f1-2025-aston-martin-amr25.zip"], ["^f1_2026_amr26b(?:\\s|$)", "^f1_2026_amr26(?:\\s|$)", "amr2[5-9]", "aston.*amr"], ["alonso", "stroll", "aston", "aramco"], "SP Mod")
 }, {
   id: "f1-alpine",
   name: "BWT Alpine F1 Team",
@@ -335,7 +355,7 @@ export var F1$1 = [{
   preferredAttitude: "loyal-team-player",
   philosophy: "Works team that values clean execution, teamwork and opportunistic results on the right weekends.",
   drivers: ["Pierre Gasly","Franco Colapinto"],
-  car: f1Car("Alpine A526", ["asw-f1-2026-alpine-a526b.rar", "asw-pack-f1-2024-alpine-a524.zip"], ["f1_2026_a526", "a526", "alpine.*a526", "alpine_a524", "a524"], ["alpine", "bwt"])
+  car: f1Car("Alpine A526", ["F1 2026 A526B.rar", "asw-f1-2026-alpine-a526b.rar", "asw-pack-f1-2024-alpine-a524.zip"], ["^f1_2026_a526b(?:\\s|$)", "f1_2026_a526", "a526", "alpine.*a526", "alpine_a524", "a524"], ["gasly", "colapinto", "alpine", "bwt"], "SP Mod")
 }, {
   id: "f1-haas",
   name: "TGR Haas F1 Team",
@@ -347,7 +367,7 @@ export var F1$1 = [{
   preferredAttitude: "outspoken",
   philosophy: "Lean independent team: opportunistic strategy, robust racers and straight talking.",
   drivers: ["Oliver Bearman","Esteban Ocon"],
-  car: f1Car("Haas VF-25", ["asw-f1-2025-haas-vf-25.zip"], ["vf[-_ ]?2[5-9]", "haas.*vf"], ["haas"])
+  car: f1Car("Haas VF-26", ["F1_2026_VF26_v1.2.rar", "asw-f1-2025-haas-vf-25.zip"], ["^f1_2026_vf26(?:\\s|$)", "vf[-_ ]?2[5-9]", "haas.*vf"], ["bearman", "ocon", "haas"], "SP Mod")
 }, {
   id: "f1-audi",
   name: "Audi Revolut F1 Team",
@@ -359,7 +379,7 @@ export var F1$1 = [{
   preferredAttitude: "professional",
   philosophy: "Manufacturer project building for the long term: structured development, consistency and composure.",
   drivers: ["Nico Hülkenberg","Gabriel Bortoleto"],
-  car: f1Car("Audi F1 2026", ["asw-f1-2026-audi-fom.rar"], ["f1_2026_audi", "audi.*fom", "audi.*f1", "f1.*audi"], ["audi", "revolut"])
+  car: f1Car("Audi R26", ["F1 2026 R26 v1.2.rar", "asw-f1-2026-audi-fom.rar"], ["^f1_2026_r26(?:\\s|$)", "f1_2026_audi", "audi.*fom", "audi.*f1", "f1.*audi"], ["hulkenberg", "bortoleto", "audi", "revolut"], "SP Mod")
 }, {
   id: "f1-cadillac",
   name: "Cadillac Formula 1 Team",
@@ -371,7 +391,7 @@ export var F1$1 = [{
   preferredAttitude: "confident",
   philosophy: "New American works entry: ambitious, bold and building experience from the back of the grid.",
   drivers: ["Sergio Pérez","Valtteri Bottas"],
-  car: f1Car("Cadillac F1 2026", ["asw-grand-prix-2026-cad26.zip"], ["gp_2026_cad26", "cad26", "cadillac"], ["cadillac"])
+  car: f1Car("Cadillac MAC-26", ["F1 2026 MAC26.rar", "asw-grand-prix-2026-cad26.zip"], ["^f1_2026_mac26(?:\\s|$)", "gp_2026_cad26", "cad26", "cadillac"], ["perez", "bottas", "cadillac"], "SP Mod")
 }];
 export var F2 = [{
   id: "f2-prema",

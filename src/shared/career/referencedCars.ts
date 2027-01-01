@@ -22,8 +22,7 @@ export const FORMULA_TEAM_CAR_IDS: Record<string, string> = {
   'f1-astonmartin': 'f1-aston-martin-amr25',
   'f1-alpine': 'f1-alpine-a525',
   'f1-haas': 'f1-haas-vf25',
-  'f1-audi': 'f1-audi-r26',
-  'f1-cadillac': 'f1-cadillac-mac26',
+  // f1-audi & f1-cadillac use SP Mod F1 2026 cars (f1_2026_r26, f1_2026_mac26), which are F1 career-only and excluded from the dealership.
 }
 
 export function referencedEventCars(): ReferencedCar[] {

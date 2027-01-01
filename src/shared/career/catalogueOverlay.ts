@@ -4,6 +4,7 @@
 // https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-gbp.en.html
 import type { CareerCar, SeriesId } from './catalog'
 import { gmcSierraDealer } from './gmcSierra'
+import { isF12026SpModFolder } from './formulaTeams'
 
 export const EUR_GBP_2026_12_30 = 0.83448
 export const STEAM_AC = 'https://store.steampowered.com/app/244210/Assetto_Corsa/'
@@ -410,6 +411,12 @@ export function factsFor(car: CareerCar & { downloadUrl?: string; manufacturer?:
   }
 }
 
+/** F1 2026 SP Mod career-only cars: kept resolvable for F1 career mode & saves, but never listed or purchasable in the dealership. */
+export const F1_CAREER_ONLY_DEALER_IDS = new Set([
+  'f1-audi-r26',
+  'f1-cadillac-mac26',
+])
+
 /** Duplicate dealership entries retain their original data so existing saves and events still resolve them. */
 export const DUPLICATE_DEALER_CARS: Record<string, string> = {
   'rec-kart-rental-kart-outdoor': 'kart-rental',
@@ -456,7 +463,8 @@ export function applyCatalogueFacts<T extends CareerCar>(car: T): T & CatalogueF
   car = applyModelReplacement(car)
   const facts = factsFor(car)
   const rejected = /assettoworld\.com\/car\/ford-sierra-rs500-cosworth-btcc/i.test(car.modUrl ?? '') || /assettoworld\.com\/car\/ford-sierra-rs500-cosworth-btcc/i.test(car.rec?.url ?? '')
-  return { ...car, ...facts, price: facts.price, dealerHidden: DUPLICATE_DEALER_CARS[car.id] || !facts.downloadUrl ? true : undefined, modUrl: rejected ? facts.downloadUrl : (car.modUrl || (facts.downloadUrl.includes('assettoworld.com') || facts.downloadUrl.includes('overtake.gg') ? facts.downloadUrl : car.modUrl)), rec: car.rec && rejected ? { ...car.rec, url: facts.downloadUrl } : car.rec }
+  const careerOnlyF1 = F1_CAREER_ONLY_DEALER_IDS.has(car.id) || isF12026SpModFolder(car.acFolderGuess) || car.sims.some((m) => m.sim === 'ac' && m.ids.some((id) => isF12026SpModFolder(id)))
+  return { ...car, ...facts, price: facts.price, dealerHidden: DUPLICATE_DEALER_CARS[car.id] || !facts.downloadUrl || careerOnlyF1 ? true : undefined, modUrl: rejected ? facts.downloadUrl : (car.modUrl || (facts.downloadUrl.includes('assettoworld.com') || facts.downloadUrl.includes('overtake.gg') ? facts.downloadUrl : car.modUrl)), rec: car.rec && rejected ? { ...car.rec, url: facts.downloadUrl } : car.rec }
 }
 
 export const DEALER_CATEGORY_LABEL: Record<DealerCategory, string> = {

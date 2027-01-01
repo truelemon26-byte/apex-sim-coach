@@ -32,6 +32,8 @@ import { calendarDate, roundConditions } from './calendar'
 import { challengeTimeOfDay, conditionsFor } from './conditions'
 import { isRallySeries } from './fourByFour'
 import { realDriverCarMap } from './realGrids'
+import { resolveFormulaTeamCars } from './formulaTeamCars'
+import { formulaTeamsFor } from './formulaTeams'
 
 export const DEFAULT_TIME_MIN = 14 * 60
 const hash = (s: string) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0 }
@@ -161,7 +163,32 @@ export function specForRound(st: CareerState, season: Season, round: Round, kind
   const gridModel = junior ? juniorRoundModel(season.series, Math.max(0, (round.index ?? 1) - 1), o.model, o.installed.map((c) => c.id)) : o.model
   const mate = season.playerTeam ? season.rivals.find((r) => r.teamId === season.playerTeam) : undefined
   const teammateStance = mate ? (season.points >= mate.points ? 'lead' as const : 'chase' as const) : undefined
-  const grid = solo ? { entries: [], distinctModels: 0, duplicated: false, poolSize: o.pool.length } : buildGrid({ series: season.series, playerModel: gridModel, playerSkin: o.skin, pool: junior ? [gridModel] : o.pool, installed: o.installed, rivals, size: Math.min(maxAi, rivals.length), suggested: season.series === 'f3' ? Math.max(70, suggested - 2) : suggested, eventId, aggressionOffset: careerAggressionOffset(st), trackType: round.track.type, balance: balanceForSeries(season.series, o.balance), teamIds: season.teams ? paired.map((x) => x.teamId) : undefined, playerTeam: season.playerTeam, teammateStance, oneMake: junior || undefined, stageNote: stageNoteFor(st, season, stage, gridModel), stageModel: ss.stageModel, ...fieldSetupFor(st, season, ss.stageRestrictorPct, o.fixture) })
+  let f1DriverCars: Record<string, string> | undefined
+  let effectivePool = junior ? [gridModel] : o.pool
+  if (!solo && season.series === 'f1') {
+    const resolvedF1 = resolveFormulaTeamCars(o.installed, 'f1')
+    const byTeamId = new Map<string, string>()
+    const byDriver = new Map<string, string>()
+    const f1Teams = formulaTeamsFor('f1')
+    for (const r of resolvedF1) {
+      if (!r.model) continue
+      const m = r.model.toLowerCase()
+      byTeamId.set(r.teamId, m)
+      const team = f1Teams.find((t: { id: string }) => t.id === r.teamId)
+      if (team?.drivers) for (const d of team.drivers) byDriver.set(d.toLowerCase(), m)
+    }
+    if (byTeamId.size > 0) {
+      f1DriverCars = {}
+      const poolSet = new Set(effectivePool.map((x) => x.toLowerCase()))
+      for (const m of byTeamId.values()) poolSet.add(m)
+      effectivePool = [...poolSet]
+      for (const item of paired) {
+        const assigned = (item.teamId ? byTeamId.get(item.teamId) : undefined) ?? byDriver.get(item.p.name.toLowerCase())
+        if (assigned) f1DriverCars[item.p.name] = assigned
+      }
+    }
+  }
+  const grid = solo ? { entries: [], distinctModels: 0, duplicated: false, poolSize: o.pool.length } : buildGrid({ series: season.series, playerModel: gridModel, playerSkin: o.skin, pool: effectivePool, installed: o.installed, rivals, size: Math.min(maxAi, rivals.length), suggested: season.series === 'f3' ? Math.max(70, suggested - 2) : suggested, eventId, aggressionOffset: careerAggressionOffset(st), trackType: round.track.type, balance: balanceForSeries(season.series, o.balance), teamIds: season.teams ? paired.map((x) => x.teamId) : undefined, playerTeam: season.playerTeam, teammateStance, oneMake: junior || undefined, driverCars: f1DriverCars, stageNote: stageNoteFor(st, season, stage, gridModel), stageModel: ss.stageModel, ...fieldSetupFor(st, season, ss.stageRestrictorPct, o.fixture) })
   // v1.5.11: the round's calendar date sets the season; Pure renders the season's weather (CSP weather type), lit for day / dusk / night.
   const cond = roundConditions(season, round, kind, o.weathers)
   const weather = cond.weather.preset ?? pickWeather(o.weathers, eventId, isRallySeries(season.series))
