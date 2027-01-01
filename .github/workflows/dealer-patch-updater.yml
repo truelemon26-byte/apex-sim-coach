@@ -1,0 +1,80 @@
+name: Dealership patch updater
+
+on:
+  push:
+    branches:
+      - cursor/dealer-brand-landing-patch
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  updater:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+      - name: Install
+        run: npm ci
+      - name: Build patched renderer (dealership change)
+        run: npx electron-vite build
+      - name: Save patched out
+        shell: bash
+        run: mv out out-patched
+      - name: Build base 1.0.56 (f4a6197)
+        shell: bash
+        run: |
+          git worktree add --detach ../apex-base f4a6197
+          cd ../apex-base
+          git lfs pull
+          cmd //c "mklink /J node_modules \"$GITHUB_WORKSPACE\\node_modules\"" || ln -s "$GITHUB_WORKSPACE/node_modules" node_modules
+          npx electron-vite build
+      - name: Diff compiled output
+        shell: bash
+        run: node scripts/make-dealer-patch.mjs ../apex-base/out out-patched tools/dealer-patch/patch
+      - name: Build updater.exe
+        shell: bash
+        working-directory: tools/dealer-patch
+        run: |
+          GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o ../../updater.exe .
+          cd ../..
+          sha256sum updater.exe | sed 's#\*./##; s# updater.exe# updater.exe#' > updater.exe.sha256
+          ls -l updater.exe
+          cat updater.exe.sha256
+      - name: Package base app (--dir) for verification
+        shell: bash
+        working-directory: ../apex-base
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx electron-builder --win --dir --x64 --publish never
+      - name: Verify updater against base 1.0.56 app
+        shell: bash
+        env:
+          SMOKE_LAUNCH: '1'
+        run: node scripts/verify-dealer-patch.mjs ../apex-base/release-artifacts/win-unpacked updater.exe tools/dealer-patch/patch/manifest.json
+      - name: Publish prerelease
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v1.0.56-dealer-patch --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release v1.0.56-dealer-patch already exists; not altering it."
+            exit 1
+          fi
+          gh release create v1.0.56-dealer-patch updater.exe updater.exe.sha256 \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Apex Career Sim 1.0.56 dealership patch" \
+            --notes "Small updater that applies the dealership landing-page change (opens on brand logos; click a logo to open that brand's cars, Back returns) to an installed Apex Career Sim 1.0.56. Close the app, double-click updater.exe. The original app.asar is backed up to Documents\\ApexCareerSim_Backups\\<timestamp>. To undo, run: updater.exe --restore"
