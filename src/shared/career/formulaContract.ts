@@ -36,6 +36,11 @@ export function signTeamOffer(offer, allOffers = [offer], o = {}) {
     seasonId: o.seasonId ?? null,
     status: "active",
     role,
+    lengthSeasons: o.lengthSeasons ?? offer.lengthSeasons ?? 2,
+    seasonsCompleted: 0,
+    optionYear: o.optionYear ?? offer.optionYear ?? true,
+    releaseClauseFee: o.releaseClauseFee ?? offer.releaseClauseFee ?? Math.max(2000, Math.round(Math.abs(offer.salary || 2000) * 4)),
+    seatType: o.seatType ?? offer.seatType ?? "merit",
     car: loanedTeamCar(offer.teamId, offer.car)
   };
   const offers = allOffers.map(x => x.id === offer.id ? {

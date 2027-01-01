@@ -38,6 +38,8 @@ import { restoreTeamId } from './brandRestore'
 import { parcFermeBlock } from './parcFerme'
 import { ensureRoster, type RivalChallenge, type RivalProfile } from './rivals'
 import { addFp1Distance, annualLicenceRenewalDue, checkLicenceAge, currentCareerYear, gradeSuperLicenceTheory, initDriverRealism, type DriverRealismState } from './driverRealism'
+import { canOwn } from './carClass'
+import { academyById, defaultFundingState, managerById, releaseClauseCost, resolveTeamOrder, type DriverManagerDef, type FundingContractsState } from './fundingAndContracts'
 import { carryFollowers, followersFor, promoteDrivers } from './driverPersona'
 import type { CupState } from './cup'
 import { deliverRdPackages } from './upgradeSystem'
@@ -214,6 +216,8 @@ export interface CareerState {
   auction?: import('./auction').AuctionState
   /** Driver realism profile: age/birthYear, ARDS, medical, annual renewal, Super Licence theory & FP1 running. */
   realism?: import('./driverRealism').DriverRealismState
+  /** Funding, scholarships, driver manager, manufacturer academy, reserve role, shootouts & team orders. */
+  funding?: import('./fundingAndContracts').FundingContractsState
 }
 
 // ───────────────────────────── v1.5.1 sponsor try-out (types + gate; the logic lives in tryout.ts)
@@ -515,9 +519,14 @@ export function buyFacility(st: CareerState, id: FacilityId): CareerState {
   return news({ ...s, garage: { ...s.garage!, facilities: [...s.garage!.facilities, id] } }, 'purchase', `New facility: ${f.name}.`)
 }
 
-export function buyCar(st: CareerState, car: CareerCar, at?: string): CareerState {
+export function buyCar(st: CareerState, car: CareerCar, at?: string, opts?: { fromAuction?: boolean }): CareerState {
   if (tryoutPending(st)) fail(TRYOUT_LOCK_MESSAGE)
-  // Any car can be bought with enough credits. Series entry rules still apply when racing.
+  // Realism rule: modern Formula cars (F4/F3/F2/F1) are supplied by teams under contract, not bought in the regular dealership.
+  // Private/ex-formula cars acquired via monthly auction are permitted for track days/collection, but NEVER grant a Formula championship seat.
+  if (!opts?.fromAuction) {
+    const own = canOwn({ carId: car.id, series: car.series })
+    if (!own.ok) fail(own.reason ?? 'Formula cars are supplied by your contracted team and cannot be bought in the regular dealership.')
+  }
   // v1.5.34: the same check the Dealership button uses (garageCapacity.ts)
   const bay = carBayCheck(st)
   if (!bay.ok) fail(bay.reason!)
@@ -525,6 +534,68 @@ export function buyCar(st: CareerState, car: CareerCar, at?: string): CareerStat
   const [uid, seq] = nextId(s, 'car')
   s = { ...s, seq, cars: [...s.cars, { uid, carId: car.id, stage: 'street', livery: null, skins: [], activeSkin: null, boughtAt: at ?? new Date().toISOString(), spent: car.price, events: 0 }], activeCar: s.activeCar ?? uid }
   return news(s, 'purchase', `Bought a ${car.name}.`, undefined, at)
+}
+
+export function hireDriverManager(st: CareerState, managerId: DriverManagerDef['id'], at?: string): CareerState {
+  const mgr = managerById(managerId) ?? fail('Unknown driver manager.')
+  const cur = st.funding ?? defaultFundingState()
+  if (cur.managerId === managerId) fail(`${mgr.name} already represents you.`)
+  const s = tx(st, -mgr.hiringFee, 'staff', `Driver manager: ${mgr.name}`, `manager:${mgr.id}`, at)
+  const funding: FundingContractsState = { ...cur, managerId: mgr.id }
+  return news({ ...s, funding }, 'info', `Hired ${mgr.name} (${Math.round(mgr.commissionPct * 100)}% commission, +${Math.round(mgr.negotiationBonus * 100)}% contract negotiation).`, undefined, at)
+}
+
+export function joinManufacturerAcademy(st: CareerState, academyId: string, at?: string): CareerState {
+  const ac = academyById(academyId) ?? fail('Unknown manufacturer academy.')
+  const cur = st.funding ?? defaultFundingState()
+  const when = at ?? st.calendar?.date ?? new Date().toISOString()
+  const funding: FundingContractsState = {
+    ...cur,
+    academy: { academyId: ac.id, name: ac.name, joinedAt: when, budgetSupportPct: ac.budgetSupportPct, poorSeasonsInRow: 0, status: 'active' }
+  }
+  return news({ ...st, funding }, 'info', `Accepted into ${ac.name} (${Math.round(ac.budgetSupportPct * 100)}% junior season budget support & seat priority).`, undefined, when)
+}
+
+export function claimScholarship(st: CareerState, scholarshipId: string, at?: string): CareerState {
+  const cur = st.funding ?? defaultFundingState()
+  const found = cur.scholarships.find(x => x.id === scholarshipId && !x.claimed) ?? fail('Scholarship not available.')
+  const s = tx(st, found.amount, 'sponsor', `Scholarship: ${found.name}`, `scholarship:${found.id}`, at)
+  const funding: FundingContractsState = {
+    ...cur,
+    scholarships: cur.scholarships.map(x => x.id === scholarshipId ? { ...x, claimed: true } : x)
+  }
+  return news({ ...s, funding }, 'sponsor', `Claimed ${found.name} (+${fmtCr(found.amount)}).`, undefined, at)
+}
+
+export function signReserveDriverRole(st: CareerState, teamId: string, teamName: string, series: SeriesId, retainerPerRound: number, at?: string): CareerState {
+  const cur = st.funding ?? defaultFundingState()
+  const when = at ?? st.calendar?.date ?? new Date().toISOString()
+  const funding: FundingContractsState = {
+    ...cur,
+    reserveRole: { teamId, teamName, series, retainerPerRound, simSessionsCompleted: 0, fp1SessionsCompleted: 0, standInRaces: 0, signedAt: when }
+  }
+  return news({ ...st, funding }, 'info', `Signed as Reserve & Simulator Driver for ${teamName} (${series.toUpperCase()}, ${fmtCr(retainerPerRound)}/round retainer).`, undefined, when)
+}
+
+export function buyOutContractReleaseClause(st: CareerState, contract: { salary?: number; lengthSeasons?: number; seasonsCompleted?: number; releaseClauseFee?: number }, paidByNewTeam = false, at?: string): { state: CareerState; fee: number } {
+  const fee = releaseClauseCost(contract)
+  const s = paidByNewTeam || fee <= 0 ? st : tx(st, -fee, 'entry', 'Contract release clause buyout', 'release-clause', at)
+  return {
+    state: news(s, 'info', paidByNewTeam ? `New team triggered your release clause (${fmtCr(fee)} buyout covered).` : `Triggered release clause (${fmtCr(fee)} paid) to exit contract early.`, undefined, at),
+    fee
+  }
+}
+
+export function settleActiveTeamOrder(st: CareerState, playerPos: number, teammatePos: number, at?: string): CareerState {
+  const cur = st.funding ?? defaultFundingState()
+  if (!cur.activeOrder || cur.activeOrder.resolved) return st
+  const res = resolveTeamOrder(cur.activeOrder, playerPos, teammatePos)
+  const funding: FundingContractsState = {
+    ...cur,
+    teamTrust: Math.max(0, Math.min(100, cur.teamTrust + res.trustDelta)),
+    activeOrder: { ...cur.activeOrder, resolved: res }
+  }
+  return news({ ...st, funding }, 'info', res.summary, undefined, at)
 }
 
 // v1.5.5 Dealership selling (request: "Allow me to sell cars in the dealership for - 50% price."): a car sells for 50% of
