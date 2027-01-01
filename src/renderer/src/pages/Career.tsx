@@ -46,13 +46,14 @@ import { narrateScreen } from '../lib/voiceover'
 import { useTutorial } from '../components/career/CareerTutorial'
 import { HallLink, HallOfFame } from './career/HallOfFame'
 import { ModDependencies } from './career/ModDependencies'
+import { TracksTab } from './career/TracksTab'
 
 // screen transition: slide + de-blur; variant names match the children's (rise/stagger) so they cascade
 const PAGE: Variants = { hidden: { opacity: 0, x: 40, filter: 'blur(6px)' }, show: { opacity: 1, x: 0, filter: 'blur(0px)', transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] as const, staggerChildren: 0.05 } }, exit: { opacity: 0, x: -30, filter: 'blur(4px)', transition: { duration: 0.18 } } }
 
 const TABS: { id: CareerTab; label: string }[] = [
   { id: 'hub', label: 'Hub' }, { id: 'story', label: 'Storyline' }, { id: 'dealer', label: 'Dealership' }, { id: 'garage', label: 'Garage' }, { id: 'driver', label: 'Driver & kit' }, { id: 'helmets', label: 'Helmets' }, { id: 'licences', label: 'Licence centre' },
-  { id: 'season', label: 'Season planner & logistics' }, { id: 'weekend', label: 'Race weekend' }, { id: 'freeroam', label: 'Free Roam' }, { id: 'rivals', label: 'Rivals' }, { id: 'cup', label: 'Tournaments' }, { id: 'trophyroom', label: 'Trophy Room' }, { id: 'collectibles', label: 'Collectibles Room' }, { id: 'trophies', label: 'Trophies & unlocks' }, { id: 'team', label: 'Sponsors & teams' }, { id: 'ledger', label: 'Ledger' }, { id: 'mods', label: 'Mod dependencies' }, { id: 'halloffame', label: 'Hall of Fame' }, { id: 'saves', label: 'Saves' }, { id: 'tryout', label: 'Try-out & benchmark' }, { id: 'about', label: 'About & credits' }
+  { id: 'season', label: 'Season planner & logistics' }, { id: 'weekend', label: 'Race weekend' }, { id: 'freeroam', label: 'Free Roam' }, { id: 'rivals', label: 'Rivals' }, { id: 'cup', label: 'Tournaments' }, { id: 'tracks', label: 'Tracks' }, { id: 'trophyroom', label: 'Trophy Room' }, { id: 'collectibles', label: 'Collectibles Room' }, { id: 'trophies', label: 'Trophies & unlocks' }, { id: 'team', label: 'Sponsors & teams' }, { id: 'ledger', label: 'Ledger' }, { id: 'mods', label: 'Mod dependencies' }, { id: 'halloffame', label: 'Hall of Fame' }, { id: 'saves', label: 'Saves' }, { id: 'tryout', label: 'Try-out & benchmark' }, { id: 'about', label: 'About & credits' }
 ]
 
 export default function Career() {
@@ -92,7 +93,7 @@ export default function Career() {
     : tab === 'saves' ? <SavesPanel onLoaded={() => setTab('hub')} />
     : tab === 'halloffame' ? <HallOfFame />
     : gated ? (pending || (st.started && tab === 'tryout') ? <Tryout /> : <Start />)
-    : tab === 'tryout' ? <Tryout /> : tab === 'hub' ? <Hub /> : tab === 'mods' ? <ModDependencies /> : tab === 'dealer' ? <Dealer /> : tab === 'auction' ? <Auction /> : tab === 'garage' ? <GarageTab /> : tab === 'driver' ? <Driver /> : tab === 'helmets' ? <Helmets /> : tab === 'licences' ? <Licences /> : tab === 'season' || tab === 'calendar' ? <Season /> : tab === 'weekend' ? <Weekend /> : tab === 'freeroam' ? <FreeRoam /> : tab === 'team' ? <Team /> : tab === 'story' ? <Storyline /> : tab === 'trophies' ? <Trophies /> : tab === 'trophyroom' ? <TrophyRoom /> : tab === 'collectibles' ? <CollectiblesRoom /> : tab === 'cup' ? <Tournaments /> : tab === 'rivals' ? <Rivals /> : tab === 'feed' || tab === 'press' ? <Storyline /> : tab === 'about' ? <About /> : <Ledger />
+    : tab === 'tryout' ? <Tryout /> : tab === 'hub' ? <Hub /> : tab === 'mods' ? <ModDependencies /> : tab === 'dealer' ? <Dealer /> : tab === 'auction' ? <Auction /> : tab === 'garage' ? <GarageTab /> : tab === 'driver' ? <Driver /> : tab === 'helmets' ? <Helmets /> : tab === 'licences' ? <Licences /> : tab === 'season' || tab === 'calendar' ? <Season /> : tab === 'weekend' ? <Weekend /> : tab === 'freeroam' ? <FreeRoam /> : tab === 'team' ? <Team /> : tab === 'story' ? <Storyline /> : tab === 'trophies' ? <Trophies /> : tab === 'trophyroom' ? <TrophyRoom /> : tab === 'collectibles' ? <CollectiblesRoom /> : tab === 'cup' ? <Tournaments /> : tab === 'tracks' ? <TracksTab /> : tab === 'rivals' ? <Rivals /> : tab === 'feed' || tab === 'press' ? <Storyline /> : tab === 'about' ? <About /> : <Ledger />
   return (
     <Ctx.Provider value={{ ask, go, sel }}>
       <MotionConfig reducedMotion={reduce ? 'always' : 'user'}>

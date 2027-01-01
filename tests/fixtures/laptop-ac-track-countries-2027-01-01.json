@@ -1,0 +1,2162 @@
+[
+ {
+  "folder": "67nord",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Nordschleife 1967",
+    "pitboxes": "28",
+    "length": "22.810 m",
+    "run": "clockwise",
+    "country": "Germany"
+   }
+  ]
+ },
+ {
+  "folder": "79beach",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Long Beach 1979",
+    "pitboxes": "50",
+    "length": "3.780 m",
+    "run": "clockwise",
+    "country": "USA"
+   }
+  ]
+ },
+ {
+  "folder": "aa_Daytona_Beach",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Daytona Beach",
+    "pitboxes": "43",
+    "length": "6800",
+    "author": "13x",
+    "run": "anti clockwise",
+    "country": "USA"
+   }
+  ]
+ },
+ {
+  "folder": "acu_barcelona-city",
+  "layouts": [
+   {
+    "layout": "normal",
+    "name": "Barcelona City Circuit",
+    "pitboxes": "30",
+    "length": "5194m",
+    "author": "ACU, AI & UI by LiquidSkyMan",
+    "run": "counter clockwise",
+    "country": "Spain"
+   },
+   {
+    "layout": "reverse",
+    "name": "Barcelona City Circuit Reverse",
+    "pitboxes": "30",
+    "length": "5194m",
+    "author": "ACU, AI & UI by LiquidSkyMan",
+    "run": "clockwise",
+    "country": "Spain"
+   }
+  ]
+ },
+ {
+  "folder": "ad_green_kart",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Kart - Green Kart Echirolles",
+    "pitboxes": "8",
+    "length": "500",
+    "author": "alpadev",
+    "run": "clockwise",
+    "country": "France"
+   }
+  ]
+ },
+ {
+  "folder": "adelaide_1988",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Adelaide 1988",
+    "pitboxes": "22",
+    "length": "3780m",
+    "run": "Clockwise",
+    "country": "Australia"
+   }
+  ]
+ },
+ {
+  "folder": "adria_kart_2023",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Adria kart",
+    "pitboxes": "12",
+    "length": "1302 m",
+    "author": "LuisB",
+    "run": "clockwise",
+    "country": "Italy"
+   }
+  ]
+ },
+ {
+  "folder": "avus",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Avus",
+    "pitboxes": "42",
+    "length": "18745 m",
+    "author": "Legion",
+    "run": "counter-clockwise",
+    "country": "Germany"
+   },
+   {
+    "layout": "moto",
+    "name": "Avus moto",
+    "pitboxes": "42",
+    "length": "8324 m",
+    "author": "Legion",
+    "run": "counter-clockwise",
+    "country": "Germany"
+   }
+  ]
+ },
+ {
+  "folder": "brooklands",
+  "layouts": [
+   {
+    "layout": "layout_long",
+    "name": "Brooklands Motor Circuit",
+    "pitboxes": "30",
+    "length": "4.420 m",
+    "run": "anti-clockwise",
+    "country": "Great Britain"
+   },
+   {
+    "layout": "layout_short",
+    "name": "Brooklands Campbell Circuit",
+    "pitboxes": "30",
+    "length": "2.880 m",
+    "run": "anti-clockwise",
+    "country": "Great Britain"
+   }
+  ]
+ },
+ {
+  "folder": "cadwell_park_2022",
+  "layouts": [
+   {
+    "layout": "fullcircuit",
+    "name": "Cadwell Park 2022",
+    "pitboxes": "18",
+    "length": "3481m",
+    "author": "Jim Lloyd/Terra21/Digga",
+    "run": "clockwise",
+    "country": "England"
+   },
+   {
+    "layout": "mgpcircuit",
+    "name": "Cadwell Park 2022 Moto",
+    "pitboxes": "18",
+    "length": "3488m",
+    "author": "Jim Lloyd/Terra21/Digga",
+    "run": "clockwise",
+    "country": "England"
+   },
+   {
+    "layout": "woodlandscircuit",
+    "name": "Cadwell Park 2022 Woodlands",
+    "pitboxes": "18",
+    "length": "1357m",
+    "author": "Jim Lloyd/Terra21/Digga",
+    "run": "clockwise",
+    "country": "England"
+   }
+  ]
+ },
+ {
+  "folder": "detroit1988",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Detroit 1988",
+    "pitboxes": "24",
+    "length": "4.012m",
+    "author": "carrera4 and Rainmaker",
+    "run": "anti-clockwise",
+    "country": "USA"
+   }
+  ]
+ },
+ {
+  "folder": "dijon-prenois1979",
+  "layouts": [
+   {
+    "layout": "gp",
+    "name": "Dijon-Prenois 1979",
+    "pitboxes": "30",
+    "length": "3.886 m",
+    "author": "Rainmaker, DaBaeda, ludwig6666",
+    "run": "clockwise",
+    "country": "France"
+   },
+   {
+    "layout": "short",
+    "name": "Dijon-Prenois 1979 short",
+    "pitboxes": "30",
+    "length": "3.289 m",
+    "author": "Rainmaker, DaBaeda, ludwig6666",
+    "run": "clockwise",
+    "country": "France"
+   }
+  ]
+ },
+ {
+  "folder": "dm_beehive_blast_f0122a81",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Beehive blast",
+    "pitboxes": "4",
+    "length": "13384",
+    "author": "Drift Maps",
+    "run": "A-B",
+    "country": "United Kingdom"
+   }
+  ]
+ },
+ {
+  "folder": "donington_park_es",
+  "layouts": [
+   {
+    "layout": "gp",
+    "name": "Donington Park GP",
+    "pitboxes": "24",
+    "length": "4020m",
+    "author": "Junshen WU/EShglz",
+    "run": "clockwise",
+    "country": "Great Britain"
+   },
+   {
+    "layout": "national",
+    "name": "Donington Park National",
+    "pitboxes": "24",
+    "length": "3149m",
+    "author": "Junshen WU/EShglz",
+    "run": "clockwise",
+    "country": "Great Britain"
+   }
+  ]
+ },
+ {
+  "folder": "drift",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Drift",
+    "pitboxes": "18",
+    "length": "905",
+    "run": "DRIFT",
+    "country": "Japan"
+   }
+  ]
+ },
+ {
+  "folder": "forestrallystage2",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "FR:S2",
+    "pitboxes": " 4",
+    "length": " 12200m",
+    "run": ": Rally Stage",
+    "country": " European"
+   }
+  ]
+ },
+ {
+  "folder": "gb_brno65",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Brno 1965",
+    "pitboxes": "28",
+    "length": "13940m",
+    "author": "GutBomb",
+    "run": "clockwise",
+    "country": "Czech Republic"
+   }
+  ]
+ },
+ {
+  "folder": "glen_reworked",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Watkins Glen 1967 - reworked",
+    "pitboxes": "20",
+    "length": "2.880 m",
+    "author": "converted by gilles75, redone by gunnar333 and Sliderman",
+    "run": "clockwise",
+    "country": "USA"
+   }
+  ]
+ },
+ {
+  "folder": "glensheil",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Glen Sheil",
+    "pitboxes": "40",
+    "length": "106042m",
+    "author": "Grant Hendry",
+    "run": "clockwise",
+    "country": "Scotland"
+   },
+   {
+    "layout": "lochrace",
+    "name": "Loch Cluanie",
+    "pitboxes": "40",
+    "length": "752000m",
+    "author": "Grant Hendry",
+    "run": "anti-clockwise",
+    "country": "Scotland"
+   }
+  ]
+ },
+ {
+  "folder": "goodwood_circuit",
+  "layouts": [
+   {
+    "layout": "dry",
+    "name": "Goodwood",
+    "pitboxes": "32",
+    "length": "3.809 m",
+    "run": "Clockwise",
+    "country": "Great Britain"
+   },
+   {
+    "layout": "vintage_nochicane",
+    "name": "Goodwood Vintage no chicane",
+    "pitboxes": "32",
+    "length": "3.809 m",
+    "author": "mantasisg - RMi for vintage layout",
+    "run": "Clockwise",
+    "country": "Great Britain"
+   },
+   {
+    "layout": "wet",
+    "name": "Goodwood WET",
+    "pitboxes": "32",
+    "length": "3.809 m",
+    "run": "Clockwise",
+    "country": "Great Britain"
+   }
+  ]
+ },
+ {
+  "folder": "highforce",
+  "layouts": [
+   {
+    "layout": "high_force",
+    "name": "High Force - Hotel",
+    "pitboxes": "60",
+    "length": "50km",
+    "author": "Brun",
+    "run": "Free",
+    "country": "UK"
+   },
+   {
+    "layout": "langdon_beck",
+    "name": "High Force - Langdon Beck",
+    "pitboxes": "15",
+    "length": "50km",
+    "author": "Brun",
+    "run": "Free",
+    "country": "UK"
+   },
+   {
+    "layout": "middleton",
+    "name": "High Force - Middleton",
+    "pitboxes": "22",
+    "length": "50km",
+    "author": "Brun",
+    "run": "Free",
+    "country": "UK"
+   },
+   {
+    "layout": "saint_johns_chapel",
+    "name": "High Force - Saint John's Chapel",
+    "pitboxes": "28",
+    "length": "50km",
+    "author": "Brun",
+    "run": "Free",
+    "country": "UK"
+   },
+   {
+    "layout": "stanhope",
+    "name": "High Force - Stanhope",
+    "pitboxes": "17",
+    "length": "50km",
+    "author": "Brun",
+    "run": "Free",
+    "country": "UK"
+   }
+  ]
+ },
+ {
+  "folder": "hockenheimring1988",
+  "layouts": [
+   {
+    "layout": "dtm",
+    "name": "Hockenheimring DTM 1988",
+    "pitboxes": "36",
+    "length": "2.623 km",
+    "run": "clockwise",
+    "country": "Germany"
+   },
+   {
+    "layout": "gp",
+    "name": "Hockenheimring GP 1988",
+    "pitboxes": "36",
+    "length": "6.746 km",
+    "run": "clockwise",
+    "country": "Germany"
+   }
+  ]
+ },
+ {
+  "folder": "horizon_hautes_alpes",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Horizon Life | Hautes Alpes v1.0",
+    "pitboxes": "104",
+    "length": "150km",
+    "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link",
+    "country": "France"
+   }
+  ]
+ },
+ {
+  "folder": "horizon_life_florida_1.0",
+  "layouts": [
+   {
+    "layout": "miami",
+    "name": "Florida Miami | Horizon Life 1.0",
+    "pitboxes": "168",
+    "length": "100km",
+    "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link",
+    "country": "usa"
+   },
+   {
+    "layout": "orlando",
+    "name": "Florida Orlando | Horizon Life 1.0",
+    "pitboxes": "50",
+    "length": "100km",
+    "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link",
+    "country": "usa"
+   }
+  ]
+ },
+ {
+  "folder": "horizon_life_florida_1.1",
+  "layouts": [
+   {
+    "layout": "miami",
+    "name": "Florida Miami | Horizon Life 1.1",
+    "pitboxes": "168",
+    "length": "100km",
+    "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link",
+    "country": "usa"
+   },
+   {
+    "layout": "orlando",
+    "name": "Florida Orlando | Horizon Life 1.1",
+    "pitboxes": "50",
+    "length": "100km",
+    "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link",
+    "country": "usa"
+   }
+  ]
+ },
+ {
+  "folder": "horizon_life_guadalupe",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Guadalupe | Horizon Life 0.0.1",
+    "pitboxes": "10",
+    "length": "25km",
+    "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link",
+    "country": "Mexico"
+   }
+  ]
+ },
+ {
+  "folder": "horizon_life_les_adret",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Les adrets de l'esterel | Horizon Life",
+    "pitboxes": "37",
+    "length": "9km",
+    "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link",
+    "country": "France"
+   }
+  ]
+ },
+ {
+  "folder": "horizon_life_mexico_roads",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Mexico Roads | Horizon Life 0.0.1",
+    "pitboxes": "51",
+    "length": "50km",
+    "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link",
+    "country": "Mexico"
+   }
+  ]
+ },
+ {
+  "folder": "horizon_life_nevada_roads",
+  "layouts": [
+   {
+    "layout": "north_nevada",
+    "name": "Nevada Roads North | Horizon Life 0.0.1",
+    "pitboxes": "27",
+    "length": "15km",
+    "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link",
+    "country": "United States"
+   },
+   {
+    "layout": "south_nevada",
+    "name": "Nevada Roads | Horizon Life 0.0.1",
+    "pitboxes": "87",
+    "length": "15km",
+    "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link",
+    "country": "United States"
+   }
+  ]
+ },
+ {
+  "folder": "horizon_life_paris_idf_1.0",
+  "layouts": [
+   {
+    "layout": "arc_triomphe",
+    "name": "Paris Arc de triomphe | Horizon Life 1.0",
+    "pitboxes": "59",
+    "length": "35km",
+    "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link",
+    "country": "France"
+   },
+   {
+    "layout": "exelmans",
+    "name": "Paris Exelmans | Horizon Life 1.0",
+    "pitboxes": "69",
+    "length": "35km",
+    "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link",
+    "country": "France"
+   },
+   {
+    "layout": "la_courneuve",
+    "name": "Paris La Courneuve | Horizon Life 1.0",
+    "pitboxes": "123",
+    "length": "35km",
+    "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link",
+    "country": "France"
+   },
+   {
+    "layout": "la_plaine",
+    "name": "Paris La Plaine | Horizon Life 1.0",
+    "pitboxes": "78",
+    "length": "35km",
+    "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link",
+    "country": "France"
+   },
+   {
+    "layout": "peripherique",
+    "name": "Paris Peripherique | Horizon Life 1.0",
+    "pitboxes": "16",
+    "length": "35km",
+    "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link",
+    "country": "France"
+   },
+   {
+    "layout": "tour_eiffel",
+    "name": "Paris IDF | Horizon Life 1.0",
+    "pitboxes": "16",
+    "length": "35km",
+    "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link",
+    "country": "France"
+   }
+  ]
+ },
+ {
+  "folder": "horizon_life_singapore_project_extension",
+  "layouts": [
+   {
+    "layout": "alexandra_rd",
+    "name": "Singapore Project v1.2 | Alexandra Rd",
+    "pitboxes": "126",
+    "length": "1700km",
+    "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link",
+    "country": "Singapore"
+   },
+   {
+    "layout": "ang_mo_kio",
+    "name": "Singapore Project v1.2 | Ang Mo Kio Rd",
+    "pitboxes": "35",
+    "length": "1700km",
+    "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link",
+    "country": "Singapore"
+   },
+   {
+    "layout": "bedok_s_rd",
+    "name": "Singapore Project v1.2 | Bedok S RD",
+    "pitboxes": "52",
+    "length": "1700km",
+    "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link",
+    "country": "Singapore"
+   },
+   {
+    "layout": "cargo_port",
+    "name": "Singapore Project v1.2 | Cargo Port |",
+    "pitboxes": "80",
+    "length": "1700km",
+    "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link",
+    "country": "Singapore"
+   },
+   {
+    "layout": "changi_airport",
+    "name": "Singapore Project v1.2 | Changi Airport",
+    "pitboxes": "93",
+    "length": "1700km",
+    "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link",
+    "country": "Singapore"
+   },
+   {
+    "layout": "east_cost_park",
+    "name": "Horizon Life | Singapore Project Extension",
+    "pitboxes": "268",
+    "length": "1700km",
+    "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link",
+    "country": "Singapore"
+   },
+   {
+    "layout": "fernvale_st",
+    "name": "Singapore Project v1.2 | Fernvale St",
+    "pitboxes": "99",
+    "length": "1700km",
+    "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link",
+    "country": "Singapore"
+   },
+   {
+    "layout": "hougang_centrale_rd",
+    "name": "Singapore Project v1.2 | Hougang Centrale Rd",
+    "pitboxes": "26",
+    "length": "1700km",
+    "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link",
+    "country": "Singapore"
+   },
+   {
+    "layout": "loyang_ln",
+    "name": "Singapore Project v1.2 | Loyang LN |",
+    "pitboxes": "122",
+    "length": "1700km",
+    "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link",
+    "country": "Singapore"
+   },
+   {
+    "layout": "marina_bay_f1",
+    "name": "Singapore Project v1.2 | Marina Bay F1 |",
+    "pitboxes": "35",
+    "length": "1700km",
+    "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link",
+    "country": "Singapore"
+   },
+   {
+    "layout": "pasir_ris_industrial",
+    "name": "Singapore Project v1.2 | Pasir Ris Industrial",
+    "pitboxes": "275",
+    "length": "1700km",
+    "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link",
+    "country": "Singapore"
+   },
+   {
+    "layout": "paya_lebar_rd",
+    "name": "Singapore Project v1.2 | Paya Lebar RD",
+    "pitboxes": "36",
+    "length": "1700km",
+    "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link",
+    "country": "Singapore"
+   },
+   {
+    "layout": "river_valley_rd",
+    "name": "Singapore Project v1.2 | River Valley Rd",
+    "pitboxes": "48",
+    "length": "1700km",
+    "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link",
+    "country": "Singapore"
+   },
+   {
+    "layout": "tampine_ave_5",
+    "name": "Singapore Project v1.2 | Tampine Ave 5",
+    "pitboxes": "64",
+    "length": "1700km",
+    "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link",
+    "country": "Singapore"
+   },
+   {
+    "layout": "upper_e_coast_rd",
+    "name": "Singapore Project v1.2 | Upper E Coast RD",
+    "pitboxes": "70",
+    "length": "1700km",
+    "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link",
+    "country": "Singapore"
+   },
+   {
+    "layout": "w_coast_highway",
+    "name": "Singapore Project v1.2 | W Coast Highway",
+    "pitboxes": "256",
+    "length": "1700km",
+    "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link",
+    "country": "Singapore"
+   },
+   {
+    "layout": "yio_chu_kang_rd",
+    "name": "Singapore Project v1.2 | Yio Chu Kang Rd",
+    "pitboxes": "65",
+    "length": "1700km",
+    "author": "https://patreon.com/Horizon_Life?utm_medium=clipboard_copy&utm_source=copyLink&utm_campaign=creatorshare_creator&utm_content=join_link",
+    "country": "Singapore"
+   }
+  ]
+ },
+ {
+  "folder": "hungaroring1988",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Hungaroring  1988",
+    "pitboxes": "30",
+    "length": "4.014 m",
+    "author": "carrera4 and Rainmaker updated by DaBaeda",
+    "run": "clockwise",
+    "country": "Hungary"
+   }
+  ]
+ },
+ {
+  "folder": "imola",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Imola",
+    "pitboxes": "24",
+    "length": "4909",
+    "run": "anti-clockwise",
+    "country": "Italy"
+   }
+  ]
+ },
+ {
+  "folder": "ipswich",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Ipswich",
+    "pitboxes": "24",
+    "length": "1/4 mile",
+    "run": "clockwise",
+    "country": "Great Britain"
+   }
+  ]
+ },
+ {
+  "folder": "isle_of_man",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Isle of Man",
+    "pitboxes": "18",
+    "length": "24.766 m",
+    "run": "clockwise",
+    "country": "Great Britain"
+   }
+  ]
+ },
+ {
+  "folder": "jacarepagua1988",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Jacarepagua 1988",
+    "pitboxes": "19",
+    "length": "5.031 m",
+    "author": "Carrera4 and Rainmaker / Updated by Assetto-fr.tk",
+    "run": "anti-clockwise",
+    "country": "Brazil"
+   }
+  ]
+ },
+ {
+  "folder": "js_thruxton90s",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Thruxton 1990s",
+    "pitboxes": "36",
+    "length": "3800 m",
+    "author": "James Skinner",
+    "run": "clockwise",
+    "country": "Great Britain"
+   }
+  ]
+ },
+ {
+  "folder": "Karting_Genk",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Karting_Genk ",
+    "pitboxes": "16",
+    "length": "1160",
+    "run": "clockwise",
+    "country": "YourCountry"
+   }
+  ]
+ },
+ {
+  "folder": "ks_barcelona",
+  "layouts": [
+   {
+    "layout": "layout_gp",
+    "name": "Barcelona - GP",
+    "pitboxes": "24",
+    "length": "4655",
+    "run": "clockwise",
+    "country": "Spain"
+   },
+   {
+    "layout": "layout_moto",
+    "name": "Barcelona - Moto",
+    "pitboxes": "24",
+    "length": "4727",
+    "run": "clockwise",
+    "country": "Spain"
+   }
+  ]
+ },
+ {
+  "folder": "ks_black_cat_county",
+  "layouts": [
+   {
+    "layout": "layout_int",
+    "name": "Black Cat County",
+    "pitboxes": "24",
+    "length": "6478",
+    "run": "anti-clockwise",
+    "country": "U.S.A."
+   },
+   {
+    "layout": "layout_long",
+    "name": "Black Cat County - Long",
+    "pitboxes": "24",
+    "length": "11244",
+    "run": "anti-clockwise",
+    "country": "U.S.A."
+   },
+   {
+    "layout": "layout_short",
+    "name": "Black Cat County - Short",
+    "pitboxes": "24",
+    "length": "6542",
+    "run": "anti-clockwise",
+    "country": "U.S.A."
+   }
+  ]
+ },
+ {
+  "folder": "ks_brands_hatch",
+  "layouts": [
+   {
+    "layout": "gp",
+    "name": "Brands Hatch - GP",
+    "pitboxes": "24",
+    "length": "3908",
+    "run": "clockwise",
+    "country": "Great Britain"
+   },
+   {
+    "layout": "indy",
+    "name": "Brands Hatch - Indy",
+    "pitboxes": "24",
+    "length": "1929",
+    "run": "clockwise",
+    "country": "Great Britain"
+   }
+  ]
+ },
+ {
+  "folder": "ks_drag",
+  "layouts": [
+   {
+    "layout": "drag1000",
+    "name": "Drag 1000m",
+    "pitboxes": "2",
+    "length": "1000",
+    "run": "dragstrip",
+    "country": "Italy"
+   },
+   {
+    "layout": "drag200",
+    "name": "Drag 200m",
+    "pitboxes": "2",
+    "length": "200",
+    "run": "dragstrip",
+    "country": "Italy"
+   },
+   {
+    "layout": "drag2000",
+    "name": "Drag 2000m",
+    "pitboxes": "2",
+    "length": "2000",
+    "run": "dragstrip",
+    "country": "Italy"
+   },
+   {
+    "layout": "drag400",
+    "name": "Drag 400m",
+    "pitboxes": "2",
+    "length": "400",
+    "run": "dragstrip",
+    "country": "Italy"
+   },
+   {
+    "layout": "drag500",
+    "name": "Drag 500m",
+    "pitboxes": "2",
+    "length": "500",
+    "run": "dragstrip",
+    "country": "Italy"
+   }
+  ]
+ },
+ {
+  "folder": "ks_highlands",
+  "layouts": [
+   {
+    "layout": "layout_drift",
+    "name": "Highlands Drift",
+    "pitboxes": "24",
+    "length": "5167",
+    "run": "clockwise",
+    "country": "Scotland"
+   },
+   {
+    "layout": "layout_int",
+    "name": "Highlands",
+    "pitboxes": "24",
+    "length": "8152",
+    "run": "clockwise",
+    "country": "Scotland"
+   },
+   {
+    "layout": "layout_long",
+    "name": "Highlands Long",
+    "pitboxes": "24",
+    "length": "12191",
+    "run": "clockwise",
+    "country": "Scotland"
+   },
+   {
+    "layout": "layout_short",
+    "name": "Highlands Short",
+    "pitboxes": "24",
+    "length": "1714",
+    "run": "clockwise",
+    "country": "Scotland"
+   }
+  ]
+ },
+ {
+  "folder": "ks_laguna_seca",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Laguna Seca",
+    "pitboxes": "24",
+    "length": "3.602",
+    "run": "anti-clockwise",
+    "country": "USA"
+   }
+  ]
+ },
+ {
+  "folder": "ks_monza66",
+  "layouts": [
+   {
+    "layout": "1000km",
+    "name": "Monza 1966 - 1970 - 1000km000km 1966 - 1970",
+    "pitboxes": "25",
+    "length": "10000",
+    "author": "beni",
+    "run": "clockwise",
+    "country": "Italy"
+   },
+   {
+    "layout": "1962",
+    "name": "Monza 1966 - Road Course Revamped 1962",
+    "pitboxes": "25",
+    "length": "5793",
+    "run": "clockwise",
+    "country": "Italy"
+   },
+   {
+    "layout": "1966",
+    "name": "Monza 1966 - Road Course Revamped 1966",
+    "pitboxes": "25",
+    "length": "5793",
+    "run": "clockwise",
+    "country": "Italy"
+   },
+   {
+    "layout": "1971",
+    "name": "Monza 1966 - Road Course Revamped 1971",
+    "pitboxes": "25",
+    "length": "5793",
+    "run": "clockwise",
+    "country": "Italy"
+   },
+   {
+    "layout": "1974",
+    "name": "Monza 1966 - Road Course Revamped 1974",
+    "pitboxes": "25",
+    "length": "5793",
+    "run": "clockwise",
+    "country": "Italy"
+   },
+   {
+    "layout": "full",
+    "name": "Monza 1966 - Full Course",
+    "pitboxes": "25",
+    "length": "10000",
+    "run": "clockwise",
+    "country": "Italy"
+   },
+   {
+    "layout": "full_cir",
+    "name": "CIR - Monza 1966 - Full Course ",
+    "pitboxes": "32",
+    "length": "10000",
+    "run": "clockwise",
+    "country": "Italy"
+   },
+   {
+    "layout": "full_osrw",
+    "name": "Monza 1966 - Full Course OSRW",
+    "pitboxes": "32",
+    "length": "10000",
+    "run": "clockwise",
+    "country": "Italy"
+   },
+   {
+    "layout": "full37",
+    "name": "Monza 1966 - Full Course For GP 1937",
+    "pitboxes": "25",
+    "length": "10000",
+    "run": "clockwise",
+    "country": "Italy"
+   },
+   {
+    "layout": "junior",
+    "name": "Monza 1966 - Junior Course",
+    "pitboxes": "25",
+    "length": "2405",
+    "run": "clockwise",
+    "country": "Italy"
+   },
+   {
+    "layout": "junior_osrw",
+    "name": "Monza 1966 - Junior Course OSRW",
+    "pitboxes": "32",
+    "length": "2405",
+    "run": "clockwise",
+    "country": "Italy"
+   },
+   {
+    "layout": "oval",
+    "name": "Monza 1966 - Oval",
+    "pitboxes": "43",
+    "length": "4257 m",
+    "run": "clockwise",
+    "country": "Italy"
+   },
+   {
+    "layout": "road",
+    "name": "Monza 1966 - Road Course",
+    "pitboxes": "25",
+    "length": "5793",
+    "run": "clockwise",
+    "country": "Italy"
+   },
+   {
+    "layout": "road_osrw",
+    "name": "Monza 1966 - Road Course OSRW",
+    "pitboxes": "32",
+    "length": "5793",
+    "run": "clockwise",
+    "country": "Italy"
+   },
+   {
+    "layout": "wsc",
+    "name": "Monza 1966 - World Sportscar Championship",
+    "pitboxes": "50",
+    "length": "10000",
+    "run": "clockwise",
+    "country": "Italy"
+   }
+  ]
+ },
+ {
+  "folder": "ks_nordschleife",
+  "layouts": [
+   {
+    "layout": "endurance",
+    "name": "Nordschleife - Endurance",
+    "pitboxes": "24",
+    "length": "25378",
+    "run": "clockwise",
+    "country": "Germany"
+   },
+   {
+    "layout": "endurance_cup",
+    "name": "Nordschleife - Endurance Cup",
+    "pitboxes": "24",
+    "length": "24433",
+    "run": "clockwise",
+    "country": "Germany"
+   },
+   {
+    "layout": "nordschleife",
+    "name": "Nordschleife",
+    "pitboxes": "24",
+    "length": "20832",
+    "run": "clockwise",
+    "country": "Germany"
+   },
+   {
+    "layout": "touristenfahrten",
+    "name": "Nordschleife - Tourist",
+    "pitboxes": "32",
+    "length": "19100",
+    "run": "clockwise",
+    "country": "Germany"
+   }
+  ]
+ },
+ {
+  "folder": "ks_nurburgring",
+  "layouts": [
+   {
+    "layout": "layout_gp_a",
+    "name": "Nurburgring - GP",
+    "pitboxes": "24",
+    "length": "5148",
+    "run": "clockwise",
+    "country": "Germany"
+   },
+   {
+    "layout": "layout_gp_b",
+    "name": "Nurburgring - GP (GT)",
+    "pitboxes": "24",
+    "length": "5137",
+    "run": "clockwise",
+    "country": "Germany"
+   },
+   {
+    "layout": "layout_sprint_a",
+    "name": "Nurburgring - Sprint",
+    "pitboxes": "24",
+    "length": "3629",
+    "run": "clockwise",
+    "country": "Germany"
+   },
+   {
+    "layout": "layout_sprint_b",
+    "name": "Nurburgring - Sprint (GT)",
+    "pitboxes": "24",
+    "length": "3618",
+    "run": "clockwise",
+    "country": "Germany"
+   }
+  ]
+ },
+ {
+  "folder": "ks_red_bull_ring",
+  "layouts": [
+   {
+    "layout": "layout_gp",
+    "name": "Red Bull Ring GP",
+    "pitboxes": "24",
+    "length": "4326",
+    "run": "clockwise",
+    "country": "Austria"
+   },
+   {
+    "layout": "layout_national",
+    "name": "Red Bull Ring National",
+    "pitboxes": "24",
+    "length": "2336",
+    "run": "clockwise",
+    "country": "Austria"
+   }
+  ]
+ },
+ {
+  "folder": "ks_silverstone",
+  "layouts": [
+   {
+    "layout": "gp",
+    "name": "Silverstone GP",
+    "pitboxes": "24",
+    "length": "5901",
+    "run": "clockwise",
+    "country": "Great Britain"
+   },
+   {
+    "layout": "international",
+    "name": "Silverstone - International",
+    "pitboxes": "24",
+    "length": "3619",
+    "run": "clockwise",
+    "country": "Great Britain"
+   },
+   {
+    "layout": "national",
+    "name": "Silverstone - National",
+    "pitboxes": "24",
+    "length": "2638",
+    "run": "clockwise",
+    "country": "Great Britain"
+   }
+  ]
+ },
+ {
+  "folder": "ks_silverstone1967",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Silverstone 1967",
+    "pitboxes": "20",
+    "length": "4710",
+    "run": "clockwise",
+    "country": "Great Britain"
+   }
+  ]
+ },
+ {
+  "folder": "ks_vallelunga",
+  "layouts": [
+   {
+    "layout": "classic_circuit",
+    "name": "Vallelunga - Classic",
+    "pitboxes": "24",
+    "length": "3222",
+    "run": "clockwise",
+    "country": "Italy"
+   },
+   {
+    "layout": "club_circuit",
+    "name": "Vallelunga - Club",
+    "pitboxes": "24",
+    "length": "1746",
+    "run": "clockwise",
+    "country": "Italy"
+   },
+   {
+    "layout": "extended_circuit",
+    "name": "Vallelunga",
+    "pitboxes": "24",
+    "length": "4085",
+    "run": "clockwise",
+    "country": "Italy"
+   }
+  ]
+ },
+ {
+  "folder": "ks_zandvoort",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Zandvoort",
+    "pitboxes": "18",
+    "length": "4307",
+    "run": "clockwise",
+    "country": "Netherlands"
+   }
+  ]
+ },
+ {
+  "folder": "kyalami_1967",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Kyalami 1967",
+    "pitboxes": "38",
+    "length": "4104m",
+    "author": "actrackrebootproject",
+    "run": "Clockwise",
+    "country": "South Africa"
+   }
+  ]
+ },
+ {
+  "folder": "LasVallas",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Rally Islas Canarias - Las Vallas",
+    "pitboxes": "1",
+    "length": "9300m",
+    "run": "push for fun",
+    "country": "España"
+   }
+  ]
+ },
+ {
+  "folder": "lutech_karting",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Lutech Karting Arena",
+    "pitboxes": "9",
+    "author": "Lutech",
+    "country": "Great Britain"
+   }
+  ]
+ },
+ {
+  "folder": "lydden",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Lydden Hill Race Circuit",
+    "pitboxes": "32",
+    "length": "1.609 m",
+    "run": "clockwise",
+    "country": "Great Britain"
+   }
+  ]
+ },
+ {
+  "folder": "magione",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Magione",
+    "pitboxes": "18",
+    "length": "2507",
+    "run": "clockwise",
+    "country": "Italy"
+   }
+  ]
+ },
+ {
+  "folder": "monaco_1966",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Monaco 1966",
+    "pitboxes": "30",
+    "length": "3145m",
+    "author": "rebootteam",
+    "run": "clockwise",
+    "country": "Monaco"
+   }
+  ]
+ },
+ {
+  "folder": "montjuich1975",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Montjuich 1975",
+    "pitboxes": "23",
+    "length": "3.791 m",
+    "author": "Rainmaker",
+    "run": "anti-clockwise",
+    "country": "Spain"
+   }
+  ]
+ },
+ {
+  "folder": "monza",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Monza",
+    "pitboxes": "26",
+    "length": "5793",
+    "run": "clockwise",
+    "country": "Italy"
+   }
+  ]
+ },
+ {
+  "folder": "moor",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Yorkshire Moors",
+    "pitboxes": "25",
+    "length": "5.880 m",
+    "run": "counter-clockwise",
+    "country": "England"
+   }
+  ]
+ },
+ {
+  "folder": "mtr_kartodromo_vila_real",
+  "layouts": [
+   {
+    "layout": "circuito",
+    "name": "Kartodromo_Vila_Real",
+    "pitboxes": "14",
+    "length": "983",
+    "author": "MTR",
+    "run": "clockwise",
+    "country": "Portugal"
+   }
+  ]
+ },
+ {
+  "folder": "mugello",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Mugello",
+    "pitboxes": "24",
+    "length": "5245",
+    "run": "clockwise",
+    "country": "Italy"
+   }
+  ]
+ },
+ {
+  "folder": "paul_ricard1988",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Paul Ricard 1988 / Le Castellet / FRA",
+    "pitboxes": "21",
+    "length": "3.813 m",
+    "author": "carrera4 and Rainmaker",
+    "run": "clockwise",
+    "country": "France"
+   }
+  ]
+ },
+ {
+  "folder": "pk_batangkali_2",
+  "layouts": [
+   {
+    "layout": "bk_2way_ai",
+    "name": "Batang Kali 2 Way AI",
+    "pitboxes": "55",
+    "length": "15000 M",
+    "author": "Project Kaido",
+    "run": "Drif, Grip",
+    "country": "Malaysia"
+   },
+   {
+    "layout": "bk_hillclimb",
+    "name": "Batang Kali Hillclimb",
+    "pitboxes": "42",
+    "length": "15000 M",
+    "author": "Project Kaido",
+    "run": "Drif, Grip",
+    "country": "Malaysia"
+   }
+  ]
+ },
+ {
+  "folder": "pudsey_2.0_snow",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Pudsey_2.0_snow",
+    "pitboxes": "32",
+    "length": "3708m",
+    "run": "Clockwise",
+    "country": "Great Britain"
+   }
+  ]
+ },
+ {
+  "folder": "redhall_2",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "redhall 2",
+    "pitboxes": "4",
+    "length": "2792",
+    "author": "World Apex",
+    "run": "point to point",
+    "country": "United Kingdom"
+   }
+  ]
+ },
+ {
+  "folder": "redhall_2_fixed",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "redhall_2_fixed",
+    "pitboxes": "4",
+    "length": "2827",
+    "author": "World Apex",
+    "run": "point to point",
+    "country": "United Kingdom"
+   }
+  ]
+ },
+ {
+  "folder": "rj_lemans_1967",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Le Mans 1967",
+    "pitboxes": "36",
+    "length": "13000m",
+    "author": "Terra21,WooChoo,Virtua_LM (updates by racinjoe013)",
+    "run": "Clockwise",
+    "country": "France"
+   },
+   {
+    "layout": "54",
+    "name": "Le Mans 1967 - 54 pits",
+    "pitboxes": "54",
+    "length": "13000m",
+    "author": "Terra21,WooChoo,Virtua_LM (updates by racinjoe013)",
+    "run": "Clockwise",
+    "country": "France"
+   },
+   {
+    "layout": "lm",
+    "name": "Le Mans 1967 - Le Mans Start",
+    "pitboxes": "36",
+    "length": "13000m",
+    "author": "Terra21,WooChoo,Virtua_LM (updates by racinjoe013)",
+    "run": "Clockwise",
+    "country": "France"
+   },
+   {
+    "layout": "lm54",
+    "name": "Le Mans 1967 - Le Mans Start 54 pits",
+    "pitboxes": "54",
+    "length": "13000m",
+    "author": "Terra21,WooChoo,Virtua_LM (updates by racinjoe013)",
+    "run": "Clockwise",
+    "country": "France"
+   }
+  ]
+ },
+ {
+  "folder": "rj_spa_1938",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Spa-Francorchamps 1938",
+    "pitboxes": "32",
+    "length": "14818 m",
+    "author": "Legion - Addtions by racinjoe013",
+    "run": "clockwise",
+    "country": "Belgium"
+   },
+   {
+    "layout": "spa_1938_raceday",
+    "name": "Spa-Francorchamps 1938 Race Day",
+    "pitboxes": "32",
+    "length": "14818 m",
+    "author": "Legion - Addtions by racinjoe013",
+    "run": "clockwise",
+    "country": "Belgium"
+   }
+  ]
+ },
+ {
+  "folder": "rmi_reims1950",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Reims-Gueux 1950",
+    "pitboxes": "23",
+    "length": "7739 m",
+    "author": "by F1PiloteJV, Converted by RMi",
+    "run": "clockwise",
+    "country": "France"
+   }
+  ]
+ },
+ {
+  "folder": "rouen_1962",
+  "layouts": [
+   {
+    "layout": "long",
+    "name": "Rouen les Essarts - 1962 - long",
+    "pitboxes": "22",
+    "length": "6542 m",
+    "author": "LuisB",
+    "run": "clockwise",
+    "country": "France"
+   },
+   {
+    "layout": "short",
+    "name": "Rouen les Essarts - 1962 - short",
+    "pitboxes": "22",
+    "length": "5395 m",
+    "author": "LuisB",
+    "run": "clockwise",
+    "country": "France"
+   }
+  ]
+ },
+ {
+  "folder": "rt_oulton_park",
+  "layouts": [
+   {
+    "layout": "fosters",
+    "name": "Oulton Park - Fosters",
+    "pitboxes": "34",
+    "length": "2644 m",
+    "author": "Reboot Team",
+    "run": "clockwise",
+    "country": "Great Britain"
+   },
+   {
+    "layout": "international",
+    "name": "Oulton Park - International Hislops",
+    "pitboxes": "34",
+    "length": "4293 m",
+    "author": "Reboot Team",
+    "run": "clockwise",
+    "country": "Great Britain"
+   },
+   {
+    "layout": "international22",
+    "name": "Oulton Park - International 2022",
+    "pitboxes": "34",
+    "length": "4273 m",
+    "run": "clockwise",
+    "country": "Great Britain"
+   },
+   {
+    "layout": "internationalnochic",
+    "name": "Oulton Park - International - no chicane - historic 1954-1972",
+    "pitboxes": "34",
+    "length": "4259 m",
+    "author": "Reboot Team",
+    "run": "clockwise",
+    "country": "Great Britain"
+   },
+   {
+    "layout": "island",
+    "name": "Oulton Park - Island",
+    "pitboxes": "34",
+    "length": "3541 m",
+    "author": "Reboot Team",
+    "run": "clockwise",
+    "country": "Great Britain"
+   }
+  ]
+ },
+ {
+  "folder": "s2s_a189_north_tyneside_abb84769",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "A189, North Tyneside",
+    "pitboxes": "8",
+    "length": "29511",
+    "author": "Street2Sim",
+    "run": "A-B",
+    "country": "United Kingdom"
+   }
+  ]
+ },
+ {
+  "folder": "s2s_a19_north_tyneside_a98e20e1",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "A19, North Tyneside",
+    "pitboxes": "8",
+    "length": "29656",
+    "author": "Street2Sim",
+    "run": "A-B",
+    "country": "United Kingdom"
+   }
+  ]
+ },
+ {
+  "folder": "s2s_a686_northumberland_b737fa14",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "A686, Northumberland",
+    "pitboxes": "4",
+    "length": "29063",
+    "author": "Street2Sim",
+    "run": "A-B",
+    "country": "United Kingdom"
+   }
+  ]
+ },
+ {
+  "folder": "s2s_bourne_to_old_0f282c23",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Bourne to Old Somerby",
+    "pitboxes": "16",
+    "length": "36303",
+    "author": "Street2Sim",
+    "run": "A-B",
+    "country": "United Kingdom"
+   }
+  ]
+ },
+ {
+  "folder": "s2s_flookburgh_to_f21a00ca",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Flookburgh to Barrow",
+    "pitboxes": "4",
+    "length": "48644",
+    "author": "Street2Sim",
+    "run": "A-B",
+    "country": "United Kingdom"
+   }
+  ]
+ },
+ {
+  "folder": "s2s_howdon_road_north_3d406fd3",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Howdon Road, North Tyneside",
+    "pitboxes": "4",
+    "length": "29842",
+    "author": "Street2Sim",
+    "run": "A-B",
+    "country": "United Kingdom"
+   }
+  ]
+ },
+ {
+  "folder": "seb70",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Sebring 1970",
+    "pitboxes": "36",
+    "length": "3.880 m",
+    "run": "clockwise",
+    "country": "USA"
+   }
+  ]
+ },
+ {
+  "folder": "shakedown",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Shakedown Rally La Nucia",
+    "pitboxes": "20",
+    "length": "10.866m",
+    "author": "Genis Valls",
+    "run": "clockwise",
+    "country": "Spain"
+   }
+  ]
+ },
+ {
+  "folder": "simtraxx_brasov_F2D",
+  "layouts": [
+   {
+    "layout": "l1_Rally1",
+    "name": "BRASOV / free2drive / Rally Stage 1",
+    "pitboxes": "1",
+    "length": "11100m",
+    "author": "SIM TRAXX",
+    "run": "point to point",
+    "country": "Romania"
+   },
+   {
+    "layout": "l2_Rally2",
+    "name": "BRASOV / free2drive / Rally Stage 2",
+    "pitboxes": "1",
+    "length": "11000m",
+    "author": "SIM TRAXX",
+    "run": "point to point",
+    "country": "Romania"
+   },
+   {
+    "layout": "l3_HC",
+    "name": "BRASOV / free2drive / Hill Climb (Short)",
+    "pitboxes": "1",
+    "length": "5000m",
+    "author": "SIM TRAXX",
+    "run": "point to point",
+    "country": "Romania"
+   }
+  ]
+ },
+ {
+  "folder": "simtraxx_puy",
+  "layouts": [
+   {
+    "layout": "l1_rally1",
+    "name": "Puy du Lac / Rally 1 (SIM TRAXX)",
+    "pitboxes": "16",
+    "length": "5000",
+    "run": "point-to-point",
+    "country": "France"
+   },
+   {
+    "layout": "l10_raceloop1",
+    "name": "Puy du Lac / Raceloop 1 (SIM TRAXX)",
+    "pitboxes": "16",
+    "length": "5000",
+    "run": "clockwise",
+    "country": "France"
+   },
+   {
+    "layout": "l2_rally2",
+    "name": "Puy du Lac / Rally 2 (SIM TRAXX)",
+    "pitboxes": "16",
+    "length": "5000",
+    "run": "point-to-point",
+    "country": "France"
+   },
+   {
+    "layout": "l9_freeroam",
+    "name": "Puy du Lac / Free Roam (SIM TRAXX)",
+    "pitboxes": "16",
+    "length": "5000",
+    "run": "point-to-point",
+    "country": "France"
+   }
+  ]
+ },
+ {
+  "folder": "simtraxx_targa_florio",
+  "layouts": [
+   {
+    "layout": "full_circuit",
+    "name": "TARGA FLORIO / FULL CIRCUIT",
+    "pitboxes": "30",
+    "length": "72045m",
+    "run": "counter-clockwise",
+    "country": "Italy"
+   },
+   {
+    "layout": "full_circuit_2",
+    "name": "TARGA FLORIO / FULL CIRCUIT 2",
+    "pitboxes": "30",
+    "length": "72045m",
+    "run": "clockwise",
+    "country": "Italy"
+   },
+   {
+    "layout": "stage_1",
+    "name": "TARGA FLORIO / Stage 1 ",
+    "pitboxes": "12",
+    "length": "14096m",
+    "run": "counter-clockwise",
+    "country": "Italy"
+   },
+   {
+    "layout": "stage_2",
+    "name": "TARGA FLORIO / Stage 2",
+    "pitboxes": "12",
+    "length": "21178m",
+    "run": "counter-clockwise",
+    "country": "Italy"
+   },
+   {
+    "layout": "stage_3",
+    "name": "TARGA FLORIO / Stage 3",
+    "pitboxes": "12",
+    "length": "13096m",
+    "run": "counter-clockwise",
+    "country": "Italy"
+   },
+   {
+    "layout": "stage_4",
+    "name": "TARGA FLORIO / Stage 4",
+    "pitboxes": "12",
+    "length": "23693m",
+    "run": "counter-clockwise",
+    "country": "Italy"
+   }
+  ]
+ },
+ {
+  "folder": "simtraxx_transfagarasan_cl",
+  "layouts": [
+   {
+    "layout": "dh_short",
+    "name": "Transfagarasan North DN7C / Downhill SHORT",
+    "pitboxes": "16",
+    "length": "23600",
+    "run": "Downhill",
+    "country": "Romania"
+   },
+   {
+    "layout": "hc_short",
+    "name": "Transfagarasan North DN7C / Hill Climb SHORT",
+    "pitboxes": "16",
+    "length": "23600",
+    "run": "UpHill",
+    "country": "Romania"
+   },
+   {
+    "layout": "tn-td",
+    "name": "Transfagarasan North DN7C / DownHill",
+    "pitboxes": "16",
+    "length": "23600",
+    "run": "DownHill",
+    "country": "Romania"
+   },
+   {
+    "layout": "tn-th",
+    "name": "Transfagarasan North DN7C / Hill Climb",
+    "pitboxes": "16",
+    "length": "23600",
+    "run": "UpHill",
+    "country": "Romania"
+   },
+   {
+    "layout": "traffic_normal",
+    "name": "Transfagarasan AI Traffic",
+    "pitboxes": "32",
+    "length": "23600",
+    "run": "anti-clockwise",
+    "country": "Romania"
+   }
+  ]
+ },
+ {
+  "folder": "snowrally",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Alpine Rally",
+    "pitboxes": " 4",
+    "length": " 7900m",
+    "run": ": Rally Stage",
+    "country": " Canada"
+   }
+  ]
+ },
+ {
+  "folder": "spa",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Spa",
+    "pitboxes": "24",
+    "length": "7004",
+    "run": "clockwise",
+    "country": "Belgium"
+   }
+  ]
+ },
+ {
+  "folder": "spa_1966",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Spa 1966",
+    "pitboxes": "32",
+    "length": "14.120",
+    "run": "clockwise",
+    "country": "Belgium"
+   }
+  ]
+ },
+ {
+  "folder": "suzuka1988",
+  "layouts": [
+   {
+    "layout": "gp",
+    "name": "Suzuka Circuit 1988",
+    "pitboxes": "30",
+    "length": "5.859 m",
+    "author": "carrera4 and Rainmaker updated DaBaeda",
+    "run": "clockwise",
+    "country": "Japan"
+   },
+   {
+    "layout": "no_chicane",
+    "name": "Suzuka Circuit 1988 no Chicane",
+    "pitboxes": "30",
+    "length": "5854 m",
+    "author": "carrera4 and Rainmaker updated DaBaeda",
+    "run": "clockwise",
+    "country": "Japan"
+   }
+  ]
+ },
+ {
+  "folder": "Tamworth_Uk_Streets",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Tamworth UK Streets Full",
+    "pitboxes": "32",
+    "length": "905",
+    "author": "CToretto",
+    "run": "Fullsend!",
+    "country": "UK"
+   }
+  ]
+ },
+ {
+  "folder": "The Springs",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "The Springs",
+    "pitboxes": "36",
+    "length": "8000",
+    "run": "clockwise",
+    "country": "united kingdom"
+   }
+  ]
+ },
+ {
+  "folder": "trento-bondone",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "Trento-Bondone",
+    "pitboxes": "4",
+    "length": "17619",
+    "run": "clockwise",
+    "country": "Italy"
+   }
+  ]
+ },
+ {
+  "folder": "wackersdorf_karting",
+  "layouts": [
+   {
+    "layout": "indoor",
+    "name": "Wackersdorf Karting Indoor",
+    "pitboxes": "16",
+    "length": "452 m",
+    "author": "LuisB, converted by shin956",
+    "run": "clockwise",
+    "country": "Germany"
+   },
+   {
+    "layout": "outdoor",
+    "name": "Wackersdorf Karting Outdoor",
+    "pitboxes": "18",
+    "length": "1190 m",
+    "author": "LuisB, converted by shin956",
+    "run": "clockwise",
+    "country": "Germany"
+   }
+  ]
+ },
+ {
+  "folder": "wales_uk",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "wales_uk ",
+    "pitboxes": "16",
+    "length": "4025",
+    "run": "clockwise",
+    "country": "Wales"
+   }
+  ]
+ },
+ {
+  "folder": "west yorkshire loop",
+  "layouts": [
+   {
+    "layout": null,
+    "name": "west yorkshire loop",
+    "pitboxes": "26",
+    "length": "5000",
+    "author": "Assaultz",
+    "run": "clockwise",
+    "country": "Great Britain"
+   }
+  ]
+ },
+ {
+  "folder": "winter_highforce",
+  "layouts": [
+   {
+    "layout": "high_force",
+    "name": "WINTER - High Force - Hotel",
+    "pitboxes": "60",
+    "length": "50km",
+    "author": "Brun",
+    "run": "Free",
+    "country": "Great Britain"
+   },
+   {
+    "layout": "langdon_beck",
+    "name": "WINTER - High Force - Langdon Beck",
+    "pitboxes": "15",
+    "length": "50km",
+    "author": "Brun",
+    "run": "Free",
+    "country": "Great Britain"
+   },
+   {
+    "layout": "middleton",
+    "name": "WINTER - High Force - Middleton",
+    "pitboxes": "22",
+    "length": "50km",
+    "author": "Brun",
+    "run": "Free",
+    "country": "Great Britain"
+   },
+   {
+    "layout": "saint_johns_chapel",
+    "name": "WINTER - High Force - Saint John's Chapel",
+    "pitboxes": "28",
+    "length": "50km",
+    "author": "Brun",
+    "run": "Free",
+    "country": "Great Britain"
+   },
+   {
+    "layout": "stanhope",
+    "name": "WINTER - High Force - Stanhope",
+    "pitboxes": "17",
+    "length": "50km",
+    "author": "Brun",
+    "run": "Free",
+    "country": "Great Britain"
+   }
+  ]
+ }
+]
