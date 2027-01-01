@@ -63,7 +63,7 @@ func main() {
 }
 
 func run() error {
-	fmt.Println("Apex Career Sim 1.0.56 - dealership patch updater")
+	fmt.Println("Apex Career Sim 1.0.56 - combined patch updater (2027-01-01)")
 	fmt.Println("------------------------------------------------")
 	m, files, err := loadPatch()
 	if err != nil {
@@ -138,12 +138,18 @@ func findInstall(override string) (string, error) {
 	}
 	var cands []string
 	if la := os.Getenv("LOCALAPPDATA"); la != "" {
-		cands = append(cands, filepath.Join(la, "Programs", "Apex Career Sim"))
+		cands = append(cands,
+			filepath.Join(la, "Programs", "Apex Sim Coach", "Apex Career Sim"),
+			filepath.Join(la, "Programs", "Apex Career Sim"),
+		)
 	}
 	cands = append(cands, regInstallLocation("HKCU"), regInstallLocation("HKLM"))
 	for _, pf := range []string{os.Getenv("ProgramFiles"), os.Getenv("ProgramFiles(x86)")} {
 		if pf != "" {
-			cands = append(cands, filepath.Join(pf, "Apex Career Sim"))
+			cands = append(cands,
+				filepath.Join(pf, "Apex Sim Coach", "Apex Career Sim"),
+				filepath.Join(pf, "Apex Career Sim"),
+			)
 		}
 	}
 	for _, c := range cands {
@@ -472,7 +478,7 @@ func patch(dir, asarPath string, m *manifest, files map[string][]byte) error {
 		}
 	}
 	if already {
-		fmt.Println("This dealership patch is already applied. Nothing to do.")
+		fmt.Println("This combined patch is already applied. Nothing to do.")
 		return nil
 	}
 
@@ -635,7 +641,7 @@ func patch(dir, asarPath string, m *manifest, files map[string][]byte) error {
 		}
 	}
 	fmt.Println()
-	fmt.Println("Done. The dealership now opens on the brand logos; click a logo to open that brand's cars, and use Back to return.")
+	fmt.Println("Done. Combined 1.0.56 update applied (dealership overhaul & blurbs, realistic career ladder, LMP/F3/F2 cars, 2026 real grids/teams/logos, and monthly car auction).")
 	fmt.Println("To undo, run: updater.exe --restore   (backup: " + filepath.Join(bdir, "app.asar") + ")")
 	return nil
 }
