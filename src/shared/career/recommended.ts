@@ -139,7 +139,8 @@ export function tokens(s: string): string[] {
 const STOP_T = new Set(['the', 'a', 'and', 'of', 'by', 'circuit', 'track', 'layout', 'stock', 'raceway', 'race'])
 /** Track tokens: keeps layout words (national, gp…), joins "hill climb". */
 export function trackTokens(s: string): string[] {
-  return [...new Set(norm(s.replace(/\([^)]*\)/g, ' ')).replace(/\bhill climb\b/g, 'hillclimb').split(' ').filter((w) => w.length > 1 && !STOP_T.has(w)))]
+  // Single digits stay: "Rally 2" and "Rally 1" are different layouts.
+  return [...new Set(norm(s.replace(/\([^)]*\)/g, ' ')).replace(/\bhill climb\b/g, 'hillclimb').split(' ').filter((w) => (w.length > 1 || /^\d$/.test(w)) && !STOP_T.has(w)))]
 }
 /** Best loose match: every meaningful token of the wanted name appears in the candidate; fewest extra tokens wins. Needs ≥2 tokens (one-word names stay unknown). */
 export function looseBest<T>(want: string, items: T[], text: (t: T) => string): T | undefined {
@@ -155,11 +156,32 @@ export function looseBest<T>(want: string, items: T[], text: (t: T) => string): 
   return best?.t
 }
 
+function yearsIn(value: string): string[] {
+  return [...new Set(value.match(/\b(?:19|20)\d{2}\b/g) ?? [])]
+}
+function trackYearsAgree(want: string, candidate: string): boolean {
+  const wanted = yearsIn(want)
+  const found = yearsIn(candidate)
+  if (!wanted.length) return found.length === 0
+  return wanted.every((y) => found.includes(y)) && found.every((y) => wanted.includes(y))
+}
 function looseBestT<T>(want: string, items: T[], text: (t: T) => string): T | undefined {
   const w = trackTokens(want)
-  if (w.length < 2) return undefined
+  const wantNorm = norm(want)
+  if (w.length < 2) {
+    // One-word names stay unknown unless the installed name is exactly that word (Goodwood).
+    if (w.length !== 1) return undefined
+    return items.find((t) => norm(text(t)).split(' ').includes(w[0]) && norm((t as { name?: string }).name ?? '') === w[0] && trackYearsAgree(want, text(t)))
+  }
   let best: { t: T; extra: number } | undefined
-  for (const t of items) { const have = trackTokens(text(t)); if (!w.every((x) => have.includes(x))) continue; const extra = have.length - w.length; if (!best || extra < best.extra) best = { t, extra } }
+  for (const t of items) {
+    const haveText = text(t)
+    if (!trackYearsAgree(want, haveText)) continue
+    const have = trackTokens(haveText)
+    if (!w.every((x) => have.includes(x))) continue
+    const extra = have.length - w.length + (!wantNorm.includes('short') && have.includes('short') ? 5 : 0)
+    if (!best || extra < best.extra) best = { t, extra }
+  }
   return best?.t
 }
 export type RecCarMatch = { car: CarEntry; how: 'folder-guess' | 'thumbnail-hint' | 'name' } | null
@@ -180,6 +202,12 @@ function recTrackType(series: Series, r: Rec): TrackType {
   if (/hill\s*climb/i.test(r.name) || /hillclimb/i.test(r.tier)) return 'hillclimb'
   return series.trackTypes[0]
 }
+/** Recommended tracks whose installed folder/layout is known from Liam's install, but whose ui name does not match the list name. */
+const REC_TRACK_FOLDERS: Record<string, { folder: string; layout?: string }> = {
+  'Forest Rally: Stage 2': { folder: 'forestrallystage2' },
+  'Goodwood': { folder: 'goodwood_circuit', layout: 'dry' },
+}
+
 export interface RecTrack { rec: Rec; type: TrackType; matches: PoolTrack[]; how: 'stock' | 'name' | null; layoutNote?: string }
 const opts = (lay: string) => lay.split('/').map((x) => norm(x.replace(/layout/i, ''))).filter(Boolean)
 /**
@@ -265,11 +293,29 @@ export function recTracksFor(seriesId: SeriesId, pool: PoolTrack[], recs: Rec[] 
         if (keep.length) matches = keep
         else if (matches.length) layoutNote = `Layout ${lay} isn't in Apex's stock table — using ${matches.map((m) => m.name).join(', ')}; pick the layout in-game.`
       } else if (lay && matches.length === 1 && !opts(lay).some((o) => o.split(' ').every((wd) => norm(matches[0].name).includes(wd)))) layoutNote = `Layout ${lay} isn't in Apex's stock table — using ${matches[0].name}; pick the layout in-game.`
+      if (!matches.length && /^nurburgring nordschleife$/i.test(r.cleanName)) {
+        matches = STOCK_TRACKS.filter((t) => t.sim === 'ac' && t.folder === 'ks_nordschleife' && t.layout === 'nordschleife')
+      }
+      if (matches.length > 1) {
+        const wantedYears: string[] = r.cleanName.match(/\b(?:19|20)\d{2}\b/g) ?? []
+        const kept = matches.filter((t) => {
+          const found: string[] = (t.name + ' ' + t.folder + ' ' + (t.layout ?? '')).match(/\b(?:19|20)\d{2}\b/g) ?? []
+          if (!wantedYears.length) return found.length === 0
+          return wantedYears.every((y) => found.includes(y)) && found.every((y) => wantedYears.includes(y))
+        })
+        if (kept.length) matches = kept
+      }
       how = matches.length ? 'stock' : null
     } else {
       const scanned = pool.filter((t) => t.origin === 'mod' && t.sim === 'ac')
-      const m = looseBestT(r.name.replace(/^winter\s*-\s*/i, 'winter '), scanned, (t) => `${t.name} ${t.folder} ${t.layout ?? ''}`)
-      if (m) { matches = [m]; how = 'name' }
+      const alias = REC_TRACK_FOLDERS[r.name]
+      if (alias) {
+        const hit = pool.find((t) => t.sim === 'ac' && t.folder?.toLowerCase() === alias.folder.toLowerCase() && (!alias.layout || (t.layout ?? '').toLowerCase() === alias.layout.toLowerCase()))
+        if (hit) { matches = [hit]; how = 'name' }
+      } else {
+        const m = looseBestT(r.name.replace(/^winter\s*-\s*/i, 'winter '), scanned, (t) => `${t.name} ${t.folder} ${t.layout ?? ''}`)
+        if (m) { matches = [m]; how = 'name' }
+      }
     }
     return { rec: r, type, matches, how, layoutNote }
   })
