@@ -1,9 +1,9 @@
-name: Dealership patch updater
+name: Combined 1.0.56 patch updater
 
 on:
   push:
     branches:
-      - cursor/dealer-brand-landing-patch
+      - cursor/combined-patch-2027-01-01
   workflow_dispatch:
 
 permissions:
@@ -29,21 +29,28 @@ jobs:
           go-version: '1.23'
       - name: Install
         run: npm ci
-      - name: Build patched renderer (dealership change)
+      - name: Build patched combined app
         run: npx electron-vite build
       - name: Save patched out
         shell: bash
         run: mv out out-patched
+      - name: Build dealer-patched 1.0.56 (6783b31)
+        shell: bash
+        run: |
+          rm -rf src
+          git checkout 6783b31 -- src
+          npx electron-vite build
+          mv out out-dealer
       - name: Build base 1.0.56 (f4a6197)
         shell: bash
         run: |
-          # The only app source change is Dealer.tsx; rebuild it in the same checkout.
-          git checkout f4a6197 -- src/renderer/src/pages/career/Dealer.tsx
+          rm -rf src
+          git checkout f4a6197 -- src
           npx electron-vite build
           df -h . "$USERPROFILE" || true
-      - name: Diff compiled output
+      - name: Diff compiled output against base 1.0.56 and dealer-patched 1.0.56
         shell: bash
-        run: node scripts/make-dealer-patch.mjs out out-patched tools/dealer-patch/patch
+        run: node scripts/make-dealer-patch.mjs out out-patched tools/dealer-patch/patch out-dealer
       - name: Build updater.exe
         shell: bash
         working-directory: tools/dealer-patch
@@ -71,11 +78,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v1.0.56-dealer-patch --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Release v1.0.56-dealer-patch already exists; not altering it."
+          TAG="v1.0.56-combined-patch-2027-01-01"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; not altering it."
             exit 1
           fi
-          gh release create v1.0.56-dealer-patch updater.exe updater.exe.sha256 \
+          gh release create "$TAG" updater.exe updater.exe.sha256 \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "Apex Career Sim 1.0.56 dealership patch" \
-            --notes "Small updater that applies the dealership landing-page change (opens on brand logos; click a logo to open that brand's cars, Back returns) to an installed Apex Career Sim 1.0.56. Close the app, double-click updater.exe. The original app.asar is backed up to Documents\\ApexCareerSim_Backups\\<timestamp>. To undo, run: updater.exe --restore"
+            --title "Apex Career Sim 1.0.56 combined patch (2027-01-01)" \
+            --notes "Combined updater for Apex Career Sim 1.0.56 (works on base 1.0.56 or 1.0.56 with the dealership landing patch). Includes dealership brand landing, dedupe, link fixes, auto-link, link-picker search, verified car sales descriptions, realistic career ladder, LMP3/LMP2/F3/F2 cars, licence fit, 2026 real grids/teams/logos/branded emails, and the monthly 5-car email auction. Close the app, double-click updater.exe. Original app.asar is backed up to Documents\\ApexCareerSim_Backups\\<timestamp>. To undo, run: updater.exe --restore"
