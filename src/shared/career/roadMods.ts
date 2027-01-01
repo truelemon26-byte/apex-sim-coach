@@ -15,6 +15,7 @@ type ModLine = {
   body: CareerCar['body']
   drivetrain?: CareerCar['drivetrain']
   klass: CareerCar['class']
+  modNote?: string
 }
 
 const MODS: ModLine[] = [
@@ -71,6 +72,11 @@ const MODS: ModLine[] = [
   { id: 'road-audi-s4-b8', name: 'Audi S4 B8', manufacturer: 'Audi', era: '2009', folder: 'audi_s4_2010', url: 'https://www.assettoworld.com/car/audi-s4-b8', series: 'hothatch', tier: 2, body: 'coupe', drivetrain: 'AWD', klass: 'road' },
   { id: 'road-bmw-m5-e60', name: 'BMW M5 E60', manufacturer: 'BMW', era: '2005', folder: 'faz_m5_e60', url: 'https://www.assettoworld.com/car/bmw-m5-e60', series: 'hothatch', tier: 2, body: 'coupe', drivetrain: 'RWD', klass: 'road' },
   { id: 'road-bentley-continental-gt', name: 'Bentley Continental GT', manufacturer: 'Bentley', era: '2003', folder: 'bentley_continental_gt', url: 'https://www.assettoworld.com/car/bentley-continental-gt', series: 'supercar', tier: 3, body: 'coupe', drivetrain: 'AWD', klass: 'road-sport' },
+  { id: "road-bentley-continental-gt3-r-2014", name: "Bentley Continental GT3-R (2014)", manufacturer: "Bentley", era: "2014", folder: "jw_bentley_continental_gt3r", url: "https://www.assettoworld.com/car/bentley-continental-gt3-r-14", series: "supercar", tier: 3, body: "coupe", drivetrain: "AWD", klass: "road-sport", modNote: "Free mod on Assetto World. No DLC required; virus scan clean. Install it, then rescan cars." },
+  { id: "road-bentley-mulliner-bacalar-2021", name: "Bentley Mulliner Bacalar (2021)", manufacturer: "Bentley", era: "2021", folder: "bentley_mulliner_bacalar", url: "https://www.assettoworld.com/car/bentley-mulliner-bacalar-2021-3", series: "supercar", tier: 3, body: "coupe", drivetrain: "AWD", klass: "road-sport", modNote: "Free mod on Assetto World. No DLC required; virus scan clean. Install it, then rescan cars." },
+  { id: "road-bentley-mulliner-batur-2024", name: "Bentley Mulliner Batur (2024)", manufacturer: "Bentley", era: "2024", folder: "exmods_bentley_batur_24", url: "https://www.assettoworld.com/car/bentley-mulliner-batur", series: "supercar", tier: 3, body: "coupe", drivetrain: "AWD", klass: "road-sport", modNote: "Free mod on Assetto World. No DLC required; virus scan clean. Install it, then rescan cars." },
+  { id: "road-bentley-hunaudieres-1999", name: "Bentley Hunaudières Concept (1999)", manufacturer: "Bentley", era: "1999", folder: "exmods_bent_hunaudieres", url: "https://www.assettoworld.com/car/bentley-hunaudieres", series: "supercar", tier: 3, body: "coupe", drivetrain: "AWD", klass: "road-sport", modNote: "Free mod on Assetto World. No DLC required; virus scan clean. Install it, then rescan cars." },
+  { id: "road-bentley-speed-8-2003", name: "Bentley Speed 8 LMP (2003)", manufacturer: "Bentley", era: "2003", folder: "ag_bentley_speed8", url: "https://www.assettoworld.com/car/bentley-speed-8-lmp", series: "touring", tier: 3, body: "proto", drivetrain: "RWD", klass: "road-sport", modNote: "Free mod on Assetto World. No DLC required; virus scan clean. Install it, then rescan cars." },
   { id: 'road-ferrari-f355', name: 'Ferrari F355', manufacturer: 'Ferrari', era: '1994', folder: 'ferrari_f355', url: 'https://www.assettoworld.com/car/ferrari-f355', series: 'supercar', tier: 3, body: 'coupe', drivetrain: 'RWD', klass: 'road-sport' },
   { id: 'road-dodge-viper', name: 'Dodge Viper', manufacturer: 'Dodge', era: '2008', folder: 'dodge_viper_oem_power', url: 'https://www.assettoworld.com/car/dodge-viper', series: 'supercar', tier: 3, body: 'coupe', drivetrain: 'RWD', klass: 'road-sport' },
   { id: 'road-aston-db11', name: 'Aston Martin DB11', manufacturer: 'Aston Martin', era: '2017', folder: 'astonmartin_db11', url: 'https://www.assettoworld.com/car/aston-martin-db11-2', series: 'supercar', tier: 2, body: 'coupe', drivetrain: 'RWD', klass: 'road-sport' },
@@ -84,6 +90,8 @@ const MODS: ModLine[] = [
   { id: 'road-jaguar-project-8', name: 'Jaguar XE SV Project 8', manufacturer: 'Jaguar', era: '2018', folder: 'rw_jaguarxe_project8', url: 'https://www.assettoworld.com/car/jaguar-xe-sv-project-8', series: 'hothatch', tier: 2, body: 'coupe', drivetrain: 'AWD', klass: 'road' },
   { id: 'road-jaguar-f-type-r', name: 'Jaguar F-Type R', manufacturer: 'Jaguar', era: '2021', folder: 'jaguar_f_type_r_2021', url: 'https://www.assettoworld.com/car/jaguar-f-type-r-awd', series: 'supercar', tier: 2, body: 'coupe', drivetrain: 'AWD', klass: 'road-sport' },
   { id: 'road-rolls-cullinan', name: 'Rolls-Royce Cullinan', manufacturer: 'Rolls-Royce', era: '2019', folder: 'rr_cullinan', url: 'https://www.assettoworld.com/car/rolls-royce-cullinan', series: 'suv', tier: 3, body: 'coupe', drivetrain: 'AWD', klass: 'road' },
+  { id: "road-rolls-wraith-2014", name: "Rolls-Royce Wraith (2014)", manufacturer: "Rolls-Royce", era: "2014", folder: "gk_rr_wraith", url: "https://www.assettoworld.com/car/rolls-royce-wraith", series: "supercar", tier: 3, body: "coupe", drivetrain: "AWD", klass: "road-sport", modNote: "Free mod on Assetto World. No DLC required; virus scan clean. Encrypted mod. The mod lists all-wheel drive; the real car is rear-wheel drive. The author states that the wipers do not work. Install it, then rescan cars." },
+  { id: "road-rolls-phantom-2019", name: "Rolls-Royce Phantom (2019)", manufacturer: "Rolls-Royce", era: "2019", folder: "rr_phantom", url: "https://www.assettoworld.com/car/rolls-royce-phantom", series: "supercar", tier: 3, body: "coupe", drivetrain: "RWD", klass: "road-sport", modNote: "Free mod on Assetto World. No DLC required; virus scan clean. Encrypted mod. Install it, then rescan cars." },
   { id: 'road-bugatti-veyron', name: 'Bugatti Veyron 16.4', manufacturer: 'Bugatti', era: '2009', folder: 'di_bugatti_veyron_16.4_2009_', url: 'https://www.assettoworld.com/car/bugatti-veyron-164-2', series: 'hypercar', tier: 3, body: 'coupe', drivetrain: 'AWD', klass: 'hypercar' },
   { id: 'road-bugatti-chiron', name: 'Bugatti Chiron', manufacturer: 'Bugatti', era: '2019', folder: 'legend_uk_bugatti_chiron', url: 'https://www.assettoworld.com/car/bugatti-chiron-1', series: 'hypercar', tier: 3, body: 'coupe', drivetrain: 'AWD', klass: 'hypercar' },
   { id: 'road-koenigsegg-agera', name: 'Koenigsegg Agera', manufacturer: 'Koenigsegg', era: '2011', folder: 'pb_kng_agera_11', url: 'https://www.assettoworld.com/car/koenigsegg-agera-1', series: 'hypercar', tier: 3, body: 'coupe', drivetrain: 'RWD', klass: 'hypercar' },
@@ -130,5 +138,5 @@ export const ROAD_MOD_CARS: CareerCar[] = MODS.map((line) => ({
   sims: [{ sim: 'ac', ids: [line.folder], ownership: 'mod' }],
   modUrl: line.url,
   downloadUrl: line.url,
-  modNote: 'Free mod on Assetto World. The page loaded with Encrypted No and a combustion engine. Install it, then rescan cars.',
+  modNote: line.modNote ?? 'Free mod on Assetto World. The page loaded with Encrypted No and a combustion engine. Install it, then rescan cars.',
 }))
