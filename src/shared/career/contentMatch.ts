@@ -23,6 +23,7 @@ const TRACK_ALIASES: Record<string, { folder: string; layout?: string }> = {
   'targa florio (full circuit)': { folder: 'simtraxx_targa_florio', layout: 'full_circuit' },
   'spa-francorchamps 1966': { folder: 'spa_1966' },
   'rouen-les-essarts 1962': { folder: 'rouen_1962', layout: 'long' },
+  'montjuic 1975': { folder: 'montjuich1975' },
 }
 
 const BRAND_WORDS = new Set([
