@@ -16,6 +16,7 @@ import { existsSync, promises as fs } from 'fs'
 import { join, resolve } from 'path'
 import type { CarEntry } from '../../shared/cars'
 import { applyLapsIni, buildRaceIni, parseLapsIni, parseRaceOut, type LaunchSpec, type ParsedResult } from '../../shared/career/acLaunch'
+import { buildSetupIni, SETUP_FILE } from '../../shared/career/carSetup'
 
 export interface AcEnv { acRoot: string | null; docs: string; cmExe: string | null; steamRunning: boolean; weathers: string[]; method: 'cm' | 'direct' | 'unavailable'; notes: string[] }
 
@@ -87,7 +88,34 @@ export async function detectEnv(cars: CarEntry[], documentsDir: string): Promise
 
 export interface LaunchHandle { method: 'cm' | 'direct'; iniPath: string; startedAt: number; spec: LaunchSpec }
 
+
+/**
+ * Write the player's saved car setup to Documents\Assetto Corsa\setups\<car>\<track>\apex_career.ini
+ * and ...\generic\apex_career.ini so both Assetto Corsa and ApexDamagePersist.lua load it cleanly.
+ */
+export async function writeCareerSetupFile(docs: string, carModel: string, trackFolder: string, setup: Record<string, unknown>): Promise<string[]> {
+  if (!docs || !carModel) return []
+  const ini = buildSetupIni(setup)
+  const targets = [
+    join(docs, 'setups', carModel, 'generic', SETUP_FILE),
+    ...(trackFolder ? [join(docs, 'setups', carModel, trackFolder, SETUP_FILE)] : [])
+  ]
+  const written: string[] = []
+  for (const dest of targets) {
+    try {
+      await fs.mkdir(resolve(dest, '..'), { recursive: true })
+      await fs.writeFile(dest, ini, 'utf8')
+      written.push(dest)
+    } catch { /* non-fatal */ }
+  }
+  return written
+}
+
 export async function launchAc(spec: LaunchSpec, env: AcEnv, o: { dataDir: string; openExternal: (url: string) => Promise<void>; preferDirect?: boolean }): Promise<LaunchHandle> {
+  if (spec.careerSetup) {
+    await writeCareerSetupFile(env.docs, spec.car.model, spec.track.folder, spec.careerSetup)
+    if (!spec.setup) spec = { ...spec, setup: SETUP_FILE }
+  }
   const ini = buildRaceIni(spec)
   const startedAt = Date.now()
   if (env.cmExe && !o.preferDirect) {

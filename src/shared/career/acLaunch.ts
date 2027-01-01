@@ -63,6 +63,10 @@ export interface LaunchSpec {
    */
   jumpStartPenalty: 0 | 1 | 2
   fixedSetup: boolean
+  /** Optional AC setup filename (e.g. 'apex_career.ini') written to Documents\Assetto Corsa\setups\<car>\... */
+  setup?: string
+  /** Optional car setup object saved on OwnedCar.setup; launcher writes apex_career.ini from it before launch. */
+  careerSetup?: Record<string, unknown>
   /** race only: 1-based grid slot for the player */
   startingPosition?: number
   /** v1.5.3 Free Roam: AC's TIME_MULT (1 = real time) */
@@ -156,7 +160,7 @@ export function buildRaceIni(s: LaunchSpec): string {
     ...(s.twoReal?.active ? { __CM_CUSTOM_MODE: s.twoReal.mode } : {})
   }])
   const caps = s.balanceCaps
-  sec.push(['CAR_0', { SETUP: '', SKIN: s.car.skin ?? '', MODEL: '-', MODEL_CONFIG: '', ...safeBalance(s.player?.ballastKg, s.player?.restrictorPct, s.oneMake, null, Math.max(0, (s.stageRestrictorPct ?? 0) - Math.max(0, s.playerPartsReliefPct ?? 0)), caps), DRIVER_NAME: sanitizeIniValue(s.driverName), NATIONALITY: s.nationality ?? '' }])
+  sec.push(['CAR_0', { SETUP: sanitizeIniValue(s.setup ?? ''), SKIN: s.car.skin ?? '', MODEL: '-', MODEL_CONFIG: '', ...safeBalance(s.player?.ballastKg, s.player?.restrictorPct, s.oneMake, null, Math.max(0, (s.stageRestrictorPct ?? 0) - Math.max(0, s.playerPartsReliefPct ?? 0)), caps), DRIVER_NAME: sanitizeIniValue(s.driverName), NATIONALITY: s.nationality ?? '' }])
   grid.forEach((g, i) => sec.push([`CAR_${i + 1}`, {
     MODEL: g.model, SKIN: g.skin ?? '', SETUP: '', MODEL_CONFIG: '', AI_LEVEL: Math.round(g.aiLevel), AI_AGGRESSION: safeAiAggression(g.aiAggression, { trackType: s.trackType, model: g.model }),
     DRIVER_NAME: sanitizeIniValue(g.driverName), NATIONALITY: '', ...safeBalance(g.ballastKg, g.restrictorPct, s.oneMake, null, Math.max(0, (s.stageRestrictorPct ?? 0) - Math.max(0, g.fieldReliefPct ?? 0)), caps)
