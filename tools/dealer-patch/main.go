@@ -1,5 +1,5 @@
-// Apex Career Sim 1.0.56 dealership patch updater.
-// Patches resources\app.asar of an installed 1.0.56 with the embedded renderer files.
+// Apex Career Sim 1.0.56 patch updater.
+// Patches resources\app.asar of an installed 1.0.56 build with the embedded update files.
 package main
 
 import (
@@ -63,8 +63,8 @@ func main() {
 }
 
 func run() error {
-	fmt.Println("Apex Career Sim 1.0.56 - realism & storyline patch updater (2027-01-01)")
-	fmt.Println("------------------------------------------------")
+	fmt.Println("Apex Career Sim " + wantVersion + " - patch updater")
+	fmt.Println("--------------------------------------")
 	m, files, err := loadPatch()
 	if err != nil {
 		return err
@@ -452,7 +452,7 @@ func patch(dir, asarPath string, m *manifest, files map[string][]byte) error {
 	}
 	fmt.Println("Installed version:", ver)
 	if ver != wantVersion {
-		return fmt.Errorf("this patch is only for Apex Career Sim %s, but version %s is installed. Nothing was changed", wantVersion, ver)
+		return fmt.Errorf("this update is only for Apex Career Sim %s, but version %s is installed. Nothing was changed", wantVersion, ver)
 	}
 	if appRunning() {
 		return errors.New("Apex Career Sim is running. Please close it completely, then run this updater again. Nothing was changed")
@@ -478,7 +478,7 @@ func patch(dir, asarPath string, m *manifest, files map[string][]byte) error {
 		}
 	}
 	if already {
-		fmt.Println("This combined patch is already applied. Nothing to do.")
+		fmt.Println("This update is already applied. Nothing to do.")
 		return nil
 	}
 
@@ -641,7 +641,7 @@ func patch(dir, asarPath string, m *manifest, files map[string][]byte) error {
 		}
 	}
 	fmt.Println()
-	fmt.Println("Done. Combined 1.0.56 update applied (dealership overhaul & blurbs, realistic career ladder, LMP/F3/F2 cars, 2026 real grids/teams/logos, and monthly car auction).")
+	fmt.Println("Done. Apex Career Sim " + wantVersion + " update applied.")
 	fmt.Println("To undo, run: updater.exe --restore   (backup: " + filepath.Join(bdir, "app.asar") + ")")
 	return nil
 }
@@ -724,7 +724,7 @@ func verifyPatched(path string, m *manifest, files map[string][]byte) error {
 	}
 	v, err := installedVersion(path, a)
 	if err != nil || v != wantVersion {
-		return fmt.Errorf("package.json unreadable after patch")
+		return fmt.Errorf("package.json unreadable or unexpected version after patch")
 	}
 	return nil
 }

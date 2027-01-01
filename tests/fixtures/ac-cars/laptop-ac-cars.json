@@ -1,5 +1,5 @@
 {
- "_SOURCE": "Read-only extract of Liam Gate's real Assetto Corsa install (content/cars/<id>/ui/ui_car.json, plus the data/ files of cars that are not packed in data.acd; data files trimmed to the lines the index reads), taken 11 Dec 2026 from LAPTOP-AB4AQ4TE. Car authors: see each ui_car.json. Used only to test the performance index; not redistributed in the app.",
+ "_SOURCE": "Read-only extract of a local Assetto Corsa install (content/cars/<id>/ui/ui_car.json, plus the data/ files of cars that are not packed in data.acd; data files trimmed to the lines the index reads), taken 11 Dec 2026. Car authors: see each ui_car.json. Used only to test the performance index; not redistributed in the app.",
  "cars": [
   {
    "id": "abarth500",

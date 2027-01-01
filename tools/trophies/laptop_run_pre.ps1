@@ -1,11 +1,11 @@
 $ErrorActionPreference = 'Continue'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$root = 'C:\Users\liamg\Downloads\ApexSimCoach\trophy-tmp'
+$root = Join-Path $env:USERPROFILE 'Downloads\ApexSimCoach\trophy-tmp'
 $out = Join-Path $root 'out'; New-Item -ItemType Directory -Force $out | Out-Null
 $blender = (Get-ChildItem 'C:\Program Files\Blender Foundation' -Recurse -Filter blender.exe | Select-Object -First 1).FullName
 $log = Join-Path $root 'log.txt'
 "start $(Get-Date) blender=$blender" | Out-File $log
-$zips = Get-ChildItem 'C:\Users\liamg\Desktop\Asseto\trophy\Meshy*.zip' | Where-Object { $_.Name -notmatch '\(1\)' }
+$zips = Get-ChildItem (Join-Path $env:USERPROFILE 'Desktop\Asseto\trophy\Meshy*.zip') | Where-Object { $_.Name -notmatch '\(1\)' }
 foreach ($zf in $zips) {
   $slug = $zf.BaseName -replace '^Meshy_AI_','' -replace '_image-to-3d-texture$','' -replace '_texture(_fbx)?$',''
   $glb = Join-Path $out "$slug.glb"

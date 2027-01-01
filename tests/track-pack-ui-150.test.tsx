@@ -11,7 +11,7 @@ const track = (o: Partial<PackTrackInfo> & { id: string; archive: string }): Pac
   prefix: o.id, wrapped: false, stockFolder: false, layouts: [], status: 'new', addsToExisting: false, counts: { new: 3, same: 0, changed: 0, protected: 0 }, bytes: 1_000_000, held: null, selectedByDefault: true, ...o
 })
 const scan: PackScanResult = {
-  folder: 'C:\\Users\\liamg\\Desktop\\Asseto\\Tracks', tracksDir: 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\assettocorsa\\content\\tracks', extractors: [{ id: '7za', path: '7za.exe' }, { id: 'unrar', path: 'UnRAR.exe' }],
+  folder: 'C:\\Users\\driver\\Desktop\\Assetto\\Tracks', tracksDir: 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\assettocorsa\\content\\tracks', extractors: [{ id: '7za', path: '7za.exe' }, { id: 'unrar', path: 'UnRAR.exe' }],
   archives: [
     { file: 'A.7z', name: '2244c2ca201e2573acbbc4261a794424.7z', size: 2_700_000_000, format: '7z', tool: '7za', tracks: [track({ id: 'moor', archive: 'A.7z', layouts: [{ layout: null, name: 'Yorkshire Moors', lengthM: 5880, lengthRaw: '5.880 m', pitboxes: 25, ai: true }] })] },
     { file: 'B.zip', name: 'asw-highlands-drift-large-grid.zip', size: 80_000_000, format: 'zip', tool: '7za', tracks: [track({ id: 'ks_highlands', archive: 'B.zip', stockFolder: true, addsToExisting: true, layouts: [{ layout: 'layout_long_large_grid', name: 'Highlands Long Large Grid', lengthM: 12191, author: 'Kunos+', ai: true }] })] },
