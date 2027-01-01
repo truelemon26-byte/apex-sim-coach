@@ -638,6 +638,21 @@ export function ladderRegionForSeries(st: CareerState, seriesId: SeriesId): Regi
   return home
 }
 
+/**
+ * Career freedom: every championship region this series has already reached (home, the current league, and any
+ * region a season of this series was raced in). Promotion and relegation move the "current" league, but a driver
+ * may stay in, or return to, any league already reached, as a real driver can stay in one championship for years.
+ */
+export function reachedRegionsForSeries(st: CareerState, seriesId: SeriesId): RegionId[] {
+  const home = st.ladder?.home ?? 'british'
+  const current = ladderRegionForSeries(st, seriesId)
+  const out = new Set<RegionId>([home, current])
+  for (const season of st.seasons) if (season.series === seriesId) out.add((season.region ?? inferRegion(season.rounds)) as RegionId)
+  // Reaching International means the European league was passed on the way (or is the home league).
+  if (current === 'international' || out.has('international')) out.add('european')
+  return [...out]
+}
+
 export interface BranchStepSummary {
   offer: BranchOfferDef
   sourceSeriesName: string

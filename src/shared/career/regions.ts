@@ -93,9 +93,11 @@ export function inRegion(t: { country?: string }, region: RegionId | undefined):
 export interface RegionStatus { region: RegionDef; unlocked: boolean; reason: string; count?: number }
 
 /** Lock state for every region. With a ladder, only the home region and the current league are open. */
-export function regionStatus(done: Set<RegionId>, installed: { country?: string }[], ladder?: { home: RegionId; region: RegionId }): RegionStatus[] {
+export function regionStatus(done: Set<RegionId>, installed: { country?: string }[], ladder?: { home: RegionId; region: RegionId; reached?: readonly RegionId[] }): RegionStatus[] {
   return REGIONS.map((r) => {
     if (ladder && (r.id === ladder.home || r.id === ladder.region)) return { region: r, unlocked: true, reason: r.id === ladder.region ? 'Your current championship.' : 'Your home region.' }
+    // Career freedom: a league already reached in this series stays open, so promotion or relegation never forces the driver out of it.
+    if (ladder && ladder.reached?.includes(r.id)) return { region: r, unlocked: true, reason: 'Already reached in this series: you can stay here or return.' }
     if (ladder) return { region: r, unlocked: false, reason: r.id === 'international' ? 'Win P1 in the European Championship to unlock International.' : `Win P1 in the ${regionById(ladder.region)?.short ?? 'current'} championship to move up.` }
     if (r.contentGated) {
       const count = installed.filter((t) => r.areas.includes(areaOf(t) as Area)).length

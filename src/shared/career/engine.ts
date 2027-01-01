@@ -24,7 +24,7 @@ import { mixCalendar, travelBand, type PoolTrack } from './tracks'
 import type { ContentNotice, ContentSnapshot } from './content'
 import { CIRCUIT_ONLY_LABEL, SERIES_GROUP, CLASS_GROUP_LABEL, CLASS_GROUP_RULE, restrictionFor, suitableForSeries, trackSuitable } from './suitability'
 import { inRegion, inferRegion, regionById, regionStatus, homeRegionFor, promoteRegion, relegateRegion, type RegionId } from './regions'
-import { BRANCH_OFFERS, branchOfferStatus, freeRoamOnlyReason, hasAllThreeLevelWins, ladderRegionForSeries, seriesGate, seriesWinsByLevel, hasEarnedBranchOffer } from './branches'
+import { BRANCH_OFFERS, branchOfferStatus, freeRoamOnlyReason, hasAllThreeLevelWins, ladderRegionForSeries, reachedRegionsForSeries, seriesGate, seriesWinsByLevel, hasEarnedBranchOffer } from './branches'
 import { isParisRaceRoute } from '../tracklib/retired'
 import { fullLengthOnly } from './eventFormat'
 import { isCompleteCircuit } from './completeCircuit'
@@ -987,8 +987,8 @@ export function newSeason(st: CareerState, o: { series: SeriesId; car: CareerCar
   const classOk0 = circuitOk.filter((t) => suitableForSeries(t, o.series).ok)
   const classOk = group === 'clubman' ? fullLengthOnly(classOk0) : classOk0
   if (!classOk.length) fail(`${CLASS_GROUP_LABEL[group]} rules: ${CLASS_GROUP_RULE[group]} None of your installed tracks for this series fits.`)
-  const seriesLadder = st.ladder ? { home: st.ladder.home, region: ladderRegionForSeries(st, o.series) } : undefined
-  if (o.region && seriesLadder && o.region !== seriesLadder.region && o.region !== seriesLadder.home) fail(`${regionById(o.region)?.name ?? 'That region'} is locked. You race the ${regionById(seriesLadder.region)?.short ?? 'current'} championship in ${ser?.short ?? o.series}.`)
+  const seriesLadder = st.ladder ? { home: st.ladder.home, region: ladderRegionForSeries(st, o.series), reached: reachedRegionsForSeries(st, o.series) } : undefined
+  if (o.region && seriesLadder && o.region !== seriesLadder.region && o.region !== seriesLadder.home && !seriesLadder.reached.includes(o.region)) fail(`${regionById(o.region)?.name ?? 'That region'} is locked. You race the ${regionById(seriesLadder.region)?.short ?? 'current'} championship in ${ser?.short ?? o.series}.`)
   if (o.region) {
     const status = regionStatus(regionsDone(st), o.tracks, seriesLadder).find((x) => x.region.id === o.region)
     if (!status) fail('Unknown region.')
@@ -1449,7 +1449,7 @@ function applyLadder(st: CareerState, season: Season, pos: number, field: number
     }
     if (field >= 3 && pos >= field - 1) {
       const down = relegateRegion(ladder.home, 'international')
-      return news(withRegion(down), 'season', `${base} Bottom two in the International Series. Relegated to the ${regionById(down)?.name}.`, undefined, at)
+      return news(withRegion(down), 'season', `${base} Bottom two in the International Series. The ${regionById(down)?.name} is your current league next season, but you can choose to stay in the International Series.`, undefined, at)
     }
     return news(s, 'season', `${base} You stay in the International Series. Win P1 (or earn 40 FIA Super Licence points in F2) to step up.`, undefined, at)
   }
@@ -1462,13 +1462,13 @@ function applyLadder(st: CareerState, season: Season, pos: number, field: number
         const primary = earned[0]
         return news(s, 'contract', `${base} Top-3 finish! All levels cleared — ${primary.teamName} have sent a ${primary.title} to your inbox.`, undefined, at)
       }
-      return news(s, 'season', `${base} ${pos === 1 ? 'Champion (P1)' : `P${pos} podium`}! Promoted to the ${regionById(up)?.name} next season.`, undefined, at)
+      return news(s, 'season', `${base} ${pos === 1 ? 'Champion (P1)' : `P${pos} podium`}! The ${regionById(up)?.name} is open next season. Move up, or stay in the ${regionById(region)?.short} championship if you prefer.`, undefined, at)
     }
   }
   if (region === 'european' && field >= 3 && pos >= field - 1) {
     const down = relegateRegion(ladder.home, 'european')
     if (down !== region) {
-      return news(withRegion(down), 'season', `${base} Bottom two in the European Championship. Relegated to the ${regionById(down)?.name}.`, undefined, at)
+      return news(withRegion(down), 'season', `${base} Bottom two in the European Championship. The ${regionById(down)?.name} is your current league next season, but you can choose to stay in the European Championship.`, undefined, at)
     }
   }
   return news(withRegion(region), 'season', `${base} Top 3 advances — you stay in the ${regionById(region)?.short} championship to build pace.`, undefined, at)

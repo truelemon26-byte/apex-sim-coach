@@ -7,7 +7,7 @@ import {
   EVENT_TIERS, SERIES, STAFF, TRACK_TYPE_LABEL, TRANSPORT, EVENT_FORMAT_LABEL, eventFormatFor, buildPool, buyTransport, buyTyres, championshipPrize, costTotal, drivable, endSeason, eventCosts, fireStaff, fmtCr, hireStaff, standings,
   CIRCUIT_ONLY_LABEL, RESTRICTED_LABEL, roundBadges, restrictionFor, trackSuitable, installedState, REGIONS, regionStatus, regionsDone, regionById, inRegion, suitableForSeries, seriesTypeFits, missingRecTracksForRegion, countryLabel,
   SERIES_GROUP, MAKER_CLUBS, VW_CLUB_PRIZE_CAR, clubsForCar, eligibleCarsFor, isMakerClub, clubProgress, inboxOf, type CareerCar, CLASS_GROUP_LABEL, CLASS_GROUP_RULE, fmtLen, type RegionId, type PoolTrack, licenceById, maxEventTier, newSeason, seasonPool, travelBand, tyreCapacity, tyreSetPrice, type SeriesId, type TrackType,
-  seriesGate, ladderRegionForSeries, isRallySeries, calendarDate, calendarOf, fmtDay, plannerNextRound, seasonFor, SEASON_LABEL, type SimMode
+  seriesGate, ladderRegionForSeries, reachedRegionsForSeries, isRallySeries, calendarDate, calendarOf, fmtDay, plannerNextRound, seasonFor, SEASON_LABEL, type SimMode
 } from '@shared/career'
 import { Card, CardHead } from '../../components/ui'
 import { TrackPhoto } from '../../components/career/media'
@@ -100,7 +100,7 @@ function SeasonSetup() {
   }, [library.entries, st.trackTypes, st.lengthOverrides, st.blockedTracks, st.freeRoam?.marks])
   // v1.5 regional series: British → European → International; Far East / Africa / Oceania open when their tracks are installed
   const installedPool = useMemo(() => pool.filter((t) => installedState(t, library.entries) === 'installed'), [pool, library.entries])
-  const seriesLadder = useMemo(() => (st.ladder ? { home: st.ladder.home, region: ladderRegionForSeries(st, series.id as SeriesId) } : undefined), [st, series.id])
+  const seriesLadder = useMemo(() => (st.ladder ? { home: st.ladder.home, region: ladderRegionForSeries(st, series.id as SeriesId), reached: reachedRegionsForSeries(st, series.id as SeriesId) } : undefined), [st, series.id])
   const regions = useMemo(() => regionStatus(regionsDone(st), installedPool, seriesLadder), [st.seasons, installedPool, seriesLadder])
   const [regionPick, setRegion] = useState<RegionId>(seriesLadder?.region ?? 'british')
   const region: RegionId = regions.find((r) => r.region.id === regionPick)?.unlocked ? regionPick : (seriesLadder?.region ?? 'british')
@@ -158,7 +158,7 @@ function SeasonSetup() {
             )
           })}
         </div>
-        <div className="dim" style={{ fontSize: 11.5, marginTop: 6 }}>{regionById(region)!.blurb}{st.ladder ? ` You are in the ${regionById(st.ladder.region)?.short} league${st.ladder.region === 'international' ? '. Win it for the next class. Bottom two drop a league.' : '. Top 3 invites you up a league.'}` : ''}</div>
+        <div className="dim" style={{ fontSize: 11.5, marginTop: 6 }}>{regionById(region)!.blurb}{st.ladder ? ` You are in the ${regionById(st.ladder.region)?.short} league${st.ladder.region === 'international' ? '. Win it for the next class. You can stay in any league you\'ve reached in this series.' : '. Top 3 invites you up a league. You can stay in any league you\'ve reached in this series.'}` : ''}</div>
         {regions.filter((r) => !r.unlocked).map((r) => (
           <div key={r.region.id} className="dim row" style={{ fontSize: 11.5, marginTop: 3, gap: 6 }} data-testid={`region-lock-${r.region.id}`}>
             <Lock size={10} /> <b style={{ color: 'var(--text-2)' }}>{r.region.short}:</b> {r.reason}
