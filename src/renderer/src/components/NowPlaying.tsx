@@ -63,11 +63,11 @@ export function NowPlaying() {
   const size = expanded ? 48 : 32
   const artist = trackArtist(track)
   const credit = [artist, track.album].filter(Boolean).join(', ')
-  const box: React.CSSProperties = { position: 'relative', zIndex: 2, flex: 'none', maxWidth: expanded ? 380 : 120 }
+  const box: React.CSSProperties = { position: 'relative', zIndex: 2, flex: 'none', maxWidth: 120 }
   const body = (
       <div data-testid="now-playing" data-expanded={expanded ? '1' : '0'} role="status" aria-live="polite" aria-label={credit ? `Now playing: ${track.title} by ${credit}` : `Now playing: ${track.title}`}
       onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} onFocus={() => setHover(true)} onBlur={() => setHover(false)}
-      style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10, padding: expanded ? '8px 10px 8px 8px' : 5, borderRadius: 10, overflow: 'hidden', background: 'linear-gradient(100deg, rgba(8,10,16,0.94) 0%, rgba(18,22,34,0.94) 100%)', border: '1px solid var(--line-hi, rgba(255,255,255,0.14))', boxShadow: '0 18px 40px -18px rgba(0,0,0,0.9)', maxWidth: 360 }}>
+      style={{ ...(expanded ? { position: 'absolute' as const, left: 0, top: 0, width: 'max-content' } : { position: 'relative' as const }), display: 'flex', alignItems: 'center', gap: 10, padding: expanded ? '8px 10px 8px 8px' : 5, borderRadius: 10, overflow: 'hidden', background: 'linear-gradient(100deg, rgba(8,10,16,0.94) 0%, rgba(18,22,34,0.94) 100%)', border: '1px solid var(--line-hi, rgba(255,255,255,0.14))', boxShadow: '0 18px 40px -18px rgba(0,0,0,0.9)', maxWidth: 360 }}>
       <style>{`@keyframes apex-kenburns { from { transform: scale(1) translate3d(0,0,0); } to { transform: scale(1.06) translate3d(-3%, -2%, 0); } } [data-motion="kenburns"] { animation: apex-kenburns 18s ease-in-out infinite alternate; } @media (prefers-reduced-motion: reduce) { [data-motion="kenburns"] { animation: none; } }`}</style>
       <span aria-hidden style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, background: 'var(--accent, #ff2d55)' }} />
       <AlbumArt track={track} size={size} calm={calm} />
@@ -83,11 +83,25 @@ export function NowPlaying() {
       <button className="btn ghost sm" onClick={() => skipTrack()} aria-label="Skip track" title="Skip track" data-testid="now-playing-skip" style={{ padding: expanded ? '4px 6px' : '2px 4px', flex: 'none' }}><SkipForward size={expanded ? 15 : 13} /></button>
     </div>
   )
-  if (calm) return <div style={box} data-placement="career-bar">{body}</div>
+  // Keep the compact footprint in the wrapping top bar. Expanding as an overlay prevents the player
+  // from moving out from under the pointer and switching repeatedly between expanded and collapsed.
+  const content = (
+    <>
+      {expanded && (
+        <div aria-hidden="true" data-testid="now-playing-space" style={{ visibility: 'hidden', pointerEvents: 'none', display: 'flex', alignItems: 'center', gap: 10, padding: 5, border: '1px solid transparent', overflow: 'hidden', maxWidth: 360 }}>
+          <div style={{ width: 32, height: 32, flex: 'none', marginLeft: 4 }} />
+          <button className="btn ghost sm" tabIndex={-1} style={{ padding: '2px 4px', flex: 'none' }}><Pause size={13} /></button>
+          <button className="btn ghost sm" tabIndex={-1} style={{ padding: '2px 4px', flex: 'none' }}><SkipForward size={13} /></button>
+        </div>
+      )}
+      {body}
+    </>
+  )
+  if (calm) return <div style={box} data-placement="career-bar">{content}</div>
   return (
     <div style={box} data-placement="career-bar">
       <AnimatePresence>
-        <motion.div key={track.id} initial={{ opacity: 0, x: -40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.35, ease: [0.2, 0.8, 0.2, 1] }}>{body}</motion.div>
+        <motion.div key={track.id} initial={{ opacity: 0, x: -40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.35, ease: [0.2, 0.8, 0.2, 1] }}>{content}</motion.div>
       </AnimatePresence>
     </div>
   )

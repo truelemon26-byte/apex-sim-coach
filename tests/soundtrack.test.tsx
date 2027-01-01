@@ -200,6 +200,44 @@ describe('Now playing widget', () => {
     expect(host.querySelector('[data-testid="now-playing-toggle"]')!.getAttribute('aria-label')).toBe('Play music')
     root.unmount()
   })
+  it.each([false, true])('hover expands over a stable compact footprint and collapses on leaving (reduced motion: %s)', async (reduced) => {
+    const { host, root } = await mount(reduced)
+    try {
+      await act(async () => { st.useSoundtrack.setState({ track: S.SOUNDTRACK[1], playing: true, startedSeq: 6 }) })
+      const widget = () => host.querySelector<HTMLElement>('[data-testid="now-playing"]')!
+      const anchor = host.querySelector<HTMLElement>('[data-placement="career-bar"]')!
+      const space = () => host.querySelector<HTMLElement>('[data-testid="now-playing-space"]')
+      // The initial timed expansion must also leave the top bar's layout unchanged.
+      expect(widget().style.position).toBe('absolute')
+      expect(space()).not.toBeNull()
+      await act(async () => { vi.advanceTimersByTime(6100) })
+      const compactCss = anchor.getAttribute('style')
+      expect(widget().getAttribute('data-expanded')).toBe('0')
+      expect(widget().style.position).toBe('relative')
+      expect(space()).toBeNull()
+      await act(async () => { widget().dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: document.body })) })
+      expect(widget().getAttribute('data-expanded')).toBe('1')
+      expect(anchor.getAttribute('style')).toBe(compactCss)
+      expect(widget().style.position).toBe('absolute')
+      expect(widget().style.left).toBe('0px')
+      expect(widget().style.top).toBe('0px')
+      expect(widget().style.width).toBe('max-content')
+      expect(anchor.contains(widget())).toBe(true)
+      expect(space()!.getAttribute('aria-hidden')).toBe('true')
+      expect(space()!.style.visibility).toBe('hidden')
+      expect(space()!.style.padding).toBe('5px')
+      expect(space()!.querySelectorAll('img, video')).toHaveLength(0)
+      expect(host.querySelector('[data-testid="now-playing-title"]')!.textContent).toBe('Midnight Velocity')
+      await act(async () => { widget().dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body })) })
+      expect(widget().getAttribute('data-expanded')).toBe('0')
+      expect(widget().style.position).toBe('relative')
+      expect(anchor.getAttribute('style')).toBe(compactCss)
+      expect(space()).toBeNull()
+    } finally {
+      root.unmount()
+      host.remove()
+    }
+  })
   it('reduced motion: still poster only, no looping video', async () => {
     const { host, root } = await mount(true)
     await act(async () => { st.useSoundtrack.setState({ track: S.SOUNDTRACK[0], playing: true, startedSeq: 2 }) })
