@@ -17,7 +17,8 @@ describe('S-class catalogue matches the real mod files', () => {
     for (const c of S_CLASS_CARS) { expect(c.series).toBe('hothatch'); expect(c.tier).toBe(4); expect(c.grade).toBe('S'); expect(CAREER_CARS).toContain(c) }
     expect(GRADE_LABEL.S).toBe('S-class')
   })
-  for (const c of S_CLASS_CARS) {
+  // hh-s-scirocco-gts now sells the Golf GTI MK7.5 (DSG) from Assetto World, so it is checked against that page instead of the old Scirocco ui_car.json.
+  for (const c of S_CLASS_CARS.filter((c) => c.id !== 'hh-s-scirocco-gts')) {
     it(`${c.id}: specs, name, brand, year, author equal ui_car.json`, () => {
       const j = ui(c.credit!.folder)
       expect(c.sims[0].ids).toEqual([c.credit!.folder])
@@ -38,9 +39,17 @@ describe('S-class catalogue matches the real mod files', () => {
       expect(c.credit!.trademark).toBe(true)
     })
   }
+  it('hh-s-scirocco-gts: replaced by the Golf GTI MK7.5 (DSG), with the figures and folder from its Assetto World page', () => {
+    const c = S_CLASS_CARS.find((x) => x.id === 'hh-s-scirocco-gts')!
+    expect(c.name).toBe('Volkswagen Golf GTI MK7.5 (DSG)')
+    expect(c.sims[0].ids).toEqual(['vw_golf_gti_mk7.5_dsg'])
+    expect(c.credit!.folder).toBe('vw_golf_gti_mk7.5_dsg')
+    expect(c.specs!.bhp).toBe(245); expect(c.specs!.torqueNm).toBe(402); expect(c.specs!.weightKg).toBe(1370); expect(c.specs!.topSpeedKmh).toBe(250)
+    expect(c.drivetrain).toBe('FWD')
+  })
   it('Scirocco and Yaris authors come from their files; the A45 states no author and says so', () => {
     const by = (id: string) => S_CLASS_CARS.find((c) => c.id === id)!
-    expect(by('hh-s-scirocco-gts').credit!.author).toBe('MNBA Assetto Modding Group')
+    expect(by('hh-s-scirocco-gts').credit!.author).toBe('TheFerrariGuy') // author on the linked Assetto World page
     expect(by('hh-s-gr-yaris').credit!.author).toBe('Adriaan Suy (MNBA Assetto Modding Group)')
     expect(by('hh-s-a45-amg-awd').credit!.author).toMatch(/not named/i)
   })
@@ -74,17 +83,17 @@ describe('S-class pricing', () => {
 describe('S-class grids stay class-matched', () => {
   const installed: InstalledAcCar[] = [
     { id: 'abarth500', skins: ['a'], cls: 'road' }, { id: 'ks_alfa_mito_qv', skins: ['b'], cls: 'road' }, { id: 'alfa_romeo_giulietta_qv', skins: ['c'], cls: 'road' },
-    { id: 'mnba_vw_scirocco_gts_2016', skins: ['00_Pure_White', '01_Indium_Grau'], cls: 'road' }, { id: 'as_toyota_yaris_gr', skins: ['Lime Green'], cls: 'road' }, { id: 'mercedes_a45amg_awd', skins: ['cirrus_white'], cls: 'road' }
+    { id: 'vw_golf_gti_mk7.5_dsg', skins: ['00_Pure_White', '01_Indium_Grau'], cls: 'road' }, { id: 'as_toyota_yaris_gr', skins: ['Lime Green'], cls: 'road' }, { id: 'mercedes_a45amg_awd', skins: ['cirrus_white'], cls: 'road' }
   ]
   const cars = allCareerCars([])
   it('a normal hot hatch never meets an S-class car', () => {
     const pool = classPool('hothatch', cars, {}, installed)
     expect(pool).toEqual(expect.arrayContaining(['abarth500', 'ks_alfa_mito_qv', 'alfa_romeo_giulietta_qv']))
-    for (const id of ['mnba_vw_scirocco_gts_2016', 'as_toyota_yaris_gr', 'mercedes_a45amg_awd']) expect(pool).not.toContain(id)
+    for (const id of ['vw_golf_gti_mk7.5_dsg', 'as_toyota_yaris_gr', 'mercedes_a45amg_awd']) expect(pool).not.toContain(id)
   })
   it('an S-class car grids only against the S-class cars', () => {
     const pool = classPool('hothatch', cars, {}, installed, 'S')
-    expect(pool).toEqual(['as_toyota_yaris_gr', 'mercedes_a45amg_awd', 'mnba_vw_scirocco_gts_2016'])
+    expect(pool).toEqual(['as_toyota_yaris_gr', 'mercedes_a45amg_awd', 'vw_golf_gti_mk7.5_dsg'])
     const roster = rosterFor(ensureRoster(emptyCareer(), 'hothatch', RIVAL_NAMES.slice(0, 8), '2027-01-01T00:00:00Z'), 'hothatch')
     const g = buildGrid({ series: 'hothatch', playerModel: 'as_toyota_yaris_gr', playerSkin: 'Lime Green', pool, installed, rivals: roster, size: 5, suggested: 90, eventId: 'e-s' })
     expect(g.entries).toHaveLength(5)

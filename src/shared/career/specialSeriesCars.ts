@@ -391,7 +391,7 @@ export var OFFROAD_4X4_DEALER_CARS = [{
   surfaces: ["tarmac", "gravel"],
   sims: [],
   acFolderGuess: "bk_for_f450_21_4x2",
-  modUrl: "https://www.assettoworld.com/car/ford-f-450-platinum-4x4-2",
+  modUrl: "https://www.assettoworld.com/car/ford-f-450-platinum-4x2-2",
   modNote: AW_NOTE
 }, {
   id: "offroad-toyota-pickup-sr5",

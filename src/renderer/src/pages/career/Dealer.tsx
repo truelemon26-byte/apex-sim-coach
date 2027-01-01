@@ -22,6 +22,43 @@ const STATUS: Record<MapStatus, { label: string; tone: string }> = {
   'stock-missing': { label: 'Not found in scan', tone: 'amber' }, 'dlc-missing': { label: 'Paid DLC · not found', tone: 'amber' }, 'other-sim': { label: 'Other sim', tone: '' }, 'needs-mod': { label: 'Needs mod', tone: 'red' }
 }
 
+type ScannedAcCar = ReturnType<typeof useApp.getState>['carLibrary']['cars'][number]
+
+/** Manual "Link car" picker: a search box on top filters the installed AC cars by name, brand or folder id as you type. */
+export function filterLinkCars<T extends { id: string; name: string; brand?: string }>(cars: T[], query: string): T[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  if (!words.length) return cars
+  return cars.filter((k) => { const hay = `${k.name} ${k.brand ?? ''} ${k.id}`.toLowerCase(); return words.every((w) => hay.includes(w)) })
+}
+
+function LinkCarPicker({ cars, onPick, onClose }: { cars: ScannedAcCar[]; onPick: (car: ScannedAcCar) => void; onClose: () => void }) {
+  const [query, setQuery] = useState('')
+  const [active, setActive] = useState(0)
+  const shown = filterLinkCars(cars, query)
+  const current = Math.min(active, Math.max(0, shown.length - 1))
+  return (
+    <div style={{ marginTop: 8 }} data-testid="dealer-link-picker">
+      <input className="input" data-testid="dealer-link-search" placeholder="Type to filter installed cars…" aria-label="Filter installed AC cars" autoFocus value={query}
+        onChange={(e) => { setQuery(e.target.value); setActive(0) }}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowDown') { e.preventDefault(); setActive(Math.min(current + 1, shown.length - 1)) }
+          else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(Math.max(current - 1, 0)) }
+          else if (e.key === 'Enter') { e.preventDefault(); if (shown[current]) onPick(shown[current]) }
+          else if (e.key === 'Escape') { e.preventDefault(); onClose() }
+        }} />
+      <div role="listbox" aria-label="Installed AC cars" style={{ maxHeight: 220, overflowY: 'auto', marginTop: 4, border: '1px solid var(--border, #2a2f3a)', borderRadius: 6 }}>
+        {shown.map((k, i) => (
+          <div key={k.id} role="option" aria-selected={i === current} data-testid="dealer-link-option" onMouseEnter={() => setActive(i)} onClick={() => onPick(k)}
+            style={{ padding: '6px 10px', cursor: 'pointer', fontSize: 12.5, background: i === current ? 'rgba(255,255,255,0.08)' : undefined }}>
+            {k.name} ({k.id}){k.isMod ? ' · mod' : ''}
+          </div>
+        ))}
+        {!shown.length && <div className="dim" style={{ padding: '6px 10px', fontSize: 12.5 }}>No installed car matches “{query}”.</div>}
+      </div>
+    </div>
+  )
+}
+
 export function Dealer() {
   const { st, act, cars, save } = useCareer()
   const { ask, go } = useCtx()
@@ -166,10 +203,7 @@ export function Dealer() {
                   {flagged.map((f) => <div key={f.url} className="row" style={{ gap: 6, fontSize: 11, color: 'var(--amber)' }}><AlertTriangle size={12} /> Not recommended: “{f.name}” — {f.reason}</div>)}
                 </div>
                 {linking === c.id && (
-                  <select className="input" style={{ marginTop: 8 }} defaultValue="" onChange={(e) => { const x = acScanned.find((k) => k.id === e.target.value); if (x) save({ ...st, links: { ...st.links, [c.id]: { sim: 'ac', carId: x.id, name: x.name, source: 'manual' } } }); setLinking(null) }}>
-                    <option value="" disabled>Pick the installed AC car to use…</option>
-                    {acScanned.map((k) => <option key={k.id} value={k.id}>{k.name} ({k.id}){k.isMod ? ' · mod' : ''}</option>)}
-                  </select>
+                  <LinkCarPicker cars={acScanned} onPick={(x) => { save({ ...st, links: { ...st.links, [c.id]: { sim: 'ac', carId: x.id, name: x.name, source: 'manual' } } }); setLinking(null) }} onClose={() => setLinking(null)} />
                 )}
                 {(() => {
                   const carGate = seriesGate(st, c.series)
