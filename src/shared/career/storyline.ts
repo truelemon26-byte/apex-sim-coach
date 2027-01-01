@@ -1,8 +1,7 @@
 // Career Storyline Chronicle: tracks real career progress, wins, podiums, championship titles,
 // promotions, contracts, licences, and key career moments. No soap-opera drama or fictional press feuds.
 // Save-compatible with earlier v1.5.36+ saves (old story flags/meters/dilemmas load cleanly without errors).
-import type { CareerState, Season } from './engine'
-import { standings } from './standings'
+import { standings, type CareerState, type Season } from './engine'
 
 export type ActId = 1 | 2 | 3 | 4 | 5
 export type CastId = 'engineer' | 'principal' | 'journalist' | 'nemesis' | 'sponsor'
@@ -34,6 +33,8 @@ export interface StoryState {
   flags: Record<string, boolean>
   meters: StoryMeters
   dilemmas: Record<string, StoryDilemmaRecord>
+  bet?: { rivalId: string; rivalName: string; stake: number; at: string; racesAt?: number; status?: 'open' | 'won' | 'lost' | 'off'; outcome?: 'won' | 'lost' | 'off'; settledAt?: string; roundId?: string; payout?: number }
+  migratedFromActs?: boolean
 }
 
 export const DEFAULT_METERS: StoryMeters = { teamTrust: 50, sponsorMorale: 50, rivalIntensity: 30, pressRep: 50 }
@@ -49,7 +50,9 @@ export function storyOf(st: Pick<CareerState, 'story'>): StoryState {
     pending: Array.isArray(s.pending) ? s.pending : [],
     flags: s.flags && typeof s.flags === 'object' ? { ...s.flags } : {},
     meters: { ...DEFAULT_METERS, ...(s.meters ?? {}) },
-    dilemmas: s.dilemmas && typeof s.dilemmas === 'object' ? { ...s.dilemmas } : {}
+    dilemmas: s.dilemmas && typeof s.dilemmas === 'object' ? { ...s.dilemmas } : {},
+    ...(s.bet ? { bet: s.bet } : {}),
+    ...(s.migratedFromActs ? { migratedFromActs: s.migratedFromActs } : {})
   }
 }
 
@@ -106,7 +109,7 @@ export function storyFacts(st: CareerState): StoryFacts {
     hasManager: !!st.funding?.managerId,
     hasReserve: !!st.funding?.reserveRole,
     nemesis: nem ? { id: nem.id, name: nem.name, rivalry: nem.rivalry, meetings: nem.meetings, won: nem.h2h?.won ?? 0, lost: nem.h2h?.lost ?? 0 } : null,
-    last: lastEntry ? { roundId: lastEntry.r.id, position: lastEntry.r.result!.position, dnf: !!lastEntry.r.result!.dnf, clean: (lastEntry.r.result!.cuts ?? 0) === 0, series: lastEntry.s.series, track: lastEntry.r.track.name } : null,
+    last: lastEntry ? { roundId: lastEntry.r.id, position: lastEntry.r.result!.position, dnf: !!lastEntry.r.result!.dnf, clean: !!lastEntry.r.result!.clean, series: lastEntry.s.series, track: lastEntry.r.track.name } : null,
     season: cur ? { id: cur.id, tier: cur.tier, rounds: cur.rounds.length, roundsDone: cur.rounds.filter((r) => r.status === 'done').length, position: seasonPosition(cur), done: cur.done, series: cur.series } : null,
     lastDoneSeason: lastDone ? { id: lastDone.id, tier: lastDone.tier, position: lastDone.finalPosition ?? seasonPosition(lastDone), series: lastDone.series } : null
   }
@@ -149,13 +152,18 @@ export const BEATS: readonly BeatDef[] = [
 
 export const beatById = (id: string) => BEATS.find((b) => b.id === id)
 
-export interface DilemmaChoice { id: string; label: string; blurb: string; effects: Record<string, number | undefined>; setFlag?: string }
+export interface DilemmaChoice { id: string; label: string; blurb: string; detail?: string; effects: Record<string, number | undefined>; setFlag?: string; flags?: string[] }
 export interface DilemmaDef { id: string; act: ActId; from: CastId; subject: string; body: (f: StoryFacts) => string; choices: DilemmaChoice[]; when: (f: StoryFacts, s: StoryState) => boolean }
 
 /** Soap-opera dilemmas removed per storyline overhaul; kept empty for save/API compatibility. */
 export const DILEMMAS: readonly DilemmaDef[] = []
 export const dilemmaById = (id: string) => DILEMMAS.find((d) => d.id === id)
-export const STORY_FLAG_LABEL: Record<string, string> = {}
+export const STORY_FLAG_LABEL: Record<string, string> = {
+  dataDriven: 'Clean-racing telemetry record (3+ clean races)',
+  mediaStar: 'Proven race winner (3+ career wins)',
+  loyal: 'Full championship season completed',
+  factorySeat: 'Pro / National licence & factory tier reached'
+}
 
 export function advanceStory(st: CareerState, at = new Date().toISOString()): CareerState {
   if (!st.started) return st
@@ -174,7 +182,12 @@ export function advanceStory(st: CareerState, at = new Date().toISOString()): Ca
       fresh = true
     }
   }
-  const s: StoryState = { ...before, act: nextAct, seen, pending }
+  const flags = { ...before.flags }
+  if (f.cleanRaces >= 3) flags.dataDriven = true
+  if (f.wins >= 3) flags.mediaStar = true
+  if (f.lastDoneSeason) flags.loyal = true
+  if (f.maxLicenceGrade >= 3) flags.factorySeat = true
+  const s: StoryState = { ...before, act: nextAct, seen, pending, flags }
   return JSON.stringify(before) === JSON.stringify(s) && !fresh ? st : { ...st, story: s }
 }
 
@@ -208,7 +221,7 @@ export function beatView(st: CareerState, id: string, sponsorName?: string): Bea
   return { id, act: b.act, chapter: inAct.indexOf(b) + 1, chapters: inAct.length, title: b.title, speaker: castFor(b.speaker, f, sponsorName), line: b.line(f, s), rival: !!b.rival, seenAt: s.seen.find((x) => x.id === id)?.at }
 }
 
-export interface ResultBeat { id: string; title: string; speaker: CastMember; line: string; rival: boolean }
+export interface ResultBeat { id: string; kind?: string; title: string; speaker: CastMember; line: string; rival: boolean }
 export function storyBeats(st: CareerState): ResultBeat[] {
   const s = storyOf(st)
   const out: ResultBeat[] = []
@@ -222,13 +235,21 @@ export function storyBeats(st: CareerState): ResultBeat[] {
 export interface StorySummary {
   act: ActDef
   acts: readonly ActDef[]
+  chapter: number
+  chapters: number
+  cast: CastMember[]
   seen: BeatView[]
   pending: BeatView[]
+  open: DilemmaView[]
+  answered: DilemmaView[]
   dilemmas: DilemmaView[]
   openDilemmas: DilemmaView[]
   meters: StoryMeters
   flags: { id: string; label: string }[]
   facts: StoryFacts
+  league?: string
+  complete?: boolean
+  nextHint?: string
 }
 
 export function storySummary(st: CareerState, sponsorName?: string): StorySummary {
@@ -236,16 +257,26 @@ export function storySummary(st: CareerState, sponsorName?: string): StorySummar
   const f = storyFacts(st)
   const seen = s.seen.map((x) => beatView(st, x.id, sponsorName)).filter((x): x is BeatView => !!x)
   const pending = s.pending.map((id) => beatView(st, id, sponsorName)).filter((x): x is BeatView => !!x)
+  const inAct = BEATS.filter((b) => b.act === s.act)
+  const seenInAct = seen.filter((b) => b.act === s.act).length
   return {
     act: actDef(s.act),
     acts: ACTS,
+    chapter: Math.max(1, seenInAct),
+    chapters: Math.max(1, inAct.length),
+    cast: Object.values(STORY_CAST),
     seen,
     pending,
+    open: [],
+    answered: [],
     dilemmas: [],
     openDilemmas: [],
     meters: s.meters,
     flags: [],
-    facts: f
+    facts: f,
+    league: f.season?.series ?? 'clubman',
+    complete: false,
+    nextHint: 'Continue racing to unlock your next career milestone.'
   }
 }
 

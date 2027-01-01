@@ -81,7 +81,8 @@ describe('v1.5.47 public-release fixes', () => {
     const f1Car = allCareerCars([]).find((c) => c.series === 'f1')!
     const gt3Car = allCareerCars([]).find((c) => c.series === 'gt3')!
     expect(() => buyCar(st, enduranceCar)).not.toThrow()
-    expect(() => buyCar(st, f1Car)).not.toThrow()
+    expect(() => buyCar(st, f1Car)).toThrow(/Formula/i)
+    expect(() => buyCar(st, f1Car, undefined, { fromAuction: true })).not.toThrow()
     expect(() => buyCar(st, gt3Car)).not.toThrow()
     expect(() => buyCar(st, careerCarById('hh-abarth500')!)).not.toThrow()
   })

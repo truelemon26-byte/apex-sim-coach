@@ -8,6 +8,8 @@ import { RaceTrophyModel } from '../../components/career/RaceTrophyModel'
 import { useApp } from '../../lib/store'
 import { useCareer } from '../../lib/career'
 import { brandLogo } from '../../lib/brandLogos'
+import { buildContractDocument } from '@shared/career'
+import { OfficialContractDocument } from '../../components/career/OfficialDocument'
 
 export function Team() {
   const { st, act } = useCareer()
@@ -15,8 +17,22 @@ export function Team() {
   const offers = teamOffers(st)
   const branchOffers = pendingBranchOffers(st)
   const team = st.team ? TEAMS.find((t) => t.id === st.team!.id) : null
+  const activeTeamName = st.team ? (TEAMS.find((t) => t.id === st.team!.id)?.name ?? st.team.id) : st.funding?.reserveRole?.teamName ?? null
+  const activeContractDoc = activeTeamName ? buildContractDocument({
+    teamName: activeTeamName,
+    driverName,
+    series: st.funding?.reserveRole?.series ?? st.seasons.find((s) => s.id === st.currentSeason)?.series ?? 'touring',
+    seatType: st.funding?.reserveRole ? 'reserve' : st.funding?.payDriverSeatActive ? 'pay' : 'merit',
+    lengthSeasons: 2,
+    optionYear: true,
+    salaryPerRound: st.funding?.reserveRole?.retainerPerRound ?? contractSalary(st),
+    seasonContribution: st.funding?.payDriverSeatActive?.seasonFeePaid,
+    releaseClauseFee: 6000,
+    issueDate: st.calendar?.date ?? '2026-03-01'
+  }) : null
   return (
     <div>
+      {activeContractDoc && <OfficialContractDocument doc={activeContractDoc} />}
       {branchOffers.length > 0 && (
         <Card hover={false} style={{ padding: 18, marginBottom: 16 }} data-testid="team-branch-offers">
           <CardHead icon={<Award size={16} />} title="Career Step-Up Team Offers" right={<span className="chip amber" style={{ fontSize: 10.5 }}>Earned by winning National, European & International</span>} />

@@ -1,12 +1,11 @@
 // Career Chronicle (Storyline): pure career progress, wins, podiums, titles, promotions, contracts & key moments.
 import { BookOpen, Flag, Trophy } from 'lucide-react'
 import { useEffect, useMemo, useRef } from 'react'
-import { SPONSORS, dismissStoryBeat, driverAge, fiaDriverCategory, storySummary, type CareerState } from '@shared/career'
+import { SPONSORS, actDef, dismissStoryBeat, driverAge, fiaDriverCategory, storySummary, type CareerState } from '@shared/career'
 import { Card, CardHead } from '../ui'
 import { useCareer } from '../../lib/career'
-import { useApp } from '../../lib/store'
 import { playSfxEvent } from '../../lib/voiceover'
-import { BeatBackdrop, StoryBeatCard, useCeremonyCalm } from './ceremonies'
+import { BeatBackdrop, StoryBeatCard } from './ceremonies'
 
 const sponsorNameOf = (st: CareerState) => SPONSORS.find((s) => s.id === st.sponsors[0]?.id)?.name
 
@@ -33,22 +32,21 @@ export function StoryHubCard({ onOpen }: { onOpen: () => void }) {
 }
 
 export function StoryBeatLayer() {
-  const { st, act } = useCareer()
-  const calm = useCeremonyCalm()
-  const sfx = useApp((s) => s.settings.sfx)
+  const { st, act, celebration, acLaunch } = useCareer()
   const sum = useStory()
-  const next = sum.pending[0]
+  const beat = sum.pending[0]
+  const show = !!beat && !celebration && !acLaunch && !st.active && !!st.started
   const played = useRef<string | null>(null)
   useEffect(() => {
-    if (next && played.current !== next.id) {
-      played.current = next.id
-      if (sfx !== false) playSfxEvent('sfx.invite')
+    if (show && beat && played.current !== beat.id) {
+      played.current = beat.id
+      playSfxEvent('story.chapter')
     }
-  }, [next?.id, sfx])
-  if (!next || !st.started) return null
+  }, [show, beat?.id])
+  const close = () => { if (beat) act((x) => dismissStoryBeat(x, beat.id)) }
   return (
-    <BeatBackdrop calm={calm} onDismiss={() => act((s) => dismissStoryBeat(s, next.id))}>
-      <StoryBeatCard beat={next} calm={calm} onDismiss={() => act((s) => dismissStoryBeat(s, next.id))} />
+    <BeatBackdrop open={show} onClose={close}>
+      {beat && <StoryBeatCard beat={beat} actTitle={actDef(beat.act).title} actColour={actDef(beat.act).colour} onClose={close} />}
     </BeatBackdrop>
   )
 }

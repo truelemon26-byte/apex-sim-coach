@@ -42,11 +42,10 @@ describe('A4 sponsors', () => {
     expect(new Set(SPONSORS.map((s) => s.id)).size).toBe(SPONSORS.length)
     for (const s of SPONSORS) expect(sponsorUnlockText(s)).toMatch(/tier · licence grade/)
   })
-  it('storyline sponsors name a real flag that a story choice can set', () => {
-    const settable = new Set(DILEMMAS.flatMap((d) => d.choices.flatMap((c) => c.flags ?? [])))
+  it('storyline sponsors name a real career-milestone flag', () => {
     const story = SPONSORS.filter((s) => s.requiresFlag)
     expect(story.length).toBeGreaterThanOrEqual(3)
-    for (const s of story) { expect(settable.has(s.requiresFlag!), s.id).toBe(true); expect(STORY_FLAG_LABEL[s.requiresFlag!], s.id).toBeTruthy() }
+    for (const s of story) { expect(STORY_FLAG_LABEL[s.requiresFlag!], s.id).toBeTruthy() }
   })
   it('unlock rules: licence grade first, story flag second; locked storyline deals never appear in the inbox', () => {
     const tel = SPONSORS.find((s) => s.id === 'rw-bosch')!

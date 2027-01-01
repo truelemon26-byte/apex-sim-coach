@@ -723,12 +723,12 @@ export function licenceProgress(st: CareerState, l: LicenceDef, ctx: LicenceCont
 export function buyLicence(st: CareerState, id: LicenceId, ctx: LicenceContext): CareerState {
   const l = licenceById(id)
   if (st.licences.includes(id)) fail('Already held.')
+  const p = licenceProgress(st, l, ctx)
+  if (!p.ok) fail(`Requirements not met: ${p.rows.filter((r) => !r.ok).map((r) => `${r.label} ${r.have}/${r.need}`).join('; ')}`)
   if (st.realism) {
     const ageCheck = checkLicenceAge(st, id)
     if (!ageCheck.ok) fail(ageCheck.reason ?? `Minimum age ${ageCheck.minAge} required for ${l.name}.`)
   }
-  const p = licenceProgress(st, l, ctx)
-  if (!p.ok) fail(`Requirements not met: ${p.rows.filter((r) => !r.ok).map((r) => `${r.label} ${r.have}/${r.need}`).join('; ')}`)
   const year = currentCareerYear(st)
   const nextRealism: DriverRealismState = st.realism
     ? {
