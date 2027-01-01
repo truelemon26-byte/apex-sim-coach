@@ -4,11 +4,12 @@
 // from a track's name.
 import type { TrackEntry } from '../tracklib/library'
 import { countryCode } from './regions'
-import { COUNTRY_NAME, RECS, recTracksFor, type Rec } from './recommended'
+import { COUNTRY_NAME, RECS, recSourceId, recTracksFor, type Rec, type RecTrack } from './recommended'
 import { SERIES } from './catalog'
 import { STOCK_TRACKS, buildPool } from './tracks'
 import { VINTAGE_CUPS } from './vintage'
 import { findInstalledTrack } from './contentMatch'
+import { careerSeasonLayouts, careerTrackEntries, fixedCareerTracks, type TracksCareer } from './careerTrackUsage'
 
 export interface InstalledLayoutInfo {
   key: string
@@ -42,7 +43,7 @@ export interface MissingTrackInfo {
   name: string
   code: string
   url?: string
-  sources: ('recommended' | 'calendar' | 'vintage')[]
+  sources: ('recommended' | 'calendar' | 'vintage' | 'special' | 'endurance' | 'sponsor')[]
   stock: boolean
 }
 
@@ -58,6 +59,8 @@ export interface TracksTabData {
   /** Installed AC track folders whose ui_track.json country is missing or not recognised. */
   unknown: InstalledTrackInfo[]
   installedFolders: number
+  /** Career tracks whose event definitions name no layout; all of their layouts are shown. */
+  unspecifiedLayouts: string[]
 }
 
 /** Display name for a country code: the app's recommended-list names first, then the system region names. */
@@ -104,6 +107,8 @@ export function installedAcTracks(entries: TrackEntry[]): InstalledTrackInfo[] {
 
 interface VintageTrack { kind: string; name: string; url: string; folder?: string; layout?: string; stock?: boolean }
 
+let stockCareerFolders: Set<string> | undefined
+
 /** Every track the app knows that is not installed, with a country taken only from the app's data. */
 export function missingKnownTracks(entries: TrackEntry[]): { missing: MissingTrackInfo[]; unknownCountry: { name: string; source: string }[] } {
   const ac = entries.filter((e) => e.sim === 'ac')
@@ -119,8 +124,12 @@ export function missingKnownTracks(entries: TrackEntry[]): { missing: MissingTra
 
   // Recommended list (career-mods.json), matched to the install the same way the season planner matches it.
   const recs = new Map<string, { rec: Rec; installed: boolean }>()
+  // Clubs share their parent series' recommended list; matches depend on that list, not on the club.
+  const bySource = new Map<string, RecTrack[]>()
   for (const s of SERIES) {
-    for (const r of recTracksFor(s.id, pool)) {
+    const source = recSourceId(s.id)
+    if (!bySource.has(source)) bySource.set(source, recTracksFor(s.id, pool))
+    for (const r of bySource.get(source)!) {
       const k = r.rec.url + '|' + r.rec.name
       const prev = recs.get(k)
       if (!prev) recs.set(k, { rec: r.rec, installed: r.matches.length > 0 })
@@ -136,13 +145,24 @@ export function missingKnownTracks(entries: TrackEntry[]): { missing: MissingTra
     add({ id: 'rec:' + rec.url + '|' + rec.name, name: rec.cleanName, code, url: rec.stock ? undefined : rec.url || undefined, sources: ['recommended'], stock: rec.stock })
   }
 
-  // Calendar stock table (AC): a stock track whose folder is not in the scan.
+  const fixed = fixedCareerTracks()
+  stockCareerFolders ??= new Set(careerSeasonLayouts([], undefined, 'all').map((t) => t.folder.toLowerCase()))
+  const stockUsed = new Set(stockCareerFolders)
+  for (const t of fixed) {
+    if (t.folder) stockUsed.add(t.folder.toLowerCase())
+    else {
+      const hit = findInstalledTrack(t, STOCK_TRACKS)
+      if (hit?.folder) stockUsed.add(hit.folder.toLowerCase())
+    }
+  }
+
+  // Calendar stock table (AC): a career stock track whose folder is not in the scan.
   const folders = new Set(ac.map((e) => (e.folder ?? '').toLowerCase()))
   const scannedAc = ac.some((e) => e.source === 'scanned' || e.source === 'mod')
   if (scannedAc) {
     const seenStock = new Set<string>()
     for (const t of STOCK_TRACKS) {
-      if (t.sim !== 'ac' || seenStock.has(t.folder.toLowerCase())) continue
+      if (t.sim !== 'ac' || !stockUsed.has(t.folder.toLowerCase()) || seenStock.has(t.folder.toLowerCase())) continue
       seenStock.add(t.folder.toLowerCase())
       if (folders.has(t.folder.toLowerCase())) continue
       const code = trackCountryCode(t.country)
@@ -169,18 +189,39 @@ export function missingKnownTracks(entries: TrackEntry[]): { missing: MissingTra
       add({ id: 'vin:' + k, name: t.name, code, url: t.url || undefined, sources: ['vintage'], stock: !!t.stock })
     }
   }
+  // Special series and other fixed career events not already listed above.
+  for (const t of fixed) {
+    if (t.source === 'vintage') continue
+    if (findInstalledTrack(t, ac)) continue
+    const stock = t.folder ? STOCK_TRACKS.find((x) => x.sim === 'ac' && x.folder === t.folder) : undefined
+    const stockHit = stock ?? (findInstalledTrack(t, STOCK_TRACKS) as (typeof STOCK_TRACKS)[number] | undefined)
+    if (t.stock && stockHit && folders.has(stockHit.folder.toLowerCase())) continue
+    const duplicate = [...out.values()].find((m) =>
+      m.name.toLowerCase() === t.name.toLowerCase() || (!!t.url && !!m.url && m.url.toLowerCase() === t.url.toLowerCase()) ||
+      (!!stockHit && m.id === 'stock:' + stockHit.folder))
+    if (duplicate) {
+      if (!duplicate.sources.includes(t.source)) duplicate.sources.push(t.source)
+      continue
+    }
+    const rec = t.url ? recByUrl.get(t.url.toLowerCase()) : undefined
+    const code = trackCountryCode(stockHit?.country) ?? trackCountryCode(rec?.country)
+    if (!code) { unknownCountry.push({ name: t.name, source: t.source }); continue }
+    add({ id: t.source + ':' + t.name + '|' + (t.folder ?? ''), name: t.name, code, url: t.stock ? undefined : t.url || undefined, sources: [t.source], stock: !!t.stock || !!stockHit })
+  }
   return { missing: [...out.values()], unknownCountry }
 }
 
-export function buildTracksTab(entries: TrackEntry[]): TracksTabData {
-  const installed = installedAcTracks(entries)
+export function buildTracksTab(entries: TrackEntry[], career?: TracksCareer): TracksTabData {
+  const careerData = careerTrackEntries(entries, career)
+  // Group only the career layouts, so a country flag needs at least one installed career track.
+  const installed = installedAcTracks(careerData.entries)
   const groups = new Map<string, CountryGroup>()
   const group = (code: string) => { let g = groups.get(code); if (!g) { g = { code, name: countryDisplayName(code), installed: [], missing: [] }; groups.set(code, g) } return g }
   const unknown: InstalledTrackInfo[] = []
   for (const t of installed) { if (t.code) group(t.code).installed.push(t); else unknown.push(t) }
-  // Missing tracks only appear under a country that already has an installed track (the hero page shows those flags).
+  // Missing career tracks only appear under a country that already has an installed career track (the hero page shows those flags).
   for (const m of missingKnownTracks(entries).missing) groups.get(m.code)?.missing.push(m)
   const countries = [...groups.values()].sort((a, b) => a.name.localeCompare(b.name))
   for (const c of countries) c.missing.sort((a, b) => a.name.localeCompare(b.name))
-  return { countries, unknown, installedFolders: installed.length }
+  return { countries, unknown, installedFolders: installed.length, unspecifiedLayouts: careerData.unspecifiedLayouts }
 }

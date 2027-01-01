@@ -166,3 +166,8 @@ export function findInstalledTrack(want: { name: string; folder?: string; layout
   }
   return ac.find((t) => nameHit(want.name, { id: t.folder ?? '', name: t.name }) && yearsAgree(want.name, t) && (!layout || !t.layout || t.layout.toLowerCase() === layout))
 }
+
+/** Layout that TRACK_ALIASES records for a career track name, if any. */
+export function trackAliasLayout(name: string): string | undefined {
+  return Object.entries(TRACK_ALIASES).find(([n]) => normContent(n) === normContent(name))?.[1].layout
+}

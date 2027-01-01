@@ -1,13 +1,15 @@
-// Tracks tab (2027-01-01): hero page of country flags for the installed Assetto Corsa tracks; clicking a flag opens
+// Tracks tab (2027-01-01): hero page of country flags for the installed Assetto Corsa career tracks; clicking a flag opens
 // that country's track information page (installed tracks with their ui_track.json details, and known tracks that
 // are not installed, with their download link). Hover only changes colours, never size or position, so nothing jitters.
 import { ArrowLeft, CheckCircle2, Download, ExternalLink } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import * as FLAGS from 'country-flag-icons/string/3x2'
 import { buildTracksTab, type InstalledTrackInfo, type MissingTrackInfo } from '@shared/career/trackCountries'
 import type { PoolTrack } from '@shared/career'
 import { TrackPhoto } from '../../components/career/media'
 import { useApp } from '../../lib/store'
+import { useCareer } from '../../lib/career'
+import type { TracksCareer } from '@shared/career/careerTrackUsage'
 
 const FLAG_SVGS = FLAGS as unknown as Record<string, string>
 const flagCache = new Map<string, string>()
@@ -79,7 +81,18 @@ function MissingTrackRow({ m }: { m: MissingTrackInfo }) {
 
 export function TracksTab() {
   const entries = useApp((s) => s.library.entries)
-  const data = useMemo(() => buildTracksTab(entries), [entries])
+  const st = useCareer((s) => s.st) as TracksCareer
+  const { seasons, cup, vintage, transit, offroad4x4, trackTypes, lengthOverrides, blockedTracks, freeRoam, gridSize, sponsorTrackDays } = st
+  // Career credits and news change often; rebuild only when something that decides the career tracks changes.
+  const signature = useMemo(() => JSON.stringify([
+    [seasons, cup?.seasons, vintage?.seasons, transit?.seasons, offroad4x4?.seasons].map((list) => (list ?? []).map((s) => s.rounds.map((r) => r.track))),
+    sponsorTrackDays?.events?.map((e) => e.track), trackTypes, lengthOverrides, blockedTracks, freeRoam?.marks, gridSize
+  ]), [seasons, cup, vintage, transit, offroad4x4, sponsorTrackDays, trackTypes, lengthOverrides, blockedTracks, freeRoam, gridSize])
+  const cache = useRef<{ entries: typeof entries; signature: string; data: ReturnType<typeof buildTracksTab> } | null>(null)
+  if (!cache.current || cache.current.entries !== entries || cache.current.signature !== signature) {
+    cache.current = { entries, signature, data: buildTracksTab(entries, st) }
+  }
+  const data = cache.current.data
   const [open, setOpen] = useState<string | null>(null)
   const country = open ? data.countries.find((c) => c.code === open && flagDataUrl(c.code)) ?? null : null
   const flags = data.countries.filter((c) => flagDataUrl(c.code))
@@ -101,7 +114,7 @@ export function TracksTab() {
         </div>
         <h3 style={{ fontFamily: 'var(--display)', textTransform: 'uppercase', letterSpacing: '0.06em', fontSize: 16, margin: '20px 0 10px' }}>Not installed</h3>
         {country.missing.length === 0
-          ? <div className="dim" data-testid="tracks-missing-none" style={{ fontSize: 12.5 }}>Every track the app knows in {country.name} is installed.</div>
+          ? <div className="dim" data-testid="tracks-missing-none" style={{ fontSize: 12.5 }}>Every career track the app knows in {country.name} is installed.</div>
           : <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>{country.missing.map((m) => <MissingTrackRow key={m.id} m={m} />)}</div>}
       </div>
     )
@@ -111,7 +124,7 @@ export function TracksTab() {
     <div data-testid="tracks-hero-page">
       <style>{CSS}</style>
       {flags.length === 0
-        ? <div className="dim" data-testid="tracks-empty" style={{ fontSize: 13 }}>No installed Assetto Corsa tracks with a known country were found. Use Rescan after installing tracks.</div>
+        ? <div className="dim" data-testid="tracks-empty" style={{ fontSize: 13 }}>No installed Assetto Corsa career tracks with a known country were found. Use Rescan after installing tracks.</div>
         : (
           <div className="tracks-flag-grid" role="list">
             {flags.map((c) => (

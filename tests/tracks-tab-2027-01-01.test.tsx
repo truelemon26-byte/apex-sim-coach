@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 // 2027-01-01 Career → Tracks tab: hero page of country flags for installed AC tracks, the country track information
 // page (installed tracks with details, known tracks not installed with an Install link) and country normalisation.
-// Track data: tests/fixtures/laptop-ac-track-countries-2027-01-01.json, the laptop's content/tracks scan of 1 Jan 2027
-// (same 96 folders and layouts as laptop-ac-tracks-2027-01-01.json) with each ui_track.json's country, length, author and run.
+// Track data: tests/fixtures/laptop-ac-career-tracks-2027-01-01.json, the laptop's current content/tracks scan of 1 Jan 2027
+// with the scanner's lengths, tags, descriptions and AI-line data that decide which tracks career mode uses.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { act, createElement } from 'react'
@@ -10,20 +10,18 @@ import { createRoot } from 'react-dom/client'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { MotionGlobalConfig } from 'framer-motion'
 import { buildTracksTab, installedAcTracks, missingKnownTracks, trackCountryCode } from '../src/shared/career/trackCountries'
-import { isRetiredTrack } from '../src/shared/tracklib/retired'
 import type { TrackEntry } from '../src/shared/tracklib/library'
+import { fixedCareerTracks, type TracksCareer } from '../src/shared/career/careerTrackUsage'
+import { findInstalledTrack } from '../src/shared/career/contentMatch'
 
 type Scan = { folder: string; layouts: { layout: string | null; name?: string; pitboxes?: string; length?: string; author?: string | null; run?: string | null; country?: string | null }[] }[]
 const scan = JSON.parse(readFileSync(join(__dirname, 'fixtures/laptop-ac-track-countries-2027-01-01.json'), 'utf8')) as Scan
 const plain = JSON.parse(readFileSync(join(__dirname, 'fixtures/laptop-ac-tracks-2027-01-01.json'), 'utf8')) as Scan
-const KUNOS = new Set(['imola', 'magione', 'monza', 'mugello', 'spa', 'trento-bondone', 'drift', 'ks_barcelona', 'ks_black_cat_county', 'ks_brands_hatch', 'ks_drag', 'ks_highlands', 'ks_laguna_seca', 'ks_monza66', 'ks_nordschleife', 'ks_nurburgring', 'ks_red_bull_ring', 'ks_silverstone', 'ks_silverstone1967', 'ks_vallelunga', 'ks_zandvoort'])
-// The scanner leaves retired tracks (Redhall, Beehive Blast, Flookburgh, Ipswich) out of the library.
-const entries: TrackEntry[] = scan.filter((t) => !isRetiredTrack({ folder: t.folder })).flatMap((t) => t.layouts.map((l) => ({
-  key: 'ac:' + t.folder + (l.layout ? ':' + l.layout : ''), sim: 'ac' as const, folder: t.folder, layout: l.layout ?? undefined,
-  name: l.name ?? t.folder, layoutName: l.layout ? l.name : undefined, country: l.country ?? undefined, lengthRaw: l.length ?? undefined,
-  author: l.author ?? undefined, run: l.run ?? undefined, pitboxes: l.pitboxes ? parseInt(l.pitboxes, 10) || undefined : undefined,
-  source: KUNOS.has(t.folder) ? 'scanned' as const : 'mod' as const, isMod: !KUNOS.has(t.folder), aliases: []
-})))
+const entries = JSON.parse(readFileSync(join(__dirname, 'fixtures/laptop-ac-career-tracks-2027-01-01.json'), 'utf8')) as TrackEntry[]
+const EXCLUDED = ['s2s_a189_north_tyneside_abb84769', 's2s_a19_north_tyneside_a98e20e1', 'ks_drag', 'drift', 'horizon_life_florida_1.0', 'horizon_life_florida_1.1', 's2s_howdon_road_north_3d406fd3', 'horizon_life_les_adret', 'horizon_life_nevada_roads', 'pudsey_2.0_snow', 'horizon_life_singapore_project_extension', 'The Springs']
+let built: ReturnType<typeof buildTracksTab> | undefined
+const data = () => (built ??= buildTracksTab(entries))
+const shown = (d: ReturnType<typeof buildTracksTab>) => [...d.countries.flatMap((c) => c.installed), ...d.unknown]
 
 const appState = {
   profile: { name: 'Liam Gate', level: 'semipro', sims: ['ac'], country: 'GB' }, settings: { reducedMotion: true },
@@ -69,19 +67,75 @@ describe('Tracks tab data from the laptop scan', () => {
       expect(b.layouts.map((l) => [l.layout, l.name]), t.folder).toEqual(t.layouts.map((l) => [l.layout, l.name]))
     }
   })
-  it('groups installed tracks by country and counts the unknown ones', () => {
-    const d = buildTracksTab(entries)
+  it('groups installed career tracks by country and counts the unknown ones', () => {
+    const d = data()
     const counts = Object.fromEntries(d.countries.map((c) => [c.code, c.installed.length]))
-    expect(counts).toEqual({ AU: 1, AT: 1, BE: 3, BR: 1, CA: 1, CZ: 1, FR: 10, DE: 6, HU: 1, IT: 10, JP: 2, MY: 1, MX: 2, MC: 1, NL: 1, PT: 1, RO: 2, SG: 1, ZA: 1, ES: 5, GB: 27, US: 10 })
+    expect(counts).toEqual({ AU: 3, AT: 1, BE: 3, BR: 2, CA: 1, CZ: 1, FR: 9, DE: 7, HU: 2, IT: 9, JP: 1, LV: 1, LT: 1, MY: 1, MX: 2, MC: 2, NL: 1, NO: 1, PT: 1, RO: 2, ZA: 1, ES: 5, SE: 1, GB: 23, US: 8 })
     expect(d.unknown.map((u) => u.folder).sort()).toEqual(['Karting_Genk', 'forestrallystage2'])
     expect(d.installedFolders).toBe(91)
-    expect(installedAcTracks(entries).length).toBe(91)
+    // Every scanned folder is either shown as a career track or is one of the installed tracks career mode does not use.
+    const all = installedAcTracks(entries).map((t) => t.folder)
+    expect(all.length).toBe(91 + EXCLUDED.length)
+    expect([...shown(d).map((t) => t.folder), ...EXCLUDED].sort()).toEqual([...all].sort())
+    for (const f of EXCLUDED) expect(shown(d).some((t) => t.folder === f), f).toBe(false)
+  })
+  it('includes every installed vintage, special series, endurance and sponsor track', () => {
+    const visible = shown(data())
+    let checked = 0
+    for (const t of fixedCareerTracks()) {
+      const hit = findInstalledTrack(t, entries)
+      if (!hit) continue
+      checked++
+      const track = visible.find((v) => v.folder === hit.folder)
+      expect(track, t.source + ': ' + t.name).toBeTruthy()
+      expect(track!.layouts.some((l) => l.layout === hit.layout), t.source + ': ' + t.name).toBe(true)
+    }
+    expect(checked).toBe(94)
+  })
+  it('shows only the layouts career mode uses', () => {
+    const visible = shown(data())
+    const layouts = (f: string) => visible.find((t) => t.folder === f)!.layouts.map((l) => l.layout)
+    expect(layouts('cadwell_park_2022')).toEqual(['fullcircuit', 'woodlandscircuit'])
+    expect(layouts('gravel-o3-oval')).toEqual(['cross', 'infield'])
+    expect(layouts('simtraxx_puy')).toEqual(['l10_raceloop1', 'l1_rally1', 'l2_rally2'])
+    expect(layouts('blackwood')).toEqual(['cross', 'gp', 'gp_nochicane'])
+    expect(layouts('simtraxx_transfagarasan_cl')).toEqual(['hc_short', 'tn-th'])
+    expect(data().unspecifiedLayouts).toEqual(['avus', 'rj_lemans_1967', 'rj_spa_1938'])
+    for (const f of data().unspecifiedLayouts) {
+      expect(layouts(f)).toEqual(entries.filter((e) => e.folder === f).map((e) => e.layout))
+    }
+  })
+  it('shows no flag for a country whose only installed tracks are not career tracks', () => {
+    const drift = entries.filter((e) => e.folder === 'drift' || e.folder === 'ks_drag')
+    expect(buildTracksTab(drift).countries).toEqual([])
+    const both = buildTracksTab([...drift, ...entries.filter((e) => e.folder === 'imola' || e.folder === 'monza')])
+    expect(both.countries.map((c) => [c.code, c.installed.map((t) => t.folder)])).toEqual([['IT', ['imola', 'monza']]])
+    const italy = both.countries[0]!
+    expect(italy.missing.some((m) => m.url?.startsWith('https://'))).toBe(true)
+    expect(italy.missing.every((m) => m.code === 'IT')).toBe(true)
+    expect(buildTracksTab([]).countries).toEqual([])
+  })
+  it('keeps tracks and layouts that a saved career calendar already uses', () => {
+    const hidden = entries.find((e) => e.folder === 'The Springs')!
+    const layout = entries.find((e) => e.folder === 'cadwell_park_2022' && e.layout === 'mgpcircuit')!
+    const career = { seasons: [{ rounds: [{ track: { name: hidden.name, folder: hidden.folder, layout: hidden.layout, sim: 'ac' } }, { track: { name: layout.name, folder: layout.folder, layout: layout.layout, sim: 'ac' } }] }] } as unknown as TracksCareer
+    const small = entries.filter((e) => ['The Springs', 'cadwell_park_2022'].includes(e.folder!))
+    expect(shown(buildTracksTab(small)).some((t) => t.folder === 'The Springs')).toBe(false)
+    const d = shown(buildTracksTab(small, career))
+    expect(d.some((t) => t.folder === 'The Springs')).toBe(true)
+    expect(d.find((t) => t.folder === 'cadwell_park_2022')!.layouts.map((l) => l.layout)).toContain('mgpcircuit')
   })
   it('lists missing known tracks only where their country is known', () => {
     const m = missingKnownTracks(entries)
     expect(m.missing.every((x) => !!x.code)).toBe(true)
     expect(m.unknownCountry.every((x) => x.source === 'vintage')).toBe(true)
-    const d = buildTracksTab(entries)
+    for (const c of data().countries) {
+      const country = c.code
+      expect(c.installed.length, country).toBeGreaterThan(0)
+      for (const t of c.installed) expect(t.code, t.folder).toBe(country)
+      for (const x of c.missing) expect(x.code, x.name).toBe(country)
+    }
+    const d = data()
     const installedFolders = new Set(entries.map((e) => e.folder))
     for (const c of d.countries) for (const x of c.missing) expect(installedFolders.has(x.name)).toBe(false)
   })
@@ -116,12 +170,12 @@ describe('Tracks tab UI', () => {
     expect(ids).not.toContain('press')
   })
 
-  it('hero page shows only flag images, one per country with an installed track', async () => {
+  it('hero page shows only flag images, one per country with an installed career track', async () => {
     await act(async () => { w().__apexCareerTab('tracks'); await wait(50) })
     const hero = q('[data-testid="tracks-hero-page"]')
     expect(hero).toBeTruthy()
     const flags = qa('[data-testid="tracks-flag"]')
-    expect(flags.map((f) => f.getAttribute('data-country')).sort()).toEqual(['AT', 'AU', 'BE', 'BR', 'CA', 'CZ', 'DE', 'ES', 'FR', 'GB', 'HU', 'IT', 'JP', 'MC', 'MX', 'MY', 'NL', 'PT', 'RO', 'SG', 'US', 'ZA'])
+    expect(flags.map((f) => f.getAttribute('data-country')).sort()).toEqual(['AT', 'AU', 'BE', 'BR', 'CA', 'CZ', 'DE', 'ES', 'FR', 'GB', 'HU', 'IT', 'JP', 'LT', 'LV', 'MC', 'MX', 'MY', 'NL', 'NO', 'PT', 'RO', 'SE', 'US', 'ZA'])
     for (const f of flags) {
       const imgs = f.querySelectorAll('img')
       expect(imgs).toHaveLength(1)
@@ -139,7 +193,9 @@ describe('Tracks tab UI', () => {
     expect(page?.getAttribute('data-country')).toBe('GB')
     expect(page!.textContent).toContain('United Kingdom')
     const installed = qa('[data-testid="tracks-installed"]')
-    expect(installed).toHaveLength(27)
+    expect(installed).toHaveLength(23)
+    for (const f of EXCLUDED) expect(installed.some((c) => c.getAttribute('data-folder') === f), f).toBe(false)
+    expect(installed.some((c) => /pudsey/i.test(c.getAttribute('data-folder') ?? ''))).toBe(false)
     expect(installed.every((c) => (c.textContent ?? '').includes('Installed'))).toBe(true)
     expect(installed.some((c) => c.getAttribute('data-folder') === 'montjuich1975')).toBe(false)
     const brooklands = installed.find((c) => c.getAttribute('data-folder') === 'brooklands')!
@@ -162,5 +218,13 @@ describe('Tracks tab UI', () => {
     const barcelona = qa('[data-testid="tracks-installed"]').find((c) => c.getAttribute('data-folder') === 'ks_barcelona')!
     expect(barcelona.querySelectorAll('[data-testid="tracks-layout"]')).toHaveLength(2)
     expect(barcelona.textContent).toContain('Pit boxes')
+    await act(async () => { (q('[data-testid="tracks-back"]') as HTMLButtonElement).click(); await wait(50) })
+    await act(async () => { (q('[data-testid="tracks-flag"][data-country="GB"]') as HTMLButtonElement).click(); await wait(50) })
+    const cadwell = qa('[data-testid="tracks-installed"]').find((c) => c.getAttribute('data-folder') === 'cadwell_park_2022')!
+    const cadwellLayouts = [...cadwell.querySelectorAll('[data-testid="tracks-layout"]')].map((l) => l.textContent ?? '')
+    expect(cadwellLayouts).toHaveLength(2)
+    expect(cadwellLayouts.some((l) => l.includes('Layout id: fullcircuit'))).toBe(true)
+    expect(cadwellLayouts.some((l) => l.includes('Layout id: woodlandscircuit'))).toBe(true)
+    expect(cadwell.textContent).not.toContain('mgpcircuit')
   })
 })

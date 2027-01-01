@@ -51,7 +51,18 @@ export type TrackLike = Pick<PoolTrack, 'key' | 'name' | 'type' | 'origin' | 'fo
  * (Kunos/Reiza gp/club) → curated known circuit → ui_track.json tags say circuit and it has a real pit lane
  * (≥ 10 pit boxes) → otherwise ambiguous = not a circuit.
  */
+// Circuit verdicts depend only on these fields; reuse them across series and regions.
+const verdictCache = new Map<string, CircuitVerdict>()
 export function circuitVerdict(t: TrackLike): CircuitVerdict {
+  const k = JSON.stringify([t.folder, t.name, t.layout, t.key, t.tags, t.description, t.type, t.origin, !!t.pitboxes && t.pitboxes >= 10])
+  const hit = verdictCache.get(k)
+  if (hit) return hit
+  const v = computeCircuitVerdict(t)
+  if (verdictCache.size >= 2000) verdictCache.clear()
+  verdictCache.set(k, v)
+  return v
+}
+function computeCircuitVerdict(t: TrackLike): CircuitVerdict {
   // identity text (folder, name, layout, key, ui_track.json tags) decides; the free-text description only adds strong "not a circuit" signals
   const text = norm([t.folder, t.name, t.layout, t.key, ...(t.tags ?? [])].filter(Boolean).join(' '))
   const desc = norm(t.description ?? '')

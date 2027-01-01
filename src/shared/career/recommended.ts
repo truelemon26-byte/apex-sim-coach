@@ -322,9 +322,9 @@ export function recTracksFor(seriesId: SeriesId, pool: PoolTrack[], recs: Rec[] 
 }
 
 /** Season track pool: matched recommended tracks first (typed for the series), then the type-tagged pool with labelled fallbacks. */
-export function seasonPool(seriesId: SeriesId, pool: PoolTrack[], sims: SimId[], overrides: Record<string, string> = {}, region?: RegionId): SeriesPool & { recommended: RecTrack[] } {
+export function seasonPool(seriesId: SeriesId, pool: PoolTrack[], sims: SimId[], overrides: Record<string, string> = {}, region?: RegionId, precomputed?: RecTrack[]): SeriesPool & { recommended: RecTrack[] } {
   const series = SERIES.find((s) => s.id === seriesId)!
-  const recommended = recTracksFor(seriesId, pool)
+  const recommended = precomputed ?? recTracksFor(seriesId, pool)
   const recTracks: PoolTrack[] = []
   for (const rt of recommended) for (const m of rt.matches) {
     if (!sims.includes(m.sim) || recTracks.some((t) => t.key === m.key) || !inRegion(m, region)) continue
