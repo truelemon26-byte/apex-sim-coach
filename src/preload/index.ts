@@ -123,7 +123,7 @@ const api = {
     latest: () => ipcRenderer.invoke('bench:latest'), graphics: () => ipcRenderer.invoke('bench:graphics'), recommend: (b: unknown) => ipcRenderer.invoke('bench:recommend', b),
     apply: (values: Record<string, string>, label: string) => ipcRenderer.invoke('bench:apply', values, label), revert: (id?: string) => ipcRenderer.invoke('bench:revert', id)
   },
-  career: { get: () => ipcRenderer.invoke('career:get'), set: (c: unknown) => ipcRenderer.invoke('career:set', c), skins: (carId: string) => ipcRenderer.invoke('career:skins', carId) as Promise<{ id: string; name: string; number?: string; preview?: string }[]>,
+  career: { enduranceReports: (roundId: string) => ipcRenderer.invoke('endurance:reports', roundId) as Promise<unknown>, get: () => ipcRenderer.invoke('career:get'), set: (c: unknown) => ipcRenderer.invoke('career:set', c), skins: (carId: string) => ipcRenderer.invoke('career:skins', carId) as Promise<{ id: string; name: string; number?: string; preview?: string }[]>,
     carMedia: (carId: string, skin?: string | null) => ipcRenderer.invoke('career:carMedia', carId, skin) as Promise<{ preview?: string; previewStamp?: number; skins: { id: string; preview: string }[] }>,
     listShowroomCars: () => ipcRenderer.invoke('career:listShowroomCars') as Promise<{ uid: string; id: string; name: string; disabled?: boolean }[]>,
     showroomCar: (uid: string, installed: boolean) => ipcRenderer.invoke('career:showroomCar', uid, installed) as Promise<{ name: string; model: Uint8Array; textures: { name: string; data: Uint8Array }[]; skin: string | null; path?: string } | null>,

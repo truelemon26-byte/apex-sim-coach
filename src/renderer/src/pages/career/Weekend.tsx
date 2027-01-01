@@ -26,6 +26,7 @@ import { stageSetup, useCtx } from './ctx'
 import { roundConditions } from '@shared/career'
 import { ConditionsCard } from '../../components/career/conditions'
 import { BotMatePanel } from '../../components/career/BotMatePanel'
+import { EnduranceReportsPanel } from '../../components/career/EnduranceReportsPanel'
 import { WeekendUpgradeStrip } from '../../components/career/UpgradeSystem'
 import { PHILOSOPHY_SHORT } from '@shared/career'
 import { acEnv } from '../../lib/acCareer'
@@ -144,7 +145,7 @@ export function Weekend() {
 
       <ConditionsCard c={roundConditions(f.season, round, rally ? 'stage' : 'race', weathers)} practice={rally ? undefined : roundConditions(f.season, round, 'practice', weathers)} qualifying={rally ? undefined : roundConditions(f.season, round, 'qualifying', weathers)} sessionLabel={rally ? 'Stages' : raceSessionLabel(format)} pureOn={settings?.pureWeather !== false} />
 
-      {f.season.series === 'endurance' && <div style={{ marginTop: 16 }}><BotMatePanel /></div>}
+      {f.season.series === 'endurance' && <div style={{ marginTop: 16 }}><BotMatePanel /><EnduranceReportsPanel roundId={round.id} /></div>}
 
       {/* v1.5.43 upgrade system preview: PI vs class cap / BoP, build philosophy synergy, calibration, engine health, field R&D */}
       <div style={{ marginTop: 16 }}><WeekendUpgradeStrip st={st} own={own} def={def} season={f.season} round={round} /></div>

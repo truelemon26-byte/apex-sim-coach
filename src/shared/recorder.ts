@@ -52,6 +52,9 @@ interface LapState {
   acc: StatsAcc
   /** v1.5.33 metres between stored samples (doubles each time the trace is thinned) */
   minStep: number
+  /** endurance: frames with the AI flag known, and of those the AI-driven ones */
+  aiN: number
+  aiFrames: number
 }
 
 /** Above this speed an in-pit flag is treated as a track-data quirk, not a pit visit (pit limiters are 60–80 km/h). */
@@ -172,7 +175,7 @@ export class LapRecorder {
   get currentLapDistance(): number { return this.cur.trace.d[this.cur.trace.d.length - 1] ?? 0 }
 
   private newLap(f: TelemetryFrame | null, clean: boolean): LapState {
-    return { trace: emptyTrace(), startTime: f?.time ?? NaN, invalid: false, startedInPit: !!f?.inPit, sawPit: !!f?.inPit, startedClean: clean, fuelStart: f?.fuel ?? NaN, tempAcc: [0, 0, 0, 0], tempN: 0, splits: [], splitsBroken: false, simLap: f?.lap ?? 0, wx: null, wheelsOutMax: undefined, paused: 0, pitAtSpeed: false, acc: newStatsAcc(), minStep: 0.5 }
+    return { trace: emptyTrace(), startTime: f?.time ?? NaN, invalid: false, startedInPit: !!f?.inPit, sawPit: !!f?.inPit, startedClean: clean, fuelStart: f?.fuel ?? NaN, tempAcc: [0, 0, 0, 0], tempN: 0, splits: [], splitsBroken: false, simLap: f?.lap ?? 0, wx: null, wheelsOutMax: undefined, paused: 0, pitAtSpeed: false, acc: newStatsAcc(), minStep: 0.5, aiN: 0, aiFrames: 0 }
   }
 
   private ensureSession(f: TelemetryFrame) {
@@ -279,6 +282,7 @@ export class LapRecorder {
     }
     const c = this.cur
     if (f.lapInvalid) c.invalid = true
+    if (f.aiControlled !== undefined) { c.aiN++; if (f.aiControlled) c.aiFrames++ }
     if (f.inPit) { if (f.speed < PIT_SPEED_MAX) c.sawPit = true; else c.pitAtSpeed = true }
     if (f.tyreTemp) { f.tyreTemp.forEach((t, i) => (c.tempAcc[i] += t)); c.tempN++ }
     if (f.weather) {
@@ -398,6 +402,7 @@ export class LapRecorder {
       maxWheelsOut: c.wheelsOutMax,
       stats: statsFrom(c.acc),
       traceDecimated: c.minStep > 0.5 || undefined,
+      aiDriven: c.aiN && c.aiFrames / c.aiN >= 0.5 ? true : undefined,
       exclusion: isOut ? (c.startedInPit ? 'Out-lap: it started from the pit box / pit lane, so it was a standing start, not a flying lap.' : 'Out-lap: Apex started recording part-way round this lap.')
         : isIn ? 'In-lap: it ended in the pits.'
         : c.invalid ? 'The sim flagged this lap invalid (track limits or a cut).'

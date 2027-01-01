@@ -14,6 +14,8 @@ export interface CaptureDeps {
   fixtureAllowed: () => boolean
   /** v1.5.33: every validated frame, unthrottled (session watch, finish latch, free-roam odometer). Main process only. */
   watch?: (f: TelemetryFrame) => void
+  /** Endurance hourly reports: sees every completed lap before it is saved. Return true to keep an AI-driven lap out of the saved session. */
+  lapHook?: (lap: Lap, session: Session) => boolean
 }
 
 export function captureEvents(d: CaptureDeps): ManagerEvents {
@@ -27,9 +29,12 @@ export function captureEvents(d: CaptureDeps): ManagerEvents {
     lap: async (lap: Lap, session: Session) => {
       // v1.5.33: a failed save is reported (thrown after the sends), but the lap still reaches the career and challenges
       let saveError: unknown = null
+      let aiLap = false
+      try { aiLap = d.lapHook?.(lap, session) === true } catch { aiLap = false }
+      if (aiLap) { const i = session.laps.indexOf(lap); if (i >= 0) session.laps.splice(i, 1) }
       if (store1(session)) { try { await d.saveSession(session) } catch (e) { saveError = e } } // v1.4.8: simulated (demo) sessions are never stored in a normal install
       // challenges validate from this event: the sim's lap counter/time/validity plus where and in what it was driven
-      send('telemetry:lap', { lap: { ...lap, trace: undefined }, sessionId: session.id, laps: session.laps.length, sim: session.sim, track: session.track, trackKey: session.trackKey, car: session.car, demo: !!session.demo || session.sim === 'demo' })
+      if (!aiLap) send('telemetry:lap', { lap: { ...lap, trace: undefined }, sessionId: session.id, laps: session.laps.length, sim: session.sim, track: session.track, trackKey: session.trackKey, car: session.car, demo: !!session.demo || session.sim === 'demo' })
       send('sessions:changed', null)
       if (saveError) throw saveError
     },

@@ -78,6 +78,8 @@ import { isCmInstallUri } from '../shared/career/cmInstall'
 import { recoverRaceIni } from './ac/launcher'
 import { applyEnduranceRejoin, detectBotMate, installBotMateFrom, prepareBotMatePhysicsAccess, restoreBotMatePhysicsAccess, restoreEnduranceRejoin } from './ac/botmate'
 import { botMateLaunchMessage } from '../shared/career/botmate'
+import { EnduranceHourlyCollector, type EnduranceReportFile } from '../shared/career/enduranceReports'
+import type { Lap } from '../shared/types'
 import { applyTwoReal, detectTwoReal, recoverTwoReal, restoreTwoReal } from './ac/twoReal'
 import { disableCspDamageState, prepareCspDamage, readFieldDamage, syncCspDamageAfterSave } from './ac/cspDamageApp'
 import { clearStewardLog, ensureStewardsApp, readStewardLog } from './ac/cspStewardsApp'
@@ -235,7 +237,34 @@ async function readLatch(tagId: string): Promise<FinishLatch | null> {
   try { return parseLatch(JSON.parse(await fsp.readFile(latchFile(), 'utf8')), tagId) } catch { return null }
 }
 /** Every validated frame (unthrottled), main process, window or not. Never throws. */
+// Endurance hourly reports: one collector per endurance launch, saved to <data>/endurance-reports/<roundId>.json
+let enduranceHourly: EnduranceHourlyCollector | null = null
+const enduranceReportFile = (roundId: string) => join(dataDir(), 'endurance-reports', roundId.replace(/[^A-Za-z0-9_.-]/g, '_') + '.json')
+let enduranceSaveAt = 0
+async function saveEnduranceReport(c: EnduranceHourlyCollector) {
+  try {
+    const file = enduranceReportFile(c.roundId)
+    await fsp.mkdir(join(dataDir(), 'endurance-reports'), { recursive: true })
+    await fsp.writeFile(file + '.tmp', JSON.stringify(c.file()))
+    await fsp.rename(file + '.tmp', file)
+  } catch (e) { log.telem('endurance report save failed', { message: (e as Error).message }) }
+}
+function onEnduranceLap(lap: Lap): boolean {
+  const c = enduranceHourly
+  if (!c) return !!lap.aiDriven
+  c.lap(lap)
+  if (lap.aiDriven) { lap.aiDriven = true; saveEnduranceReport(c).catch(() => {}); return true }
+  return false
+}
+
 function onRawFrame(f: TelemetryFrame) {
+  try {
+    const c = enduranceHourly
+    if (c && !c.finished) {
+      c.frame(f)
+      if (Date.now() - enduranceSaveAt > 30000) { enduranceSaveAt = Date.now(); saveEnduranceReport(c).catch(() => {}) }
+    }
+  } catch (e) { log.telem('endurance hourly report failed', { message: (e as Error).message }) }
   try {
     if (freeRoamOdo && f.sim === 'ac') { freeRoamOdo.odo = stepOdo(freeRoamOdo.odo, f as { time: number; speed: number }); odoCheckpoint.update(freeRoamOdo.odo.metres) }
   } catch (e) { log.telem('free roam odometer failed', { message: (e as Error).message }) }
@@ -669,7 +698,7 @@ app.whenReady().then(async () => {
   slotStore = new SlotStore(dataDir())
   await slotStore.migrate((await store.profile()).name || settings.driverName || 'Driver').then((r) => { if (r.migrated) console.log('[apex] career.json moved into save slot 1; backup at', r.backup) }).catch((e) => console.error('[apex] save-slot migration failed:', e))
   startupStatus(STARTUP_STATUS.telemetry)
-  manager = new TelemetryManager(settings, captureEvents({ saveSession: (x) => store.saveSession(x), send, fixtureAllowed: () => fixtureDataAllowed(process.env), watch: onRawFrame }))
+  manager = new TelemetryManager(settings, captureEvents({ saveSession: (x) => store.saveSession(x), send, fixtureAllowed: () => fixtureDataAllowed(process.env), watch: onRawFrame, lapHook: (lap) => onEnduranceLap(lap) }))
   manager.start()
   startupStatus(STARTUP_STATUS.companions)
   // UI-only: nobody is listening while the race tray has no window (paused there). Capture is NOT paused.
@@ -757,6 +786,11 @@ app.whenReady().then(async () => {
   ipcMain.handle('challenges:set', async (_e, c) => { if (!isPlainObject(c)) return false; await store.saveChallenges(c as never); return true })
   // career
   ipcMain.handle('career:get', () => store.career())
+  ipcMain.handle('endurance:reports', async (_e, roundId: unknown) => {
+    if (typeof roundId !== 'string' || !roundId) return null
+    if (enduranceHourly && enduranceHourly.roundId === roundId) return enduranceHourly.file()
+    try { return JSON.parse(await fsp.readFile(enduranceReportFile(roundId), 'utf8')) as EnduranceReportFile } catch { return null }
+  })
   // v1.5.1 save slots (careerSlots.ts): the working career.json + 5 manual slots + 3 rotating autosaves
   const drv = async () => (await store.profile()).name || settings.driverName || 'Driver'
   // one slot operation at a time (autosave rotation after quick back-to-back purchases must not interleave)
@@ -982,6 +1016,7 @@ app.whenReady().then(async () => {
     if (!harness) await disableCspDamageState(env.docs).catch(() => false)
     if (!harness) await restoreEnduranceRejoin(env.docs).catch(() => false)
     if (!harness) await restoreBotMatePhysicsAccess(env.docs).catch(() => false)
+    if (enduranceHourly && enduranceHourly.roundId === spec.tag.id) { enduranceHourly.finished = true; await saveEnduranceReport(enduranceHourly); enduranceHourly = null }
     const benchResult = bench ? await finishBench(bench, env.docs, !!spec.tag.fixture).catch(() => null) : null
     // v1.5.33: the larger of the live odometer and its checkpoint (an app restart mid-drive resets the live one)
     const odoCp = spec.tag.kind === 'freeroam' ? (odoCheckpoint.current?.tagId === spec.tag.id ? odoCheckpoint.current : await readOdo()) : null
@@ -1072,6 +1107,8 @@ app.whenReady().then(async () => {
     syncCrewChiefNames([spec.driverName, ...(Array.isArray(spec.grid) ? spec.grid.map((g) => g?.driverName) : [])])
     try {
       const h = harness ? await harness.launch(spec, env) : await launchAc(spec, env, { dataDir: app.getPath('userData'), openExternal: (u) => shell.openExternal(u), preferDirect })
+      enduranceHourly = botmateEndurance && spec.tag.kind === 'weekend' ? new EnduranceHourlyCollector(spec.tag.id) : null
+      enduranceSaveAt = Date.now()
       freeRoamOdo = spec.tag.kind === 'freeroam' ? { tagId: spec.tag.id, odo: newOdo() } : null
       if (spec.tag.kind === 'freeroam') { odoCheckpoint.start(spec.tag.id, { mapKey: spec.freeRoamKey?.mapKey ?? null, carUid: spec.freeRoamKey?.carUid ?? null }); odoCheckpoint.flush() }
       // v1.5.33: the try-out is a 5-lap race too; it gets the same finish detection and latch

@@ -106,7 +106,7 @@ export interface AccPhysics {
   packetId: number; gas: number; brake: number; fuel: number; gear: number; rpm: number; steerAngle: number; speedKmh: number; accG: number[]; wheelSlip: number[]; tyreWear: number[]; tyreCoreTemp: number[]; tc: number; heading: number; abs: number; clutch: number; finalFF?: number; tyresOut?: number; airTemp?: number; roadTemp?: number; carDamage?: number[]
   velocity?: number[]; wheelLoad?: number[]; pressure?: number[]; tyreDirt?: number[]; suspensionTravel?: number[]; drs?: number; pitch?: number; roll?: number; pitLimiter?: boolean
   kersCharge?: number; kersInput?: number; rideHeight?: number[]; turboBoost?: number; localAngularVel?: number[]; ersRecoveryLevel?: number; ersPowerLevel?: number; ersCharging?: boolean
-  drsAvailable?: boolean; drsEnabled?: boolean; brakeTemp?: number[]; tyreTempI?: number[]; tyreTempM?: number[]; tyreTempO?: number[]; brakeBias?: number; localVelocity?: number[]
+  drsAvailable?: boolean; drsEnabled?: boolean; brakeTemp?: number[]; tyreTempI?: number[]; tyreTempM?: number[]; tyreTempO?: number[]; brakeBias?: number; localVelocity?: number[]; isAIControlled?: boolean
   slipRatio?: number[]; slipAngle?: number[]; tcInAction?: boolean; absInAction?: boolean
 }
 export function parseAccPhysics(b: Buffer): AccPhysics {
@@ -148,6 +148,8 @@ export function parseAccPhysics(b: Buffer): AccPhysics {
     brakeTemp: quad(b, PHYS.brakeTemp),
     tyreTempI: quad(b, PHYS.tyreTempI), tyreTempM: quad(b, PHYS.tyreTempM), tyreTempO: quad(b, PHYS.tyreTempO),
     brakeBias: f32(b, PHYS.brakeBias),
+    // BotMate endurance: int32 isAIControlled at offset 416 (CSP sim_info.py SPageFilePhysics), set while the AI drives
+    isAIControlled: b.length >= PHYS.isAIControlled + 4 ? bool(PHYS.isAIControlled) : undefined,
     localVelocity: f32n(b, PHYS.localVelocity, 3),
     slipRatio: quad(b, PHYS.slipRatio), slipAngle: quad(b, PHYS.slipAngle),
     tcInAction: bool(PHYS.tcInAction), absInAction: bool(PHYS.absInAction)
@@ -333,6 +335,7 @@ export function accToFrame(p: AccPhysics, g: AccGraphics, s: AccStatic, time: nu
     splitTime: g.split,
     deltaLap: g.deltaLap,
     airTemp: p.airTemp !== undefined && p.airTemp > -50 && p.airTemp < 70 ? p.airTemp : undefined,
+    aiControlled: s.isACC ? undefined : p.isAIControlled,
     trackTemp: p.roadTemp !== undefined && p.roadTemp > -50 && p.roadTemp < 90 ? p.roadTemp : undefined
   }
 }

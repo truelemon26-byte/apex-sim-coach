@@ -189,6 +189,8 @@ export interface TelemetryFrame {
   /** Ambient and track temperature, °C (AC physics airTemp / roadTemp). */
   airTemp?: number
   trackTemp?: number
+  /** AC physics isAIControlled (int32, offset 416): true while an AI / BotMate drives the player's car. */
+  aiControlled?: boolean
 }
 
 /** Columnar (struct-of-arrays) lap trace, compact for storage and fast for charts. */
@@ -291,6 +293,8 @@ export interface Lap {
   stats?: LapStats
   /** v1.5.33: the trace was thinned to stay inside the sample cap (very long laps / free roam). */
   traceDecimated?: boolean
+  /** Endurance: the AI teammate (BotMate, isAIControlled) drove most of this lap. */
+  aiDriven?: boolean
 }
 
 export type SessionType = 'practice' | 'qualifying' | 'race' | 'drill' | 'hotlap'
