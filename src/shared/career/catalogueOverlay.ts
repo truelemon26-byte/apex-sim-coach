@@ -255,7 +255,7 @@ export const PRICE_TYPE_LABEL: Record<PriceBasis, string> = {
 }
 
 const MODEL_YEAR: Record<string, string> = {
-  'hh-abarth500': '2008', 'hh-mito': '2010', 'hh-giulietta': '2014', 'hh-mini-jcw': '2014', 'hh-polo-gts': '2020',
+  'hh-abarth500': '2008', 'hh-mito': '2010', 'hh-giulietta': '2014', 'hh-mini-jcw': '2014', 'hh-polo-gts': '2014', 'vw-lupo': '2010', 'hh-s-scirocco-gts': '2017', 'offroad-jeep-wrangler-trail': '2007',
   'hh-civic-ek9': '1997', 'hh-205': '1988', 'hh-audi-s1': '2014', 'tc-audi-tt-cup': '2015', 'tc-audi-tt-vln': '2015',
   'rally-595': '1964', 'rally-205': '1988', 'rally-escort': '1970', 'rally-polo-rx': '2018', 'rally-quattro': '1985',
   'gt4-lotus-exige-v6-cup': '2013', 'gt4-lotus-evora-gtc': '2010', 'sc-nissan-gtr': '2014', 'sc-mercedes-sls': '2010',
@@ -366,11 +366,13 @@ const DOWNLOAD_FIX: Record<string, string> = {
   'hh-civic-ek9': 'https://www.assettoworld.com/car/honda-civic-type-r-ek9-99',
   'rally-205': 'https://www.assettoworld.com/car/peugeot-205-rally',
   'hh-mini-jcw': 'https://www.assettoworld.com/car/mini-john-cooper-works-r56-2009-1',
-  'hh-s-scirocco-gts': 'https://www.assettoworld.com/car/volkswagen-scirocco',
+  'hh-s-scirocco-gts': 'https://www.assettoworld.com/car/volkswagen-golf-gti-mk75-dsg',
   'hh-s-gr-yaris': 'https://www.assettoworld.com/car/toyota-gr-yaris-1st-edition-rz-high-performance-20',
-  'hh-s-a45-amg-awd': 'https://www.assettoworld.com/car/mercedes-amg-a45-4matic',
+  'hh-s-a45-amg-awd': 'https://www.assettoworld.com/car/mercedes-benz-a45-amg-w176',
   'kart-rental': 'https://www.assettoworld.com/car/rental-kart-outdoor',
-  'kart-race4t': 'https://www.assettoworld.com/car/kart-125-1',
+  'kart-race4t': 'https://www.assettoworld.com/car/sodi-rt10-gx390',
+  'offroad-gmc-sierra-balloon': 'https://www.assettoworld.com/car/mtn-gmc-sierra-2012-balloon',
+  'offroad-ford-f450-4x2': 'https://www.assettoworld.com/car/ford-f-450-platinum-4x2-2',
   'kart-125': 'https://www.assettoworld.com/car/kart-125-1',
   'kart-shifter': 'https://www.assettoworld.com/car/kart-125-shifter',
   'kart-super': 'https://www.assettoworld.com/car/superkart-250cc-international-1',
@@ -380,7 +382,7 @@ const DOWNLOAD_FIX: Record<string, string> = {
   'vw-passat': 'https://www.assettoworld.com/car/volkswagen_passat_gl_b3_mrndes',
   'hh-polo-gts': 'https://www.assettoworld.com/car/volkswagen-polo-gti-2014',
   'rally-polo-rx': 'https://www.assettoworld.com/car/volkswagen-polo-rallycross',
-  'vw-lupo': '',
+  'vw-lupo': 'https://www.assettoworld.com/car/volkswagen-fox-l2010',
 }
 
 export function factsFor(car: CareerCar & { downloadUrl?: string; manufacturer?: string }): CatalogueFacts {
@@ -399,10 +401,53 @@ export function factsFor(car: CareerCar & { downloadUrl?: string; manufacturer?:
   }
 }
 
+/** Duplicate dealership entries retain their original data so existing saves and events still resolve them. */
+export const DUPLICATE_DEALER_CARS: Record<string, string> = {
+  'rec-kart-rental-kart-outdoor': 'kart-rental',
+  'rec-kart-kart-125': 'kart-125',
+  'rec-kart-kart-125-shifter': 'kart-shifter',
+  'rec-kart-shifter-kart-125': 'kart-shifter',
+  'rec-kart-superkart-250cc-international': 'kart-super',
+  'rally-205': 'vin-peugeot-205-rally-88',
+  'road-abarth-595': 'rally-595',
+  'rec-touring-alfa-romeo-155-ti-v6-1993': 'vin-alfa-155',
+  'rec-rally-toyota-celica-st185-turbo': 'vin-celica-st185',
+}
+
+
+/**
+ * Dealership cards whose named car has no genuine download page now sell a different real car that does.
+ * The id is kept so existing saves still resolve. Checked on Assetto World, 1 Jan 2027.
+ */
+export const DEALER_MODEL_REPLACEMENTS: Record<string, { replacedFrom: string; name: string; era: string; downloadUrl: string; folder: string; drivetrain?: CareerCar['drivetrain']; specs?: CareerCar['specs']; credit?: Partial<NonNullable<CareerCar['credit']>>; modNote?: string }> = {
+  // No Assetto World mod of the Polo GTS exists; the Polo GTI 2014 it linked is not sold by any other card.
+  'hh-polo-gts': { replacedFrom: 'Volkswagen Polo GTS (TS Cup)', name: 'Volkswagen Polo GTI 2014', era: '2014', downloadUrl: 'https://www.assettoworld.com/car/volkswagen-polo-gti-2014', folder: 'vw_polo_gti_2014' },
+  // No Scirocco GTS page; the linked "Volkswagen Scirocco" is a 150 bhp car. Golf GTI MK7.5 (2017, 245 bhp) is close to the card's 238 bhp FWD hot hatch role.
+  'hh-s-scirocco-gts': { replacedFrom: 'Volkswagen Scirocco GTS 2016', name: 'Volkswagen Golf GTI MK7.5 (DSG)', era: '2017', downloadUrl: 'https://www.assettoworld.com/car/volkswagen-golf-gti-mk75-dsg', folder: 'vw_golf_gti_mk7.5_dsg', credit: { author: 'TheFerrariGuy', version: '1', year: 2017 }, modNote: 'Mod car (TheFerrariGuy). Folder vw_golf_gti_mk7.5_dsg in content/cars.',
+    specs: { bhp: 245, torqueNm: 402, weightKg: 1370, kgPerBhp: 5.59, topSpeedKmh: 250,
+      raw: { bhp: '245 bhp', torque: '402 Nm', weight: '1370 kg', topspeed: '250 km/h', pwratio: '5.59 kg/hp' }, source: 'ui_car.json' } },
+  // No genuine Lupo GTI page was found, so the card was hidden. The Fox is a small FWD VW hatch of the same era.
+  'vw-lupo': { replacedFrom: 'VW Lupo GTI', name: 'Volkswagen Fox L.2010', era: '2010', downloadUrl: 'https://www.assettoworld.com/car/volkswagen-fox-l2010', folder: 'tj_volkswagen_fox_2010' },
+  // "Rubicon Trail" linked a plain Wrangler Rubicon mod, and the Rubicon is already sold as its own card.
+  'offroad-jeep-wrangler-trail': { replacedFrom: 'Jeep Wrangler Rubicon Trail', name: 'Toyota FJ Cruiser CJR', era: '2007', downloadUrl: 'https://www.assettoworld.com/car/cjr-toyota-fj-cruiser', folder: 'rw_baja_toyota_cruiser', drivetrain: 'AWD' },
+}
+
+function applyModelReplacement<T extends CareerCar>(car: T): T {
+  const r = DEALER_MODEL_REPLACEMENTS[car.id]
+  if (!r) return car
+  const sims = car.sims.map((m) => m.sim === 'ac' && m.ownership === 'mod' ? { ...m, ids: [r.folder] } : m)
+  return { ...car, name: r.name, era: r.era, sims, modUrl: r.downloadUrl, downloadUrl: r.downloadUrl,
+    ...(r.drivetrain ? { drivetrain: r.drivetrain } : {}), ...(r.specs ? { specs: r.specs } : {}),
+    ...(car.credit ? { credit: { ...car.credit, folder: r.folder, ...(r.credit ?? {}) } } : {}),
+    ...(r.modNote ? { sims: sims.map((m) => m.sim === 'ac' ? { ...m, note: r.modNote } : m) } : {}),
+    ...(car.rec ? { rec: { ...car.rec, url: r.downloadUrl } } : {}) } as T
+}
+
 export function applyCatalogueFacts<T extends CareerCar>(car: T): T & CatalogueFacts {
+  car = applyModelReplacement(car)
   const facts = factsFor(car)
   const rejected = /assettoworld\.com\/car\/ford-sierra-rs500-cosworth-btcc/i.test(car.modUrl ?? '') || /assettoworld\.com\/car\/ford-sierra-rs500-cosworth-btcc/i.test(car.rec?.url ?? '')
-  return { ...car, ...facts, price: facts.price, dealerHidden: facts.downloadUrl ? undefined : true, modUrl: rejected ? facts.downloadUrl : (car.modUrl || (facts.downloadUrl.includes('assettoworld.com') || facts.downloadUrl.includes('overtake.gg') ? facts.downloadUrl : car.modUrl)), rec: car.rec && rejected ? { ...car.rec, url: facts.downloadUrl } : car.rec }
+  return { ...car, ...facts, price: facts.price, dealerHidden: DUPLICATE_DEALER_CARS[car.id] || !facts.downloadUrl ? true : undefined, modUrl: rejected ? facts.downloadUrl : (car.modUrl || (facts.downloadUrl.includes('assettoworld.com') || facts.downloadUrl.includes('overtake.gg') ? facts.downloadUrl : car.modUrl)), rec: car.rec && rejected ? { ...car.rec, url: facts.downloadUrl } : car.rec }
 }
 
 export const DEALER_CATEGORY_LABEL: Record<DealerCategory, string> = {

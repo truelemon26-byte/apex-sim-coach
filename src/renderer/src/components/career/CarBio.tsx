@@ -1,7 +1,8 @@
-// Content Manager-style car page: only fields present in ui/ui_car.json. Curves draw themselves on enter.
+// Content Manager-style car page: fields from ui/ui_car.json, with researched sales blurbs replacing mod changelogs. Curves draw themselves on enter.
 import { useEffect, useRef, useState } from 'react'
 import type { CarBio, CurvePoint } from '@shared/cars/uiBio'
 import { countryFlag } from '@shared/cars/uiBio'
+import { carSalesBlurb } from '@shared/career/carSalesBlurbs'
 import { api } from '../../lib/api'
 import { useCalm } from '../../lib/motion'
 import { acIdFor } from './media'
@@ -69,29 +70,30 @@ export function CarBioPanel({ car, link }: { car: CareerCar; link?: CarLink }) {
   const acId = acIdFor(car, link)
   const bio = useCarBio(acId)
   const [more, setMore] = useState(false)
-  if (!bio) return null
-  const flag = countryFlag(bio.country)
-  const specLine = (['bhp', 'torque', 'weight', 'pwratio', 'topspeed', 'acceleration'] as const).map((k) => bio.specs[k]).filter(Boolean)
-  const desc = bio.description ?? ''
+  const desc = carSalesBlurb(car.id) ?? ''
+  const flag = bio ? countryFlag(bio.country) : ''
+  const specLine = bio ? (['bhp', 'torque', 'weight', 'pwratio', 'topspeed', 'acceleration'] as const).map((k) => bio.specs[k]).filter(Boolean) : []
   const clamp = desc.length > 280
   const shown = !more && clamp ? desc.slice(0, 280).trimEnd() + '…' : desc
-  const empty = !bio.name && !bio.brand && !bio.class && !bio.country && !bio.year && !bio.parent && !bio.author && !bio.tags.length && !specLine.length && !desc && bio.torqueCurve.length < 2 && bio.powerCurve.length < 2
-  if (empty) return null
+  const hasBio = !!bio && Boolean(bio.name || bio.brand || bio.class || bio.country || bio.year || bio.parent || bio.author || bio.tags.length || specLine.length || bio.torqueCurve.length >= 2 || bio.powerCurve.length >= 2)
+  if (!hasBio && !desc) return null
   return (
     <div data-testid="car-bio" style={{ marginTop: 12, textAlign: 'left' }}>
-      {bio.name && <div style={{ fontWeight: 900, fontSize: 18, letterSpacing: '-0.02em' }}>{bio.name}</div>}
-      {bio.tags.length > 0 && <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginTop: 8 }}>{bio.tags.map((t) => <span key={t} className="chip" style={{ fontSize: 10 }}>{t}</span>)}</div>}
-      <div className="kv" style={{ fontSize: 12.5, marginTop: 10 }}>
-        {bio.brand && <Row k="Brand" v={bio.brand} />}
-        {bio.class && <Row k="Class" v={bio.class} />}
-        {bio.country && <Row k="Country" v={flag ? `${flag} ${bio.country}` : bio.country} />}
-        {bio.year && <Row k="Year" v={String(bio.year)} />}
-        {bio.parent && <Row k="Parent" v={bio.parent} />}
-        {bio.author && <Row k="Author" v={bio.author} />}
-      </div>
+      {bio?.name && <div style={{ fontWeight: 900, fontSize: 18, letterSpacing: '-0.02em' }}>{bio.name}</div>}
+      {bio && bio.tags.length > 0 && <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginTop: 8 }}>{bio.tags.map((t) => <span key={t} className="chip" style={{ fontSize: 10 }}>{t}</span>)}</div>}
+      {bio && (bio.brand || bio.class || bio.country || bio.year || bio.parent || bio.author) && (
+        <div className="kv" style={{ fontSize: 12.5, marginTop: 10 }}>
+          {bio.brand && <Row k="Brand" v={bio.brand} />}
+          {bio.class && <Row k="Class" v={bio.class} />}
+          {bio.country && <Row k="Country" v={flag ? `${flag} ${bio.country}` : bio.country} />}
+          {bio.year && <Row k="Year" v={String(bio.year)} />}
+          {bio.parent && <Row k="Parent" v={bio.parent} />}
+          {bio.author && <Row k="Author" v={bio.author} />}
+        </div>
+      )}
       {specLine.length > 0 && <div className="mono" data-testid="car-bio-specs" style={{ fontSize: 12.5, marginTop: 10, lineHeight: 1.5 }}>{specLine.join(' · ')}</div>}
       {desc && <div style={{ fontSize: 13, lineHeight: 1.5, marginTop: 10 }} data-testid="car-bio-desc">{shown}{clamp && <button className="btn sm ghost" style={{ marginLeft: 6 }} onClick={() => setMore((m) => !m)}>{more ? 'Less' : 'More'}</button>}</div>}
-      {(bio.torqueCurve.length > 1 || bio.powerCurve.length > 1) && (
+      {bio && (bio.torqueCurve.length > 1 || bio.powerCurve.length > 1) && (
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 12 }}>
           <Curve points={bio.torqueCurve} label="Torque" unit="Nm" colour="#f5c16c" />
           <Curve points={bio.powerCurve} label="Power" unit="bhp" colour="#ff4d6a" />
