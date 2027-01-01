@@ -25,7 +25,7 @@ const finished = async (spec: LaunchSpec): Promise<{ parsed: ReturnType<typeof p
   const j = JSON.parse(await fs.readFile(f, 'utf8')) as { mode: string; raceOut?: unknown }
   await fs.rm(join(dir(), 'ac-running'), { force: true })
   if (j.mode !== 'result') return null
-  return { parsed: parseRaceOut(j.raceOut, { car: spec.car.model, track: spec.track.folder }), file: f }
+  return { parsed: parseRaceOut(j.raceOut, { car: spec.car.model, track: spec.track.folder, session: spec.session }), file: f }
 }
 export async function wait(h: LaunchHandle, _env: AcEnv) {
   while (!existsSync(join(dir(), 'finish.json'))) await new Promise((r) => setTimeout(r, 250))

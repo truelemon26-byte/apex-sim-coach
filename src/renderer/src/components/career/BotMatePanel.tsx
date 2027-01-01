@@ -19,7 +19,7 @@ export function BotMatePanel() {
       )}
       {msg && <div style={{ fontSize: 12, marginTop: 6 }}>{msg}</div>}
       <ol style={{ fontSize: 12, lineHeight: 1.5, paddingLeft: 18, marginTop: 8 }}>
-        {lines.map((l, i) => <li key={i} style={l.startsWith('PENDING:') ? { fontWeight: 700 } : undefined}>{l}</li>)}
+        {lines.map((l, i) => <li key={i} style={l.startsWith('Physics access:') ? { fontWeight: 700 } : undefined}>{l}</li>)}
       </ol>
     </Card>
   )

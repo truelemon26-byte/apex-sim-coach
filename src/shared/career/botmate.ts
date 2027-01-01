@@ -50,7 +50,7 @@ export function parseBotMateHotkeys(hotkeysIni: string | null): BotMateHotkeys {
   }
 }
 
-export const BOTMATE_PHYSICS_PENDING = 'PENDING: physics access. BotMate\'s physics calls only work when the track allows Lua apps to use the CSP physics API (surfaces.ini: WAV_PITCH=extended-0 and [_SCRIPTING_PHYSICS] ALLOW_APPS=1). The choice between RARE layouts and editing track files has not been made, so Apex does not change any track.'
+export const BOTMATE_PHYSICS_NOTE = 'Physics access: for endurance sessions Apex edits the track surfaces.ini before launch (WAV_PITCH=extended-0 in [SURFACE_0], plus the BotMate [_SCRIPTING_PHYSICS] and [_EXTRA_PERMISSIONS] lines), after backing it up to Documents\\ApexCareerSim_Backups\\botmate-surfaces. The original is put back when AC closes. Tracks that keep their data packed (data.acd, no surfaces.ini) are skipped, and the launch message says so.'
 
 export function botMateGuidance(h: BotMateHotkeys): string[] {
   return [
@@ -62,7 +62,7 @@ export function botMateGuidance(h: BotMateHotkeys): string[] {
     'After an AI pit stop, turn "AP Enabled" on again if the AI should keep racing.',
     `Controller: BotMate uses controller ${h.controller}, button ${h.controllerApButton} for the autopilot and button ${h.controllerPitButton} for the pit request (Hotkeys.ini).`,
     'The shortcuts sometimes do not work while the BotMate window is minimised; the checkboxes always work.',
-    BOTMATE_PHYSICS_PENDING
+    BOTMATE_PHYSICS_NOTE
   ]
 }
 
@@ -74,7 +74,7 @@ export interface BotMateStatus {
   csp: { present: boolean; version: string | null; build: number | null }
   extendedPhysics: boolean | null
   rejoin: boolean | null
-  physicsAccess: 'pending'
+  physicsAccess: 'surfaces'
 }
 
 /** Clear launch message for an endurance session. */
@@ -86,6 +86,5 @@ export function botMateLaunchMessage(s: BotMateStatus): string {
   if (!s.csp.present) parts.push('Custom Shaders Patch was not found. BotMate needs CSP.')
   else parts.push(`CSP ${s.csp.version ?? '?'}${s.csp.build != null ? ` (build ${s.csp.build})` : ''} found. BotMate's author tested it on CSP 1.80.326, so it is not confirmed on this version.`)
   if (s.extendedPhysics === false) parts.push('CSP "Use Extended Physics" is off; BotMate needs it on.')
-  parts.push('Track physics access for BotMate is still pending.')
   return parts.join(' ')
 }

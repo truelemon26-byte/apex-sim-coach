@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { buildRaceIni, parseIni, type LaunchSpec } from '../src/shared/career/acLaunch'
-import { botMateGuidance, botMateLaunchMessage, parseBotMateHotkeys, BOTMATE_PHYSICS_PENDING } from '../src/shared/career/botmate'
+import { botMateGuidance, botMateLaunchMessage, parseBotMateHotkeys, BOTMATE_PHYSICS_NOTE } from '../src/shared/career/botmate'
 import { applyEnduranceRejoin, restoreEnduranceRejoin, iniSet, detectBotMate, installBotMateFrom, botMateDir } from '../src/main/ac/botmate'
 
 const base = (o: Partial<LaunchSpec>): LaunchSpec => ({
@@ -37,14 +37,14 @@ describe('BotMate hotkeys and guidance', () => {
     expect(h).toEqual({ autopilotKey: 'G', pitKey: 'H', controller: 4, controllerApButton: 1, controllerPitButton: 2 })
     expect(parseBotMateHotkeys(null)).toMatchObject({ autopilotKey: 'K', pitKey: 'J' })
   })
-  it('guidance names the real keys and marks physics access pending', () => {
+  it('guidance names the real keys and describes physics access', () => {
     const g = botMateGuidance(parseBotMateHotkeys('[HOTKEYS]\nAUTOPILOTKEY=G\nAPPITKEY=H\n')).join('\n')
     expect(g).toContain('press G')
     expect(g).toContain('(H or "Pit Now")')
-    expect(g).toContain(BOTMATE_PHYSICS_PENDING)
+    expect(g).toContain(BOTMATE_PHYSICS_NOTE)
   })
   it('launch message says when BotMate is missing', () => {
-    const m = botMateLaunchMessage({ acRoot: 'C:\\AC', installed: false, version: null, hotkeys: parseBotMateHotkeys(null), csp: { present: true, version: '0.2.11', build: 3465 }, extendedPhysics: true, rejoin: false, physicsAccess: 'pending' })
+    const m = botMateLaunchMessage({ acRoot: 'C:\\AC', installed: false, version: null, hotkeys: parseBotMateHotkeys(null), csp: { present: true, version: '0.2.11', build: 3465 }, extendedPhysics: true, rejoin: false, physicsAccess: 'surfaces' })
     expect(m).toContain('BotMate is not installed')
     expect(m).toContain('CSP 0.2.11 (build 3465)')
   })
@@ -93,7 +93,7 @@ describe('BotMate detection and install from the user download', () => {
     expect(s.version).toBe('0.9')
     expect(s.hotkeys.autopilotKey).toBe('G')
     expect(s.csp).toMatchObject({ present: true, version: '0.2.11', build: 3465 })
-    expect(s.physicsAccess).toBe('pending')
+    expect(s.physicsAccess).toBe('surfaces')
   })
   it('installs from an extracted folder and backs up an existing install', async () => {
     const root = mkdtempSync(join(tmpdir(), 'bm-ac-'))

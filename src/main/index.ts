@@ -76,7 +76,7 @@ import { fixtureDataAllowed } from '../shared/profile/provenance'
 import { isAudioFile, isPlainObject, isSafeExternalUrl, isSafeId } from '../shared/safety'
 import { isCmInstallUri } from '../shared/career/cmInstall'
 import { recoverRaceIni } from './ac/launcher'
-import { applyEnduranceRejoin, detectBotMate, installBotMateFrom, prepareBotMatePhysicsAccess, restoreEnduranceRejoin } from './ac/botmate'
+import { applyEnduranceRejoin, detectBotMate, installBotMateFrom, prepareBotMatePhysicsAccess, restoreBotMatePhysicsAccess, restoreEnduranceRejoin } from './ac/botmate'
 import { botMateLaunchMessage } from '../shared/career/botmate'
 import { applyTwoReal, detectTwoReal, recoverTwoReal, restoreTwoReal } from './ac/twoReal'
 import { disableCspDamageState, prepareCspDamage, readFieldDamage, syncCspDamageAfterSave } from './ac/cspDamageApp'
@@ -638,7 +638,7 @@ app.whenReady().then(async () => {
   await writeExamplePack().catch(() => {})
   // v1.4.3: put back Documents\Assetto Corsa\cfg\race.ini if a previous run crashed while AC was running
   // BotMate: put back new_behaviour.ini if a previous run ended before the endurance session's restore
-  processRunning('acs.exe').then(async (a) => a || await processRunning('acs_pro.exe')).then((running) => running ? false : restoreEnduranceRejoin(join(app.getPath('documents'), 'Assetto Corsa'))).then((r) => { if (r) console.log('[apex] BotMate REJOIN setting restored') }).catch(() => {})
+  processRunning('acs.exe').then(async (a) => a || await processRunning('acs_pro.exe')).then((running) => running ? false : restoreEnduranceRejoin(join(app.getPath('documents'), 'Assetto Corsa')).then(async (r) => { if (r) console.log('[apex] BotMate REJOIN setting restored'); return (await restoreBotMatePhysicsAccess(join(app.getPath('documents'), 'Assetto Corsa')).catch(() => false)) || r })).catch(() => {})
   recoverRaceIni(join(app.getPath('documents'), 'Assetto Corsa')).then((r) => { if (r) console.log('[apex] race.ini recovery:', r) }).catch(() => {})
   // v1.5.2: a 2REAL mode-settings backup left by a crashed run is put back (when AC isn't running)
   recoverTwoReal(join(app.getPath('documents'), 'Assetto Corsa'), join(dataDir(), '2real-backup'), processRunning).then((r) => { if (r) console.log('[apex] 2REAL settings recovery:', r) }).catch(() => {})
@@ -981,6 +981,7 @@ app.whenReady().then(async () => {
     // v1.5.6: the session is over: the CSP damage app goes idle until Apex starts the next career session
     if (!harness) await disableCspDamageState(env.docs).catch(() => false)
     if (!harness) await restoreEnduranceRejoin(env.docs).catch(() => false)
+    if (!harness) await restoreBotMatePhysicsAccess(env.docs).catch(() => false)
     const benchResult = bench ? await finishBench(bench, env.docs, !!spec.tag.fixture).catch(() => null) : null
     // v1.5.33: the larger of the live odometer and its checkpoint (an app restart mid-drive resets the live one)
     const odoCp = spec.tag.kind === 'freeroam' ? (odoCheckpoint.current?.tagId === spec.tag.id ? odoCheckpoint.current : await readOdo()) : null
@@ -1058,12 +1059,14 @@ app.whenReady().then(async () => {
     const pure = harness || !spec.conditions || settings.pureWeather === false ? null : await preparePureWeather(env.acRoot, env.docs).catch(() => null)
     // BotMate endurance: check BotMate and CSP, and turn on "get back to the race after going to the pits" (REJOIN) for this session only.
     let botmate: { message: string; rejoin: boolean } | null = null
+    let physicsNote = ''
     const botmateEndurance = spec.careerSeries === 'endurance' && !harness
     if (botmateEndurance) {
       const status = await detectBotMate(env.acRoot, env.docs).catch(() => null)
-      await prepareBotMatePhysicsAccess(env.acRoot, spec.track).catch(() => null)
+      const pa = await prepareBotMatePhysicsAccess(env.acRoot, env.docs, spec.track).catch(() => null)
+      physicsNote = pa?.message ?? 'BotMate physics access could not be set.'
       const rj = await applyEnduranceRejoin(env.docs).catch(() => ({ changed: false, backup: null }))
-      botmate = { message: status ? botMateLaunchMessage(status) : 'BotMate status could not be checked.', rejoin: rj.changed }
+      botmate = { message: (status ? botMateLaunchMessage(status) : 'BotMate status could not be checked.') + ' ' + physicsNote, rejoin: rj.changed }
     }
     if (csp?.state?.enabled && spec.damagePenaltyPct && spec.player) spec = { ...spec, player: { ...spec.player, restrictorPct: Math.max(0, spec.player.restrictorPct - spec.damagePenaltyPct) }, damagePenaltyPct: undefined }
     syncCrewChiefNames([spec.driverName, ...(Array.isArray(spec.grid) ? spec.grid.map((g) => g?.driverName) : [])])
@@ -1090,7 +1093,7 @@ app.whenReady().then(async () => {
       // v1.5.2: hand the race over to the tray (window destroyed after the renderer reports where it was). Runs after this handler returns.
       setTimeout(() => { raceTray?.begin({ method: h.method, iniPath: h.iniPath, startedAt: h.startedAt, spec, docs: env.docs } as ActiveRace).catch((e) => console.error('[apex] tray hand-off failed:', e)) }, 0)
       return { ok: true, method: h.method, iniPath: h.iniPath, botmate, twoReal: twoRealApplied, cspDamage: csp ? { installed: csp.installed, enabled: !!csp.state?.enabled, error: csp.error ?? null } : null, pure: pure ? { applied: pure.applied, changed: pure.changed } : null }
-    } catch (err) { if (twoRealApplied) await restoreTwoReal(env.docs, twoBackup).catch(() => false); if (botmateEndurance) await restoreEnduranceRejoin(env.docs).catch(() => false); return { ok: false, error: (err as Error).message } }
+    } catch (err) { if (twoRealApplied) await restoreTwoReal(env.docs, twoBackup).catch(() => false); if (botmateEndurance) { await restoreEnduranceRejoin(env.docs).catch(() => false); await restoreBotMatePhysicsAccess(env.docs).catch(() => false) } return { ok: false, error: (err as Error).message } }
   })
   // BotMate status for the endurance briefing, and install from the user's own download (BotMate is not bundled).
   ipcMain.handle('botmate:status', async () => {

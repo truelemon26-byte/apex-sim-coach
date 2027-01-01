@@ -80,13 +80,8 @@ export async function detectBotMate(acRoot: string | null, docs: string): Promis
     csp: await cspInfo(acRoot),
     extendedPhysics: ep == null ? null : ep === '1',
     rejoin: rj == null ? null : rj === '1',
-    physicsAccess: 'pending'
+    physicsAccess: 'surfaces'
   }
-}
-
-/** PENDING HOOK: track physics access for BotMate. Intentionally does nothing until RARE vs surfaces.ini is decided. */
-export async function prepareBotMatePhysicsAccess(_acRoot: string | null, _track: { folder: string; layout?: string | null }): Promise<{ pending: true }> {
-  return { pending: true }
 }
 
 // ───────────── REJOIN, endurance sessions only
@@ -177,4 +172,129 @@ export async function installBotMateFrom(source: string, acRoot: string, documen
   await fs.cp(folder, dest, { recursive: true, force: true })
   const manifest = await read(join(dest, 'manifest.ini'))
   return { ok: true, backup, message: `BotMate ${iniGet(manifest, 'ABOUT', 'VERSION') ?? ''} installed in apps\\lua\\BotMate.${backup ? ` The previous folder was backed up to ${backup}.` : ''}` }
+}
+
+// ───────────── track physics access for BotMate (surfaces.ini), endurance sessions only
+//
+// Sources:
+//  • BotMate "Text_to_Insert_INI file.txt" (in the 0.90 archive): the block appended to surfaces.ini:
+//      [_SCRIPTING_PHYSICS]
+//      ALLOW_TRACK_SCRIPTS = 1 / ALLOW_DISPLAY_SCRIPTS = 1 / ALLOW_NEW_MODE_SCRIPTS = 1 / ALLOW_TOOLS = 1 /
+//      ALLOW_APPS = 1 / ALLOW_TRACK_SCRIPTS_DYNAMIC_OBJECTS = 0
+//      [_EXTRA_PERMISSIONS]
+//      ALLOW_CUSTOM_AI_MANIPULATION = 1
+//  • CSP docs "Enabling extended physics" (cup.acstuff.club/docs/csp/tracks/enabling-extended-physics):
+//      "find WAV_PITCH of [SURFACE_0] section and add extended- to its value" → WAV_PITCH=extended-0
+//  • CSP wiki "Tracks – General extended physics options", Permissions: ALLOW_APPS = Allow Lua apps to access physics API.
+//  • CSP Lua SDK (ac_apps lib.lua): physics functions need the track to allow them; extended physics via WAV_PITCH=extended-0.
+
+export const BOTMATE_SCRIPTING_FLAGS: [string, string][] = [
+  ['ALLOW_TRACK_SCRIPTS', '1'],
+  ['ALLOW_DISPLAY_SCRIPTS', '1'],
+  ['ALLOW_NEW_MODE_SCRIPTS', '1'],
+  ['ALLOW_TOOLS', '1'],
+  ['ALLOW_APPS', '1'],
+  ['ALLOW_TRACK_SCRIPTS_DYNAMIC_OBJECTS', '0']
+]
+export const surfacesBackupRoot = (docs: string) => join(docs, '..', 'ApexCareerSim_Backups', 'botmate-surfaces')
+
+/** Returns the edited text, or the same text when everything is already set. */
+export function botMateSurfacesEdit(text: string): string {
+  const nl = text.includes('\r\n') ? '\r\n' : '\n'
+  const lines = text.split(/\r?\n/)
+  const sectionOf = (l: string) => { const m = /^\s*\[(.+)\]\s*$/.exec(l); return m ? m[1].trim().toUpperCase() : null }
+  // [SURFACE_0] WAV_PITCH: add the extended- prefix to its current value
+  let cur = '', s0 = -1, s0End = lines.length, wav = -1
+  for (let i = 0; i < lines.length; i++) {
+    const sec = sectionOf(lines[i])
+    if (sec != null) { if (cur === 'SURFACE_0' && s0End === lines.length) s0End = i; cur = sec; if (sec === 'SURFACE_0' && s0 < 0) s0 = i; continue }
+    if (cur === 'SURFACE_0' && wav < 0 && /^\s*WAV_PITCH\s*=/i.test(lines[i])) wav = i
+  }
+  if (s0 < 0) return text // no [SURFACE_0]: caller treats as unsupported
+  if (wav >= 0) {
+    const m = /^(\s*WAV_PITCH\s*=\s*)([^;\s]*)(.*)$/i.exec(lines[wav])!
+    if (!/^extended-/i.test(m[2])) lines[wav] = m[1] + 'extended-' + m[2] + m[3]
+  } else {
+    lines.splice(s0End, 0, 'WAV_PITCH=extended-0')
+    s0End++
+  }
+  let out = lines.join(nl)
+  for (const [k, v] of BOTMATE_SCRIPTING_FLAGS) out = setInSection(out, '_SCRIPTING_PHYSICS', k, v)
+  out = setInSection(out, '_EXTRA_PERMISSIONS', 'ALLOW_CUSTOM_AI_MANIPULATION', '1')
+  return out
+}
+
+/** Like iniSet, but leaves a key alone when it already has the wanted value (keeps its comment/spacing). */
+function setInSection(text: string, section: string, key: string, value: string): string {
+  let cur = ''
+  for (const raw of text.split(/\r?\n/)) {
+    const m = /^\s*\[(.+)\]\s*$/.exec(raw)
+    if (m) { cur = m[1].trim().toUpperCase(); continue }
+    const i = raw.indexOf('=')
+    if (i > 0 && cur === section && raw.slice(0, i).trim().toUpperCase() === key) {
+      if (raw.slice(i + 1).replace(/;.*$/, '').trim() === value) return text
+    }
+  }
+  return iniSet(text, section, key, value)
+}
+
+export interface SurfacesMarker { file: string; backup: string; at: string; track: string }
+export interface PhysicsAccessResult { status: 'applied' | 'already' | 'packed' | 'missing' | 'no-surface0' | 'error'; file: string | null; backup: string | null; message: string }
+
+/** surfaces.ini of the layout's data folder if it has one, otherwise of the track's data folder. */
+export async function findSurfacesIni(acRoot: string, track: { folder: string; layout?: string | null }): Promise<{ file: string | null; packed: boolean; dir: string }> {
+  const base = join(acRoot, 'content', 'tracks', track.folder)
+  const dirs = track.layout ? [join(base, track.layout, 'data'), join(base, 'data')] : [join(base, 'data')]
+  for (const d of dirs) {
+    if (existsSync(join(d, 'surfaces.ini'))) return { file: join(d, 'surfaces.ini'), packed: false, dir: d }
+    if (existsSync(join(d, 'data.acd'))) return { file: null, packed: true, dir: d }
+  }
+  return { file: null, packed: false, dir: dirs[dirs.length - 1] }
+}
+
+export async function prepareBotMatePhysicsAccess(acRoot: string | null, docs: string, track: { folder: string; layout?: string | null }, at = new Date().toISOString()): Promise<PhysicsAccessResult> {
+  if (!acRoot) return { status: 'error', file: null, backup: null, message: 'Assetto Corsa folder not found, so track physics access for BotMate was not set.' }
+  try {
+    const root = surfacesBackupRoot(docs)
+    const markerFile = join(root, 'active.json')
+    const found = await findSurfacesIni(acRoot, track)
+    const name = track.folder + (track.layout ? '-' + track.layout : '')
+    if (found.packed) return { status: 'packed', file: null, backup: null, message: 'This track keeps its data packed (data.acd) and has no surfaces.ini, so BotMate physics access was not set for it. Apex does not unpack or change data.acd.' }
+    if (!found.file) return { status: 'missing', file: null, backup: null, message: 'No surfaces.ini found for this track, so BotMate physics access was not set.' }
+    const cur = await fs.readFile(found.file, 'latin1')
+    if (!/^\s*\[SURFACE_0\]\s*$/im.test(cur)) return { status: 'no-surface0', file: found.file, backup: null, message: 'This track\'s surfaces.ini has no [SURFACE_0] section, so BotMate physics access was not set.' }
+    const next = botMateSurfacesEdit(cur)
+    const prev = await read(markerFile)
+    if (prev) {
+      const m = JSON.parse(prev) as SurfacesMarker
+      if (m.file === found.file) return { status: 'already', file: found.file, backup: m.backup, message: 'BotMate physics access is already set for this track.' }
+      await restoreBotMatePhysicsAccess(docs) // a different track left edited by an earlier session
+    }
+    if (next === cur) return { status: 'already', file: found.file, backup: null, message: 'This track already allows BotMate physics access.' }
+    const stamp = at.replace(/[:.]/g, '-')
+    const bdir = join(root, name.replace(/[^\w.-]/g, '_'), stamp)
+    await fs.mkdir(bdir, { recursive: true })
+    const backup = join(bdir, 'surfaces.ini')
+    await fs.writeFile(backup, cur, 'latin1')
+    const marker: SurfacesMarker = { file: found.file, backup, at, track: name }
+    await fs.writeFile(markerFile, JSON.stringify(marker), 'utf8')
+    await fs.writeFile(found.file + '.apex.tmp', next, 'latin1')
+    await fs.rename(found.file + '.apex.tmp', found.file)
+    return { status: 'applied', file: found.file, backup, message: 'BotMate physics access set for this track for this session (original backed up).' }
+  } catch (e) {
+    return { status: 'error', file: null, backup: null, message: 'BotMate physics access could not be set: ' + (e as Error).message }
+  }
+}
+
+/** Puts the edited surfaces.ini back from its backup. The backup copy is kept. */
+export async function restoreBotMatePhysicsAccess(docs: string): Promise<boolean> {
+  const root = surfacesBackupRoot(docs)
+  const markerFile = join(root, 'active.json')
+  const raw = await read(markerFile)
+  if (!raw) return false
+  const m = JSON.parse(raw) as SurfacesMarker
+  await fs.copyFile(m.backup, m.file + '.apex.tmp')
+  await fs.rename(m.file + '.apex.tmp', m.file)
+  await fs.rename(markerFile, join(root, 'done-' + m.at.replace(/[:.]/g, '-') + '.json'))
+  return true
 }
