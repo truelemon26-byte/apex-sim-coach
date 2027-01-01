@@ -16,6 +16,8 @@ import { installedAcCars } from '../../lib/acCareer'
 import { useApp } from '../../lib/store'
 import { useCtx } from './ctx'
 import { openCareerSettings } from '../../lib/careerSettingsNav'
+import { SuperCupInviteCard, SuperCupStatus } from '../../components/career/superCup'
+import { activeSuperCup, superCupOf } from '@shared/career'
 
 const colourOf = (s: string) => SERIES.find((x) => x.id === s)?.colour ?? '#ff2d55'
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
@@ -29,11 +31,14 @@ export function CupPage({ embedded = false }: { embedded?: boolean }) {
   const sync = useCup((s) => s.sync)
   useEffect(() => { sync() }, [])
   const inv = cupInvite(st, cupOptionsNow())
-  const cup = activeCup(st)
-  const finished = cupOf(st).seasons.filter((c) => c.done)
+  const superCup = activeSuperCup(st)
+  const cup = superCup ?? activeCup(st)
+  const finished = [...cupOf(st).seasons, ...superCupOf(st).seasons].filter((c) => c.done)
   return (
     <motion.div variants={stagger} initial="hidden" animate="show" data-testid="cup-page">
       {inv.state === 'pending' && !cup && <CupInviteCard />}
+      {!cup && <SuperCupInviteCard />}
+      <SuperCupStatus />
       {cup ? <Running cup={cup} /> : <div style={{ marginTop: inv.state === 'pending' ? 16 : 0 }}><NoCup inv={inv} embedded={embedded} /></div>}
       {finished.length > 0 && (
         <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="cup-history">
@@ -106,7 +111,7 @@ function Running({ cup }: { cup: CupSeason }) {
       <Card hover={false} style={{ padding: 0, overflow: 'hidden' }} data-testid="cup-header">
         <div style={{ borderLeft: `8px solid ${colour}`, padding: '18px 22px', background: `linear-gradient(100deg, #0a0c13, ${colour}22)` }}>
           <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-            <span className="chip" style={{ borderColor: colour, color: colour }}>{CUP_BRAND}</span><span className="chip">Season {cup.seasonNumber}</span>
+            <span className="chip" style={{ borderColor: colour, color: colour }}>{cup.superLevel ? 'Super Car Cup' : CUP_BRAND}</span><span className="chip">Season {cup.seasonNumber}</span>
             <span className="chip cyan">{cup.loan ? 'Loaned cup car' : 'Your own car'}</span><span className="chip amber">{cup.rounds.filter((r) => r.status === 'done').length}/{cup.rounds.length} rounds</span>
           </div>
           <div style={{ fontSize: 34, fontWeight: 900, letterSpacing: '-0.035em', marginTop: 8 }}>{cup.name}</div>
@@ -123,7 +128,7 @@ function Running({ cup }: { cup: CupSeason }) {
             <span>Car</span><span>{b.car}</span>
             <span>Race</span><span>about {CUP_RACE_LAPS} laps on a short circuit, up to 5 fewer on a long one; a {SPRINT_LAPS}-lap full-layout sprint on street and rally roads; no practice or qualifying; the grid slot is drawn</span>
             <span>Field</span><span>{b.field} independent entries (Clubman grid size), limited to the track’s pit boxes</span>
-            <span>Money</span><span>Entry {fmtCr(CUP_ENTRY)} · win {fmtCr(CUP_PRIZE[0])} · champion bonus {fmtCr(CUP_CHAMPION_BONUS[0])}</span>
+            <span>Money</span><span>Entry {fmtCr(CUP_ENTRY)} · win {fmtCr(cup.superLevel ? b.winPrize : CUP_PRIZE[0])} · champion bonus {fmtCr(cup.superLevel ? b.championBonus : CUP_CHAMPION_BONUS[0])}</span>
           </div>
           <div className="dim" style={{ fontSize: 12, marginTop: 8 }} data-testid="cup-upgrade-note">{b.upgradeNote}</div>
           <div className="dim" style={{ fontSize: 12, marginTop: 6 }} data-testid="cup-loan-rules">
