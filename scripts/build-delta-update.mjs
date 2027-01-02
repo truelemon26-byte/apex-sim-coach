@@ -67,10 +67,13 @@ const manifest = {
 writeFileSync(join(stage, 'manifest.json'), JSON.stringify(manifest, null, 2))
 const zipName = `Apex-Career-Sim-Update-${fromVersion}-to-${toVersion}.zip`
 const zipPath = join(outDir, zipName)
-const packed = spawnSync('powershell', ['-NoProfile', '-Command', `Compress-Archive -Path '${stage}\\*' -DestinationPath '${zipPath}' -Force`], { stdio: 'inherit' })
-if (packed.status !== 0) {
-  const zip = spawnSync('zip', ['-qr', zipPath, '.'], { cwd: stage, stdio: 'inherit' })
-  if (zip.status !== 0) process.exit(zip.status ?? 1)
+// Compress-Archive fails once a payload passes about 2 GB. Windows tar writes a zip Expand-Archive can open.
+const packed = process.platform === 'win32'
+  ? spawnSync('tar.exe', ['-a', '-c', '-f', zipPath, '-C', stage, 'manifest.json', 'payload'], { stdio: 'inherit' })
+  : spawnSync('zip', ['-qr', zipPath, 'manifest.json', 'payload'], { cwd: stage, stdio: 'inherit' })
+if (packed.status !== 0 || !existsSync(zipPath)) {
+  console.error('Could not write the delta zip.')
+  process.exit(packed.status ?? 1)
 }
 const digest = await sha256File(zipPath)
 writeFileSync(join(outDir, `${zipName}.sha256`), `${digest}  ${zipName}\n`)
