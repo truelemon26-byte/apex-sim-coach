@@ -37,7 +37,10 @@ function runSeason(st: CareerState, seriesId: SeriesId, carId: string, region: R
   let cur = st
   let owned = cur.cars.find((c) => c.carId === car.id)
   if (!owned) {
-    cur = buyCar(cur, car)
+    if (car.priceUnverified) {
+      const uid = `test-${car.id}`
+      cur = { ...cur, cars: [...cur.cars, { uid, carId: car.id, stage: 'street', livery: null, skins: [], activeSkin: null, boughtAt: '2027-01-01T00:00:00Z', spent: 0, events: 0 }] }
+    } else cur = buyCar(cur, car)
     owned = cur.cars.find((c) => c.carId === car.id)!
   }
   const ser = seriesById(seriesId)!
@@ -176,7 +179,7 @@ describe('v1.5.46 Endurance minimum 75 laps & end-game prototype roster', () => 
 
   it('Endurance stock prototype roster uses only verified Kunos stock folder IDs and stays end-game tier 3 with no duplicates', () => {
     const stockSet = new Set([...AC_STOCK_BASE, ...AC_STOCK_DLC].map((s) => s.toLowerCase()))
-    const stockEndurance = CAREER_CARS.filter((c) => c.series === 'endurance')
+    const stockEndurance = CAREER_CARS.filter((c) => c.series === 'endurance' && !c.id.startsWith('aw-'))
     expect(stockEndurance.length).toBe(6)
     for (const c of stockEndurance) {
       expect(c.tier, c.id).toBe(3)

@@ -1,0 +1,161 @@
+name: Windows delta update
+
+on:
+  # GitHub windows-latest runs out of disk reconstructing 3.7 GB asars.
+  # Build with scripts/Build-CombinedUpdater.ps1 on the desktop, or publish
+  # the package from a machine with enough disk. Do not run this on every tag.
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  delta:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Download and install 1.0.56
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = 'C:\apex-1056'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $base = 'https://github.com/truelemon26-byte/apex-sim-coach/releases/download/v1.0.56-drive-22'
+          curl.exe -L --fail -o "$dir\part00" "$base/Apex-Career-Sim-Drive-1.0.56-drive-22-Setup.exe.part00"
+          curl.exe -L --fail -o "$dir\part01" "$base/Apex-Career-Sim-Drive-1.0.56-drive-22-Setup.exe.part01"
+          cmd /c "copy /b $dir\part00+$dir\part01 $dir\Setup.exe"
+          $hash = (Get-FileHash -Algorithm SHA256 "$dir\Setup.exe").Hash.ToLowerInvariant()
+          if ($hash -ne 'd3071ce39899b58be6132dd3496c63bca0579983d223ff37189eda060aaefb22') { throw "1.0.56 installer hash mismatch: $hash" }
+          $setup = Start-Process -FilePath "$dir\Setup.exe" -ArgumentList '/S','/D=C:\ApexCareerSim1056' -PassThru
+          if (-not $setup.WaitForExit(1200000)) {
+            Stop-Process -Id $setup.Id -Force
+            throw '1.0.56 installer did not finish within 20 minutes.'
+          }
+          if ($setup.ExitCode -ne 0) { throw "1.0.56 installer exited $($setup.ExitCode)" }
+          if (-not (Test-Path 'C:\ApexCareerSim1056\resources\app.asar')) { throw '1.0.56 install is missing resources\app.asar' }
+          $exe = (Get-FileHash -Algorithm SHA256 'C:\ApexCareerSim1056\Apex Career Sim.exe').Hash.ToLowerInvariant()
+          if ($exe -ne '576dcf4134c8a331f6a8699533f7029768ae19aee34acfd28f78d484e10a0fcc') { throw "stock exe hash mismatch: $exe" }
+          Copy-Item 'C:\ApexCareerSim1056\resources\app.asar' 'C:\apex-1056\stock.asar'
+      - name: Build the 1.0.57 asar from the published update
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = 'C:\apex-1056'
+          $base = 'https://github.com/truelemon26-byte/apex-sim-coach/releases/download/v1.0.57-drive-22'
+          curl.exe -L --fail -o "$dir\update-1057.zip" "$base/Apex-Career-Sim-Update-1.0.56-to-1.0.57.zip"
+          curl.exe -L --fail -o "$dir\Apply-1057.ps1" "$base/Apply-ApexCareerSimUpdate.ps1"
+          $hash = (curl.exe -L --fail "$base/Apex-Career-Sim-Update-1.0.56-to-1.0.57.zip.sha256").Split(' ')[0]
+          powershell -ExecutionPolicy Bypass -File "$dir\Apply-1057.ps1" -PackagePath "$dir\update-1057.zip" -PackageSha256 $hash -InstallDir 'C:\ApexCareerSim1056' -CloseApp -NonInteractive
+          if ($LASTEXITCODE -ne 0) { throw '1.0.57 baseline update failed' }
+          Copy-Item 'C:\ApexCareerSim1056\resources\app.asar' "$dir\release-1057.asar"
+          $backup = Get-ChildItem 'C:\ApexCareerSim1056' -Directory -Filter 'apex-update-backup-*' | Sort-Object Name | Select-Object -Last 1
+          powershell -ExecutionPolicy Bypass -File (Join-Path $backup.FullName 'ROLLBACK.ps1')
+          if ($LASTEXITCODE -ne 0) { throw '1.0.57 baseline rollback failed' }
+          Remove-Item "$dir\update-1057.zip" -Force
+          Remove-Item $backup.FullName -Recurse -Force
+      - name: Apply the 01k media patch
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = 'C:\apex-1056'
+          Remove-Item "$dir\part00","$dir\part01","$dir\Setup.exe" -Force -ErrorAction SilentlyContinue
+          Get-ChildItem 'C:\Users\runneradmin\Documents\ApexCareerSim_Backups' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
+          curl.exe -L --fail -o "$dir\updater-01k.exe" 'https://github.com/truelemon26-byte/apex-sim-coach/releases/download/v1.0.56-media-career-2027-01-01k/updater.exe'
+          $hash = (Get-FileHash -Algorithm SHA256 "$dir\updater-01k.exe").Hash.ToLowerInvariant()
+          if ($hash -ne '141fea7db8a1c7ff948f29063a52c822b047317e62b0b8b729f2967baebc7745') { throw "01k updater hash mismatch: $hash" }
+          & "$dir\updater-01k.exe" -dir 'C:\ApexCareerSim1056' -yes
+          if ($LASTEXITCODE -ne 0) { throw "01k updater exited $LASTEXITCODE" }
+          Copy-Item 'C:\ApexCareerSim1056\resources\app.asar' 'C:\apex-1056\patched-01k.asar'
+          Get-ChildItem 'C:\Users\runneradmin\Documents\ApexCareerSim_Backups' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
+      - name: Build current unpacked app
+        shell: bash
+        run: |
+          node scripts/check-narration.mjs
+          node scripts/ensure-sharp-stub.mjs
+          node scripts/ensure-win-natives.mjs
+          npx electron-vite build
+          npx electron-builder --win dir --x64 --publish never
+      - name: Build delta package
+        shell: bash
+        run: node scripts/build-delta-update.mjs --from "C:/ApexCareerSim1056" --to release-artifacts/win-unpacked --from-version 1.0.56 --to-version 1.0.57-freeroam --out release-artifacts/delta --stock-asar "C:/apex-1056/stock.asar" --patch-asar "C:/apex-1056/patched-01k.asar" --release-asar "C:/apex-1056/release-1057.asar"
+      - name: Apply update and check hashes
+        shell: pwsh
+        run: |
+          $pkg = Get-ChildItem release-artifacts/delta/Apex-Career-Sim-Update-*.zip | Select-Object -First 1
+          $hash = (Get-Content "$($pkg.FullName).sha256").Split(' ')[0]
+          $before = (Get-FileHash -Algorithm SHA256 'C:\ApexCareerSim1056\resources\app.asar').Hash.ToLowerInvariant()
+          powershell -ExecutionPolicy Bypass -File release-artifacts/delta/Apply-ApexCareerSimUpdate.ps1 -PackagePath $pkg.FullName -PackageSha256 $hash -InstallDir "C:\ApexCareerSim1056" -CheckOnly -NonInteractive
+          if ($LASTEXITCODE -ne 0) { throw "CheckOnly failed" }
+          $afterCheck = (Get-FileHash -Algorithm SHA256 'C:\ApexCareerSim1056\resources\app.asar').Hash.ToLowerInvariant()
+          if ($afterCheck -ne $before) { throw 'CheckOnly changed app.asar' }
+          powershell -ExecutionPolicy Bypass -File release-artifacts/delta/Apply-ApexCareerSimUpdate.ps1 -PackagePath $pkg.FullName -PackageSha256 $hash -InstallDir "C:\ApexCareerSim1056" -CloseApp -NonInteractive
+          if ($LASTEXITCODE -ne 0) { throw "updater failed" }
+          $manifest = Get-Content release-artifacts/delta/stage/manifest.json -Raw | ConvertFrom-Json
+          foreach ($file in $manifest.files) {
+            if ($file.asarPatch) { continue }
+            $target = Join-Path "C:\ApexCareerSim1056" ($file.path -replace '/', '\')
+            $actual = (Get-FileHash -Algorithm SHA256 -Path $target).Hash.ToLowerInvariant()
+            if ($actual -ne $file.sha256) { throw "hash mismatch $($file.path)" }
+          }
+          $asarPath = "C:\ApexCareerSim1056\resources\app.asar"
+          $stream = [IO.File]::OpenRead($asarPath)
+          try {
+            $sizeBuf = New-Object byte[] 8
+            [void]$stream.Read($sizeBuf, 0, 8)
+            $headerSize = [BitConverter]::ToUInt32($sizeBuf, 4)
+            $headerBuf = New-Object byte[] $headerSize
+            [void]$stream.Read($headerBuf, 0, $headerSize)
+            $stringSize = [BitConverter]::ToUInt32($headerBuf, 4)
+            $header = ([Text.Encoding]::UTF8.GetString($headerBuf, 8, $stringSize) | ConvertFrom-Json)
+            $pkg = $header.files.'package.json'
+            $stream.Position = 8 + $headerSize + [int64]$pkg.offset
+            $bytes = New-Object byte[] ([int]$pkg.size)
+            [void]$stream.Read($bytes, 0, $bytes.Length)
+          } finally { $stream.Close() }
+          $asar = [Text.Encoding]::UTF8.GetString($bytes)
+          if ($asar -notmatch '"version"\s*:\s*"1\.0\.57"') { throw "app.asar version is not 1.0.57" }
+      - name: Roll back and confirm 1.0.56 returns
+        shell: pwsh
+        run: |
+          $backup = Get-ChildItem "C:\ApexCareerSim1056" -Directory -Filter "apex-update-backup-*" | Sort-Object Name | Select-Object -Last 1
+          powershell -ExecutionPolicy Bypass -File (Join-Path $backup.FullName "ROLLBACK.ps1")
+          if ($LASTEXITCODE -ne 0) { throw "rollback failed" }
+          $asarPath = "C:\ApexCareerSim1056\resources\app.asar"
+          $stream = [IO.File]::OpenRead($asarPath)
+          try {
+            $sizeBuf = New-Object byte[] 8
+            [void]$stream.Read($sizeBuf, 0, 8)
+            $headerSize = [BitConverter]::ToUInt32($sizeBuf, 4)
+            $headerBuf = New-Object byte[] $headerSize
+            [void]$stream.Read($headerBuf, 0, $headerSize)
+            $stringSize = [BitConverter]::ToUInt32($headerBuf, 4)
+            $header = ([Text.Encoding]::UTF8.GetString($headerBuf, 8, $stringSize) | ConvertFrom-Json)
+            $pkg = $header.files.'package.json'
+            $stream.Position = 8 + $headerSize + [int64]$pkg.offset
+            $bytes = New-Object byte[] ([int]$pkg.size)
+            [void]$stream.Read($bytes, 0, $bytes.Length)
+          } finally { $stream.Close() }
+          $asar = [Text.Encoding]::UTF8.GetString($bytes)
+          if ($asar -notmatch '"version"\s*:\s*"1\.0\.56"') { throw "rollback did not restore 1.0.56" }
+          $restored = (Get-FileHash -Algorithm SHA256 'C:\ApexCareerSim1056\resources\app.asar').Hash.ToLowerInvariant()
+          $baseline = (Get-FileHash -Algorithm SHA256 'C:\apex-1056\patched-01k.asar').Hash.ToLowerInvariant()
+          if ($restored -ne $baseline) { throw 'rollback did not restore the 01k app.asar' }
+      - name: Publish update assets
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --prerelease --title "Apex Career Sim $tag" --notes "Combined Free Roam and 1.0.57 update. Checks each changed app.asar entry against stock 1.0.56, the 01k patch, and the Free Roam build before writing. The full installer is not published for this release."
+          gh release upload "$tag" release-artifacts/delta/Apex-Career-Sim-Update-*.zip release-artifacts/delta/*.sha256 release-artifacts/delta/Apply-ApexCareerSimUpdate.ps1 release-artifacts/delta/delta-manifest.json --clobber

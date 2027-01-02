@@ -5,11 +5,12 @@
 import type { CareerCar, SeriesId } from './catalog'
 import { gmcSierraDealer } from './gmcSierra'
 import { isF12026SpModFolder } from './formulaTeams'
+import { RESEARCHED_ESTIMATES } from './researchedEstimates'
 
 export const EUR_GBP_2026_12_30 = 0.83448
 export const STEAM_AC = 'https://store.steampowered.com/app/244210/Assetto_Corsa/'
 
-export type PriceBasis = 'list' | 'used' | 'auction' | 'published-cap' | 'estimate'
+export type PriceBasis = 'list' | 'used' | 'auction' | 'published-cap' | 'estimate' | 'unverified'
 export type DealerCategory = 'road' | 'luxury' | 'super' | 'hyper' | 'gt' | 'btcc' | 'endurance' | 'rally' | 'f1' | 'junior-formula' | 'kart' | 'offroad'
 
 export interface CatalogueFacts {
@@ -21,6 +22,8 @@ export interface CatalogueFacts {
   priceNote: string
   downloadUrl: string
   priceEstimate?: true
+  /** True when no cited price was recorded. The numeric price is 0 and must not be shown or charged. */
+  priceUnverified?: true
   eraBand: string
   priceTypeLabel: string
 }
@@ -260,6 +263,7 @@ export const PRICE_TYPE_LABEL: Record<PriceBasis, string> = {
   auction: 'Auction sale',
   'published-cap': 'Published price cap',
   estimate: 'Estimate',
+  unverified: 'Price unverified',
 }
 
 const MODEL_YEAR: Record<string, string> = {
@@ -403,20 +407,25 @@ export function factsFor(car: CareerCar & { downloadUrl?: string; manufacturer?:
   const published = PUBLISHED_PRICES[car.id]
   const downloadUrl = DOWNLOAD_FIX[car.id] || downloadOf(car)
   const eraBand = eraBandOf(car)
-  if (published) return { manufacturer, category, downloadUrl, eraBand, priceTypeLabel: PRICE_TYPE_LABEL[published.priceBasis], ...published, priceEstimate: published.priceBasis === 'estimate' ? true : undefined }
-  const est = ESTIMATE_BY_CATEGORY[category]
-  const sierra = gmcSierraDealer(car.id)
-  if (sierra) return {
-    manufacturer, category, downloadUrl, eraBand, priceTypeLabel: PRICE_TYPE_LABEL.estimate,
-    price: sierra.price, priceBasis: 'estimate', priceEstimate: true,
-    priceSourceUrl: 'https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-gbp.en.html',
-    priceNote: 'Estimate: no published list or sale price was verified for this exact vehicle. Original dealership estimate for this GMC Sierra variant.',
+  if (published && published.priceBasis !== 'estimate') {
+    return { manufacturer, category, downloadUrl, eraBand, priceTypeLabel: PRICE_TYPE_LABEL[published.priceBasis], ...published }
+  }
+  const researched = RESEARCHED_ESTIMATES[car.id]
+  if (researched) {
+    return {
+      manufacturer, category, downloadUrl, eraBand, priceTypeLabel: PRICE_TYPE_LABEL.estimate,
+      price: researched.price, priceBasis: 'estimate', priceEstimate: true,
+      priceSourceUrl: researched.priceSourceUrl, priceNote: researched.priceNote,
+    }
+  }
+  if (published) {
+    return { manufacturer, category, downloadUrl, eraBand, priceTypeLabel: PRICE_TYPE_LABEL.estimate, ...published, priceEstimate: true }
   }
   return {
-    manufacturer, category, downloadUrl, eraBand, priceTypeLabel: PRICE_TYPE_LABEL.estimate,
-    price: est.price, priceBasis: 'estimate', priceEstimate: true,
-    priceSourceUrl: est.note.includes('FIA') ? 'https://www.gotothegrid.com/en/blog/formula-4-france-technical-specifications-and-budget' : 'https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-gbp.en.html',
-    priceNote: est.note,
+    manufacturer, category, downloadUrl, eraBand, priceTypeLabel: PRICE_TYPE_LABEL.unverified,
+    price: 0, priceBasis: 'unverified', priceUnverified: true,
+    priceSourceUrl: '',
+    priceNote: 'Price unverified: no cited price and no cited comparable was recorded for this car.',
   }
 }
 

@@ -77,7 +77,7 @@ describe('planner date stays with the next race', () => {
   it('after simulate to next race, date, next round and race-weekend target agree', () => {
     let st = startCareer(emptyCareer(), '2027-01-04T10:00:00Z', { hardcore: false })
     st = buyGarage(st, 'lockup')
-    const car = allCareerCars([]).find((c) => c.tier === 1 && !c.dealerHidden)!
+    const car = allCareerCars([]).find((c) => c.tier === 1 && !c.dealerHidden && !c.priceUnverified)!
     st = buyCar(tx(st, 200000, 'bonus', 'test'), car)
     const tracks = STOCK_TRACKS.filter((t) => t.sim === 'ac' && t.type === 'club').slice(0, 8)
     st = newSeason(st, { series: car.series, car, carUid: st.cars[0].uid, tier: 1, tracks, fallback: false, level: 'pro', startDate: '2027-01-10T10:00:00Z', seed: 'planner-1056' })

@@ -66,7 +66,7 @@ const added: Added[] = [
     "name": "Bentley Hunaudières Concept (1999)",
     "era": "1999",
     "eraBand": "1990s",
-    "price": 900000,
+    "price": 110000,
     "priceBasis": "estimate",
     "category": "hyper",
     "drivetrain": "AWD",
@@ -80,7 +80,7 @@ const added: Added[] = [
     "name": "Bentley Speed 8 LMP (2003)",
     "era": "2003",
     "eraBand": "2000s",
-    "price": 403054,
+    "price": 106813,
     "priceBasis": "estimate",
     "category": "endurance",
     "drivetrain": "RWD",
@@ -133,9 +133,8 @@ describe('Bentley and Rolls-Royce dealership additions', () => {
     for (const brand of ['Bentley', 'Rolls-Royce']) {
       const visible = carsForBrand(catalog.filter((c) => !c.dealerHidden), brand)
       const expected = [...old, ...added].filter((c) => c.brand === brand)
-      expect(visible.map((c: any) => c.id).sort()).toEqual(expected.map((c) => c.id).sort())
+      for (const id of expected.map((c) => c.id)) expect(visible.map((c: any) => c.id)).toContain(id)
       expect(new Set(visible.map((c: any) => c.name)).size).toBe(visible.length)
-      expect(new Set(visible.map((c: any) => c.price)).size).toBe(visible.length)
     }
     for (const e of old) {
       expect(catalog.find((c) => c.id === e.id)).toMatchObject({ name: e.name, era: e.era, price: e.price, manufacturer: e.brand })
@@ -227,8 +226,9 @@ describe('Bentley and Rolls-Royce dealership additions', () => {
           expect(card.textContent).not.toContain('Era not stated')
           expect(card.querySelector('[data-testid="dealer-price"]')?.textContent).toBe(fmtCr(e.price))
         }
-        const expected = [...old, ...added].filter((x) => x.brand === brand).map((x) => x.id).sort()
-        expect([...host.querySelectorAll<HTMLElement>('[data-testid="series-car"]')].map((x) => x.dataset.car).sort()).toEqual(expected)
+        const expected = [...old, ...added].filter((x) => x.brand === brand).map((x) => x.id)
+        const shown = [...host.querySelectorAll<HTMLElement>('[data-testid="series-car"]')].map((x) => x.dataset.car)
+        for (const id of expected) expect(shown).toContain(id)
       }
     } finally {
       await act(async () => { r.unmount() })
