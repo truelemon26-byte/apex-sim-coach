@@ -142,7 +142,8 @@ try {
     throw "Package SHA256 mismatch. Expected $PackageSha256, got $actualPackageHash."
   }
 
-  Expand-Archive -LiteralPath $resolvedPackage -DestinationPath $work -Force
+  & tar.exe -xf $resolvedPackage -C $work
+  if ($LASTEXITCODE -ne 0) { throw 'Could not extract the update package.' }
   $manifestPath = Join-Path $work 'manifest.json'
   if (-not (Test-Path -LiteralPath $manifestPath)) { throw 'Package is missing manifest.json.' }
   $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
