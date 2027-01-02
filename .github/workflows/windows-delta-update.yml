@@ -1,11 +1,12 @@
 name: Windows delta update
 
 on:
-  pull_request:
+  # GitHub windows-latest runs out of disk reconstructing 3.7 GB asars.
+  # Build the package on the desktop with scripts/Build-CombinedUpdater.ps1.
+  workflow_dispatch:
   push:
     tags:
       - 'v*'
-  workflow_dispatch:
 
 permissions:
   contents: write
