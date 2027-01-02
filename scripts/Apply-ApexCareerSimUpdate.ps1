@@ -75,44 +75,120 @@ function Get-AsarFiles($Node, [string]$Prefix, $Files) {
   }
 }
 
-function Write-AsarPatch([string]$OldAsar, [string]$HeaderPath, [string]$EntryRoot, [string]$Dest) {
+function Get-AsarNode($Header, [string]$Path) {
+  $node = $Header
+  foreach ($part in $Path.Split('/')) { $node = $node.files.$part }
+  return $node
+}
+
+function Set-AsarNode($Header, [string]$Path, $Value) {
+  $parts = $Path.Split('/')
+  $node = $Header
+  for ($i = 0; $i -lt $parts.Length - 1; $i++) {
+    if (-not $node.files.($parts[$i])) {
+      $node.files | Add-Member -NotePropertyName $parts[$i] -NotePropertyValue ([pscustomobject]@{ files = [pscustomobject]@{} })
+    }
+    $node = $node.files.($parts[$i])
+  }
+  $node.files | Add-Member -NotePropertyName $parts[-1] -NotePropertyValue $Value -Force
+}
+
+function Remove-AsarNode($Header, [string]$Path) {
+  $parts = $Path.Split('/')
+  $node = $Header
+  for ($i = 0; $i -lt $parts.Length - 1; $i++) { $node = $node.files.($parts[$i]) }
+  $node.files.PSObject.Properties.Remove($parts[-1])
+}
+
+function Get-EntryIntegrity([string]$Path) {
+  $sha = [Security.Cryptography.SHA256]::Create()
+  $stream = [IO.File]::OpenRead($Path)
+  try {
+    $hash = ([BitConverter]::ToString($sha.ComputeHash($stream)) -replace '-', '').ToLowerInvariant()
+  } finally { $stream.Close(); $sha.Dispose() }
+  $blocks = New-Object System.Collections.Generic.List[string]
+  $stream = [IO.File]::OpenRead($Path)
+  try {
+    $buffer = New-Object byte[] 4194304
+    while (($n = $stream.Read($buffer, 0, $buffer.Length)) -gt 0) {
+      $piece = [Security.Cryptography.SHA256]::Create()
+      $blocks.Add((([BitConverter]::ToString($piece.ComputeHash($buffer, 0, $n)) -replace '-', '').ToLowerInvariant()))
+      $piece.Dispose()
+    }
+    if (($stream.Length % 4194304) -eq 0) {
+      $piece = [Security.Cryptography.SHA256]::Create()
+      $blocks.Add((([BitConverter]::ToString($piece.ComputeHash([byte[]]@())) -replace '-', '').ToLowerInvariant()))
+      $piece.Dispose()
+    }
+  } finally { $stream.Close() }
+  return [pscustomobject]@{ algorithm = 'SHA256'; hash = $hash; blockSize = 4194304; blocks = $blocks }
+}
+
+function Write-AsarPatch([string]$OldAsar, [string]$EntryRoot, $Entries, $Removals, [string]$Dest) {
   $old = Read-AsarIndex $OldAsar
   $oldFiles = New-Object System.Collections.Generic.List[object]
   Get-AsarFiles $old.Header '' $oldFiles
   $oldMap = @{}
   foreach ($item in $oldFiles) { $oldMap[$item.Path] = $item }
-  $headerBytes = [IO.File]::ReadAllBytes($HeaderPath)
-  $headerSize = [BitConverter]::ToUInt32($headerBytes, 4)
-  $stringSize = [BitConverter]::ToUInt32($headerBytes, 12)
-  $json = [Text.Encoding]::UTF8.GetString($headerBytes, 16, $stringSize)
-  $newHeader = $json | ConvertFrom-Json
-  $newFiles = New-Object System.Collections.Generic.List[object]
-  Get-AsarFiles $newHeader '' $newFiles
+  $header = $old.Header
+  $writes = @{}
+  foreach ($entry in @($Entries)) {
+    if (-not $entry) { continue }
+    $present = $oldMap.ContainsKey([string]$entry.path)
+    if ([string]$entry.mode -eq 'addIfAbsent' -and $present) { continue }
+    $payload = Join-Path $EntryRoot (([string]$entry.path) -replace '/', '\')
+    if (-not (Test-Path -LiteralPath $payload)) { throw "Update package is missing asar entry $($entry.path)" }
+    $writes[[string]$entry.path] = $payload
+    $info = Get-Item -LiteralPath $payload
+    $node = [pscustomobject]@{ size = [int64]$info.Length; offset = '0'; integrity = (Get-EntryIntegrity $payload) }
+    Set-AsarNode $header ([string]$entry.path) $node
+  }
+  foreach ($entry in @($Removals)) {
+    if ($entry -and $oldMap.ContainsKey([string]$entry.path)) { Remove-AsarNode $header ([string]$entry.path) }
+  }
+  $ordered = New-Object System.Collections.Generic.List[object]
+  Get-AsarFiles $header '' $ordered
+  $offset = [int64]0
+  foreach ($item in $ordered) {
+    $node = Get-AsarNode $header $item.Path
+    $node.offset = [string]$offset
+    $size = if ($writes.ContainsKey($item.Path)) { (Get-Item -LiteralPath $writes[$item.Path]).Length } else { $oldMap[$item.Path].Size }
+    $node.size = [int64]$size
+    $offset += [int64]$size
+  }
+  $json = $header | ConvertTo-Json -Compress -Depth 100
+  $jsonBytes = [Text.Encoding]::UTF8.GetBytes($json)
+  $payloadSize = 4 + $jsonBytes.Length
+  $padded = [int](($payloadSize + 3) -band (-bnot 3))
+  $headerSize = 4 + $padded
   $out = [IO.File]::Create($Dest)
   $oldStream = [IO.File]::OpenRead($OldAsar)
   try {
-    $out.Write($headerBytes, 0, $headerBytes.Length)
+    $prefix = New-Object byte[] 16
+    [BitConverter]::GetBytes([uint32]4).CopyTo($prefix, 0)
+    [BitConverter]::GetBytes([uint32]$headerSize).CopyTo($prefix, 4)
+    [BitConverter]::GetBytes([uint32]$padded).CopyTo($prefix, 8)
+    [BitConverter]::GetBytes([uint32]$jsonBytes.Length).CopyTo($prefix, 12)
+    $out.Write($prefix, 0, 16)
+    $out.Write($jsonBytes, 0, $jsonBytes.Length)
+    if ($padded -gt $payloadSize) { $out.Write((New-Object byte[] ($padded - $payloadSize)), 0, $padded - $payloadSize) }
     $buffer = New-Object byte[] 1048576
-    foreach ($item in $newFiles) {
-      $entry = Join-Path $EntryRoot ($item.Path -replace '/', '\')
-      if (Test-Path -LiteralPath $entry) {
-        $in = [IO.File]::OpenRead($entry)
+    foreach ($item in $ordered) {
+      if ($writes.ContainsKey($item.Path)) {
+        $in = [IO.File]::OpenRead($writes[$item.Path])
         try { while (($n = $in.Read($buffer, 0, $buffer.Length)) -gt 0) { $out.Write($buffer, 0, $n) } }
         finally { $in.Close() }
-      } elseif ($oldMap.ContainsKey($item.Path)) {
+      } else {
         $src = $oldMap[$item.Path]
-        if ($src.Size -ne $item.Size) { throw "Unchanged asar entry changed size: $($item.Path)" }
         $oldStream.Position = $old.Base + $src.Offset
         $left = $src.Size
         while ($left -gt 0) {
-          $take = [Math]::Min($buffer.Length, $left)
-          $n = $oldStream.Read($buffer, 0, $take)
+          $take = [Math]::Min([int64]$buffer.Length, $left)
+          $n = $oldStream.Read($buffer, 0, [int]$take)
           if ($n -le 0) { throw "Could not read $($item.Path) from the installed app.asar" }
           $out.Write($buffer, 0, $n)
           $left -= $n
         }
-      } else {
-        throw "Update package is missing asar entry $($item.Path)"
       }
     }
   } finally {
@@ -284,6 +360,7 @@ try {
         $present = $installedMap.ContainsKey([string]$entry.path)
         $actual = ''
         if ($present) { $actual = Get-AsarEntrySha256 $asarPath $index $installedMap[[string]$entry.path] }
+        if ([string]$entry.mode -eq 'addIfAbsent' -and $present) { continue }
         $targetHash = if ($entry.sha256) { ([string]$entry.sha256).ToLowerInvariant() } else { '' }
         $alreadyTarget = $present -and $targetHash -and $actual -eq $targetHash
         if (-not $alreadyTarget -and -not (Test-AllowedCurrent $actual $entry.allowedCurrent ([bool]$entry.allowAbsent) $present)) {
@@ -372,7 +449,7 @@ try {
     if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Path $parent | Out-Null }
     $temp = "$target.apex-tmp"
     if ($file.asarPatch) {
-      Write-AsarPatch $target (Join-Path $work 'payload\resources\app.asar.header') (Join-Path $work 'payload\resources\app.asar.d') $temp
+      Write-AsarPatch $target (Join-Path $work 'payload\resources\app.asar.d') $file.entries $file.removals $temp
     } else {
       Copy-Item -LiteralPath $payload -Destination $temp -Force
     }
@@ -393,6 +470,11 @@ try {
       foreach ($item in $installedEntries) { $installedMap[$item.Path] = $item }
       foreach ($entry in @($file.entries)) {
         if (-not $entry) { continue }
+        if ([string]$entry.mode -eq 'addIfAbsent' -and $installedMap.ContainsKey([string]$entry.path)) {
+          $actual = Get-AsarEntrySha256 $target $index $installedMap[[string]$entry.path]
+          if ($actual -eq ([string]$entry.sha256).ToLowerInvariant()) { continue }
+          continue
+        }
         if (-not $installedMap.ContainsKey([string]$entry.path)) { throw "Hash mismatch after copy: $($entry.path)" }
         $actual = Get-AsarEntrySha256 $target $index $installedMap[[string]$entry.path]
         if ($actual -ne ([string]$entry.sha256).ToLowerInvariant()) { throw "Hash mismatch after copy: $($entry.path)" }

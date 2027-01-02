@@ -16,10 +16,10 @@ const toDir = arg('--to')
 const fromVersion = arg('--from-version')
 const toVersion = arg('--to-version')
 const outDir = arg('--out', 'release-artifacts/delta')
-const allowAsars = []
-for (let i = 0; i < process.argv.length; i++) {
-  if (process.argv[i] === '--allow-asar' && process.argv[i + 1]) allowAsars.push(process.argv[i + 1])
-}
+const stockAsar = arg('--stock-asar')
+const patchAsar = arg('--patch-asar')
+const releaseAsar = arg('--release-asar')
+const freeroamAsar = arg('--freeroam-asar')
 if (!fromDir || !toDir || !fromVersion || !toVersion) {
   console.error('Usage: node scripts/build-delta-update.mjs --from <dir> --to <dir> --from-version <ver> --to-version <ver> --out <dir> [--allow-asar <asar>]')
   process.exit(1)
@@ -83,9 +83,11 @@ for (const file of toFiles) {
   const prev = join(fromDir, file)
   const nextHash = await sha256File(next)
   if (file === 'resources/app.asar' && existsSync(prev)) {
-    const before = readAsar(prev)
     const after = readAsar(next)
-    const baselines = [before, ...allowAsars.filter((path) => existsSync(path)).map((path) => readAsar(path))]
+    const stock = stockAsar && existsSync(stockAsar) ? readAsar(stockAsar) : readAsar(prev)
+    const patch = patchAsar && existsSync(patchAsar) ? readAsar(patchAsar) : readAsar(prev)
+    const release = releaseAsar && existsSync(releaseAsar) ? readAsar(releaseAsar) : after
+    const freeroam = freeroamAsar && existsSync(freeroamAsar) ? readAsar(freeroamAsar) : null
     const hashOf = (archive, rel) => {
       const info = archive.files.get(rel)
       if (!info || info.unpacked) return null
@@ -93,28 +95,50 @@ for (const file of toFiles) {
     }
     const allowedFor = (rel) => {
       const hashes = new Set()
-      let allowAbsent = false
-      for (const archive of baselines) {
+      for (const archive of [stock, patch]) {
         const hash = hashOf(archive, rel)
         if (hash) hashes.add(hash)
-        else allowAbsent = true
       }
-      return { allowedCurrent: [...hashes], allowAbsent }
+      return { allowedCurrent: [...hashes], allowAbsent: !hashOf(stock, rel) && !hashOf(patch, rel) }
     }
     const entries = []
-    for (const [rel, info] of after.files) {
-      if (info.unpacked) continue
-      const bytes = asarFileBytes(after, info)
-      const nextEntryHash = createHash('sha256').update(bytes).digest('hex')
-      const differs = baselines.some((archive) => hashOf(archive, rel) !== nextEntryHash)
-      if (differs) {
-        entries.push({ path: rel, sha256: nextEntryHash, bytes: bytes.length, ...allowedFor(rel) })
-      }
-    }
     const removals = []
-    const baselinePaths = new Set(baselines.flatMap((archive) => [...archive.files.keys()]))
-    for (const rel of baselinePaths) {
-      if (!after.files.has(rel)) removals.push({ path: rel, ...allowedFor(rel) })
+    const releasePaths = new Set([...stock.files.keys(), ...release.files.keys()])
+    for (const rel of releasePaths) {
+      const stockHash = hashOf(stock, rel)
+      const releaseHash = hashOf(release, rel)
+      if (stockHash === releaseHash) continue
+      if (!releaseHash) {
+        removals.push({ path: rel, mode: 'remove', ...allowedFor(rel) })
+        continue
+      }
+      const info = after.files.get(rel) || release.files.get(rel)
+      if (!info || info.unpacked) continue
+      const source = after.files.has(rel) ? after : release
+      const bytes = asarFileBytes(source, source.files.get(rel))
+      entries.push({
+        path: rel,
+        sha256: createHash('sha256').update(bytes).digest('hex'),
+        bytes: bytes.length,
+        mode: 'replace',
+        ...allowedFor(rel),
+      })
+    }
+    if (freeroam) {
+      for (const [rel, info] of freeroam.files) {
+        if (info.unpacked || stock.files.has(rel) || patch.files.has(rel)) continue
+        if (entries.some((entry) => entry.path === rel)) continue
+        const source = after.files.has(rel) ? after : freeroam
+        const bytes = asarFileBytes(source, source.files.get(rel))
+        entries.push({
+          path: rel,
+          sha256: createHash('sha256').update(bytes).digest('hex'),
+          bytes: bytes.length,
+          mode: 'addIfAbsent',
+          allowedCurrent: [],
+          allowAbsent: true,
+        })
+      }
     }
     if (entries.length || removals.length || (await sha256File(prev)) !== nextHash) {
       changed.push({
@@ -153,7 +177,8 @@ for (const file of changed) {
     for (const entry of file.entries) {
       const dest = join(stage, 'payload', 'resources', 'app.asar.d', entry.path)
       mkdirSync(dirname(dest), { recursive: true })
-      writeFileSync(dest, asarFileBytes(archive, archive.files.get(entry.path)))
+      const source = archive.files.has(entry.path) ? archive : readAsar(freeroamAsar || releaseAsar)
+      writeFileSync(dest, asarFileBytes(source, source.files.get(entry.path)))
     }
     continue
   }
