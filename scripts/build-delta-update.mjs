@@ -124,21 +124,18 @@ for (const file of toFiles) {
         ...allowedFor(rel),
       })
     }
-    if (freeroam) {
-      for (const [rel, info] of freeroam.files) {
-        if (info.unpacked || stock.files.has(rel) || patch.files.has(rel)) continue
-        if (entries.some((entry) => entry.path === rel)) continue
-        const source = after.files.has(rel) ? after : freeroam
-        const bytes = asarFileBytes(source, source.files.get(rel))
-        entries.push({
-          path: rel,
-          sha256: createHash('sha256').update(bytes).digest('hex'),
-          bytes: bytes.length,
-          mode: 'addIfAbsent',
-          allowedCurrent: [],
-          allowAbsent: true,
-        })
-      }
+    for (const [rel, info] of after.files) {
+      if (info.unpacked || stock.files.has(rel) || patch.files.has(rel) || release.files.has(rel)) continue
+      if (entries.some((entry) => entry.path === rel)) continue
+      const bytes = asarFileBytes(after, info)
+      entries.push({
+        path: rel,
+        sha256: createHash('sha256').update(bytes).digest('hex'),
+        bytes: bytes.length,
+        mode: 'addIfAbsent',
+        allowedCurrent: [],
+        allowAbsent: true,
+      })
     }
     if (entries.length || removals.length || (await sha256File(prev)) !== nextHash) {
       changed.push({
@@ -177,8 +174,7 @@ for (const file of changed) {
     for (const entry of file.entries) {
       const dest = join(stage, 'payload', 'resources', 'app.asar.d', entry.path)
       mkdirSync(dirname(dest), { recursive: true })
-      const source = archive.files.has(entry.path) ? archive : readAsar(freeroamAsar || releaseAsar)
-      writeFileSync(dest, asarFileBytes(source, source.files.get(entry.path)))
+      writeFileSync(dest, asarFileBytes(archive, archive.files.get(entry.path)))
     }
     continue
   }

@@ -77,19 +77,6 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "01k updater exited $LASTEXITCODE" }
           Copy-Item 'C:\ApexCareerSim1056\resources\app.asar' 'C:\apex-1056\patched-01k.asar'
           Get-ChildItem 'C:\Users\runneradmin\Documents\ApexCareerSim_Backups' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
-      - name: Build Free Roam baseline
-        shell: bash
-        run: |
-          git fetch --depth 1 origin cfd3f0bf5559d1d7d7d33e4e4f0b0819f530560d
-          rm -rf /tmp/freeroam-src
-          git worktree add /tmp/freeroam-src cfd3f0bf5559d1d7d7d33e4e4f0b0819f530560d
-          cd /tmp/freeroam-src
-          npm ci
-          node scripts/ensure-sharp-stub.mjs
-          node scripts/ensure-win-natives.mjs
-          npx electron-vite build
-          npx electron-builder --win dir --x64 --publish never
-          cp release-artifacts/win-unpacked/resources/app.asar "$GITHUB_WORKSPACE/../freeroam.asar"
       - name: Build current unpacked app
         shell: bash
         run: |
@@ -100,7 +87,7 @@ jobs:
           npx electron-builder --win dir --x64 --publish never
       - name: Build delta package
         shell: bash
-        run: node scripts/build-delta-update.mjs --from "C:/ApexCareerSim1056" --to release-artifacts/win-unpacked --from-version 1.0.56 --to-version 1.0.57-freeroam --out release-artifacts/delta --stock-asar "C:/apex-1056/stock.asar" --patch-asar "C:/apex-1056/patched-01k.asar" --release-asar "C:/apex-1056/release-1057.asar" --freeroam-asar "../freeroam.asar"
+        run: node scripts/build-delta-update.mjs --from "C:/ApexCareerSim1056" --to release-artifacts/win-unpacked --from-version 1.0.56 --to-version 1.0.57-freeroam --out release-artifacts/delta --stock-asar "C:/apex-1056/stock.asar" --patch-asar "C:/apex-1056/patched-01k.asar" --release-asar "C:/apex-1056/release-1057.asar"
       - name: Apply update and check hashes
         shell: pwsh
         run: |
