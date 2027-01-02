@@ -67,7 +67,22 @@ jobs:
             $actual = (Get-FileHash -Algorithm SHA256 -Path $target).Hash.ToLowerInvariant()
             if ($actual -ne $file.sha256) { throw "hash mismatch $($file.path)" }
           }
-          $asar = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes("C:\ApexCareerSim1056\resources\app.asar"))
+          $asarPath = "C:\ApexCareerSim1056\resources\app.asar"
+          $stream = [IO.File]::OpenRead($asarPath)
+          try {
+            $sizeBuf = New-Object byte[] 8
+            [void]$stream.Read($sizeBuf, 0, 8)
+            $headerSize = [BitConverter]::ToUInt32($sizeBuf, 4)
+            $headerBuf = New-Object byte[] $headerSize
+            [void]$stream.Read($headerBuf, 0, $headerSize)
+            $stringSize = [BitConverter]::ToUInt32($headerBuf, 4)
+            $header = ([Text.Encoding]::UTF8.GetString($headerBuf, 8, $stringSize) | ConvertFrom-Json)
+            $pkg = $header.files.'package.json'
+            $stream.Position = 8 + $headerSize + [int64]$pkg.offset
+            $bytes = New-Object byte[] ([int]$pkg.size)
+            [void]$stream.Read($bytes, 0, $bytes.Length)
+          } finally { $stream.Close() }
+          $asar = [Text.Encoding]::UTF8.GetString($bytes)
           if ($asar -notmatch '"version"\s*:\s*"1\.0\.57"') { throw "app.asar version is not 1.0.57" }
       - name: Roll back and confirm 1.0.56 returns
         shell: pwsh
@@ -75,7 +90,22 @@ jobs:
           $backup = Get-ChildItem "C:\ApexCareerSim1056" -Directory -Filter "apex-update-backup-*" | Sort-Object Name | Select-Object -Last 1
           powershell -ExecutionPolicy Bypass -File (Join-Path $backup.FullName "ROLLBACK.ps1")
           if ($LASTEXITCODE -ne 0) { throw "rollback failed" }
-          $asar = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes("C:\ApexCareerSim1056\resources\app.asar"))
+          $asarPath = "C:\ApexCareerSim1056\resources\app.asar"
+          $stream = [IO.File]::OpenRead($asarPath)
+          try {
+            $sizeBuf = New-Object byte[] 8
+            [void]$stream.Read($sizeBuf, 0, 8)
+            $headerSize = [BitConverter]::ToUInt32($sizeBuf, 4)
+            $headerBuf = New-Object byte[] $headerSize
+            [void]$stream.Read($headerBuf, 0, $headerSize)
+            $stringSize = [BitConverter]::ToUInt32($headerBuf, 4)
+            $header = ([Text.Encoding]::UTF8.GetString($headerBuf, 8, $stringSize) | ConvertFrom-Json)
+            $pkg = $header.files.'package.json'
+            $stream.Position = 8 + $headerSize + [int64]$pkg.offset
+            $bytes = New-Object byte[] ([int]$pkg.size)
+            [void]$stream.Read($bytes, 0, $bytes.Length)
+          } finally { $stream.Close() }
+          $asar = [Text.Encoding]::UTF8.GetString($bytes)
           if ($asar -notmatch '"version"\s*:\s*"1\.0\.56"') { throw "rollback did not restore 1.0.56" }
       - name: Publish update assets
         if: startsWith(github.ref, 'refs/tags/v')

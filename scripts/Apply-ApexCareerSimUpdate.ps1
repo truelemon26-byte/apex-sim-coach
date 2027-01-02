@@ -143,9 +143,21 @@ function Get-InstalledVersion([string]$Dir) {
   if ($key -and $key.DisplayVersion) { return [string]$key.DisplayVersion }
   $asar = Join-Path $Dir 'resources\app.asar'
   if (Test-Path -LiteralPath $asar) {
-    $text = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes($asar))
-    $match = [regex]::Match($text, '"version"\s*:\s*"(\d+\.\d+\.\d+)"')
-    if ($match.Success) { return $match.Groups[1].Value }
+    $index = Read-AsarIndex $asar
+    $files = New-Object System.Collections.Generic.List[object]
+    Get-AsarFiles $index.Header '' $files
+    $pkg = $files | Where-Object { $_.Path -eq 'package.json' } | Select-Object -First 1
+    if ($pkg) {
+      $stream = [IO.File]::OpenRead($asar)
+      try {
+        $stream.Position = $index.Base + $pkg.Offset
+        $bytes = New-Object byte[] $pkg.Size
+        [void]$stream.Read($bytes, 0, $bytes.Length)
+      } finally { $stream.Close() }
+      $text = [Text.Encoding]::UTF8.GetString($bytes)
+      $match = [regex]::Match($text, '"version"\s*:\s*"(\d+\.\d+\.\d+)"')
+      if ($match.Success) { return $match.Groups[1].Value }
+    }
   }
   throw 'Could not read the installed version.'
 }
