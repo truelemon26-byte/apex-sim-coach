@@ -1,6 +1,6 @@
 # Dealership line-up
 
-Buyable cars: 1,374 after the 1.0.57 page-1 crawl. Directly sourced prices: 210. Flagged research-based estimates: 1,164. Every estimate records its comparable, source URL and arithmetic in `docs/PRICE-ESTIMATES-1057.md`. Skipped rips and leaks are listed in `docs/AW-PAGE1-SKIPS-1057.md`. Economy figures are in `docs/ECONOMY-FIGURES-1057.md`.
+Buyable cars: 1,370 after the 1.0.57 page-1 crawl. Directly sourced prices: 210. Flagged research-based estimates: 1,160. Every estimate records its comparable, source URL and arithmetic in `docs/PRICE-ESTIMATES-1057.md`. Skipped rips and leaks are listed in `docs/AW-PAGE1-SKIPS-1057.md`. Economy figures are in `docs/ECONOMY-FIGURES-1057.md`.
 
 Each table marks the column that matches the car: road, performance, race, rally, classic or prototype. A car is listed only when its download page was accepted. Gaps name models with no verified legit mod in this pass. No download link was invented.
 

@@ -38,6 +38,25 @@ describe('1.0.57 sourced prices and catalogue identity', () => {
     expect(cars.some((c) => /Tomahawk|Tomahowk/i.test(c.name))).toBe(true)
     expect(cars.some((c) => /Hellcat Redeye/i.test(c.name) && /Dodge/i.test(c.name))).toBe(true)
     expect(cars.some((c) => /dodge-viper-srt-10-acr-zb-ii/i.test(c.downloadUrl ?? c.modUrl ?? ''))).toBe(false)
+    expect(cars.some((c) => /volkswagen-golf-1-gti-1/i.test(c.downloadUrl ?? c.modUrl ?? ''))).toBe(false)
+  })
+
+  it('page-1 cars keep a cited or comparable price and only page drivetrain values', async () => {
+    const { AW_PAGE1_CARS } = await import('../src/shared/career/awPage1')
+    const live = new Map(allCareerCars([]).map((c) => [c.id, c]))
+    expect(AW_PAGE1_CARS.length).toBeGreaterThan(900)
+    const generated = readFileSync(join(__dirname, '../src/shared/career/awPage1.ts'), 'utf8')
+    expect(generated).not.toMatch(/"price": 1/)
+    expect(generated).toMatch(/"price": 0/)
+    for (const raw of AW_PAGE1_CARS) {
+      expect(raw.specs, raw.id).toBeUndefined()
+      const car = live.get(raw.id)
+      if (!car) continue
+      expect(car.price, car.id).toBeGreaterThan(0)
+      expect(car.priceSourceUrl, car.id).toMatch(/^https:\/\//)
+      if (car.priceEstimate) expect(car.priceNote, car.id).toMatch(/Arithmetic/)
+      if (raw.drivetrain) expect(car.drivetrain, car.id).toBe(raw.drivetrain)
+    }
   })
 
   it('ships the delta updater and refuses any install other than the package from-version', () => {

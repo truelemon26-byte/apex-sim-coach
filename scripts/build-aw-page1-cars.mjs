@@ -14,8 +14,8 @@ for (const car of existing) {
   if (car.url) urlOwner.set(String(car.url).replace(/\/$/, '').toLowerCase(), car.id)
 }
 
-const RIP = /(base model from:\s*gta|base model:\s*gta|base model from gt[67]|from gt[67]\b|polyphony digital|convert(?:ed)? from csr|csr\s*2|the crew\s*2|base model \(tc1\)|came from other mods\/games|3d model\s*[-:]\s*.*gran turismo)/i
-const LEAK = /\b(paid mod|this is a leak|leaked paid)\b/i
+const RIP = /(base model\s*[-:]\s*(?:gt\s*[67]|gran turismo|forza|gta|fh\s*\d)|model\s*[-:]\s*(?:gran turismo\s*\d|gt\s*[67]|forza|gta)|model from\s*:?\s*(?:the crew|forza|gran turismo|gt\s*[67]|nfs|fm4|dirt rally|rbr|grid)|conversion from\s+(?:forza|gran turismo|gt)|converted from\s+(?:rbr|dirt rally|forza|gran turismo|gt)|3d shell:\s*forza|3d:\s*forza|3d model from\s+(?:dirt rally|rbr|forza|gran turismo|gt)|detail base\s*:\s*gran turismo|ripped model|turn 10 studios\s*\(forza\)|gta v conversion|modelo do gta|gta mod|original model from nfs|model from fm4|from gt[67]\b|polyphony digital|csr\s*2|the crew\s*2|model:\s*turn 10|rbr evolution|3d model and other parts:\s*grid)/i
+const LEAK = /\b(paid mod|this is a leak|leaked paid|leaked google drive)\b/i
 
 function slugId(hero, url) {
   const slug = url.split('/').pop()
@@ -50,13 +50,21 @@ function klassFor(row, audit) {
 }
 
 function bodyFor(row) {
-  const body = `${row.body} ${row.title}`.toLowerCase()
-  if (/kart/.test(body)) return 'kart'
-  if (/formula|single-seater|open-wheel/.test(body)) return 'formula'
+  const body = `${row.body || ''}`.toLowerCase()
+  if (/kart/.test(body) || row.hero === 'Go Karts') return 'kart'
+  if (/single-seater|formula/.test(body)) return 'formula'
   if (/prototype/.test(body)) return 'proto'
-  if (/hatch/.test(body)) return 'hatch'
-  if (/rally/.test(body)) return 'rally'
+  if (/hatch|liftback/.test(body)) return 'hatch'
+  if (/rally/.test(`${row.class || ''} ${row.body || ''}`)) return 'rally'
   return 'coupe'
+}
+
+function drivetrainFor(audit) {
+  const text = String(audit.drivetrain || '')
+  if (/front wheel drive/i.test(text)) return 'FWD'
+  if (/rear wheel drive/i.test(text)) return 'RWD'
+  if (/all wheel drive|four wheel drive/i.test(text)) return 'AWD'
+  return undefined
 }
 
 const added = []
@@ -85,7 +93,8 @@ for (const row of matched) {
     skipped.push({ url: row.url, title: row.title, hero: row.hero, reason: `Page says the model comes from another game or is a paid/leaked repost: ${rip[0]}` })
     continue
   }
-  const folder = audit.folder || row.folder
+  // The listing thumbnail folder is the car's own folder. Page audits sometimes picked a related-mod thumbnail.
+  const folder = row.folder || audit.folder
   const existingId = (folder && folderOwner.get(folder.toLowerCase())) || urlOwner.get(row.url.replace(/\/$/, '').toLowerCase())
   if (existingId) {
     merged.push({ url: row.url, title: row.title, hero: row.hero, existingId, folder })
@@ -98,16 +107,18 @@ for (const row of matched) {
   seenUrl.add(row.url)
   if (folder) seenFolder.add(folder.toLowerCase())
   const year = /^\d{4}$/.test(audit.year || '') ? audit.year : (/^\d{4}$/.test(row.year) ? row.year : '')
+  const drivetrain = drivetrainFor(audit)
   added.push({
     id: slugId(row.hero, row.url),
     series: seriesFor(row, audit),
     tier: 2,
     name: row.title,
     era: year,
-    price: 1,
+    price: 0,
     manufacturer: row.hero === 'Go Karts' ? 'Go Karts' : row.hero,
     class: klassFor(row, audit),
     body: bodyFor(row),
+    ...(drivetrain ? { drivetrain } : {}),
     sims: folder ? [{ sim: 'ac', ids: [folder], ownership: 'mod', dlcName: audit.dlcRequired && !/^no$/i.test(audit.dlcRequired) ? audit.dlcRequired : undefined }] : [],
     modUrl: row.url,
     downloadUrl: row.url,
@@ -120,7 +131,7 @@ for (const row of matched) {
 }
 
 const file = `// Generated from audited Assetto World page-1 rating searches. Do not hand-edit.
-// Prices stay unverified until a cited source is recorded in catalogueOverlay.ts.
+// Display prices come from catalogueOverlay.ts: a cited price first, otherwise a recorded comparable estimate.
 import type { CareerCar } from './catalog'
 
 export const AW_PAGE1_CARS: CareerCar[] = ${JSON.stringify(added, null, 2)}

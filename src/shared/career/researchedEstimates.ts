@@ -1372,13 +1372,6 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceNote": "Estimate. No cited price was recorded for Volkswagen Golf R MK8 - Pops & Bangs Tuned | Redd Tuned. Comparable: Volkswagen Golf GTI Clubsport S (road-vw-clubsport-s), list £33,995, source https://www.vwpress.co.uk/view/releases/2668. Same manufacturer and series, year gap 6. Arithmetic: estimate = comparable price £33,995.",
     "method": "same manufacturer and series sourced comparable"
   },
-  "aw-volkswagen-volkswagen-golf-1-gti-1": {
-    "price": 19995,
-    "priceBasis": "estimate",
-    "priceSourceUrl": "https://www.autocar.co.uk/car-news/new-cars/return-hot-hatch-king",
-    "priceNote": "Estimate. No cited price was recorded for Volkswagen Golf 1 GTI. Comparable: Volkswagen Golf GTI Mk5 (road-vw-golf5-gti), list £19,995, source https://www.autocar.co.uk/car-news/new-cars/return-hot-hatch-king. Same manufacturer and series, year gap 22. Arithmetic: estimate = comparable price £19,995.",
-    "method": "same manufacturer and series sourced comparable"
-  },
   "aw-volkswagen-volkswagen-golf-r-mk75": {
     "price": 33995,
     "priceBasis": "estimate",
@@ -1561,13 +1554,6 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceNote": "Estimate. No cited price was recorded for Alfa Romeo Giulietta Veloce TCR. Comparable: Alfa Romeo Giulia Quadrifoglio (road-alfa-giulia-qv), list £59,000, source https://www.media.stellantis.com/uk-en/alfa-romeo/press/alfa-romeo-giulia-quadrifoglio-uk-pricing-and-specification-announced. Same manufacturer and series, year gap 2. Arithmetic: estimate = comparable price £59,000.",
     "method": "same manufacturer and series sourced comparable"
   },
-  "aw-alfa-romeo-lm-alfa-romeo-spider-quadrifoglio-verde-86": {
-    "price": 22450,
-    "priceBasis": "estimate",
-    "priceSourceUrl": "https://www.media.stellantis.com/uk-en/alfa-romeo/press/alfa-romeo-147-gta-in-uk",
-    "priceNote": "Estimate. No cited price was recorded for LM - Alfa Romeo Spider Quadrifoglio Verde - 86. Comparable: Alfa Romeo 147 GTA (road-alfa-147-gta), list £22,450, source https://www.media.stellantis.com/uk-en/alfa-romeo/press/alfa-romeo-147-gta-in-uk. Same manufacturer and series, year gap 17. Arithmetic: estimate = comparable price £22,450.",
-    "method": "same manufacturer and series sourced comparable"
-  },
   "aw-alfa-romeo-alfa-romeo-1900-c52-disco-volante": {
     "price": 123544,
     "priceBasis": "estimate",
@@ -1652,6 +1638,13 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceNote": "Estimate. No cited price was recorded for Honda Civic EM1 | Pushin P Tuned. Comparable: Honda S2000 (road-honda-s2000), list £25,995, source https://www.thefreelibrary.com/YOU%27LL+BE+SO+FONDA+A+HONDA%3b+Our+test+drivers+Graeme+Lennox+and...-a076001769. Same manufacturer and series, year gap 0. Arithmetic: estimate = comparable price £25,995.",
     "method": "same manufacturer and series sourced comparable"
   },
+  "aw-honda-honda-civic-eg-widebody-pushin-p-tuned": {
+    "price": 19695,
+    "priceBasis": "estimate",
+    "priceSourceUrl": "https://www.theclassicvaluer.com/vehicle-details/collecting-cars-2026-02-25-honda-civic-type-r-e893da",
+    "priceNote": "Estimate. No cited price was recorded for Honda Civic EG Widebody | Pushin P Tuned. Comparable: Honda Civic Type R (EK9) (hh-civic-ek9), auction £19,695, source https://www.theclassicvaluer.com/vehicle-details/collecting-cars-2026-02-25-honda-civic-type-r-e893da. Same manufacturer and series, year gap 3. Arithmetic: estimate = comparable price £19,695.",
+    "method": "same manufacturer and series sourced comparable"
+  },
   "aw-honda-honda-civic-eg6-no-hesi-spec": {
     "price": 19695,
     "priceBasis": "estimate",
@@ -1686,6 +1679,13 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceSourceUrl": "https://www.autoweek.com/racing/more-racing/a42690966/corvette-z06-gt3r-breaks-cover-in-daytona-at-rolex-24/",
     "priceNote": "Estimate. No cited price was recorded for Honda NSX-GT. Comparable: Chevrolet Corvette Z06 GT3R 2024 (rec-gt3-chevrolet-corvette-z06-gt3r-2024), list £578,789, source https://www.autoweek.com/racing/more-racing/a42690966/corvette-z06-gt3r-breaks-cover-in-daytona-at-rolex-24/. Same series, year gap 3. Arithmetic: estimate = comparable price £578,789.",
     "method": "same series sourced comparable"
+  },
+  "aw-honda-honda-civic-ef": {
+    "price": 19695,
+    "priceBasis": "estimate",
+    "priceSourceUrl": "https://www.theclassicvaluer.com/vehicle-details/collecting-cars-2026-02-25-honda-civic-type-r-e893da",
+    "priceNote": "Estimate. No cited price was recorded for Honda Civic EF. Comparable: Honda Civic Type R (EK9) (hh-civic-ek9), auction £19,695, source https://www.theclassicvaluer.com/vehicle-details/collecting-cars-2026-02-25-honda-civic-type-r-e893da. Same manufacturer and series, year gap 11. Arithmetic: estimate = comparable price £19,695.",
+    "method": "same manufacturer and series sourced comparable"
   },
   "aw-honda-hk51-p1-honda-civic-ek9": {
     "price": 19695,
@@ -1995,13 +1995,6 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceNote": "Estimate. No cited price was recorded for Ford F-150 Raptor. Comparable: Ford Ranger Raptor (offroad-ford-ranger-raptor), list £48,785, source https://www.evo.co.uk/bmw/z4/ford-ranger-raptor-review-fords-baja-bashing-pickup-finally-comes-to-blighty. Same manufacturer and series. Arithmetic: estimate = comparable price £48,785.",
     "method": "same manufacturer and series sourced comparable"
   },
-  "aw-ford-ford-f-150-gymkhana-10-hoonitruck": {
-    "price": 48785,
-    "priceBasis": "estimate",
-    "priceSourceUrl": "https://www.evo.co.uk/bmw/z4/ford-ranger-raptor-review-fords-baja-bashing-pickup-finally-comes-to-blighty",
-    "priceNote": "Estimate. No cited price was recorded for Ford F-150 Gymkhana 10 Hoonitruck. Comparable: Ford Ranger Raptor (offroad-ford-ranger-raptor), list £48,785, source https://www.evo.co.uk/bmw/z4/ford-ranger-raptor-review-fords-baja-bashing-pickup-finally-comes-to-blighty. Same manufacturer and series. Arithmetic: estimate = comparable price £48,785.",
-    "method": "same manufacturer and series sourced comparable"
-  },
   "aw-ford-ford-focus-svt-2003-1": {
     "price": 21995,
     "priceBasis": "estimate",
@@ -2035,13 +2028,6 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceBasis": "estimate",
     "priceSourceUrl": "https://www.autocar.co.uk/car-news/new-cars/new-ford-focus-st-21995",
     "priceNote": "Estimate. No cited price was recorded for Ford GT90. Comparable: Ford Focus ST (road-ford-focus-st), list £21,995, source https://www.autocar.co.uk/car-news/new-cars/new-ford-focus-st-21995. Same manufacturer and series, year gap 2. Arithmetic: estimate = comparable price £21,995.",
-    "method": "same manufacturer and series sourced comparable"
-  },
-  "aw-ford-2010-mustang-drift": {
-    "price": 21995,
-    "priceBasis": "estimate",
-    "priceSourceUrl": "https://www.autocar.co.uk/car-news/new-cars/new-ford-focus-st-21995",
-    "priceNote": "Estimate. No cited price was recorded for Ford Mustang 2010 Drift. Comparable: Ford Focus ST (road-ford-focus-st), list £21,995, source https://www.autocar.co.uk/car-news/new-cars/new-ford-focus-st-21995. Same manufacturer and series, year gap 24. Arithmetic: estimate = comparable price £21,995.",
     "method": "same manufacturer and series sourced comparable"
   },
   "aw-ford-ford-fairlane-thunderbolt": {
@@ -2268,13 +2254,6 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceNote": "Estimate. No cited price was recorded for Mercedes-Benz SL500 AMG. Comparable: Mercedes-Benz C63 AMG (road-merc-c63-w204), list £51,317, source https://autocarchannels.blogspot.com/2007/12/mercedes-c-63-amg-pricing-for-uk.html. Same manufacturer and series, year gap 23. Arithmetic: estimate = comparable price £51,317.",
     "method": "same manufacturer and series sourced comparable"
   },
-  "aw-mercedes-benz-mercedes-benz-c63-amg-w205-special-1": {
-    "price": 51317,
-    "priceBasis": "estimate",
-    "priceSourceUrl": "https://autocarchannels.blogspot.com/2007/12/mercedes-c-63-amg-pricing-for-uk.html",
-    "priceNote": "Estimate. No cited price was recorded for Mercedes-Benz C63 AMG (W205) / SPECIAL. Comparable: Mercedes-Benz C63 AMG (road-merc-c63-w204), list £51,317, source https://autocarchannels.blogspot.com/2007/12/mercedes-c-63-amg-pricing-for-uk.html. Same manufacturer and series, year gap 4. Arithmetic: estimate = comparable price £51,317.",
-    "method": "same manufacturer and series sourced comparable"
-  },
   "aw-mercedes-benz-mercedes-benz-maybach-gls-63-e-performace-2023-swrvn-23": {
     "price": 123115,
     "priceBasis": "estimate",
@@ -2310,19 +2289,19 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceNote": "Estimate. No cited price was recorded for Hyundai Elantra N TCR. Comparable: Hyundai i30 N (road-hyundai-i30n), list £27,995, source https://www.hyundai.news/uk/articles/press-releases/hyundai-motor-uk-announces-i30-n-pricing-and-specifications.html. Same manufacturer and series, year gap 4. Arithmetic: estimate = comparable price £27,995.",
     "method": "same manufacturer and series sourced comparable"
   },
+  "aw-hyundai-hyundai-elantra-n-tcr-challenge": {
+    "price": 27995,
+    "priceBasis": "estimate",
+    "priceSourceUrl": "https://www.hyundai.news/uk/articles/press-releases/hyundai-motor-uk-announces-i30-n-pricing-and-specifications.html",
+    "priceNote": "Estimate. No cited price was recorded for Hyundai Elantra N TCR CHALLENGE. Comparable: Hyundai i30 N (road-hyundai-i30n), list £27,995, source https://www.hyundai.news/uk/articles/press-releases/hyundai-motor-uk-announces-i30-n-pricing-and-specifications.html. Same manufacturer and series, year gap 0. Arithmetic: estimate = comparable price £27,995.",
+    "method": "same manufacturer and series sourced comparable"
+  },
   "aw-hyundai-hyundai-genisis-gr3": {
     "price": 248675,
     "priceBasis": "estimate",
     "priceSourceUrl": "https://www.nismo.co.jp/en/news_list/2012/news_flash/110009.html",
     "priceNote": "Estimate. No cited price was recorded for Hyundai Genisis GR.3. Comparable: Nissan GT-R GT3 (gt-nissan-gtr-gt3), list £248,675, source https://www.nismo.co.jp/en/news_list/2012/news_flash/110009.html. Same series, year gap 1. Arithmetic: estimate = comparable price £248,675.",
     "method": "same series sourced comparable"
-  },
-  "aw-hyundai-lf-hyundai-i20-wrc-2021": {
-    "price": 150206,
-    "priceBasis": "estimate",
-    "priceSourceUrl": "https://revistascratch.com/wrc/noticia/el-hyundai-i20-r5-ya-tiene-precio-180-000-euros-33768",
-    "priceNote": "Estimate. No cited price was recorded for Hyundai i20 WRC 2021. Comparable: R5 Hyundai i20 (rec-rally-r5-hyundai-i20), list £150,206, source https://revistascratch.com/wrc/noticia/el-hyundai-i20-r5-ya-tiene-precio-180-000-euros-33768. Same manufacturer and series. Arithmetic: estimate = comparable price £150,206.",
-    "method": "same manufacturer and series sourced comparable"
   },
   "aw-hyundai-hyundai-elantra-n-tcr-2024": {
     "price": 27995,
@@ -2421,13 +2400,6 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceSourceUrl": "https://www.gotothegrid.com/en/blog/formula-4-france-technical-specifications-and-budget",
     "priceNote": "Estimate. No cited price was recorded for Renault R24. Comparable: Tatuus SMP Formula 4 (rec-formula-tatuus-smp-formula-4), published-cap £81,779, source https://www.gotothegrid.com/en/blog/formula-4-france-technical-specifications-and-budget. Same series. Arithmetic: estimate = comparable price £81,779.",
     "method": "same series sourced comparable"
-  },
-  "aw-renault-renault-sandero-rs-1": {
-    "price": 15995,
-    "priceBasis": "estimate",
-    "priceSourceUrl": "https://www.autoexpress.co.uk/car-reviews/16544/renaultsport-clio-197",
-    "priceNote": "Estimate. No cited price was recorded for Renault Sandero RS. Comparable: Renault Clio III RS (road-renault-clio-iii-rs), list £15,995, source https://www.autoexpress.co.uk/car-reviews/16544/renaultsport-clio-197. Same manufacturer and series, year gap 7. Arithmetic: estimate = comparable price £15,995.",
-    "method": "same manufacturer and series sourced comparable"
   },
   "aw-renault-f1-2003-renault": {
     "price": 473150,
@@ -2583,13 +2555,6 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceNote": "Estimate. No cited price was recorded for Opel Corsa B GrA. Comparable: Ford Escort RS1600 (Mk1) (rally-escort), auction £33,750, source https://www.iconicauctioneers.com/1970-ford-escort-rs1600-rec15996-1-nec-1125. Same series, year gap 23. Arithmetic: estimate = comparable price £33,750.",
     "method": "same series sourced comparable"
   },
-  "aw-opel-lf-opel-adam-r2": {
-    "price": 33750,
-    "priceBasis": "estimate",
-    "priceSourceUrl": "https://www.iconicauctioneers.com/1970-ford-escort-rs1600-rec15996-1-nec-1125",
-    "priceNote": "Estimate. No cited price was recorded for Opel Adam R2. Comparable: Ford Escort RS1600 (Mk1) (rally-escort), auction £33,750, source https://www.iconicauctioneers.com/1970-ford-escort-rs1600-rec15996-1-nec-1125. Same series, year gap 44. Arithmetic: estimate = comparable price £33,750.",
-    "method": "same series sourced comparable"
-  },
   "aw-opel-opel-corsa-s1600-1": {
     "price": 33750,
     "priceBasis": "estimate",
@@ -2728,13 +2693,6 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceBasis": "estimate",
     "priceSourceUrl": "https://www.autozine.org/Archive/BMW/old/M3_E46.html",
     "priceNote": "Estimate. No cited price was recorded for BMW M3 E46 GTR By Ceky Performance. Comparable: BMW M3 E46 (road-bmw-m3-e46), list £38,500, source https://www.autozine.org/Archive/BMW/old/M3_E46.html. Same manufacturer and series, year gap 0. Arithmetic: estimate = comparable price £38,500.",
-    "method": "same manufacturer and series sourced comparable"
-  },
-  "aw-bmw-tgn-bmw-m140i-2019": {
-    "price": 56635,
-    "priceBasis": "estimate",
-    "priceSourceUrl": "https://www.autocar.co.uk/car-news/new-cars/new-bmw-m3-and-m4-uk-pre-orders-top-200-cars",
-    "priceNote": "Estimate. No cited price was recorded for TGN BMW M140i 2019. Comparable: BMW M4 (road-bmw-m4), list £56,635, source https://www.autocar.co.uk/car-news/new-cars/new-bmw-m3-and-m4-uk-pre-orders-top-200-cars. Same manufacturer and series, year gap 5. Arithmetic: estimate = comparable price £56,635.",
     "method": "same manufacturer and series sourced comparable"
   },
   "aw-bmw-bmw-m2-g87-2023-prvvy-spec": {
@@ -3122,13 +3080,6 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceNote": "Estimate. No cited price was recorded for Porsche 991 Turbo S (992) VENOM SCL. Comparable: Porsche 718 Cayman S (road-porsche-718-cayman), list £48,834, source https://www.autocar.co.uk/car-news/motor-shows-beijing-motor-show/new-porsche-718-cayman-specifications-and-official-video. Same manufacturer and series, year gap 7. Arithmetic: estimate = comparable price £48,834.",
     "method": "same manufacturer and series sourced comparable"
   },
-  "aw-porsche-porsche-911-997-gt3-rs-2007": {
-    "price": 357992,
-    "priceBasis": "estimate",
-    "priceSourceUrl": "https://newsroom.porsche.com/en/products/porsche-911-gt3-r-new-11013-11014.html",
-    "priceNote": "Estimate. No cited price was recorded for Porsche 911 (997) GT3 RS 2007. Comparable: Porsche 911 GT3 R 2016 (rec-gt3-porsche-911-gt3-r-2016), list £357,992, source https://newsroom.porsche.com/en/products/porsche-911-gt3-r-new-11013-11014.html. Same manufacturer and series, year gap 9. Arithmetic: estimate = comparable price £357,992.",
-    "method": "same manufacturer and series sourced comparable"
-  },
   "aw-porsche-porsche-cayenne-coupe-turbo-gt": {
     "price": 357992,
     "priceBasis": "estimate",
@@ -3374,6 +3325,13 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceNote": "Estimate. No cited price was recorded for Lamborghini Murcielago Manual LP-640s. Comparable: Lamborghini Huracan LP 610-4 (road-lamborghini-huracan), list £180,720, source https://www.pressandjournal.co.uk/fp/lifestyle/motors/896310/lamborghini-ever-create-entry-level-model-huracan/. Same manufacturer and series, year gap 8. Arithmetic: estimate = comparable price £180,720.",
     "method": "same manufacturer and series sourced comparable"
   },
+  "aw-lamborghini-lamborghini-huracan-lp610-4-mansory": {
+    "price": 180720,
+    "priceBasis": "estimate",
+    "priceSourceUrl": "https://www.pressandjournal.co.uk/fp/lifestyle/motors/896310/lamborghini-ever-create-entry-level-model-huracan/",
+    "priceNote": "Estimate. No cited price was recorded for Lamborghini Huracán LP610-4 Mansory. Comparable: Lamborghini Huracan LP 610-4 (road-lamborghini-huracan), list £180,720, source https://www.pressandjournal.co.uk/fp/lifestyle/motors/896310/lamborghini-ever-create-entry-level-model-huracan/. Same manufacturer and series, year gap 0. Arithmetic: estimate = comparable price £180,720.",
+    "method": "same manufacturer and series sourced comparable"
+  },
   "aw-lamborghini-lamborghini-aventador-sv-sparko-tuned": {
     "price": 180720,
     "priceBasis": "estimate",
@@ -3423,11 +3381,25 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceNote": "Estimate. No cited price was recorded for Pagani Zonda LM Race Car. Comparable: Nissan GT-R GT3 (gt-nissan-gtr-gt3), list £248,675, source https://www.nismo.co.jp/en/news_list/2012/news_flash/110009.html. Same series, year gap 11. Arithmetic: estimate = comparable price £248,675.",
     "method": "same series sourced comparable"
   },
+  "aw-pagani-pagani-zonda-riviera": {
+    "price": 154900,
+    "priceBasis": "estimate",
+    "priceSourceUrl": "https://www.autocar.co.uk/car-news/motor-shows-geneva-motor-show/aston-martin-db11-video-analysis-full-tech-details-prices-and",
+    "priceNote": "Estimate. No cited price was recorded for Pagani Zonda Riviera. Comparable: Aston Martin DB11 (road-aston-db11), list £154,900, source https://www.autocar.co.uk/car-news/motor-shows-geneva-motor-show/aston-martin-db11-video-analysis-full-tech-details-prices-and. Same series, year gap 0. Arithmetic: estimate = comparable price £154,900.",
+    "method": "same series sourced comparable"
+  },
   "aw-pagani-pagani-zonda-jc": {
     "price": 21995,
     "priceBasis": "estimate",
     "priceSourceUrl": "https://www.autocar.co.uk/car-news/new-cars/new-ford-focus-st-21995",
     "priceNote": "Estimate. No cited price was recorded for Pagani Zonda JC. Comparable: Ford Focus ST (road-ford-focus-st), list £21,995, source https://www.autocar.co.uk/car-news/new-cars/new-ford-focus-st-21995. Same series, year gap 0. Arithmetic: estimate = comparable price £21,995.",
+    "method": "same series sourced comparable"
+  },
+  "aw-pagani-pagani-zonda-uno": {
+    "price": 24995,
+    "priceBasis": "estimate",
+    "priceSourceUrl": "https://media.toyota.co.uk/toyota-gt-86-passion-from-just-24995/",
+    "priceNote": "Estimate. No cited price was recorded for Pagani Zonda Uno. Comparable: Toyota GT86 (road-toyota-gt86), list £24,995, source https://media.toyota.co.uk/toyota-gt-86-passion-from-just-24995/. Same series, year gap 0. Arithmetic: estimate = comparable price £24,995.",
     "method": "same series sourced comparable"
   },
   "aw-pagani-pagani-utopia-2": {
@@ -3444,18 +3416,18 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceNote": "Estimate. No cited price was recorded for Pagani Huayra Corse Clienti. Comparable: Mazda MX-5 NA (road-mazda-mx5-na), auction £6,612, source https://www.classiccarreviews.co.uk/values/mazda/mx-5/na/. Same series. Arithmetic: estimate = comparable price £6,612.",
     "method": "same series sourced comparable"
   },
-  "aw-pagani-pagani-zonda-f-roadster": {
-    "price": 19995,
-    "priceBasis": "estimate",
-    "priceSourceUrl": "https://www.autocar.co.uk/car-news/new-cars/return-hot-hatch-king",
-    "priceNote": "Estimate. No cited price was recorded for Pagani Zonda F Roadster. Comparable: Volkswagen Golf GTI Mk5 (road-vw-golf5-gti), list £19,995, source https://www.autocar.co.uk/car-news/new-cars/return-hot-hatch-king. Same series, year gap 0. Arithmetic: estimate = comparable price £19,995.",
-    "method": "same series sourced comparable"
-  },
   "aw-pagani-pagani-zonda-cinque-roadster-3": {
     "price": 15995,
     "priceBasis": "estimate",
     "priceSourceUrl": "https://www.autoexpress.co.uk/car-reviews/16544/renaultsport-clio-197",
     "priceNote": "Estimate. No cited price was recorded for Pagani Zonda Cinque Roadster. Comparable: Renault Clio III RS (road-renault-clio-iii-rs), list £15,995, source https://www.autoexpress.co.uk/car-reviews/16544/renaultsport-clio-197. Same series, year gap 0. Arithmetic: estimate = comparable price £15,995.",
+    "method": "same series sourced comparable"
+  },
+  "aw-pagani-pagani-zonda-by-mileson": {
+    "price": 19355,
+    "priceBasis": "estimate",
+    "priceSourceUrl": "https://www.parkers.co.uk/vauxhall/corsa/vxr/review/",
+    "priceNote": "Estimate. No cited price was recorded for Pagani Zonda by mileson. Comparable: Vauxhall Corsa VXR (road-vauxhall-corsa-vxr), list £19,355, source https://www.parkers.co.uk/vauxhall/corsa/vxr/review/. Same series, year gap 0. Arithmetic: estimate = comparable price £19,355.",
     "method": "same series sourced comparable"
   },
   "aw-pagani-pagani-zonda-kiryu": {
@@ -3470,6 +3442,13 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceBasis": "estimate",
     "priceSourceUrl": "https://www.nismo.co.jp/en/news_list/2012/news_flash/110009.html",
     "priceNote": "Estimate. No cited price was recorded for Pagani Zonda C12R | HSBC Sports. Comparable: Nissan GT-R GT3 (gt-nissan-gtr-gt3), list £248,675, source https://www.nismo.co.jp/en/news_list/2012/news_flash/110009.html. Same series, year gap 11. Arithmetic: estimate = comparable price £248,675.",
+    "method": "same series sourced comparable"
+  },
+  "aw-pagani-2007-pagani-zonda-f-clubsport-split-wing": {
+    "price": 14995,
+    "priceBasis": "estimate",
+    "priceSourceUrl": "https://www.am-online.com/news/2007/4/12/new-hot-peugeot-207/14635/",
+    "priceNote": "Estimate. No cited price was recorded for Pagani Zonda F Clubsport - Split Wing. Comparable: Peugeot 207 RC (road-peugeot-207-rc), list £14,995, source https://www.am-online.com/news/2007/4/12/new-hot-peugeot-207/14635/. Same series, year gap 0. Arithmetic: estimate = comparable price £14,995.",
     "method": "same series sourced comparable"
   },
   "aw-pagani-pagani-zonda-hp-barchetta-1": {
@@ -3731,6 +3710,13 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceNote": "Estimate. No cited price was recorded for Abarth 124 RGT 2018. Comparable: Ford Escort RS1600 (Mk1) (rally-escort), auction £33,750, source https://www.iconicauctioneers.com/1970-ford-escort-rs1600-rec15996-1-nec-1125. Same series, year gap 48. Arithmetic: estimate = comparable price £33,750.",
     "method": "same series sourced comparable"
   },
+  "aw-abarth-gtc60-abarth-simca-2000-gt": {
+    "price": 248675,
+    "priceBasis": "estimate",
+    "priceSourceUrl": "https://www.nismo.co.jp/en/news_list/2012/news_flash/110009.html",
+    "priceNote": "Estimate. No cited price was recorded for Abarth Simca 2000 GT GTC60. Comparable: Nissan GT-R GT3 (gt-nissan-gtr-gt3), list £248,675, source https://www.nismo.co.jp/en/news_list/2012/news_flash/110009.html. Same series, year gap 48. Arithmetic: estimate = comparable price £248,675.",
+    "method": "same series sourced comparable"
+  },
   "aw-abarth-abarth-punto-competizione-variant": {
     "price": 16100,
     "priceBasis": "estimate",
@@ -3794,13 +3780,6 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceNote": "Estimate. No cited price was recorded for Fiat 131 Abarth Gr.4. Comparable: Ford Escort RS1600 (Mk1) (rally-escort), auction £33,750, source https://www.iconicauctioneers.com/1970-ford-escort-rs1600-rec15996-1-nec-1125. Same series, year gap 6. Arithmetic: estimate = comparable price £33,750.",
     "method": "same series sourced comparable"
   },
-  "aw-fiat-lf-fiat-abarth-124-r-gt": {
-    "price": 33750,
-    "priceBasis": "estimate",
-    "priceSourceUrl": "https://www.iconicauctioneers.com/1970-ford-escort-rs1600-rec15996-1-nec-1125",
-    "priceNote": "Estimate. No cited price was recorded for Fiat Abarth 124 R-GT. Comparable: Ford Escort RS1600 (Mk1) (rally-escort), auction £33,750, source https://www.iconicauctioneers.com/1970-ford-escort-rs1600-rec15996-1-nec-1125. Same series, year gap 45. Arithmetic: estimate = comparable price £33,750.",
-    "method": "same series sourced comparable"
-  },
   "aw-fiat-fiat-1500": {
     "price": 6612,
     "priceBasis": "estimate",
@@ -3813,6 +3792,13 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceBasis": "estimate",
     "priceSourceUrl": "https://www.pistonheads.com/news/ph-italian-cars/maserati-mc20--official/43052",
     "priceNote": "Estimate. No cited price was recorded for Fiat uno TPCA C1. Comparable: Maserati MC20 (road-maserati-mc20), list £187,230, source https://www.pistonheads.com/news/ph-italian-cars/maserati-mc20--official/43052. Same series, year gap 0. Arithmetic: estimate = comparable price £187,230.",
+    "method": "same series sourced comparable"
+  },
+  "aw-fiat-fiat-126-cup": {
+    "price": 62666,
+    "priceBasis": "estimate",
+    "priceSourceUrl": "https://www.evo.co.uk/best-cars/208085/best-1980s-cars-iconic-fast-cars-from-the-decade-of-excess",
+    "priceNote": "Estimate. No cited price was recorded for FIAT 126 CUP. Comparable: Ferrari Testarossa (road-ferrari-testarossa), list £62,666, source https://www.evo.co.uk/best-cars/208085/best-1980s-cars-iconic-fast-cars-from-the-decade-of-excess. Same series, year gap 4. Arithmetic: estimate = comparable price £62,666.",
     "method": "same series sourced comparable"
   },
   "aw-fiat-fiat-x19-dallara-1": {
@@ -3834,6 +3820,13 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceBasis": "estimate",
     "priceSourceUrl": "https://bringatrailer.com/listing/1965-alfa-romeo-giulia-sprint-gta-4/",
     "priceNote": "Estimate. No cited price was recorded for Fiat 131 Mirafiori 1600 Special. Comparable: Alfa Romeo GTA (road-alfa-gta), auction £123,544, source https://bringatrailer.com/listing/1965-alfa-romeo-giulia-sprint-gta-4/. Same series, year gap 9. Arithmetic: estimate = comparable price £123,544.",
+    "method": "same series sourced comparable"
+  },
+  "aw-fiat-fiat-uno-way-tp": {
+    "price": 19355,
+    "priceBasis": "estimate",
+    "priceSourceUrl": "https://www.parkers.co.uk/vauxhall/corsa/vxr/review/",
+    "priceNote": "Estimate. No cited price was recorded for Fiat Uno Way TP. Comparable: Vauxhall Corsa VXR (road-vauxhall-corsa-vxr), list £19,355, source https://www.parkers.co.uk/vauxhall/corsa/vxr/review/. Same series, year gap 0. Arithmetic: estimate = comparable price £19,355.",
     "method": "same series sourced comparable"
   },
   "aw-fiat-fiat-uno-formula-turbo": {
@@ -3863,13 +3856,6 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceSourceUrl": "https://media.toyota.co.uk/toyota-announce-pricing-and-specification-details-for-the-new-gr86-coupe/",
     "priceNote": "Estimate. No cited price was recorded for Fiat Uno Fire. Comparable: Toyota GR86 (road-toyota-gr86), list £29,995, source https://media.toyota.co.uk/toyota-announce-pricing-and-specification-details-for-the-new-gr86-coupe/. Same series, year gap 0. Arithmetic: estimate = comparable price £29,995.",
     "method": "same series sourced comparable"
-  },
-  "aw-mini-mini-cooper-s-r53": {
-    "price": 20995,
-    "priceBasis": "estimate",
-    "priceSourceUrl": "https://www.motoringfile.com/2008/07/16/mini-john-cooper-works-an-introduction-uk/",
-    "priceNote": "Estimate. No cited price was recorded for Mini Cooper S R53. Comparable: MINI Cooper JCW (hh-mini-jcw), list £20,995, source https://www.motoringfile.com/2008/07/16/mini-john-cooper-works-an-introduction-uk/. Same manufacturer and series, year gap 11. Arithmetic: estimate = comparable price £20,995.",
-    "method": "same manufacturer and series sourced comparable"
   },
   "aw-mini-uk-street-mods-mini-john-cooper-works-gp-2021": {
     "price": 20995,
@@ -3904,13 +3890,6 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceBasis": "estimate",
     "priceSourceUrl": "https://www.motoringfile.com/2008/07/16/mini-john-cooper-works-an-introduction-uk/",
     "priceNote": "Estimate. No cited price was recorded for Mini John Cooper Works GP Éléna. Comparable: MINI Cooper JCW (hh-mini-jcw), list £20,995, source https://www.motoringfile.com/2008/07/16/mini-john-cooper-works-an-introduction-uk/. Same manufacturer and series, year gap 6. Arithmetic: estimate = comparable price £20,995.",
-    "method": "same manufacturer and series sourced comparable"
-  },
-  "aw-mini-mini-cooper-s-r56": {
-    "price": 20995,
-    "priceBasis": "estimate",
-    "priceSourceUrl": "https://www.motoringfile.com/2008/07/16/mini-john-cooper-works-an-introduction-uk/",
-    "priceNote": "Estimate. No cited price was recorded for Mini Cooper S R56. Comparable: MINI Cooper JCW (hh-mini-jcw), list £20,995, source https://www.motoringfile.com/2008/07/16/mini-john-cooper-works-an-introduction-uk/. Same manufacturer and series, year gap 3. Arithmetic: estimate = comparable price £20,995.",
     "method": "same manufacturer and series sourced comparable"
   },
   "aw-mini-austin-mini-cooper-s-1000-group-2-edited": {
@@ -3962,13 +3941,6 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceNote": "Estimate. No cited price was recorded for Mini John Cooper GP 2020 Trackday. Comparable: MINI Cooper JCW (hh-mini-jcw), list £20,995, source https://www.motoringfile.com/2008/07/16/mini-john-cooper-works-an-introduction-uk/. Same manufacturer and series, year gap 6. Arithmetic: estimate = comparable price £20,995.",
     "method": "same manufacturer and series sourced comparable"
   },
-  "aw-mini-austin-mini-cooper-s-1275cc": {
-    "price": 20995,
-    "priceBasis": "estimate",
-    "priceSourceUrl": "https://www.motoringfile.com/2008/07/16/mini-john-cooper-works-an-introduction-uk/",
-    "priceNote": "Estimate. No cited price was recorded for Austin Mini Cooper S 1275cc. Comparable: MINI Cooper JCW (hh-mini-jcw), list £20,995, source https://www.motoringfile.com/2008/07/16/mini-john-cooper-works-an-introduction-uk/. Same manufacturer and series, year gap 49. Arithmetic: estimate = comparable price £20,995.",
-    "method": "same manufacturer and series sourced comparable"
-  },
   "aw-mini-t1-mini-johncooperworks-dakar": {
     "price": 33750,
     "priceBasis": "estimate",
@@ -4009,13 +3981,6 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceBasis": "estimate",
     "priceSourceUrl": "https://www.classiccarreviews.co.uk/values/mazda/mx-5/na/",
     "priceNote": "Estimate. No cited price was recorded for Mazda RX-7 \"Enchanter\". Comparable: Mazda MX-5 NA (road-mazda-mx5-na), auction £6,612, source https://www.classiccarreviews.co.uk/values/mazda/mx-5/na/. Same manufacturer and series, year gap 6. Arithmetic: estimate = comparable price £6,612.",
-    "method": "same manufacturer and series sourced comparable"
-  },
-  "aw-mazda-rx-7-drift": {
-    "price": 6612,
-    "priceBasis": "estimate",
-    "priceSourceUrl": "https://www.classiccarreviews.co.uk/values/mazda/mx-5/na/",
-    "priceNote": "Estimate. No cited price was recorded for Mazda RX-7 Drift. Comparable: Mazda MX-5 NA (road-mazda-mx5-na), auction £6,612, source https://www.classiccarreviews.co.uk/values/mazda/mx-5/na/. Same manufacturer and series, year gap 1. Arithmetic: estimate = comparable price £6,612.",
     "method": "same manufacturer and series sourced comparable"
   },
   "aw-mazda-mazda-rx-7-fc3s-infini-iii-tuned": {
@@ -4072,13 +4037,6 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceBasis": "estimate",
     "priceSourceUrl": "https://uk.mazda-press.com/news/2015/all-new-mazda-mx-5--pricing-and-specification-announced/",
     "priceNote": "Estimate. No cited price was recorded for Mazda Atenza CUP. Comparable: Mazda MX-5 ND (road-mazda-mx5-nd), list £18,495, source https://uk.mazda-press.com/news/2015/all-new-mazda-mx-5--pricing-and-specification-announced/. Same manufacturer and series, year gap 1. Arithmetic: estimate = comparable price £18,495.",
-    "method": "same manufacturer and series sourced comparable"
-  },
-  "aw-mazda-mazda-rx-7-fd3s-vertex-ridge-uyut-spec": {
-    "price": 21995,
-    "priceBasis": "estimate",
-    "priceSourceUrl": "https://www.autocar.co.uk/car-news/from-the-archive/greatest-road-tests-ever-mazda-rx-8",
-    "priceNote": "Estimate. No cited price was recorded for Mazda RX-7 (FD3S) Vertex Ridge (UYUT Spec). Comparable: Mazda RX-8 (road-mazda-rx8), list £21,995, source https://www.autocar.co.uk/car-news/from-the-archive/greatest-road-tests-ever-mazda-rx-8. Same manufacturer and series, year gap 5. Arithmetic: estimate = comparable price £21,995.",
     "method": "same manufacturer and series sourced comparable"
   },
   "aw-mazda-mazda-rx-7-abflug-ver-gtm": {
@@ -4193,6 +4151,13 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceNote": "Estimate. No cited price was recorded for TGN Jaguar XE-S 2015. Comparable: Jaguar XE SV Project 8 (road-jaguar-project-8), list £149,995, source https://www.evo.co.uk/news/19419/592bhp-jaguar-xe-sv-project-8-pics-specs-and-149k-price-tag. Same manufacturer and series, year gap 3. Arithmetic: estimate = comparable price £149,995.",
     "method": "same manufacturer and series sourced comparable"
   },
+  "aw-jaguar-jaguar-xkr-gt2-1": {
+    "price": 248675,
+    "priceBasis": "estimate",
+    "priceSourceUrl": "https://www.nismo.co.jp/en/news_list/2012/news_flash/110009.html",
+    "priceNote": "Estimate. No cited price was recorded for Jaguar XKR GT2. Comparable: Nissan GT-R GT3 (gt-nissan-gtr-gt3), list £248,675, source https://www.nismo.co.jp/en/news_list/2012/news_flash/110009.html. Same series, year gap 3. Arithmetic: estimate = comparable price £248,675.",
+    "method": "same series sourced comparable"
+  },
   "aw-jaguar-atcc-60-64-appendix-jaguar-mk2-41": {
     "price": 149995,
     "priceBasis": "estimate",
@@ -4233,6 +4198,13 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceBasis": "estimate",
     "priceSourceUrl": "https://www.evo.co.uk/land-rover/defender/203063/2021-land-rover-defender-upgrades-new-six-cylinder-diesels-to-replace",
     "priceNote": "Estimate. No cited price was recorded for Range Rover SVAutobiography ∣ 𝙂𝙞𝙤𝙧𝙜𝙞𝙆𝟬. Comparable: Land Rover Defender 2021 (offroad-defender-2021), list £43,625, source https://www.evo.co.uk/land-rover/defender/203063/2021-land-rover-defender-upgrades-new-six-cylinder-diesels-to-replace. Same manufacturer and series, year gap 7. Arithmetic: estimate = comparable price £43,625.",
+    "method": "same manufacturer and series sourced comparable"
+  },
+  "aw-land-rover-range-rover-sv-no-hesi-spec": {
+    "price": 43625,
+    "priceBasis": "estimate",
+    "priceSourceUrl": "https://www.evo.co.uk/land-rover/defender/203063/2021-land-rover-defender-upgrades-new-six-cylinder-diesels-to-replace",
+    "priceNote": "Estimate. No cited price was recorded for Range Rover SV | No Hesi Spec. Comparable: Land Rover Defender 2021 (offroad-defender-2021), list £43,625, source https://www.evo.co.uk/land-rover/defender/203063/2021-land-rover-defender-upgrades-new-six-cylinder-diesels-to-replace. Same manufacturer and series, year gap 1. Arithmetic: estimate = comparable price £43,625.",
     "method": "same manufacturer and series sourced comparable"
   },
   "aw-land-rover-range-rover-sva": {
@@ -4319,11 +4291,25 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceNote": "Estimate. No cited price was recorded for Jeep TrackHawk 2021 | SXD. Comparable: Jeep Wrangler Rubicon (2012) (offroad-jeep-wrangler-rubicon), list £22,045, source https://www.topgear.com/car-reviews/jeep/wrangler-hard-top-2011/36-v6-rubicon-2dr-auto/first-drive. Same manufacturer and series, year gap 9. Arithmetic: estimate = comparable price £22,045.",
     "method": "same manufacturer and series sourced comparable"
   },
+  "aw-jeep-jeep-trackhawk-no-hesi-tuned": {
+    "price": 22045,
+    "priceBasis": "estimate",
+    "priceSourceUrl": "https://www.topgear.com/car-reviews/jeep/wrangler-hard-top-2011/36-v6-rubicon-2dr-auto/first-drive",
+    "priceNote": "Estimate. No cited price was recorded for Jeep Trackhawk | No Hesi Tuned. Comparable: Jeep Wrangler Rubicon (2012) (offroad-jeep-wrangler-rubicon), list £22,045, source https://www.topgear.com/car-reviews/jeep/wrangler-hard-top-2011/36-v6-rubicon-2dr-auto/first-drive. Same manufacturer and series, year gap 6. Arithmetic: estimate = comparable price £22,045.",
+    "method": "same manufacturer and series sourced comparable"
+  },
   "aw-jeep-jeep-grand-cherokee-srt-700hp": {
     "price": 22045,
     "priceBasis": "estimate",
     "priceSourceUrl": "https://www.topgear.com/car-reviews/jeep/wrangler-hard-top-2011/36-v6-rubicon-2dr-auto/first-drive",
     "priceNote": "Estimate. No cited price was recorded for Jeep Grand Cherokee SRT 700HP. Comparable: Jeep Wrangler Rubicon (2012) (offroad-jeep-wrangler-rubicon), list £22,045, source https://www.topgear.com/car-reviews/jeep/wrangler-hard-top-2011/36-v6-rubicon-2dr-auto/first-drive. Same manufacturer and series, year gap 6. Arithmetic: estimate = comparable price £22,045.",
+    "method": "same manufacturer and series sourced comparable"
+  },
+  "aw-jeep-jeep-trackhawk-prvvy": {
+    "price": 22045,
+    "priceBasis": "estimate",
+    "priceSourceUrl": "https://www.topgear.com/car-reviews/jeep/wrangler-hard-top-2011/36-v6-rubicon-2dr-auto/first-drive",
+    "priceNote": "Estimate. No cited price was recorded for Jeep Trackhawk | Prvvy. Comparable: Jeep Wrangler Rubicon (2012) (offroad-jeep-wrangler-rubicon), list £22,045, source https://www.topgear.com/car-reviews/jeep/wrangler-hard-top-2011/36-v6-rubicon-2dr-auto/first-drive. Same manufacturer and series, year gap 6. Arithmetic: estimate = comparable price £22,045.",
     "method": "same manufacturer and series sourced comparable"
   },
   "aw-jeep-jeep-grand-cherokee-hennessey": {
@@ -4340,11 +4326,25 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceNote": "Estimate. No cited price was recorded for Jeep Grand Cherokee Trackhawk | QUAN Edition. Comparable: Jeep Wrangler Rubicon (2012) (offroad-jeep-wrangler-rubicon), list £22,045, source https://www.topgear.com/car-reviews/jeep/wrangler-hard-top-2011/36-v6-rubicon-2dr-auto/first-drive. Same manufacturer and series, year gap 6. Arithmetic: estimate = comparable price £22,045.",
     "method": "same manufacturer and series sourced comparable"
   },
+  "aw-jeep-jeep-trackhawk": {
+    "price": 22045,
+    "priceBasis": "estimate",
+    "priceSourceUrl": "https://www.topgear.com/car-reviews/jeep/wrangler-hard-top-2011/36-v6-rubicon-2dr-auto/first-drive",
+    "priceNote": "Estimate. No cited price was recorded for Jeep Trackhawk. Comparable: Jeep Wrangler Rubicon (2012) (offroad-jeep-wrangler-rubicon), list £22,045, source https://www.topgear.com/car-reviews/jeep/wrangler-hard-top-2011/36-v6-rubicon-2dr-auto/first-drive. Same manufacturer and series, year gap 6. Arithmetic: estimate = comparable price £22,045.",
+    "method": "same manufacturer and series sourced comparable"
+  },
   "aw-jeep-jeep-trackhawk-stage-3-zedit-hesi": {
     "price": 22045,
     "priceBasis": "estimate",
     "priceSourceUrl": "https://www.topgear.com/car-reviews/jeep/wrangler-hard-top-2011/36-v6-rubicon-2dr-auto/first-drive",
     "priceNote": "Estimate. No cited price was recorded for Jeep Trackhawk Stage 3 zEdit HESI. Comparable: Jeep Wrangler Rubicon (2012) (offroad-jeep-wrangler-rubicon), list £22,045, source https://www.topgear.com/car-reviews/jeep/wrangler-hard-top-2011/36-v6-rubicon-2dr-auto/first-drive. Same manufacturer and series. Arithmetic: estimate = comparable price £22,045.",
+    "method": "same manufacturer and series sourced comparable"
+  },
+  "aw-jeep-jeep-trackhawk-prvvy-redd-tuned": {
+    "price": 22045,
+    "priceBasis": "estimate",
+    "priceSourceUrl": "https://www.topgear.com/car-reviews/jeep/wrangler-hard-top-2011/36-v6-rubicon-2dr-auto/first-drive",
+    "priceNote": "Estimate. No cited price was recorded for Jeep Trackhawk | Prvvy & Redd Tuned. Comparable: Jeep Wrangler Rubicon (2012) (offroad-jeep-wrangler-rubicon), list £22,045, source https://www.topgear.com/car-reviews/jeep/wrangler-hard-top-2011/36-v6-rubicon-2dr-auto/first-drive. Same manufacturer and series, year gap 6. Arithmetic: estimate = comparable price £22,045.",
     "method": "same manufacturer and series sourced comparable"
   },
   "aw-gmc-gmc_sierra_4x4_supercharged_mrndes": {
@@ -4373,6 +4373,13 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceBasis": "estimate",
     "priceSourceUrl": "https://www.topgear.com/car-reviews/jeep/wrangler-hard-top-2011/36-v6-rubicon-2dr-auto/first-drive",
     "priceNote": "Estimate. No cited price was recorded for GMC Typhoon. Comparable: Jeep Wrangler Rubicon (2012) (offroad-jeep-wrangler-rubicon), list £22,045, source https://www.topgear.com/car-reviews/jeep/wrangler-hard-top-2011/36-v6-rubicon-2dr-auto/first-drive. Same series, year gap 21. Arithmetic: estimate = comparable price £22,045.",
+    "method": "same series sourced comparable"
+  },
+  "aw-gmc-gmc-tyhpoon-drift": {
+    "price": 22045,
+    "priceBasis": "estimate",
+    "priceSourceUrl": "https://www.topgear.com/car-reviews/jeep/wrangler-hard-top-2011/36-v6-rubicon-2dr-auto/first-drive",
+    "priceNote": "Estimate. No cited price was recorded for GMC Tyhpoon Drift. Comparable: Jeep Wrangler Rubicon (2012) (offroad-jeep-wrangler-rubicon), list £22,045, source https://www.topgear.com/car-reviews/jeep/wrangler-hard-top-2011/36-v6-rubicon-2dr-auto/first-drive. Same series, year gap 21. Arithmetic: estimate = comparable price £22,045.",
     "method": "same series sourced comparable"
   },
   "aw-gmc-gmc-vandura-1500": {
@@ -4415,6 +4422,13 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceBasis": "estimate",
     "priceSourceUrl": "https://www.evo.co.uk/bmw/z4/ford-ranger-raptor-review-fords-baja-bashing-pickup-finally-comes-to-blighty",
     "priceNote": "Estimate. No cited price was recorded for GMC Syclone AWD. Comparable: Ford Ranger Raptor (offroad-ford-ranger-raptor), list £48,785, source https://www.evo.co.uk/bmw/z4/ford-ranger-raptor-review-fords-baja-bashing-pickup-finally-comes-to-blighty. Same series. Arithmetic: estimate = comparable price £48,785.",
+    "method": "same series sourced comparable"
+  },
+  "aw-gmc-gmc-syclone-drift-1": {
+    "price": 48785,
+    "priceBasis": "estimate",
+    "priceSourceUrl": "https://www.evo.co.uk/bmw/z4/ford-ranger-raptor-review-fords-baja-bashing-pickup-finally-comes-to-blighty",
+    "priceNote": "Estimate. No cited price was recorded for GMC Syclone Drift. Comparable: Ford Ranger Raptor (offroad-ford-ranger-raptor), list £48,785, source https://www.evo.co.uk/bmw/z4/ford-ranger-raptor-review-fords-baja-bashing-pickup-finally-comes-to-blighty. Same series. Arithmetic: estimate = comparable price £48,785.",
     "method": "same series sourced comparable"
   },
   "aw-aston-martin-aston-martin-valkyrie-amr-track-performance-pack-1": {
@@ -4760,13 +4774,6 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceNote": "Estimate. No cited price was recorded for Subaru Impreza WRX STi GRB HK51 P1 retune. Comparable: Subaru BRZ (road-subaru-brz), list £24,995, source https://www.testdriven.co.uk/subaru-brz-prices-to-range-from-24995-to-27995/. Same manufacturer and series, year gap 7. Arithmetic: estimate = comparable price £24,995.",
     "method": "same manufacturer and series sourced comparable"
   },
-  "aw-subaru-subaru-brz-tuned-1": {
-    "price": 24995,
-    "priceBasis": "estimate",
-    "priceSourceUrl": "https://www.testdriven.co.uk/subaru-brz-prices-to-range-from-24995-to-27995/",
-    "priceNote": "Estimate. No cited price was recorded for Subaru BRZ Tuned. Comparable: Subaru BRZ (road-subaru-brz), list £24,995, source https://www.testdriven.co.uk/subaru-brz-prices-to-range-from-24995-to-27995/. Same manufacturer and series, year gap 0. Arithmetic: estimate = comparable price £24,995.",
-    "method": "same manufacturer and series sourced comparable"
-  },
   "aw-subaru-subaru-impreza-wrx-bhp-sti-clone-1": {
     "price": 24995,
     "priceBasis": "estimate",
@@ -5082,13 +5089,6 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceNote": "Estimate. No cited price was recorded for Volvo 740 Robert Åhäll M50. Comparable: Mazda MX-5 NA (road-mazda-mx5-na), auction £6,612, source https://www.classiccarreviews.co.uk/values/mazda/mx-5/na/. Same series, year gap 1. Arithmetic: estimate = comparable price £6,612.",
     "method": "same series sourced comparable"
   },
-  "aw-volvo-volvo-122s-saloon-grpe-1967": {
-    "price": 123544,
-    "priceBasis": "estimate",
-    "priceSourceUrl": "https://bringatrailer.com/listing/1965-alfa-romeo-giulia-sprint-gta-4/",
-    "priceNote": "Estimate. No cited price was recorded for Volvo 122s Saloon GrpE 1967. Comparable: Alfa Romeo GTA (road-alfa-gta), auction £123,544, source https://bringatrailer.com/listing/1965-alfa-romeo-giulia-sprint-gta-4/. Same series, year gap 2. Arithmetic: estimate = comparable price £123,544.",
-    "method": "same series sourced comparable"
-  },
   "aw-volvo-volvo-s40-btcc-1997": {
     "price": 19695,
     "priceBasis": "estimate",
@@ -5171,13 +5171,6 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceBasis": "estimate",
     "priceSourceUrl": "https://media.toyota.co.uk/pricing-announcement-puts-toyotas-gr-yaris-on-track-for-launch/",
     "priceNote": "Estimate. No cited price was recorded for Volvo V60 | Hugo. Comparable: Toyota GR Yaris 1st Edition RZ High Performance '20 (hh-s-gr-yaris), list £33,495, source https://media.toyota.co.uk/pricing-announcement-puts-toyotas-gr-yaris-on-track-for-launch/. Same series, year gap 0. Arithmetic: estimate = comparable price £33,495.",
-    "method": "same series sourced comparable"
-  },
-  "aw-volvo-volvo-amazon-123gt": {
-    "price": 123544,
-    "priceBasis": "estimate",
-    "priceSourceUrl": "https://bringatrailer.com/listing/1965-alfa-romeo-giulia-sprint-gta-4/",
-    "priceNote": "Estimate. No cited price was recorded for Volvo Amazon 123GT. Comparable: Alfa Romeo GTA (road-alfa-gta), auction £123,544, source https://bringatrailer.com/listing/1965-alfa-romeo-giulia-sprint-gta-4/. Same series, year gap 2. Arithmetic: estimate = comparable price £123,544.",
     "method": "same series sourced comparable"
   },
   "aw-volvo-volvo_850r-sedan_mrndes": {
@@ -5306,6 +5299,13 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceNote": "Estimate. No cited price was recorded for Maserati MC20 GT2. Comparable: Chevrolet Corvette Z06 GT3R 2024 (rec-gt3-chevrolet-corvette-z06-gt3r-2024), list £578,789, source https://www.autoweek.com/racing/more-racing/a42690966/corvette-z06-gt3r-breaks-cover-in-daytona-at-rolex-24/. Same series, year gap 0. Arithmetic: estimate = comparable price £578,789.",
     "method": "same series sourced comparable"
   },
+  "aw-maserati-wsc60-maserati-1513-1": {
+    "price": 403054,
+    "priceBasis": "estimate",
+    "priceSourceUrl": "https://www.24h-lemans.com/en/news/24-hours-of-le-mans-the-2026-lmp2-class-preview-60631",
+    "priceNote": "Estimate. No cited price was recorded for WSC60 Maserati 151/3. Comparable: Oreca 07 LMP2 (rec-endurance-oreca-07-lmp2), published-cap £403,054, source https://www.24h-lemans.com/en/news/24-hours-of-le-mans-the-2026-lmp2-class-preview-60631. Same series. Arithmetic: estimate = comparable price £403,054.",
+    "method": "same series sourced comparable"
+  },
   "aw-ruf-ruf-rgt-8-2011-2": {
     "price": 63500,
     "priceBasis": "estimate",
@@ -5353,13 +5353,6 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceBasis": "estimate",
     "priceSourceUrl": "https://www.lancasterinsurance.co.uk/news/2021/march/10/classic-cars-peugeot-205-gti/",
     "priceNote": "Estimate. No cited price was recorded for RUF Yellowbird Wind Tune. Comparable: Peugeot 205 GTI (hh-205), list £8,445, source https://www.lancasterinsurance.co.uk/news/2021/march/10/classic-cars-peugeot-205-gti/. Same series, year gap 1. Arithmetic: estimate = comparable price £8,445.",
-    "method": "same series sourced comparable"
-  },
-  "aw-ruf-ruf-rgt-42-16": {
-    "price": 19355,
-    "priceBasis": "estimate",
-    "priceSourceUrl": "https://www.parkers.co.uk/vauxhall/corsa/vxr/review/",
-    "priceNote": "Estimate. No cited price was recorded for RUF RGT 4.2 '16. Comparable: Vauxhall Corsa VXR (road-vauxhall-corsa-vxr), list £19,355, source https://www.parkers.co.uk/vauxhall/corsa/vxr/review/. Same series, year gap 0. Arithmetic: estimate = comparable price £19,355.",
     "method": "same series sourced comparable"
   },
   "aw-ruf-ruf-ctr3": {
@@ -5432,13 +5425,6 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceNote": "Estimate. No cited price was recorded for Porsche RUF Yellowbird Spec. Comparable: Mazda MX-5 NA (road-mazda-mx5-na), auction £6,612, source https://www.classiccarreviews.co.uk/values/mazda/mx-5/na/. Same series. Arithmetic: estimate = comparable price £6,612.",
     "method": "same series sourced comparable"
   },
-  "aw-shelby-shelby-cobra-427-sc-replica-tuned": {
-    "price": 123544,
-    "priceBasis": "estimate",
-    "priceSourceUrl": "https://bringatrailer.com/listing/1965-alfa-romeo-giulia-sprint-gta-4/",
-    "priceNote": "Estimate. No cited price was recorded for Shelby Cobra 427 S/C Replica Tuned. Comparable: Alfa Romeo GTA (road-alfa-gta), auction £123,544, source https://bringatrailer.com/listing/1965-alfa-romeo-giulia-sprint-gta-4/. Same series, year gap 5. Arithmetic: estimate = comparable price £123,544.",
-    "method": "same series sourced comparable"
-  },
   "aw-shelby-shelby-gt500-supersnake-roush": {
     "price": 21995,
     "priceBasis": "estimate",
@@ -5472,13 +5458,6 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceBasis": "estimate",
     "priceSourceUrl": "https://www.classiccarreviews.co.uk/values/mazda/mx-5/na/",
     "priceNote": "Estimate. No cited price was recorded for Shelby 289 Cobra. Comparable: Mazda MX-5 NA (road-mazda-mx5-na), auction £6,612, source https://www.classiccarreviews.co.uk/values/mazda/mx-5/na/. Same series. Arithmetic: estimate = comparable price £6,612.",
-    "method": "same series sourced comparable"
-  },
-  "aw-shelby-shelby-cobra-replica": {
-    "price": 123544,
-    "priceBasis": "estimate",
-    "priceSourceUrl": "https://bringatrailer.com/listing/1965-alfa-romeo-giulia-sprint-gta-4/",
-    "priceNote": "Estimate. No cited price was recorded for Shelby Cobra Replica. Comparable: Alfa Romeo GTA (road-alfa-gta), auction £123,544, source https://bringatrailer.com/listing/1965-alfa-romeo-giulia-sprint-gta-4/. Same series, year gap 0. Arithmetic: estimate = comparable price £123,544.",
     "method": "same series sourced comparable"
   },
   "aw-shelby-shelby-gt500-2007-kr": {
@@ -5612,6 +5591,13 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceBasis": "estimate",
     "priceSourceUrl": "https://www.caranddriver.com/reviews/a15101465/mercedes-amg-gt3-race-car-first-drive-review/",
     "priceNote": "Estimate. No cited price was recorded for Ginetta G40 GT5. Comparable: Mercedes-AMG GT3 (gt-mercedes-amg-gt3), list £310,427, source https://www.caranddriver.com/reviews/a15101465/mercedes-amg-gt3-race-car-first-drive-review/. Same series, year gap 3. Arithmetic: estimate = comparable price £310,427.",
+    "method": "same series sourced comparable"
+  },
+  "aw-ginetta-ginetta-g40-junior-5": {
+    "price": 57480,
+    "priceBasis": "estimate",
+    "priceSourceUrl": "https://www.autocar.co.uk/car-news/motor-shows-geneva-motor-show/geneva-motor-show-2010-audi-rs5",
+    "priceNote": "Estimate. No cited price was recorded for Ginetta G40 Junior. Comparable: Audi RS5 (road-audi-rs5), list £57,480, source https://www.autocar.co.uk/car-news/motor-shows-geneva-motor-show/geneva-motor-show-2010-audi-rs5. Same series, year gap 0. Arithmetic: estimate = comparable price £57,480.",
     "method": "same series sourced comparable"
   },
   "aw-ginetta-ginetta-g55-gt4-4": {
@@ -6748,25 +6734,11 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceNote": "Estimate. No cited price was recorded for Suzuki Swift Sport 2017 Track. Comparable: Aston Martin DB11 (road-aston-db11), list £154,900, source https://www.autocar.co.uk/car-news/motor-shows-geneva-motor-show/aston-martin-db11-video-analysis-full-tech-details-prices-and. Same series, year gap 0. Arithmetic: estimate = comparable price £154,900.",
     "method": "same series sourced comparable"
   },
-  "aw-suzuki-suzuki-swift-sport-2": {
-    "price": 27995,
-    "priceBasis": "estimate",
-    "priceSourceUrl": "https://www.hyundai.news/uk/articles/press-releases/hyundai-motor-uk-announces-i30-n-pricing-and-specifications.html",
-    "priceNote": "Estimate. No cited price was recorded for Suzuki Swift Sport. Comparable: Hyundai i30 N (road-hyundai-i30n), list £27,995, source https://www.hyundai.news/uk/articles/press-releases/hyundai-motor-uk-announces-i30-n-pricing-and-specifications.html. Same series, year gap 0. Arithmetic: estimate = comparable price £27,995.",
-    "method": "same series sourced comparable"
-  },
   "aw-suzuki-wrc-20-suzuki-sx4-tarmac": {
     "price": 33750,
     "priceBasis": "estimate",
     "priceSourceUrl": "https://www.iconicauctioneers.com/1970-ford-escort-rs1600-rec15996-1-nec-1125",
     "priceNote": "Estimate. No cited price was recorded for WRC 2.0 Suzuki SX4 TARMAC. Comparable: Ford Escort RS1600 (Mk1) (rally-escort), auction £33,750, source https://www.iconicauctioneers.com/1970-ford-escort-rs1600-rec15996-1-nec-1125. Same series, year gap 37. Arithmetic: estimate = comparable price £33,750.",
-    "method": "same series sourced comparable"
-  },
-  "aw-suzuki-suzuki-cappuccino-ea11r": {
-    "price": 45705,
-    "priceBasis": "estimate",
-    "priceSourceUrl": "https://www.autocar.co.uk/car-news/history-audi-rs2-picture-special",
-    "priceNote": "Estimate. No cited price was recorded for Suzuki Cappuccino (EA11R). Comparable: Audi RS2 Avant (road-audi-rs2), list £45,705, source https://www.autocar.co.uk/car-news/history-audi-rs2-picture-special. Same series, year gap 1. Arithmetic: estimate = comparable price £45,705.",
     "method": "same series sourced comparable"
   },
   "aw-suzuki-suzuki-cappuccino-hayabusa-swap": {
@@ -6937,13 +6909,6 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceNote": "Estimate. No cited price was recorded for NSG Mitsubishi Evo IX WTAC ProAM. Comparable: Volkswagen Golf GTI Mk5 (road-vw-golf5-gti), list £19,995, source https://www.autocar.co.uk/car-news/new-cars/return-hot-hatch-king. Same series, year gap 0. Arithmetic: estimate = comparable price £19,995.",
     "method": "same series sourced comparable"
   },
-  "aw-mitsubishi-mitsubishi-lancer-evo-ix-time-attack": {
-    "price": 19995,
-    "priceBasis": "estimate",
-    "priceSourceUrl": "https://www.autocar.co.uk/car-news/new-cars/return-hot-hatch-king",
-    "priceNote": "Estimate. No cited price was recorded for Mitsubishi Lancer EVO IX Time Attack. Comparable: Volkswagen Golf GTI Mk5 (road-vw-golf5-gti), list £19,995, source https://www.autocar.co.uk/car-news/new-cars/return-hot-hatch-king. Same series, year gap 0. Arithmetic: estimate = comparable price £19,995.",
-    "method": "same series sourced comparable"
-  },
   "aw-mitsubishi-mitsubishi-eclipse-paul-walker-tribute": {
     "price": 19695,
     "priceBasis": "estimate",
@@ -7007,13 +6972,6 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceNote": "Estimate. No cited price was recorded for Mitsubishi Lancer Evolution IX Voltex (Midnight Evo) | No Hesi Tuned. Comparable: Lotus Exige S (road-lotus-exige-s), list £33,995, source https://www.testdriven.co.uk/the-lotus-exige-s/. Same series, year gap 0. Arithmetic: estimate = comparable price £33,995.",
     "method": "same series sourced comparable"
   },
-  "aw-mitsubishi-lf-gra-mitsubishi-lancer-evo-v": {
-    "price": 33750,
-    "priceBasis": "estimate",
-    "priceSourceUrl": "https://www.iconicauctioneers.com/1970-ford-escort-rs1600-rec15996-1-nec-1125",
-    "priceNote": "Estimate. No cited price was recorded for Mitsubishi Lancer Evo V Gr.A. Comparable: Ford Escort RS1600 (Mk1) (rally-escort), auction £33,750, source https://www.iconicauctioneers.com/1970-ford-escort-rs1600-rec15996-1-nec-1125. Same series, year gap 28. Arithmetic: estimate = comparable price £33,750.",
-    "method": "same series sourced comparable"
-  },
   "aw-mitsubishi-mitsubishi-lancer-evolution-fe-gt3": {
     "price": 310427,
     "priceBasis": "estimate",
@@ -7033,13 +6991,6 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceBasis": "estimate",
     "priceSourceUrl": "https://www.autocar.co.uk/car-news/new-cars/return-hot-hatch-king",
     "priceNote": "Estimate. No cited price was recorded for Mitsubishi Lancer Evolution VIII. Comparable: Volkswagen Golf GTI Mk5 (road-vw-golf5-gti), list £19,995, source https://www.autocar.co.uk/car-news/new-cars/return-hot-hatch-king. Same series, year gap 0. Arithmetic: estimate = comparable price £19,995.",
-    "method": "same series sourced comparable"
-  },
-  "aw-mitsubishi-mitsubishi-lancer-evolution-iii-gsr": {
-    "price": 45705,
-    "priceBasis": "estimate",
-    "priceSourceUrl": "https://www.autocar.co.uk/car-news/history-audi-rs2-picture-special",
-    "priceNote": "Estimate. No cited price was recorded for Mitsubishi Lancer Evolution III GSR. Comparable: Audi RS2 Avant (road-audi-rs2), list £45,705, source https://www.autocar.co.uk/car-news/history-audi-rs2-picture-special. Same series, year gap 1. Arithmetic: estimate = comparable price £45,705.",
     "method": "same series sourced comparable"
   },
   "aw-mitsubishi-mitsubishi-lancer-evolution-x-varis-prvvy-x-mlgz": {
@@ -7173,13 +7124,6 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceBasis": "estimate",
     "priceSourceUrl": "https://media.lexus.co.uk/wp-content/uploads/sites/3/pdf/Lexus-IS-F-launch-pack-2008.pdf",
     "priceNote": "Estimate. No cited price was recorded for Lexus LFA TDE. Comparable: Lexus IS F (road-lexus-is-f), list £51,105, source https://media.lexus.co.uk/wp-content/uploads/sites/3/pdf/Lexus-IS-F-launch-pack-2008.pdf. Same manufacturer and series. Arithmetic: estimate = comparable price £51,105.",
-    "method": "same manufacturer and series sourced comparable"
-  },
-  "aw-lexus-lexus-gs-350-2012": {
-    "price": 340000,
-    "priceBasis": "estimate",
-    "priceSourceUrl": "https://www.telegraph.co.uk/motoring/first-drives/6347238/Lexus-LFA-supercar-review.html",
-    "priceNote": "Estimate. No cited price was recorded for Lexus GS 350 2012. Comparable: Lexus LFA (road-lexus-lfa), list £340,000, source https://www.telegraph.co.uk/motoring/first-drives/6347238/Lexus-LFA-supercar-review.html. Same manufacturer and series, year gap 1. Arithmetic: estimate = comparable price £340,000.",
     "method": "same manufacturer and series sourced comparable"
   },
   "aw-lexus-lexus-is500-no-hesi-realistic-1": {
@@ -7588,6 +7532,13 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceNote": "Estimate. No cited price was recorded for Rolls-Royce Wraith ∣ 𝙂𝙞𝙤𝙧𝙜𝙞𝙆𝟬. Comparable: Rolls-Royce Cullinan (road-rolls-cullinan), list £250,000, source https://www.autocar.co.uk/car-news/2018-rolls-royce-cullinan-revealed. Same manufacturer and series, year gap 5. Arithmetic: estimate = comparable price £250,000.",
     "method": "same manufacturer and series sourced comparable"
   },
+  "aw-rolls-royce-swift-shift-element-rolls-royce-cullinan": {
+    "price": 45915,
+    "priceBasis": "estimate",
+    "priceSourceUrl": "https://www.autoexpress.co.uk/volkswagen/tiguan/106550/new-volkswagen-tiguan-r-sale-now-ps45915",
+    "priceNote": "Estimate. No cited price was recorded for Swift Shift & ELEMENT Rolls-Royce Cullinan. Comparable: Volkswagen Tiguan R (road-vw-tiguan-r), list £45,915, source https://www.autoexpress.co.uk/volkswagen/tiguan/106550/new-volkswagen-tiguan-r-sale-now-ps45915. Same series, year gap 1. Arithmetic: estimate = comparable price £45,915.",
+    "method": "same series sourced comparable"
+  },
   "aw-rolls-royce-rolls-royce-phantom-mansory": {
     "price": 250000,
     "priceBasis": "estimate",
@@ -7615,6 +7566,13 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceSourceUrl": "https://www.nismo.co.jp/en/news_list/2012/news_flash/110009.html",
     "priceNote": "Estimate. No cited price was recorded for Rolls-Royce Dawn. Comparable: Nissan GT-R GT3 (gt-nissan-gtr-gt3), list £248,675, source https://www.nismo.co.jp/en/news_list/2012/news_flash/110009.html. Same series. Arithmetic: estimate = comparable price £248,675.",
     "method": "same series sourced comparable"
+  },
+  "aw-rolls-royce-rolls-royce-spectre": {
+    "price": 250000,
+    "priceBasis": "estimate",
+    "priceSourceUrl": "https://www.autocar.co.uk/car-news/2018-rolls-royce-cullinan-revealed",
+    "priceNote": "Estimate. No cited price was recorded for Rolls-Royce Spectre. Comparable: Rolls-Royce Cullinan (road-rolls-cullinan), list £250,000, source https://www.autocar.co.uk/car-news/2018-rolls-royce-cullinan-revealed. Same manufacturer and series, year gap 5. Arithmetic: estimate = comparable price £250,000.",
+    "method": "same manufacturer and series sourced comparable"
   },
   "aw-bugatti-bugatti-chiron-super-sport-300": {
     "price": 2002752,
@@ -7824,6 +7782,20 @@ export const RESEARCHED_ESTIMATES: Record<string, { price: number; priceBasis: '
     "priceBasis": "estimate",
     "priceSourceUrl": "https://media.toyota.co.uk/toyota-announce-pricing-and-specification-details-for-the-new-gr86-coupe/",
     "priceNote": "Estimate. No cited price was recorded for Koenigsegg CC850 2023. Comparable: Toyota GR86 (road-toyota-gr86), list £29,995, source https://media.toyota.co.uk/toyota-announce-pricing-and-specification-details-for-the-new-gr86-coupe/. Same series, year gap 1. Arithmetic: estimate = comparable price £29,995.",
+    "method": "same series sourced comparable"
+  },
+  "aw-koenigsegg-2002-koenigsegg-cc8s": {
+    "price": 22450,
+    "priceBasis": "estimate",
+    "priceSourceUrl": "https://www.media.stellantis.com/uk-en/alfa-romeo/press/alfa-romeo-147-gta-in-uk",
+    "priceNote": "Estimate. No cited price was recorded for 2002 Koenigsegg CC8S. Comparable: Alfa Romeo 147 GTA (road-alfa-147-gta), list £22,450, source https://www.media.stellantis.com/uk-en/alfa-romeo/press/alfa-romeo-147-gta-in-uk. Same series, year gap 1. Arithmetic: estimate = comparable price £22,450.",
+    "method": "same series sourced comparable"
+  },
+  "aw-koenigsegg-koenigsegg-ccgt-fia-gt": {
+    "price": 248675,
+    "priceBasis": "estimate",
+    "priceSourceUrl": "https://www.nismo.co.jp/en/news_list/2012/news_flash/110009.html",
+    "priceNote": "Estimate. No cited price was recorded for Koenigsegg CCGT FIA GT. Comparable: Nissan GT-R GT3 (gt-nissan-gtr-gt3), list £248,675, source https://www.nismo.co.jp/en/news_list/2012/news_flash/110009.html. Same series, year gap 6. Arithmetic: estimate = comparable price £248,675.",
     "method": "same series sourced comparable"
   },
   "aw-koenigsegg-koenigsegg-jesko-2023": {

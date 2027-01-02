@@ -2,22 +2,50 @@
 
 Cars skipped because the page says the model came from another game or is a paid or leaked repost.
 
+- Volkswagen: Volkswagen Golf 1 GTI — Page says the model comes from another game or is a paid/leaked repost: Base model - GT7 — https://www.assettoworld.com/car/volkswagen-golf-1-gti-1
 - Volkswagen: Volkswagen Fusca (Stock) 1970 — Page says the model comes from another game or is a paid/leaked repost: The Crew 2 — https://www.assettoworld.com/car/volkswagen-fusca-stock-1970
+- Alfa Romeo: LM - Alfa Romeo Spider Quadrifoglio Verde - 86 — Page says the model comes from another game or is a paid/leaked repost: 3D Shell: Forza — https://www.assettoworld.com/car/lm-alfa-romeo-spider-quadrifoglio-verde-86
+- Honda: Honda NSX NA1 Type R — Page says the model comes from another game or is a paid/leaked repost: Model - Gran Turismo 7 — https://www.assettoworld.com/car/honda-nsx-na1-type-r
+- Ford: Ford F-150 Gymkhana 10 Hoonitruck — Page says the model comes from another game or is a paid/leaked repost: Model: Turn 10 — https://www.assettoworld.com/car/ford-f-150-gymkhana-10-hoonitruck
+- Ford: Ford Mustang 2010 Drift — Page says the model comes from another game or is a paid/leaked repost: Original model from NFS — https://www.assettoworld.com/car/2010-mustang-drift
 - Toyota: TOM'S Toyota GR Yaris — Page says the model comes from another game or is a paid/leaked repost: polyphony digital — https://www.assettoworld.com/car/toms-toyota-gr-yaris
 - Toyota: Toyota GR86 Premium — Page says the model comes from another game or is a paid/leaked repost: Polyphony Digital — https://www.assettoworld.com/car/toyota-gr86-premium
+- Mercedes-Benz: Mercedes-Benz C63 AMG (W205) / SPECIAL — Page says the model comes from another game or is a paid/leaked repost: Turn 10 studios (Forza) — https://www.assettoworld.com/car/mercedes-benz-c63-amg-w205-special-1
+- Hyundai: Hyundai i20 WRC 2021 — Page says the model comes from another game or is a paid/leaked repost: Converted from RBR — https://www.assettoworld.com/car/lf-hyundai-i20-wrc-2021
+- Renault: Renault Sandero RS — Page says the model comes from another game or is a paid/leaked repost: modelo do gta — https://www.assettoworld.com/car/renault-sandero-rs-1
+- Opel: Opel Adam R2 — Page says the model comes from another game or is a paid/leaked repost: 3D Model from Dirt Rally — https://www.assettoworld.com/car/lf-opel-adam-r2
+- BMW: TGN BMW M140i 2019 — Page says the model comes from another game or is a paid/leaked repost: GTA V Conversion — https://www.assettoworld.com/car/tgn-bmw-m140i-2019
 - McLaren: McLaren 765LT Spider — Page says the model comes from another game or is a paid/leaked repost: CSR2 — https://www.assettoworld.com/car/mclaren-765lt-spider
-- Lamborghini: Lamborghini Aventador Ultimae 2021 | NBP — Page says the model comes from another game or is a paid/leaked repost: Convert from CSR — https://www.assettoworld.com/car/lamborghini-aventador-ultimae-2021-nbp
-- Lamborghini: Lamborghini Huracán LP610-4 Mansory — Page says the model comes from another game or is a paid/leaked repost: CAME FROM OTHER MODS/GAMES — https://www.assettoworld.com/car/lamborghini-huracan-lp610-4-mansory
-- Pagani: Pagani Zonda F Clubsport - Split Wing — Page says the model comes from another game or is a paid/leaked repost: Base Model (TC1) — https://www.assettoworld.com/car/2007-pagani-zonda-f-clubsport-split-wing
+- Porsche: Porsche 911 (997) GT3 RS 2007 — Page says the model comes from another game or is a paid/leaked repost: Model from FM4 — https://www.assettoworld.com/car/porsche-911-997-gt3-rs-2007
+- Lamborghini: Lamborghini Aventador Ultimae 2021 | NBP — Page says the model comes from another game or is a paid/leaked repost: CSR 2 — https://www.assettoworld.com/car/lamborghini-aventador-ultimae-2021-nbp
+- Pagani: Pagani Zonda F Roadster — Page says the model comes from another game or is a paid/leaked repost: GTA mod — https://www.assettoworld.com/car/pagani-zonda-f-roadster
 - Nissan: Nissan Silvia S15 Garage Mak — Page says the model comes from another game or is a paid/leaked repost: Polyphony Digital — https://www.assettoworld.com/car/nissan-silvia-s15-garage-mak
+- Fiat: Fiat Abarth 124 R-GT — Page says the model comes from another game or is a paid/leaked repost: RBR Evolution — https://www.assettoworld.com/car/lf-fiat-abarth-124-r-gt
+- MINI: Mini Cooper S R53 — Page says the model comes from another game or is a paid/leaked repost: 3D: Forza — https://www.assettoworld.com/car/mini-cooper-s-r53
+- MINI: Mini Cooper S R56 — Page says the model comes from another game or is a paid/leaked repost: Base model: FH1 — https://www.assettoworld.com/car/mini-cooper-s-r56
+- MINI: Austin Mini Cooper S 1275cc — Page says the model comes from another game or is a paid/leaked repost: Conversion from Forza — https://www.assettoworld.com/car/austin-mini-cooper-s-1275cc
+- Mazda: Mazda RX-7 Drift — Page says the model comes from another game or is a paid/leaked repost: Original model from NFS — https://www.assettoworld.com/car/rx-7-drift
 - Mazda: Mazda RX-7 FD3S Spirit R Tuned — Page says the model comes from another game or is a paid/leaked repost: from GT7 — https://www.assettoworld.com/car/mazda-rx-7-fd3s-spirit-r-tuned
 - Mazda: Mazda RX-7 INGS N-SPEC — Page says the model comes from another game or is a paid/leaked repost: Polyphony Digital — https://www.assettoworld.com/car/mazda-rx-7-ings-n-spec
+- Mazda: Mazda RX-7 (FD3S) Vertex Ridge (UYUT Spec) — Page says the model comes from another game or is a paid/leaked repost: Base model - gt7 — https://www.assettoworld.com/car/mazda-rx-7-fd3s-vertex-ridge-uyut-spec
 - Jeep: Jeep Trackhawk LBWK — Page says the model comes from another game or is a paid/leaked repost: CSR2 — https://www.assettoworld.com/car/jeep-trackhawk-lbwk
 - Subaru: Subaru BRZ (ZD8) — Page says the model comes from another game or is a paid/leaked repost: Polyphony Digital — https://www.assettoworld.com/car/subaru-brz-zd8
+- Subaru: Subaru BRZ Tuned — Page says the model comes from another game or is a paid/leaked repost: Model From : The Crew — https://www.assettoworld.com/car/subaru-brz-tuned-1
+- Volvo: Volvo 122s Saloon GrpE 1967 — Page says the model comes from another game or is a paid/leaked repost: Conversion from Forza — https://www.assettoworld.com/car/volvo-122s-saloon-grpe-1967
+- Volvo: Volvo Amazon 123GT — Page says the model comes from another game or is a paid/leaked repost: Conversion from Forza — https://www.assettoworld.com/car/volvo-amazon-123gt
+- Ruf: RUF RGT 4.2 '16 — Page says the model comes from another game or is a paid/leaked repost: Detail Base : Gran Turismo — https://www.assettoworld.com/car/ruf-rgt-42-16
+- Shelby: Shelby Cobra 427 S/C Replica Tuned — Page says the model comes from another game or is a paid/leaked repost: Model - Gran Turismo 7 — https://www.assettoworld.com/car/shelby-cobra-427-sc-replica-tuned
+- Shelby: Shelby GT500 — Page says the model comes from another game or is a paid/leaked repost: Base model - Forza — https://www.assettoworld.com/car/shelby-gt500-2
+- Shelby: Shelby Cobra Replica — Page says the model comes from another game or is a paid/leaked repost: leaked google drive — https://www.assettoworld.com/car/shelby-cobra-replica
 - Alpine: Alpine A110 Attack Tsukuba — Page says the model comes from another game or is a paid/leaked repost: Polyphony Digital — https://www.assettoworld.com/car/alpine-a110-attack-tsukuba
+- Suzuki: Suzuki Swift Sport — Page says the model comes from another game or is a paid/leaked repost: Detail Base : Gran Turismo — https://www.assettoworld.com/car/suzuki-swift-sport-2
+- Mitsubishi: Mitsubishi Lancer EVO IX Time Attack — Page says the model comes from another game or is a paid/leaked repost: 3D Model and other parts: Grid — https://www.assettoworld.com/car/mitsubishi-lancer-evo-ix-time-attack
+- Mitsubishi: Mitsubishi Lancer Evo V Gr.A — Page says the model comes from another game or is a paid/leaked repost: 3D Model from Dirt Rally — https://www.assettoworld.com/car/lf-gra-mitsubishi-lancer-evo-v
+- Mitsubishi: Mitsubishi Lancer Evolution III GSR — Page says the model comes from another game or is a paid/leaked repost: Base model - GT7 — https://www.assettoworld.com/car/mitsubishi-lancer-evolution-iii-gsr
+- Lexus: Lexus GS 350 2012 — Page says the model comes from another game or is a paid/leaked repost: Model: Forza — https://www.assettoworld.com/car/lexus-gs-350-2012
 - Lexus: 2010 Lexus LFA Autovista — Page says the model comes from another game or is a paid/leaked repost: Polyphony Digital — https://www.assettoworld.com/car/2010-lexus-lfa-autovista
 - Bentley: Bentley Continental GT3-R '14 — Page says the model comes from another game or is a paid/leaked repost: CSR2 — https://www.assettoworld.com/car/bentley-continental-gt3-r-14
-- Dodge: Dodge Viper SRT-10 ACR (ZB II) — Page says the model comes from another game or is a paid/leaked repost: Base model from GT6 — https://www.assettoworld.com/car/dodge-viper-srt-10-acr-zb-ii
+- Dodge: Dodge Viper SRT-10 ACR (ZB II) — Page says the model comes from another game or is a paid/leaked repost: model from GT6 — https://www.assettoworld.com/car/dodge-viper-srt-10-acr-zb-ii
 - Bugatti: Bugatti Chiron Pur Sport '20 — Page says the model comes from another game or is a paid/leaked repost: CSR2 — https://www.assettoworld.com/car/bugatti-chiron-pur-sport-20-1
 - Koenigsegg: Koenigsegg CC850 R — Page says the model comes from another game or is a paid/leaked repost: CSR2 — https://www.assettoworld.com/car/koenigsegg-cc850-r
 - Koenigsegg: Koenigsegg CC850 RS — Page says the model comes from another game or is a paid/leaked repost: CSR2 — https://www.assettoworld.com/car/koenigsegg-cc850-rs-1

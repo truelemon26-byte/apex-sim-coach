@@ -2,7 +2,7 @@
 
 A directly sourced list, review, auction or published race-car price is used when one is recorded. Every other buyable car uses a flagged estimate built from a cited comparable. The dealership shows the price only.
 
-Estimated cars: 1167.
+Estimated cars: 1163.
 
 | Car | Id | Estimate | Method | Comparable source |
 | --- | --- | --- | --- | --- |
@@ -202,7 +202,6 @@ Estimated cars: 1167.
 | Chevrolet Impala | road-chevrolet-impala-1967 | £123,544 | same series sourced comparable | https://bringatrailer.com/listing/1965-alfa-romeo-giulia-sprint-gta-4/ |
 | VolksWagen Golf R32 | aw-volkswagen-volkswagen-golf-r32 | £19,995 | same manufacturer and series sourced comparable | https://www.autocar.co.uk/car-news/new-cars/return-hot-hatch-king |
 | Volkswagen Golf R MK8 - Pops & Bangs Tuned | Redd Tuned | aw-volkswagen-volkswagen-golf-r-mk8-pops-bangs-tuned-redd-tuned | £33,995 | same manufacturer and series sourced comparable | https://www.vwpress.co.uk/view/releases/2668 |
-| Volkswagen Golf 1 GTI | aw-volkswagen-volkswagen-golf-1-gti-1 | £19,995 | same manufacturer and series sourced comparable | https://www.autocar.co.uk/car-news/new-cars/return-hot-hatch-king |
 | Volkswagen Golf R Mk7.5 | aw-volkswagen-volkswagen-golf-r-mk75 | £33,995 | same manufacturer and series sourced comparable | https://www.vwpress.co.uk/view/releases/2668 |
 | Volkswagen Golf R MrN | aw-volkswagen-volkswagen-golf-r-mrn-desings | £33,995 | same manufacturer and series sourced comparable | https://www.vwpress.co.uk/view/releases/2668 |
 | Volkswagen Formula Vee | aw-volkswagen-volkswagen-formula-vee | £473,150 | same series sourced comparable | https://www.thecheckeredflag.co.uk/2022/03/formula-2-a-closer-look-at-the-dallara-f2-18/ |
@@ -229,7 +228,6 @@ Estimated cars: 1167.
 | Alfa Romeo 183T | aw-alfa-romeo-alfa-romeo-183t | £473,150 | same series sourced comparable | https://www.thecheckeredflag.co.uk/2022/03/formula-2-a-closer-look-at-the-dallara-f2-18/ |
 | Alfa Romeo 155 TS FWD '94 BTCC | aw-alfa-romeo-btcc-1994-alfa-romeo-155-ts | £22,450 | same manufacturer and series sourced comparable | https://www.media.stellantis.com/uk-en/alfa-romeo/press/alfa-romeo-147-gta-in-uk |
 | Alfa Romeo Giulietta Veloce TCR | aw-alfa-romeo-alfa-romeo-giulietta-veloce-tcr | £59,000 | same manufacturer and series sourced comparable | https://www.media.stellantis.com/uk-en/alfa-romeo/press/alfa-romeo-giulia-quadrifoglio-uk-pricing-and-specification-announced |
-| LM - Alfa Romeo Spider Quadrifoglio Verde - 86 | aw-alfa-romeo-lm-alfa-romeo-spider-quadrifoglio-verde-86 | £22,450 | same manufacturer and series sourced comparable | https://www.media.stellantis.com/uk-en/alfa-romeo/press/alfa-romeo-147-gta-in-uk |
 | Alfa Romeo 1900 C52 "Disco Volante" | aw-alfa-romeo-alfa-romeo-1900-c52-disco-volante | £123,544 | same manufacturer and series sourced comparable | https://bringatrailer.com/listing/1965-alfa-romeo-giulia-sprint-gta-4/ |
 | Alfa Romeo Milano 225CV Ibrida '24 | aw-alfa-romeo-alfa-romeo-milano-225cv-ibrida-24 | £43,625 | same series sourced comparable | https://www.evo.co.uk/land-rover/defender/203063/2021-land-rover-defender-upgrades-new-six-cylinder-diesels-to-replace |
 | Alfa Romeo C42 | aw-alfa-romeo-f1-2022-c42 | £473,150 | same series sourced comparable | https://www.thecheckeredflag.co.uk/2022/03/formula-2-a-closer-look-at-the-dallara-f2-18/ |
@@ -242,11 +240,13 @@ Estimated cars: 1167.
 | Honda Civic Si | aw-honda-honda-civic-si-1 | £25,995 | same manufacturer and series sourced comparable | https://www.thefreelibrary.com/YOU%27LL+BE+SO+FONDA+A+HONDA%3b+Our+test+drivers+Graeme+Lennox+and...-a076001769 |
 | Honda S2000 2003 USDM Time Attack | aw-honda-honda-s2000-2003-usdm-time-attack | £25,995 | same manufacturer and series sourced comparable | https://www.thefreelibrary.com/YOU%27LL+BE+SO+FONDA+A+HONDA%3b+Our+test+drivers+Graeme+Lennox+and...-a076001769 |
 | Honda Civic EM1 | Pushin P Tuned | aw-honda-honda-civic-em1-pushin-p-tuned | £25,995 | same manufacturer and series sourced comparable | https://www.thefreelibrary.com/YOU%27LL+BE+SO+FONDA+A+HONDA%3b+Our+test+drivers+Graeme+Lennox+and...-a076001769 |
+| Honda Civic EG Widebody | Pushin P Tuned | aw-honda-honda-civic-eg-widebody-pushin-p-tuned | £19,695 | same manufacturer and series sourced comparable | https://www.theclassicvaluer.com/vehicle-details/collecting-cars-2026-02-25-honda-civic-type-r-e893da |
 | Honda Civic EG6 | No Hesi Spec | aw-honda-honda-civic-eg6-no-hesi-spec | £19,695 | same manufacturer and series sourced comparable | https://www.theclassicvaluer.com/vehicle-details/collecting-cars-2026-02-25-honda-civic-type-r-e893da |
 | Honda Civic Si | Redd Tuned | aw-honda-honda-civic-si-redd-tuned | £25,995 | same manufacturer and series sourced comparable | https://www.thefreelibrary.com/YOU%27LL+BE+SO+FONDA+A+HONDA%3b+Our+test+drivers+Graeme+Lennox+and...-a076001769 |
 | Honda Civic EP3 Street | aw-honda-honda-civic-ep3-street | £19,695 | same manufacturer and series sourced comparable | https://www.theclassicvaluer.com/vehicle-details/collecting-cars-2026-02-25-honda-civic-type-r-e893da |
 | Honda Civic Type-R (FK8) Pushin P Tuned | aw-honda-honda-civic-type-r-fk8-pushin-p-tuned | £25,995 | same manufacturer and series sourced comparable | https://www.thefreelibrary.com/YOU%27LL+BE+SO+FONDA+A+HONDA%3b+Our+test+drivers+Graeme+Lennox+and...-a076001769 |
 | Honda NSX-GT | aw-honda-honda-nsx-gt | £578,789 | same series sourced comparable | https://www.autoweek.com/racing/more-racing/a42690966/corvette-z06-gt3r-breaks-cover-in-daytona-at-rolex-24/ |
+| Honda Civic EF | aw-honda-honda-civic-ef | £19,695 | same manufacturer and series sourced comparable | https://www.theclassicvaluer.com/vehicle-details/collecting-cars-2026-02-25-honda-civic-type-r-e893da |
 | Honda Civic EK9 HK51 P1 retune | aw-honda-hk51-p1-honda-civic-ek9 | £19,695 | same manufacturer and series sourced comparable | https://www.theclassicvaluer.com/vehicle-details/collecting-cars-2026-02-25-honda-civic-type-r-e893da |
 | Honda Civic Type R FK8 Limited Edition | aw-honda-honda-civic-type-r-fk8-limited-edition | £25,995 | same manufacturer and series sourced comparable | https://www.thefreelibrary.com/YOU%27LL+BE+SO+FONDA+A+HONDA%3b+Our+test+drivers+Graeme+Lennox+and...-a076001769 |
 | Honda Civic type R (EK9) Touring | aw-honda-honda-civic-type-r-ek9-touring | £19,695 | same manufacturer and series sourced comparable | https://www.theclassicvaluer.com/vehicle-details/collecting-cars-2026-02-25-honda-civic-type-r-e893da |
@@ -291,13 +291,11 @@ Estimated cars: 1167.
 | Ford GT 2005 | aw-ford-ford-gt-2005 | £248,675 | same series sourced comparable | https://www.nismo.co.jp/en/news_list/2012/news_flash/110009.html |
 | Ford Shelby GT500 Drag Turbo Tinko x MkElite! | aw-ford-ford-shelby-gt500-drag-turbo-tinko-x-mkelite | £22,745 | same manufacturer and series sourced comparable | https://www.autocar.co.uk/car-news/new-cars/ford-fiesta-st200-sale-now-%C2%A322745 |
 | Ford F-150 Raptor | aw-ford-ford-f-150-raptor | £48,785 | same manufacturer and series sourced comparable | https://www.evo.co.uk/bmw/z4/ford-ranger-raptor-review-fords-baja-bashing-pickup-finally-comes-to-blighty |
-| Ford F-150 Gymkhana 10 Hoonitruck | aw-ford-ford-f-150-gymkhana-10-hoonitruck | £48,785 | same manufacturer and series sourced comparable | https://www.evo.co.uk/bmw/z4/ford-ranger-raptor-review-fords-baja-bashing-pickup-finally-comes-to-blighty |
 | Ford Focus SVT 2003 | aw-ford-ford-focus-svt-2003-1 | £21,995 | same manufacturer and series sourced comparable | https://www.autocar.co.uk/car-news/new-cars/new-ford-focus-st-21995 |
 | Ford Mustang Shelby GT350R 2016 | aw-ford-ford-mustang-shelby-gt350r-2016-1 | £310,427 | same series sourced comparable | https://www.caranddriver.com/reviews/a15101465/mercedes-amg-gt3-race-car-first-drive-review/ |
 | Ford Mustang Dark Horse | Redd | aw-ford-ford-mustang-dark-horse-redd | £22,745 | same manufacturer and series sourced comparable | https://www.autocar.co.uk/car-news/new-cars/ford-fiesta-st200-sale-now-%C2%A322745 |
 | Ford Mustang 2024 NASCAR | aw-ford-nascar-ford-mustang-2024 | £22,745 | same manufacturer and series sourced comparable | https://www.autocar.co.uk/car-news/new-cars/ford-fiesta-st200-sale-now-%C2%A322745 |
 | Ford GT90 | aw-ford-ford-gt90-3 | £21,995 | same manufacturer and series sourced comparable | https://www.autocar.co.uk/car-news/new-cars/new-ford-focus-st-21995 |
-| Ford Mustang 2010 Drift | aw-ford-2010-mustang-drift | £21,995 | same manufacturer and series sourced comparable | https://www.autocar.co.uk/car-news/new-cars/new-ford-focus-st-21995 |
 | Ford Fairlane Thunderbolt | aw-ford-ford-fairlane-thunderbolt | £21,995 | same manufacturer and series sourced comparable | https://www.autocar.co.uk/car-news/new-cars/new-ford-focus-st-21995 |
 | Ford Mustang IMSA GTO | aw-ford-ford-mustang-imsa-gto | £248,675 | same series sourced comparable | https://www.nismo.co.jp/en/news_list/2012/news_flash/110009.html |
 | Ford Sierra RS500 DTM | aw-ford-ford-sierra-rs500-dtm | £33,750 | same manufacturer and series sourced comparable | https://www.iconicauctioneers.com/1970-ford-escort-rs1600-rec15996-1-nec-1125 |
@@ -330,14 +328,13 @@ Estimated cars: 1167.
 | Mercedes-Benz GT63S AMG | No Hesi Tuned | aw-mercedes-benz-mercedes-benz-gt63s-amg-no-hesi-tuned | £51,317 | same manufacturer and series sourced comparable | https://autocarchannels.blogspot.com/2007/12/mercedes-c-63-amg-pricing-for-uk.html |
 | Mercedes-Benz CLK AMG DTM | aw-mercedes-benz-mercedes-benz-clk-amg-dtm | £51,317 | same manufacturer and series sourced comparable | https://autocarchannels.blogspot.com/2007/12/mercedes-c-63-amg-pricing-for-uk.html |
 | Mercedes-Benz SL500 AMG | aw-mercedes-benz-mercedes-benz-sl500-amg | £51,317 | same manufacturer and series sourced comparable | https://autocarchannels.blogspot.com/2007/12/mercedes-c-63-amg-pricing-for-uk.html |
-| Mercedes-Benz C63 AMG (W205) / SPECIAL | aw-mercedes-benz-mercedes-benz-c63-amg-w205-special-1 | £51,317 | same manufacturer and series sourced comparable | https://autocarchannels.blogspot.com/2007/12/mercedes-c-63-amg-pricing-for-uk.html |
 | Mercedes-Benz Maybach GLS 63 E PERFORMACE+ 2023 | SWRVN '23 | aw-mercedes-benz-mercedes-benz-maybach-gls-63-e-performace-2023-swrvn-23 | £123,115 | same manufacturer and series sourced comparable | https://www.thefreelibrary.com/Ready+for+any+challenge.-a0299926620 |
 | Mercedes-Benz C63s AMG Coupe | aw-mercedes-benz-mercedes-benz-c63s-amg-coupe-2 | £51,317 | same manufacturer and series sourced comparable | https://autocarchannels.blogspot.com/2007/12/mercedes-c-63-amg-pricing-for-uk.html |
 | Mercedes-Benz CLR LM LMP900 | aw-mercedes-benz-acf-lmp900-mercedes-benz-clr-lm | £403,054 | same series sourced comparable | https://www.24h-lemans.com/en/news/24-hours-of-le-mans-the-2026-lmp2-class-preview-60631 |
 | Mercedes-Benz AMG GTR - 2017 | Redd Tuned | aw-mercedes-benz-mercedes-benz-amg-gtr-2017-redd-tuned | £51,317 | same manufacturer and series sourced comparable | https://autocarchannels.blogspot.com/2007/12/mercedes-c-63-amg-pricing-for-uk.html |
 | Hyundai Elantra N TCR | aw-hyundai-hyundai-elantra-n-tcr-2 | £27,995 | same manufacturer and series sourced comparable | https://www.hyundai.news/uk/articles/press-releases/hyundai-motor-uk-announces-i30-n-pricing-and-specifications.html |
+| Hyundai Elantra N TCR CHALLENGE | aw-hyundai-hyundai-elantra-n-tcr-challenge | £27,995 | same manufacturer and series sourced comparable | https://www.hyundai.news/uk/articles/press-releases/hyundai-motor-uk-announces-i30-n-pricing-and-specifications.html |
 | Hyundai Genisis GR.3 | aw-hyundai-hyundai-genisis-gr3 | £248,675 | same series sourced comparable | https://www.nismo.co.jp/en/news_list/2012/news_flash/110009.html |
-| Hyundai i20 WRC 2021 | aw-hyundai-lf-hyundai-i20-wrc-2021 | £150,206 | same manufacturer and series sourced comparable | https://revistascratch.com/wrc/noticia/el-hyundai-i20-r5-ya-tiene-precio-180-000-euros-33768 |
 | Hyundai Elantra N TCR 2024 | aw-hyundai-hyundai-elantra-n-tcr-2024 | £27,995 | same manufacturer and series sourced comparable | https://www.hyundai.news/uk/articles/press-releases/hyundai-motor-uk-announces-i30-n-pricing-and-specifications.html |
 | Hyundai Elantra N 2024 Beta (EGCU Works) | aw-hyundai-hyundai-elantra-n-2024-beta-egcu-works | £27,995 | same manufacturer and series sourced comparable | https://www.hyundai.news/uk/articles/press-releases/hyundai-motor-uk-announces-i30-n-pricing-and-specifications.html |
 | Hyundai Veloster N TCR | aw-hyundai-hyundai-veloster-n-tcr | £27,995 | same manufacturer and series sourced comparable | https://www.hyundai.news/uk/articles/press-releases/hyundai-motor-uk-announces-i30-n-pricing-and-specifications.html |
@@ -352,7 +349,6 @@ Estimated cars: 1167.
 | Hyundai Veloster Turbo R | aw-hyundai-hyundai-veloster-turbo-r-1 | £27,995 | same manufacturer and series sourced comparable | https://www.hyundai.news/uk/articles/press-releases/hyundai-motor-uk-announces-i30-n-pricing-and-specifications.html |
 | Renault F1 Team R26 | aw-renault-2006-renault-f1-team-r26-2 | £244,711 | modern Formula 1 auction comparable | https://cars.bonhams.com/auction/29207/lot/144/2002-toyota-tf102-chassis-no-03-engine-no-dyx-c231003-02-b01s1181/ |
 | Renault R24 | aw-renault-renault-r24-1 | £81,779 | same series sourced comparable | https://www.gotothegrid.com/en/blog/formula-4-france-technical-specifications-and-budget |
-| Renault Sandero RS | aw-renault-renault-sandero-rs-1 | £15,995 | same manufacturer and series sourced comparable | https://www.autoexpress.co.uk/car-reviews/16544/renaultsport-clio-197 |
 | Renault R23 | aw-renault-f1-2003-renault | £473,150 | same series sourced comparable | https://www.thecheckeredflag.co.uk/2022/03/formula-2-a-closer-look-at-the-dallara-f2-18/ |
 | Renault R31 | aw-renault-f1-2011-renault-r31 | £244,711 | modern Formula 1 auction comparable | https://cars.bonhams.com/auction/29207/lot/144/2002-toyota-tf102-chassis-no-03-engine-no-dyx-c231003-02-b01s1181/ |
 | Renault Megane RS 280 EDC | aw-renault-renault-megane-rs-280-edc | £15,995 | same manufacturer and series sourced comparable | https://www.autoexpress.co.uk/car-reviews/16544/renaultsport-clio-197 |
@@ -375,7 +371,6 @@ Estimated cars: 1167.
 | Opel Astra TCR 2016 | aw-opel-astra-tcr-2016 | £19,355 | same manufacturer and series sourced comparable | https://www.parkers.co.uk/vauxhall/corsa/vxr/review/ |
 | Opel GT 1900 | aw-opel-opel-gt-1900-3 | £248,675 | same series sourced comparable | https://www.nismo.co.jp/en/news_list/2012/news_flash/110009.html |
 | Opel Corsa B GrA | aw-opel-opel-corsa-b-gra | £33,750 | same series sourced comparable | https://www.iconicauctioneers.com/1970-ford-escort-rs1600-rec15996-1-nec-1125 |
-| Opel Adam R2 | aw-opel-lf-opel-adam-r2 | £33,750 | same series sourced comparable | https://www.iconicauctioneers.com/1970-ford-escort-rs1600-rec15996-1-nec-1125 |
 | Opel Corsa S1600 | aw-opel-opel-corsa-s1600-1 | £33,750 | same series sourced comparable | https://www.iconicauctioneers.com/1970-ford-escort-rs1600-rec15996-1-nec-1125 |
 | Opel Manta 400 Gr.B | aw-opel-opel-manta-400-grb-by-jlr | £33,750 | same series sourced comparable | https://www.iconicauctioneers.com/1970-ford-escort-rs1600-rec15996-1-nec-1125 |
 | Opel GT | aw-opel-opel-gt | £248,675 | same series sourced comparable | https://www.nismo.co.jp/en/news_list/2012/news_flash/110009.html |
@@ -396,7 +391,6 @@ Estimated cars: 1167.
 | BMW 740i G70 Stage 2 AWD | aw-bmw-bmw-740i-g70-stage-2-awd | £56,635 | same manufacturer and series sourced comparable | https://www.autocar.co.uk/car-news/new-cars/new-bmw-m3-and-m4-uk-pre-orders-top-200-cars |
 | BMW M8 Gran Coupe | MLGZ x Prvvy | aw-bmw-bmw-m8-gran-coupe-mlgz-x-prvvy | £56,635 | same manufacturer and series sourced comparable | https://www.autocar.co.uk/car-news/new-cars/new-bmw-m3-and-m4-uk-pre-orders-top-200-cars |
 | BMW M3 E46 GTR By Ceky Performance | aw-bmw-bmw-m3-e46-gtr-by-ceky-performance | £38,500 | same manufacturer and series sourced comparable | https://www.autozine.org/Archive/BMW/old/M3_E46.html |
-| TGN BMW M140i 2019 | aw-bmw-tgn-bmw-m140i-2019 | £56,635 | same manufacturer and series sourced comparable | https://www.autocar.co.uk/car-news/new-cars/new-bmw-m3-and-m4-uk-pre-orders-top-200-cars |
 | BMW M2 G87 2023 | Prvvy Spec | aw-bmw-bmw-m2-g87-2023-prvvy-spec | £56,635 | same manufacturer and series sourced comparable | https://www.autocar.co.uk/car-news/new-cars/new-bmw-m3-and-m4-uk-pre-orders-top-200-cars |
 | BMW M340I LCI | 𝘽𝙚𝙧𝙨 𝙎𝙥𝙚𝙘𝙨 | aw-bmw-bmw-m340i-lci | £56,635 | same manufacturer and series sourced comparable | https://www.autocar.co.uk/car-news/new-cars/new-bmw-m3-and-m4-uk-pre-orders-top-200-cars |
 | BMW M4 Competition Ring Tool | aw-bmw-bmw-m4-competition-ring-tool-1 | £56,635 | same manufacturer and series sourced comparable | https://www.autocar.co.uk/car-news/new-cars/new-bmw-m3-and-m4-uk-pre-orders-top-200-cars |
@@ -452,7 +446,6 @@ Estimated cars: 1167.
 | Porsche 963 | aw-porsche-porsche-963-1 | £403,054 | same series sourced comparable | https://www.24h-lemans.com/en/news/24-hours-of-le-mans-the-2026-lmp2-class-preview-60631 |
 | Porsche 963 LMDh | aw-porsche-porsche-963-lmdh | £403,054 | same series sourced comparable | https://www.24h-lemans.com/en/news/24-hours-of-le-mans-the-2026-lmp2-class-preview-60631 |
 | Porsche 991 Turbo S (992) VENOM SCL | aw-porsche-porsche-991-turbo-s-992-venom-scl | £48,834 | same manufacturer and series sourced comparable | https://www.autocar.co.uk/car-news/motor-shows-beijing-motor-show/new-porsche-718-cayman-specifications-and-official-video |
-| Porsche 911 (997) GT3 RS 2007 | aw-porsche-porsche-911-997-gt3-rs-2007 | £357,992 | same manufacturer and series sourced comparable | https://newsroom.porsche.com/en/products/porsche-911-gt3-r-new-11013-11014.html |
 | Porsche Cayenne Coupe Turbo GT | aw-porsche-porsche-cayenne-coupe-turbo-gt | £357,992 | same manufacturer and series sourced comparable | https://newsroom.porsche.com/en/products/porsche-911-gt3-r-new-11013-11014.html |
 | Ferrari F1 2000 | aw-ferrari-ferrari-f1-2000 | £244,711 | modern Formula 1 auction comparable | https://cars.bonhams.com/auction/29207/lot/144/2002-toyota-tf102-chassis-no-03-engine-no-dyx-c231003-02-b01s1181/ |
 | Ferrari 488 GT3 ACC | aw-ferrari-ferrari-488-gt3-acc | £463,136 | same manufacturer and series sourced comparable | https://www.motorsportmagazine.com/archive/article/september-2016/120/ferrari-488-gt3-track-test/ |
@@ -488,6 +481,7 @@ Estimated cars: 1167.
 | Lamborghini Huracán GT3 ACC | aw-lamborghini-lamborghini-huracan-gt3-acc | £307,923 | same manufacturer and series sourced comparable | https://www.adac-motorsport.de/en/adac-gt-masters/news/2015/lamborghini-unveil-new-huracan-gt3-first-lamborghini-gt3-sports-car-to-be-developed-in-house/ |
 | Lamborghini Huracan Trofeo EVO2 Dread | aw-lamborghini-lamborghini-huracan-trofeo-evo2-dread | £307,923 | same manufacturer and series sourced comparable | https://www.adac-motorsport.de/en/adac-gt-masters/news/2015/lamborghini-unveil-new-huracan-gt3-first-lamborghini-gt3-sports-car-to-be-developed-in-house/ |
 | Lamborghini Murcielago Manual LP-640s | aw-lamborghini-lamborghini-murcielago-manual-lp-640s | £180,720 | same manufacturer and series sourced comparable | https://www.pressandjournal.co.uk/fp/lifestyle/motors/896310/lamborghini-ever-create-entry-level-model-huracan/ |
+| Lamborghini Huracán LP610-4 Mansory | aw-lamborghini-lamborghini-huracan-lp610-4-mansory | £180,720 | same manufacturer and series sourced comparable | https://www.pressandjournal.co.uk/fp/lifestyle/motors/896310/lamborghini-ever-create-entry-level-model-huracan/ |
 | Lamborghini Aventador SV sparko tuned | aw-lamborghini-lamborghini-aventador-sv-sparko-tuned | £180,720 | same manufacturer and series sourced comparable | https://www.pressandjournal.co.uk/fp/lifestyle/motors/896310/lamborghini-ever-create-entry-level-model-huracan/ |
 | Lamborghini Sesto Elemento Executive | aw-lamborghini-lamborghini-sesto-elemento-executive | £180,720 | same manufacturer and series sourced comparable | https://www.pressandjournal.co.uk/fp/lifestyle/motors/896310/lamborghini-ever-create-entry-level-model-huracan/ |
 | Pagani Huayra R | aw-pagani-pagani-huayra-r-1 | £578,789 | same series sourced comparable | https://www.autoweek.com/racing/more-racing/a42690966/corvette-z06-gt3r-breaks-cover-in-daytona-at-rolex-24/ |
@@ -495,13 +489,16 @@ Estimated cars: 1167.
 | Pagani Huayra Codalunga | aw-pagani-pagani-huayra-codalunga-1 | £29,995 | same series sourced comparable | https://media.toyota.co.uk/toyota-announce-pricing-and-specification-details-for-the-new-gr86-coupe/ |
 | Pagani Zonda C12 | aw-pagani-pagani-zonda-c12-2 | £25,995 | same series sourced comparable | https://www.thefreelibrary.com/YOU%27LL+BE+SO+FONDA+A+HONDA%3b+Our+test+drivers+Graeme+Lennox+and...-a076001769 |
 | Pagani Zonda LM Race Car | aw-pagani-pagani-zonda-lm-race-car | £248,675 | same series sourced comparable | https://www.nismo.co.jp/en/news_list/2012/news_flash/110009.html |
+| Pagani Zonda Riviera | aw-pagani-pagani-zonda-riviera | £154,900 | same series sourced comparable | https://www.autocar.co.uk/car-news/motor-shows-geneva-motor-show/aston-martin-db11-video-analysis-full-tech-details-prices-and |
 | Pagani Zonda JC | aw-pagani-pagani-zonda-jc | £21,995 | same series sourced comparable | https://www.autocar.co.uk/car-news/new-cars/new-ford-focus-st-21995 |
+| Pagani Zonda Uno | aw-pagani-pagani-zonda-uno | £24,995 | same series sourced comparable | https://media.toyota.co.uk/toyota-gt-86-passion-from-just-24995/ |
 | Pagani Utopia | aw-pagani-pagani-utopia-2 | £29,995 | same series sourced comparable | https://media.toyota.co.uk/toyota-announce-pricing-and-specification-details-for-the-new-gr86-coupe/ |
 | Pagani Huayra Corse Clienti | aw-pagani-pagani-huayra-corse-clienti | £6,612 | same series sourced comparable | https://www.classiccarreviews.co.uk/values/mazda/mx-5/na/ |
-| Pagani Zonda F Roadster | aw-pagani-pagani-zonda-f-roadster | £19,995 | same series sourced comparable | https://www.autocar.co.uk/car-news/new-cars/return-hot-hatch-king |
 | Pagani Zonda Cinque Roadster | aw-pagani-pagani-zonda-cinque-roadster-3 | £15,995 | same series sourced comparable | https://www.autoexpress.co.uk/car-reviews/16544/renaultsport-clio-197 |
+| Pagani Zonda by mileson | aw-pagani-pagani-zonda-by-mileson | £19,355 | same series sourced comparable | https://www.parkers.co.uk/vauxhall/corsa/vxr/review/ |
 | Pagani Zonda Kiryu | aw-pagani-pagani-zonda-kiryu | £21,995 | same series sourced comparable | https://www.autocar.co.uk/car-news/new-cars/new-ford-focus-st-21995 |
 | Pagani Zonda C12R | HSBC Sports | aw-pagani-pagani-zonda-c12r-hsbc-sports | £248,675 | same series sourced comparable | https://www.nismo.co.jp/en/news_list/2012/news_flash/110009.html |
+| Pagani Zonda F Clubsport - Split Wing | aw-pagani-2007-pagani-zonda-f-clubsport-split-wing | £14,995 | same series sourced comparable | https://www.am-online.com/news/2007/4/12/new-hot-peugeot-207/14635/ |
 | Pagani Zonda HP Barchetta | aw-pagani-pagani-zonda-hp-barchetta-1 | £187,230 | same series sourced comparable | https://www.pistonheads.com/news/ph-italian-cars/maserati-mc20--official/43052 |
 | Nissan GT-R R34 Hell-spec | aw-nissan-nissan-gt-r-r34-hell-spec | £248,675 | same manufacturer and series sourced comparable | https://www.nismo.co.jp/en/news_list/2012/news_flash/110009.html |
 | Nissan GT-R35 Rocket bunny By HitachiMedia & BucketRain | aw-nissan-nissan-gt-r35-rocket-bunny-by-hitachimedia-bucketrain | £248,675 | same manufacturer and series sourced comparable | https://www.nismo.co.jp/en/news_list/2012/news_flash/110009.html |
@@ -539,6 +536,7 @@ Estimated cars: 1167.
 | Abarth 500e Scorpionissima '24 | aw-abarth-abarth-500e-scorpionissima-24 | £16,100 | same manufacturer and series sourced comparable | https://www.evo.co.uk/mini/mini/14164/abarth-500-esseesse-v-mini-cooper-s |
 | Abarth 1000 Turismo Competizione Radiale Gr. 5 | aw-abarth-abarth-1000-turismo-competizione-radiale-gr-5 | £16,100 | same manufacturer and series sourced comparable | https://www.evo.co.uk/mini/mini/14164/abarth-500-esseesse-v-mini-cooper-s |
 | Abarth 124 RGT 2018 | aw-abarth-abarth-124-rgt-2018 | £33,750 | same series sourced comparable | https://www.iconicauctioneers.com/1970-ford-escort-rs1600-rec15996-1-nec-1125 |
+| Abarth Simca 2000 GT GTC60 | aw-abarth-gtc60-abarth-simca-2000-gt | £248,675 | same series sourced comparable | https://www.nismo.co.jp/en/news_list/2012/news_flash/110009.html |
 | Abarth Punto Competizione Variant | aw-abarth-abarth-punto-competizione-variant | £16,100 | same manufacturer and series sourced comparable | https://www.evo.co.uk/mini/mini/14164/abarth-500-esseesse-v-mini-cooper-s |
 | Abarth 1000 Berlina Corsa 1968 Radiale Gr. 5 Class 1000cc | aw-abarth-abarth-1000-berlina-corsa-1968-radiale-gr-5-class-1000cc | £16,100 | same manufacturer and series sourced comparable | https://www.evo.co.uk/mini/mini/14164/abarth-500-esseesse-v-mini-cooper-s |
 | Fiat 128 | aw-fiat-fiat-128-by-rpm | £6,612 | same series sourced comparable | https://www.classiccarreviews.co.uk/values/mazda/mx-5/na/ |
@@ -548,23 +546,22 @@ Estimated cars: 1167.
 | Fiat Marea Turbo | aw-fiat-fiat-marea-turbo | £38,500 | same series sourced comparable | https://www.autozine.org/Archive/BMW/old/M3_E46.html |
 | Fiat 126p | aw-fiat-fiat-126p | £123,544 | same series sourced comparable | https://bringatrailer.com/listing/1965-alfa-romeo-giulia-sprint-gta-4/ |
 | Fiat 131 Abarth Gr.4 | aw-fiat-lf-gr4-fiat-131-abarth | £33,750 | same series sourced comparable | https://www.iconicauctioneers.com/1970-ford-escort-rs1600-rec15996-1-nec-1125 |
-| Fiat Abarth 124 R-GT | aw-fiat-lf-fiat-abarth-124-r-gt | £33,750 | same series sourced comparable | https://www.iconicauctioneers.com/1970-ford-escort-rs1600-rec15996-1-nec-1125 |
 | Fiat 1500 | aw-fiat-fiat-1500 | £6,612 | same series sourced comparable | https://www.classiccarreviews.co.uk/values/mazda/mx-5/na/ |
 | Fiat uno TPCA C1 | aw-fiat-fiat-uno-tpca-c1 | £187,230 | same series sourced comparable | https://www.pistonheads.com/news/ph-italian-cars/maserati-mc20--official/43052 |
+| FIAT 126 CUP | aw-fiat-fiat-126-cup | £62,666 | same series sourced comparable | https://www.evo.co.uk/best-cars/208085/best-1980s-cars-iconic-fast-cars-from-the-decade-of-excess |
 | Fiat X1/9 Dallara | aw-fiat-fiat-x19-dallara-1 | £62,666 | same series sourced comparable | https://www.evo.co.uk/best-cars/208085/best-1980s-cars-iconic-fast-cars-from-the-decade-of-excess |
 | Fiat X1/9 | aw-fiat-fiat-x19 | £62,666 | same series sourced comparable | https://www.evo.co.uk/best-cars/208085/best-1980s-cars-iconic-fast-cars-from-the-decade-of-excess |
 | Fiat 131 Mirafiori 1600 Special | aw-fiat-fiat-131-mirafiori-1600-special | £123,544 | same series sourced comparable | https://bringatrailer.com/listing/1965-alfa-romeo-giulia-sprint-gta-4/ |
+| Fiat Uno Way TP | aw-fiat-fiat-uno-way-tp | £19,355 | same series sourced comparable | https://www.parkers.co.uk/vauxhall/corsa/vxr/review/ |
 | Fiat Uno Formula Turbo | aw-fiat-fiat-uno-formula-turbo | £473,150 | same series sourced comparable | https://www.thecheckeredflag.co.uk/2022/03/formula-2-a-closer-look-at-the-dallara-f2-18/ |
 | Fiat Uno Turbo MK2 GrA | aw-fiat-fiat-uno-turbo-mk2-gra | £33,750 | same series sourced comparable | https://www.iconicauctioneers.com/1970-ford-escort-rs1600-rec15996-1-nec-1125 |
 | Fiat Uno Novo | aw-fiat-fiat-uno-novo-by-rpm | £16,100 | same series sourced comparable | https://www.evo.co.uk/mini/mini/14164/abarth-500-esseesse-v-mini-cooper-s |
 | Fiat Uno Fire | aw-fiat-fiat-uno-fire-by-rpm | £29,995 | same series sourced comparable | https://media.toyota.co.uk/toyota-announce-pricing-and-specification-details-for-the-new-gr86-coupe/ |
-| Mini Cooper S R53 | aw-mini-mini-cooper-s-r53 | £20,995 | same manufacturer and series sourced comparable | https://www.motoringfile.com/2008/07/16/mini-john-cooper-works-an-introduction-uk/ |
 | Mini John Cooper Works GP 2021 | aw-mini-uk-street-mods-mini-john-cooper-works-gp-2021 | £20,995 | same manufacturer and series sourced comparable | https://www.motoringfile.com/2008/07/16/mini-john-cooper-works-an-introduction-uk/ |
 | Mini Cooper Sport 500 | aw-mini-mini-cooper-sport-500 | £20,995 | same manufacturer and series sourced comparable | https://www.motoringfile.com/2008/07/16/mini-john-cooper-works-an-introduction-uk/ |
 | Mini Cooper JCW Challenge (F56) Evo | aw-mini-mini-cooper-jcw-challenge-f56-evo | £20,995 | same manufacturer and series sourced comparable | https://www.motoringfile.com/2008/07/16/mini-john-cooper-works-an-introduction-uk/ |
 | Mini Cooper S R53 2005 | aw-mini-mini-cooper-s-r53-2005 | £20,995 | same manufacturer and series sourced comparable | https://www.motoringfile.com/2008/07/16/mini-john-cooper-works-an-introduction-uk/ |
 | Mini John Cooper Works GP Éléna | aw-mini-mini-john-cooper-works-gp-elena | £20,995 | same manufacturer and series sourced comparable | https://www.motoringfile.com/2008/07/16/mini-john-cooper-works-an-introduction-uk/ |
-| Mini Cooper S R56 | aw-mini-mini-cooper-s-r56 | £20,995 | same manufacturer and series sourced comparable | https://www.motoringfile.com/2008/07/16/mini-john-cooper-works-an-introduction-uk/ |
 | Austin Mini Cooper S 1000 Group 2 (edited) | aw-mini-austin-mini-cooper-s-1000-group-2-edited | £20,995 | same manufacturer and series sourced comparable | https://www.motoringfile.com/2008/07/16/mini-john-cooper-works-an-introduction-uk/ |
 | Mini Broadspeed GTS | aw-mini-broadspeed-gts | £20,995 | same manufacturer and series sourced comparable | https://www.motoringfile.com/2008/07/16/mini-john-cooper-works-an-introduction-uk/ |
 | Mini Cooper S F56 Rally N2 | aw-mini-mini-cooper-s-f56-rally-n2 | £33,750 | same series sourced comparable | https://www.iconicauctioneers.com/1970-ford-escort-rs1600-rec15996-1-nec-1125 |
@@ -572,14 +569,12 @@ Estimated cars: 1167.
 | Mini Cooper S JCW Challenge Italia "PRO" | aw-mini-mini-cooper-s-jcw-challenge-italia-pro | £20,995 | same manufacturer and series sourced comparable | https://www.motoringfile.com/2008/07/16/mini-john-cooper-works-an-introduction-uk/ |
 | Mini Cooper CBR Wideboy | aw-mini-mini-cooper-cbr-wideboy | £20,995 | same manufacturer and series sourced comparable | https://www.motoringfile.com/2008/07/16/mini-john-cooper-works-an-introduction-uk/ |
 | Mini John Cooper GP 2020 Trackday | aw-mini-mini-john-cooper-gp-2020-trackday | £20,995 | same manufacturer and series sourced comparable | https://www.motoringfile.com/2008/07/16/mini-john-cooper-works-an-introduction-uk/ |
-| Austin Mini Cooper S 1275cc | aw-mini-austin-mini-cooper-s-1275cc | £20,995 | same manufacturer and series sourced comparable | https://www.motoringfile.com/2008/07/16/mini-john-cooper-works-an-introduction-uk/ |
 | Mini John Cooper Works T1 Dakar | aw-mini-t1-mini-johncooperworks-dakar | £33,750 | same series sourced comparable | https://www.iconicauctioneers.com/1970-ford-escort-rs1600-rec15996-1-nec-1125 |
 | Mini JCW Countryman | aw-mini-mini-jcw-countryman | £45,915 | same series sourced comparable | https://www.autoexpress.co.uk/volkswagen/tiguan/106550/new-volkswagen-tiguan-r-sale-now-ps45915 |
 | Mini Judd V8 | aw-mini-mini-judd-v8 | £20,995 | same manufacturer and series sourced comparable | https://www.motoringfile.com/2008/07/16/mini-john-cooper-works-an-introduction-uk/ |
 | Dakar T2 Mini Cooper Buggy | aw-mini-dakar-t2-mini-cooper-buggy | £33,750 | same series sourced comparable | https://www.iconicauctioneers.com/1970-ford-escort-rs1600-rec15996-1-nec-1125 |
 | Mazda RX-7 TCP Magic High Boost Tune | aw-mazda-mazda-rx-7-tcp-magic-high-boost-tune | £6,612 | same manufacturer and series sourced comparable | https://www.classiccarreviews.co.uk/values/mazda/mx-5/na/ |
 | Mazda RX-7 "Enchanter" | aw-mazda-mazda-rx-7-enchanter | £6,612 | same manufacturer and series sourced comparable | https://www.classiccarreviews.co.uk/values/mazda/mx-5/na/ |
-| Mazda RX-7 Drift | aw-mazda-rx-7-drift | £6,612 | same manufacturer and series sourced comparable | https://www.classiccarreviews.co.uk/values/mazda/mx-5/na/ |
 | Mazda RX-7 FC3S Infini III Tuned | aw-mazda-mazda-rx-7-fc3s-infini-iii-tuned | £6,612 | same manufacturer and series sourced comparable | https://www.classiccarreviews.co.uk/values/mazda/mx-5/na/ |
 | Mazda MX-5 2005 Track Turbo | aw-mazda-mazda-mx-5-2005-track-turbo | £21,995 | same manufacturer and series sourced comparable | https://www.autocar.co.uk/car-news/from-the-archive/greatest-road-tests-ever-mazda-rx-8 |
 | Mazda MX-5 2005 Track | aw-mazda-mazda-mx-5-2005-track | £21,995 | same manufacturer and series sourced comparable | https://www.autocar.co.uk/car-news/from-the-archive/greatest-road-tests-ever-mazda-rx-8 |
@@ -588,7 +583,6 @@ Estimated cars: 1167.
 | AMF Mazda RX-7 | aw-mazda-amf-mazda-rx-7 | £6,612 | same manufacturer and series sourced comparable | https://www.classiccarreviews.co.uk/values/mazda/mx-5/na/ |
 | Mazda RX-7 Hellspec I No Hesi Tuned | aw-mazda-mazda-rx-7-hellspec-i-no-hesi-tuned | £6,612 | same manufacturer and series sourced comparable | https://www.classiccarreviews.co.uk/values/mazda/mx-5/na/ |
 | Mazda Atenza CUP | aw-mazda-mazda-atenza-cup | £18,495 | same manufacturer and series sourced comparable | https://uk.mazda-press.com/news/2015/all-new-mazda-mx-5--pricing-and-specification-announced/ |
-| Mazda RX-7 (FD3S) Vertex Ridge (UYUT Spec) | aw-mazda-mazda-rx-7-fd3s-vertex-ridge-uyut-spec | £21,995 | same manufacturer and series sourced comparable | https://www.autocar.co.uk/car-news/from-the-archive/greatest-road-tests-ever-mazda-rx-8 |
 | Mazda RX-7 AbFlug Ver. GTM | aw-mazda-mazda-rx-7-abflug-ver-gtm | £18,495 | same manufacturer and series sourced comparable | https://uk.mazda-press.com/news/2015/all-new-mazda-mx-5--pricing-and-specification-announced/ |
 | Mazda RX-7 Veilside Fortune KNM N Line | aw-mazda-knm-n-line-mazda-rx-7-veilside-fortune | £6,612 | same manufacturer and series sourced comparable | https://www.classiccarreviews.co.uk/values/mazda/mx-5/na/ |
 | Mazda RX8 SE3P HK51 P1 retune | aw-mazda-hk51-p1-mazda-rx8-se3p | £21,995 | same manufacturer and series sourced comparable | https://www.autocar.co.uk/car-news/from-the-archive/greatest-road-tests-ever-mazda-rx-8 |
@@ -605,12 +599,14 @@ Estimated cars: 1167.
 | Jaguar XJ13 1966 | aw-jaguar-jaguar-xj13-1966-1 | £403,054 | same series sourced comparable | https://www.24h-lemans.com/en/news/24-hours-of-le-mans-the-2026-lmp2-class-preview-60631 |
 | Jaguar F-Type Racing 2019 | aw-jaguar-jaguar-f-type-racing-2019 | £310,427 | same series sourced comparable | https://www.caranddriver.com/reviews/a15101465/mercedes-amg-gt3-race-car-first-drive-review/ |
 | TGN Jaguar XE-S 2015 | aw-jaguar-tgn-jaguar-xe-s-2015 | £149,995 | same manufacturer and series sourced comparable | https://www.evo.co.uk/news/19419/592bhp-jaguar-xe-sv-project-8-pics-specs-and-149k-price-tag |
+| Jaguar XKR GT2 | aw-jaguar-jaguar-xkr-gt2-1 | £248,675 | same series sourced comparable | https://www.nismo.co.jp/en/news_list/2012/news_flash/110009.html |
 | Jaguar MK2 4.1 ATCC Appendix | aw-jaguar-atcc-60-64-appendix-jaguar-mk2-41 | £149,995 | same manufacturer and series sourced comparable | https://www.evo.co.uk/news/19419/592bhp-jaguar-xe-sv-project-8-pics-specs-and-149k-price-tag |
 | An Land Rover Range Rover Supercharged | aw-land-rover-an-land-rover-range-rover-supercharged | £43,625 | same manufacturer and series sourced comparable | https://www.evo.co.uk/land-rover/defender/203063/2021-land-rover-defender-upgrades-new-six-cylinder-diesels-to-replace |
 | Range Rover 2022 | aw-land-rover-range-rover-2022 | £43,625 | same manufacturer and series sourced comparable | https://www.evo.co.uk/land-rover/defender/203063/2021-land-rover-defender-upgrades-new-six-cylinder-diesels-to-replace |
 | Range Rover SV | aw-land-rover-range-rover-sv | £43,625 | same manufacturer and series sourced comparable | https://www.evo.co.uk/land-rover/defender/203063/2021-land-rover-defender-upgrades-new-six-cylinder-diesels-to-replace |
 | Range Rover Sport SVR | aw-land-rover-range-rover-sport-svr | £43,625 | same manufacturer and series sourced comparable | https://www.evo.co.uk/land-rover/defender/203063/2021-land-rover-defender-upgrades-new-six-cylinder-diesels-to-replace |
 | Range Rover SVAutobiography ∣ 𝙂𝙞𝙤𝙧𝙜𝙞𝙆𝟬 | aw-land-rover-range-rover-svautobiography | £43,625 | same manufacturer and series sourced comparable | https://www.evo.co.uk/land-rover/defender/203063/2021-land-rover-defender-upgrades-new-six-cylinder-diesels-to-replace |
+| Range Rover SV | No Hesi Spec | aw-land-rover-range-rover-sv-no-hesi-spec | £43,625 | same manufacturer and series sourced comparable | https://www.evo.co.uk/land-rover/defender/203063/2021-land-rover-defender-upgrades-new-six-cylinder-diesels-to-replace |
 | Range Rover SVA | aw-land-rover-range-rover-sva | £43,625 | same manufacturer and series sourced comparable | https://www.evo.co.uk/land-rover/defender/203063/2021-land-rover-defender-upgrades-new-six-cylinder-diesels-to-replace |
 | Range Rover Evoque Si4 S1 Tuned by MMK | aw-land-rover-range-rover-evoque-si4-s1-tuned-by-mmk | £38,995 | same manufacturer and series sourced comparable | https://media.jlr.com/range-rover/en-gb/news/2011/04/range-rover-evoque-pricing-start-under-ps30000-uk |
 | TGN Range Rover Sport SVR By Ceky Performance 680Hp | aw-land-rover-tgn-range-rover-sport-svr-by-ceky-performance-680hp | £43,625 | same manufacturer and series sourced comparable | https://www.evo.co.uk/land-rover/defender/203063/2021-land-rover-defender-upgrades-new-six-cylinder-diesels-to-replace |
@@ -623,20 +619,26 @@ Estimated cars: 1167.
 | Jeep Trackhawk | Quan Spec | aw-jeep-jeep-trackhawk-quan-spec | £22,045 | same manufacturer and series sourced comparable | https://www.topgear.com/car-reviews/jeep/wrangler-hard-top-2011/36-v6-rubicon-2dr-auto/first-drive |
 | Jeep Grand Cherokee Trackhawk "Muscle Car Pack" | TGN x Cut Up - No Hesi | aw-jeep-jeep-grand-cherokee-trackhawk-muscle-car-pack-tgn-x-cut-up-no-hesi | £22,045 | same manufacturer and series sourced comparable | https://www.topgear.com/car-reviews/jeep/wrangler-hard-top-2011/36-v6-rubicon-2dr-auto/first-drive |
 | Jeep TrackHawk 2021 | SXD | aw-jeep-jeep-trackhawk-2021-sxd | £22,045 | same manufacturer and series sourced comparable | https://www.topgear.com/car-reviews/jeep/wrangler-hard-top-2011/36-v6-rubicon-2dr-auto/first-drive |
+| Jeep Trackhawk | No Hesi Tuned | aw-jeep-jeep-trackhawk-no-hesi-tuned | £22,045 | same manufacturer and series sourced comparable | https://www.topgear.com/car-reviews/jeep/wrangler-hard-top-2011/36-v6-rubicon-2dr-auto/first-drive |
 | Jeep Grand Cherokee SRT 700HP | aw-jeep-jeep-grand-cherokee-srt-700hp | £22,045 | same manufacturer and series sourced comparable | https://www.topgear.com/car-reviews/jeep/wrangler-hard-top-2011/36-v6-rubicon-2dr-auto/first-drive |
+| Jeep Trackhawk | Prvvy | aw-jeep-jeep-trackhawk-prvvy | £22,045 | same manufacturer and series sourced comparable | https://www.topgear.com/car-reviews/jeep/wrangler-hard-top-2011/36-v6-rubicon-2dr-auto/first-drive |
 | Jeep Grand Cherokee HENNESSEY | aw-jeep-jeep-grand-cherokee-hennessey | £22,045 | same manufacturer and series sourced comparable | https://www.topgear.com/car-reviews/jeep/wrangler-hard-top-2011/36-v6-rubicon-2dr-auto/first-drive |
 | Jeep Grand Cherokee Trackhawk | QUAN Edition | aw-jeep-jeep-grand-cherokee-trackhawk-quan-edition | £22,045 | same manufacturer and series sourced comparable | https://www.topgear.com/car-reviews/jeep/wrangler-hard-top-2011/36-v6-rubicon-2dr-auto/first-drive |
+| Jeep Trackhawk | aw-jeep-jeep-trackhawk | £22,045 | same manufacturer and series sourced comparable | https://www.topgear.com/car-reviews/jeep/wrangler-hard-top-2011/36-v6-rubicon-2dr-auto/first-drive |
 | Jeep Trackhawk Stage 3 zEdit HESI | aw-jeep-jeep-trackhawk-stage-3-zedit-hesi | £22,045 | same manufacturer and series sourced comparable | https://www.topgear.com/car-reviews/jeep/wrangler-hard-top-2011/36-v6-rubicon-2dr-auto/first-drive |
+| Jeep Trackhawk | Prvvy & Redd Tuned | aw-jeep-jeep-trackhawk-prvvy-redd-tuned | £22,045 | same manufacturer and series sourced comparable | https://www.topgear.com/car-reviews/jeep/wrangler-hard-top-2011/36-v6-rubicon-2dr-auto/first-drive |
 | GMC Sierra 4x4 Supercharged MRNDES | aw-gmc-gmc_sierra_4x4_supercharged_mrndes | £48,785 | same series sourced comparable | https://www.evo.co.uk/bmw/z4/ford-ranger-raptor-review-fords-baja-bashing-pickup-finally-comes-to-blighty |
 | GMC Syclone Custom | aw-gmc-gmc-syclone-custom | £48,785 | same series sourced comparable | https://www.evo.co.uk/bmw/z4/ford-ranger-raptor-review-fords-baja-bashing-pickup-finally-comes-to-blighty |
 | GMC Suburban - Diesel 6.2L | aw-gmc-gmc-suburban-diesel-62l | £22,045 | same series sourced comparable | https://www.topgear.com/car-reviews/jeep/wrangler-hard-top-2011/36-v6-rubicon-2dr-auto/first-drive |
 | GMC Typhoon | aw-gmc-gmc-tyhpoon-1 | £22,045 | same series sourced comparable | https://www.topgear.com/car-reviews/jeep/wrangler-hard-top-2011/36-v6-rubicon-2dr-auto/first-drive |
+| GMC Tyhpoon Drift | aw-gmc-gmc-tyhpoon-drift | £22,045 | same series sourced comparable | https://www.topgear.com/car-reviews/jeep/wrangler-hard-top-2011/36-v6-rubicon-2dr-auto/first-drive |
 | GMC Vandura 1500 | aw-gmc-gmc-vandura-1500 | £6,612 | same series sourced comparable | https://www.classiccarreviews.co.uk/values/mazda/mx-5/na/ |
 | GMC H1 Drag St | aw-gmc-gmc-h1-drag-st | £48,785 | same series sourced comparable | https://www.evo.co.uk/bmw/z4/ford-ranger-raptor-review-fords-baja-bashing-pickup-finally-comes-to-blighty |
 | GMC LF12E | aw-gmc-gmc-lf12e | £33,495 | same series sourced comparable | https://media.toyota.co.uk/pricing-announcement-puts-toyotas-gr-yaris-on-track-for-launch/ |
 | GMC Vandura | aw-gmc-gmc-vandura | £123,544 | same series sourced comparable | https://bringatrailer.com/listing/1965-alfa-romeo-giulia-sprint-gta-4/ |
 | GMC Suburban FARM TRUCK MkElite Sleeper | aw-gmc-gmc-suburban-farm-truck-mkelite-sleeper-1 | £22,045 | same series sourced comparable | https://www.topgear.com/car-reviews/jeep/wrangler-hard-top-2011/36-v6-rubicon-2dr-auto/first-drive |
 | GMC Syclone AWD | aw-gmc-gmc-syclone-awd | £48,785 | same series sourced comparable | https://www.evo.co.uk/bmw/z4/ford-ranger-raptor-review-fords-baja-bashing-pickup-finally-comes-to-blighty |
+| GMC Syclone Drift | aw-gmc-gmc-syclone-drift-1 | £48,785 | same series sourced comparable | https://www.evo.co.uk/bmw/z4/ford-ranger-raptor-review-fords-baja-bashing-pickup-finally-comes-to-blighty |
 | Aston Martin Valkyrie AMR Track Performance Pack | aw-aston-martin-aston-martin-valkyrie-amr-track-performance-pack-1 | £403,054 | same series sourced comparable | https://www.24h-lemans.com/en/news/24-hours-of-le-mans-the-2026-lmp2-class-preview-60631 |
 | Aston Martin Valkyrie '25 - LMDh | aw-aston-martin-aston-martin-valkyrie-25-lmdh-1 | £403,054 | same series sourced comparable | https://www.24h-lemans.com/en/news/24-hours-of-le-mans-the-2026-lmp2-class-preview-60631 |
 | Aston Martin AMR24 | aw-aston-martin-f1-2024-amr24 | £473,150 | same series sourced comparable | https://www.thecheckeredflag.co.uk/2022/03/formula-2-a-closer-look-at-the-dallara-f2-18/ |
@@ -686,7 +688,6 @@ Estimated cars: 1167.
 | Subaru WRX STI | No Hesi Spec | aw-subaru-subaru-wrx-sti-no-hesi-spec | £24,995 | same manufacturer and series sourced comparable | https://www.testdriven.co.uk/subaru-brz-prices-to-range-from-24995-to-27995/ |
 | Subaru Impreza GT300 | aw-subaru-subaru-impreza-gt300-1 | £248,675 | same series sourced comparable | https://www.nismo.co.jp/en/news_list/2012/news_flash/110009.html |
 | Subaru Impreza WRX STi GRB HK51 P1 retune | aw-subaru-hk51-p1-subaru-impreza-wrx-sti-grb | £24,995 | same manufacturer and series sourced comparable | https://www.testdriven.co.uk/subaru-brz-prices-to-range-from-24995-to-27995/ |
-| Subaru BRZ Tuned | aw-subaru-subaru-brz-tuned-1 | £24,995 | same manufacturer and series sourced comparable | https://www.testdriven.co.uk/subaru-brz-prices-to-range-from-24995-to-27995/ |
 | Subaru Impreza WRX 'BHP' STI Clone | aw-subaru-subaru-impreza-wrx-bhp-sti-clone-1 | £24,995 | same manufacturer and series sourced comparable | https://www.testdriven.co.uk/subaru-brz-prices-to-range-from-24995-to-27995/ |
 | Subaru Impreza Coupe WRX typeR STi Version VI (GC8) | aw-subaru-subaru-impreza-coupe-wrx-typer-sti-version-vi-gc8 | £24,995 | same manufacturer and series sourced comparable | https://www.testdriven.co.uk/subaru-brz-prices-to-range-from-24995-to-27995/ |
 | Subaru Impreza S12 (Gravel) | aw-subaru-gravel-subaru-impreza-s12 | £33,750 | same series sourced comparable | https://www.iconicauctioneers.com/1970-ford-escort-rs1600-rec15996-1-nec-1125 |
@@ -732,7 +733,6 @@ Estimated cars: 1167.
 | Skoda 130 RS | aw--koda-skoda-130-rs | £150,206 | same manufacturer and series sourced comparable | https://www.skoda-motorsport.com/en/skoda-delivers-100th-fabia-r5/ |
 | Volvo 850 Estate BTCC | aw-volvo-volvo-850-estate-btcc | £45,705 | same series sourced comparable | https://www.autocar.co.uk/car-news/history-audi-rs2-picture-special |
 | Volvo 740 Robert Åhäll M50 | aw-volvo-volvo-740-robert-ahaell-m50 | £6,612 | same series sourced comparable | https://www.classiccarreviews.co.uk/values/mazda/mx-5/na/ |
-| Volvo 122s Saloon GrpE 1967 | aw-volvo-volvo-122s-saloon-grpe-1967 | £123,544 | same series sourced comparable | https://bringatrailer.com/listing/1965-alfa-romeo-giulia-sprint-gta-4/ |
 | Volvo S40 BTCC 1997 | aw-volvo-volvo-s40-btcc-1997 | £19,695 | same series sourced comparable | https://www.theclassicvaluer.com/vehicle-details/collecting-cars-2026-02-25-honda-civic-type-r-e893da |
 | Volvo S60 R MRNDES | aw-volvo-volvo_s60-r_mrndes | £33,995 | same series sourced comparable | https://www.testdriven.co.uk/the-lotus-exige-s/ |
 | Volvo 940 Turbo Wagon | aw-volvo-volvo-940-turbo-wagon-1 | £45,705 | same series sourced comparable | https://www.autocar.co.uk/car-news/history-audi-rs2-picture-special |
@@ -745,7 +745,6 @@ Estimated cars: 1167.
 | Volvo C30 R-Design | aw-volvo-volvo-c30-r-design | £15,995 | same series sourced comparable | https://www.autoexpress.co.uk/car-reviews/16544/renaultsport-clio-197 |
 | Volvo 240 Goodnight Lab | aw-volvo-goodnight-lab-volvo-240 | £8,445 | same series sourced comparable | https://www.lancasterinsurance.co.uk/news/2021/march/10/classic-cars-peugeot-205-gti/ |
 | Volvo V60 | Hugo | aw-volvo-volvo-v60-hugo-1 | £33,495 | same series sourced comparable | https://media.toyota.co.uk/pricing-announcement-puts-toyotas-gr-yaris-on-track-for-launch/ |
-| Volvo Amazon 123GT | aw-volvo-volvo-amazon-123gt | £123,544 | same series sourced comparable | https://bringatrailer.com/listing/1965-alfa-romeo-giulia-sprint-gta-4/ |
 | Volvo 850R Sedan MRNDES | aw-volvo-volvo_850r-sedan_mrndes | £19,695 | same series sourced comparable | https://www.theclassicvaluer.com/vehicle-details/collecting-cars-2026-02-25-honda-civic-type-r-e893da |
 | Volvo 242 Drift Madhouse | aw-volvo-drift-madhouse-volvo-242 | £62,666 | same series sourced comparable | https://www.evo.co.uk/best-cars/208085/best-1980s-cars-iconic-fast-cars-from-the-decade-of-excess |
 | Maserati GranTurismo MC GT3 Corsa | aw-maserati-maserati-granturismo-mc-gt3-corsa | £310,427 | same series sourced comparable | https://www.caranddriver.com/reviews/a15101465/mercedes-amg-gt3-race-car-first-drive-review/ |
@@ -764,6 +763,7 @@ Estimated cars: 1167.
 | Maserati Quattroporte Sport GT-S | aw-maserati-maserati-quattroporte-sport-gt-s | £248,675 | same series sourced comparable | https://www.nismo.co.jp/en/news_list/2012/news_flash/110009.html |
 | Maserati Merak (Tipo AM112) | aw-maserati-maserati-merak-tipo-am112 | £108,125 | same manufacturer and series sourced comparable | https://www.media.stellantis.com/uk-en/maserati/press/all-new-maserati-quattroporte-unveiled-at-naias-2013 |
 | Maserati MC20 GT2 | aw-maserati-maserati-mc20-gt2-2024 | £578,789 | same series sourced comparable | https://www.autoweek.com/racing/more-racing/a42690966/corvette-z06-gt3r-breaks-cover-in-daytona-at-rolex-24/ |
+| WSC60 Maserati 151/3 | aw-maserati-wsc60-maserati-1513-1 | £403,054 | same series sourced comparable | https://www.24h-lemans.com/en/news/24-hours-of-le-mans-the-2026-lmp2-class-preview-60631 |
 | RUF RGT-8 2011 | aw-ruf-ruf-rgt-8-2011-2 | £63,500 | same series sourced comparable | https://www.carmagazine.co.uk/car-reviews/ktm/ktm-x-bow-r-2011-review/ |
 | RUF CTR Yellowbird race 2 | aw-ruf-ruf-ctr-yellowbird-race-2 | £6,612 | same series sourced comparable | https://www.classiccarreviews.co.uk/values/mazda/mx-5/na/ |
 | RUF RT12R RR | aw-ruf-ruf-rt12r-rr | £248,675 | same series sourced comparable | https://www.nismo.co.jp/en/news_list/2012/news_flash/110009.html |
@@ -771,7 +771,6 @@ Estimated cars: 1167.
 | RUF RT12 R Restored | aw-ruf-ruf-rt12-r-restored | £63,500 | same series sourced comparable | https://www.carmagazine.co.uk/car-reviews/ktm/ktm-x-bow-r-2011-review/ |
 | RUF RT 35 MLZ | aw-ruf-ruf-rt-35-mlz | £24,995 | same series sourced comparable | https://media.toyota.co.uk/toyota-gt-86-passion-from-just-24995/ |
 | RUF Yellowbird Wind Tune | aw-ruf-ruf-yellowbird-wind-tune | £8,445 | same series sourced comparable | https://www.lancasterinsurance.co.uk/news/2021/march/10/classic-cars-peugeot-205-gti/ |
-| RUF RGT 4.2 '16 | aw-ruf-ruf-rgt-42-16 | £19,355 | same series sourced comparable | https://www.parkers.co.uk/vauxhall/corsa/vxr/review/ |
 | RUF CTR3 | aw-ruf-ruf-ctr3 | £14,995 | same series sourced comparable | https://www.am-online.com/news/2007/4/12/new-hot-peugeot-207/14635/ |
 | RUF RK Spyder 2007 | aw-ruf-ruf-rk-spyder-2007 | £14,995 | same series sourced comparable | https://www.am-online.com/news/2007/4/12/new-hot-peugeot-207/14635/ |
 | RUF RGT-8 Stage2 | aw-ruf-ruf-rgt-8-stage2 | £248,675 | same series sourced comparable | https://www.nismo.co.jp/en/news_list/2012/news_flash/110009.html |
@@ -782,13 +781,11 @@ Estimated cars: 1167.
 | RUF RGT-8 (991) | aw-ruf-ruf-rgt-8-991-2 | £24,995 | same series sourced comparable | https://media.toyota.co.uk/toyota-gt-86-passion-from-just-24995/ |
 | RUF RGT-8 | aw-ruf-ruf-rgt-8 | £248,675 | same series sourced comparable | https://www.nismo.co.jp/en/news_list/2012/news_flash/110009.html |
 | Porsche RUF Yellowbird Spec | aw-ruf-porsche-ruf-yellowbird-spec | £6,612 | same series sourced comparable | https://www.classiccarreviews.co.uk/values/mazda/mx-5/na/ |
-| Shelby Cobra 427 S/C Replica Tuned | aw-shelby-shelby-cobra-427-sc-replica-tuned | £123,544 | same series sourced comparable | https://bringatrailer.com/listing/1965-alfa-romeo-giulia-sprint-gta-4/ |
 | Shelby GT500 Supersnake Roush | aw-shelby-shelby-gt500-supersnake-roush | £21,995 | same series sourced comparable | https://www.autocar.co.uk/car-news/new-cars/new-ford-focus-st-21995 |
 | Shelby GT500 Eleanor | aw-shelby-shelby-gt500-eleanor-1 | £25,995 | same series sourced comparable | https://www.thefreelibrary.com/YOU%27LL+BE+SO+FONDA+A+HONDA%3b+Our+test+drivers+Graeme+Lennox+and...-a076001769 |
 | Shelby Daytona 1964 | aw-shelby-vintage-r2-2-shelby-daytona-1964 | £248,675 | same series sourced comparable | https://www.nismo.co.jp/en/news_list/2012/news_flash/110009.html |
 | Shelby Series 1 | aw-shelby-shelby-series-1-1 | £248,675 | same series sourced comparable | https://www.nismo.co.jp/en/news_list/2012/news_flash/110009.html |
 | Shelby 289 Cobra | aw-shelby-shelby-289-cobra | £6,612 | same series sourced comparable | https://www.classiccarreviews.co.uk/values/mazda/mx-5/na/ |
-| Shelby Cobra Replica | aw-shelby-shelby-cobra-replica | £123,544 | same series sourced comparable | https://bringatrailer.com/listing/1965-alfa-romeo-giulia-sprint-gta-4/ |
 | Shelby GT500 2007 KR | aw-shelby-shelby-gt500-2007-kr | £14,995 | same series sourced comparable | https://www.am-online.com/news/2007/4/12/new-hot-peugeot-207/14635/ |
 | Shelby AC Cobra 289 Sports | aw-shelby-shelby-ac-cobra-289-sports | £123,544 | same series sourced comparable | https://bringatrailer.com/listing/1965-alfa-romeo-giulia-sprint-gta-4/ |
 | Cadillac CT5-V BLACKWING | NAVVA X TGA | aw-cadillac-cadillac-ct5-v-blackwing-navva-x-tga | £29,995 | same series sourced comparable | https://media.toyota.co.uk/toyota-announce-pricing-and-specification-details-for-the-new-gr86-coupe/ |
@@ -808,6 +805,7 @@ Estimated cars: 1167.
 | Cadillac Escalade ESV | aw-cadillac-cadillac-escalade-esv-1 | £22,045 | same series sourced comparable | https://www.topgear.com/car-reviews/jeep/wrangler-hard-top-2011/36-v6-rubicon-2dr-auto/first-drive |
 | 2004 Cadillac CTS-V Race car | aw-cadillac-2004-cadillac-cts-v-race-car-1 | £248,675 | same series sourced comparable | https://www.nismo.co.jp/en/news_list/2012/news_flash/110009.html |
 | Ginetta G40 GT5 | aw-ginetta-ginetta-g40-gt5-2 | £310,427 | same series sourced comparable | https://www.caranddriver.com/reviews/a15101465/mercedes-amg-gt3-race-car-first-drive-review/ |
+| Ginetta G40 Junior | aw-ginetta-ginetta-g40-junior-5 | £57,480 | same series sourced comparable | https://www.autocar.co.uk/car-news/motor-shows-geneva-motor-show/geneva-motor-show-2010-audi-rs5 |
 | Ginetta G55 GT4 | aw-ginetta-ginetta-g55-gt4-4 | £248,675 | same series sourced comparable | https://www.nismo.co.jp/en/news_list/2012/news_flash/110009.html |
 | Ginetta GT4 LHD | aw-ginetta-ginetta-gt4-lhd | £310,427 | same series sourced comparable | https://www.caranddriver.com/reviews/a15101465/mercedes-amg-gt3-race-car-first-drive-review/ |
 | 2018 Ginetta G60-LT-P1 | aw-ginetta-2018-ginetta-g60-lt-p1 | £403,054 | same series sourced comparable | https://www.24h-lemans.com/en/news/24-hours-of-le-mans-the-2026-lmp2-class-preview-60631 |
@@ -970,9 +968,7 @@ Estimated cars: 1167.
 | Suzuki SX4 Hill Climb 2011 | aw-suzuki-suzuki-sx4-hill-climb-2011 | £403,054 | same series sourced comparable | https://www.24h-lemans.com/en/news/24-hours-of-le-mans-the-2026-lmp2-class-preview-60631 |
 | Suzuki Swift Sport 2007 TRACK | aw-suzuki-suzuki-swift-sport-2007-track | £14,995 | same series sourced comparable | https://www.am-online.com/news/2007/4/12/new-hot-peugeot-207/14635/ |
 | Suzuki Swift Sport 2017 Track | aw-suzuki-suzuki-swift-sport-2017-track | £154,900 | same series sourced comparable | https://www.autocar.co.uk/car-news/motor-shows-geneva-motor-show/aston-martin-db11-video-analysis-full-tech-details-prices-and |
-| Suzuki Swift Sport | aw-suzuki-suzuki-swift-sport-2 | £27,995 | same series sourced comparable | https://www.hyundai.news/uk/articles/press-releases/hyundai-motor-uk-announces-i30-n-pricing-and-specifications.html |
 | WRC 2.0 Suzuki SX4 TARMAC | aw-suzuki-wrc-20-suzuki-sx4-tarmac | £33,750 | same series sourced comparable | https://www.iconicauctioneers.com/1970-ford-escort-rs1600-rec15996-1-nec-1125 |
-| Suzuki Cappuccino (EA11R) | aw-suzuki-suzuki-cappuccino-ea11r | £45,705 | same series sourced comparable | https://www.autocar.co.uk/car-news/history-audi-rs2-picture-special |
 | Suzuki Cappuccino Hayabusa swap | aw-suzuki-suzuki-cappuccino-hayabusa-swap | £45,705 | same series sourced comparable | https://www.autocar.co.uk/car-news/history-audi-rs2-picture-special |
 | Suzuki Alto ha23v Mustang | aw-suzuki-660-suzuki-alto-ha23v-mustang | £22,450 | same series sourced comparable | https://www.media.stellantis.com/uk-en/alfa-romeo/press/alfa-romeo-147-gta-in-uk |
 | S1600 Suzuki Ignis Rally | aw-suzuki-s1600-suzuki-ignis | £33,750 | same series sourced comparable | https://www.iconicauctioneers.com/1970-ford-escort-rs1600-rec15996-1-nec-1125 |
@@ -997,7 +993,6 @@ Estimated cars: 1167.
 | Lada Vesta Sport Kanjo | aw-lada-lada-vesta-sport-kanjo | £154,900 | same series sourced comparable | https://www.autocar.co.uk/car-news/motor-shows-geneva-motor-show/aston-martin-db11-video-analysis-full-tech-details-prices-and |
 | Szabo Tamas Lada 2105 | aw-lada-szabo-tamas-lada-2105 | £29,995 | same series sourced comparable | https://media.toyota.co.uk/toyota-announce-pricing-and-specification-details-for-the-new-gr86-coupe/ |
 | NSG Mitsubishi Evo IX WTAC ProAM | aw-mitsubishi-nsg-mitsubishi-evo-ix-wtac-proam | £19,995 | same series sourced comparable | https://www.autocar.co.uk/car-news/new-cars/return-hot-hatch-king |
-| Mitsubishi Lancer EVO IX Time Attack | aw-mitsubishi-mitsubishi-lancer-evo-ix-time-attack | £19,995 | same series sourced comparable | https://www.autocar.co.uk/car-news/new-cars/return-hot-hatch-king |
 | Mitsubishi Eclipse Paul Walker Tribute | aw-mitsubishi-mitsubishi-eclipse-paul-walker-tribute | £19,695 | same series sourced comparable | https://www.theclassicvaluer.com/vehicle-details/collecting-cars-2026-02-25-honda-civic-type-r-e893da |
 | Mitsubishi Lancer Evolution VI | Hugo | aw-mitsubishi-mitsubishi-lancer-evolution-vi-hugo | £25,995 | same series sourced comparable | https://www.thefreelibrary.com/YOU%27LL+BE+SO+FONDA+A+HONDA%3b+Our+test+drivers+Graeme+Lennox+and...-a076001769 |
 | Mitsubishi Lancer EVO 8 HKS Time Attack | aw-mitsubishi-mitsubishi-lancer-evo-8-hks-time-attack | £45,705 | same series sourced comparable | https://www.autocar.co.uk/car-news/history-audi-rs2-picture-special |
@@ -1007,11 +1002,9 @@ Estimated cars: 1167.
 | Mitsubishi Lancer Evolution IX | aw-mitsubishi-mitsubishi-lancer-evolution-ix-1 | £33,995 | same series sourced comparable | https://www.testdriven.co.uk/the-lotus-exige-s/ |
 | Mitsubishi FTO GP Version-R | aw-mitsubishi-mitsubishi-fto-gp-version-r | £19,695 | same series sourced comparable | https://www.theclassicvaluer.com/vehicle-details/collecting-cars-2026-02-25-honda-civic-type-r-e893da |
 | Mitsubishi Lancer Evolution IX Voltex (Midnight Evo) | No Hesi Tuned | aw-mitsubishi-mitsubishi-lancer-evolution-ix-voltex-midnight-evo-no-hesi-tuned | £33,995 | same series sourced comparable | https://www.testdriven.co.uk/the-lotus-exige-s/ |
-| Mitsubishi Lancer Evo V Gr.A | aw-mitsubishi-lf-gra-mitsubishi-lancer-evo-v | £33,750 | same series sourced comparable | https://www.iconicauctioneers.com/1970-ford-escort-rs1600-rec15996-1-nec-1125 |
 | Mitsubishi Lancer Evolution FE GT3 | aw-mitsubishi-mitsubishi-lancer-evolution-fe-gt3 | £310,427 | same series sourced comparable | https://www.caranddriver.com/reviews/a15101465/mercedes-amg-gt3-race-car-first-drive-review/ |
 | Mitsubishi Evo IX Straight Piped | Redd Tuned | aw-mitsubishi-mitsubishi-evo-ix-straight-piped-redd-tuned | £19,995 | same series sourced comparable | https://www.autocar.co.uk/car-news/new-cars/return-hot-hatch-king |
 | Mitsubishi Lancer Evolution VIII | aw-mitsubishi-hk51-p1-mitsubishi-lancer-evolution-viii | £19,995 | same series sourced comparable | https://www.autocar.co.uk/car-news/new-cars/return-hot-hatch-king |
-| Mitsubishi Lancer Evolution III GSR | aw-mitsubishi-mitsubishi-lancer-evolution-iii-gsr | £45,705 | same series sourced comparable | https://www.autocar.co.uk/car-news/history-audi-rs2-picture-special |
 | Mitsubishi Lancer Evolution X Varis | Prvvy x MLGz | aw-mitsubishi-mitsubishi-lancer-evolution-x-varis-prvvy-x-mlgz | £24,995 | same series sourced comparable | https://media.toyota.co.uk/toyota-gt-86-passion-from-just-24995/ |
 | Mitsubishi Evo IX | Pushin P Tuned | aw-mitsubishi-mitsubishi-evo-ix-pushin-p-tuned | £6,612 | same series sourced comparable | https://www.classiccarreviews.co.uk/values/mazda/mx-5/na/ |
 | Mitsubishi Eclipse Roman 2F2F | aw-mitsubishi-2f2f-mitsubishi-eclipse-roman | £22,450 | same series sourced comparable | https://www.media.stellantis.com/uk-en/alfa-romeo/press/alfa-romeo-147-gta-in-uk |
@@ -1031,7 +1024,6 @@ Estimated cars: 1167.
 | Lexus SC430 GT500 | aw-lexus-lexus-sc430-gt500-1 | £248,675 | same series sourced comparable | https://www.nismo.co.jp/en/news_list/2012/news_flash/110009.html |
 | Lexus UCF21 | aw-lexus-lexus-ucf21 | £51,105 | same manufacturer and series sourced comparable | https://media.lexus.co.uk/wp-content/uploads/sites/3/pdf/Lexus-IS-F-launch-pack-2008.pdf |
 | Lexus LFA TDE | aw-lexus-lexus-lfa-tde | £51,105 | same manufacturer and series sourced comparable | https://media.lexus.co.uk/wp-content/uploads/sites/3/pdf/Lexus-IS-F-launch-pack-2008.pdf |
-| Lexus GS 350 2012 | aw-lexus-lexus-gs-350-2012 | £340,000 | same manufacturer and series sourced comparable | https://www.telegraph.co.uk/motoring/first-drives/6347238/Lexus-LFA-supercar-review.html |
 | Lexus IS500 | No Hesi Realistic | aw-lexus-lexus-is500-no-hesi-realistic-1 | £340,000 | same manufacturer and series sourced comparable | https://www.telegraph.co.uk/motoring/first-drives/6347238/Lexus-LFA-supercar-review.html |
 | Lexus LFA | No Hesi Tuned | aw-lexus-lexus-lfa-no-hesi-tuned | £340,000 | same manufacturer and series sourced comparable | https://www.telegraph.co.uk/motoring/first-drives/6347238/Lexus-LFA-supercar-review.html |
 | Lexus RCF Kazama | aw-lexus-lexus-rcf-kazama | £340,000 | same manufacturer and series sourced comparable | https://www.telegraph.co.uk/motoring/first-drives/6347238/Lexus-LFA-supercar-review.html |
@@ -1090,10 +1082,12 @@ Estimated cars: 1167.
 | Lancia STRATO'S HF Stradale | aw-lancia-lancia-stratos-hf-stradale | £25,000 | same manufacturer and series sourced comparable | https://www.classicsworld.co.uk/classic-car-price-guide/homologation-cars/ |
 | Lancia Kimera EVO38 Aurelio | aw-lancia-lancia-kimera-evo38-aurelio | £25,000 | same manufacturer and series sourced comparable | https://www.classicsworld.co.uk/classic-car-price-guide/homologation-cars/ |
 | Rolls-Royce Wraith ∣ 𝙂𝙞𝙤𝙧𝙜𝙞𝙆𝟬 | aw-rolls-royce-rolls-royce-wraith | £250,000 | same manufacturer and series sourced comparable | https://www.autocar.co.uk/car-news/2018-rolls-royce-cullinan-revealed |
+| Swift Shift & ELEMENT Rolls-Royce Cullinan | aw-rolls-royce-swift-shift-element-rolls-royce-cullinan | £45,915 | same series sourced comparable | https://www.autoexpress.co.uk/volkswagen/tiguan/106550/new-volkswagen-tiguan-r-sale-now-ps45915 |
 | Rolls-Royce Phantom MANSORY | aw-rolls-royce-rolls-royce-phantom-mansory | £250,000 | same manufacturer and series sourced comparable | https://www.autocar.co.uk/car-news/2018-rolls-royce-cullinan-revealed |
 | Rolls-Royce Cullinan Black Badge | aw-rolls-royce-rolls-royce-cullinan-black-badge | £45,915 | same series sourced comparable | https://www.autoexpress.co.uk/volkswagen/tiguan/106550/new-volkswagen-tiguan-r-sale-now-ps45915 |
 | Rolls-Royce Ghost EWB 2010 | aw-rolls-royce-rolls-royce-ghost-ewb-2010 | £250,000 | same manufacturer and series sourced comparable | https://www.autocar.co.uk/car-news/2018-rolls-royce-cullinan-revealed |
 | Rolls-Royce Dawn | aw-rolls-royce-rolls-royce-dawn-1 | £248,675 | same series sourced comparable | https://www.nismo.co.jp/en/news_list/2012/news_flash/110009.html |
+| Rolls-Royce Spectre | aw-rolls-royce-rolls-royce-spectre | £250,000 | same manufacturer and series sourced comparable | https://www.autocar.co.uk/car-news/2018-rolls-royce-cullinan-revealed |
 | Bugatti Chiron Super Sport 300＋ | aw-bugatti-bugatti-chiron-super-sport-300 | £2,002,752 | same manufacturer and series sourced comparable | https://newsroom.bugatti.com/en/press-releases/geneva-international-motor-show-2016 |
 | Bugatti Bolide | aw-bugatti-bugatti-bolide-3 | £403,054 | same series sourced comparable | https://www.24h-lemans.com/en/news/24-hours-of-le-mans-the-2026-lmp2-class-preview-60631 |
 | Bugatti Type 57SC Atlantic | aw-bugatti-bugatti-type-57sc-atlantic | £839,285 | same manufacturer and series sourced comparable | https://www.telegraph.co.uk/motoring/first-drives/2737810/El-Gordo.html |
@@ -1124,6 +1118,8 @@ Estimated cars: 1167.
 | Koenigsegg Regera Zeylin | aw-koenigsegg-koenigsegg-regera-zeylin | £19,355 | same series sourced comparable | https://www.parkers.co.uk/vauxhall/corsa/vxr/review/ |
 | Koenigsegg Agera Rocha | aw-koenigsegg-koenigsegg-agera-rocha | £63,500 | same series sourced comparable | https://www.carmagazine.co.uk/car-reviews/ktm/ktm-x-bow-r-2011-review/ |
 | Koenigsegg CC850 2023 | aw-koenigsegg-koenigsegg-cc850-2023 | £29,995 | same series sourced comparable | https://media.toyota.co.uk/toyota-announce-pricing-and-specification-details-for-the-new-gr86-coupe/ |
+| 2002 Koenigsegg CC8S | aw-koenigsegg-2002-koenigsegg-cc8s | £22,450 | same series sourced comparable | https://www.media.stellantis.com/uk-en/alfa-romeo/press/alfa-romeo-147-gta-in-uk |
+| Koenigsegg CCGT FIA GT | aw-koenigsegg-koenigsegg-ccgt-fia-gt | £248,675 | same series sourced comparable | https://www.nismo.co.jp/en/news_list/2012/news_flash/110009.html |
 | Koenigsegg Jesko 2023 | aw-koenigsegg-koenigsegg-jesko-2023 | £29,995 | same series sourced comparable | https://media.toyota.co.uk/toyota-announce-pricing-and-specification-details-for-the-new-gr86-coupe/ |
 | Koenigsegg Regera Ghost High-Downforce Package | aw-koenigsegg-koenigsegg-regera-ghost-high-downforce-package | £29,995 | same series sourced comparable | https://media.toyota.co.uk/toyota-announce-pricing-and-specification-details-for-the-new-gr86-coupe/ |
 | Koenigsegg Gemera | aw-koenigsegg-koenigsegg-gemera-1 | £33,495 | same series sourced comparable | https://media.toyota.co.uk/pricing-announcement-puts-toyotas-gr-yaris-on-track-for-launch/ |

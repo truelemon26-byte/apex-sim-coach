@@ -1,5 +1,5 @@
 // Generated from audited Assetto World page-1 rating searches. Do not hand-edit.
-// Prices stay unverified until a cited source is recorded in catalogueOverlay.ts.
+// Display prices come from catalogueOverlay.ts: a cited price first, otherwise a recorded comparable estimate.
 import type { CareerCar } from './catalog'
 
 export const AW_PAGE1_CARS: CareerCar[] = [
@@ -9,10 +9,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "VolksWagen Golf R32",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Volkswagen",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -32,10 +33,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Volkswagen Golf R MK8 - Pops & Bangs Tuned | Redd Tuned",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Volkswagen",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -50,38 +52,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: zip 136.61 MB."
   },
   {
-    "id": "aw-volkswagen-volkswagen-golf-1-gti-1",
-    "series": "hothatch",
-    "tier": 2,
-    "name": "Volkswagen Golf 1 GTI",
-    "era": "1983",
-    "price": 1,
-    "manufacturer": "Volkswagen",
-    "class": "road",
-    "body": "hatch",
-    "sims": [
-      {
-        "sim": "ac",
-        "ids": [
-          "j8_vw_golf_mk1_gti"
-        ],
-        "ownership": "mod"
-      }
-    ],
-    "modUrl": "https://www.assettoworld.com/car/volkswagen-golf-1-gti-1",
-    "downloadUrl": "https://www.assettoworld.com/car/volkswagen-golf-1-gti-1",
-    "modNote": "Archive: zip 64.71 MB."
-  },
-  {
     "id": "aw-volkswagen-volkswagen-golf-r-mk75",
     "series": "hothatch",
     "tier": 2,
     "name": "Volkswagen Golf R Mk7.5",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Volkswagen",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -101,10 +81,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Volkswagen Golf R MrN",
     "era": "2012",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Volkswagen",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -124,10 +105,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Volkswagen Formula Vee",
     "era": "2000",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Volkswagen",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -147,7 +129,7 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Volkswagen Golf GTi 2010 Track",
     "era": "2010",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Volkswagen",
     "class": "road",
     "body": "hatch",
@@ -170,10 +152,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Volkswagen Golf R Variant MK7",
     "era": "2015",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Volkswagen",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -193,10 +176,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Volkswagen I.D. R Pikes Peak",
     "era": "2018",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Volkswagen",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -216,10 +200,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Volkswagen Golf GTI TCR",
     "era": "2018",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Volkswagen",
     "class": "touring",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -239,10 +224,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Volkswagen Bora TDI 130Hp",
     "era": "2000",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Volkswagen",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -262,10 +248,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Volkswagen Beetle 1302s gr.2",
     "era": "1971",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Volkswagen",
     "class": "touring",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -285,15 +272,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Volkswagen jetta VR6 jesse from the fast and the furious",
     "era": "2001",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Volkswagen",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "pb_ff1_jetta"
+          "jetta_jesse"
         ],
         "ownership": "mod"
       }
@@ -308,10 +296,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Volkswagen Scirocco GTX 16V",
     "era": "1988",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Volkswagen",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -331,10 +320,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Volkswagen Amarok Extreme V6 TDi",
     "era": "2018",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Volkswagen",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -354,10 +344,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Alfa Romeo 8C 2900B Mille Miglia Spider Touring",
     "era": "1938",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Alfa Romeo",
     "class": "touring",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -378,10 +369,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Alfa Romeo C39",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Alfa Romeo",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -401,10 +393,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Alfa Romeo Giulia GTAm",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Alfa Romeo",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -424,10 +417,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Alfa Romeo Mito MTGT 2022",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Alfa Romeo",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -447,10 +441,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Alfa Romeo Tipo 33 TT12 Spyder",
     "era": "1973",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Alfa Romeo",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -470,10 +465,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Alfa Romeo 75 DTM",
     "era": "1985",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Alfa Romeo",
     "class": "touring",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -494,10 +490,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Alfa Romeo T33-2 Longtail",
     "era": "1968",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Alfa Romeo",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -517,10 +514,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Alfa Romeo 6C 3000PR",
     "era": "1953",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Alfa Romeo",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -540,10 +538,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Alfa Romeo Giulia Hommage DTM",
     "era": "2016",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Alfa Romeo",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -563,10 +562,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Alfa Romeo T33/2",
     "era": "1968",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Alfa Romeo",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -586,10 +586,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Alfa Romeo 4C",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Alfa Romeo",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -610,10 +611,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Alfa Romeo 182",
     "era": "1982",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Alfa Romeo",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -633,10 +635,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Alfa Romeo 183T",
     "era": "1983",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Alfa Romeo",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -656,10 +659,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Alfa Romeo 155 TS FWD '94 BTCC",
     "era": "1994",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Alfa Romeo",
     "class": "touring",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -680,10 +684,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Alfa Romeo Giulietta Veloce TCR",
     "era": "2018",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Alfa Romeo",
     "class": "touring",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -698,39 +703,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: zip 75.13 MB."
   },
   {
-    "id": "aw-alfa-romeo-lm-alfa-romeo-spider-quadrifoglio-verde-86",
-    "series": "hothatch",
-    "tier": 2,
-    "name": "LM - Alfa Romeo Spider Quadrifoglio Verde - 86",
-    "era": "1986",
-    "price": 1,
-    "manufacturer": "Alfa Romeo",
-    "class": "road",
-    "body": "coupe",
-    "sims": [
-      {
-        "sim": "ac",
-        "ids": [
-          "lm_alfa_spyder"
-        ],
-        "ownership": "mod",
-        "dlcName": "Dream Pack 1"
-      }
-    ],
-    "modUrl": "https://www.assettoworld.com/car/lm-alfa-romeo-spider-quadrifoglio-verde-86",
-    "downloadUrl": "https://www.assettoworld.com/car/lm-alfa-romeo-spider-quadrifoglio-verde-86",
-    "modNote": "Encrypted mod. Detection uses the folder id and does not read encrypted data. DLC required: Dream Pack 1. Archive: zip 106.56 MB."
-  },
-  {
     "id": "aw-alfa-romeo-alfa-romeo-1900-c52-disco-volante",
     "series": "hothatch",
     "tier": 2,
     "name": "Alfa Romeo 1900 C52 \"Disco Volante\"",
     "era": "1952",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Alfa Romeo",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -751,7 +733,7 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Alfa Romeo Milano 225CV Ibrida '24",
     "era": "2024",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Alfa Romeo",
     "class": "road",
     "body": "coupe",
@@ -774,10 +756,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Alfa Romeo C42",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Alfa Romeo",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -797,10 +780,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Alfa Romeo Giulietta Veloce TCR",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Alfa Romeo",
     "class": "touring",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -820,10 +804,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Alfa Romeo 8C",
     "era": "2007",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Alfa Romeo",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -843,15 +828,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Honda Civic EG | Pushin P Tuned",
     "era": "1994",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Honda",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "hk51_p1_spec_em1_pushin_p_tuned"
+          "eg6_spoon_pushin_p_tuned"
         ],
         "ownership": "mod"
       }
@@ -866,15 +852,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Honda NSX GT3 ACC",
     "era": "2016",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Honda",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "honda_nsx_gt3_endurance_acc"
+          "honda_nsx_gt3_acc"
         ],
         "ownership": "mod"
       }
@@ -889,15 +876,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Honda Civic EG AWD",
     "era": "1991",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Honda",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "hothead_honda_civicef"
+          "honda_civic_eg_awd"
         ],
         "ownership": "mod"
       }
@@ -912,10 +900,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Honda Integra Type-R (DC2) P6•K20Attack",
     "era": "1998",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Honda",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -935,15 +924,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Honda Civic kanjo Hellspec",
     "era": "1986",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Honda",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "honda_civic_kanjo_hellspec_v2"
+          "honda_civic_kanjo_hellspec"
         ],
         "ownership": "mod"
       }
@@ -958,10 +948,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Honda Civic Si",
     "era": "1999",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Honda",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -981,10 +972,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Honda S2000 2003 USDM Time Attack",
     "era": "2004",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Honda",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -1004,15 +996,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Honda Civic EM1 | Pushin P Tuned",
     "era": "1999",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Honda",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "eg6_spoon_pushin_p_tuned"
+          "hk51_p1_spec_em1_pushin_p_tuned"
         ],
         "ownership": "mod"
       }
@@ -1022,20 +1015,45 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: 7z 51.69 MB."
   },
   {
+    "id": "aw-honda-honda-civic-eg-widebody-pushin-p-tuned",
+    "series": "hothatch",
+    "tier": 2,
+    "name": "Honda Civic EG Widebody | Pushin P Tuned",
+    "era": "1994",
+    "price": 0,
+    "manufacturer": "Honda",
+    "class": "road",
+    "body": "hatch",
+    "drivetrain": "FWD",
+    "sims": [
+      {
+        "sim": "ac",
+        "ids": [
+          "do_honda_civic_eg6_spoon_pandem"
+        ],
+        "ownership": "mod"
+      }
+    ],
+    "modUrl": "https://www.assettoworld.com/car/honda-civic-eg-widebody-pushin-p-tuned",
+    "downloadUrl": "https://www.assettoworld.com/car/honda-civic-eg-widebody-pushin-p-tuned",
+    "modNote": "Encrypted mod. Detection uses the folder id and does not read encrypted data. Archive: 7z 99.55 MB."
+  },
+  {
     "id": "aw-honda-honda-civic-eg6-no-hesi-spec",
     "series": "hothatch",
     "tier": 2,
     "name": "Honda Civic EG6 | No Hesi Spec",
     "era": "1992",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Honda",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "nohesi_civic_2023_hjckd"
+          "nohesi_honda_civic_eg6"
         ],
         "ownership": "mod"
       }
@@ -1050,10 +1068,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Honda Civic Si | Redd Tuned",
     "era": "1999",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Honda",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -1073,10 +1092,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Honda Civic EP3 Street",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Honda",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -1096,10 +1116,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Honda Civic Type-R (FK8) Pushin P Tuned",
     "era": "2018",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Honda",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -1119,10 +1140,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Honda NSX-GT",
     "era": "2021",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Honda",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -1137,15 +1159,40 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Encrypted mod. Detection uses the folder id and does not read encrypted data. Archive: zip 168.82 MB."
   },
   {
+    "id": "aw-honda-honda-civic-ef",
+    "series": "hothatch",
+    "tier": 2,
+    "name": "Honda Civic EF",
+    "era": "1986",
+    "price": 0,
+    "manufacturer": "Honda",
+    "class": "road",
+    "body": "hatch",
+    "drivetrain": "FWD",
+    "sims": [
+      {
+        "sim": "ac",
+        "ids": [
+          "hothead_honda_civicef"
+        ],
+        "ownership": "mod"
+      }
+    ],
+    "modUrl": "https://www.assettoworld.com/car/honda-civic-ef",
+    "downloadUrl": "https://www.assettoworld.com/car/honda-civic-ef",
+    "modNote": "Archive: zip 122.4 MB."
+  },
+  {
     "id": "aw-honda-hk51-p1-honda-civic-ek9",
     "series": "hothatch",
     "tier": 2,
     "name": "Honda Civic EK9 HK51 P1 retune",
     "era": "1998",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Honda",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -1165,10 +1212,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Honda Civic Type R FK8 Limited Edition",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Honda",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -1188,10 +1236,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Honda Civic type R (EK9) Touring",
     "era": "1997",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Honda",
     "class": "touring",
     "body": "hatch",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -1206,38 +1255,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: rar 79.07 MB."
   },
   {
-    "id": "aw-honda-honda-nsx-na1-type-r",
-    "series": "hothatch",
-    "tier": 2,
-    "name": "Honda NSX NA1 Type R",
-    "era": "1991",
-    "price": 1,
-    "manufacturer": "Honda",
-    "class": "road",
-    "body": "coupe",
-    "sims": [
-      {
-        "sim": "ac",
-        "ids": [
-          "j8_honda_nsx_na1_type_r"
-        ],
-        "ownership": "mod"
-      }
-    ],
-    "modUrl": "https://www.assettoworld.com/car/honda-nsx-na1-type-r",
-    "downloadUrl": "https://www.assettoworld.com/car/honda-nsx-na1-type-r",
-    "modNote": "Archive: 7z 41.49 MB."
-  },
-  {
     "id": "aw-peugeot-peugeot-405-btcc",
     "series": "hothatch",
     "tier": 2,
     "name": "Peugeot 405 BTCC",
     "era": "1993",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Peugeot",
     "class": "touring",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -1257,10 +1284,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Peugeot 9X8",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Peugeot",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -1280,10 +1308,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Peugeot 205 Turbo 16 Hellspec",
     "era": "1984",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Peugeot",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -1303,10 +1332,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Peugeot 9X8 LMH 2024",
     "era": "2024",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Peugeot",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -1326,10 +1356,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Peugeot 306 Maxi Kit Car Evo 2",
     "era": "1999",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Peugeot",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -1350,10 +1381,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Peugeot 106 Supercopa S1600",
     "era": "1996",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Peugeot",
     "class": "road-sport",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -1373,10 +1405,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Peugeot 207 RC",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Peugeot",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -1396,10 +1429,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Peugeot RCZ S1",
     "era": "2010",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Peugeot",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -1420,10 +1454,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Peugeot 905 EVO 1C '92 Groupe C",
     "era": "1992",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Peugeot",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -1443,10 +1478,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Peugeot StockCar V8",
     "era": "2013",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Peugeot",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -1466,10 +1502,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Peugeot 908 HDI 2009",
     "era": "2009",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Peugeot",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -1490,10 +1527,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Peugeot 206 TDI | KRM Edit",
     "era": "2002",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Peugeot",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -1513,10 +1551,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Peugeot 9x8 LMU",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Peugeot",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -1536,10 +1575,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Peugeot 308 TCR",
     "era": "2018",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Peugeot",
     "class": "touring",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -1559,10 +1599,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Peugeot 205 T16 Evo2",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Peugeot",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -1583,10 +1624,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Peugeot 406",
     "era": "2000",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Peugeot",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -1606,7 +1648,7 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Peugeot 205 GTI gr A",
     "era": "1987",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Peugeot",
     "class": "road",
     "body": "hatch",
@@ -1629,10 +1671,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Audi RS2 1500HP+ LOW BOOST MkElite Tune",
     "era": "1993",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Audi",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -1652,10 +1695,10 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Audi RS7 Sportback",
     "era": "2017",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Audi",
     "class": "road",
-    "body": "coupe",
+    "body": "hatch",
     "sims": [
       {
         "sim": "ac",
@@ -1675,7 +1718,7 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "TGN Audi RS6 V10 Avant",
     "era": "2009",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Audi",
     "class": "road",
     "body": "coupe",
@@ -1698,15 +1741,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Audi Q8 50TDI",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Audi",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "morp_lew1x_q8_"
+          "melkat_q8_50tdi"
         ],
         "ownership": "mod"
       }
@@ -1721,10 +1765,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Audi R8 LMS GT2",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Audi",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -1744,10 +1789,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Audi RS3 LMS TCR",
     "era": "2018",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Audi",
     "class": "touring",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -1767,10 +1813,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Audi RS6 Avant Performance C7",
     "era": "2015",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Audi",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -1791,10 +1838,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Audi SQ7",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Audi",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -1814,10 +1862,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Audi R8 LMS GT2",
     "era": "2024",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Audi",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -1837,10 +1886,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Audi e-tron GT",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Audi",
     "class": "road",
-    "body": "coupe",
+    "body": "hatch",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -1860,10 +1910,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Audi R8 Hypercar",
     "era": "2025",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Audi",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -1883,10 +1934,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Audi RS4 Avant B9.5",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Audi",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -1906,15 +1958,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Audi S3 2008 Stage3 By AmedPerf",
     "era": "2008",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Audi",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "bsk_audi_a4_avant_s_line_Stage_3_By_AmedPerf"
+          "audi_s3_2008_Stage3_By_AmedPerf"
         ],
         "ownership": "mod"
       }
@@ -1929,10 +1982,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Audi R8 GT EVO",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Audi",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -1953,10 +2007,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "DZR - AUDI RS4 x ZEUS",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Audi",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -1976,10 +2031,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Audi RS4 2019 ABT-R | TGN",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Audi",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -1999,10 +2055,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Audi R8 V8 4.2 MRNDES",
     "era": "2008",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Audi",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -2022,10 +2079,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Audi RS6 Avant C8",
     "era": "2021",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Audi",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -2045,10 +2103,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Audi RS5 DTM Turbo 2020",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Audi",
     "class": "touring",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -2069,10 +2128,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Ford Falcon TC 2005",
     "era": "2005",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ford",
     "class": "touring",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -2092,10 +2152,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "TC NG Ford Mustang 2025",
     "era": "2024",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ford",
     "class": "touring",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -2115,10 +2176,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Ford Mustang S650 GT3",
     "era": "2024",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ford",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -2139,10 +2201,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Ford Torino JDP TC",
     "era": "2021",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ford",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -2162,10 +2225,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Ford GT 2005",
     "era": "2005",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ford",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -2185,10 +2249,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Ford Shelby GT500 Drag Turbo Tinko x MkElite!",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ford",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -2208,10 +2273,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Ford Sierra RS500 Cosworth",
     "era": "1987",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ford",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -2232,10 +2298,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Ford F-150 Raptor",
     "era": "2017",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ford",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -2250,39 +2317,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Encrypted mod. Detection uses the folder id and does not read encrypted data. Archive: zip 139.88 MB."
   },
   {
-    "id": "aw-ford-ford-f-150-gymkhana-10-hoonitruck",
-    "series": "pickup",
-    "tier": 2,
-    "name": "Ford F-150 Gymkhana 10 Hoonitruck",
-    "era": "1977",
-    "price": 1,
-    "manufacturer": "Ford",
-    "class": "drift",
-    "body": "coupe",
-    "sims": [
-      {
-        "sim": "ac",
-        "ids": [
-          "ford_f150_big"
-        ],
-        "ownership": "mod",
-        "dlcName": "Dream Pack 1"
-      }
-    ],
-    "modUrl": "https://www.assettoworld.com/car/ford-f-150-gymkhana-10-hoonitruck",
-    "downloadUrl": "https://www.assettoworld.com/car/ford-f-150-gymkhana-10-hoonitruck",
-    "modNote": "DLC required: Dream Pack 1. Archive: 7z 37.13 MB."
-  },
-  {
     "id": "aw-ford-ford-focus-svt-2003-1",
     "series": "hothatch",
     "tier": 2,
     "name": "Ford Focus SVT 2003",
     "era": "2003",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ford",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -2302,15 +2346,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Ford Mustang Shelby GT350R 2016",
     "era": "2016",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ford",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "ixa_mustang_gt350r_16"
+          "for_shelbygt350r_16"
         ],
         "ownership": "mod"
       }
@@ -2325,10 +2370,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Ford Mustang Dark Horse | Redd",
     "era": "2024",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ford",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -2348,10 +2394,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Ford Mustang 2024 NASCAR",
     "era": "2024",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ford",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -2371,10 +2418,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Ford GT90",
     "era": "2011",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ford",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -2389,38 +2437,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: zip 291.7 MB."
   },
   {
-    "id": "aw-ford-2010-mustang-drift",
-    "series": "hothatch",
-    "tier": 2,
-    "name": "Ford Mustang 2010 Drift",
-    "era": "1989",
-    "price": 1,
-    "manufacturer": "Ford",
-    "class": "drift",
-    "body": "coupe",
-    "sims": [
-      {
-        "sim": "ac",
-        "ids": [
-          "fullmetal_2010_mustang_drift"
-        ],
-        "ownership": "mod"
-      }
-    ],
-    "modUrl": "https://www.assettoworld.com/car/2010-mustang-drift",
-    "downloadUrl": "https://www.assettoworld.com/car/2010-mustang-drift",
-    "modNote": "Archive: zip 139.33 MB."
-  },
-  {
     "id": "aw-ford-ford-fairlane-thunderbolt",
     "series": "hothatch",
     "tier": 2,
     "name": "Ford Fairlane Thunderbolt",
     "era": "1964",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ford",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -2440,10 +2466,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Ford Mustang IMSA GTO",
     "era": "1985",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ford",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -2463,10 +2490,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Ford Sierra RS500 DTM",
     "era": "1989",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ford",
     "class": "touring",
     "body": "hatch",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -2486,10 +2514,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Toyota Supra Zesty Tuned street",
     "era": "1998",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Toyota",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -2509,10 +2538,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Toyota GR GT3",
     "era": "2025",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Toyota",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -2532,7 +2562,7 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Toyota GR Corolla Morizo Edition 2023 Early Access",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Toyota",
     "class": "road",
     "body": "hatch",
@@ -2555,15 +2585,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Toyota GR Supra GT500",
     "era": "2021",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Toyota",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "urd_jt5_moyoda_2021"
+          "fp_toyota_gr_supra_gt500"
         ],
         "ownership": "mod"
       }
@@ -2578,10 +2609,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Toyota Yaris Rally1 2022 Gravel",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Toyota",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -2601,10 +2633,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Toyota Supra Hellspec V2",
     "era": "1993",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Toyota",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -2625,10 +2658,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Toyota Supra Real Street GBE-Built",
     "era": "1998",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Toyota",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -2648,15 +2682,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Toyota Fortuner 2021 Legender",
     "era": "2021",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Toyota",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "4cbc090cfa9db38fb846f9a587a245c4"
+          "toyota_fortuner_2021_legender"
         ],
         "ownership": "mod"
       }
@@ -2671,15 +2706,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Toyota GR010 Hybrid",
     "era": "2021",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Toyota",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "yzd_toyota_gr010_hybrid_2023"
+          "TRR_LMH_toyota_gr010_hybrid"
         ],
         "ownership": "mod"
       }
@@ -2694,15 +2730,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Toyota TS050 LMDh",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Toyota",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "rollovers_ts050_gtp"
+          "toyota_ts050_lmu"
         ],
         "ownership": "mod"
       }
@@ -2717,10 +2754,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Toyota Supra MKIV \"Night Cruise\"",
     "era": "1993",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Toyota",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -2741,10 +2779,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Toyota Yaris Rally1 2022",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Toyota",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -2764,10 +2803,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Toyota Supra Zesty Drag 100PSI+ Billet Block 7Spd MkEliteTuned",
     "era": "1998",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Toyota",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -2788,10 +2828,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Toyota GR 86 Street Legal",
     "era": "2021",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Toyota",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -2812,10 +2853,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Toyota GT86 Rally Gr. b",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Toyota",
     "class": "road",
-    "body": "rally",
+    "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -2835,15 +2877,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Toyota Supra Fast & Furious Edition",
     "era": "1998",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Toyota",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "toyota_supra_brian_fnf"
+          "pb_supra_brian"
         ],
         "ownership": "mod",
         "dlcName": "Japanese Pack"
@@ -2859,10 +2902,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Toyota GR Yaris Rally1",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Toyota",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -2882,10 +2926,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mercedes-Benz G-Class AMG 63 (W463) Akrapovič",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mercedes-Benz",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -2905,10 +2950,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mercedes-Benz AMG GT3 2020",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mercedes-Benz",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -2929,7 +2975,7 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mercedes-Benz (C126) 560 SEC KOENIG - 1988",
     "era": "1988",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mercedes-Benz",
     "class": "road",
     "body": "coupe",
@@ -2952,10 +2998,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mercedes-Benz C 300 AMG Line | MLGZ x Prvvy",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mercedes-Benz",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -2976,10 +3023,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mercedes-Benz W222 S650 Maybach VER2",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mercedes-Benz",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -3000,10 +3048,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mercedes-Benz Brabus B50 | Prvvy Spec",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mercedes-Benz",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -3023,10 +3072,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mercedes-Benz AMG GT3 EVO 2020 Sprint",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mercedes-Benz",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -3047,10 +3097,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mercedes-Benz GLS63 AMG (X166)",
     "era": "2015",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mercedes-Benz",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -3070,10 +3121,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mercedes-Benz CLR LM",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mercedes-Benz",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -3093,10 +3145,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mercedes-Benz E63S AMG",
     "era": "2018",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mercedes-Benz",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -3116,10 +3169,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mercedes-Benz GT63S AMG | No Hesi Tuned",
     "era": "2018",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mercedes-Benz",
     "class": "road",
-    "body": "coupe",
+    "body": "hatch",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -3139,10 +3193,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mercedes-Benz CLK AMG DTM",
     "era": "2002",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mercedes-Benz",
     "class": "touring",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -3162,10 +3217,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mercedes-Benz C63 AMG",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mercedes-Benz",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -3185,10 +3241,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mercedes-Benz C63 AMG",
     "era": "2012",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mercedes-Benz",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -3208,10 +3265,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mercedes-Benz SL500 AMG",
     "era": "1989",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mercedes-Benz",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -3227,38 +3285,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "DLC required: Ferrari 70th Anniversary Pack. Archive: 7z 110.46 MB."
   },
   {
-    "id": "aw-mercedes-benz-mercedes-benz-c63-amg-w205-special-1",
-    "series": "hothatch",
-    "tier": 2,
-    "name": "Mercedes-Benz C63 AMG (W205) / SPECIAL",
-    "era": "2016",
-    "price": 1,
-    "manufacturer": "Mercedes-Benz",
-    "class": "road",
-    "body": "coupe",
-    "sims": [
-      {
-        "sim": "ac",
-        "ids": [
-          "mws_mb_c63_w205_19_special"
-        ],
-        "ownership": "mod"
-      }
-    ],
-    "modUrl": "https://www.assettoworld.com/car/mercedes-benz-c63-amg-w205-special-1",
-    "downloadUrl": "https://www.assettoworld.com/car/mercedes-benz-c63-amg-w205-special-1",
-    "modNote": "Archive: 7z 134 MB."
-  },
-  {
     "id": "aw-mercedes-benz-mercedes-benz-maybach-gls-63-e-performace-2023-swrvn-23",
     "series": "suv",
     "tier": 2,
     "name": "Mercedes-Benz Maybach GLS 63 E PERFORMACE+ 2023 | SWRVN '23",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mercedes-Benz",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -3278,10 +3314,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mercedes-Benz C63s AMG Coupe",
     "era": "2016",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mercedes-Benz",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -3301,10 +3338,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mercedes-Benz CLR LM LMP900",
     "era": "1999",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mercedes-Benz",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -3324,10 +3362,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mercedes-Benz AMG GTR - 2017 | Redd Tuned",
     "era": "2017",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mercedes-Benz",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -3347,10 +3386,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Hyundai Elantra N TCR",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Hyundai",
     "class": "touring",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -3365,15 +3405,40 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: 7z 68 MB."
   },
   {
+    "id": "aw-hyundai-hyundai-elantra-n-tcr-challenge",
+    "series": "hothatch",
+    "tier": 2,
+    "name": "Hyundai Elantra N TCR CHALLENGE",
+    "era": "2018",
+    "price": 0,
+    "manufacturer": "Hyundai",
+    "class": "touring",
+    "body": "coupe",
+    "drivetrain": "FWD",
+    "sims": [
+      {
+        "sim": "ac",
+        "ids": [
+          "tcr_hyundai_elantra_n"
+        ],
+        "ownership": "mod"
+      }
+    ],
+    "modUrl": "https://www.assettoworld.com/car/hyundai-elantra-n-tcr-challenge",
+    "downloadUrl": "https://www.assettoworld.com/car/hyundai-elantra-n-tcr-challenge",
+    "modNote": "Archive: 7z 43.76 MB."
+  },
+  {
     "id": "aw-hyundai-hyundai-genisis-gr3",
     "series": "gt3",
     "tier": 2,
     "name": "Hyundai Genisis GR.3",
     "era": "2013",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Hyundai",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -3388,38 +3453,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: 7z 41.98 MB."
   },
   {
-    "id": "aw-hyundai-lf-hyundai-i20-wrc-2021",
-    "series": "rally",
-    "tier": 2,
-    "name": "Hyundai i20 WRC 2021",
-    "era": "2021",
-    "price": 1,
-    "manufacturer": "Hyundai",
-    "class": "road",
-    "body": "hatch",
-    "sims": [
-      {
-        "sim": "ac",
-        "ids": [
-          "lf_hyundai_i20_wrc21"
-        ],
-        "ownership": "mod"
-      }
-    ],
-    "modUrl": "https://www.assettoworld.com/car/lf-hyundai-i20-wrc-2021",
-    "downloadUrl": "https://www.assettoworld.com/car/lf-hyundai-i20-wrc-2021",
-    "modNote": "Archive: zip 150.37 MB."
-  },
-  {
     "id": "aw-hyundai-hyundai-elantra-n-tcr-2024",
     "series": "hothatch",
     "tier": 2,
     "name": "Hyundai Elantra N TCR 2024",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Hyundai",
     "class": "touring",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -3439,10 +3482,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Hyundai Elantra N 2024 Beta (EGCU Works)",
     "era": "2024",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Hyundai",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -3463,15 +3507,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Hyundai Veloster N TCR",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Hyundai",
     "class": "touring",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "rvz_veloster_n"
+          "hyundai_veloster_tcr"
         ],
         "ownership": "mod"
       }
@@ -3486,10 +3531,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Hyundai i20N",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Hyundai",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -3509,10 +3555,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Hyundai i30 Fastback N",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Hyundai",
     "class": "road",
-    "body": "coupe",
+    "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -3532,15 +3579,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Hyundai Sonata",
     "era": "2017",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Hyundai",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "mtn_sonata"
+          "sonata"
         ],
         "ownership": "mod"
       }
@@ -3555,15 +3603,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Hyundai i30 N TCR",
     "era": "2018",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Hyundai",
     "class": "touring",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "t78_alfa_giulietta_tcr"
+          "t78_hyundai_i30n_tcr"
         ],
         "ownership": "mod"
       }
@@ -3578,7 +3627,7 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Hyundai Accent Drag 2",
     "era": "1998",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Hyundai",
     "class": "road",
     "body": "coupe",
@@ -3601,10 +3650,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Hyundai i10",
     "era": "2021",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Hyundai",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -3625,10 +3675,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Hyundai Genesis 2013",
     "era": "2013",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Hyundai",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -3648,10 +3699,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Hyundai i30 N TCR",
     "era": "2018",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Hyundai",
     "class": "touring",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -3671,10 +3723,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Hyundai i20 Rally2 kit",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Hyundai",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -3694,7 +3747,7 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Hyundai Tuscani Elisa 2003",
     "era": "2003",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Hyundai",
     "class": "road",
     "body": "coupe",
@@ -3717,10 +3770,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Hyundai Genesis Coupe 380GT (BK2)",
     "era": "2013",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Hyundai",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -3740,15 +3794,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Hyundai Veloster Turbo R",
     "era": "2014",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Hyundai",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "nerd_hyundai_veloster_turbo"
+          "hyundai_veloster"
         ],
         "ownership": "mod"
       }
@@ -3763,10 +3818,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Renault F1 Team R26",
     "era": "2006",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Renault",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -3786,15 +3842,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Renault R24",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Renault",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "msf_2004_ren_r24"
+          "renault_r24"
         ],
         "ownership": "mod",
         "dlcName": "Ferrari 70th Anniversary Pack"
@@ -3805,27 +3862,28 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "DLC required: Ferrari 70th Anniversary Pack. Archive: 7z 38.7 MB."
   },
   {
-    "id": "aw-renault-renault-sandero-rs-1",
-    "series": "hothatch",
+    "id": "aw-renault-msf_2004_renault_r24",
+    "series": "formula",
     "tier": 2,
-    "name": "Renault Sandero RS",
-    "era": "2016",
-    "price": 1,
+    "name": "Renault R24",
+    "era": "2004",
+    "price": 0,
     "manufacturer": "Renault",
-    "class": "road",
-    "body": "hatch",
+    "class": "formula",
+    "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "x_dino_renault_sandero_rs"
+          "msf_2004_ren_r24"
         ],
         "ownership": "mod"
       }
     ],
-    "modUrl": "https://www.assettoworld.com/car/renault-sandero-rs-1",
-    "downloadUrl": "https://www.assettoworld.com/car/renault-sandero-rs-1",
-    "modNote": "Archive: 7z 32.48 MB."
+    "modUrl": "https://www.assettoworld.com/car/msf_2004_renault_r24",
+    "downloadUrl": "https://www.assettoworld.com/car/msf_2004_renault_r24",
+    "modNote": "Archive: zip 98.5 MB."
   },
   {
     "id": "aw-renault-f1-2003-renault",
@@ -3833,10 +3891,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Renault R23",
     "era": "2003",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Renault",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -3856,10 +3915,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Renault R31",
     "era": "2011",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Renault",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -3880,7 +3940,7 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Renault Megane RS 280 EDC",
     "era": "2018",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Renault",
     "class": "road",
     "body": "hatch",
@@ -3903,10 +3963,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Renault F1 Team R29",
     "era": "2009",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Renault",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -3926,10 +3987,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Renault R26",
     "era": "2006",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Renault",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -3949,10 +4011,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Renault Megane Coupe 2.0 16V",
     "era": "1995",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Renault",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -3972,15 +4035,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Fernando Alonso 2003 F1 Renault",
     "era": "2003",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Renault",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "Jarno_Trulli_2003_F1_Renault"
+          "2003_Fernando_Alonso_Renault_F1"
         ],
         "ownership": "mod"
       }
@@ -3995,10 +4059,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Renault RS01 2016",
     "era": "2016",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Renault",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -4018,10 +4083,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Renault R30",
     "era": "2010",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Renault",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -4041,10 +4107,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Renault Megane RS TCR",
     "era": "2021",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Renault",
     "class": "touring",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -4064,15 +4131,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Renault Dauphine PROTO",
     "era": "1967",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Renault",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "lm_dauphine"
+          "renault_dauphine_proto"
         ],
         "ownership": "mod"
       }
@@ -4087,10 +4155,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Renault Sport Clio V6 Phase I",
     "era": "2001",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Renault",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -4110,10 +4179,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Renault Espace F1 1994",
     "era": "1994",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Renault",
     "class": "formula",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -4133,10 +4203,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Renault R5 Turbo MAXI 2 GrB",
     "era": "1984",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Renault",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -4156,10 +4227,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Renault R30",
     "era": "2010",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Renault",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -4179,10 +4251,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Opel Astra V8 Coupé DTM 2003",
     "era": "2003",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Opel",
     "class": "touring",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -4202,10 +4275,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Opel Speedster Track",
     "era": "2004",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Opel",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -4225,10 +4299,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Opel Astra DTM 2002",
     "era": "2002",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Opel",
     "class": "touring",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -4248,10 +4323,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Opel Vectra STW",
     "era": "1997",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Opel",
     "class": "touring",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -4271,10 +4347,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Opel Manta 400",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Opel",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -4295,10 +4372,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Opel Astra TCR 2016",
     "era": "2016",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Opel",
     "class": "touring",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -4318,10 +4396,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Opel GT 1900",
     "era": "1969",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Opel",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -4342,10 +4421,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Opel Corsa B GrA",
     "era": "1993",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Opel",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -4360,39 +4440,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: zip 108.49 MB."
   },
   {
-    "id": "aw-opel-lf-opel-adam-r2",
-    "series": "rally",
-    "tier": 2,
-    "name": "Opel Adam R2",
-    "era": "2014",
-    "price": 1,
-    "manufacturer": "Opel",
-    "class": "road",
-    "body": "hatch",
-    "sims": [
-      {
-        "sim": "ac",
-        "ids": [
-          "lf_opel_adam_r2"
-        ],
-        "ownership": "mod",
-        "dlcName": "Dream Pack 1"
-      }
-    ],
-    "modUrl": "https://www.assettoworld.com/car/lf-opel-adam-r2",
-    "downloadUrl": "https://www.assettoworld.com/car/lf-opel-adam-r2",
-    "modNote": "Encrypted mod. Detection uses the folder id and does not read encrypted data. DLC required: Dream Pack 1. Archive: zip 216.49 MB."
-  },
-  {
     "id": "aw-opel-opel-corsa-s1600-1",
     "series": "rally",
     "tier": 2,
     "name": "Opel Corsa S1600",
     "era": "2003",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Opel",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -4413,10 +4470,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Opel Manta 400 Gr.B",
     "era": "1984",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Opel",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -4436,10 +4494,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Opel GT",
     "era": "1968",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Opel",
     "class": "touring",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -4459,10 +4518,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Opel Kadett E 4S Touring Car",
     "era": "1986",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Opel",
     "class": "touring",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -4483,10 +4543,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Opel Calibra",
     "era": "1995",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Opel",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -4507,10 +4568,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Opel Kadett Blitz RHD",
     "era": "1979",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Opel",
     "class": "touring",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -4531,10 +4593,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "- a5 Opel Manta 400 S (updated to v1.3)",
     "era": "1986",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Opel",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -4554,10 +4617,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "BMW M340i G20 Stage 3 | TGN x Prvvy",
     "era": "2014",
-    "price": 1,
+    "price": 0,
     "manufacturer": "BMW",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -4577,10 +4641,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "BMW M3 E30 Widebody Twin Turbo | Prvvy Spec",
     "era": "1989",
-    "price": 1,
+    "price": 0,
     "manufacturer": "BMW",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -4600,10 +4665,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "BMW X5M 2020 Stage 3 | TGN x Prvvy",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "BMW",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -4623,10 +4689,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "BMW M5 CS F90 2022",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "BMW",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -4646,10 +4713,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "BMW M4 F82 «HELLHOUND»",
     "era": "2014",
-    "price": 1,
+    "price": 0,
     "manufacturer": "BMW",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -4669,10 +4737,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "BMW X7 M60i 2023 | Prvvy Spec",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "BMW",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -4692,10 +4761,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "BMW M5 F90 Competition | Redd Tuned",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "BMW",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -4715,10 +4785,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "BMW M3 Competiton Touring G81 | Stock",
     "era": "2016",
-    "price": 1,
+    "price": 0,
     "manufacturer": "BMW",
     "class": "touring",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -4738,10 +4809,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "BMW M5 CS",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "BMW",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -4761,10 +4833,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "BMW 330i G20 Street Legal",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "BMW",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -4785,10 +4858,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "BMW 740i G70 Stage 2 AWD",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "BMW",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -4808,10 +4882,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "BMW M8 Gran Coupe | MLGZ x Prvvy",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "BMW",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -4831,10 +4906,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "BMW M3 E46 GTR By Ceky Performance",
     "era": "2001",
-    "price": 1,
+    "price": 0,
     "manufacturer": "BMW",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -4849,38 +4925,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Encrypted mod. Detection uses the folder id and does not read encrypted data. Archive: 7z 74.9 MB."
   },
   {
-    "id": "aw-bmw-tgn-bmw-m140i-2019",
-    "series": "hothatch",
-    "tier": 2,
-    "name": "TGN BMW M140i 2019",
-    "era": "2019",
-    "price": 1,
-    "manufacturer": "BMW",
-    "class": "road",
-    "body": "hatch",
-    "sims": [
-      {
-        "sim": "ac",
-        "ids": [
-          "tgn_bmw_m140i_2019"
-        ],
-        "ownership": "mod"
-      }
-    ],
-    "modUrl": "https://www.assettoworld.com/car/tgn-bmw-m140i-2019",
-    "downloadUrl": "https://www.assettoworld.com/car/tgn-bmw-m140i-2019",
-    "modNote": "Archive: rar 283.42 MB."
-  },
-  {
     "id": "aw-bmw-bmw-m2-g87-2023-prvvy-spec",
     "series": "hothatch",
     "tier": 2,
     "name": "BMW M2 G87 2023 | Prvvy Spec",
     "era": "2021",
-    "price": 1,
+    "price": 0,
     "manufacturer": "BMW",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -4900,10 +4954,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "BMW M340I LCI | 𝘽𝙚𝙧𝙨 𝙎𝙥𝙚𝙘𝙨",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "BMW",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -4923,10 +4978,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "BMW M4 GT3",
     "era": "2021",
-    "price": 1,
+    "price": 0,
     "manufacturer": "BMW",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -4946,10 +5002,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "BMW M3 E46",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "BMW",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -4969,10 +5026,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "BMW M4 Competition Ring Tool",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "BMW",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -4992,10 +5050,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lotus Exige GT2",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lotus",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -5015,10 +5074,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "1997 Lotus Elise GT1",
     "era": "1997",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lotus",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -5038,10 +5098,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lotus 40 1965",
     "era": "1965",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lotus",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -5061,10 +5122,10 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lotus Emeya",
     "era": "2024",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lotus",
     "class": "road",
-    "body": "coupe",
+    "body": "hatch",
     "sims": [
       {
         "sim": "ac",
@@ -5084,10 +5145,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lotus John Player Special Mk. III",
     "era": "1978",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lotus",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -5107,10 +5169,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lotus 88",
     "era": "1981",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lotus",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -5131,10 +5194,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lotus 72E",
     "era": "1975",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lotus",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -5155,10 +5219,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lotus Elise GT1",
     "era": "1997",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lotus",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -5178,10 +5243,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lotus E22",
     "era": "2014",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lotus",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -5202,10 +5268,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lotus T127",
     "era": "2010",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lotus",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -5225,10 +5292,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lotus Elise Sport 190 1999",
     "era": "1999",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lotus",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -5248,10 +5316,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lotus 93T",
     "era": "1983",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lotus",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -5271,10 +5340,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lotus Emira V6 Cup R",
     "era": "2024",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lotus",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -5294,10 +5364,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lotus Eleven Club",
     "era": "1956",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lotus",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -5317,10 +5388,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lotus 56B Goldleaf",
     "era": "1971",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lotus",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -5340,10 +5412,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lotus Elise Cup 250",
     "era": "2016",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lotus",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -5363,10 +5436,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lotus 30 Series 1",
     "era": "1964",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lotus",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -5386,10 +5460,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lotus Eletre R '24",
     "era": "2024",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lotus",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -5409,10 +5484,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lotus 91",
     "era": "1982",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lotus",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -5432,10 +5508,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lotus 38",
     "era": "1965",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lotus",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -5456,10 +5533,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "McLaren Senna",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "McLaren",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -5480,10 +5558,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "McLaren Solus GT",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "McLaren",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -5504,10 +5583,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "McLaren MCL40 2026",
     "era": "2026",
-    "price": 1,
+    "price": 0,
     "manufacturer": "McLaren",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -5527,10 +5607,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "McLaren MP4/1",
     "era": "1983",
-    "price": 1,
+    "price": 0,
     "manufacturer": "McLaren",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -5550,10 +5631,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "F1 MCLAREN 2016",
     "era": "2016",
-    "price": 1,
+    "price": 0,
     "manufacturer": "McLaren",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -5574,10 +5656,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "McLaren MP4/4 1988",
     "era": "1988",
-    "price": 1,
+    "price": 0,
     "manufacturer": "McLaren",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -5597,10 +5680,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "McLaren 620R 2021",
     "era": "2021",
-    "price": 1,
+    "price": 0,
     "manufacturer": "McLaren",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -5620,10 +5704,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "McLaren MP4-18",
     "era": "2003",
-    "price": 1,
+    "price": 0,
     "manufacturer": "McLaren",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -5643,10 +5728,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "McLaren Solus GT Special Edition",
     "era": "2025",
-    "price": 1,
+    "price": 0,
     "manufacturer": "McLaren",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -5667,10 +5753,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "McLaren Ultimate vision GT",
     "era": "2017",
-    "price": 1,
+    "price": 0,
     "manufacturer": "McLaren",
     "class": "road",
     "body": "proto",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -5691,10 +5778,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "McLaren 720S GT3X",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "McLaren",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -5715,10 +5803,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "McLaren 720S GT3 EVO",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "McLaren",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -5739,10 +5828,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "McLaren Senna GTR DDE",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "McLaren",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -5763,10 +5853,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mclaren M23",
     "era": "1975",
-    "price": 1,
+    "price": 0,
     "manufacturer": "McLaren",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -5787,10 +5878,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mclaren MP4-25",
     "era": "2010",
-    "price": 1,
+    "price": 0,
     "manufacturer": "McLaren",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -5810,10 +5902,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mclaren MP4-27",
     "era": "2012",
-    "price": 1,
+    "price": 0,
     "manufacturer": "McLaren",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -5833,10 +5926,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "McLaren F1 GTR",
     "era": "1996",
-    "price": 1,
+    "price": 0,
     "manufacturer": "McLaren",
     "class": "formula",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -5857,10 +5951,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "F1 MCLAREN 2018",
     "era": "2018",
-    "price": 1,
+    "price": 0,
     "manufacturer": "McLaren",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -5881,10 +5976,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Porsche 911 GT3 RS (992)",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Porsche",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -5905,10 +6001,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Porsche 992 GT3 R",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Porsche",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -5928,15 +6025,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Porsche 919 Hybrid EVO 2018",
     "era": "2018",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Porsche",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "str_lmp1_porsche_919_hybrid_2017"
+          "porsche_919_hybrid_evo_2018"
         ],
         "ownership": "mod",
         "dlcName": "Porsche Pack 3"
@@ -5952,10 +6050,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Porsche 992 GT3 RS Weissach 2023",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Porsche",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -5975,10 +6074,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Porsche 911 GT3 (992)",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Porsche",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -5999,10 +6099,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Porsche 911 GT3 RS (992)",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Porsche",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -6023,10 +6124,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Porsche 911 GT3 Cup",
     "era": "2021",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Porsche",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -6046,10 +6148,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Porsche 911 GT3 Cup 992",
     "era": "2021",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Porsche",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -6069,10 +6172,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Porsche 911 (992) GT3 RS",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Porsche",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -6093,10 +6197,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Porsche 911 GT2 RS MR",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Porsche",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -6117,10 +6222,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Porsche 911 (992) GT3R",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Porsche",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -6141,10 +6247,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Porsche Mission R 2022",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Porsche",
     "class": "road",
     "body": "proto",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -6164,10 +6271,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Porsche 911 (991) GT2 RS",
     "era": "2017",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Porsche",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -6188,10 +6296,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Porsche 911 Twin Turbo | Prvvy Spec",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Porsche",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -6212,10 +6321,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Porsche 911 rsr time attack",
     "era": "2021",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Porsche",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -6236,10 +6346,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Porsche 963",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Porsche",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -6260,10 +6371,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Porsche 963 LMDh",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Porsche",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -6283,10 +6395,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Porsche 991 Turbo S (992) VENOM SCL",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Porsche",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -6301,38 +6414,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: 7z 169.03 MB."
   },
   {
-    "id": "aw-porsche-porsche-911-997-gt3-rs-2007",
-    "series": "gt3",
-    "tier": 2,
-    "name": "Porsche 911 (997) GT3 RS 2007",
-    "era": "2007",
-    "price": 1,
-    "manufacturer": "Porsche",
-    "class": "gt3",
-    "body": "coupe",
-    "sims": [
-      {
-        "sim": "ac",
-        "ids": [
-          "jw_porsche_997_gt3_rs"
-        ],
-        "ownership": "mod"
-      }
-    ],
-    "modUrl": "https://www.assettoworld.com/car/porsche-911-997-gt3-rs-2007",
-    "downloadUrl": "https://www.assettoworld.com/car/porsche-911-997-gt3-rs-2007",
-    "modNote": "Archive: 7z 124.09 MB."
-  },
-  {
     "id": "aw-porsche-porsche-cayenne-coupe-turbo-gt",
     "series": "gt3",
     "tier": 2,
     "name": "Porsche Cayenne Coupe Turbo GT",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Porsche",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -6352,10 +6443,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Ferrari F1 2000",
     "era": "2000",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ferrari",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -6375,10 +6467,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Ferrari 488 GT3 ACC",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ferrari",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -6399,10 +6492,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Ferrari SF90 Stradale | No Hesi Spec",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ferrari",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -6423,10 +6517,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Ferrari Daytona SP3",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ferrari",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -6447,10 +6542,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Ferrari SF90XX 2024 Stradale",
     "era": "2024",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ferrari",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -6471,10 +6567,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Ferrari 296 GTS",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ferrari",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -6495,10 +6592,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Ferrari LaFerrari Aperta",
     "era": "2016",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ferrari",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -6518,10 +6616,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Ferrari SF-26",
     "era": "2026",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ferrari",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -6541,10 +6640,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Ferrari FXX Evoluzione 2008",
     "era": "2008",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ferrari",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -6564,10 +6664,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Ferrari 296XX",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ferrari",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -6587,10 +6688,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Ferrari F430 Scuderia Spider 16M",
     "era": "2009",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ferrari",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -6610,10 +6712,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Ferrari 360 Modena",
     "era": "1999",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ferrari",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -6633,10 +6736,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Ferrari F2004",
     "era": "2004",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ferrari",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -6656,10 +6760,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Ferrari 488 GT3 EVO 2020",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ferrari",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -6680,10 +6785,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Ferrari F1/86",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ferrari",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -6703,15 +6809,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Ferrari Roma",
     "era": "2021",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ferrari",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "ferrari_roma"
+          "as_ferrari_roma"
         ],
         "ownership": "mod",
         "dlcName": "Ferrari 70th Anniversary Pack"
@@ -6727,10 +6834,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Ferrari SF90 Spider Asetto Fiorano",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ferrari",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -6751,10 +6859,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Ferrari 812 Competizione",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ferrari",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -6775,10 +6884,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Ferrari 296 GT3 2023",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ferrari",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -6798,10 +6908,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lamborghini Huracan Trofeo EVO2 Hybrid",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lamborghini",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -6821,10 +6932,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lamborghini SC63 LMDh 2024",
     "era": "2024",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lamborghini",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -6844,10 +6956,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lamborghini Huracan GT3",
     "era": "2015",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lamborghini",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -6868,10 +6981,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lamborghini Huracan GT3 EVO",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lamborghini",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -6892,10 +7006,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lamborghini Aventador SVJ Roadster 2019",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lamborghini",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -6916,7 +7031,7 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lamborghini Diablo GTR",
     "era": "1999",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lamborghini",
     "class": "road",
     "body": "coupe",
@@ -6939,10 +7054,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lamborghini Murcielago GT1",
     "era": "2006",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lamborghini",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -6962,10 +7078,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lamborghini Gallardo S",
     "era": "2007",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lamborghini",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -6986,10 +7103,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lamborghini Huracan UGR R1700",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lamborghini",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -7010,10 +7128,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lamborghini Temerario Alleggerita (LB634)",
     "era": "2025",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lamborghini",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -7033,10 +7152,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lamborghini Countach LPI 1000-4 LBWK",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lamborghini",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -7056,10 +7176,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lamborghini Countach LPI 800-4 LBWK (Beta release)",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lamborghini",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -7079,10 +7200,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lamborghini Diablo SV",
     "era": "1995",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lamborghini",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -7102,10 +7224,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lamborghini Huracan Performante BITurbo",
     "era": "2014",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lamborghini",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -7126,10 +7249,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lamborghini Huracán GT3 ACC",
     "era": "2015",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lamborghini",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -7150,10 +7274,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lamborghini Huracan Trofeo EVO2 Dread",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lamborghini",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -7173,10 +7298,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lamborghini Murcielago Manual LP-640s",
     "era": "2006",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lamborghini",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -7191,15 +7317,40 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: zip 66 MB."
   },
   {
+    "id": "aw-lamborghini-lamborghini-huracan-lp610-4-mansory",
+    "series": "hothatch",
+    "tier": 2,
+    "name": "Lamborghini Huracán LP610-4 Mansory",
+    "era": "2014",
+    "price": 0,
+    "manufacturer": "Lamborghini",
+    "class": "road",
+    "body": "coupe",
+    "drivetrain": "AWD",
+    "sims": [
+      {
+        "sim": "ac",
+        "ids": [
+          "fg_mansory_huracan"
+        ],
+        "ownership": "mod"
+      }
+    ],
+    "modUrl": "https://www.assettoworld.com/car/lamborghini-huracan-lp610-4-mansory",
+    "downloadUrl": "https://www.assettoworld.com/car/lamborghini-huracan-lp610-4-mansory",
+    "modNote": "Archive: zip 445.2 MB."
+  },
+  {
     "id": "aw-lamborghini-lamborghini-aventador-sv-sparko-tuned",
     "series": "hothatch",
     "tier": 2,
     "name": "Lamborghini Aventador SV sparko tuned",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lamborghini",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -7220,10 +7371,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lamborghini Sesto Elemento Executive",
     "era": "2011",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lamborghini",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -7243,15 +7395,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Pagani Huayra R",
     "era": "2024",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Pagani",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "pagani_huayra_r"
+          "exmods_pagani_huayra_r_24"
         ],
         "ownership": "mod"
       }
@@ -7266,10 +7419,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Pagani Huayra Imola",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Pagani",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -7289,10 +7443,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Pagani Huayra Codalunga",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Pagani",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -7312,10 +7467,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Pagani Zonda C12",
     "era": "1999",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Pagani",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -7335,10 +7491,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Pagani Zonda LM Race Car",
     "era": "2001",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Pagani",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -7358,10 +7515,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Pagani Huayra BC",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Pagani",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -7376,20 +7534,45 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: zip 82.2 MB."
   },
   {
+    "id": "aw-pagani-pagani-zonda-riviera",
+    "series": "hothatch",
+    "tier": 2,
+    "name": "Pagani Zonda Riviera",
+    "era": "2017",
+    "price": 0,
+    "manufacturer": "Pagani",
+    "class": "road",
+    "body": "coupe",
+    "drivetrain": "RWD",
+    "sims": [
+      {
+        "sim": "ac",
+        "ids": [
+          "LJ_Zonda_Riviera"
+        ],
+        "ownership": "mod"
+      }
+    ],
+    "modUrl": "https://www.assettoworld.com/car/pagani-zonda-riviera",
+    "downloadUrl": "https://www.assettoworld.com/car/pagani-zonda-riviera",
+    "modNote": "Archive: rar 127 MB."
+  },
+  {
     "id": "aw-pagani-pagani-zonda-jc",
     "series": "hothatch",
     "tier": 2,
     "name": "Pagani Zonda JC",
     "era": "2013",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Pagani",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "ds666_pagani_zonda_f"
+          "LJ_Zonda_JC"
         ],
         "ownership": "mod"
       }
@@ -7399,15 +7582,40 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: rar 197 MB."
   },
   {
+    "id": "aw-pagani-pagani-zonda-uno",
+    "series": "hothatch",
+    "tier": 2,
+    "name": "Pagani Zonda Uno",
+    "era": "2012",
+    "price": 0,
+    "manufacturer": "Pagani",
+    "class": "road",
+    "body": "coupe",
+    "drivetrain": "RWD",
+    "sims": [
+      {
+        "sim": "ac",
+        "ids": [
+          "LJ_Zonda_Uno"
+        ],
+        "ownership": "mod"
+      }
+    ],
+    "modUrl": "https://www.assettoworld.com/car/pagani-zonda-uno",
+    "downloadUrl": "https://www.assettoworld.com/car/pagani-zonda-uno",
+    "modNote": "Archive: rar 137 MB."
+  },
+  {
     "id": "aw-pagani-pagani-utopia-2",
     "series": "hothatch",
     "tier": 2,
     "name": "Pagani Utopia",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Pagani",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -7427,10 +7635,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Pagani Huayra Corse Clienti",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Pagani",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -7445,38 +7654,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: rar 126.28 MB."
   },
   {
-    "id": "aw-pagani-pagani-zonda-f-roadster",
-    "series": "hothatch",
-    "tier": 2,
-    "name": "Pagani Zonda F Roadster",
-    "era": "2005",
-    "price": 1,
-    "manufacturer": "Pagani",
-    "class": "road",
-    "body": "coupe",
-    "sims": [
-      {
-        "sim": "ac",
-        "ids": [
-          "os_pagani_zonda_f_roadster"
-        ],
-        "ownership": "mod"
-      }
-    ],
-    "modUrl": "https://www.assettoworld.com/car/pagani-zonda-f-roadster",
-    "downloadUrl": "https://www.assettoworld.com/car/pagani-zonda-f-roadster",
-    "modNote": "Archive: zip 103 MB."
-  },
-  {
     "id": "aw-pagani-pagani-zonda-cinque-roadster-3",
     "series": "hothatch",
     "tier": 2,
     "name": "Pagani Zonda Cinque Roadster",
     "era": "2009",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Pagani",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -7491,15 +7678,40 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: zip 101 MB."
   },
   {
+    "id": "aw-pagani-pagani-zonda-by-mileson",
+    "series": "hothatch",
+    "tier": 2,
+    "name": "Pagani Zonda by mileson",
+    "era": "2016",
+    "price": 0,
+    "manufacturer": "Pagani",
+    "class": "road",
+    "body": "coupe",
+    "drivetrain": "RWD",
+    "sims": [
+      {
+        "sim": "ac",
+        "ids": [
+          "LJ_Zonda_by_mileson"
+        ],
+        "ownership": "mod"
+      }
+    ],
+    "modUrl": "https://www.assettoworld.com/car/pagani-zonda-by-mileson",
+    "downloadUrl": "https://www.assettoworld.com/car/pagani-zonda-by-mileson",
+    "modNote": "Archive: rar 139 MB."
+  },
+  {
     "id": "aw-pagani-pagani-zonda-kiryu",
     "series": "hothatch",
     "tier": 2,
     "name": "Pagani Zonda Kiryu",
     "era": "2013",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Pagani",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -7519,10 +7731,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Pagani Zonda C12R | HSBC Sports",
     "era": "2001",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Pagani",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -7537,20 +7750,45 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: 7z 73 MB."
   },
   {
+    "id": "aw-pagani-2007-pagani-zonda-f-clubsport-split-wing",
+    "series": "hothatch",
+    "tier": 2,
+    "name": "Pagani Zonda F Clubsport - Split Wing",
+    "era": "2007",
+    "price": 0,
+    "manufacturer": "Pagani",
+    "class": "road",
+    "body": "coupe",
+    "drivetrain": "RWD",
+    "sims": [
+      {
+        "sim": "ac",
+        "ids": [
+          "gb_pagani_zonda_f"
+        ],
+        "ownership": "mod"
+      }
+    ],
+    "modUrl": "https://www.assettoworld.com/car/2007-pagani-zonda-f-clubsport-split-wing",
+    "downloadUrl": "https://www.assettoworld.com/car/2007-pagani-zonda-f-clubsport-split-wing",
+    "modNote": "Encrypted mod. Detection uses the folder id and does not read encrypted data. Archive: zip 135 MB."
+  },
+  {
     "id": "aw-pagani-pagani-zonda-hp-barchetta-1",
     "series": "hothatch",
     "tier": 2,
     "name": "Pagani Zonda HP Barchetta",
     "era": "2021",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Pagani",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "di_pagani_zonda_revo_barchetta"
+          "pagani_zonda_barchetta"
         ],
         "ownership": "mod"
       }
@@ -7565,10 +7803,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Pagani Utopia",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Pagani",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -7588,10 +7827,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Nissan GT-R R34 Hell-spec",
     "era": "2000",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Nissan",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -7612,10 +7852,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Nissan GT-R35 Rocket bunny By HitachiMedia & BucketRain",
     "era": "2021",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Nissan",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -7635,10 +7876,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Nissan Skyline GT-R R34 Z-Tune",
     "era": "2004",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Nissan",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -7659,10 +7901,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Nissan Skyline GT-R R34 | Pushin P Tuned",
     "era": "2000",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Nissan",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -7683,10 +7926,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Nissan S15 Silvia R Time Attack",
     "era": "2000",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Nissan",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -7707,10 +7951,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Nissan R33 Godzooky",
     "era": "2021",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Nissan",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -7730,10 +7975,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Nissan Skyline GT-R R35 Varis | No Hesi Spec",
     "era": "2013",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Nissan",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -7753,10 +7999,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Nissan Skyline GTR R32 hellspec | No Hesi Tuned",
     "era": "1990",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Nissan",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -7777,10 +8024,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Nissan R32 GT-R V-Spec II",
     "era": "1994",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Nissan",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -7800,10 +8048,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Nissan Skyline GT-R R33 Nismo 400R",
     "era": "1996",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Nissan",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -7823,10 +8072,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Nissan Skyline GT-R R34 AEGIS",
     "era": "2000",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Nissan",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -7847,10 +8097,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Nissan GT-R R32",
     "era": "1994",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Nissan",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -7870,10 +8121,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Nissan GT-R GT3 TR",
     "era": "2013",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Nissan",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -7894,10 +8146,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Nissan Skyline GT-R R32 | Pushin P Tuned",
     "era": "1992",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Nissan",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -7918,10 +8171,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Nissan Skyline R34 Drift v2.0",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Nissan",
     "class": "drift",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -7941,10 +8195,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Nissan Skyline GT-R 2000",
     "era": "2000",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Nissan",
     "class": "touring",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -7964,10 +8219,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Nissan R32 Pandem hellspec",
     "era": "1994",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Nissan",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -7987,7 +8243,7 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Nissan GT-R T-Spec 2021",
     "era": "2021",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Nissan",
     "class": "road",
     "body": "coupe",
@@ -8010,10 +8266,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Nissan R90CK RR",
     "era": "1990",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Nissan",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -8033,10 +8290,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Nissan SILVIA spec-R AERO Time Attack 2002",
     "era": "2002",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Nissan",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -8056,10 +8314,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Abarth 500 Stage 4",
     "era": "2008",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Abarth",
     "class": "touring",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -8080,10 +8339,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Abarth Punto Competizione 2012",
     "era": "2012",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Abarth",
     "class": "touring",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -8104,10 +8364,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Abarth 595 Tracktool TD04rs",
     "era": "2016",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Abarth",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -8127,10 +8388,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Abarth 595 Pista",
     "era": "2017",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Abarth",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -8150,10 +8412,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Abarth 500 EsseEsse 300 4WD",
     "era": "2008",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Abarth",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -8173,10 +8436,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Abarth 500 2008",
     "era": "2008",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Abarth",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -8196,10 +8460,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "R3 Abarth Punto",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Abarth",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -8220,10 +8485,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Fiat 131 Abarth",
     "era": "1974",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Abarth",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -8243,10 +8509,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Abarth 500 EsseEsse 220",
     "era": "2008",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Abarth",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -8266,10 +8533,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Abarth 500 GTECH EVO245RR",
     "era": "2012",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Abarth",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -8290,10 +8558,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Abarth HB2 Milletrecento",
     "era": "1965",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Abarth",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -8313,10 +8582,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Fiat 850 Berlina Abarth Gr2",
     "era": "1973",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Abarth",
     "class": "touring",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -8337,10 +8607,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Abarth Punto Evo Supersport",
     "era": "2010",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Abarth",
     "class": "road-sport",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -8360,10 +8631,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Abarth 500e Scorpionissima '24",
     "era": "2024",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Abarth",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -8383,10 +8655,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Abarth 1000 Turismo Competizione Radiale Gr. 5",
     "era": "1970",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Abarth",
     "class": "touring",
     "body": "hatch",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -8407,10 +8680,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Abarth 124 RGT 2018",
     "era": "2018",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Abarth",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -8426,15 +8700,40 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "DLC required: Japanese Pack. Archive: zip 72 MB."
   },
   {
+    "id": "aw-abarth-gtc60-abarth-simca-2000-gt",
+    "series": "gt3",
+    "tier": 2,
+    "name": "Abarth Simca 2000 GT GTC60",
+    "era": "1964",
+    "price": 0,
+    "manufacturer": "Abarth",
+    "class": "road",
+    "body": "coupe",
+    "drivetrain": "RWD",
+    "sims": [
+      {
+        "sim": "ac",
+        "ids": [
+          "ac_legends_gtc_abarth_simca_2000"
+        ],
+        "ownership": "mod"
+      }
+    ],
+    "modUrl": "https://www.assettoworld.com/car/gtc60-abarth-simca-2000-gt",
+    "downloadUrl": "https://www.assettoworld.com/car/gtc60-abarth-simca-2000-gt",
+    "modNote": "Archive: zip 42 MB."
+  },
+  {
     "id": "aw-abarth-abarth-punto-competizione-variant",
     "series": "hothatch",
     "tier": 2,
     "name": "Abarth Punto Competizione Variant",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Abarth",
     "class": "touring",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -8455,10 +8754,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Abarth 1000 Berlina Corsa 1968 Radiale Gr. 5 Class 1000cc",
     "era": "1968",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Abarth",
     "class": "touring",
     "body": "hatch",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -8479,10 +8779,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Fiat 128",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Fiat",
     "class": "touring",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -8503,10 +8804,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Fiat Panda BRUTALE HF",
     "era": "1991",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Fiat",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -8526,10 +8828,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Fiat 600D",
     "era": "1960",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Fiat",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -8549,10 +8852,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Fiat 131 Abarth Gr4",
     "era": "1976",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Fiat",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -8572,10 +8876,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Fiat Marea Turbo",
     "era": "2001",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Fiat",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -8595,10 +8900,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Fiat 126p",
     "era": "1972",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Fiat",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -8618,10 +8924,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Fiat 131 Abarth Gr.4",
     "era": "1976",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Fiat",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -8636,38 +8943,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Encrypted mod. Detection uses the folder id and does not read encrypted data. Archive: rar 103.83 MB."
   },
   {
-    "id": "aw-fiat-lf-fiat-abarth-124-r-gt",
-    "series": "rally",
-    "tier": 2,
-    "name": "Fiat Abarth 124 R-GT",
-    "era": "2015",
-    "price": 1,
-    "manufacturer": "Fiat",
-    "class": "road",
-    "body": "coupe",
-    "sims": [
-      {
-        "sim": "ac",
-        "ids": [
-          "lf_124_abarth_rgt"
-        ],
-        "ownership": "mod"
-      }
-    ],
-    "modUrl": "https://www.assettoworld.com/car/lf-fiat-abarth-124-r-gt",
-    "downloadUrl": "https://www.assettoworld.com/car/lf-fiat-abarth-124-r-gt",
-    "modNote": "Encrypted mod. Detection uses the folder id and does not read encrypted data. Archive: zip 100.21 MB."
-  },
-  {
     "id": "aw-fiat-fiat-1500",
     "series": "hothatch",
     "tier": 2,
     "name": "Fiat 1500",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Fiat",
     "class": "touring",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -8688,15 +8973,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Fiat uno TPCA C1",
     "era": "2021",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Fiat",
     "class": "touring",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "dj_fiat_way"
+          "h22_fiat_uno_tpca_c1"
         ],
         "ownership": "mod"
       }
@@ -8706,15 +8992,41 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: 7z 35.02 MB."
   },
   {
+    "id": "aw-fiat-fiat-126-cup",
+    "series": "hothatch",
+    "tier": 2,
+    "name": "FIAT 126 CUP",
+    "era": "1980",
+    "price": 0,
+    "manufacturer": "Fiat",
+    "class": "road",
+    "body": "hatch",
+    "drivetrain": "RWD",
+    "sims": [
+      {
+        "sim": "ac",
+        "ids": [
+          "fiat_126_cup"
+        ],
+        "ownership": "mod",
+        "dlcName": "Dream Pack 1"
+      }
+    ],
+    "modUrl": "https://www.assettoworld.com/car/fiat-126-cup",
+    "downloadUrl": "https://www.assettoworld.com/car/fiat-126-cup",
+    "modNote": "DLC required: Dream Pack 1. Archive: 7z 76.43 MB."
+  },
+  {
     "id": "aw-fiat-fiat-x19-dallara-1",
     "series": "hothatch",
     "tier": 2,
     "name": "Fiat X1/9 Dallara",
     "era": "1975",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Fiat",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -8734,10 +9046,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Fiat X1/9",
     "era": "1975",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Fiat",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -8757,10 +9070,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Fiat 131 Mirafiori 1600 Special",
     "era": "1974",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Fiat",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -8775,15 +9089,40 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: 7z 40.25 MB."
   },
   {
+    "id": "aw-fiat-fiat-uno-way-tp",
+    "series": "hothatch",
+    "tier": 2,
+    "name": "Fiat Uno Way TP",
+    "era": "2016",
+    "price": 0,
+    "manufacturer": "Fiat",
+    "class": "touring",
+    "body": "hatch",
+    "drivetrain": "FWD",
+    "sims": [
+      {
+        "sim": "ac",
+        "ids": [
+          "dj_fiat_way"
+        ],
+        "ownership": "mod"
+      }
+    ],
+    "modUrl": "https://www.assettoworld.com/car/fiat-uno-way-tp",
+    "downloadUrl": "https://www.assettoworld.com/car/fiat-uno-way-tp",
+    "modNote": "Archive: 7z 49.11 MB."
+  },
+  {
     "id": "aw-fiat-fiat-uno-formula-turbo",
     "series": "formula",
     "tier": 2,
     "name": "Fiat Uno Formula Turbo",
     "era": "1994",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Fiat",
     "class": "formula",
-    "body": "formula",
+    "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -8804,10 +9143,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Fiat Uno Turbo MK2 GrA",
     "era": "1993",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Fiat",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -8827,10 +9167,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Fiat Uno Novo",
     "era": "2008",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Fiat",
     "class": "touring",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -8850,10 +9191,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Fiat Uno Fire",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Fiat",
     "class": "touring",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -8868,38 +9210,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: zip 91.95 MB."
   },
   {
-    "id": "aw-mini-mini-cooper-s-r53",
-    "series": "hothatch",
-    "tier": 2,
-    "name": "Mini Cooper S R53",
-    "era": "2003",
-    "price": 1,
-    "manufacturer": "MINI",
-    "class": "road",
-    "body": "hatch",
-    "sims": [
-      {
-        "sim": "ac",
-        "ids": [
-          "mini_cooper_r53"
-        ],
-        "ownership": "mod"
-      }
-    ],
-    "modUrl": "https://www.assettoworld.com/car/mini-cooper-s-r53",
-    "downloadUrl": "https://www.assettoworld.com/car/mini-cooper-s-r53",
-    "modNote": "Archive: 7z 32.2 MB."
-  },
-  {
     "id": "aw-mini-uk-street-mods-mini-john-cooper-works-gp-2021",
     "series": "hothatch",
     "tier": 2,
     "name": "Mini John Cooper Works GP 2021",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "MINI",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -8919,10 +9239,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mini Cooper Sport 500",
     "era": "2000",
-    "price": 1,
+    "price": 0,
     "manufacturer": "MINI",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -8942,10 +9263,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mini Cooper JCW Challenge (F56) Evo",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "MINI",
     "class": "touring",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -8965,7 +9287,7 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mini Cooper S R53 2005",
     "era": "2005",
-    "price": 1,
+    "price": 0,
     "manufacturer": "MINI",
     "class": "road",
     "body": "hatch",
@@ -8988,10 +9310,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mini John Cooper Works GP Éléna",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "MINI",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -9006,38 +9329,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: zip 87 MB."
   },
   {
-    "id": "aw-mini-mini-cooper-s-r56",
-    "series": "hothatch",
-    "tier": 2,
-    "name": "Mini Cooper S R56",
-    "era": "2011",
-    "price": 1,
-    "manufacturer": "MINI",
-    "class": "road",
-    "body": "hatch",
-    "sims": [
-      {
-        "sim": "ac",
-        "ids": [
-          "alm_cooper_s_r56"
-        ],
-        "ownership": "mod"
-      }
-    ],
-    "modUrl": "https://www.assettoworld.com/car/mini-cooper-s-r56",
-    "downloadUrl": "https://www.assettoworld.com/car/mini-cooper-s-r56",
-    "modNote": "Archive: zip 70 MB."
-  },
-  {
     "id": "aw-mini-austin-mini-cooper-s-1000-group-2-edited",
     "series": "hothatch",
     "tier": 2,
     "name": "Austin Mini Cooper S 1000 Group 2 (edited)",
     "era": "1964",
-    "price": 1,
+    "price": 0,
     "manufacturer": "MINI",
     "class": "touring",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -9057,10 +9358,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mini Broadspeed GTS",
     "era": "1966",
-    "price": 1,
+    "price": 0,
     "manufacturer": "MINI",
     "class": "touring",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -9080,10 +9382,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mini Cooper S F56 Rally N2",
     "era": "2018",
-    "price": 1,
+    "price": 0,
     "manufacturer": "MINI",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -9103,10 +9406,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mini John Cooper Works Convertible",
     "era": "2018",
-    "price": 1,
+    "price": 0,
     "manufacturer": "MINI",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -9127,10 +9431,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mini Cooper S JCW Challenge Italia \"PRO\"",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "MINI",
     "class": "touring",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -9150,10 +9455,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mini Cooper CBR Wideboy",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "MINI",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -9173,10 +9479,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mini John Cooper GP 2020 Trackday",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "MINI",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -9196,7 +9503,7 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mini John Cooper Works GP 2021",
     "era": "2021",
-    "price": 1,
+    "price": 0,
     "manufacturer": "MINI",
     "class": "road",
     "body": "hatch",
@@ -9214,43 +9521,21 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": ""
   },
   {
-    "id": "aw-mini-austin-mini-cooper-s-1275cc",
-    "series": "hothatch",
-    "tier": 2,
-    "name": "Austin Mini Cooper S 1275cc",
-    "era": "1965",
-    "price": 1,
-    "manufacturer": "MINI",
-    "class": "road",
-    "body": "coupe",
-    "sims": [
-      {
-        "sim": "ac",
-        "ids": [
-          "lm_cooper_s"
-        ],
-        "ownership": "mod"
-      }
-    ],
-    "modUrl": "https://www.assettoworld.com/car/austin-mini-cooper-s-1275cc",
-    "downloadUrl": "https://www.assettoworld.com/car/austin-mini-cooper-s-1275cc",
-    "modNote": "Archive: zip 48 MB."
-  },
-  {
     "id": "aw-mini-t1-mini-johncooperworks-dakar",
     "series": "rally",
     "tier": 2,
     "name": "Mini John Cooper Works T1 Dakar",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "MINI",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "w_mini_cooper_johnworks"
+          "rw_dakar_mini_johnCooper_rally"
         ],
         "ownership": "mod",
         "dlcName": "Dream Pack 2"
@@ -9266,10 +9551,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mini JCW Countryman",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "MINI",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -9290,10 +9576,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mini Judd V8",
     "era": "2000",
-    "price": 1,
+    "price": 0,
     "manufacturer": "MINI",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -9313,10 +9600,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Dakar T2 Mini Cooper Buggy",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "MINI",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -9336,10 +9624,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mazda RX-7 TCP Magic High Boost Tune",
     "era": "1993",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mazda",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -9359,10 +9648,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mazda RX-7 \"Enchanter\"",
     "era": "1996",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mazda",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -9378,38 +9668,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "DLC required: Japanese Pack. Archive: 7z 92.65 MB."
   },
   {
-    "id": "aw-mazda-rx-7-drift",
-    "series": "hothatch",
-    "tier": 2,
-    "name": "Mazda RX-7 Drift",
-    "era": "1989",
-    "price": 1,
-    "manufacturer": "Mazda",
-    "class": "drift",
-    "body": "coupe",
-    "sims": [
-      {
-        "sim": "ac",
-        "ids": [
-          "fullmetal_rx7_drift"
-        ],
-        "ownership": "mod"
-      }
-    ],
-    "modUrl": "https://www.assettoworld.com/car/rx-7-drift",
-    "downloadUrl": "https://www.assettoworld.com/car/rx-7-drift",
-    "modNote": "Archive: zip 302.24 MB."
-  },
-  {
     "id": "aw-mazda-mazda-rx-7-fc3s-infini-iii-tuned",
     "series": "hothatch",
     "tier": 2,
     "name": "Mazda RX-7 FC3S Infini III Tuned",
     "era": "1990",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mazda",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -9429,10 +9697,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mazda MX-5 2005 Track Turbo",
     "era": "2005",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mazda",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -9453,10 +9722,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mazda MX-5 2005 Track",
     "era": "2005",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mazda",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -9477,10 +9747,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "MLGZ | Mazda RX-7 Hycade Kit",
     "era": "1997",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mazda",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -9500,10 +9771,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mazda MX5 Cup",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mazda",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -9524,10 +9796,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "AMF Mazda RX-7",
     "era": "1997",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mazda",
     "class": "drift",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -9547,10 +9820,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mazda RX-7 Hellspec I No Hesi Tuned",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mazda",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -9571,10 +9845,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mazda RX-8",
     "era": "2004",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mazda",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -9595,10 +9870,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mazda Atenza CUP",
     "era": "2014",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mazda",
     "class": "touring",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -9613,39 +9889,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: zip 70.52 MB."
   },
   {
-    "id": "aw-mazda-mazda-rx-7-fd3s-vertex-ridge-uyut-spec",
-    "series": "hothatch",
-    "tier": 2,
-    "name": "Mazda RX-7 (FD3S) Vertex Ridge (UYUT Spec)",
-    "era": "1999",
-    "price": 1,
-    "manufacturer": "Mazda",
-    "class": "road",
-    "body": "coupe",
-    "sims": [
-      {
-        "sim": "ac",
-        "ids": [
-          "uyutnenko_rx7fd_vertex"
-        ],
-        "ownership": "mod",
-        "dlcName": "Japanese Pack"
-      }
-    ],
-    "modUrl": "https://www.assettoworld.com/car/mazda-rx-7-fd3s-vertex-ridge-uyut-spec",
-    "downloadUrl": "https://www.assettoworld.com/car/mazda-rx-7-fd3s-vertex-ridge-uyut-spec",
-    "modNote": "DLC required: Japanese Pack. Archive: zip 110.97 MB."
-  },
-  {
     "id": "aw-mazda-mazda-rx-7-abflug-ver-gtm",
     "series": "hothatch",
     "tier": 2,
     "name": "Mazda RX-7 AbFlug Ver. GTM",
     "era": "2018",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mazda",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -9666,10 +9919,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mazda RX-7 Veilside Fortune KNM N Line",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mazda",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -9689,10 +9943,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mazda RX8 SE3P HK51 P1 retune",
     "era": "2003",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mazda",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -9712,10 +9967,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mazda MX5 ND-Turbo",
     "era": "2015",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mazda",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -9736,10 +9992,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mazda Miata MX5 Street Banger",
     "era": "1999",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mazda",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -9759,15 +10016,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Jaguar XKR-R",
     "era": "2015",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Jaguar",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "pb_jag_xkrs"
+          "jaguar_xkr_r"
         ],
         "ownership": "mod"
       }
@@ -9782,10 +10040,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Jaguar R4",
     "era": "2003",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Jaguar",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -9806,10 +10065,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Jaguar XJR-9 LM",
     "era": "1988",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Jaguar",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -9830,10 +10090,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Jaguar F-Type R",
     "era": "2015",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Jaguar",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -9854,10 +10115,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "jaguar R5 2004",
     "era": "2004",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Jaguar",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -9877,15 +10139,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Jaguar XJ220",
     "era": "1993",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Jaguar",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "ad_TD_jaguar_xj220"
+          "yzd_jaguar_xj220"
         ],
         "ownership": "mod"
       }
@@ -9900,10 +10163,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Jaguar'D-TYPE 1956",
     "era": "1956",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Jaguar",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -9923,10 +10187,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Jaguar XJR-14 LM'91",
     "era": "1991",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Jaguar",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -9946,10 +10211,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Jaguar SS100 Roadster",
     "era": "1936",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Jaguar",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -9970,10 +10236,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Jaguar XJ220",
     "era": "1992",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Jaguar",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -9993,10 +10260,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Jaguar XKR GT2 2010",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Jaguar",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -10016,10 +10284,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Jaguar XJ13 1966",
     "era": "1966",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Jaguar",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -10039,10 +10308,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Jaguar XE SV Project 8",
     "era": "2018",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Jaguar",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -10062,10 +10332,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Jaguar F-Type Racing 2019",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Jaguar",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -10086,10 +10357,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "TGN Jaguar XE-S 2015",
     "era": "2015",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Jaguar",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -10104,15 +10376,40 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: rar 62.56 MB."
   },
   {
+    "id": "aw-jaguar-jaguar-xkr-gt2-1",
+    "series": "gt3",
+    "tier": 2,
+    "name": "Jaguar XKR GT2",
+    "era": "2009",
+    "price": 0,
+    "manufacturer": "Jaguar",
+    "class": "road",
+    "body": "coupe",
+    "drivetrain": "RWD",
+    "sims": [
+      {
+        "sim": "ac",
+        "ids": [
+          "ag_jaguarxkr_gt2"
+        ],
+        "ownership": "mod"
+      }
+    ],
+    "modUrl": "https://www.assettoworld.com/car/jaguar-xkr-gt2-1",
+    "downloadUrl": "https://www.assettoworld.com/car/jaguar-xkr-gt2-1",
+    "modNote": "Archive: 7z 33.39 MB."
+  },
+  {
     "id": "aw-jaguar-atcc-60-64-appendix-jaguar-mk2-41",
     "series": "hothatch",
     "tier": 2,
     "name": "Jaguar MK2 4.1 ATCC Appendix",
     "era": "1959",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Jaguar",
     "class": "touring",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -10133,10 +10430,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "An Land Rover Range Rover Supercharged",
     "era": "2008",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Land Rover",
     "class": "road-sport",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -10156,10 +10454,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Range Rover 2022",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Land Rover",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -10179,10 +10478,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Range Rover SV",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Land Rover",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -10202,10 +10502,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Range Rover Sport SVR",
     "era": "2017",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Land Rover",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -10225,10 +10526,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Range Rover SVAutobiography ∣ 𝙂𝙞𝙤𝙧𝙜𝙞𝙆𝟬",
     "era": "2014",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Land Rover",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -10243,15 +10545,40 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Encrypted mod. Detection uses the folder id and does not read encrypted data. Archive: rar 174.05 MB."
   },
   {
+    "id": "aw-land-rover-range-rover-sv-no-hesi-spec",
+    "series": "suv",
+    "tier": 2,
+    "name": "Range Rover SV | No Hesi Spec",
+    "era": "2022",
+    "price": 0,
+    "manufacturer": "Land Rover",
+    "class": "road",
+    "body": "coupe",
+    "drivetrain": "AWD",
+    "sims": [
+      {
+        "sim": "ac",
+        "ids": [
+          "nohesi_range_rover_sv"
+        ],
+        "ownership": "mod"
+      }
+    ],
+    "modUrl": "https://www.assettoworld.com/car/range-rover-sv-no-hesi-spec",
+    "downloadUrl": "https://www.assettoworld.com/car/range-rover-sv-no-hesi-spec",
+    "modNote": "Archive: zip 91 MB."
+  },
+  {
     "id": "aw-land-rover-range-rover-sva",
     "series": "suv",
     "tier": 2,
     "name": "Range Rover SVA",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Land Rover",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -10271,10 +10598,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Range Rover Evoque Si4 S1 Tuned by MMK",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Land Rover",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -10295,10 +10623,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "TGN Range Rover Sport SVR By Ceky Performance 680Hp",
     "era": "2017",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Land Rover",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -10318,15 +10647,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "JEEP Trackhawk Stage 3",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Jeep",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "687_bros_jeep_trackhawk_stage_3_zetsu"
+          "687_bros_jeep_trackhawk_stage_3"
         ],
         "ownership": "mod"
       }
@@ -10341,15 +10671,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Jeep Trackhawk | Prvvy x MkElite High HP Tune",
     "era": "2018",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Jeep",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "trackhawk_prvvy"
+          "trackhawk_prvvy_MkEliteTuned"
         ],
         "ownership": "mod"
       }
@@ -10364,15 +10695,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "JEEP Trackhawk Stage 3 zetsu",
     "era": "2018",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Jeep",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "687_bros_jeep_trackhawk_stage_3"
+          "687_bros_jeep_trackhawk_stage_3_zetsu"
         ],
         "ownership": "mod"
       }
@@ -10387,10 +10719,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Jeep Grand Cherokee Trackhawk",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Jeep",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -10410,10 +10743,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Jeep Trackhawk H1000 Widebody | SWRVN '21",
     "era": "2021",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Jeep",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -10433,10 +10767,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Jeep Trackhawk H1000 | SWRVN '21",
     "era": "2021",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Jeep",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -10456,10 +10791,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Jeep Trackhawk | Quan Spec",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Jeep",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -10479,10 +10815,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Jeep Grand Cherokee Trackhawk \"Muscle Car Pack\" | TGN x Cut Up - No Hesi",
     "era": "2016",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Jeep",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -10502,15 +10839,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Jeep TrackHawk 2021 | SXD",
     "era": "2021",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Jeep",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "tko_stock_trackhawk"
+          "k1lla_trackhawk"
         ],
         "ownership": "mod"
       }
@@ -10520,15 +10858,40 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: 7z 73 MB."
   },
   {
+    "id": "aw-jeep-jeep-trackhawk-no-hesi-tuned",
+    "series": "suv",
+    "tier": 2,
+    "name": "Jeep Trackhawk | No Hesi Tuned",
+    "era": "2018",
+    "price": 0,
+    "manufacturer": "Jeep",
+    "class": "road",
+    "body": "coupe",
+    "drivetrain": "RWD",
+    "sims": [
+      {
+        "sim": "ac",
+        "ids": [
+          "nohesi_jeep_trackhawk"
+        ],
+        "ownership": "mod"
+      }
+    ],
+    "modUrl": "https://www.assettoworld.com/car/jeep-trackhawk-no-hesi-tuned",
+    "downloadUrl": "https://www.assettoworld.com/car/jeep-trackhawk-no-hesi-tuned",
+    "modNote": "Archive: zip 453 MB."
+  },
+  {
     "id": "aw-jeep-jeep-grand-cherokee-srt-700hp",
     "series": "suv",
     "tier": 2,
     "name": "Jeep Grand Cherokee SRT 700HP",
     "era": "2018",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Jeep",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -10543,15 +10906,40 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: zip 274.16 MB."
   },
   {
+    "id": "aw-jeep-jeep-trackhawk-prvvy",
+    "series": "suv",
+    "tier": 2,
+    "name": "Jeep Trackhawk | Prvvy",
+    "era": "2018",
+    "price": 0,
+    "manufacturer": "Jeep",
+    "class": "road",
+    "body": "coupe",
+    "drivetrain": "AWD",
+    "sims": [
+      {
+        "sim": "ac",
+        "ids": [
+          "trackhawk_prvvy"
+        ],
+        "ownership": "mod"
+      }
+    ],
+    "modUrl": "https://www.assettoworld.com/car/jeep-trackhawk-prvvy",
+    "downloadUrl": "https://www.assettoworld.com/car/jeep-trackhawk-prvvy",
+    "modNote": "Archive: zip 136.95 MB."
+  },
+  {
     "id": "aw-jeep-jeep-grand-cherokee-hennessey",
     "series": "suv",
     "tier": 2,
     "name": "Jeep Grand Cherokee HENNESSEY",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Jeep",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -10571,10 +10959,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Jeep Grand Cherokee Trackhawk | QUAN Edition",
     "era": "2018",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Jeep",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -10589,15 +10978,40 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: 7z 393 MB."
   },
   {
+    "id": "aw-jeep-jeep-trackhawk",
+    "series": "suv",
+    "tier": 2,
+    "name": "Jeep Trackhawk",
+    "era": "2018",
+    "price": 0,
+    "manufacturer": "Jeep",
+    "class": "road",
+    "body": "coupe",
+    "drivetrain": "RWD",
+    "sims": [
+      {
+        "sim": "ac",
+        "ids": [
+          "tko_stock_trackhawk"
+        ],
+        "ownership": "mod"
+      }
+    ],
+    "modUrl": "https://www.assettoworld.com/car/jeep-trackhawk",
+    "downloadUrl": "https://www.assettoworld.com/car/jeep-trackhawk",
+    "modNote": "Encrypted mod. Detection uses the folder id and does not read encrypted data. Archive: zip 149.94 MB."
+  },
+  {
     "id": "aw-jeep-jeep-trackhawk-stage-3-zedit-hesi",
     "series": "suv",
     "tier": 2,
     "name": "Jeep Trackhawk Stage 3 zEdit HESI",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Jeep",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -10612,15 +11026,40 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: 7z 156 MB."
   },
   {
+    "id": "aw-jeep-jeep-trackhawk-prvvy-redd-tuned",
+    "series": "suv",
+    "tier": 2,
+    "name": "Jeep Trackhawk | Prvvy & Redd Tuned",
+    "era": "2018",
+    "price": 0,
+    "manufacturer": "Jeep",
+    "class": "road",
+    "body": "coupe",
+    "drivetrain": "AWD",
+    "sims": [
+      {
+        "sim": "ac",
+        "ids": [
+          "trackhawk_prvvy_redd_tuned"
+        ],
+        "ownership": "mod"
+      }
+    ],
+    "modUrl": "https://www.assettoworld.com/car/jeep-trackhawk-prvvy-redd-tuned",
+    "downloadUrl": "https://www.assettoworld.com/car/jeep-trackhawk-prvvy-redd-tuned",
+    "modNote": "Archive: zip 629.26 MB."
+  },
+  {
     "id": "aw-gmc-gmc_sierra_4x4_supercharged_mrndes",
     "series": "pickup",
     "tier": 2,
     "name": "GMC Sierra 4x4 Supercharged MRNDES",
     "era": "2012",
-    "price": 1,
+    "price": 0,
     "manufacturer": "GMC",
     "class": "road-sport",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -10640,10 +11079,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "GMC Syclone Custom",
     "era": "1991",
-    "price": 1,
+    "price": 0,
     "manufacturer": "GMC",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -10663,7 +11103,7 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "GMC Suburban - Diesel 6.2L",
     "era": "1989",
-    "price": 1,
+    "price": 0,
     "manufacturer": "GMC",
     "class": "road",
     "body": "coupe",
@@ -10686,15 +11126,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "GMC Typhoon",
     "era": "1991",
-    "price": 1,
+    "price": 0,
     "manufacturer": "GMC",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "gmc_typhoon_drift"
+          "gmc_typhoon"
         ],
         "ownership": "mod"
       }
@@ -10704,15 +11145,40 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: 7z 33.08 MB."
   },
   {
+    "id": "aw-gmc-gmc-tyhpoon-drift",
+    "series": "suv",
+    "tier": 2,
+    "name": "GMC Tyhpoon Drift",
+    "era": "1991",
+    "price": 0,
+    "manufacturer": "GMC",
+    "class": "drift",
+    "body": "coupe",
+    "drivetrain": "RWD",
+    "sims": [
+      {
+        "sim": "ac",
+        "ids": [
+          "gmc_typhoon_drift"
+        ],
+        "ownership": "mod"
+      }
+    ],
+    "modUrl": "https://www.assettoworld.com/car/gmc-tyhpoon-drift",
+    "downloadUrl": "https://www.assettoworld.com/car/gmc-tyhpoon-drift",
+    "modNote": "Archive: rar 171.21 MB."
+  },
+  {
     "id": "aw-gmc-gmc-vandura-1500",
     "series": "hothatch",
     "tier": 2,
     "name": "GMC Vandura 1500",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "GMC",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -10732,15 +11198,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "GMC H1 Drag St",
     "era": "1991",
-    "price": 1,
+    "price": 0,
     "manufacturer": "GMC",
     "class": "drift",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "gmc_h1_drag"
+          "gmc_h1_drag_st"
         ],
         "ownership": "mod"
       }
@@ -10755,10 +11222,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "GMC LF12E",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "GMC",
     "class": "formula",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -10778,15 +11246,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "GMC Vandura",
     "era": "1971",
-    "price": 1,
+    "price": 0,
     "manufacturer": "GMC",
     "class": "drift",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "ids_quad_drift"
+          "ids_gmc_vandura"
         ],
         "ownership": "mod"
       }
@@ -10801,7 +11270,7 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "GMC Suburban FARM TRUCK MkElite Sleeper",
     "era": "1989",
-    "price": 1,
+    "price": 0,
     "manufacturer": "GMC",
     "class": "road",
     "body": "coupe",
@@ -10824,15 +11293,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "GMC Syclone AWD",
     "era": "1991",
-    "price": 1,
+    "price": 0,
     "manufacturer": "GMC",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "slang_gmc_syclone"
+          "sa_gmcdd_awdst"
         ],
         "ownership": "mod"
       }
@@ -10842,15 +11312,40 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: zip 157.76 MB."
   },
   {
+    "id": "aw-gmc-gmc-syclone-drift-1",
+    "series": "pickup",
+    "tier": 2,
+    "name": "GMC Syclone Drift",
+    "era": "1991",
+    "price": 0,
+    "manufacturer": "GMC",
+    "class": "drift",
+    "body": "coupe",
+    "drivetrain": "RWD",
+    "sims": [
+      {
+        "sim": "ac",
+        "ids": [
+          "gmc_syclone"
+        ],
+        "ownership": "mod"
+      }
+    ],
+    "modUrl": "https://www.assettoworld.com/car/gmc-syclone-drift-1",
+    "downloadUrl": "https://www.assettoworld.com/car/gmc-syclone-drift-1",
+    "modNote": "Archive: 7z 54 MB."
+  },
+  {
     "id": "aw-aston-martin-aston-martin-valkyrie-amr-track-performance-pack-1",
     "series": "endurance",
     "tier": 2,
     "name": "Aston Martin Valkyrie AMR Track Performance Pack",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Aston Martin",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -10870,10 +11365,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Aston Martin Valkyrie '25 - LMDh",
     "era": "2025",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Aston Martin",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -10893,10 +11389,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Aston Martin AMR24",
     "era": "2024",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Aston Martin",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -10916,10 +11413,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Aston Martin Valkyrie AMR Pro",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Aston Martin",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -10939,10 +11437,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Aston Martin Vulcan",
     "era": "2015",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Aston Martin",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -10962,10 +11461,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Aston Martin DBS770 Ultimate",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Aston Martin",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -10985,10 +11485,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Aston Martin Valkyrie Pro LMH AMR WEC5 2022",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Aston Martin",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -11008,15 +11509,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "DRF ASTON MARTIN DTM 2019",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Aston Martin",
     "class": "touring",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "pb_aston_dbs_08"
+          "drf_aston_martin_dtm_2019"
         ],
         "ownership": "mod"
       }
@@ -11031,10 +11533,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Aston Martin Vantage GT3 LM EVO 2024",
     "era": "2024",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Aston Martin",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -11054,10 +11557,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Aston Martin Vantage GT3 EVO",
     "era": "2024",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Aston Martin",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -11072,15 +11576,40 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: zip 204 MB."
   },
   {
+    "id": "aw-aston-martin-aston-martin-dbs",
+    "series": "hothatch",
+    "tier": 2,
+    "name": "Aston Martin DBS",
+    "era": "2008",
+    "price": 0,
+    "manufacturer": "Aston Martin",
+    "class": "road",
+    "body": "coupe",
+    "drivetrain": "RWD",
+    "sims": [
+      {
+        "sim": "ac",
+        "ids": [
+          "pb_aston_dbs_08"
+        ],
+        "ownership": "mod"
+      }
+    ],
+    "modUrl": "https://www.assettoworld.com/car/aston-martin-dbs",
+    "downloadUrl": "https://www.assettoworld.com/car/aston-martin-dbs",
+    "modNote": "Archive: 7z 19.33 MB."
+  },
+  {
     "id": "aw-aston-martin-aston-martin-amr1-4",
     "series": "endurance",
     "tier": 2,
     "name": "Aston Martin AMR1",
     "era": "1989",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Aston Martin",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -11100,10 +11629,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Aston Martin AMR21",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Aston Martin",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -11124,10 +11654,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Aston Martin AMR22",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Aston Martin",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -11147,10 +11678,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Aston Martin Vantage GT4",
     "era": "2018",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Aston Martin",
     "class": "gt4",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -11170,7 +11702,7 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Aston Martin Vantage V800 RM",
     "era": "1998",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Aston Martin",
     "class": "road",
     "body": "coupe",
@@ -11193,10 +11725,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Aston Martin V12 Vantage \"AVANGARD\" Edition",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Aston Martin",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -11216,10 +11749,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Aston Martin AMR26 2026",
     "era": "2026",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Aston Martin",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -11239,10 +11773,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Aston Martin Valiant",
     "era": "2025",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Aston Martin",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -11262,10 +11797,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Aston Martin Valhalla",
     "era": "2026",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Aston Martin",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -11285,10 +11821,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Aston Martin AMR-One",
     "era": "2011",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Aston Martin",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -11308,10 +11845,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "NASCAR Chevrolet Camaro Super",
     "era": "2021",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Chevrolet",
     "class": "road-sport",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -11331,10 +11869,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Chevrolet Corvette Z06 2006 TRACK",
     "era": "2006",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Chevrolet",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -11354,10 +11893,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Chevrolet Camaro SS SLP",
     "era": "2002",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Chevrolet",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -11377,10 +11917,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Chevrolet Cruze Stock Car Brazil 1ST RaceCar 2019",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Chevrolet",
     "class": "touring",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -11400,10 +11941,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Chevrolet Corvette C8 Z07 Perfomance Package",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Chevrolet",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -11423,10 +11965,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Chevrolet Corvetter C8.R",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Chevrolet",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -11446,10 +11989,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Chevrolet Camaro Iroc-Z 1990",
     "era": "1990",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Chevrolet",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -11469,10 +12013,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Chevrolet Corsa Turismo Pista MKS X SRV",
     "era": "2006",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Chevrolet",
     "class": "touring",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -11493,10 +12038,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Chevrolet Copa OXIX",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Chevrolet",
     "class": "touring",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -11516,7 +12062,7 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Chevrolet Corvette C4 ZR-1 - 1990",
     "era": "1990",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Chevrolet",
     "class": "road",
     "body": "coupe",
@@ -11539,10 +12085,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "2020 Chevrolet Silverado",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Chevrolet",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -11562,10 +12109,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Chevrolet Corvette C7 Grand Sport Coupe '17",
     "era": "2016",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Chevrolet",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -11585,10 +12133,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Chevrolet Corvette C7 ZR1",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Chevrolet",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -11608,10 +12157,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Chevrolet Corvette Z06 HHRC Tuned",
     "era": "2006",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Chevrolet",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -11631,10 +12181,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Chevrolet Corvette C5-R",
     "era": "2005",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Chevrolet",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -11654,10 +12205,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Chevrolet Corvette C7 ZR-1 | Prvvy Spec",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Chevrolet",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -11678,10 +12230,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Chevrolet Chevy Serie 2 1974",
     "era": "1974",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Chevrolet",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -11702,10 +12255,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Chevrolet Corvette C6 Z06 Freshkiicks @freshkiickz",
     "era": "2010",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Chevrolet",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -11725,10 +12279,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Chevrolet Corvette C6 Z06 Freshkiicks PUSHIN P TUNED",
     "era": "2010",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Chevrolet",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -11748,7 +12303,7 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Chevrolet Corvette C8R",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Chevrolet",
     "class": "road",
     "body": "coupe",
@@ -11771,10 +12326,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Subaru Impreza 22B STi",
     "era": "1998",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Subaru",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -11794,7 +12350,7 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Subaru Impreza Time Attack",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Subaru",
     "class": "road",
     "body": "coupe",
@@ -11817,7 +12373,7 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Subaru Legacy B4 2.0 GT 2005",
     "era": "2005",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Subaru",
     "class": "road",
     "body": "coupe",
@@ -11840,10 +12396,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Subaru WRX STi Aero 400hp",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Subaru",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -11863,10 +12420,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Subaru Impreza WRX STi (GC8)",
     "era": "1999",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Subaru",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -11886,15 +12444,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Drift Patriot Subaru BRZ 2JZ-GTE",
     "era": "2015",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Subaru",
     "class": "drift",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "t_subaru_brz"
+          "driftpatriot_brz"
         ],
         "ownership": "mod"
       }
@@ -11909,10 +12468,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Subaru Levog BTCC",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Subaru",
     "class": "touring",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -11932,15 +12492,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Subaru WRX STI | No Hesi Spec",
     "era": "2004",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Subaru",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "nohesi_subaru_wrx_sti_hatch"
+          "nohesi_subaru_wrx_sti_gd_kz"
         ],
         "ownership": "mod"
       }
@@ -11955,15 +12516,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Subaru Impreza GT300",
     "era": "2008",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Subaru",
     "class": "gt3",
     "body": "hatch",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "jgtc300_impreza_08"
+          "rtm_subaru_cusco2008"
         ],
         "ownership": "mod"
       }
@@ -11978,10 +12540,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Subaru Impreza WRX STi GRB HK51 P1 retune",
     "era": "2008",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Subaru",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -12001,10 +12564,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Subaru BRZ Track",
     "era": "2015",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Subaru",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -12019,38 +12583,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: zip 113.59 MB."
   },
   {
-    "id": "aw-subaru-subaru-brz-tuned-1",
-    "series": "hothatch",
-    "tier": 2,
-    "name": "Subaru BRZ Tuned",
-    "era": "2015",
-    "price": 1,
-    "manufacturer": "Subaru",
-    "class": "road",
-    "body": "coupe",
-    "sims": [
-      {
-        "sim": "ac",
-        "ids": [
-          "jk_subaru_brz_tuned"
-        ],
-        "ownership": "mod"
-      }
-    ],
-    "modUrl": "https://www.assettoworld.com/car/subaru-brz-tuned-1",
-    "downloadUrl": "https://www.assettoworld.com/car/subaru-brz-tuned-1",
-    "modNote": "Archive: 7z 40.71 MB."
-  },
-  {
     "id": "aw-subaru-subaru-impreza-wrx-bhp-sti-clone-1",
     "series": "hothatch",
     "tier": 2,
     "name": "Subaru Impreza WRX 'BHP' STI Clone",
     "era": "2007",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Subaru",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -12070,10 +12612,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Subaru Impreza Coupe WRX typeR STi Version VI (GC8)",
     "era": "2000",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Subaru",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -12093,10 +12636,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Subaru Impreza S12 (Gravel)",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Subaru",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -12117,10 +12661,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Subaru Impreza Time Attack",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Subaru",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -12140,10 +12685,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Subaru Impreza WRX STi",
     "era": "2004",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Subaru",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -12163,10 +12709,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Subaru Impreza WRX STI",
     "era": "2011",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Subaru",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -12186,7 +12733,7 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Citroën C15 D",
     "era": "1984",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Citroën",
     "class": "road",
     "body": "coupe",
@@ -12209,10 +12756,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Citroen 3CV",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Citroën",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -12232,10 +12780,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "WRC Citroën C4",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Citroën",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -12255,10 +12804,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Citroën DS 21",
     "era": "1971",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Citroën",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -12279,10 +12829,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Citroen Xsara II WRC (2005)",
     "era": "2005",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Citroën",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -12302,10 +12853,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Citroen C1 Racing",
     "era": "2005",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Citroën",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -12326,10 +12878,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "GT By Citroen Race Car´08",
     "era": "2008",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Citroën",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -12350,10 +12903,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Citroen DS3 WRC 2015",
     "era": "2015",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Citroën",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -12373,10 +12927,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Citroen AX Proto GTI",
     "era": "1996",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Citroën",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -12396,10 +12951,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Citroen Berlingo 2003 2.0 HDI",
     "era": "2003",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Citroën",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -12419,10 +12975,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Citroen DS 3 Racing 2011 Track",
     "era": "2011",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Citroën",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -12442,10 +12999,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Citroen Traction 15 H",
     "era": "1953",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Citroën",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -12465,10 +13023,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Citroen AX SION 1988",
     "era": "1988",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Citroën",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -12488,10 +13047,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Citroen Xsara T4",
     "era": "1998",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Citroën",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -12511,10 +13071,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Citroen Traction 11 D",
     "era": "1953",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Citroën",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -12535,10 +13096,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Citroën Xsara Kit-Car",
     "era": "1998",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Citroën",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -12558,10 +13120,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Citroen C2 Proto Hayabusa",
     "era": "2006",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Citroën",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -12581,10 +13144,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Citroen 2cv racing",
     "era": "1970",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Citroën",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -12604,10 +13168,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Skoda Octavia RS 2019",
     "era": "2018",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Škoda",
     "class": "touring",
-    "body": "coupe",
+    "body": "hatch",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -12627,10 +13192,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Skoda Octavia (MK3) RS 245 Tuner",
     "era": "2017",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Škoda",
     "class": "road",
-    "body": "coupe",
+    "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -12650,10 +13216,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Skoda Octavia (MK4) RS265",
     "era": "2025",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Škoda",
     "class": "road",
-    "body": "coupe",
+    "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -12674,10 +13241,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Skoda Superb (MK3) 2.0 TSI",
     "era": "2015",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Škoda",
     "class": "road-sport",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -12698,10 +13266,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Skoda Fabia WRC '03",
     "era": "2003",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Škoda",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -12722,10 +13291,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Skoda Octavia (MK3) RS 230 Manual",
     "era": "2017",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Škoda",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -12746,10 +13316,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Skoda (Race 742M) 130 L/A",
     "era": "1985",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Škoda",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -12769,10 +13340,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Skoda Fabia R5 DTRi Evo 2",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Škoda",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -12792,15 +13364,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Skoda Fabia WRC 2005",
     "era": "2005",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Škoda",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "av_skoda_fabia_wrc_05"
+          "Skoda_fabia_WRC_2005"
         ],
         "ownership": "mod"
       }
@@ -12815,15 +13388,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Skoda Octavia (MK1) RS Stage 1",
     "era": "2003",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Škoda",
     "class": "road",
-    "body": "coupe",
+    "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "no_o1rs_s1"
+          "octavia_mk1_02_2"
         ],
         "ownership": "mod"
       }
@@ -12838,10 +13412,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Skoda Octavia (MK1) WRC Evo1",
     "era": "1998",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Škoda",
     "class": "road",
-    "body": "coupe",
+    "body": "hatch",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -12861,10 +13436,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Rally 2 Skoda Fabia RS TARMAC",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Škoda",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -12884,10 +13460,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Skoda Fabia 2019",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Škoda",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -12907,10 +13484,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Skoda Octavia RS A7",
     "era": "2014",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Škoda",
     "class": "road",
-    "body": "coupe",
+    "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -12930,10 +13508,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Skoda Octavia Cup 2019",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Škoda",
     "class": "touring",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -12953,10 +13532,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Skoda (Custom 743) 120 Garde Turbo",
     "era": "1982",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Škoda",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -12977,10 +13557,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Skoda (742) 120 L",
     "era": "1983",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Škoda",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -13001,10 +13582,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Skoda Octavia (MK1) 1.9 TDI",
     "era": "1999",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Škoda",
     "class": "road",
-    "body": "coupe",
+    "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -13024,10 +13606,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Skoda Octavia (MK1) RS -EARLY ALPHA-",
     "era": "2003",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Škoda",
     "class": "road",
-    "body": "coupe",
+    "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -13047,10 +13630,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Skoda 120L A2",
     "era": "1980",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Škoda",
     "class": "touring",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -13070,10 +13654,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Skoda 130 RS",
     "era": "1975",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Škoda",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -13093,10 +13678,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Volvo 850 Estate BTCC",
     "era": "1994",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Volvo",
     "class": "touring",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -13116,10 +13702,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Volvo 740 Robert Åhäll M50",
     "era": "1989",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Volvo",
     "class": "drift",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -13134,39 +13721,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Encrypted mod. Detection uses the folder id and does not read encrypted data. Archive: zip 300.22 MB."
   },
   {
-    "id": "aw-volvo-volvo-122s-saloon-grpe-1967",
-    "series": "hothatch",
-    "tier": 2,
-    "name": "Volvo 122s Saloon GrpE 1967",
-    "era": "1967",
-    "price": 1,
-    "manufacturer": "Volvo",
-    "class": "touring",
-    "body": "coupe",
-    "sims": [
-      {
-        "sim": "ac",
-        "ids": [
-          "atcc_volvo_122s_saloon_grpe"
-        ],
-        "ownership": "mod",
-        "dlcName": "Dream Pack 1"
-      }
-    ],
-    "modUrl": "https://www.assettoworld.com/car/volvo-122s-saloon-grpe-1967",
-    "downloadUrl": "https://www.assettoworld.com/car/volvo-122s-saloon-grpe-1967",
-    "modNote": "DLC required: Dream Pack 1. Archive: zip 96 MB."
-  },
-  {
     "id": "aw-volvo-volvo-s40-btcc-1997",
     "series": "hothatch",
     "tier": 2,
     "name": "Volvo S40 BTCC 1997",
     "era": "1997",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Volvo",
     "class": "touring",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -13186,10 +13750,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Volvo S60 R MRNDES",
     "era": "2006",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Volvo",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -13209,10 +13774,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Volvo 940 Turbo Wagon",
     "era": "1995",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Volvo",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -13232,10 +13798,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Volvo 744 EEU",
     "era": "1983",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Volvo",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -13255,10 +13822,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Volvo 745 | Hugo",
     "era": "1984",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Volvo",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -13278,10 +13846,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Volvo 740 GL",
     "era": "1983",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Volvo",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -13301,10 +13870,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Volvo 850 BTCC 1995",
     "era": "1995",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Volvo",
     "class": "touring",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -13324,10 +13894,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Volvo 850 BTCC 1996",
     "era": "1996",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Volvo",
     "class": "touring",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -13347,10 +13918,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Volvo C30 Extreme RWD",
     "era": "2016",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Volvo",
     "class": "road-sport",
     "body": "hatch",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -13371,10 +13943,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Volvo C30 R-Design",
     "era": "2009",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Volvo",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -13394,10 +13967,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Volvo 240 Goodnight Lab",
     "era": "1986",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Volvo",
     "class": "drift",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -13417,10 +13991,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Volvo V60 | Hugo",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Volvo",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -13435,39 +14010,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Encrypted mod. Detection uses the folder id and does not read encrypted data. Archive: zip 123 MB."
   },
   {
-    "id": "aw-volvo-volvo-amazon-123gt",
-    "series": "hothatch",
-    "tier": 2,
-    "name": "Volvo Amazon 123GT",
-    "era": "1967",
-    "price": 1,
-    "manufacturer": "Volvo",
-    "class": "road",
-    "body": "coupe",
-    "sims": [
-      {
-        "sim": "ac",
-        "ids": [
-          "lm_volvo_amazon"
-        ],
-        "ownership": "mod",
-        "dlcName": "Dream Pack 1"
-      }
-    ],
-    "modUrl": "https://www.assettoworld.com/car/volvo-amazon-123gt",
-    "downloadUrl": "https://www.assettoworld.com/car/volvo-amazon-123gt",
-    "modNote": "DLC required: Dream Pack 1. Archive: zip 101 MB."
-  },
-  {
     "id": "aw-volvo-volvo_850r-sedan_mrndes",
     "series": "hothatch",
     "tier": 2,
     "name": "Volvo 850R Sedan MRNDES",
     "era": "1996",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Volvo",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -13487,10 +14039,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Volvo 242 Drift Madhouse",
     "era": "1983",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Volvo",
     "class": "drift",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -13511,10 +14064,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Maserati MC20",
     "era": "2021",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Maserati",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -13534,10 +14088,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Maserati GranTurismo MC GT3 Corsa",
     "era": "2016",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Maserati",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -13558,10 +14113,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Maserati 3500 GTi Sebring",
     "era": "1965",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Maserati",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -13582,10 +14138,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Maserati 151/3 Drogo Coupe",
     "era": "1964",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Maserati",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -13606,10 +14163,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Maserati MC12 Versione Corse",
     "era": "2006",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Maserati",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -13629,10 +14187,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Maserati Ghibli Cup",
     "era": "1996",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Maserati",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -13653,10 +14212,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Maserati GranTurismo MC GT3",
     "era": "2016",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Maserati",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -13677,10 +14237,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Maserati Levante S TIResArpi",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Maserati",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -13700,10 +14261,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Maserati Cooper Monaco T61P",
     "era": "1964",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Maserati",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -13723,10 +14285,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Maserati MC12",
     "era": "2004",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Maserati",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -13747,7 +14310,7 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Maserati Coupe GranSport 2006",
     "era": "2006",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Maserati",
     "class": "road",
     "body": "coupe",
@@ -13770,10 +14333,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Maserati Ghibli Coupe",
     "era": "1967",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Maserati",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -13794,10 +14358,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Maserati A6 GCS/53 Pininfarina Berlinetta 1953",
     "era": "1953",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Maserati",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -13817,10 +14382,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Maserati Quattroporte Sport GT-S '12",
     "era": "2012",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Maserati",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -13840,7 +14406,7 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Maserati Quattroporte Sport GT-S",
     "era": "2011",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Maserati",
     "class": "road",
     "body": "coupe",
@@ -13863,10 +14429,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Maserati Merak (Tipo AM112)",
     "era": "1972",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Maserati",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -13887,10 +14454,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Maserati MC12",
     "era": "2004",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Maserati",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -13910,10 +14478,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Maserati MC20 GT2",
     "era": "2024",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Maserati",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -13934,10 +14503,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Maserati MC12 GT1",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Maserati",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -13952,15 +14522,40 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: 7z 28.83 MB."
   },
   {
+    "id": "aw-maserati-wsc60-maserati-1513-1",
+    "series": "endurance",
+    "tier": 2,
+    "name": "WSC60 Maserati 151/3",
+    "era": "1964",
+    "price": 0,
+    "manufacturer": "Maserati",
+    "class": "road",
+    "body": "proto",
+    "drivetrain": "RWD",
+    "sims": [
+      {
+        "sim": "ac",
+        "ids": [
+          "wsc_legends_maserati_tipo_151-3"
+        ],
+        "ownership": "mod"
+      }
+    ],
+    "modUrl": "https://www.assettoworld.com/car/wsc60-maserati-1513-1",
+    "downloadUrl": "https://www.assettoworld.com/car/wsc60-maserati-1513-1",
+    "modNote": "Archive: zip 49 MB."
+  },
+  {
     "id": "aw-ruf-ruf-rgt-8-2011-2",
     "series": "hothatch",
     "tier": 2,
     "name": "RUF RGT-8 2011",
     "era": "2011",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ruf",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -13980,10 +14575,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "RUF CTR Yellowbird race 2",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ruf",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -14003,10 +14599,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "RUF RT12R RR",
     "era": "2011",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ruf",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -14027,10 +14624,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Porsche RUF Yellowbird Restored Goodwood",
     "era": "1987",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ruf",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -14050,10 +14648,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "RUF RT12 R Restored",
     "era": "2011",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ruf",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -14074,15 +14673,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "RUF RT 35 MLZ",
     "era": "2012",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ruf",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "ad_ruf_991_rt35_lg7"
+          "ruf_rt35_mlz"
         ],
         "ownership": "mod"
       }
@@ -14097,10 +14697,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "RUF Yellowbird Wind Tune",
     "era": "1987",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ruf",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -14115,39 +14716,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: zip 91 MB."
   },
   {
-    "id": "aw-ruf-ruf-rgt-42-16",
-    "series": "hothatch",
-    "tier": 2,
-    "name": "RUF RGT 4.2 '16",
-    "era": "2016",
-    "price": 1,
-    "manufacturer": "Ruf",
-    "class": "road",
-    "body": "coupe",
-    "sims": [
-      {
-        "sim": "ac",
-        "ids": [
-          "ksk_ruf_rgt42"
-        ],
-        "ownership": "mod",
-        "dlcName": "Porsche Pack 2"
-      }
-    ],
-    "modUrl": "https://www.assettoworld.com/car/ruf-rgt-42-16",
-    "downloadUrl": "https://www.assettoworld.com/car/ruf-rgt-42-16",
-    "modNote": "DLC required: Porsche Pack 2. Archive: zip 141 MB."
-  },
-  {
     "id": "aw-ruf-ruf-ctr3",
     "series": "hothatch",
     "tier": 2,
     "name": "RUF CTR3",
     "era": "2007",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ruf",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -14168,10 +14746,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "RUF RK Spyder 2007",
     "era": "2007",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ruf",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -14191,10 +14770,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "RUF RGT-8 Stage2",
     "era": "2010",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ruf",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -14215,10 +14795,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "RUF RGT-8 (991) GT3 Bodykit",
     "era": "2012",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ruf",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -14238,10 +14819,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "RUF RGT 2007",
     "era": "2007",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ruf",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -14262,10 +14844,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "RUF Yellowbird Heftig",
     "era": "1987",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ruf",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -14285,10 +14868,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "RUF CTR3 ClubSport",
     "era": "2012",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ruf",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -14309,10 +14893,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "RUF RGT-8 (991)",
     "era": "2012",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ruf",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -14332,10 +14917,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "RUF RGT-8",
     "era": "2010",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ruf",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -14356,10 +14942,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Porsche RUF Yellowbird Spec",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ruf",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -14374,38 +14961,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: rar 68.55 MB."
   },
   {
-    "id": "aw-shelby-shelby-cobra-427-sc-replica-tuned",
-    "series": "hothatch",
-    "tier": 2,
-    "name": "Shelby Cobra 427 S/C Replica Tuned",
-    "era": "1970",
-    "price": 1,
-    "manufacturer": "Shelby",
-    "class": "road",
-    "body": "coupe",
-    "sims": [
-      {
-        "sim": "ac",
-        "ids": [
-          "hl97_shelby_cobra_427"
-        ],
-        "ownership": "mod"
-      }
-    ],
-    "modUrl": "https://www.assettoworld.com/car/shelby-cobra-427-sc-replica-tuned",
-    "downloadUrl": "https://www.assettoworld.com/car/shelby-cobra-427-sc-replica-tuned",
-    "modNote": "Archive: zip 191 MB."
-  },
-  {
     "id": "aw-shelby-shelby-gt500-supersnake-roush",
     "series": "hothatch",
     "tier": 2,
     "name": "Shelby GT500 Supersnake Roush",
     "era": "2013",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Shelby",
     "class": "road-sport",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -14426,10 +14991,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Shelby GT500 Eleanor",
     "era": "2000",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Shelby",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -14449,10 +15015,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Shelby Daytona 1964",
     "era": "1964",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Shelby",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -14467,38 +15034,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: zip 92.54 MB."
   },
   {
-    "id": "aw-shelby-shelby-gt500-2",
-    "series": "hothatch",
-    "tier": 2,
-    "name": "Shelby GT500",
-    "era": "1967",
-    "price": 1,
-    "manufacturer": "Shelby",
-    "class": "road",
-    "body": "coupe",
-    "sims": [
-      {
-        "sim": "ac",
-        "ids": [
-          "j8_shelby_gt500_67"
-        ],
-        "ownership": "mod"
-      }
-    ],
-    "modUrl": "https://www.assettoworld.com/car/shelby-gt500-2",
-    "downloadUrl": "https://www.assettoworld.com/car/shelby-gt500-2",
-    "modNote": "Archive: 7z 114.05 MB."
-  },
-  {
     "id": "aw-shelby-shelby-series-1-1",
     "series": "gt3",
     "tier": 2,
     "name": "Shelby Series 1",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Shelby",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -14518,10 +15063,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Shelby 289 Cobra",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Shelby",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -14536,38 +15082,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: zip 72.9 MB."
   },
   {
-    "id": "aw-shelby-shelby-cobra-replica",
-    "series": "hothatch",
-    "tier": 2,
-    "name": "Shelby Cobra Replica",
-    "era": "1965",
-    "price": 1,
-    "manufacturer": "Shelby",
-    "class": "road",
-    "body": "coupe",
-    "sims": [
-      {
-        "sim": "ac",
-        "ids": [
-          "watashiwas_shelby_cobra_replica"
-        ],
-        "ownership": "mod"
-      }
-    ],
-    "modUrl": "https://www.assettoworld.com/car/shelby-cobra-replica",
-    "downloadUrl": "https://www.assettoworld.com/car/shelby-cobra-replica",
-    "modNote": "Archive: 7z 32.11 MB."
-  },
-  {
     "id": "aw-shelby-shelby-gt500-2007-kr",
     "series": "hothatch",
     "tier": 2,
     "name": "Shelby GT500 2007 KR",
     "era": "2007",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Shelby",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -14587,10 +15111,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Shelby AC Cobra 289 Sports",
     "era": "1967",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Shelby",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -14611,10 +15136,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Cadillac CT5-V BLACKWING | NAVVA X TGA",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Cadillac",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -14634,10 +15160,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Cadillac Escalade ESV nekitt",
     "era": "2014",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Cadillac",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -14657,10 +15184,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Cadillac CTS-V MRN",
     "era": "2004",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Cadillac",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -14680,10 +15208,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Cadillac V-Series.R",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Cadillac",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -14704,10 +15233,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Cadillac LMU",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Cadillac",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -14727,10 +15257,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Cadillac ATS-V | Prvvy & Redd Tuned",
     "era": "2015",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Cadillac",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -14750,10 +15281,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Cadillac V-LMDh 2023",
     "era": "2017",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Cadillac",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -14774,10 +15306,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Cadillac V-LMDh 2023",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Cadillac",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -14798,10 +15331,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Cadillac CT5-V Blackwing | No Hesi Spec",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Cadillac",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -14821,10 +15355,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Cadillac Northstar LMP (Riley & Scott) '00 Lemans",
     "era": "2000",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Cadillac",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -14844,10 +15379,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Cadillac CTS-V",
     "era": "2016",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Cadillac",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -14868,10 +15404,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Cadillac CT5-V BlackWing Manual | P Spec",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Cadillac",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -14891,15 +15428,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Cadillac CT5-V Blackwing",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Cadillac",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "cadillac_ct5v_blackwing"
+          "cadillac_ct5v_edit"
         ],
         "ownership": "mod"
       }
@@ -14914,10 +15452,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Cadillac DPi-V-R",
     "era": "2017",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Cadillac",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -14938,10 +15477,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Cadillac 2003 Sixteen - 13.6L V16",
     "era": "2003",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Cadillac",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -14961,10 +15501,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Cadillac CTS-V",
     "era": "2012",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Cadillac",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -14984,10 +15525,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Cadillac Escalade ESV",
     "era": "2012",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Cadillac",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -15007,10 +15549,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "2004 Cadillac CTS-V Race car",
     "era": "2004",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Cadillac",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -15030,15 +15573,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Ginetta G40 GT5",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ginetta",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "ginetta_junior"
+          "ginetta_g40_gt5"
         ],
         "ownership": "mod"
       }
@@ -15048,15 +15592,40 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: 7z 105.08 MB."
   },
   {
+    "id": "aw-ginetta-ginetta-g40-junior-5",
+    "series": "hothatch",
+    "tier": 2,
+    "name": "Ginetta G40 Junior",
+    "era": "2010",
+    "price": 0,
+    "manufacturer": "Ginetta",
+    "class": "road",
+    "body": "coupe",
+    "drivetrain": "RWD",
+    "sims": [
+      {
+        "sim": "ac",
+        "ids": [
+          "ginetta_junior"
+        ],
+        "ownership": "mod"
+      }
+    ],
+    "modUrl": "https://www.assettoworld.com/car/ginetta-g40-junior-5",
+    "downloadUrl": "https://www.assettoworld.com/car/ginetta-g40-junior-5",
+    "modNote": "Encrypted mod. Detection uses the folder id and does not read encrypted data. Archive: zip 65.38 MB."
+  },
+  {
     "id": "aw-ginetta-ginetta-g55-gt4-4",
     "series": "gt3",
     "tier": 2,
     "name": "Ginetta G55 GT4",
     "era": "2011",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ginetta",
     "class": "gt4",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -15076,10 +15645,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Ginetta GT4 LHD",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ginetta",
     "class": "gt4",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -15099,10 +15669,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "2018 Ginetta G60-LT-P1",
     "era": "2018",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ginetta",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -15123,15 +15694,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Ginetta G55 GT4",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ginetta",
     "class": "gt4",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "gt4_ginetta_g55"
+          "ginetta_g55_gt4"
         ],
         "ownership": "mod"
       }
@@ -15146,10 +15718,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Ginetta G57 LMP-3",
     "era": "2016",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ginetta",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -15169,7 +15742,7 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Ginetta G10",
     "era": "1965",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ginetta",
     "class": "road",
     "body": "coupe",
@@ -15187,20 +15760,46 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": ""
   },
   {
+    "id": "aw-ginetta-ginetta-g55-gt4",
+    "series": "gt3",
+    "tier": 2,
+    "name": "Ginetta G55 GT4",
+    "era": "2019",
+    "price": 0,
+    "manufacturer": "Ginetta",
+    "class": "gt4",
+    "body": "coupe",
+    "drivetrain": "RWD",
+    "sims": [
+      {
+        "sim": "ac",
+        "ids": [
+          "gt4_ginetta_g55"
+        ],
+        "ownership": "mod",
+        "dlcName": "Dream Pack 2"
+      }
+    ],
+    "modUrl": "https://www.assettoworld.com/car/ginetta-g55-gt4",
+    "downloadUrl": "https://www.assettoworld.com/car/ginetta-g55-gt4",
+    "modNote": "Encrypted mod. Detection uses the folder id and does not read encrypted data. DLC required: Dream Pack 2. Archive: rar 39.42 MB."
+  },
+  {
     "id": "aw-ginetta-ginetta-g61-lt-p325-evo-1",
     "series": "endurance",
     "tier": 2,
     "name": "Ginetta G61 LT P325 EVO",
     "era": "2025",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ginetta",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "ks_ginetta_g61_lt_p3"
+          "ginetta_g61_evo"
         ],
         "ownership": "mod",
         "dlcName": "Dream Pack 1"
@@ -15216,10 +15815,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Ginetta F400 2010",
     "era": "2010",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Ginetta",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -15239,10 +15839,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "KTM X-Bow GTX",
     "era": "2021",
-    "price": 1,
+    "price": 0,
     "manufacturer": "KTM",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -15263,10 +15864,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "KTM X-Bow GT4",
     "era": "2008",
-    "price": 1,
+    "price": 0,
     "manufacturer": "KTM",
     "class": "gt4",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -15286,10 +15888,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "KTM X-BOW GT4",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "KTM",
     "class": "gt4",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -15310,10 +15913,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "KTM X-BOW GT2 2023 ENDURANCE",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "KTM",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -15333,10 +15937,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "KTM X-Bow RR",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "KTM",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -15356,10 +15961,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "KTM X-BOW GT2 ENDURENCE",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "KTM",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -15379,10 +15985,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "KTM X-BOW GT4",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "KTM",
     "class": "gt4",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -15403,10 +16010,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "KTM X-Bow GT-XR",
     "era": "2025",
-    "price": 1,
+    "price": 0,
     "manufacturer": "KTM",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -15426,10 +16034,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "KTM X-BOW GT XR",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "KTM",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -15449,10 +16058,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "KTM X-Bow GT",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "KTM",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -15472,15 +16082,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "KTM X-BOW GT-XR | OnVisu! Society '23",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "KTM",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "2023_x_bow_gt_xr"
+          "onvisu_xbow_gtxr"
         ],
         "ownership": "mod"
       }
@@ -15495,10 +16106,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "KTM X-Bow R R1",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "KTM",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -15518,10 +16130,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Praga R2",
     "era": "2015",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Praga",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -15542,10 +16155,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "CT5 Praga 4VS DKR",
     "era": "2016",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Praga",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -15565,10 +16179,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Praga R1 V8",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Praga",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -15589,10 +16204,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Glickenhaus SCG 007 LMH 2022",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Glickenhaus",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -15612,10 +16228,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Kart 50",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Go Karts",
     "class": "kart",
     "body": "kart",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -15635,10 +16252,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Kart 125 Shifter Stage 3",
     "era": "2024",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Go Karts",
     "class": "kart",
     "body": "kart",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -15658,10 +16276,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Kart 270",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Go Karts",
     "class": "kart",
     "body": "kart",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -15681,10 +16300,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "KARTEGGINO-MADMAX",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Go Karts",
     "class": "kart",
     "body": "kart",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -15704,10 +16324,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Kart 250",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Go Karts",
     "class": "kart",
     "body": "kart",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -15727,10 +16348,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Kart 390",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Go Karts",
     "class": "kart",
     "body": "kart",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -15750,10 +16372,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "JD120 Karting Historico",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Go Karts",
     "class": "kart",
     "body": "kart",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -15773,10 +16396,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Super Kart 917/30",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Go Karts",
     "class": "kart",
     "body": "kart",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -15796,10 +16420,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Rental Kart Indoor",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Go Karts",
     "class": "kart",
     "body": "kart",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -15819,10 +16444,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Modular Kart Class 2 - KA100",
     "era": "2025",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Go Karts",
     "class": "kart",
     "body": "kart",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -15842,10 +16468,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Hayabusa Kart",
     "era": "2021",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Go Karts",
     "class": "kart",
     "body": "kart",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -15865,10 +16492,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Drifttime Drift Kart",
     "era": "2021",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Go Karts",
     "class": "kart",
     "body": "kart",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -15888,10 +16516,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Honda 900 4T Covered Kart",
     "era": "1980",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Go Karts",
     "class": "kart",
     "body": "kart",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -15912,10 +16541,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Rotax Senior Kart fix v4",
     "era": "2012",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Go Karts",
     "class": "kart",
     "body": "kart",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -15935,10 +16565,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Honda 500 2T naked Kart",
     "era": "1980",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Go Karts",
     "class": "kart",
     "body": "kart",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -15958,10 +16589,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Honda 750 4T Covered Kart",
     "era": "1980",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Go Karts",
     "class": "kart",
     "body": "kart",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -15982,10 +16614,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Honda 500 2T Covered Kart",
     "era": "1980",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Go Karts",
     "class": "kart",
     "body": "kart",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -16005,10 +16638,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Tatuus FA01 halo",
     "era": "2010",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Tatuus",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16028,10 +16662,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Tatuus Toyota FT-60",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Tatuus",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16051,10 +16686,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Tatuus Formula 3",
     "era": "2018",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Tatuus",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16074,10 +16710,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Tatuus Formula 3",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Tatuus",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16097,15 +16734,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Tatuus FA01 13B Rotary Swap",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Tatuus",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "blckbox_tatuusfa1_halo"
+          "tatuusfa1_FD"
         ],
         "ownership": "mod",
         "dlcName": "Japanese Pack"
@@ -16116,20 +16754,45 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "DLC required: Japanese Pack. Archive: zip 721.42 MB."
   },
   {
+    "id": "aw-tatuus-blckbox-tatuus-fa01",
+    "series": "formula",
+    "tier": 2,
+    "name": "Tatuus FA01",
+    "era": "2010",
+    "price": 0,
+    "manufacturer": "Tatuus",
+    "class": "formula",
+    "body": "formula",
+    "drivetrain": "RWD",
+    "sims": [
+      {
+        "sim": "ac",
+        "ids": [
+          "blckbox_tatuusfa1_halo"
+        ],
+        "ownership": "mod"
+      }
+    ],
+    "modUrl": "https://www.assettoworld.com/car/blckbox-tatuus-fa01",
+    "downloadUrl": "https://www.assettoworld.com/car/blckbox-tatuus-fa01",
+    "modNote": "Archive: zip 205.29 MB."
+  },
+  {
     "id": "aw-tatuus-smp-formula-4-gen-2",
     "series": "formula",
     "tier": 2,
     "name": "SMP Formula 4 Gen 2",
     "era": "2021",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Tatuus",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "smp_f4"
+          "smp_f4_gen2"
         ],
         "ownership": "mod"
       }
@@ -16144,10 +16807,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "IndyCar Dallara IR-18 Superspeedway",
     "era": "2026",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Dallara",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16167,10 +16831,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Dallara Stradale",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Dallara",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16190,10 +16855,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Dallara p217 LMP2",
     "era": "2017",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Dallara",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16213,10 +16879,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Dallara Stradale Spider",
     "era": "2017",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Dallara",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16236,10 +16903,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Dallara SP1 Judd GV4.0",
     "era": "2002",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Dallara",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16259,10 +16927,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Dallara p217",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Dallara",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16283,10 +16952,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Dallara P217",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Dallara",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16307,10 +16977,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Dallara FX/17",
     "era": "2017",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Dallara",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16330,10 +17001,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Dallara 224 (F2 2024)",
     "era": "2024",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Dallara",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16353,10 +17025,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Dallara P217 LMP-2 WEC5 2022",
     "era": "2017",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Dallara",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16377,10 +17050,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Dallara Stradale-X | OnVisu! Society",
     "era": "2017",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Dallara",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16400,10 +17074,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Dallara SF14 2017",
     "era": "2017",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Dallara",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16423,10 +17098,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Dallara F312",
     "era": "2013",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Dallara",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16446,10 +17122,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Dallara 189",
     "era": "1989",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Dallara",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16469,10 +17146,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Dallara Stradale 777",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Dallara",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16492,10 +17170,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Alpine A424 LMDh 2024",
     "era": "2024",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Alpine",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16515,10 +17194,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Alpine A424_β",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Alpine",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16538,10 +17218,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Alpine A524",
     "era": "2024",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Alpine",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16561,10 +17242,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Alpine A424",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Alpine",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16584,10 +17266,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Alpine A480 LMH WEC5",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Alpine",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16607,10 +17290,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Alpine A523",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Alpine",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16630,10 +17314,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Alpine A110",
     "era": "2017",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Alpine",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16653,10 +17338,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Alpine-Renault A110 1600S RALLY",
     "era": "1972",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Alpine",
     "class": "road",
-    "body": "rally",
+    "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16676,10 +17362,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Alpine A110 1.6 Gr.4",
     "era": "1970",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Alpine",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16700,10 +17387,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Alpine A110 CUP",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Alpine",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16723,10 +17411,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Alpine A480",
     "era": "2021",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Alpine",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16746,10 +17435,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Alpine A424",
     "era": "2024",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Alpine",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16769,10 +17459,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Alpine A522",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Alpine",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16792,10 +17483,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Alpine A110 (Rallycross)",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Alpine",
     "class": "road",
-    "body": "rally",
+    "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16815,10 +17507,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Alpine A110 CUP",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Alpine",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16838,10 +17531,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Alpine A424 LMH",
     "era": "2024",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Alpine",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16861,10 +17555,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Alpine A526B F1 2026",
     "era": "2026",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Alpine",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16884,10 +17579,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "F1 2024 Alpine A524 S2",
     "era": "2024",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Alpine",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16907,10 +17603,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Williams FW11",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Williams",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16930,10 +17627,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Williams FW44",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Williams",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16953,10 +17651,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Williams FW47",
     "era": "2025",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Williams",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16976,10 +17675,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Williams FW13 (Late)",
     "era": "1989",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Williams",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -16999,7 +17699,7 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Williams FW12C",
     "era": "1989",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Williams",
     "class": "formula",
     "body": "formula",
@@ -17022,10 +17722,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Williams FW34",
     "era": "2012",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Williams",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17045,10 +17746,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Williams FW32",
     "era": "2010",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Williams",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17068,10 +17770,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Williams FW32",
     "era": "2010",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Williams",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17091,10 +17794,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Williams FW07B Test Paul Ricard",
     "era": "1981",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Williams",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17114,10 +17818,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Williams BMW FW26 Ver. B",
     "era": "2004",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Williams",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17137,10 +17842,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Williams FW26",
     "era": "2004",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Williams",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17160,10 +17866,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Williams FW20",
     "era": "1998",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Williams",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17183,10 +17890,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Williams FW05",
     "era": "1975",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Williams",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17207,10 +17915,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Williams FW35",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Williams",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17230,7 +17939,7 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Williams FW08",
     "era": "1983",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Williams",
     "class": "formula",
     "body": "formula",
@@ -17253,10 +17962,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Williams FW19",
     "era": "1997",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Williams",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17276,10 +17986,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Haas VF-24",
     "era": "2024",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Haas",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17299,10 +18010,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Haas VF-22",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Haas",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17322,10 +18034,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Haas VF-17",
     "era": "2017",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Haas",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17345,10 +18058,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Red Bull RB20",
     "era": "2024",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Red Bull",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17368,10 +18082,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Red Bull RB22 2026",
     "era": "2026",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Red Bull",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17391,10 +18106,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Red Bull RB20",
     "era": "2024",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Red Bull",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17414,10 +18130,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Red Bull Racing RB21",
     "era": "2025",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Red Bull",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17437,10 +18154,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Red Bull RB8",
     "era": "2012",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Red Bull",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17460,10 +18178,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Red Bull RB4",
     "era": "2008",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Red Bull",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17483,10 +18202,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Oracle Red Bull Raicing RB19 S3",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Red Bull",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17506,10 +18226,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Oracle Red Bull Racing RB19",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Red Bull",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17529,10 +18250,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Red Bull RB15",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Red Bull",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17552,10 +18274,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Red Bull Racing RB16",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Red Bull",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17575,10 +18298,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Red Bull RB13",
     "era": "2017",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Red Bull",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17598,10 +18322,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Red Bull VCARB 02",
     "era": "2025",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Red Bull",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17621,10 +18346,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Red Bull RB15 Spec 3",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Red Bull",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17644,10 +18370,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Red Bull RB15 Spec 2",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Red Bull",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17667,10 +18394,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Red Bull RB15 Spec 4",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Red Bull",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17690,10 +18418,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Red Bull RB15",
     "era": "2016",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Red Bull",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17714,10 +18443,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Red Bull RB6 Sebastian Vettel",
     "era": "2010",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Red Bull",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17737,10 +18467,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Red Bull Racing RB2",
     "era": "2006",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Red Bull",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17760,10 +18491,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Red Bull RB9",
     "era": "2013",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Red Bull",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17783,10 +18515,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Red Bull RB19",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Red Bull",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17806,10 +18539,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Tyrrell P34A",
     "era": "1976",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Tyrrell",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17830,10 +18564,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Tyrrell P34",
     "era": "1976",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Tyrrell",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17854,10 +18589,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Tyrrell 018",
     "era": "1989",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Tyrrell",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17877,10 +18613,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Tyrrell 011",
     "era": "1982",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Tyrrell",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17900,10 +18637,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Tyrrell 006",
     "era": "1973",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Tyrrell",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17923,10 +18661,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Tyrrell 023",
     "era": "1995",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Tyrrell",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17947,7 +18686,7 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Tyrrell 012",
     "era": "1983",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Tyrrell",
     "class": "formula",
     "body": "formula",
@@ -17970,10 +18709,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Tyrrell 026 1998",
     "era": "1998",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Tyrrell",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -17993,10 +18733,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Tyrrell 007",
     "era": "1975",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Tyrrell",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -18017,10 +18758,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lola T70 MK3",
     "era": "1969",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lola",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -18040,10 +18782,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lola T70 MkIIIB GT",
     "era": "1969",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lola",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -18063,10 +18806,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "2012 Lola B12/80 VK45DE V8NA LMP2",
     "era": "2012",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lola",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -18086,10 +18830,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lola T70 MkI",
     "era": "1965",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lola",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -18109,10 +18854,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lola T260 CAN-AM",
     "era": "1969",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lola",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -18132,10 +18878,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lola T70 Spyder",
     "era": "1965",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lola",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -18155,7 +18902,7 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lola B08/60 AM V12NA",
     "era": "2008",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lola",
     "class": "road",
     "body": "proto",
@@ -18178,10 +18925,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "2010 Lola B08/83 HPD AL7R V8NA LMP2",
     "era": "2009",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lola",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -18201,10 +18949,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lola T95 Road",
     "era": "1995",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lola",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -18224,10 +18973,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lola B02/00 2005",
     "era": "2005",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lola",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -18247,10 +18997,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lola Drayson LMS LMP1",
     "era": "2010",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lola",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -18270,10 +19021,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lola T70 MK3b",
     "era": "1969",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lola",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -18293,10 +19045,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lola T298 lm",
     "era": "1979",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lola",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -18316,10 +19069,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "2010 Lola B08/47 Judd DB V8NA LMP2",
     "era": "2010",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lola",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -18339,10 +19093,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lola B07/17 Judd V10NA",
     "era": "2007",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lola",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -18362,10 +19117,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lola T190 F5000",
     "era": "1968",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lola",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -18385,10 +19141,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lola T260",
     "era": "1971",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lola",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -18408,10 +19165,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lola B2K-10 Judd",
     "era": "2000",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lola",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -18431,10 +19189,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lola Larrousse LC89",
     "era": "1989",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lola",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -18454,7 +19213,7 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lola B11/83 HR28TT V6TT LMP2",
     "era": "2011",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lola",
     "class": "road",
     "body": "proto",
@@ -18477,10 +19236,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lola B06/10 AER V8TT",
     "era": "2006",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lola",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -18500,10 +19260,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Oreca 07",
     "era": "2017",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Oreca",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -18523,10 +19284,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Oreca 01 LMP1 LM",
     "era": "2009",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Oreca",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -18546,10 +19308,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Oreca 07 Gibson",
     "era": "2017",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Oreca",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -18570,10 +19333,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Oreca FLM09",
     "era": "2009",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Oreca",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -18593,10 +19357,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Oreca 07",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Oreca",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -18617,10 +19382,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Oreca Rebellion R450 Grip",
     "era": "2024",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Oreca",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -18640,10 +19406,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Oreca Rebellion R-One Toyota",
     "era": "2014",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Oreca",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -18663,10 +19430,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Oreca 07 LMP2 '17",
     "era": "2017",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Oreca",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -18687,10 +19455,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Oreca 07 Gibson",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Oreca",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -18711,10 +19480,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Oreca 03R 2011 spec Hybrid",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Oreca",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -18735,10 +19505,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "LMP2 Oreca 03R Nissan",
     "era": "2015",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Oreca",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -18758,10 +19529,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Oreca 07 LMP2 '22",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Oreca",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -18782,10 +19554,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Oreca 07 LMP2 IMSA",
     "era": "2017",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Oreca",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -18806,10 +19579,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Oreca 07",
     "era": "2017",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Oreca",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -18829,10 +19603,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "2016 Oreca 07 LMP2",
     "era": "2016",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Oreca",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -18853,10 +19628,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Oreca 07 LMP2 '21",
     "era": "2021",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Oreca",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -18877,10 +19653,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "LMP-1 Rebellion R-13",
     "era": "2018",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Oreca",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -18900,10 +19677,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Rebellion R13 High Downforce Kit",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Oreca",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -18924,10 +19702,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Suzuki Escudo Pikes Peak",
     "era": "2013",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Suzuki",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -18947,10 +19726,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Suzuki Escudo Pikes Peak",
     "era": "1998",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Suzuki",
     "class": "road",
     "body": "proto",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -18970,10 +19750,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "峠 Mamasao Works Suzuki Cappuccino",
     "era": "1995",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Suzuki",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -18993,10 +19774,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Suzuki Alto 660 HA23V CE28 2002",
     "era": "2002",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Suzuki",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -19016,10 +19798,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Suzuki Alto ha23v",
     "era": "2002",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Suzuki",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -19039,10 +19822,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Suzuki Cappuccino (EA21R)",
     "era": "1995",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Suzuki",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -19063,10 +19847,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Suzuki maruti WAGON R LSG",
     "era": "2018",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Suzuki",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -19086,7 +19871,7 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Suzuki Swift Sport Cup GEN3 1.4 Turbo",
     "era": "2017",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Suzuki",
     "class": "touring",
     "body": "hatch",
@@ -19109,10 +19894,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Suzuki Samurai D&O Team Marrero",
     "era": "1985",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Suzuki",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -19132,10 +19918,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Suzuki SX4 Hill Climb 2011",
     "era": "2011",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Suzuki",
     "class": "road",
     "body": "proto",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -19155,10 +19942,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Suzuki Swift Sport 2007 TRACK",
     "era": "2007",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Suzuki",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -19178,7 +19966,7 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Suzuki Swift Sport 2017 Track",
     "era": "2017",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Suzuki",
     "class": "road",
     "body": "hatch",
@@ -19196,38 +19984,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": ""
   },
   {
-    "id": "aw-suzuki-suzuki-swift-sport-2",
-    "series": "hothatch",
-    "tier": 2,
-    "name": "Suzuki Swift Sport",
-    "era": "2018",
-    "price": 1,
-    "manufacturer": "Suzuki",
-    "class": "road",
-    "body": "hatch",
-    "sims": [
-      {
-        "sim": "ac",
-        "ids": [
-          "ksk_suzuki_swift"
-        ],
-        "ownership": "mod"
-      }
-    ],
-    "modUrl": "https://www.assettoworld.com/car/suzuki-swift-sport-2",
-    "downloadUrl": "https://www.assettoworld.com/car/suzuki-swift-sport-2",
-    "modNote": "Archive: zip 64 MB."
-  },
-  {
     "id": "aw-suzuki-wrc-20-suzuki-sx4-tarmac",
     "series": "rally",
     "tier": 2,
     "name": "WRC 2.0 Suzuki SX4 TARMAC",
     "era": "2007",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Suzuki",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -19242,39 +20008,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: rar 67 MB."
   },
   {
-    "id": "aw-suzuki-suzuki-cappuccino-ea11r",
-    "series": "hothatch",
-    "tier": 2,
-    "name": "Suzuki Cappuccino (EA11R)",
-    "era": "1995",
-    "price": 1,
-    "manufacturer": "Suzuki",
-    "class": "road",
-    "body": "coupe",
-    "sims": [
-      {
-        "sim": "ac",
-        "ids": [
-          "simt_suzuki_cappuccino_ea11r"
-        ],
-        "ownership": "mod",
-        "dlcName": "Dream Pack 1"
-      }
-    ],
-    "modUrl": "https://www.assettoworld.com/car/suzuki-cappuccino-ea11r",
-    "downloadUrl": "https://www.assettoworld.com/car/suzuki-cappuccino-ea11r",
-    "modNote": "DLC required: Dream Pack 1. Archive: rar 86.39 MB."
-  },
-  {
     "id": "aw-suzuki-suzuki-cappuccino-hayabusa-swap",
     "series": "hothatch",
     "tier": 2,
     "name": "Suzuki Cappuccino Hayabusa swap",
     "era": "1994",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Suzuki",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -19294,10 +20037,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Suzuki Alto ha23v Mustang",
     "era": "2002",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Suzuki",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -19317,15 +20061,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "S1600 Suzuki Ignis Rally",
     "era": "2002",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Suzuki",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "rfc_suzuki_swift_s1600"
+          "S1600_Suzuki_Ignis"
         ],
         "ownership": "mod",
         "dlcName": "Japanese Pack"
@@ -19341,10 +20086,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "R3 Suzuki Swift Sport",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Suzuki",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -19364,10 +20110,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lada 2107",
     "era": "1982",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lada",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -19387,10 +20134,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "LADA VFTS",
     "era": "1982",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lada",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -19411,10 +20159,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lada Priora 2",
     "era": "2018",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lada",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -19434,10 +20183,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lada 2101 Street Racing",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lada",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -19458,10 +20208,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lada Priora 2172",
     "era": "2014",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lada",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -19482,10 +20233,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lada Priora",
     "era": "2008",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lada",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -19505,10 +20257,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lada 2102 Winter Drift",
     "era": "1970",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lada",
     "class": "drift",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -19528,10 +20281,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lada Vesta Sport",
     "era": "2017",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lada",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -19551,10 +20305,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lada Samara 2115",
     "era": "2013",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lada",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -19575,10 +20330,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lada 2105 A2",
     "era": "1979",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lada",
     "class": "touring",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -19599,10 +20355,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lada 2112 SE (Different rims)",
     "era": "2002",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lada",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -19622,10 +20379,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lada 2101 A2 1600",
     "era": "1970",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lada",
     "class": "touring",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -19646,10 +20404,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lada 2102",
     "era": "1970",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lada",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -19670,10 +20429,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lada 2110 @trueillegal (ROSTOVSKIE TAXISTY)",
     "era": "2005",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lada",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -19693,10 +20453,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lada V2105 The Shakalz",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lada",
     "class": "drift",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -19716,10 +20477,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lada street MadZ",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lada",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -19739,10 +20501,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lada 2101 Winter Drift",
     "era": "1970",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lada",
     "class": "drift",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -19762,10 +20525,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lada Vesta Sport Kanjo",
     "era": "2017",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lada",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -19785,10 +20549,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Szabo Tamas Lada 2105",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lada",
     "class": "drift",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -19808,10 +20573,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "NSG Mitsubishi Evo IX WTAC ProAM",
     "era": "2005",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mitsubishi",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -19826,38 +20592,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: 7z 351.29 MB."
   },
   {
-    "id": "aw-mitsubishi-mitsubishi-lancer-evo-ix-time-attack",
-    "series": "hothatch",
-    "tier": 2,
-    "name": "Mitsubishi Lancer EVO IX Time Attack",
-    "era": "2005",
-    "price": 1,
-    "manufacturer": "Mitsubishi",
-    "class": "road",
-    "body": "coupe",
-    "sims": [
-      {
-        "sim": "ac",
-        "ids": [
-          "primo_mitsubishi_lancer_evo_time_attack"
-        ],
-        "ownership": "mod"
-      }
-    ],
-    "modUrl": "https://www.assettoworld.com/car/mitsubishi-lancer-evo-ix-time-attack",
-    "downloadUrl": "https://www.assettoworld.com/car/mitsubishi-lancer-evo-ix-time-attack",
-    "modNote": "Archive: zip 126.56 MB."
-  },
-  {
     "id": "aw-mitsubishi-mitsubishi-eclipse-paul-walker-tribute",
     "series": "hothatch",
     "tier": 2,
     "name": "Mitsubishi Eclipse Paul Walker Tribute",
     "era": "1998",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mitsubishi",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -19878,10 +20622,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mitsubishi Lancer Evolution VI | Hugo",
     "era": "2000",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mitsubishi",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -19901,10 +20646,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mitsubishi Lancer EVO 8 HKS Time Attack",
     "era": "1994",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mitsubishi",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -19924,10 +20670,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mitsubishi Lancer EVO X HillClimb",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mitsubishi",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -19947,10 +20694,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mitsubishi Lancer brian 2 fast 2 furious",
     "era": "2003",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mitsubishi",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -19970,10 +20718,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mitsubishi Lancer Evolution VI Varis",
     "era": "1999",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mitsubishi",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -19993,10 +20742,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mitsubishi Lancer Evolution IX",
     "era": "2006",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mitsubishi",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -20016,10 +20766,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mitsubishi FTO GP Version-R",
     "era": "1997",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mitsubishi",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -20039,10 +20790,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mitsubishi Lancer Evolution IX Voltex (Midnight Evo) | No Hesi Tuned",
     "era": "2006",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mitsubishi",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -20057,38 +20809,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: 7z 55.21 MB."
   },
   {
-    "id": "aw-mitsubishi-lf-gra-mitsubishi-lancer-evo-v",
-    "series": "rally",
-    "tier": 2,
-    "name": "Mitsubishi Lancer Evo V Gr.A",
-    "era": "1998",
-    "price": 1,
-    "manufacturer": "Mitsubishi",
-    "class": "road",
-    "body": "coupe",
-    "sims": [
-      {
-        "sim": "ac",
-        "ids": [
-          "lf_mitsubishi_lancer_evo5"
-        ],
-        "ownership": "mod"
-      }
-    ],
-    "modUrl": "https://www.assettoworld.com/car/lf-gra-mitsubishi-lancer-evo-v",
-    "downloadUrl": "https://www.assettoworld.com/car/lf-gra-mitsubishi-lancer-evo-v",
-    "modNote": "Encrypted mod. Detection uses the folder id and does not read encrypted data. Archive: zip 174.53 MB."
-  },
-  {
     "id": "aw-mitsubishi-mitsubishi-lancer-evolution-fe-gt3",
     "series": "gt3",
     "tier": 2,
     "name": "Mitsubishi Lancer Evolution FE GT3",
     "era": "2018",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mitsubishi",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -20108,10 +20838,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mitsubishi Evo IX Straight Piped | Redd Tuned",
     "era": "2005",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mitsubishi",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -20131,10 +20862,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mitsubishi Lancer Evolution VIII",
     "era": "2005",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mitsubishi",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -20149,38 +20881,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Encrypted mod. Detection uses the folder id and does not read encrypted data. Archive: zip 66.47 MB."
   },
   {
-    "id": "aw-mitsubishi-mitsubishi-lancer-evolution-iii-gsr",
-    "series": "hothatch",
-    "tier": 2,
-    "name": "Mitsubishi Lancer Evolution III GSR",
-    "era": "1995",
-    "price": 1,
-    "manufacturer": "Mitsubishi",
-    "class": "road",
-    "body": "coupe",
-    "sims": [
-      {
-        "sim": "ac",
-        "ids": [
-          "j8_mitsubishi_evo_iii_stock"
-        ],
-        "ownership": "mod"
-      }
-    ],
-    "modUrl": "https://www.assettoworld.com/car/mitsubishi-lancer-evolution-iii-gsr",
-    "downloadUrl": "https://www.assettoworld.com/car/mitsubishi-lancer-evolution-iii-gsr",
-    "modNote": "Archive: 7z 41.61 MB."
-  },
-  {
     "id": "aw-mitsubishi-mitsubishi-lancer-evolution-x-varis-prvvy-x-mlgz",
     "series": "hothatch",
     "tier": 2,
     "name": "Mitsubishi Lancer Evolution X Varis | Prvvy x MLGz",
     "era": "2012",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mitsubishi",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -20200,10 +20910,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mitsubishi Evo IX | Pushin P Tuned",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mitsubishi",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -20223,10 +20934,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mitsubishi Eclipse Roman 2F2F",
     "era": "2003",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mitsubishi",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -20246,10 +20958,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mitsubishi Lancer Evolution III HK51 P1 retune",
     "era": "1994",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mitsubishi",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -20269,10 +20982,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Mitsubishi Lancer Evolution X MR Street Fighter",
     "era": "2016",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Mitsubishi",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -20292,10 +21006,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lexus LFA",
     "era": "2011",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lexus",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -20315,10 +21030,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lexus RC F GT3 ACC",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lexus",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -20338,10 +21054,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "LEXUS IS300 drift",
     "era": "2004",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lexus",
     "class": "drift",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -20361,10 +21078,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lexus GS-F | TeamSESH",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lexus",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -20384,10 +21102,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lexus RC F 2020 | Prvvy Spec",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lexus",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -20408,10 +21127,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lexus LFA | Redd Tuned",
     "era": "2011",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lexus",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -20431,15 +21151,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "GT3 EVO - Lexus RC F GT3 2016",
     "era": "2016",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lexus",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "Lexus_RFC_GT3_2019"
+          "ng_lexus_rcf_gt3"
         ],
         "ownership": "mod",
         "dlcName": "Dream Pack 1"
@@ -20455,10 +21176,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lexus RC F GT3",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lexus",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -20479,10 +21201,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "LEXUS LS500",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lexus",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -20502,10 +21225,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lexus LX570 TUNED",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lexus",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -20525,10 +21249,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lexus LX570",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lexus",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -20548,10 +21273,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lexus RC F",
     "era": "2017",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lexus",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -20572,10 +21298,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lexus SC430 GT500",
     "era": "2008",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lexus",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -20596,10 +21323,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lexus UCF21",
     "era": "1998",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lexus",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -20619,10 +21347,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lexus LFA TDE",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lexus",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -20637,38 +21366,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: 7z 137.52 MB."
   },
   {
-    "id": "aw-lexus-lexus-gs-350-2012",
-    "series": "hothatch",
-    "tier": 2,
-    "name": "Lexus GS 350 2012",
-    "era": "2012",
-    "price": 1,
-    "manufacturer": "Lexus",
-    "class": "road",
-    "body": "coupe",
-    "sims": [
-      {
-        "sim": "ac",
-        "ids": [
-          "lexus_gs_2012"
-        ],
-        "ownership": "mod"
-      }
-    ],
-    "modUrl": "https://www.assettoworld.com/car/lexus-gs-350-2012",
-    "downloadUrl": "https://www.assettoworld.com/car/lexus-gs-350-2012",
-    "modNote": "Archive: zip 101.5 MB."
-  },
-  {
     "id": "aw-lexus-lexus-is500-no-hesi-realistic-1",
     "series": "hothatch",
     "tier": 2,
     "name": "Lexus IS500 | No Hesi Realistic",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lexus",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -20688,10 +21395,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lexus LFA | No Hesi Tuned",
     "era": "2012",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lexus",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -20711,10 +21419,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lexus RCF Kazama",
     "era": "2015",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lexus",
     "class": "drift",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -20734,10 +21443,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "!Lexus LX570",
     "era": "2016",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lexus",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -20757,10 +21467,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Bentley Continental GT GT3 2019",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Bentley",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -20781,10 +21492,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Bentley Continental GT3 2018",
     "era": "2018",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Bentley",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -20804,10 +21516,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Bentley 4½ Litre Blower GP",
     "era": "1930",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Bentley",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -20828,10 +21541,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Bentley Continental GT3 2015 Sprint ACC",
     "era": "2015",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Bentley",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -20851,10 +21565,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Bentley Continental GT3",
     "era": "2012",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Bentley",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -20874,10 +21589,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Bentley Continental GT3 2019 Endurance",
     "era": "2018",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Bentley",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -20897,10 +21613,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Bentley Continental GT3 2019 Sprint",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Bentley",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -20920,10 +21637,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Bentley Blower",
     "era": "1931",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Bentley",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -20944,10 +21662,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Bentley Continental GT | No Hesi Spec",
     "era": "2021",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Bentley",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -20967,10 +21686,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Bentley Flying Spur Mansory ∣ GiorgiK0 & Redd Tuned",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Bentley",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -20990,10 +21710,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Bentley Mulliner Bacalar 2021",
     "era": "2021",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Bentley",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -21013,10 +21734,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Bentley Continental GT3",
     "era": "2012",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Bentley",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -21036,10 +21758,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Bentley Continental GTIII Convertible Stage 2 AWD | AN WORKSHOP",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Bentley",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -21059,10 +21782,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Bentley Continental GTIII Convertible Stock | AN WORKSHOP",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Bentley",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -21082,10 +21806,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Bentley 4½ Litre Blower",
     "era": "1930",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Bentley",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -21106,10 +21831,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Bentley Mulliner Bacalar 2021",
     "era": "2021",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Bentley",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -21129,10 +21855,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Bentley Flying Spur ∣ 𝙂𝙞𝙤𝙧𝙜𝙞𝙆𝟬",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Bentley",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -21152,10 +21879,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Bentley Speed 8 LMP",
     "era": "2003",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Bentley",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -21175,10 +21903,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Dodge SRT Tomahowk",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Dodge",
     "class": "road",
     "body": "formula",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -21198,15 +21927,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Dodge Viper ACR '16",
     "era": "2016",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Dodge",
     "class": "road-sport",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "bz_viper_acr_aerokit"
+          "bz_viper_acr"
         ],
         "ownership": "mod"
       }
@@ -21221,10 +21951,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Dodge Viper GTS SPEC-R",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Dodge",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -21244,10 +21975,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Dodge Challenger Hellcat Redeye 2019",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Dodge",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -21267,10 +21999,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Dodge Charger SRT/Hellcat",
     "era": "2015",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Dodge",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -21290,10 +22023,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Dodge Durango Widebody 2019 | Sayrx Blacked-out Specs",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Dodge",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -21313,10 +22047,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Dodge Viper GTS FBO",
     "era": "2013",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Dodge",
     "class": "road-sport",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -21336,10 +22071,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Dodge Challenger SRT8",
     "era": "2012",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Dodge",
     "class": "drift",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -21359,10 +22095,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Dodge Viper GTS-R Concept",
     "era": "2000",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Dodge",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -21382,10 +22119,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Dodge Viper ACR Twin Turbo 2016",
     "era": "2016",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Dodge",
     "class": "road-sport",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -21405,10 +22143,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Dodge Charger SRT 1000HP",
     "era": "2021",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Dodge",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -21428,10 +22167,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Dodge Charger GR.3",
     "era": "2012",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Dodge",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -21452,10 +22192,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Dodge Viper ACR 2008",
     "era": "2008",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Dodge",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -21475,10 +22216,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Dodge RAM 2500",
     "era": "2015",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Dodge",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -21498,10 +22240,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Dodge Charger SRT Hellcat RedEye Widebody Jailbreak | Redd",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Dodge",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -21521,10 +22264,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Dodge Challenger SRT Hellcat Demon",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Dodge",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -21544,15 +22288,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Dodge Viper GTS | GabeIS300 x Prvvy Tuned",
     "era": "2013",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Dodge",
     "class": "road-sport",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "nohesituned_dodge_viper"
+          "gbe_viper_gts_prvvy_tune"
         ],
         "ownership": "mod"
       }
@@ -21567,10 +22312,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Dodge Viper GTS ACR",
     "era": "1999",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Dodge",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -21590,10 +22336,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Dodge Viper ACR '16 Extreme Package | Redd Tuned",
     "era": "2016",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Dodge",
     "class": "road-sport",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -21613,10 +22360,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lancia HF Prototype",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lancia",
     "class": "road",
-    "body": "proto",
+    "body": "hatch",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -21636,10 +22384,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lancia Stratos Gr4",
     "era": "1974",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lancia",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -21659,10 +22408,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lancia 037 JGTC",
     "era": "1994",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lancia",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -21682,10 +22432,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lancia D24 Sports",
     "era": "1953",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lancia",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -21706,10 +22457,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lancia Delta S4 Gr. B 1985",
     "era": "1985",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lancia",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -21729,10 +22481,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lancia Rally 037 Evo 2",
     "era": "1984",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lancia",
     "class": "road",
-    "body": "rally",
+    "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -21752,10 +22505,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lancia Aurelia B20GT \"Outlaw\"",
     "era": "1954",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lancia",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -21775,10 +22529,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lancia Fulvia 1.6 HF",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lancia",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "FWD",
     "sims": [
       {
         "sim": "ac",
@@ -21798,10 +22553,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lancia Delta S4 Gr. B Hillclimb",
     "era": "1986",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lancia",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -21821,10 +22577,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "1985 Lancia Delta S4 Stradale",
     "era": "1985",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lancia",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -21844,10 +22601,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lancia Stratos HF Turbo GR5",
     "era": "1977",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lancia",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -21867,10 +22625,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lancia LC2",
     "era": "1984",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lancia",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -21890,10 +22649,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lancia Delta S4 GrB",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lancia",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -21914,10 +22674,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lancia Delta S4 Gr. B Gravel",
     "era": "1985",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lancia",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -21937,10 +22698,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lancia Delta Integrale EvoR \"L'Assassino\"",
     "era": "1992",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lancia",
     "class": "road",
     "body": "hatch",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -21960,10 +22722,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "MPW Lancia 037 Evo 2 Visceral",
     "era": "1984",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lancia",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -21983,10 +22746,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lancia LC1 1982",
     "era": "1982",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lancia",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -22007,7 +22771,7 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lancia STRATO'S HF Stradale",
     "era": "1973",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lancia",
     "class": "road",
     "body": "coupe",
@@ -22030,10 +22794,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Lancia Kimera EVO38 Aurelio",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Lancia",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -22053,10 +22818,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Rolls-Royce Wraith ∣ 𝙂𝙞𝙤𝙧𝙜𝙞𝙆𝟬",
     "era": "2014",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Rolls-Royce",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -22076,15 +22842,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Rolls Royce Cullinan",
     "era": "2025",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Rolls-Royce",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "rolls_royce_cullinan_stistreet"
+          "rolls_royce_cullinan"
         ],
         "ownership": "mod"
       }
@@ -22094,15 +22861,64 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": ""
   },
   {
+    "id": "aw-rolls-royce-swift-shift-element-rolls-royce-cullinan",
+    "series": "suv",
+    "tier": 2,
+    "name": "Swift Shift & ELEMENT Rolls-Royce Cullinan",
+    "era": "2019",
+    "price": 0,
+    "manufacturer": "Rolls-Royce",
+    "class": "road",
+    "body": "coupe",
+    "drivetrain": "RWD",
+    "sims": [
+      {
+        "sim": "ac",
+        "ids": [
+          "element_swift_shift_rr_cullinan"
+        ],
+        "ownership": "mod"
+      }
+    ],
+    "modUrl": "https://www.assettoworld.com/car/swift-shift-element-rolls-royce-cullinan",
+    "downloadUrl": "https://www.assettoworld.com/car/swift-shift-element-rolls-royce-cullinan",
+    "modNote": "Encrypted mod. Detection uses the folder id and does not read encrypted data."
+  },
+  {
+    "id": "aw-rolls-royce-rolls-royce-cullinan-3",
+    "series": "suv",
+    "tier": 2,
+    "name": "Rolls-Royce Cullinan",
+    "era": "2018",
+    "price": 0,
+    "manufacturer": "Rolls-Royce",
+    "class": "road",
+    "body": "coupe",
+    "drivetrain": "AWD",
+    "sims": [
+      {
+        "sim": "ac",
+        "ids": [
+          "rolls_royce_cullinan_stistreet"
+        ],
+        "ownership": "mod"
+      }
+    ],
+    "modUrl": "https://www.assettoworld.com/car/rolls-royce-cullinan-3",
+    "downloadUrl": "https://www.assettoworld.com/car/rolls-royce-cullinan-3",
+    "modNote": "Archive: zip 131 MB."
+  },
+  {
     "id": "aw-rolls-royce-rolls-royce-phantom-mansory",
     "series": "hothatch",
     "tier": 2,
     "name": "Rolls-Royce Phantom MANSORY",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Rolls-Royce",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -22122,10 +22938,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Rolls-Royce Cullinan Black Badge",
     "era": "2019",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Rolls-Royce",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -22145,10 +22962,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Rolls-Royce Ghost EWB 2010",
     "era": "2010",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Rolls-Royce",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -22168,10 +22986,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Rolls-Royce Dawn",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Rolls-Royce",
     "class": "gt3",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -22186,15 +23005,40 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: 7z 46.35 MB."
   },
   {
+    "id": "aw-rolls-royce-rolls-royce-spectre",
+    "series": "hothatch",
+    "tier": 2,
+    "name": "Rolls-Royce Spectre",
+    "era": "2024",
+    "price": 0,
+    "manufacturer": "Rolls-Royce",
+    "class": "road",
+    "body": "coupe",
+    "drivetrain": "AWD",
+    "sims": [
+      {
+        "sim": "ac",
+        "ids": [
+          "spectre"
+        ],
+        "ownership": "mod"
+      }
+    ],
+    "modUrl": "https://www.assettoworld.com/car/rolls-royce-spectre",
+    "downloadUrl": "https://www.assettoworld.com/car/rolls-royce-spectre",
+    "modNote": "Encrypted mod. Detection uses the folder id and does not read encrypted data. Archive: zip 97 MB."
+  },
+  {
     "id": "aw-bugatti-bugatti-chiron-super-sport-300",
     "series": "hothatch",
     "tier": 2,
     "name": "Bugatti Chiron Super Sport 300＋",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Bugatti",
     "class": "road-sport",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -22214,10 +23058,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Bugatti Bolide",
     "era": "2024",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Bugatti",
     "class": "road",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -22237,10 +23082,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Bugatti Type 57SC Atlantic",
     "era": "1938",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Bugatti",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -22260,10 +23106,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Bugatti Chiron Pur Sport '20",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Bugatti",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -22283,10 +23130,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Bugatti EB110 Supersport",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Bugatti",
     "class": "road-sport",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -22306,10 +23154,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Bugatti Bolide \"Bugadrift\"",
     "era": "2021",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Bugatti",
     "class": "drift",
     "body": "proto",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -22330,10 +23179,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Bugatti EB110SS",
     "era": "1992",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Bugatti",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -22354,10 +23204,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Bugatti Veyron Mansory Vivere",
     "era": "2014",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Bugatti",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -22377,10 +23228,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Bugatti Veyron 16.4 Grand Sport Vitesse JPR",
     "era": "2012",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Bugatti",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -22400,10 +23252,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Bugatti Veyron 16.4 '09",
     "era": "2009",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Bugatti",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -22423,10 +23276,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Bugatti Type 32 (Tank de Tours)",
     "era": "1923",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Bugatti",
     "class": "formula",
     "body": "formula",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -22446,10 +23300,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Bugatti GT Vision",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Bugatti",
     "class": "road",
     "body": "proto",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -22470,10 +23325,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Bugatti Chiron Pur Sport",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Bugatti",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -22493,10 +23349,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Bugatti Bolide 2024",
     "era": "2024",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Bugatti",
     "class": "road",
     "body": "proto",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -22516,10 +23373,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Bugatti Bolide",
     "era": "2024",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Bugatti",
     "class": "road",
     "body": "proto",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -22539,10 +23397,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Bugatti Bolide Drag",
     "era": "2024",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Bugatti",
     "class": "road",
     "body": "proto",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -22562,10 +23421,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Bugatti Veyron 16.4 Grand Sport Vitesse '12",
     "era": "2012",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Bugatti",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -22585,10 +23445,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Bugatti Divo",
     "era": "2016",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Bugatti",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -22608,10 +23469,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Bugatti Chiron SuperSport",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Bugatti",
     "class": "road-sport",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -22626,15 +23488,40 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: 7z 20.25 MB."
   },
   {
+    "id": "aw-koenigsegg-koenigsegg-agera",
+    "series": "hothatch",
+    "tier": 2,
+    "name": "Koenigsegg Agera",
+    "era": "2015",
+    "price": 0,
+    "manufacturer": "Koenigsegg",
+    "class": "road",
+    "body": "coupe",
+    "drivetrain": "AWD",
+    "sims": [
+      {
+        "sim": "ac",
+        "ids": [
+          "koenigsegg_agera_wkmod"
+        ],
+        "ownership": "mod"
+      }
+    ],
+    "modUrl": "https://www.assettoworld.com/car/koenigsegg-agera",
+    "downloadUrl": "https://www.assettoworld.com/car/koenigsegg-agera",
+    "modNote": "Archive: 7z 42.6 MB."
+  },
+  {
     "id": "aw-koenigsegg-koenigsegg-cc850",
     "series": "hothatch",
     "tier": 2,
     "name": "Koenigsegg CC850",
     "era": "2024",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Koenigsegg",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -22654,10 +23541,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Koenigsegg One:1 Christian Edition",
     "era": "",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Koenigsegg",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -22677,15 +23565,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Koenigsegg CCX-R Edition",
     "era": "2009",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Koenigsegg",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "ghast_cc850r"
+          "pb_kng_ccxr_ed"
         ],
         "ownership": "mod"
       }
@@ -22700,10 +23589,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Koenigsegg Jesko Sadair's Spear",
     "era": "2025",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Koenigsegg",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -22723,10 +23613,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Koenigsegg CCR",
     "era": "2004",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Koenigsegg",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -22746,15 +23637,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Koenigsegg CC8S",
     "era": "2004",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Koenigsegg",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "gd_koenig_cc8s"
+          "koenigsegg_cc8s"
         ],
         "ownership": "mod"
       }
@@ -22769,15 +23661,16 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Koenigsegg Jesko (kybic)",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Koenigsegg",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
         "ids": [
-          "rtm_koenigsegg_jesko"
+          "koenigsegg_jesko_kybic"
         ],
         "ownership": "mod"
       }
@@ -22792,10 +23685,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Koenigsegg Agera RSR",
     "era": "2016",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Koenigsegg",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -22815,10 +23709,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Koenigsegg CCGT",
     "era": "2006",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Koenigsegg",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -22838,10 +23733,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Koenigsegg Regera Zeylin",
     "era": "2016",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Koenigsegg",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -22861,10 +23757,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Koenigsegg Agera Rocha",
     "era": "2011",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Koenigsegg",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
@@ -22884,10 +23781,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Koenigsegg CC850 2023",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Koenigsegg",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -22902,15 +23800,64 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "modNote": "Archive: zip 45 MB."
   },
   {
+    "id": "aw-koenigsegg-2002-koenigsegg-cc8s",
+    "series": "hothatch",
+    "tier": 2,
+    "name": "2002 Koenigsegg CC8S",
+    "era": "2002",
+    "price": 0,
+    "manufacturer": "Koenigsegg",
+    "class": "road",
+    "body": "coupe",
+    "drivetrain": "RWD",
+    "sims": [
+      {
+        "sim": "ac",
+        "ids": [
+          "gd_koenig_cc8s"
+        ],
+        "ownership": "mod"
+      }
+    ],
+    "modUrl": "https://www.assettoworld.com/car/2002-koenigsegg-cc8s",
+    "downloadUrl": "https://www.assettoworld.com/car/2002-koenigsegg-cc8s",
+    "modNote": "Archive: rar 29.66 MB."
+  },
+  {
+    "id": "aw-koenigsegg-koenigsegg-ccgt-fia-gt",
+    "series": "gt3",
+    "tier": 2,
+    "name": "Koenigsegg CCGT FIA GT",
+    "era": "2006",
+    "price": 0,
+    "manufacturer": "Koenigsegg",
+    "class": "road",
+    "body": "coupe",
+    "drivetrain": "RWD",
+    "sims": [
+      {
+        "sim": "ac",
+        "ids": [
+          "gt1_koenigsegg_ccgt_2007"
+        ],
+        "ownership": "mod"
+      }
+    ],
+    "modUrl": "https://www.assettoworld.com/car/koenigsegg-ccgt-fia-gt",
+    "downloadUrl": "https://www.assettoworld.com/car/koenigsegg-ccgt-fia-gt",
+    "modNote": "Archive: 7z 30.3 MB."
+  },
+  {
     "id": "aw-koenigsegg-koenigsegg-jesko-2023",
     "series": "hothatch",
     "tier": 2,
     "name": "Koenigsegg Jesko 2023",
     "era": "2023",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Koenigsegg",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -22930,10 +23877,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Koenigsegg Regera Ghost High-Downforce Package",
     "era": "2022",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Koenigsegg",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "RWD",
     "sims": [
       {
         "sim": "ac",
@@ -22953,10 +23901,11 @@ export const AW_PAGE1_CARS: CareerCar[] = [
     "tier": 2,
     "name": "Koenigsegg Gemera",
     "era": "2020",
-    "price": 1,
+    "price": 0,
     "manufacturer": "Koenigsegg",
     "class": "road",
     "body": "coupe",
+    "drivetrain": "AWD",
     "sims": [
       {
         "sim": "ac",
