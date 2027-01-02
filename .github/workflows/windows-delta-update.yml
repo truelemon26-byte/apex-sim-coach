@@ -68,12 +68,15 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $dir = 'C:\apex-1056'
+          Remove-Item "$dir\part00","$dir\part01","$dir\Setup.exe" -Force -ErrorAction SilentlyContinue
+          Get-ChildItem 'C:\Users\runneradmin\Documents\ApexCareerSim_Backups' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
           curl.exe -L --fail -o "$dir\updater-01k.exe" 'https://github.com/truelemon26-byte/apex-sim-coach/releases/download/v1.0.56-media-career-2027-01-01k/updater.exe'
           $hash = (Get-FileHash -Algorithm SHA256 "$dir\updater-01k.exe").Hash.ToLowerInvariant()
           if ($hash -ne '141fea7db8a1c7ff948f29063a52c822b047317e62b0b8b729f2967baebc7745') { throw "01k updater hash mismatch: $hash" }
           & "$dir\updater-01k.exe" -dir 'C:\ApexCareerSim1056' -yes
           if ($LASTEXITCODE -ne 0) { throw "01k updater exited $LASTEXITCODE" }
           Copy-Item 'C:\ApexCareerSim1056\resources\app.asar' 'C:\apex-1056\patched-01k.asar'
+          Get-ChildItem 'C:\Users\runneradmin\Documents\ApexCareerSim_Backups' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
       - name: Build Free Roam baseline
         shell: bash
         run: |
