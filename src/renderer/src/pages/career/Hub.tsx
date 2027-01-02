@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
-import { CalendarDays, Car, Flag, HandCoins, Mail, ShieldCheck, Swords, Trophy, Users } from 'lucide-react'
-import { CAREER_CARS, EVENT_TIERS, ROOKIE_LOAN, SERIES, bailout, canBailout, garageCapacity, currentSeasonNo, fmtCr, garageById, licenceById, licenceGrade, seriesById, standings, takeLoan, TEAMS } from '@shared/career'
+import { CalendarDays, Car, Flag, Compass, HandCoins, Mail, ShieldCheck, Swords, Trophy, Users } from 'lucide-react'
+import { CAREER_CARS, EVENT_TIERS, ROOKIE_LOAN, SERIES, bailout, canBailout, garageCapacity, acceptFreeRoamJob, collectRentalIncome, currentSeasonNo, fmtCr, freeRoamHubSummary, garageById, licenceById, licenceGrade, seriesById, standings, takeLoan, TEAMS } from '@shared/career'
 import { Card, CardHead, stagger } from '../../components/ui'
 import { Credits } from '../../components/career/parts'
 import { TrackPhoto } from '../../components/career/media'
@@ -127,6 +127,57 @@ export function Hub() {
         </div>
         <div className="dim" style={{ fontSize: 11.5, marginTop: 8 }}>{st.unlocked.length} of {UNLOCKS.length} unlocked · next: {(() => { const f = careerFacts(st); const n = UNLOCKS.filter((u) => !isUnlocked(st, u.id)).map((u) => ({ u, p: u.progress(f) })).filter((x) => !unlockDone(x.p)).sort((a, b) => b.p.have / b.p.need - a.p.have / a.p.need)[0]; return n ? `${n.u.name} — ${n.u.hint} (${n.p.have}/${n.p.need})` : 'all done' })()}</div>
       </Card>
+
+
+      {/* Free Roam daily jobs, cap, rentals & pre-weekend bonus */}
+      {(() => {
+        const frHub = freeRoamHubSummary(st)
+        const capPct = Math.min(100, Math.round((frHub.earnedToday / frHub.dailyCap) * 100))
+        return (
+          <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="hub-freeroam">
+            <CardHead icon={<Compass size={16} />} title="Free Roam — today’s jobs & earnings" right={<button className="btn sm" onClick={() => go('freeroam')}>Open Free Roam</button>} />
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 12 }}>
+              <div>
+                <div className="eyebrow">Daily cruise cap</div>
+                <div className="mono" style={{ fontSize: 18, fontWeight: 900 }}>{fmtCr(frHub.earnedToday)} <span className="dim" style={{ fontSize: 12 }}>/ {fmtCr(frHub.dailyCap)}</span></div>
+                <div style={{ height: 5, borderRadius: 3, background: 'rgba(255,255,255,0.08)', marginTop: 6, overflow: 'hidden' }}>
+                  <div style={{ height: '100%', width: `${capPct}%`, background: 'var(--green)' }} />
+                </div>
+              </div>
+              <div>
+                <div className="eyebrow">Car rentals</div>
+                <div className="mono" style={{ fontSize: 18, fontWeight: 900 }}>{frHub.rentedCount} listed</div>
+                {frHub.pendingRentalCr > 0 ? (
+                  <button className="btn primary sm" style={{ marginTop: 6 }} data-testid="hub-collect-rentals" onClick={() => act((s) => collectRentalIncome(s).state, { ok: `Collected ${fmtCr(frHub.pendingRentalCr)} rental income.` })}>Collect {fmtCr(frHub.pendingRentalCr)}</button>
+                ) : (
+                  <div className="dim" style={{ fontSize: 11.5, marginTop: 4 }}>{frHub.rentedCount ? 'Accrues daily in the Garage' : 'Rent spare cars in the Garage'}</div>
+                )}
+              </div>
+              <div>
+                <div className="eyebrow">Exploration &amp; bonuses</div>
+                <div className="dim" style={{ fontSize: 12, marginTop: 2 }}>{frHub.totalSectors} map sectors explored · {frHub.activeRivals.length} rival road run{frHub.activeRivals.length === 1 ? '' : 's'}</div>
+                {frHub.driveToTrackBonus && <span className="chip green" style={{ fontSize: 10, marginTop: 6, display: 'inline-flex' }}>Drive-to-Track bonus ready ({frHub.driveToTrackBonus.roundTrackName})</span>}
+                {frHub.openInvites.length > 0 && <span className="chip amber" style={{ fontSize: 10, marginTop: 6, marginLeft: 4, display: 'inline-flex' }}>{frHub.openInvites.length} Local Hero invite</span>}
+              </div>
+            </div>
+            {frHub.jobs.length > 0 && (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 8, marginTop: 12 }}>
+                {frHub.jobs.map((j) => (
+                  <div key={j.id} style={{ padding: 10, borderRadius: 10, border: `1px solid ${j.status === 'done' ? 'var(--green)' : 'var(--line)'}`, fontSize: 12 }}>
+                    <div style={{ fontWeight: 700 }}>{j.title}</div>
+                    <div className="dim" style={{ fontSize: 11, marginTop: 2 }}>{j.sponsorName} · +{fmtCr(j.rewardCr)}</div>
+                    {j.status === 'open' ? (
+                      <button className="btn sm" style={{ marginTop: 6 }} onClick={() => act((s) => acceptFreeRoamJob(s, j.id), { ok: `Tracking job: ${j.title}` })}>Track</button>
+                    ) : (
+                      <span className={`chip ${j.status === 'done' ? 'green' : 'cyan'}`} style={{ fontSize: 10, marginTop: 6, display: 'inline-flex' }}>{j.status === 'done' ? 'Done' : 'Tracking'}</span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+        )
+      })()}
 
       <div className="grid" style={{ gridTemplateColumns: '1fr', gap: 16, marginTop: 16 }}>
         <Card style={{ padding: 18 }} data-tour="hub-money">

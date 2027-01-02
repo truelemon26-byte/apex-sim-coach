@@ -13,7 +13,7 @@ import {
   applyUnlocks, outcomeFromRace, referenceFor, referenceFromSession, settleRound, stageTarget, summarise, tx, unlockById,
   acModelFor, buildPool, challengeResult, ensureRoster, expireChallenges, generateChallenges, installedState, lapsFromAc, lapsToKeep, rankByBest, roundPositionFromAc, settleChallenge, withSimulatedAi,
   freeRoamOnlyReason, specForChallenge, specForRound, suggestedAiLevel, updateRivalry, classPool, careerAiLevel, autosaveReason, adaptAiAfterRound,
-  planFreeRoam, recordFreeRoam, stepOdo, newOdo, fmtMiles, emptyFreeRoam, freeRoamOf, type FreeRoamOptions, type OdoState,
+  planFreeRoam, recordFreeRoam, settleFreeRoamSession, planTestDriveFreeRoam, freeRoamMaps, hasDamage, type FreeRoamCspTelemetry, stepOdo, newOdo, fmtMiles, emptyFreeRoam, freeRoamOf, type FreeRoamOptions, type OdoState,
   startTryout, cancelTryout, addTryoutLap, completeTryout, tryoutLapAccepted, tryoutLapsDone, specForTryout, TRYOUT,
   sessionMinutes, DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, eventFormatFor, raceLapsForRound, raceSessionLabel, stageLabel,
   manualEndIsDnf, blindCompleted,
@@ -27,6 +27,7 @@ import { cardForSession } from '@shared/legends'
 import type { Lap, Progress, Session, SimId } from '@shared/types'
 import { api } from './api'
 import { useApp } from './store'
+import { announceFreeRoamEvent, announceFreeRoamMilestone } from './careerNarration'
 import { speak, speakSequence } from './voice'
 import { playSfxEvent } from './voiceover'
 import type { BenchResult } from '@shared/bench'
@@ -56,10 +57,11 @@ interface CareerUI {
   dismiss: () => void
   setToast: (text: string, tone?: 'ok' | 'err' | 'info') => void
   /** v1.4.2 Launch in Assetto Corsa */
-  acLaunch: { tagId: string; label: string; method?: 'cm' | 'direct'; roundId?: string; kind?: SessionKind; challengeId?: string; tryout?: boolean; bench?: boolean; freeroam?: { mapKey: string; carUid: string }; at: string } | null
+  acLaunch: { tagId: string; label: string; method?: 'cm' | 'direct'; roundId?: string; kind?: SessionKind; challengeId?: string; tryout?: boolean; bench?: boolean; freeroam?: { mapKey: string; carUid: string; timeMin: number; weather: string | null; traffic: FreeRoamOptions['traffic']; testDriveCar?: { id: string; name: string; price: number } | null; driveToTrackRound?: { id: string; trackName: string } | null }; at: string } | null
   /** v1.5.3 Free Roam: metres counted so far in the drive that is running now */
   freeRoamLive: number
-  launchFreeRoam: (o: FreeRoamOptions) => Promise<{ ok: boolean; error?: string }>
+  launchFreeRoam: (o: FreeRoamOptions & { driveToTrackRound?: { id: string; trackName: string } | null; rivalTargetSec?: number | null; rivalDistanceM?: number | null }) => Promise<{ ok: boolean; error?: string }>
+  launchTestDrive: (car: CareerCar, mapKey?: string) => Promise<{ ok: boolean; error?: string }>
   /** v1.5.3 mark a layout as a free-roam map / a race route (null = back to automatic) */
   markLayout: (key: string, mark: 'free-roam' | 'race' | null) => void
   gridPlans: Record<string, GridPlan>
@@ -578,11 +580,32 @@ export const useCareer = create<CareerUI>((set, get) => ({
     const fr = freeRoamOf(st)
     st = { ...st, freeRoam: { ...fr, last: { carUid: o.carUid, mapKey: o.mapKey, timeMin: o.timeMin, weather: o.weather, traffic: o.traffic, timeMult: o.timeMult } } }
     await get().save(st)
-    const r = await api.ac.launch({ ...plan.spec, freeRoamKey: { mapKey: o.mapKey, carUid: o.carUid } })
+    const r = await api.ac.launch({ ...plan.spec, freeRoamKey: { mapKey: o.mapKey, carUid: o.carUid, rivalTargetSec: o.rivalTargetSec ?? null, rivalDistanceM: o.rivalDistanceM ?? null } })
     if (!r.ok) return fail(`Couldn’t launch AC: ${r.error}`)
     set({ st: (await api.career.get()) as CareerState })
     odo = newOdo()
-    set({ freeRoamLive: 0, acLaunch: { tagId: id, label: plan.spec.tag.label, method: r.method, freeroam: { mapKey: o.mapKey, carUid: o.carUid }, at: new Date().toISOString() }, toast: { text: `Launching ${plan.carName} on ${plan.map!.name} in Assetto Corsa${r.method === 'cm' ? ' through Content Manager' : ''}${r.twoReal && plan.twoReal?.settings ? ` with ${plan.twoReal.settings.TRAFFIC_DENSITY} 2REAL traffic cars` : ''}. No opponents, no clock.`, tone: 'ok' } })
+    set({ freeRoamLive: 0, acLaunch: { tagId: id, label: plan.spec.tag.label, method: r.method, freeroam: { mapKey: o.mapKey, carUid: o.carUid, timeMin: o.timeMin, weather: o.weather, traffic: o.traffic, driveToTrackRound: o.driveToTrackRound ?? null }, at: new Date().toISOString() }, toast: { text: `Launching ${plan.carName} on ${plan.map!.name} in Assetto Corsa${r.method === 'cm' ? ' through Content Manager' : ''}${r.twoReal && plan.twoReal?.settings ? ` with ${plan.twoReal.settings.TRAFFIC_DENSITY} 2REAL traffic cars` : ''}.`, tone: 'ok' } })
+    return { ok: true }
+  },
+  launchTestDrive: async (car, mapKey) => {
+    const fail = (error: string) => { set({ toast: { text: error, tone: 'err' } }); return { ok: false, error } }
+    const st = get().st
+    if (!st.started) return fail('Start your career first.')
+    const env = await acEnv(true)
+    if (env.method === 'unavailable') return fail(env.notes.join(' '))
+    const entries = useApp.getState().library.entries
+    const maps = freeRoamMaps(entries, freeRoamOf(st).marks)
+    const chosenKey = mapKey && maps.some((m) => m.key === mapKey) ? mapKey : maps[0]?.key ?? ''
+    const map = entries.find((e) => e.key === chosenKey)
+    const twoReal = { enabled: twoRealEnabled() && useApp.getState().settings?.freeRoamTraffic !== false, status: await twoRealStatus({ folder: map?.folder, layout: map?.layout }) }
+    const id = `freeroam-td-${Date.now().toString(36)}`
+    const plan = planTestDriveFreeRoam(st, entries, car, { mapKey: chosenKey, timeMin: 11 * 60, weather: null, traffic: 'light', timeMult: 1, driverName: driverName(), weathers: env.weathers, id, twoReal })
+    if (!plan.ok || !plan.spec) return fail(plan.blocker?.text ?? 'Couldn’t launch test drive.')
+    const r = await api.ac.launch({ ...plan.spec, freeRoamKey: { mapKey: plan.map!.key, carUid: `td:${car.id}` } })
+    if (!r.ok) return fail(`Couldn’t launch AC: ${r.error}`)
+    set({ st: (await api.career.get()) as CareerState })
+    odo = newOdo()
+    set({ freeRoamLive: 0, acLaunch: { tagId: id, label: plan.spec.tag.label, method: r.method, freeroam: { mapKey: plan.map!.key, carUid: `td:${car.id}`, timeMin: 11 * 60, weather: null, traffic: 'light', testDriveCar: { id: car.id, name: car.name, price: car.price } }, at: new Date().toISOString() }, toast: { text: `Launching Dealership test drive: ${car.name} on ${plan.map!.name}. Drive 3+ clean miles for a 7% discount!`, tone: 'ok' } })
     return { ok: true }
   },
   markLayout: (key, mark) => {
@@ -641,10 +664,24 @@ export const useCareer = create<CareerUI>((set, get) => ({
       // the main process counts the same AC frames (and keeps counting while the window is in the tray); use whichever saw more
       const metres = Math.max(odo.metres, Number(msg.freeRoamMetres) || 0); odo = newOdo()
       if (useApp.getState().settings?.freeRoamMiles === false) { set({ toast: { text: 'Free Roam drive finished. Miles aren’t being counted (Settings → Career → Free Roam).', tone: 'info' } }); return }
-      const done = recordFreeRoam(get().st, { metres, mapKey: L.freeroam.mapKey, carUid: L.freeroam.carUid })
+      const entries = useApp.getState().library.entries
+      const mapInfo = freeRoamMaps(entries, freeRoamOf(get().st).marks).find((m) => m.key === L.freeroam!.mapKey) ?? null
+      const dmg = (msg as { damage?: import('@shared/career').Zones }).damage
+      const csp = ((msg as { freeRoamTelemetry?: FreeRoamCspTelemetry | null }).freeRoamTelemetry) ?? null
+      const clean = !dmg || !hasDamage(dmg)
+      const done = settleFreeRoamSession(get().st, { metres, mapKey: L.freeroam.mapKey, carUid: L.freeroam.carUid, timeMin: L.freeroam.timeMin, weather: L.freeroam.weather, traffic: L.freeroam.traffic, clean, testDriveCar: L.freeroam.testDriveCar ?? null, driveToTrackRound: L.freeroam.driveToTrackRound ?? null, csp, mapInfo, entries })
       if (done.state === get().st) { set({ toast: { text: 'Free Roam drive finished with under 100 m driven, so nothing was recorded.', tone: 'info' } }); return }
       await get().save(done.state)
-      set({ toast: { text: `Free Roam: ${fmtMiles(metres)} driven${done.awarded.length ? `. New trophy: ${done.awarded.map((a) => a.title).join(', ')}` : ''}.`, tone: 'ok' } })
+      const bits: string[] = [`Free Roam: ${fmtMiles(Math.max(metres, csp?.metres ?? 0))} driven`]
+      if (done.totalCreditsEarned > 0) bits.push(`+${fmtCr(done.totalCreditsEarned)}`)
+      if (done.jobsCompleted.length) { bits.push(`${done.jobsCompleted.length} job done`); announceFreeRoamEvent('freeroam.job') }
+      else if (done.rivalsBeaten.length) { bits.push(`Beat ${done.rivalsBeaten[0]!.rivalName}`); announceFreeRoamEvent('freeroam.rival') }
+      else if (done.localHeroUnlocked) { bits.push(`Local Hero invite: ${done.localHeroUnlocked.trackName}`); announceFreeRoamEvent('freeroam.localhero') }
+      else if (done.zonePbs.length) { bits.push(`${done.zonePbs.length} new PB`); announceFreeRoamEvent('freeroam.record') }
+      else if (done.driveToTrackEarned) { bits.push(`Drive-to-Track bonus ready`); announceFreeRoamEvent('freeroam.drivetotrack') }
+      else if (done.milestonesAwarded.length || done.carMilestones.length) { announceFreeRoamMilestone() }
+      if (done.testDriveEarned) bits.push(`${done.testDriveEarned.pct}% discount unlocked for ${done.testDriveEarned.carName}`)
+      set({ toast: { text: bits.join(' · ') + '.', tone: 'ok' } })
       return
     }
     if (L.bench) { set({ toast: { text: msg.bench ? 'Benchmark recorded. See the results on the try-out screen.' : 'AC closed but no benchmark was recorded.', tone: msg.bench ? 'ok' : 'err' } }); return }

@@ -58,6 +58,7 @@ export function planFreeRoam(st: CareerState, entries: TrackEntry[], o: FreeRoam
   if (st.pendingCrash) return { ok: false, blocker: { text: 'Settle the crash prompt first: appeal it or accept the DNF.', go: 'garage' } }
   const own = st.cars.find((c) => c.uid === o.carUid)
   if (!own) return { ok: false, blocker: { text: st.cars.length ? 'Pick one of your cars.' : 'You don’t own a car yet. Buy one in the Dealership, then come back.', go: 'dealer' } }
+  if (st.freeRoam?.career?.rentals?.[own.uid]) return { ok: false, blocker: { text: 'This car is currently rented out. Recall it in the Garage before driving it.', go: 'garage' } }
   const car = allCareerCars(st.modList).find((c) => c.id === own.carId) ?? careerCarById(own.carId)
   if (!car) return { ok: false, blocker: { text: 'That car isn’t in the catalogue any more. Pick another.', go: 'garage' } }
   // your upgrades: the car's own upgrade stage picks the AC folder (S1/S2/S3 or race variant), and your active skin is used
@@ -74,6 +75,46 @@ export function planFreeRoam(st: CareerState, entries: TrackEntry[], o: FreeRoam
     car: { model, skin: own.activeSkin }, track: { folder: map.folder, layout: map.layout ?? null }, driverName: o.driverName,
     grid: [], aiLevel: 90, weather, timeMin: clamp(Math.round(o.timeMin ?? DEFAULT_TIME_MIN), 0, 1439), timeMult: o.timeMult,
     ambientC: night ? 14 : 22, roadC: night ? 16 : 30, penalties: false, jumpStartPenalty: 0, fixedSetup: false, stageRestrictorPct: stageSpecFor(st, own.stage, model).stageRestrictorPct, ...(launchFromPlan(plan) ? { twoReal: launchFromPlan(plan) } : {})
+  }
+  return { ok: true, spec, twoReal: plan, map, carName: car.name, model }
+}
+
+/** Build a Dealership Test Drive launch for an unowned car on an installed Free Roam map. */
+export function planTestDriveFreeRoam(
+  st: CareerState,
+  entries: TrackEntry[],
+  car: import('./catalog').CareerCar,
+  o: Omit<FreeRoamOptions, 'carUid'> & { driverName: string; weathers: string[]; id: string; twoReal: { enabled: boolean; status: TwoRealInputsBase['status'] }; fixture?: boolean },
+  marks: Record<string, FreeRoamMark> = st.freeRoam?.marks ?? {}
+): FreeRoamPlan {
+  if (st.pendingCrash) return { ok: false, blocker: { text: 'Settle the crash prompt first: appeal it or accept the DNF.', go: 'garage' } }
+  const model = acModelFor(car, st.links[car.id], 'street')
+  if (!model) return { ok: false, blocker: { text: `${car.name} is not installed or linked in Assetto Corsa yet.`, go: 'dealer' } }
+  const maps = freeRoamMaps(entries, marks)
+  const map = maps.find((m) => m.key === o.mapKey) ?? maps[0]
+  if (!map) return { ok: false, blocker: { text: 'Install a Free Roam map first to run Dealership test drives.', go: 'tracks' } }
+  const weather = (o.weather && o.weathers.includes(o.weather) ? o.weather : null) ?? pickWeather(o.weathers, `td-${map.key}`)
+  if (!weather) return { ok: false, blocker: { text: 'No weather presets found in your AC content/weather folder.', go: 'tracks' } }
+  const plan = planTwoRealFreeRoam({ enabled: o.twoReal.enabled, status: o.twoReal.status, level: o.traffic, maxAi: st.gridSize?.maxAi, timeMin: o.timeMin })
+  const night = o.timeMin < 6.5 * 60 || o.timeMin >= 18 * 60
+  const spec: LaunchSpec = {
+    tag: { kind: 'freeroam', id: o.id, label: `Test Drive — ${car.name} on ${map.name}`, fixture: o.fixture },
+    session: 'freeroam',
+    car: { model, skin: null },
+    track: { folder: map.folder, layout: map.layout ?? null },
+    driverName: o.driverName,
+    grid: [],
+    aiLevel: 90,
+    weather,
+    timeMin: clamp(Math.round(o.timeMin ?? DEFAULT_TIME_MIN), 0, 1439),
+    timeMult: o.timeMult,
+    ambientC: night ? 14 : 22,
+    roadC: night ? 16 : 30,
+    penalties: false,
+    jumpStartPenalty: 0,
+    fixedSetup: false,
+    stageRestrictorPct: 0,
+    ...(launchFromPlan(plan) ? { twoReal: launchFromPlan(plan) } : {})
   }
   return { ok: true, spec, twoReal: plan, map, carName: car.name, model }
 }

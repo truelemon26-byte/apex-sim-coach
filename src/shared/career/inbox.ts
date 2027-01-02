@@ -37,7 +37,7 @@ export type InboxFilter = 'all' | 'unread' | 'team' | 'sponsors' | 'rivals' | 'o
 export const INBOX_FILTERS: { id: InboxFilter; label: string }[] = [
   { id: 'all', label: 'All' }, { id: 'unread', label: 'Unread' }, { id: 'team', label: 'Team' }, { id: 'sponsors', label: 'Sponsors' }, { id: 'rivals', label: 'Rivals' }, { id: 'offers', label: 'Offers' }, { id: 'workshop', label: 'Workshop' }, { id: 'starred', label: 'Starred' }, { id: 'archived', label: 'Archived' }
 ]
-export type CareerJump = 'garage' | 'weekend' | 'dealer' | 'season' | 'rivals' | 'team' | 'ledger' | 'licences' | 'calendar' | 'story'
+export type CareerJump = 'garage' | 'weekend' | 'dealer' | 'season' | 'rivals' | 'team' | 'ledger' | 'licences' | 'calendar' | 'story' | 'freeroam'
 export type Tone = 'good' | 'bad' | 'warn' | 'info'
 export type EmailSection =
   | { kind: 'text'; text: string }
@@ -532,6 +532,62 @@ export function buildInbox(st: CareerState): Email[] {
       sections: [{ kind: 'steward-doc', doc }],
       actions: [{ kind: 'jump', tab: 'season', label: 'League table' }], priority: 'high'
     })
+  }
+  // Free Roam career emails: Local Hero invites, Rival Road Runs, records & sponsor jobs
+  const frCareer = st.freeRoam?.career
+  if (frCareer) {
+    for (const inv of frCareer.localHeroInvites ?? []) {
+      out.push({
+        id: `fr-localhero:${inv.id}`,
+        at: inv.invitedAt,
+        from: { name: `${inv.region} Motorsport Club`, role: 'Event Organiser' },
+        category: 'offer',
+        filters: ['offers'],
+        subject: `Local Hero Invite: ${inv.trackName} (${inv.mapTitle})`,
+        preview: `You explored 100% of ${inv.mapTitle} — invited to a ${fmtCr(inv.purse)} one-off race at ${inv.trackName}.`,
+        sections: [
+          { kind: 'text', text: `Word gets around fast when a driver knows every road on ${inv.mapTitle}. Because you reached 100% exploration, the ${inv.region} Motorsport Club is inviting you to a one-off Local Hero race at ${inv.trackName}.` },
+          { kind: 'terms', title: 'Local Hero Invite', rows: [{ label: 'Venue', value: inv.trackName }, { label: 'Purse', value: fmtCr(inv.purse) }, { label: 'Status', value: inv.status === 'completed' ? 'Completed' : inv.status === 'accepted' ? 'Accepted' : inv.status === 'declined' ? 'Declined' : 'Open invite' }] }
+        ],
+        actions: [{ kind: 'jump', tab: 'freeroam', label: 'Open Free Roam' }],
+        priority: inv.status === 'open' ? 'high' : 'normal'
+      })
+    }
+    for (const run of frCareer.rivalRuns ?? []) {
+      if (run.status === 'declined') continue
+      out.push({
+        id: `fr-rival:${run.id}`,
+        at: run.completedAt ?? run.issuedAt,
+        from: { name: run.rivalName, role: 'Career Rival' },
+        category: 'rival',
+        filters: ['rivals'],
+        subject: run.status === 'won' ? `You beat my road time on ${run.mapTitle}` : `Road Run Callout: ${run.mapTitle}`,
+        preview: run.status === 'won'
+          ? `${run.playerBestSec?.toFixed(1)} s beat ${run.targetSec.toFixed(1)} s — ${fmtCr(run.rewardCr)} paid.`
+          : `Beat ${run.targetSec.toFixed(1)} s over ${(run.distanceM / 1000).toFixed(0)} km on ${run.mapTitle} for ${fmtCr(run.rewardCr)}.`,
+        sections: [
+          { kind: 'text', text: run.status === 'won'
+            ? `Fair play — your ${run.playerBestSec?.toFixed(1)} s over ${(run.distanceM / 1000).toFixed(0)} km on ${run.mapTitle} beat my ${run.targetSec.toFixed(1)} s benchmark. The ${fmtCr(run.rewardCr)} purse is yours.`
+            : `Think you’re quick away from the circuits? I put down ${run.targetSec.toFixed(1)} s over a ${(run.distanceM / 1000).toFixed(0)} km stretch on ${run.mapTitle}. Beat my time in Free Roam and I’ll put ${fmtCr(run.rewardCr)} on the line.` }
+        ],
+        actions: [{ kind: 'jump', tab: 'freeroam', label: 'View Road Run' }],
+        priority: run.status === 'open' ? 'high' : 'normal'
+      })
+    }
+    for (const log of (frCareer.recentLog ?? []).filter((x) => x.kind === 'job' || x.kind === 'record' || x.kind === 'milestone').slice(0, 10)) {
+      out.push({
+        id: `fr-log:${log.id}`,
+        at: log.at,
+        from: { name: log.kind === 'job' ? 'Sponsor Desk' : 'Apex Free Roam', role: log.kind === 'job' ? 'Commercial' : 'Road Telemetry' },
+        category: log.kind === 'job' ? 'sponsor' : 'team',
+        filters: [log.kind === 'job' ? 'offers' : 'team'],
+        subject: log.title,
+        preview: log.detail,
+        sections: [{ kind: 'text', text: log.detail }],
+        actions: [{ kind: 'jump', tab: 'freeroam', label: 'Open Free Roam' }],
+        priority: 'normal'
+      })
+    }
   }
   const seen = new Set<string>()
   return out

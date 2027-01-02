@@ -24,7 +24,7 @@ import { api } from '../../lib/api'
 import { stageSetup, useCtx } from './ctx'
 import { CarDiagnostics } from '../../components/career/diagnostics'
 import { EngineBay, PaddleConversion } from '../../components/career/EngineBay'
-import { activeDoor, damageOf, doorStyles, garageCapacity, garageOffers, hasDamage, moveSponsorCarToGarage, performanceImpact, setGarageDoor } from '@shared/career'
+import { activeDoor, collectRentalIncome, damageOf, doorStyles, freeRoamCareerOf, garageCapacity, garageOffers, hasDamage, isCarRented, listCarForRental, moveSponsorCarToGarage, pendingRentalIncome, performanceImpact, recallRentedCar, rentalDailyRate, setGarageDoor } from '@shared/career'
 import { playSfxEvent } from '../../lib/voiceover'
 
 export function GarageTab() {
@@ -58,13 +58,20 @@ export function GarageTab() {
                 <div className="dim" style={{ fontSize: 11.5 }}>{item.sponsorName} · Stored {new Date(item.storedAt).toLocaleDateString('en-GB')}</div>
                 {blockedReason && <div className="dim" data-testid={`sponsor-stored-reason-${item.uid}`} style={{ fontSize: 11.5, color: '#f59e0b', marginTop: 3 }}>{blockedReason}</div>}
               </div>
-              {canMove ? (
-                <button className="btn primary sm" data-testid={`move-sponsor-car-${item.uid}`} onClick={() => act((s) => moveSponsorCarToGarage(s, item.uid), { ok: `Moved ${cDef?.name ?? item.carId} to your garage.` })}>
-                  Move to garage
-                </button>
-              ) : (
-                <span className="chip">Stored</span>
-              )}
+              <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+                {isCarRented(st, item.uid) ? (
+                  <button className="btn sm" data-testid={`recall-rental-${item.uid}`} onClick={() => act((s) => recallRentedCar(s, item.uid).state, { ok: `Recalled ${cDef?.name ?? item.carId} from rental.` })}>Recall rental</button>
+                ) : cDef ? (
+                  <button className="btn sm" data-testid={`rent-sponsor-${item.uid}`} onClick={() => act((s) => listCarForRental(s, item.uid, 'sponsor'), { ok: `Listed ${cDef.name} for rent (${fmtCr(rentalDailyRate(cDef.price))}/day).` })}>Rent ({fmtCr(rentalDailyRate(cDef.price))}/d)</button>
+                ) : null}
+                {canMove ? (
+                  <button className="btn primary sm" data-testid={`move-sponsor-car-${item.uid}`} onClick={() => act((s) => moveSponsorCarToGarage(s, item.uid), { ok: `Moved ${cDef?.name ?? item.carId} to your garage.` })}>
+                    Move to garage
+                  </button>
+                ) : (
+                  <span className="chip">Stored</span>
+                )}
+              </div>
             </div>
           )
         })}
@@ -97,6 +104,39 @@ export function GarageTab() {
         <div style={{ padding: 14 }}><GarageCollection slots={cap.capacity} cars={st.cars} catalog={catalog} links={st.links} selected={selected} onSelect={setSelected} /></div>
       </Card>
       {sponsorStorageBlock}
+      {(() => {
+        const frC = freeRoamCareerOf(st)
+        const rentedList = Object.values(frC.rentals)
+        const pending = pendingRentalIncome(st)
+        const spareCars = st.cars.filter((c) => c.uid !== st.activeCar)
+        if (!spareCars.length && !rentedList.length) return null
+        return (
+          <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="garage-rentals">
+            <CardHead icon={<Gauge size={16} />} title="Free Roam car rentals" right={pending.total > 0 ? <button className="btn primary sm" data-testid="garage-collect-rentals" onClick={() => act((s) => collectRentalIncome(s).state, { ok: `Collected ${fmtCr(pending.total)} rental income.` })}>Collect {fmtCr(pending.total)}</button> : <span className="dim" style={{ fontSize: 11 }}>Rent spare cars for passive daily credits</span>} />
+            <div style={{ display: 'grid', gap: 8 }}>
+              {spareCars.map((c) => {
+                const d = catalog.find((x) => x.id === c.carId)
+                if (!d) return null
+                const rented = frC.rentals[c.uid]
+                const rate = rentalDailyRate(d.price)
+                return (
+                  <div key={c.uid} className="row spread" style={{ padding: '8px 10px', borderRadius: 10, border: '1px solid var(--line)', gap: 8, flexWrap: 'wrap', fontSize: 12.5 }}>
+                    <div>
+                      <b>{d.name}</b> <span className="dim">· {fmtCr(rate)}/day</span>
+                      {rented && <span className="chip green" style={{ fontSize: 10, marginLeft: 8 }}>Rented out · earned {fmtCr(rented.totalEarned)}</span>}
+                    </div>
+                    {rented ? (
+                      <button className="btn sm" data-testid={`recall-rental-${c.uid}`} onClick={() => act((s) => recallRentedCar(s, c.uid).state, { ok: `Recalled ${d.name} from rental.` })}>Recall</button>
+                    ) : (
+                      <button className="btn sm" data-testid={`rent-garage-${c.uid}`} onClick={() => act((s) => listCarForRental(s, c.uid, 'garage'), { ok: `Listed ${d.name} for rent (${fmtCr(rate)}/day).` })}>List for rent</button>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          </Card>
+        )
+      })()}
 
       <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 16, marginTop: 16 }}>
         <Card style={{ padding: 18 }}>

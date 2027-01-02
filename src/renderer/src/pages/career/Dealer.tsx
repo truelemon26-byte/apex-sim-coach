@@ -3,7 +3,7 @@ import { AlertTriangle, ExternalLink, Link2, RefreshCw, Upload } from 'lucide-re
 import { useState } from 'react'
 import {
   sellBlocker, sellCar, sellValue, STAGE_LABEL, seriesGate,
-  GRADE_LABEL, CIRCUIT_ONLY_LABEL, RESTRICTED_LABEL, restrictedClassOf, buyCar, carBayCheck, flaggedFor, fmtCr, mappingRows, validateModList, stockCarClass, RACING_CLASS_META, carPerfIndex, nonProClassFromPi,
+  GRADE_LABEL, CIRCUIT_ONLY_LABEL, RESTRICTED_LABEL, restrictedClassOf, buyCar, freeRoamDiscountFor, carBayCheck, flaggedFor, fmtCr, mappingRows, validateModList, stockCarClass, RACING_CLASS_META, carPerfIndex, nonProClassFromPi,
   type CareerCar, type MapStatus } from '@shared/career'
 import { Card, CardHead, swap } from '../../components/ui'
 import { BrandHero, BRAND_HERO_GRID, DealerBrandHeading } from '../../components/career/BrandHero'
@@ -62,7 +62,7 @@ function LinkCarPicker({ cars, onPick, onClose }: { cars: ScannedAcCar[]; onPick
 }
 
 export function Dealer() {
-  const { st, act, cars, save } = useCareer()
+  const { st, act, cars, save, launchTestDrive } = useCareer()
   const { ask, go } = useCtx()
   const { carLibrary, refreshCars, carScanning } = useApp()
   const [manufacturer, setManufacturer] = useState('all')
@@ -170,7 +170,7 @@ export function Dealer() {
                     <div className="dim" style={{ fontSize: 11.5 }}><span className="chip" data-testid="dealer-car-class" style={{ fontSize: 10, marginRight: 6 }}>{RACING_CLASS_META[racingClass(c)].label}</span>{c.grade ? <span className="chip amber" data-testid="s-class-chip" style={{ fontSize: 10, marginRight: 6 }}>{(GRADE_LABEL as Record<string, string>)[c.grade]}</span> : `Tier ${c.tier}`} · {c.eraBand || eraBandOf(c)}{c.drivetrain ? ` · ${c.drivetrain}` : ''}</div>
                     {gmcSierraDealer(c.id) && <div style={{ marginTop: 6 }}><span className="chip cyan" data-testid="dealer-drivetrain" style={{ fontSize: 12, fontWeight: 800 }}>{gmcSierraDealer(c.id)!.drivetrainLabel}</span></div>}
                   </div>
-                  <div className="mono" style={{ fontWeight: 900, fontSize: 16 }} data-testid="dealer-price">{fmtCr(c.price)}</div>
+                  {(() => { const disc = freeRoamDiscountFor(st, c); return <div style={{ textAlign: 'right' }}><div className="mono" style={{ fontWeight: 900, fontSize: 16 }} data-testid="dealer-price">{fmtCr(disc ? disc.finalPrice : c.price)}</div>{disc && <div className="chip green" data-testid={`dealer-discount-${c.id}`} style={{ fontSize: 10, marginTop: 3 }}>-{disc.pct}% test drive (-{fmtCr(disc.amount)})</div>}</div> })()}
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'center', margin: '10px 0' }}><CarPhoto car={c} link={st.links[c.id]} width={296} skin={gmcSierraDealer(c.id)?.skin} /></div>
                 <CarBioPanel car={c} link={st.links[c.id]} />
@@ -216,6 +216,7 @@ export function Dealer() {
                   <button className="btn primary sm" data-testid={`dealer-view-${c.id}`} onClick={() => { (window as unknown as Record<string, unknown>).__apexShowroomCar = c.id; go('garage'); setTimeout(() => window.dispatchEvent(new CustomEvent('apex:open-showroom', { detail: { carId: c.id } })), 200) }} style={{ background: 'linear-gradient(90deg,#ff6041,#de4c24)', borderColor: '#ff6041' }}>View in dealership</button>
                   <button className="btn sm" onClick={() => setLinking(linking === c.id ? null : c.id)} disabled={!acScanned.length} title={acScanned.length ? '' : 'Scan your AC cars first (Cars page)'}><Link2 size={13} /> {st.links[c.id] ? 'Relink' : 'Link car'}</button>
                   {owned > 0 && <span className="chip green" style={{ fontSize: 10 }}>Owned ×{owned}</span>}
+                  {!['formula', 'f3', 'f2', 'f1'].includes(c.series) && !owned && <button className="btn sm" data-testid={`dealer-testdrive-${c.id}`} onClick={() => launchTestDrive(c)} title="Test drive on a Free Roam map (3+ clean miles earns 7% off)">Test drive</button>}
                   <button className="btn primary sm" data-testid={`dealer-buy-${c.id}`} disabled={!st.garage || !afford || tryoutPending(st) || slotsFree < 1} onClick={() => buy(c)}>{!afford ? 'Not enough credits' : 'Buy'}</button>
                   {lockedGate && <span className="chip amber dealer-entry" style={{ fontSize: 10 }}>Race entry: {lockedGate.reason ?? 'not eligible yet'}</span>}
                   {(c.needsInstall || (rows.length > 0 && rows.every((r) => r.status !== 'installed' && r.status !== 'linked-mod'))) && <span className="chip amber" style={{ fontSize: 10 }}>Needs install before it can race</span>}

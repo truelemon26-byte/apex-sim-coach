@@ -459,7 +459,9 @@ export const LIVERIES: LiveryDesign[] = [
   { id: 'lv-first-win', name: 'First Win Gold', price: 0, base: '#c9a227', stripe: '#12151e', accent: '#ffffff', pattern: 'stripes', unlock: true },
   { id: 'lv-clean-sheet', name: 'Clean Sheet', price: 0, base: '#f5f7fb', stripe: '#35f29a', accent: '#12151e', pattern: 'racing-number', unlock: true },
   { id: 'lv-champion', name: 'Champion Chequer', price: 0, base: '#12151e', stripe: '#c9a227', accent: '#ffffff', pattern: 'chevron', unlock: true },
-  { id: 'lv-stage-master', name: 'Stage Master', price: 0, base: '#ffb020', stripe: '#12151e', accent: '#ff2d55', pattern: 'sponsor', unlock: true }
+  { id: 'lv-stage-master', name: 'Stage Master', price: 0, base: '#ffb020', stripe: '#12151e', accent: '#ff2d55', pattern: 'sponsor', unlock: true },
+  { id: 'lv-fr-touring', name: 'Road Touring 100', price: 0, base: '#1e293b', stripe: '#38bdf8', accent: '#f8fafc', pattern: 'stripes', unlock: true },
+  { id: 'lv-fr-grandtour', name: '1,000-Mile Club', price: 0, base: '#111827', stripe: '#fbbf24', accent: '#f59e0b', pattern: 'chevron', unlock: true }
 ]
 export const SKIN_UNLOCK_PRICE = 300
 

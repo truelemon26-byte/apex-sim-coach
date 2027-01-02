@@ -7,7 +7,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Gem, Lock, Sparkles, Trophy as TrophyIcon, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { COLLECTIBLES_PERSONAL_USE, RARITY_COLOUR, RARITY_LABEL, RARITY_ORDER, careerFacts, collectibleModelUrl, collectibleStatus, type CollectibleRarity, type CollectibleStatus, type TrophyView, TROPHY_VIEWS, TROPHY_VIEW_LABEL } from '@shared/career'
+import { COLLECTIBLES_PERSONAL_USE, freeRoamCollectibleStatus, RARITY_COLOUR, RARITY_LABEL, RARITY_ORDER, careerFacts, collectibleModelUrl, collectibleStatus, type CollectibleRarity, type CollectibleStatus, type TrophyView, TROPHY_VIEWS, TROPHY_VIEW_LABEL } from '@shared/career'
 import { TrophyViewer } from '../../components/career/TrophyViewer'
 import { TrophyStill, useReduce } from '../../components/career/trophies'
 import { useCareer } from '../../lib/career'
@@ -96,6 +96,35 @@ export function CollectiblesRoom() {
           )
         })}
       </div>
+
+
+      {/* Free Roam Exploration Collectibles */}
+      {(() => {
+        const frCols = freeRoamCollectibleStatus(st)
+        const frEarned = frCols.filter((x) => x.earned).length
+        return (
+          <div style={{ marginTop: 22 }} data-testid="fr-collectibles-section">
+            <div className="row spread" style={{ marginBottom: 10, flexWrap: 'wrap', gap: 8 }}>
+              <div style={{ fontWeight: 800, fontSize: 15 }}>Free Roam Exploration Collectibles</div>
+              <span className="chip" style={{ fontSize: 11 }}>{frEarned} / {frCols.length} unlocked</span>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: 12 }}>
+              {frCols.map((item) => (
+                <div key={item.def.id} data-testid={`fr-collectible-${item.def.id}`} style={{ padding: 14, borderRadius: 12, border: `1px solid ${item.earned ? item.def.colour : 'var(--line)'}`, background: item.earned ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.015)', opacity: item.earned ? 1 : 0.78 }}>
+                  <div className="row spread" style={{ marginBottom: 6 }}>
+                    <span className="chip" style={{ fontSize: 10, color: item.def.colour, borderColor: item.def.colour }}>{item.def.rarity}</span>
+                    <span className={`chip ${item.earned ? 'green' : ''}`} style={{ fontSize: 10 }}>{item.earned ? 'Unlocked' : 'Locked'}</span>
+                  </div>
+                  <div style={{ fontWeight: 800, fontSize: 13 }}>{item.def.name}</div>
+                  <div className="dim" style={{ fontSize: 11, marginTop: 4, lineHeight: 1.4 }}>{item.def.rule}</div>
+                  <Progress have={item.current} need={item.target} reduce={reduce} colour={item.def.colour} />
+                  <div className="mono dim" style={{ fontSize: 10.5, marginTop: 4 }}>{item.readout}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )
+      })()}
 
       <div className="dim" data-testid="collectibles-personal-use" style={{ fontSize: 11, marginTop: 16, lineHeight: 1.5 }}>
         {COLLECTIBLES_PERSONAL_USE} Full-detail models (every Meshy triangle kept). Credits: <button className="btn sm ghost" data-testid="collectibles-credits" onClick={() => go('about')}>About & credits</button>

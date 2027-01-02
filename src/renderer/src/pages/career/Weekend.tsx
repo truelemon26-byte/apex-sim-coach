@@ -3,7 +3,7 @@ import { BriefingExtras } from '../../components/career/BriefingExtras'
 import { BriefingBoard } from '../../components/career/BriefingBoard'
 import { AiDifficultyChart } from '../../components/career/AiDifficultyChart'
 import { Skull } from 'lucide-react'
-import { HARDCORE_BANNER, hardcoreRules, roundBadges, CIRCUIT_ONLY_LABEL, restrictionFor, CSP_DAMAGE_NOTE, buildPool, SERIES_GROUP, isCompleteCircuit, isRallySeries } from '@shared/career'
+import { HARDCORE_BANNER, hardcoreRules, roundBadges, CIRCUIT_ONLY_LABEL, restrictionFor, CSP_DAMAGE_NOTE, buildPool, SERIES_GROUP, isCompleteCircuit, isRallySeries, driveToTrackBonusForRound } from '@shared/career'
 import { isRetiredTrack } from '@shared/tracklib/retired'
 import { Car, Flag, Gamepad2, Headphones, Play, Rocket, Square, Timer, Users, Volume2 } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useState } from 'react'
@@ -121,6 +121,26 @@ export function Weekend() {
   const fixture = !!(round.result?.fixture || active?.fixture || round.race?.fixture)
   return (
     <div>
+      {(() => {
+        const dtt = driveToTrackBonusForRound(st, round.id)
+        return (
+          <Card hover={false} style={{ padding: 12, marginBottom: 12 }} data-testid="weekend-drive-to-track">
+            <div className="row spread" style={{ gap: 10, flexWrap: 'wrap', fontSize: 12.5 }}>
+              {dtt ? (
+                <>
+                  <span><b>Drive-to-Track bonus active</b> <span className="dim">· Completed clean cruise on {dtt.mapTitle} (+{dtt.cleanBonusCr} Cr clean bonus &amp; +{dtt.creditBonusPct}% setup confidence)</span></span>
+                  <span className="chip green">Ready</span>
+                </>
+              ) : (
+                <>
+                  <span className="dim">Optional pre-weekend <b>Drive to the Track</b>: take a clean 2+ mile Free Roam cruise before this round for a setup confidence &amp; clean-drive bonus.</span>
+                  <button className="btn sm" onClick={() => go('freeroam')}>Drive to Track</button>
+                </>
+              )}
+            </div>
+          </Card>
+        )
+      })()}
       <AnimatePresence>{intro && <RaceIntro track={round.track} title={intro.title} sub={intro.sub} onDone={() => { const t = intro.then; setIntro(null); t?.() }} />}</AnimatePresence>
       <Card hover={false} style={{ padding: 0, overflow: 'hidden' }}>
         <TrackPhoto track={round.track} height={300} fly rounded={0}>

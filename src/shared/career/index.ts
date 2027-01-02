@@ -112,3 +112,6 @@ export * from './mediaText'
 export * from './mediaBanks'
 export * from './kartGoverningBody'
 export * from './trackCountries'
+
+export * from './cspFreeRoam'
+export * from './freeRoamCareer'

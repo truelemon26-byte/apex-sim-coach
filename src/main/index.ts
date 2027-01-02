@@ -83,6 +83,7 @@ import type { Lap } from '../shared/types'
 import { applyTwoReal, detectTwoReal, recoverTwoReal, restoreTwoReal } from './ac/twoReal'
 import { disableCspDamageState, prepareCspDamage, readFieldDamage, syncCspDamageAfterSave } from './ac/cspDamageApp'
 import { clearStewardLog, ensureStewardsApp, readStewardLog } from './ac/cspStewardsApp'
+import { disableCspFreeRoamState, prepareCspFreeRoam, readCspFreeRoamTelemetry } from './ac/cspFreeRoamApp'
 import { openSplash, type SplashHandle } from './splash'
 import { INTRO_FILE, INTRO_RESOURCE_DIR, STARTUP_STATUS, StartupCoordinator, introMode, parseRange, splashCloseDelay, type RevealReason } from '../shared/startup'
 import { preparePureWeather, pureStatus } from './ac/pureWeather'
@@ -202,7 +203,7 @@ async function finishBench(h: BenchHandle, docs: string, fixture: boolean): Prom
 /** v1.5.2: while the race tray holds the app (no full window) renderer-bound events are queued/dropped there; capture itself never goes through here. */
 // release-demo: Free Roam miles are integrated here too (main process), so a drive counts even while the window is in the tray
 // and its renderer (which normally counts from the same frames) is gone. The result carries freeRoamMetres.
-let freeRoamOdo: { tagId: string; odo: OdoState } | null = null
+let freeRoamOdo: { tagId: string; odo: OdoState; damage: DamageTracker } | null = null
 // v1.5.33: the live odometer is checkpointed to disk every 30 s and on quit (freeRoamCheckpoint.ts)
 const odoFile = () => join(dataDir(), 'telemetry', 'freeroam-odometer.json')
 const writeOdo = (cp: OdoCheckpoint | null) => {
@@ -266,7 +267,7 @@ function onRawFrame(f: TelemetryFrame) {
     }
   } catch (e) { log.telem('endurance hourly report failed', { message: (e as Error).message }) }
   try {
-    if (freeRoamOdo && f.sim === 'ac') { freeRoamOdo.odo = stepOdo(freeRoamOdo.odo, f as { time: number; speed: number }); odoCheckpoint.update(freeRoamOdo.odo.metres) }
+    if (freeRoamOdo && f.sim === 'ac') { freeRoamOdo.odo = stepOdo(freeRoamOdo.odo, f as { time: number; speed: number }); odoCheckpoint.update(freeRoamOdo.odo.metres); if (Array.isArray((f as { carDamage?: number[] }).carDamage)) freeRoamOdo.damage.push((f as { carDamage: number[] }).carDamage) }
   } catch (e) { log.telem('free roam odometer failed', { message: (e as Error).message }) }
   try { if (sessionWatch) watchFrame(f as unknown as Record<string, unknown>) } catch (e) { log.telem('session watch failed', { message: (e as Error).message, stack: (e as Error).stack?.split('\n').slice(0, 4).join(' | ') }) }
 }
@@ -1021,6 +1022,9 @@ app.whenReady().then(async () => {
     // v1.5.33: the larger of the live odometer and its checkpoint (an app restart mid-drive resets the live one)
     const odoCp = spec.tag.kind === 'freeroam' ? (odoCheckpoint.current?.tagId === spec.tag.id ? odoCheckpoint.current : await readOdo()) : null
     const freeRoamMetres = spec.tag.kind === 'freeroam' ? settleMetres(freeRoamOdo?.tagId === spec.tag.id ? freeRoamOdo.odo.metres : undefined, odoCp, spec.tag.id) : undefined
+    const freeRoamDamage: Zones | null = spec.tag.kind === 'freeroam' && freeRoamOdo?.tagId === spec.tag.id ? freeRoamOdo.damage.result() : null
+    const freeRoamTelemetry = spec.tag.kind === 'freeroam' && !harness ? await readCspFreeRoamTelemetry(env.docs, spec.tag.id).catch(() => null) : null
+    if (spec.tag.kind === 'freeroam' && !harness) await disableCspFreeRoamState(env.docs).catch(() => {})
     if (freeRoamOdo?.tagId === spec.tag.id) freeRoamOdo = null
     const sw = sessionWatch?.tagId === spec.tag.id ? sessionWatch : null
     if (sw) sessionWatch = null
@@ -1045,7 +1049,7 @@ app.whenReady().then(async () => {
     if (watching === h) {
       watching = null
       const crash = await crashHint(env.docs, h.startedAt).catch(() => null)
-      send('ac:result', { tag: spec.tag, method: h.method, result: r?.parsed ?? null, file: r?.file ?? null, crash: r || autoEnded ? null : crash, bench: benchResult, ...(freeRoamMetres != null ? { freeRoamMetres } : {}), ...(damage ? { damage } : {}), ...(fieldDamage.length ? { fieldDamage } : {}), ...(autoEnded ? { autoEnded } : {}), ...(finishLatch ? { finishLatch } : {}), ...(telemetry ? { telemetry } : {}), ...(jumpStart ? { jumpStart } : {}), ...(stewardLog ? { stewardLog } : {}) })
+      send('ac:result', { tag: spec.tag, method: h.method, result: r?.parsed ?? null, file: r?.file ?? null, crash: r || autoEnded ? null : crash, bench: benchResult, ...(freeRoamMetres != null ? { freeRoamMetres } : {}), ...(freeRoamTelemetry ? { freeRoamTelemetry } : {}), ...(damage || freeRoamDamage ? { damage: damage ?? freeRoamDamage } : {}), ...(fieldDamage.length ? { fieldDamage } : {}), ...(autoEnded ? { autoEnded } : {}), ...(finishLatch ? { finishLatch } : {}), ...(telemetry ? { telemetry } : {}), ...(jumpStart ? { jumpStart } : {}), ...(stewardLog ? { stewardLog } : {}) })
       await writeLatch(null)
       if (env.acRoot && spec.car?.model) await restoreFactorySkins(join(env.acRoot, 'content', 'cars', spec.car.model)).catch(() => {})
       if (spec.tag.kind === 'freeroam') odoCheckpoint.clear() // the miles are in this result now: never counted again
@@ -1089,6 +1093,8 @@ app.whenReady().then(async () => {
     if (!harness && env.acRoot) {
       await ensureStewardsApp(env.acRoot).catch(() => null)
       if (spec.session === 'race') await clearStewardLog(env.docs).catch(() => null)
+      const frExtra = (spec as LaunchSpec & { freeRoamKey?: { mapKey?: string; carUid?: string; rivalTargetSec?: number | null; rivalDistanceM?: number | null } }).freeRoamKey
+      await prepareCspFreeRoam(env.acRoot, env.docs, spec, frExtra).catch(() => null)
     }
     // v1.5.11: Pure handles career weather (WeatherFX style = Pure, no live controller); the calendar conditions ride in race.ini
     const pure = harness || !spec.conditions || settings.pureWeather === false ? null : await preparePureWeather(env.acRoot, env.docs).catch(() => null)
@@ -1109,7 +1115,7 @@ app.whenReady().then(async () => {
       const h = harness ? await harness.launch(spec, env) : await launchAc(spec, env, { dataDir: app.getPath('userData'), openExternal: (u) => shell.openExternal(u), preferDirect })
       enduranceHourly = botmateEndurance && spec.tag.kind === 'weekend' ? new EnduranceHourlyCollector(spec.tag.id) : null
       enduranceSaveAt = Date.now()
-      freeRoamOdo = spec.tag.kind === 'freeroam' ? { tagId: spec.tag.id, odo: newOdo() } : null
+      freeRoamOdo = spec.tag.kind === 'freeroam' ? { tagId: spec.tag.id, odo: newOdo(), damage: new DamageTracker() } : null
       if (spec.tag.kind === 'freeroam') { odoCheckpoint.start(spec.tag.id, { mapKey: spec.freeRoamKey?.mapKey ?? null, carUid: spec.freeRoamKey?.carUid ?? null }); odoCheckpoint.flush() }
       // v1.5.33: the try-out is a 5-lap race too; it gets the same finish detection and latch
       const endKind = endKindFor(spec) ?? (spec.tag.kind === 'tryout' && spec.session === 'race' ? 'race' : null)

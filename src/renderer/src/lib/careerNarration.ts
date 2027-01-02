@@ -93,6 +93,14 @@ export function announceFreeRoamMilestone() { playSfx('sfx.trophy'); narrateRevi
 export function announcePressRoom() { narrateReview(...narratorClips(['press.intro'])) }
 /** v1.5.34 Free Roam drive launched from the Free Roam tab (said before AC takes over, then everything ducks). */
 export function announceFreeRoamStart() { narrateReview(...narratorClips(['freeroam.start'])) }
+export const FREE_ROAM_NARRATOR_TEXT: Record<'freeroam.job' | 'freeroam.record' | 'freeroam.rival' | 'freeroam.localhero' | 'freeroam.drivetotrack', string> = {
+  'freeroam.job': 'Sponsor job complete. Clean driving on the open road pays off.',
+  'freeroam.record': 'New Free Roam personal best! Telemetry logged and bonus paid.',
+  'freeroam.rival': 'Rival road run conquered! Faster than their benchmark and the purse is yours.',
+  'freeroam.localhero': 'Map fully explored! You have earned a Local Hero race invite.',
+  'freeroam.drivetotrack': 'Clean drive to the circuit complete. Your pre-weekend bonus is ready.'
+}
+export function announceFreeRoamEvent(clip: keyof typeof FREE_ROAM_NARRATOR_TEXT) { playSfx('sfx.trophy'); narrateReview(...narratorClips(['freeroam.milestone'], ['freeroam.milestone'])); return FREE_ROAM_NARRATOR_TEXT[clip] }
 
 const narrateReview = (...ids: string[]) => { stopSpeaking(); return narrateEvent(...ids) }
 

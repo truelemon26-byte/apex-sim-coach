@@ -1,11 +1,11 @@
 // v1.5.3 Career → Free Roam: pick one of your own cars and an open map, set the time of day, weather and traffic, and
 // drive with no opponents and no clock. Only miles driven are counted (real AC telemetry); nothing here pays credits.
 import { motion } from 'framer-motion'
-import { Car, CloudSun, Compass, Gauge, HardHat, Map as MapIcon, Play, Route, Trophy, Wrench } from 'lucide-react'
+import { Award, Briefcase, Car, CloudSun, Compass, Flag, Gauge, HardHat, Map as MapIcon, Play, Route, ShieldCheck, Timer, Trophy, Wrench, Zap } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import {
-  DEFAULT_FREE_ROAM, HELMET_LIVERIES, HRL_ADDON, KM_PER_MILE, MILESTONES, RACEWEAR, STAGE_LABEL, TRAFFIC_LEVELS, allCareerCars, fmtKm, fmtMiles, freeRoamMaps, freeRoamOf, groupFreeRoamMaps, mapMetres, mapMilestones, nextMapMilestone,
-  nextMilestone, planFreeRoam, type FreeRoamMap, type FreeRoamOptions, type PoolTrack, type TrafficLevel, type TwoRealStatus, NO_TWO_REAL
+  CAR_MILESTONES, DEFAULT_FREE_ROAM, FREE_ROAM_CR_PER_MILE, FREE_ROAM_DAILY_CAP, HELMET_LIVERIES, HRL_ADDON, KM_PER_MILE, MILESTONES, RACEWEAR, STAGE_LABEL, TRAFFIC_LEVELS, acceptFreeRoamJob, acceptLocalHeroInvite, acceptRivalRoadRun, allCareerCars, completeLocalHeroInvite, declineLocalHeroInvite, declineRivalRoadRun, driveToTrackBonusForRound, ensureDailyJobs, ensureRivalRoadRuns, fmtCr, fmtKm, fmtMiles, freeRoamCareerOf, freeRoamMaps, freeRoamOf, groupFreeRoamMaps, isNightTime, isWetWeather, mapExplorationPct, mapId, mapMetres, mapMilestones, nextMapMilestone,
+  nextMilestone, planFreeRoam, upcomingRoundFor, type FreeRoamMap, type FreeRoamOptions, type PoolTrack, type TrafficLevel, type TwoRealStatus, NO_TWO_REAL
 } from '@shared/career'
 import { Card, CardHead, Tabs } from '../../components/ui'
 import { CarPhoto, TrackPhoto } from '../../components/career/media'
@@ -29,12 +29,25 @@ const layoutLabel = (m: FreeRoamMap) => {
 const prettyWeather = (w: string) => w.replace(/^\d+_/, '').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())
 
 export function FreeRoam() {
-  const { st, cars, launchFreeRoam, acLaunch, freeRoamLive } = useCareer()
+  const { st, act, save, cars, launchFreeRoam, acLaunch, freeRoamLive } = useCareer()
   const { go } = useCtx()
   const library = useApp((s) => s.library)
   const settings = useApp((s) => s.settings)
   const fr = freeRoamOf(st)
+  const frCareer = freeRoamCareerOf(st)
   const maps = useMemo(() => freeRoamMaps(library.entries, fr.marks), [library.entries, fr.marks])
+  useEffect(() => {
+    if (!st.started || !maps.length) return
+    const today = new Date().toISOString().slice(0, 10)
+    const needJobs = frCareer.jobs.date !== today || frCareer.jobs.items.length === 0
+    const needRivals = frCareer.rivalRuns.filter((r) => r.status === 'open' || r.status === 'accepted').length < 2
+    if (needJobs || needRivals) {
+      let nextSt = st
+      if (needJobs) nextSt = ensureDailyJobs(nextSt, maps)
+      if (needRivals) nextSt = ensureRivalRoadRuns(nextSt, maps)
+      if (nextSt !== st) save(nextSt)
+    }
+  }, [st.started, maps.length])
   const groups = useMemo(() => groupFreeRoamMaps(maps), [maps])
   const catalog = cars()
   const last = fr.last ?? {}
@@ -79,6 +92,7 @@ export function FreeRoam() {
   if (!maps.length) return (
     <div>
       <Empty title="No open maps installed yet" text="Free Roam lists big open maps with no race route, like Horizon Life’s Nevada Roads. Install one with the track pack installer (Season setup or Settings); it appears here by itself after the next scan. Maps that do have a race route go into your series instead." action="Install track packs" onGo={() => go('season')} />
+
       <Credits />
     </div>
   )
@@ -178,7 +192,7 @@ export function FreeRoam() {
         </Card>
       </div>
 
-      <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 16, marginTop: 16 }}>
+      <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16, marginTop: 16 }}>
         <Card hover={false} style={{ padding: 18 }}>
           <CardHead icon={<CloudSun size={16} />} title="Time, weather and traffic" />
           <div style={{ fontSize: 12.5, fontWeight: 700 }}>Time of day · <span className="mono">{clock(timeMin)}</span></div>
@@ -215,13 +229,30 @@ export function FreeRoam() {
           <div className="row" style={{ gap: 8, marginTop: 14, alignItems: 'center', flexWrap: 'wrap' }}>
             <motion.button className="btn primary" data-testid="fr-launch" whileTap={{ scale: 0.97 }} disabled={!plan.ok || busy || live} onClick={go2}><Play size={14} /> Launch Free Roam in AC</motion.button>
             {!plan.ok && plan.blocker && <><span style={{ fontSize: 12.5 }} data-testid="fr-blocker">{plan.blocker.text}</span><button className="btn sm" onClick={() => go(plan.blocker!.go === 'tracks' ? 'season' : plan.blocker!.go)}>{plan.blocker.go === 'dealer' ? 'Open the Dealership' : plan.blocker.go === 'garage' ? 'Open the Garage' : 'Install track packs'}</button></>}
+            {(() => {
+              const up = upcomingRoundFor(st)
+              const gotDtt = driveToTrackBonusForRound(st, up?.id)
+              return up ? (
+                <button className="btn sm" data-testid="fr-drive-to-track" disabled={!plan.ok || busy || live} onClick={async () => {
+                  if (!plan.ok || busy || live) return; setBusy(true); announceFreeRoamStart()
+                  try { await launchFreeRoam({ carUid, mapKey: map!.key, timeMin, weather: wx, traffic, timeMult, driveToTrackRound: { id: up.id, trackName: up.trackName } }) } finally { setBusy(false) }
+                }}><Flag size={13} /> {gotDtt ? `Drive-to-Track ready (${up.trackName})` : `Drive to ${up.trackName}`}</button>
+              ) : null
+            })()}
             {live && <span className="dim" style={{ fontSize: 12 }}>A drive is running.</span>}
+          </div>
+          <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginTop: 10 }} data-testid="fr-rate-preview">
+            <span className="chip">{FREE_ROAM_CR_PER_MILE} Cr/mi base</span>
+            {isNightTime(timeMin) && <span className="chip cyan">Night +30%</span>}
+            {isWetWeather(wx) && <span className="chip cyan">Wet +25%</span>}
+            {traffic === 'busy' && <span className="chip amber">Busy traffic +20%</span>}
+            <span className="chip green"><ShieldCheck size={11} /> Clean drive +25%</span>
           </div>
         </Card>
       </div>
 
       <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="fr-stats">
-        <CardHead icon={<Trophy size={16} />} title="Miles driven" right={<span className="dim" style={{ fontSize: 11 }}>Counted from AC’s own speed · pays no credits</span>} />
+        <CardHead icon={<Trophy size={16} />} title="Miles driven & career milestones" right={<span className="chip green" style={{ fontSize: 11 }}>{fmtCr(frCareer.dailyCredits.date === new Date().toISOString().slice(0, 10) ? frCareer.dailyCredits.earned : 0)} / {fmtCr(FREE_ROAM_DAILY_CAP)} daily cap</span>} />
         <div className="grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
           <Stat label="Total" value={fmtMiles(fr.stats.metres)} sub={fmtKm(fr.stats.metres)} />
           <Stat label="Drives" value={String(fr.stats.sessions)} sub="Free Roam sessions" />
@@ -245,8 +276,169 @@ export function FreeRoam() {
             })}
           </div>
         </div>
-        <div className="dim" style={{ fontSize: 11.5, marginTop: 8 }}>Milestones, overall and for each map, add a trophy to your cabinet (Trophies &amp; unlocks). There is deliberately no money in it: no credits, no prize, nothing to repeat for profit. Switch counting off in Settings → Career → Free Roam.</div>
+        <div className="dim" style={{ fontSize: 11.5, marginTop: 8 }}>Cruising pays {FREE_ROAM_CR_PER_MILE} Cr/mi (capped at {fmtCr(FREE_ROAM_DAILY_CAP)}/day) with bonuses for night (+30%), rain (+25%), busy traffic (+20%) and clean drives (+25% no-contact bonus). Per-car 100 / 500 / 1,000 mi milestones unlock liveries, helmets and Trophy Room plaques.</div>
       </Card>
+      {/* Per-Car Mileage Milestones (100 / 500 / 1,000 mi) */}
+      {carUid && (() => {
+        const carMetres = fr.stats.perCar[carUid] ?? 0
+        const carMiles = carMetres / 1000 / KM_PER_MILE
+        const doneMs = frCareer.carMilestones[carUid] ?? []
+        return (
+          <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="fr-car-milestones">
+            <CardHead icon={<Award size={16} />} title="Car mileage milestones" right={<span className="mono" style={{ fontSize: 12 }}>{carMiles.toFixed(1)} mi on selected car</span>} />
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>
+              {CAR_MILESTONES.map((m) => {
+                const earned = doneMs.includes(m.miles)
+                const pct = Math.min(100, Math.round((carMiles / m.miles) * 100))
+                return (
+                  <div key={m.id} style={{ padding: 12, borderRadius: 10, border: `1px solid ${earned ? 'var(--green)' : 'var(--line)'}`, background: 'rgba(255,255,255,0.02)' }}>
+                    <div className="row spread" style={{ fontSize: 12.5, fontWeight: 700 }}>
+                      <span>{m.miles.toLocaleString()} mi</span>
+                      <span className={`chip ${earned ? 'green' : ''}`} style={{ fontSize: 10 }}>{earned ? 'Unlocked' : `${pct}%`}</span>
+                    </div>
+                    <div className="dim" style={{ fontSize: 11.5, marginTop: 4 }}>{m.rewardLabel}</div>
+                    <div style={{ height: 4, borderRadius: 2, background: 'rgba(255,255,255,0.08)', marginTop: 8, overflow: 'hidden' }}>
+                      <div style={{ height: '100%', width: `${pct}%`, background: earned ? 'var(--green)' : 'var(--accent)' }} />
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </Card>
+        )
+      })()}
+
+      {/* Stage 2: Daily Sponsor Jobs + Map Exploration & Local Hero Invites */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16, marginTop: 16 }}>
+        <Card hover={false} style={{ padding: 18 }} data-testid="fr-jobs">
+          <CardHead icon={<Briefcase size={16} />} title="Today’s sponsor jobs" right={<span className="dim" style={{ fontSize: 11 }}>{frCareer.jobs.items.filter((j) => j.status === 'done').length} / {frCareer.jobs.items.length} done</span>} />
+          {!frCareer.jobs.items.length && <div className="dim" style={{ fontSize: 12 }}>Install a Free Roam map to receive daily sponsor shoots and delivery runs.</div>}
+          <div style={{ display: 'grid', gap: 8 }}>
+            {frCareer.jobs.items.map((j) => (
+              <div key={j.id} data-testid={`fr-job-${j.kind}`} style={{ padding: 10, borderRadius: 10, border: `1px solid ${j.status === 'done' ? 'var(--green)' : j.status === 'accepted' ? 'var(--accent)' : 'var(--line)'}` }}>
+                <div className="row spread" style={{ gap: 8, flexWrap: 'wrap' }}>
+                  <div style={{ fontWeight: 700, fontSize: 12.5 }}>{j.title}</div>
+                  <span className={`chip ${j.status === 'done' ? 'green' : j.status === 'accepted' ? 'cyan' : ''}`} style={{ fontSize: 10 }}>
+                    {j.status === 'done' ? 'Completed' : `+${fmtCr(j.rewardCr)} · +${j.rewardRep} rep`}
+                  </span>
+                </div>
+                <div className="dim" style={{ fontSize: 11.5, marginTop: 3 }}>{j.sponsorName} · {j.detail}</div>
+                {j.status === 'open' && (
+                  <button className="btn sm" style={{ marginTop: 6 }} onClick={() => act((s) => acceptFreeRoamJob(s, j.id), { ok: `Tracking job: ${j.title}` })}>Track job</button>
+                )}
+              </div>
+            ))}
+          </div>
+        </Card>
+
+        <Card hover={false} style={{ padding: 18 }} data-testid="fr-exploration">
+          <CardHead icon={<MapIcon size={16} />} title="Map exploration & Local Hero" right={<span className="dim" style={{ fontSize: 11 }}>500 m sectors via ApexFreeRoam</span>} />
+          <div style={{ display: 'grid', gap: 8 }}>
+            {groups.map((g) => {
+              const f = mapId(g.folder)
+              const exp = frCareer.exploration[f]
+              const pct = exp ? mapExplorationPct(exp) : 0
+              const secs = exp?.sectors.length ?? 0
+              const tgt = exp?.targetSectors ?? 16
+              return (
+                <div key={g.folder} style={{ padding: 10, borderRadius: 10, border: '1px solid var(--line)' }}>
+                  <div className="row spread" style={{ fontSize: 12.5 }}>
+                    <b>{g.title}</b>
+                    <span className="mono dim" style={{ fontSize: 11 }}>{secs}/{tgt} sectors · {pct}%</span>
+                  </div>
+                  <div style={{ height: 5, borderRadius: 3, background: 'rgba(255,255,255,0.08)', marginTop: 6, overflow: 'hidden' }}>
+                    <div style={{ height: '100%', width: `${pct}%`, background: pct >= 100 ? 'var(--green)' : '#38bdf8' }} />
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+          {frCareer.localHeroInvites.length > 0 && (
+            <div style={{ marginTop: 12, display: 'grid', gap: 8 }} data-testid="fr-local-hero">
+              <div className="eyebrow">Local Hero Race Invites</div>
+              {frCareer.localHeroInvites.map((inv) => (
+                <div key={inv.id} className="row spread" style={{ padding: 10, borderRadius: 10, border: '1px solid var(--accent)', gap: 8, flexWrap: 'wrap' }}>
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: 12.5 }}>{inv.trackName} · {fmtCr(inv.purse)}</div>
+                    <div className="dim" style={{ fontSize: 11 }}>Unlocked by 100% exploration on {inv.mapTitle} ({inv.region})</div>
+                  </div>
+                  {inv.status === 'open' && (
+                    <div className="row" style={{ gap: 6 }}>
+                      <button className="btn primary sm" onClick={() => act((s) => acceptLocalHeroInvite(s, inv.id), { ok: `Accepted Local Hero invite at ${inv.trackName}.` })}>Accept</button>
+                      <button className="btn sm" onClick={() => act((s) => declineLocalHeroInvite(s, inv.id))}>Decline</button>
+                    </div>
+                  )}
+                  {inv.status === 'accepted' && (
+                    <button className="btn primary sm" onClick={() => act((s) => completeLocalHeroInvite(s, inv.id), { ok: `Local Hero race completed at ${inv.trackName}!` })}>Claim race finish</button>
+                  )}
+                  {inv.status === 'completed' && <span className="chip green">Won</span>}
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+      </div>
+
+      {/* Stage 3: CSP Speed Traps / Timed Runs & Rival Road Runs */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16, marginTop: 16 }}>
+        <Card hover={false} style={{ padding: 18 }} data-testid="fr-zones">
+          <CardHead icon={<Timer size={16} />} title="Speed traps & timed runs (CSP)" right={<span className="chip" style={{ fontSize: 10 }}>ApexFreeRoam app</span>} />
+          <div className="dim" style={{ fontSize: 11.5, lineHeight: 1.5, marginBottom: 10 }}>
+            Open the <b>Apex Free Roam</b> app inside Assetto Corsa to drop Speed Trap gates, Average-Speed Zones and Point-to-Point runs at your real car position — or just drive for automatic 1 km &amp; 3 km rolling sprints. New PBs pay +120 / +180 / +250 Cr.
+          </div>
+          <div className="row" style={{ gap: 12, flexWrap: 'wrap', fontSize: 12, marginBottom: 8 }}>
+            <span>Peak speed: <b className="mono">{frCareer.records.peakKmh ? `${frCareer.records.peakKmh} km/h` : '—'}</b></span>
+            <span>Best 1 km: <b className="mono">{frCareer.records.best1kmSec ? `${frCareer.records.best1kmSec.toFixed(1)} s` : '—'}</b></span>
+            <span>Best 3 km: <b className="mono">{frCareer.records.best3kmSec ? `${frCareer.records.best3kmSec.toFixed(1)} s` : '—'}</b></span>
+          </div>
+          {(() => {
+            const curMapZones = map ? Object.values(frCareer.zones[mapId(map.folder)] ?? {}) : []
+            if (!curMapZones.length) return <div className="dim" style={{ fontSize: 11.5 }}>No custom gates recorded on {map?.title ?? 'this map'} yet.</div>
+            return (
+              <div style={{ display: 'grid', gap: 6 }}>
+                {curMapZones.map((z) => (
+                  <div key={z.id} className="row spread" style={{ fontSize: 12, padding: '6px 8px', borderRadius: 8, border: '1px solid var(--line)' }}>
+                    <span><b>{z.name}</b> <span className="dim">({z.kind === 'speedtrap' ? 'Speed Trap' : z.kind === 'avgspeed' ? 'Avg Speed' : 'Point-to-Point'})</span></span>
+                    <span className="mono">{z.kind === 'p2p' ? `${z.best.toFixed(2)} s` : `${Math.round(z.best)} km/h`}</span>
+                  </div>
+                ))}
+              </div>
+            )
+          })()}
+        </Card>
+
+        <Card hover={false} style={{ padding: 18 }} data-testid="fr-rivals">
+          <CardHead icon={<Zap size={16} />} title="Rival road runs" right={<span className="dim" style={{ fontSize: 11 }}>Time-based · no AI line needed</span>} />
+          {!frCareer.rivalRuns.filter((r) => r.status !== 'declined').length && (
+            <div className="dim" style={{ fontSize: 12 }}>No active road run callouts yet.</div>
+          )}
+          <div style={{ display: 'grid', gap: 8 }}>
+            {frCareer.rivalRuns.filter((r) => r.status !== 'declined').slice(0, 4).map((r) => (
+              <div key={r.id} data-testid={`fr-rival-${r.id}`} style={{ padding: 10, borderRadius: 10, border: `1px solid ${r.status === 'won' ? 'var(--green)' : r.status === 'accepted' ? 'var(--accent)' : 'var(--line)'}` }}>
+                <div className="row spread" style={{ gap: 8, flexWrap: 'wrap' }}>
+                  <div style={{ fontWeight: 700, fontSize: 12.5 }}>{r.rivalName} · {r.mapTitle}</div>
+                  <span className={`chip ${r.status === 'won' ? 'green' : 'amber'}`} style={{ fontSize: 10 }}>
+                    {r.status === 'won' ? 'Beaten' : `Target ${r.targetSec.toFixed(1)} s / ${(r.distanceM / 1000).toFixed(0)} km`}
+                  </span>
+                </div>
+                <div className="dim" style={{ fontSize: 11.5, marginTop: 3 }}>Purse: {fmtCr(r.rewardCr)} + {r.rewardRep} rep{r.playerBestSec ? ` · Your best: ${r.playerBestSec.toFixed(1)} s` : ''}</div>
+                {r.status === 'open' && (
+                  <div className="row" style={{ gap: 6, marginTop: 6 }}>
+                    <button className="btn primary sm" onClick={() => act((s) => acceptRivalRoadRun(s, r.id), { ok: `Accepted road run vs ${r.rivalName}!` })}>Accept</button>
+                    <button className="btn sm" onClick={() => act((s) => declineRivalRoadRun(s, r.id))}>Decline</button>
+                  </div>
+                )}
+                {r.status === 'accepted' && (
+                  <button className="btn primary sm" style={{ marginTop: 6 }} disabled={!plan.ok || busy || live} onClick={async () => {
+                    if (!plan.ok || busy || live) return; setBusy(true); announceFreeRoamStart()
+                    try { await launchFreeRoam({ carUid, mapKey: map!.key, timeMin, weather: wx, traffic, timeMult, rivalTargetSec: r.targetSec, rivalDistanceM: r.distanceM }) } finally { setBusy(false) }
+                  }}><Play size={12} /> Launch Road Run</button>
+                )}
+              </div>
+            ))}
+          </div>
+        </Card>
+      </div>
       <Credits />
     </div>
   )

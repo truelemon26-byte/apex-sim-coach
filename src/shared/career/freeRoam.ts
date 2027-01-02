@@ -195,6 +195,8 @@ export interface FreeRoamState {
   stats: FreeRoamStats
   /** last choices, so the screen opens as it was left */
   last?: Partial<FreeRoamOptions>
+  /** Free Roam career progression (daily cap, jobs, rentals, exploration, zones, rivals, drive-to-track) */
+  career?: import('./freeRoamCareer').FreeRoamCareerData
 }
 export const emptyFreeRoam = (): FreeRoamState => ({ marks: {}, stats: { metres: 0, sessions: 0, perMap: {}, perCar: {}, awarded: [] } })
 export const freeRoamOf = (st: Pick<CareerState, 'freeRoam'>): FreeRoamState => st.freeRoam ?? emptyFreeRoam()

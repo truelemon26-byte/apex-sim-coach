@@ -567,10 +567,16 @@ export function buyCar(st: CareerState, car: CareerCar, at?: string, opts?: { fr
   // v1.5.34: the same check the Dealership button uses (garageCapacity.ts)
   const bay = carBayCheck(st)
   if (!bay.ok) fail(bay.reason!)
-  let s = tx(st, -car.price, 'car', car.name, car.id, at)
+  const td = st.freeRoam?.career?.testDriveDiscounts?.[car.id]
+  const discountAmt = td && !td.used && !opts?.fromAuction && !opts?.teamSupplied ? Math.min(td.maxCr, Math.round(car.price * (td.pct / 100))) : 0
+  const finalPrice = Math.max(0, car.price - discountAmt)
+  let s = tx(st, -finalPrice, 'car', discountAmt > 0 ? `${car.name} (${td!.pct}% test-drive discount)` : car.name, car.id, at)
+  if (discountAmt > 0 && s.freeRoam?.career?.testDriveDiscounts?.[car.id]) {
+    s = { ...s, freeRoam: { ...s.freeRoam, career: { ...s.freeRoam.career, testDriveDiscounts: { ...s.freeRoam.career.testDriveDiscounts, [car.id]: { ...s.freeRoam.career.testDriveDiscounts[car.id]!, used: true } } } } }
+  }
   const [uid, seq] = nextId(s, 'car')
-  s = { ...s, seq, cars: [...s.cars, { uid, carId: car.id, stage: 'street', livery: null, skins: [], activeSkin: null, boughtAt: at ?? new Date().toISOString(), spent: car.price, events: 0 }], activeCar: s.activeCar ?? uid }
-  return news(s, 'purchase', `Bought a ${car.name}.`, undefined, at)
+  s = { ...s, seq, cars: [...s.cars, { uid, carId: car.id, stage: 'street', livery: null, skins: [], activeSkin: null, boughtAt: at ?? new Date().toISOString(), spent: finalPrice, events: 0 }], activeCar: s.activeCar ?? uid }
+  return news(s, 'purchase', discountAmt > 0 ? `Bought a ${car.name} with ${td!.pct}% Free Roam test-drive discount (-${fmtCr(discountAmt)}).` : `Bought a ${car.name}.`, undefined, at)
 }
 
 export function hireDriverManager(st: CareerState, managerId: DriverManagerDef['id'], at?: string): CareerState {

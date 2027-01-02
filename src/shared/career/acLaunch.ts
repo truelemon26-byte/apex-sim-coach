@@ -36,7 +36,7 @@ export interface LaunchSpec {
   /** what the career is launching, echoed back when the result is read */
   tag: { kind: 'weekend' | 'stage' | 'hotlap' | 'challenge' | 'programme' | 'rival' | 'tryout' | 'bench' | 'cup' | 'freeroam'; id: string; label: string; fixture?: boolean }
   /** v1.5.33 Free Roam: which map and car, so a mileage checkpoint can be recorded after a crash or tray quit. */
-  freeRoamKey?: { mapKey: string; carUid: string }
+  freeRoamKey?: { mapKey: string; carUid: string; rivalTargetSec?: number | null; rivalDistanceM?: number | null }
   session: AcSessionKind
   car: { model: string; skin?: string | null }
   track: { folder: string; layout?: string | null }
