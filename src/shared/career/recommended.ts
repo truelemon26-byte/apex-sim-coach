@@ -113,6 +113,9 @@ export function recCars(recs: Rec[] = RECS, base: CareerCar[] = CAREER_CARS): Ca
     if (!existing) { byCore.set(core, c); continue }
     // Prefer touring over hothatch for Type R style, or higher tier, or first
     const prefer = (a: CareerCar, b: CareerCar) => {
+      const aNew = a.id.startsWith('aw-')
+      const bNew = b.id.startsWith('aw-')
+      if (aNew !== bNew) return aNew ? b : a
       if (a.series === 'touring' && b.series === 'hothatch') return a
       if (b.series === 'touring' && a.series === 'hothatch') return b
       return a.tier >= b.tier ? a : b

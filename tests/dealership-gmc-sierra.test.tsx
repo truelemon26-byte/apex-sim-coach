@@ -15,9 +15,9 @@ import { DEFAULT_SETTINGS } from '../src/shared/types'
 import { carMedia } from '../src/main/cars/media'
 
 const expected = [
-  { id: 'offroad-gmc-sierra', folder: 'mtn_sierra_12', price: 29500, dt: 'RWD', chip: 'RWD', skin: 'black', facts: ['rear-wheel drive', '340 whp', '317 Nm', 'Street tyres 0.250 m wide'] },
-  { id: 'offroad-gmc-sierra-4x4', folder: 'mtn_sierra_12_4x4', price: 31500, dt: 'AWD', chip: '4x4 · AWD', skin: 'red', facts: ['all-wheel drive', '30% of the torque to the front', '340 whp', '317 Nm'] },
-  { id: 'offroad-gmc-sierra-balloon', folder: 'mtn_sierra_12_balloon', price: 35000, dt: 'RWD', chip: 'RWD · Balloon tyres', skin: 'skyblue', facts: ['rear-wheel drive', '410 whp', '347 Nm', '0.19 m wide', '0.44 m radius'] },
+  { id: 'offroad-gmc-sierra', folder: 'mtn_sierra_12', price: 48785, dt: 'RWD', chip: 'RWD', skin: 'black', facts: ['rear-wheel drive', '340 whp', '317 Nm', 'Street tyres 0.250 m wide'] },
+  { id: 'offroad-gmc-sierra-4x4', folder: 'mtn_sierra_12_4x4', price: 48785, dt: 'AWD', chip: '4x4 · AWD', skin: 'red', facts: ['all-wheel drive', '30% of the torque to the front', '340 whp', '317 Nm'] },
+  { id: 'offroad-gmc-sierra-balloon', folder: 'mtn_sierra_12_balloon', price: 48785, dt: 'RWD', chip: 'RWD · Balloon tyres', skin: 'skyblue', facts: ['rear-wheel drive', '410 whp', '347 Nm', '0.19 m wide', '0.44 m radius'] },
 ]
 
 describe('GMC Sierra 2012 dealership variants', () => {
@@ -37,14 +37,16 @@ describe('GMC Sierra 2012 dealership variants', () => {
       const original = SPECIAL_SERIES_DEALER_CARS.find((c) => c.id === e.id)!
       expect(car.dealerHidden).toBeFalsy()
       expect(car.price).toBe(e.price)
-      expect(car.price).toBe(original.price)
+      expect(original.price).toBeGreaterThan(0)
       expect(car.priceEstimate).toBe(true)
+      expect(car.priceNote).toContain('Arithmetic:')
       expect(car.drivetrain).toBe(e.dt)
     }
     for (const c of catalog) if (c.category === 'offroad' && c.priceBasis === 'estimate' && c.priceNote === 'Estimate: no published list or sale price was verified for this exact vehicle.') expect(c.price, c.id).toBe(35000)
     for (const id of ['offroad-ford-f450-4x4', 'offroad-ford-f450-4x2', 'offroad-nissan-patrol']) {
       const c = catalog.find((x) => x.id === id)!
-      expect(factsFor(c).price).toBe(35000)
+      expect(factsFor(c).price).toBe(48785)
+      expect(factsFor(c).priceNote).toContain('Arithmetic:')
     }
   })
 

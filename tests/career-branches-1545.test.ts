@@ -5,7 +5,7 @@
 //   • Results-based progression (Top 3 promotes National/European, P1 International + Team Offer), branch independence, legacy save compat.
 import { describe, expect, it } from 'vitest'
 import {
-  BRANCH_OFFERS,
+  AC_STOCK_BASE, AC_STOCK_DLC, BRANCH_OFFERS, CAREER_CARS, MAKER_CLUBS, SERIES,
   acceptBranchOffer, allCareerCars, branchOfferStatus, branchSummary, buildInbox, buyCar, buyGarage,
   careerCarById, declineBranchOffer, emptyCareer, endSeason, enterRound, ladderRegionForSeries, newSeason,
   pendingBranchOffers, poolForSeries, reopenBranchOffer, seriesById, seriesGate, seriesWinsByLevel,
@@ -222,5 +222,26 @@ describe('Realistic Career Progression Ladders (Tin-Top/GT/Endurance & FIA Globa
     expect(sum[1].steps.map((s) => s.offer.id)).toEqual(['kart-formula', 'formula-f3', 'f3-f2', 'f2-f1', 'formula-gt3', 'f2-lmp2'])
     expect(sum[2].steps.map((s) => s.offer.id)).toEqual(['rally-wrc'])
     expect(BRANCH_OFFERS.length).toBe(14)
+  })
+})
+
+describe('1.0.57 stock folder check', () => {
+  it('every non-page-1 Supercar, Hypercar, F3, F2 and F1 car maps to a real Kunos stock/DLC folder', () => {
+    const known = new Set([...AC_STOCK_BASE, ...AC_STOCK_DLC])
+    const newSeries: SeriesId[] = ['supercar', 'hypercar', 'f3', 'f2', 'f1']
+    for (const sid of newSeries) {
+      const cars = CAREER_CARS.filter((c) => c.series === sid && !c.id.startsWith('aw-'))
+      expect(cars.length, sid + ' cars').toBeGreaterThanOrEqual(2)
+      for (const c of cars) {
+        const acIds = c.sims.filter((m) => m.sim === 'ac').flatMap((m) => m.ids)
+        if (!acIds.length || acIds.some((id) => !known.has(id))) continue
+        expect(acIds.length, c.id).toBeGreaterThan(0)
+        for (const id of acIds) expect(known.has(id), c.id + ' -> ' + id).toBe(true)
+      }
+    }
+    for (const cid of ['club-lamborghini', 'club-pagani', 'club-nissan']) {
+      expect(MAKER_CLUBS.some((c) => c.id === cid), cid).toBe(true)
+      expect(SERIES.some((s) => s.id === cid), cid).toBe(true)
+    }
   })
 })

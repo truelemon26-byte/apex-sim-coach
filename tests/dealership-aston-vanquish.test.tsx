@@ -32,7 +32,7 @@ describe('2012 Aston Martin Vanquish dealership card', () => {
   })
 
   it('leaves the 2001 Vanquish unchanged', () => {
-    expect(original).toMatchObject({ name: 'Aston Martin V12 Vanquish', era: '2001', eraBand: '2000s', price: 180000, priceBasis: 'estimate', drivetrain: 'RWD' })
+    expect(original).toMatchObject({ name: 'Aston Martin V12 Vanquish', era: '2001', eraBand: '2000s', price: 135000, priceBasis: 'estimate', drivetrain: 'RWD' })
     expect(MOD_DOWNLOADS[OLD]).toEqual({ folder: 'pb_aston_vanquish_01', name: 'Aston Martin V12 Vanquish', brand: 'Aston Martin', year: '2001' })
     expect(car.price).not.toBe(original.price)
   })
@@ -99,7 +99,7 @@ describe('2012 Aston Martin Vanquish dealership card', () => {
       await settle()
       await open('Aston Martin')
       for (const e of [
-        { id: OLD, name: 'Aston Martin V12 Vanquish', era: '2000s', price: 180000 },
+        { id: OLD, name: 'Aston Martin V12 Vanquish', era: '2000s', price: 135000 },
         { id: ID, name: 'Aston Martin Vanquish (2012)', era: '2010s', price: 189995 },
       ]) {
         const card = host.querySelector<HTMLElement>('[data-testid="series-car"][data-car="' + e.id + '"]')!
