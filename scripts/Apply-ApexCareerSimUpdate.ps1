@@ -5,9 +5,10 @@
 param(
   [Parameter(Mandatory = $true)][string]$PackagePath,
   [Parameter(Mandatory = $true)][string]$PackageSha256,
-  [string]$InstallDir = '',
+  [string]$InstallDir = 'C:\Users\liamg\AppData\Local\Programs\Apex Sim Coach\Apex Career Sim',
   [switch]$CloseApp,
-  [switch]$NonInteractive
+  [switch]$NonInteractive,
+  [switch]$CheckOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -18,6 +19,35 @@ function Write-Step([string]$Message) { Write-Host "[apex-update] $Message" }
 
 function Get-Sha256([string]$Path) {
   return (Get-FileHash -Algorithm SHA256 -Path $Path).Hash.ToLowerInvariant()
+}
+
+function Get-AsarEntrySha256([string]$Asar, $Index, $Entry) {
+  $stream = [IO.File]::OpenRead($Asar)
+  try {
+    $stream.Position = $Index.Base + [int64]$Entry.Offset
+    $sha = [Security.Cryptography.SHA256]::Create()
+    $buffer = New-Object byte[] 1048576
+    $left = [int64]$Entry.Size
+    while ($left -gt 0) {
+      $take = [Math]::Min([int64]$buffer.Length, $left)
+      $n = $stream.Read($buffer, 0, [int]$take)
+      if ($n -le 0) { throw "Could not read an app.asar entry" }
+      [void]$sha.TransformBlock($buffer, 0, $n, $null, 0)
+      $left -= $n
+    }
+    [void]$sha.TransformFinalBlock(@(), 0, 0)
+    return ([BitConverter]::ToString($sha.Hash) -replace '-', '').ToLowerInvariant()
+  } finally {
+    $stream.Close()
+  }
+}
+
+function Test-AllowedCurrent([string]$Actual, $Allowed, [bool]$AllowAbsent, [bool]$Present) {
+  if (-not $Present) { return $AllowAbsent }
+  foreach ($hash in @($Allowed)) {
+    if ($Actual -eq ([string]$hash).ToLowerInvariant()) { return $true }
+  }
+  return $false
 }
 
 function Read-AsarIndex([string]$Path) {
@@ -155,7 +185,7 @@ function Get-InstalledVersion([string]$Dir) {
         [void]$stream.Read($bytes, 0, $bytes.Length)
       } finally { $stream.Close() }
       $text = [Text.Encoding]::UTF8.GetString($bytes)
-      $match = [regex]::Match($text, '"version"\s*:\s*"(\d+\.\d+\.\d+)"')
+      $match = [regex]::Match($text, '"version"\s*:\s*"([^"]+)"')
       if ($match.Success) { return $match.Groups[1].Value }
     }
   }
@@ -209,6 +239,7 @@ if (-not (Test-Writable $install)) {
     )
     if ($CloseApp) { $argList += '-CloseApp' }
     if ($NonInteractive) { $argList += '-NonInteractive' }
+    if ($CheckOnly) { $argList += '-CheckOnly' }
     $elevated = Start-Process -FilePath 'powershell.exe' -Verb RunAs -ArgumentList $argList -Wait -PassThru
     exit $elevated.ExitCode
   }
@@ -237,7 +268,51 @@ try {
     throw "Installed version is $installed. This package only updates $fromVersion."
   }
 
-  Assert-AppClosed -AllowClose:$CloseApp
+  if (-not $CheckOnly) { Assert-AppClosed -AllowClose:$CloseApp }
+
+  $unknown = New-Object System.Collections.Generic.List[string]
+  foreach ($file in $manifest.files) {
+    if ($file.asarPatch) {
+      $asarPath = Join-Path $install 'resources\app.asar'
+      $index = Read-AsarIndex $asarPath
+      $installedEntries = New-Object System.Collections.Generic.List[object]
+      Get-AsarFiles $index.Header '' $installedEntries
+      $installedMap = @{}
+      foreach ($item in $installedEntries) { $installedMap[$item.Path] = $item }
+      foreach ($entry in @($file.entries) + @($file.removals)) {
+        if (-not $entry) { continue }
+        $present = $installedMap.ContainsKey([string]$entry.path)
+        $actual = ''
+        if ($present) { $actual = Get-AsarEntrySha256 $asarPath $index $installedMap[[string]$entry.path] }
+        $targetHash = if ($entry.sha256) { ([string]$entry.sha256).ToLowerInvariant() } else { '' }
+        $alreadyTarget = $present -and $targetHash -and $actual -eq $targetHash
+        if (-not $alreadyTarget -and -not (Test-AllowedCurrent $actual $entry.allowedCurrent ([bool]$entry.allowAbsent) $present)) {
+          $shown = if ($present) { $actual } else { 'absent' }
+          $unknown.Add("$($entry.path) $shown")
+        }
+      }
+      continue
+    }
+    if ($file.allowedCurrent) {
+      $target = Join-Path $install ($file.path -replace '/', '\')
+      if (-not (Test-Path -LiteralPath $target)) {
+        $unknown.Add("$($file.path) absent")
+      } else {
+        $actual = Get-Sha256 $target
+        $targetHash = ([string]$file.sha256).ToLowerInvariant()
+        if ($actual -ne $targetHash -and -not (Test-AllowedCurrent $actual $file.allowedCurrent $false $true)) {
+          $unknown.Add("$($file.path) $actual")
+        }
+      }
+    }
+  }
+  if ($unknown.Count -gt 0) {
+    throw ("Refusing to update. Unknown current entries:`n" + ($unknown -join "`n"))
+  }
+  if ($CheckOnly) {
+    Write-Step 'CheckOnly passed. Nothing was written.'
+    exit 0
+  }
 
   foreach ($file in $manifest.files) {
     if ($file.asarPatch) {
@@ -310,6 +385,23 @@ try {
   foreach ($file in $manifest.files) {
     $relative = $file.path -replace '/', '\'
     $target = Join-Path $install $relative
+    if ($file.asarPatch) {
+      $index = Read-AsarIndex $target
+      $installedEntries = New-Object System.Collections.Generic.List[object]
+      Get-AsarFiles $index.Header '' $installedEntries
+      $installedMap = @{}
+      foreach ($item in $installedEntries) { $installedMap[$item.Path] = $item }
+      foreach ($entry in @($file.entries)) {
+        if (-not $entry) { continue }
+        if (-not $installedMap.ContainsKey([string]$entry.path)) { throw "Hash mismatch after copy: $($entry.path)" }
+        $actual = Get-AsarEntrySha256 $target $index $installedMap[[string]$entry.path]
+        if ($actual -ne ([string]$entry.sha256).ToLowerInvariant()) { throw "Hash mismatch after copy: $($entry.path)" }
+      }
+      foreach ($entry in @($file.removals)) {
+        if ($entry -and $installedMap.ContainsKey([string]$entry.path)) { throw "Asar entry was not removed: $($entry.path)" }
+      }
+      continue
+    }
     $hash = Get-Sha256 $target
     if ($hash -ne ([string]$file.sha256).ToLowerInvariant()) {
       throw "Hash mismatch after copy: $($file.path)"

@@ -16,8 +16,12 @@ const toDir = arg('--to')
 const fromVersion = arg('--from-version')
 const toVersion = arg('--to-version')
 const outDir = arg('--out', 'release-artifacts/delta')
+const allowAsars = []
+for (let i = 0; i < process.argv.length; i++) {
+  if (process.argv[i] === '--allow-asar' && process.argv[i + 1]) allowAsars.push(process.argv[i + 1])
+}
 if (!fromDir || !toDir || !fromVersion || !toVersion) {
-  console.error('Usage: node scripts/build-delta-update.mjs --from <dir> --to <dir> --from-version <ver> --to-version <ver> --out <dir>')
+  console.error('Usage: node scripts/build-delta-update.mjs --from <dir> --to <dir> --from-version <ver> --to-version <ver> --out <dir> [--allow-asar <asar>]')
   process.exit(1)
 }
 
@@ -78,31 +82,62 @@ for (const file of toFiles) {
   const next = join(toDir, file)
   const prev = join(fromDir, file)
   const nextHash = await sha256File(next)
-  if (file === 'resources/app.asar' && existsSync(prev) && (await sha256File(prev)) !== nextHash) {
+  if (file === 'resources/app.asar' && existsSync(prev)) {
     const before = readAsar(prev)
     const after = readAsar(next)
+    const baselines = [before, ...allowAsars.filter((path) => existsSync(path)).map((path) => readAsar(path))]
+    const hashOf = (archive, rel) => {
+      const info = archive.files.get(rel)
+      if (!info || info.unpacked) return null
+      return createHash('sha256').update(asarFileBytes(archive, info)).digest('hex')
+    }
+    const allowedFor = (rel) => {
+      const hashes = new Set()
+      let allowAbsent = false
+      for (const archive of baselines) {
+        const hash = hashOf(archive, rel)
+        if (hash) hashes.add(hash)
+        else allowAbsent = true
+      }
+      return { allowedCurrent: [...hashes], allowAbsent }
+    }
     const entries = []
     for (const [rel, info] of after.files) {
       if (info.unpacked) continue
       const bytes = asarFileBytes(after, info)
-      const old = before.files.get(rel)
-      const oldBytes = old && !old.unpacked ? asarFileBytes(before, old) : null
-      if (!oldBytes || !oldBytes.equals(bytes)) {
-        entries.push({ path: rel, sha256: createHash('sha256').update(bytes).digest('hex'), bytes: bytes.length })
+      const nextEntryHash = createHash('sha256').update(bytes).digest('hex')
+      const differs = baselines.some((archive) => hashOf(archive, rel) !== nextEntryHash)
+      if (differs) {
+        entries.push({ path: rel, sha256: nextEntryHash, bytes: bytes.length, ...allowedFor(rel) })
       }
     }
-    changed.push({
-      path: file,
-      sha256: nextHash,
-      bytes: statSync(next).size,
-      asarPatch: true,
-      headerSha256: createHash('sha256').update(after.headerBytes).digest('hex'),
-      entries,
-    })
+    const removals = []
+    const baselinePaths = new Set(baselines.flatMap((archive) => [...archive.files.keys()]))
+    for (const rel of baselinePaths) {
+      if (!after.files.has(rel)) removals.push({ path: rel, ...allowedFor(rel) })
+    }
+    if (entries.length || removals.length || (await sha256File(prev)) !== nextHash) {
+      changed.push({
+        path: file,
+        sha256: nextHash,
+        bytes: statSync(next).size,
+        asarPatch: true,
+        headerSha256: createHash('sha256').update(after.headerBytes).digest('hex'),
+        entries,
+        removals,
+      })
+    }
     continue
   }
   if (!fromFiles.has(file) || !existsSync(prev) || (await sha256File(prev)) !== nextHash) {
-    changed.push({ path: file, sha256: nextHash, bytes: statSync(next).size })
+    const row = { path: file, sha256: nextHash, bytes: statSync(next).size }
+    if (file === 'Apex Career Sim.exe' && existsSync(prev)) {
+      row.allowedCurrent = [...new Set([
+        (await sha256File(prev)),
+        '576dcf4134c8a331f6a8699533f7029768ae19aee34acfd28f78d484e10a0fcc',
+      ])]
+    }
+    changed.push(row)
   }
 }
 
