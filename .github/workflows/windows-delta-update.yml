@@ -25,21 +25,24 @@ jobs:
       - name: Install
         run: npm ci
       - name: Download and install 1.0.56
-        shell: bash
+        shell: pwsh
         run: |
-          set -euo pipefail
-          mkdir -p /tmp/apex-1056
-          base="https://github.com/truelemon26-byte/apex-sim-coach/releases/download/v1.0.56-drive-22"
-          curl -L --fail -o /tmp/apex-1056/part00 "$base/Apex-Career-Sim-Drive-1.0.56-drive-22-Setup.exe.part00"
-          curl -L --fail -o /tmp/apex-1056/part01 "$base/Apex-Career-Sim-Drive-1.0.56-drive-22-Setup.exe.part01"
-          cat /tmp/apex-1056/part00 /tmp/apex-1056/part01 > /tmp/apex-1056/Setup.exe
-          echo "d3071ce39899b58be6132dd3496c63bca0579983d223ff37189eda060aaefb22  /tmp/apex-1056/Setup.exe" | sha256sum -c
-          "/tmp/apex-1056/Setup.exe" /S /D=C:\\ApexCareerSim1056
-          for i in $(seq 1 60); do
-            if [ -f "C:/ApexCareerSim1056/Apex Career Sim.exe" ]; then break; fi
-            sleep 5
-          done
-          test -f "C:/ApexCareerSim1056/resources/app.asar"
+          $ErrorActionPreference = 'Stop'
+          $dir = 'C:\apex-1056'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $base = 'https://github.com/truelemon26-byte/apex-sim-coach/releases/download/v1.0.56-drive-22'
+          curl.exe -L --fail -o "$dir\part00" "$base/Apex-Career-Sim-Drive-1.0.56-drive-22-Setup.exe.part00"
+          curl.exe -L --fail -o "$dir\part01" "$base/Apex-Career-Sim-Drive-1.0.56-drive-22-Setup.exe.part01"
+          cmd /c "copy /b $dir\part00+$dir\part01 $dir\Setup.exe"
+          $hash = (Get-FileHash -Algorithm SHA256 "$dir\Setup.exe").Hash.ToLowerInvariant()
+          if ($hash -ne 'd3071ce39899b58be6132dd3496c63bca0579983d223ff37189eda060aaefb22') { throw "1.0.56 installer hash mismatch: $hash" }
+          $setup = Start-Process -FilePath "$dir\Setup.exe" -ArgumentList '/S','/D=C:\ApexCareerSim1056' -PassThru
+          if (-not $setup.WaitForExit(1200000)) {
+            Stop-Process -Id $setup.Id -Force
+            throw '1.0.56 installer did not finish within 20 minutes.'
+          }
+          if ($setup.ExitCode -ne 0) { throw "1.0.56 installer exited $($setup.ExitCode)" }
+          if (-not (Test-Path 'C:\ApexCareerSim1056\resources\app.asar')) { throw '1.0.56 install is missing resources\app.asar' }
       - name: Build current unpacked app
         shell: bash
         run: |
