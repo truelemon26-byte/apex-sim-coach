@@ -49,11 +49,11 @@ describe('A4 sponsors', () => {
     for (const s of story) { expect(settable.has(s.requiresFlag!), s.id).toBe(true); expect(STORY_FLAG_LABEL[s.requiresFlag!], s.id).toBeTruthy() }
   })
   it('unlock rules: licence grade first, story flag second; locked storyline deals never appear in the inbox', () => {
-    const tel = SPONSORS.find((s) => s.id === 'telemetrix')!
+    const tel = SPONSORS.find((s) => s.id === 'rw-bosch')!
     expect(() => signSponsor(career(), tel.id)).toThrow(/storyline/)
     const top = SPONSORS.find((s) => sponsorTier(s) === 4 && !s.requiresFlag)!
     expect(() => signSponsor(career(), top.id)).toThrow(/licence/)
-    expect(buildInbox(career()).some((e) => e.id === 'offer:sponsor:telemetrix')).toBe(false)
+    expect(buildInbox(career()).some((e) => e.id === 'offer:sponsor:rw-bosch')).toBe(false)
     const flagged = career({ story: { v: 1, act: 1, seen: [], pending: [], flags: { dataDriven: true }, meters: { teamTrust: 50, sponsorMorale: 50, rivalIntensity: 30, pressRep: 50 }, dilemmas: {} } })
     expect(signSponsor(flagged, tel.id).sponsors.some((s) => s.id === tel.id)).toBe(true)
   })

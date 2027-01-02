@@ -52,6 +52,8 @@ export class TelemetryManager {
   detected: SimId | null = null
   private detectTimer: NodeJS.Timeout | null = null
   private idleTimer: NodeJS.Timeout | null = null
+  /** True while a career session is running: unused sims and process scans back off. */
+  sessionLive = false
   activeSource: SimId | null = null
   /** v1.5.33 capture health (frames, rate, repairs, errors, reconnects) for the log and the status line. */
   readonly health = new TelemetryHealth()
@@ -162,7 +164,8 @@ export class TelemetryManager {
     }
     const now = performance.now()
     if (now - this.healthLoggedAt > 30000) { this.healthLoggedAt = now; log.telem('health', this.health.snapshot()) }
-    if (now - this.telemSampleAt > 5000) {
+    const sampleEvery = this.sessionLive ? 30000 : 5000
+    if (now - this.telemSampleAt > sampleEvery) {
       const hz = this.telemSampleAt ? +(this.telemFrames / ((now - this.telemSampleAt) / 1000)).toFixed(1) : 0
       log.telem('sample', { sim: f.sim, source, hz, status, lap: f.lap, completed: Math.max(0, (f.lap ?? 1) - 1), numberOfLaps: f.numberOfLaps ?? null, car: f.car, speed: Math.round(f.speed ?? 0), timeLeft: f.sessionTimeLeft, inPit: !!f.inPit, inPitLane: !!f.inPitLane, flag: f.flag ?? null, paused: !!f.paused, track: f.track })
       log.perf('telemetry', { sim: f.sim, source, hz, frames: this.telemFrames })
@@ -194,7 +197,23 @@ export class TelemetryManager {
     if (this.settings.autoDetect) {
       const scan = () => this.scanProcesses()
       scan()
-      this.detectTimer = setInterval(scan, 5000)
+      if (!this.sessionLive) this.detectTimer = setInterval(scan, 5000)
+    }
+  }
+
+  /** Call when Assetto Corsa starts or the session ends. Capture stays on; background sims go quiet. */
+  setSessionLive(live: boolean) {
+    this.sessionLive = live
+    // A career launch is Assetto Corsa even before the process scan notices acs.exe.
+    const active = !live ? null : (this.detected === 'ac' || this.detected === 'acc' || !this.detected ? 'acc' : this.detected)
+    for (const a of this.adapters) a.setQuiet?.(live && !!active && a.id !== active)
+    if (this.detectTimer) {
+      clearInterval(this.detectTimer)
+      this.detectTimer = null
+      if (this.settings.autoDetect && !live) {
+        const scan = () => this.scanProcesses()
+        this.detectTimer = setInterval(scan, 5000)
+      }
     }
   }
 
@@ -244,6 +263,7 @@ export class TelemetryManager {
   }
 
   private scanProcesses() {
+    if (this.sessionLive) return
     if (process.platform !== 'win32') return
     // v1.5.33: a hung tasklist must not pile up; a big process list must not overflow the buffer
     execFile('tasklist', ['/fo', 'csv', '/nh'], { windowsHide: true, timeout: 8000, maxBuffer: 8 * 1024 * 1024 }, (err, out) => {
@@ -268,6 +288,7 @@ export class TelemetryManager {
         // v1.5.33: AC has gone. Drop its shared memory so its last page is never replayed as live data.
         if ((this.detected === 'ac' || this.detected === 'acc') && found !== this.detected) for (const a of this.adapters) if (a instanceof AccAdapter) a.simGone()
         this.detected = found; this.ev.detected(found)
+        if (this.sessionLive) this.setSessionLive(true)
       }
     }
   }

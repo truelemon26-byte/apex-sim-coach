@@ -13,7 +13,7 @@ export const STRUGGLING: SimDriver = { name: 'struggling', position: (r) => 9 + 
 export const STRONG: SimDriver = { name: 'strong', position: (r) => 1 + Math.floor(r() * 4), incidents: (r) => (r() < 0.7 ? 0 : 1), spreadOk: (r) => r() < 0.6 }
 
 export function nextTierGoal(series: SeriesId) {
-  const t2 = Math.min(...CAREER_CARS.filter((c) => c.series === series && c.tier === 2).map((c) => c.price))
+  const t2 = Math.min(...CAREER_CARS.filter((c) => c.series === series && c.tier === 2 && c.price > 0).map((c) => c.price))
   return t2 + LICENCES.find((l) => l.id === (series === 'rally' ? 'rally-club' : 'club'))!.price
 }
 
@@ -24,10 +24,10 @@ export function simulate(o: { series: SeriesId; driver: SimDriver; seasons: numb
   let t = Date.UTC(2027, 0, 4) // a Monday
   let st: CareerState = startCareer(emptyCareer(), new Date(t).toISOString())
   st = buyGarage(st, 'lockup')
-  const car = [...CAREER_CARS].filter((c) => c.series === o.series && c.tier === 1).sort((a, b) => a.price - b.price)[0]
+  const car = [...CAREER_CARS].filter((c) => c.series === o.series && c.tier === 1 && c.price > 0).sort((a, b) => a.price - b.price)[0]
   st = buyCar(st, car)
   const startChange = st.credits
-  st = signSponsor(st, o.series === 'rally' ? 'dustdevil' : 'brakeline')
+  st = signSponsor(st, 'rw-demon')
   const tracks = STOCK_TRACKS.filter((x) => (o.series === 'kart' ? x.type === 'kart' : o.series === 'rally' ? x.type === 'hillclimb' || x.type === 'rallycross' : x.type === 'club'))
   const goal = nextTierGoal(o.series)
   let reachedAt: number | null = null

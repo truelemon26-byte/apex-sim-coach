@@ -304,7 +304,7 @@ export class JumpStartWatch {
       return this.current
     }
     const left = this.sawPenalty && pen != null ? Math.ceil(pen) : null
-    this.current = { phase: 'held', message: left != null ? `${JUMP_HELD} · ${left}s` : JUMP_HELD }
+    this.current = { phase: 'held', message: `${JUMP_HELD} · ${left ?? 15}s` }
     return this.current
   }
 }

@@ -65,7 +65,7 @@ describe('showroom colour categories', () => {
     expect(classifyPart(mesh('EXT_Akrapovic_Exhaust', 'geo_exhaust_sub1_leftside'))).toBe('skip')
     expect(classifyPart(mesh('ext_chrome', 'EXT_CHROME'))).toBe('trim')
     expect(classifyPart(mesh('black', 'joint_cover'))).toBe('skip')
-    expect(classifyPart(mesh('chassis', 'CHASSIS'))).toBe('skip')
+    expect(classifyPart(mesh('chassis', 'CHASSIS'))).toBe('chassis')
   })
 
   it('ignores parent names and plate-holder screws', () => {
@@ -89,10 +89,10 @@ describe('showroom colour categories', () => {
     expect(classifyPart(mesh('wccarbody', 'Object001', '205Maxi.dds'))).toBe('exterior')
     expect(classifyPart(mesh('skin', 'kart_skin', 'skin_ao.dds'))).toBe('exterior')
     expect(classifyPart(mesh('quattro_rims', 'RIM_RF', 'Exterior_rim_diff.dds', 'ksCarPaintSimple'))).toBe('alloys')
-    expect(classifyPart(mesh('Proto_PaintedMetal', 'chassis', 'chassis_color.dds'))).toBe('exterior')
+    expect(classifyPart(mesh('Proto_PaintedMetal', 'chassis', 'chassis_color.dds'))).toBe('chassis')
     expect(classifyPart(mesh('Proto_Fiberglass', 'sidepod', 'color_yellow.dds'))).toBe('exterior')
     expect(classifyPart(mesh('st_wheel_metal_material', 'STEER', 'metal.png'))).not.toBe('alloys')
-    expect(classifyPart(mesh('chassis', 'CHASSIS'))).toBe('skip')
+    expect(classifyPart(mesh('chassis', 'CHASSIS'))).toBe('chassis')
   })
 })
 

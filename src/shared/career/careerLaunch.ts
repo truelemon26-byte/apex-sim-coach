@@ -9,7 +9,10 @@ import type { CarLink } from './mapping'
 import type { SimMapping } from './catalog'
 import { idForStage } from './mapping'
 import type { PoolTrack } from './tracks'
-import type { BalanceOptions } from './balance'
+import { balanceForSeries, type BalanceOptions } from './balance'
+import { juniorRoundModel, oneMakeSeries } from './juniorSpec'
+import { isFourByFour } from './fourByFour'
+import { FOUR_BY_FOUR_CAPS } from './balance'
 import { buildGrid, type GridEntry, type GridPlan, type InstalledAcCar } from './grid'
 import { activeRivalName, isAwayRegion } from './fieldSetup'
 import { aiLevelFor, careerAggressionOffset, careerAiLevel, rosterFor, type RivalChallenge, profileByName } from './rivals'
@@ -27,6 +30,7 @@ import { upgradeLaunchFor, type BuildPhilosophy } from './upgradeSystem'
 import { EVENT_SESSION_NAME, eventFormatFor, raceLapsForRound, raceSessionLabel, stageLabel } from './eventFormat'
 import { calendarDate, roundConditions } from './calendar'
 import { challengeTimeOfDay, conditionsFor } from './conditions'
+import { isRallySeries } from './fourByFour'
 
 export const DEFAULT_TIME_MIN = 14 * 60
 const hash = (s: string) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0 }
@@ -152,10 +156,14 @@ export function specForRound(st: CareerState, season: Season, round: Round, kind
   const solo = kind === 'stage'
   // v1.5.5: the whole field runs the player's upgrade-stage spec (stageSpec.ts); AI strength does not move with the stage
   const ss = stageSpecFor(st, stage, o.model)
-  const grid = solo ? { entries: [], distinctModels: 0, duplicated: false, poolSize: o.pool.length } : buildGrid({ series: season.series, playerModel: o.model, playerSkin: o.skin, pool: o.pool, installed: o.installed, rivals, size: Math.min(maxAi, rivals.length), suggested, eventId, aggressionOffset: careerAggressionOffset(st), trackType: round.track.type, balance: o.balance, teamIds: season.teams ? paired.map((x) => x.teamId) : undefined, playerTeam: season.playerTeam, stageNote: stageNoteFor(st, season, stage, o.model), stageModel: ss.stageModel, ...fieldSetupFor(st, season, ss.stageRestrictorPct, o.fixture) })
+  const junior = oneMakeSeries(season.series)
+  const gridModel = junior ? juniorRoundModel(season.series, Math.max(0, (round.index ?? 1) - 1), o.model, o.installed.map((c) => c.id)) : o.model
+  const mate = season.playerTeam ? season.rivals.find((r) => r.teamId === season.playerTeam) : undefined
+  const teammateStance = mate ? (season.points >= mate.points ? 'lead' as const : 'chase' as const) : undefined
+  const grid = solo ? { entries: [], distinctModels: 0, duplicated: false, poolSize: o.pool.length } : buildGrid({ series: season.series, playerModel: gridModel, playerSkin: o.skin, pool: junior ? [gridModel] : o.pool, installed: o.installed, rivals, size: Math.min(maxAi, rivals.length), suggested: season.series === 'f3' ? Math.max(70, suggested - 2) : suggested, eventId, aggressionOffset: careerAggressionOffset(st), trackType: round.track.type, balance: balanceForSeries(season.series, o.balance), teamIds: season.teams ? paired.map((x) => x.teamId) : undefined, playerTeam: season.playerTeam, teammateStance, oneMake: junior || undefined, stageNote: stageNoteFor(st, season, stage, gridModel), stageModel: ss.stageModel, ...fieldSetupFor(st, season, ss.stageRestrictorPct, o.fixture) })
   // v1.5.11: the round's calendar date sets the season; Pure renders the season's weather (CSP weather type), lit for day / dusk / night.
   const cond = roundConditions(season, round, kind, o.weathers)
-  const weather = cond.weather.preset ?? pickWeather(o.weathers, eventId, season.series === 'rally')
+  const weather = cond.weather.preset ?? pickWeather(o.weathers, eventId, isRallySeries(season.series))
   if (!weather) throw new Error('No weather presets found in your AC content/weather folder.')
   // v1.5.4: unrepaired damage carried from earlier sessions costs power (drag, misalignment, cooling) until it is repaired
   const damagePenalty = o.fixture ? 0 : damageRestrictor(damageOf(st.cars.find((c) => c.uid === season.carUid)))
@@ -173,13 +181,15 @@ export function specForRound(st: CareerState, season: Season, round: Round, kind
   const startingPosition = kind === 'race' ? (round.qualiForfeit ? grid.entries.length + 1 : round.qualifying?.position ?? grid.entries.length + 1) : undefined
   const tag = { kind: (solo ? 'stage' : 'weekend') as 'stage' | 'weekend', id: `${round.id}:${kind}${solo ? `:${o.stageIndex ?? 0}` : ''}`, label: `${round.track.name} — ${solo ? stageLabel(o.stageIndex ?? 0) : kind === 'race' ? raceSessionLabel(format) : kind}`, fixture: o.fixture }
   const spec: LaunchSpec = {
-    tag, session: weekendSessionKind(kind), car: { model: o.model, skin: o.skin }, track: { folder: round.track.folder, layout: round.track.layout ?? null }, driverName: o.driverName,
+    tag, session: weekendSessionKind(kind), car: { model: gridModel, skin: o.skin }, track: { folder: round.track.folder, layout: round.track.layout ?? null }, driverName: o.driverName,
     grid: grid.entries, aiLevel: suggested, laps: kind === 'race' ? raceLapsForRound(season, round, ev.raceLaps) : undefined,
     sessionName: solo ? EVENT_SESSION_NAME.stage : kind === 'race' ? EVENT_SESSION_NAME[format] : undefined,
     durationMin: kind === 'practice' ? sessionMinutes(o.practiceMin, DEFAULT_PRACTICE_MIN) : kind === 'qualifying' ? sessionMinutes(o.qualifyingMin, DEFAULT_QUALIFYING_MIN) : solo ? 10 : undefined,
     weather, timeMin: cond.startMin, ...(cond.timeMult !== 1 ? { timeMult: cond.timeMult } : {}), ambientC: cond.ambientC, roadC: cond.roadC, conditions: cond,
-    penalties: true, jumpStartPenalty: 1, fixedSetup: false, startingPosition, trackType: round.track.type,
-    player: { ballastKg: (grid.balance?.player.applied.ballastKg ?? 0) + bop.ballastKg + engBallast, restrictorPct: Math.min(12, (grid.balance?.player.applied.restrictorPct ?? 0) + damagePenalty + wearPenalty + bop.restrictorPct + mapAdd + eng.add) },
+    penalties: false, jumpStartPenalty: 1, fixedSetup: false, startingPosition, trackType: round.track.type,
+    player: { ballastKg: (grid.balance?.player.applied.ballastKg ?? 0) + bop.ballastKg + engBallast, restrictorPct: Math.min(isFourByFour(season.series) ? FOUR_BY_FOUR_CAPS.restrictorPct : 12, (grid.balance?.player.applied.restrictorPct ?? 0) + damagePenalty + wearPenalty + bop.restrictorPct + mapAdd + eng.add) },
+    ...(isFourByFour(season.series) ? { balanceCaps: { ballastKg: FOUR_BY_FOUR_CAPS.ballastKg, restrictorPct: FOUR_BY_FOUR_CAPS.restrictorPct } } : {}),
+    ...(junior ? { oneMake: true } : {}),
     ...(damagePenalty ? { damagePenaltyPct: damagePenalty } : {}),
     ...(up.pi ? { upgrade: { pi: up.pi.pi, cap: up.pi.cap, overPi: up.pi.bop.overPi, bopBallastKg: bop.ballastKg, bopRestrictorPct: bop.restrictorPct, philosophy: up.philosophy, wearPct: up.health?.wear ?? 0, wearPenaltyPct: wearPenalty, mapRestrictorPct: o.fixture || oneMake ? 0 : up.mapRestrictorPct, rdReliefPct: up.rdReliefPct, notes: up.notes } } : {}),
     stageRestrictorPct: ss.stageRestrictorPct,

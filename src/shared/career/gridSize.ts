@@ -7,7 +7,7 @@
 import type { CareerState } from './engine'
 import type { SeriesId } from './catalog'
 
-export const CLUBMAN_SERIES: SeriesId[] = ['hothatch', 'vwclub', 'touring']
+export const CLUBMAN_SERIES: SeriesId[] = ['hothatch', 'vwclub', 'touring', 'transit']
 export const isClubmanLeague = (series: SeriesId | string, tier: number) => tier === 1 && (CLUBMAN_SERIES as string[]).includes(series)
 
 /** Minimum grid on low-end PCs: 5 cars including Liam (4 AI) in Clubman / independent grids; team leagues round up to 6 (3 teams of 2). */
@@ -91,5 +91,5 @@ export function fitToPitboxes(drivers: number, pitboxes: number | undefined, tea
 }
 
 /** Fictional team names for team leagues. */
-export const TEAM_NAMES = ['Redline Racing', 'Northgate Motorsport', 'Blackwater Engineering', 'Apex Junior Team', 'Kestrel Racing', 'Silverstone Lane Motorsport', 'Vortex Competition', 'Harbour Works Racing', 'Granite Peak Motorsport', 'Crossfire Racing', 'Orbital Racing Team', 'Ironbridge Motorsport', 'Saltire Racing', 'Halcyon GP', 'Thornfield Racing']
+export const TEAM_NAMES = ['Team Dynamics', 'West Surrey Racing', 'Motorbase Performance', 'PREMA Racing', 'ART Grand Prix', 'Hitech', 'MP Motorsport', 'Trident', 'Team WRT', 'Manthey Racing', 'AF Corse', 'Iron Lynx', 'Akkodis ASP', 'Garage 59', 'M-Sport']
 export interface Team { id: string; name: string; colour: string }

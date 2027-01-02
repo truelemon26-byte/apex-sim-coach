@@ -58,7 +58,7 @@ export function Hub() {
                 {next && <div style={{ fontSize: 14, marginTop: 10 }}>{new Date(next.date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })} · {next.status === 'entered' ? 'Entered' : 'Not entered yet'}</div>}
                 <div className="row" style={{ gap: 8, marginTop: 16 }}>
                   {next ? <button className="btn primary" onClick={() => go('weekend', next.id)}><Flag size={14} /> Race weekend</button> : <button className="btn primary" onClick={() => go(st.cars.length ? 'season' : 'dealer')}>{st.cars.length ? 'Plan a season' : 'Dealership'}</button>}
-                  <button className="btn" data-testid="hub-calendar" onClick={() => go('calendar')}><CalendarDays size={14} /> Calendar</button>
+                  <button className="btn" data-testid="hub-calendar" onClick={() => go('season')}><CalendarDays size={14} /> Season planner</button>
                 </div>
               </div>
               <div style={{ position: 'absolute', right: 18, top: 18, textAlign: 'right', padding: 12, borderRadius: 14, background: 'rgba(5,6,10,0.6)', backdropFilter: 'blur(6px)' }}>
@@ -75,7 +75,7 @@ export function Hub() {
           {cap && <span className="chip amber" data-testid="hub-bays">{cap.name} · {cap.used}/{cap.capacity} bays</span>}
           <span className="chip">{st.stats.races} races · {st.stats.podiums} podiums · {st.stats.wins} wins</span>
           <span className="chip violet">Reputation {st.reputation}</span>
-          <button className="chip cyan" data-testid="hub-calendar-date" onClick={() => go('calendar')} style={{ cursor: 'pointer' }}><CalendarDays size={12} /> {fmtDay(calendarDate(st), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}{next && season ? ` · R${next.index} ${TIME_OF_DAY_LABEL[nightPlanFor(season, next).timeOfDay]}` : ''}</button>
+          <button className="chip cyan" data-testid="hub-calendar-date" onClick={() => go('season')} style={{ cursor: 'pointer' }}><CalendarDays size={12} /> {fmtDay(calendarDate(st), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}{next && season ? ` · R${next.index} ${TIME_OF_DAY_LABEL[nightPlanFor(season, next).timeOfDay]}` : ''}</button>
           <button className="chip" data-testid="hub-driver-chip" onClick={() => go('driver')} style={{ cursor: 'pointer' }}>3D driver: {driver3d.name}</button>
           {lockedDrivers.map((r) => <span key={r.def.id} className="row" style={{ gap: 6 }} data-testid={`hub-locked-driver-${r.def.id}`}><span className="chip amber">Locked driver: {r.def.name} · {r.status.hint.split(':')[0]}</span><LegendLink cardId={r.status.cardId} label="Go to challenge" /></span>)}
         </div>
@@ -89,7 +89,7 @@ export function Hub() {
           <CardHead icon={<Trophy size={16} />} title="Standings" right={<button className="btn sm" onClick={() => go('season')}>Full table</button>} />
           {season ? standings(season).slice(0, 8).map((r, i) => (
             <motion.div key={r.id} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04 }} className="row spread" style={{ padding: '6px 4px', fontSize: 14, fontWeight: r.id === 'me' ? 900 : 500, color: r.id === 'me' ? 'var(--accent)' : undefined, borderBottom: '1px solid var(--line)' }}>
-              <span><span className="mono" style={{ display: 'inline-block', width: 30, fontWeight: 900 }}>{i + 1}</span><span style={{ display: 'inline-block', width: 4, height: 14, borderRadius: 2, background: r.colour, margin: '0 8px -2px 0' }} />{r.id === 'me' ? driverName : r.name}{r.team && <span className="dim" style={{ fontSize: 11.5, fontWeight: 500, marginLeft: 6 }}>{r.team}</span>}{r.id !== 'me' && <span style={{ marginLeft: 6 }}><PersonaChips name={r.name} compact /></span>}</span><span className="mono">{r.points}</span>
+              <span><span className="mono" style={{ display: 'inline-block', width: 30, fontWeight: 900 }}>{i + 1}</span><span style={{ display: 'inline-block', width: 4, height: 14, borderRadius: 2, background: r.colour, margin: '0 8px -2px 0' }} />{r.id === 'me' ? driverName : r.name}{r.team && <span className="dim" style={{ fontSize: 11.5, fontWeight: 500, marginLeft: 6 }}>{r.team}</span>}{r.id !== 'me' && <span style={{ marginLeft: 6 }}><PersonaChips name={r.name} compact /></span>}</span><span className="mono">{r.points}{r.penalty ? ` (${r.penalty > 0 ? '+' : ''}${r.penalty})` : ''}</span>
             </motion.div>
           )) : <div className="dim" style={{ fontSize: 13 }}>Standings appear once a season starts.</div>}
         </Card>

@@ -7,9 +7,10 @@
 import type { CarClass, CarEntry } from '../cars'
 import { carEligibleFor, isMakerClub } from './makerClubs'
 import type { AcCarSpecs } from '../cars/acData'
-import { balanceField, selectGridModels, BALANCE_DEFAULTS, BALANCE_CAPS, type Applied, type BalanceOptions, type FieldBalance, type Selection } from './balance'
+import { balanceField, selectGridModels, trimTo, BALANCE_DEFAULTS, BALANCE_CAPS, type Applied, type BalanceOptions, type FieldBalance, type Selection } from './balance'
 import { INDEX_FORMULA, rateAll, type CarRating } from './perf'
 import { SERIES, type CarGrade, type CareerCar, type SeriesId } from './catalog'
+import { isFourByFour } from './fourByFour'
 import type { CarLink } from './mapping'
 import { gridAiLevel, racecraftAggression, BAND_LABEL, type RivalBand, type RivalProfile } from './rivals'
 import { safeAiAggression } from './aiBraking'
@@ -36,6 +37,8 @@ export function classPool(series: SeriesId, careerCars: CareerCar[], links: Reco
     if (!carEligibleFor(series, c)) continue
     if ((c.grade ?? null) !== (grade ?? null)) continue
     for (const m of c.sims) if (m.sim === 'ac') for (const id of [...m.ids, ...Object.values(m.variants ?? {})]) if (id && have.has(id.toLowerCase())) ids.add(id.toLowerCase())
+    // A needs-install car joins the grid only when the loading scan has found its folder.
+    if (c.acFolderGuess && have.has(c.acFolderGuess.toLowerCase())) ids.add(c.acFolderGuess.toLowerCase())
     const l = links[c.id]
     if (l?.sim === 'ac' && have.has(l.carId.toLowerCase())) ids.add(l.carId.toLowerCase())
   }
@@ -100,6 +103,8 @@ export interface BuildGridOptions {
   teamIds?: (string | undefined)[]
   /** the player's team (his team-mate drives his car) */
   playerTeam?: string
+  /** lead = Liam is ahead of the team-mate, so the team-mate races less aggressively around him. chase = the team-mate races harder. */
+  teammateStance?: 'lead' | 'chase'
   /** identical cars for everybody (one-make cups): ballast 0, restrictor 0 */
   oneMake?: boolean
   /** shown on the briefing, e.g. "Stage 1 has no separate AC car, rated as the base car" */
@@ -133,8 +138,19 @@ export function buildGrid(o: BuildGridOptions): GridPlan {
   const ratings = rateAll(o.installed)
   const playerId = o.playerModel.toLowerCase()
   const sel = o.oneMake ? null : selectGridModels({ pool: o.pool, playerModel: o.playerModel, ratings, options: opt })
-  const pool = o.oneMake ? [playerId] : o.pool.length || sel?.models.length ? (sel?.models.length ? sel.models : o.pool) : [playerId]
-  const skinsOf = (m: string) => o.installed.find((c) => c.id === m)?.skins ?? []
+  let pool = o.oneMake ? [playerId] : o.pool.length || sel?.models.length ? (sel?.models.length ? sel.models : o.pool) : [playerId]
+  let forceOneMake = !!o.oneMake
+  if (isFourByFour(o.series) && !forceOneMake) {
+    const rated = [...new Set([playerId, ...o.pool.map((m) => m.toLowerCase())])].filter((id) => ratings.get(id)?.quality === 'measured' && ratings.get(id)?.index != null)
+    const slow = rated.length ? Math.min(...rated.map((id) => ratings.get(id)!.index!)) : null
+    const kept = slow == null ? rated : rated.filter((id) => {
+      const after = trimTo(ratings.get(id), slow, opt).indexAfter
+      return after != null && after <= slow * 1.015 + 0.05
+    })
+    if (kept.length >= 3) pool = kept
+    else { forceOneMake = true; pool = [playerId] }
+  }
+  const skinsOf = (m: string) => (o.installed.find((c) => c.id === m)?.skins ?? []).filter((s) => s.toLowerCase() !== 'apex_player')
   const used = new Map<string, Set<string>>()
   if (o.playerSkin) used.set(playerId, new Set([o.playerSkin]))
   const n = Math.min(o.size, o.rivals.length)
@@ -144,11 +160,11 @@ export function buildGrid(o: BuildGridOptions): GridPlan {
   let nextTeam = 0
   // v1.5.42: European / International: each independent driver gets the pool car that suits their style (cars spread before any repeats)
   const biasOf = (i: number) => carBiasOf(o.rivals[i])
-  const styled = o.styleCars && !o.oneMake && !o.teamIds?.some(Boolean)
+  const styled = o.styleCars && !forceOneMake && !o.teamIds?.some(Boolean)
     ? assignStyleCars(Array.from({ length: n }, (_, i) => biasOf(i)), pool.map((m) => { const c = o.installed.find((x) => x.id.toLowerCase() === m); return { model: m, bhp: c?.bhp ?? c?.specs?.ui?.bhp, weightKg: c?.weightKg ?? c?.specs?.ui?.weightKg } }))
     : null
   const modelFor = (i: number): string => {
-    if (o.oneMake) return playerId
+    if (o.oneMake || forceOneMake) return playerId
     const t = o.teamIds?.[i]
     if (t) {
       if (!teamModel.has(t)) teamModel.set(t, pool[nextTeam++ % pool.length])
@@ -161,7 +177,7 @@ export function buildGrid(o: BuildGridOptions): GridPlan {
   const entries: GridEntry[] = []
   for (let i = 0; i < n; i++) {
     const p = o.rivals[i]
-    const model = o.oneMake ? modelFor(i) : atStage(modelFor(i))
+    const model = forceOneMake ? modelFor(i) : atStage(modelFor(i))
     const taken = used.get(model) ?? new Set<string>()
     const skins = skinsOf(model)
     const free = skins.filter((s) => !taken.has(s))
@@ -174,12 +190,12 @@ export function buildGrid(o: BuildGridOptions): GridPlan {
     const aiAggression = safeAiAggression(rawAgg, { trackType: o.trackType, series: o.series, car: o.installed.find((c) => c.id === model) ?? null, model })
     const bias = biasOf(i)
     // v1.5.43: + the field's mid-season R&D packages (car only; AI_LEVEL below is untouched)
-    const rd = o.oneMake ? 0 : Math.max(0, Math.round(o.rdReliefPct ?? 0))
+    const rd = forceOneMake ? 0 : Math.max(0, Math.round(o.rdReliefPct ?? 0))
     const relief = fieldReliefPct(o.playerReliefPct ?? 0, bias) + rd
     const philosophy = o.playerPhilosophy ? aiPhilosophyFor(i, bias, o.playerPhilosophy, !!styled) : undefined
-    const aiPi = o.playerPi != null && o.piCap != null && !o.oneMake ? aiPiInBand(o.playerPi, o.piCap, `${o.eventId}|${p.name}`) : undefined
+    const aiPi = o.playerPi != null && o.piCap != null && !forceOneMake ? aiPiInBand(o.playerPi, o.piCap, `${o.eventId}|${p.name}`) : undefined
     const aiLevel = gridAiLevel(p, o.suggested, o.eventId, STYLE_PACE[style] ?? 0)
-    entries.push({ model, skin, driverName: p.name, aiLevel, aiAggression, aiAggressionRaw: rawAgg, style, carBias: bias, ...(relief ? { fieldReliefPct: relief } : {}), ...(rd ? { rdReliefPct: rd } : {}), ...(philosophy ? { philosophy } : {}), ...(aiPi != null ? { pi: aiPi } : {}), rivalId: p.id, band: p.band, duplicate: !o.oneMake && entries.some((e) => e.model === model && (!o.teamIds?.[i] || e.teamId !== o.teamIds[i])), ...(o.teamIds?.[i] ? { teamId: o.teamIds[i] } : {}) })
+    entries.push({ model, skin, driverName: p.name, aiLevel, aiAggression, aiAggressionRaw: rawAgg, style, carBias: bias, ...(relief ? { fieldReliefPct: relief } : {}), ...(rd ? { rdReliefPct: rd } : {}), ...(philosophy ? { philosophy } : {}), ...(aiPi != null ? { pi: aiPi } : {}), rivalId: p.id, band: p.band, duplicate: !forceOneMake && entries.some((e) => e.model === model && (!o.teamIds?.[i] || e.teamId !== o.teamIds[i])), ...(o.teamIds?.[i] ? { teamId: o.teamIds[i] } : {}) })
   }
   // v1.5.42: the player's current rival races harder than everyone else on the grid while he is the rival (same AI_LEVEL)
   const ri = o.rivalName ? entries.findIndex((e) => e.driverName === o.rivalName) : -1
@@ -193,9 +209,21 @@ export function buildGrid(o: BuildGridOptions): GridPlan {
     e.aiAggression = Math.max(safeAiAggression(raw, ctx), Math.min(safeAiAggression(100, ctx), othersMaxSafe + 1))
     e.rival = true
   }
+  if (o.teammateStance && o.playerTeam) {
+    for (const e of entries) {
+      if (e.teamId !== o.playerTeam) continue
+      const raw = Math.max(0, Math.min(100, (e.aiAggressionRaw ?? e.aiAggression) + (o.teammateStance === 'lead' ? -12 : 10)))
+      const ctx = { trackType: o.trackType, series: o.series, car: o.installed.find((c) => c.id === e.model) ?? null, model: e.model }
+      e.aiAggressionRaw = raw
+      e.aiAggression = safeAiAggression(raw, ctx)
+    }
+  }
+  if (false) {
+    const e = entries[ri]
+  }
   // evening out: ballast/restrictor on cars above the target; the player is the reference unless equalise-all is on
   const playerR = ratings.get(playerId)
-  const fb = o.oneMake ? null : balanceField({ player: playerR, ai: entries.map((e) => ratings.get(e.model)), options: opt })
+  const fb = forceOneMake ? null : balanceField({ player: playerR, ai: entries.map((e) => ratings.get(e.model)), options: opt })
   entries.forEach((e, i) => {
     const r = ratings.get(e.model)
     const a = fb?.ai[i]
@@ -208,12 +236,12 @@ export function buildGrid(o: BuildGridOptions): GridPlan {
   const distinct = new Set(entries.map((e) => e.model)).size
   const duplicated = entries.some((e) => e.duplicate)
   const narrowed = !!sel && sel.models.length < new Set(o.pool.map((m) => m.toLowerCase())).size
-  const hint = o.oneMake ? undefined : !o.pool.length
+  const hint = forceOneMake ? undefined : !o.pool.length
     ? `No other installed ${label} cars found — the grid uses your own car in different skins. Install more ${label} cars from the mod list.`
     : pool.length < Math.min(n, 4) || duplicated ? `Only ${pool.length} installed ${label} car${pool.length > 1 ? 's' : ''}${narrowed ? ' match your car’s performance' : ''} — some are duplicated in different skins. Install more ${label} cars from the mod list.` : undefined
-  const mode: GridBalance['mode'] = o.oneMake ? 'one-make' : fb!.mode
+  const mode: GridBalance['mode'] = forceOneMake ? 'one-make' : fb!.mode
   const playerApplied: Applied = fb?.player ?? { ballastKg: 0, restrictorPct: 0, index: playerR?.index ?? null, indexAfter: playerR?.index ?? null, quality: playerR?.quality ?? 'none' }
-  const notes = [...(sel?.notes ?? []), ...(fb?.notes ?? []), ...(o.oneMake ? ['One-make cup: identical cars for everybody, ballast 0 and restrictor 0 on every car, yours included.'] : []), ...(o.stageNote ? [o.stageNote] : [])]
+  const notes = [...(sel?.notes ?? []), ...(fb?.notes ?? []), ...(forceOneMake ? ['One-make grid: identical cars for everybody, ballast 0 and restrictor 0 on every car, yours included.'] : []), ...(o.stageNote ? [o.stageNote] : [])]
   const balance: GridBalance = {
     mode, options: opt, toleranceUsed: sel?.toleranceUsed ?? opt.tolerancePct, widened: sel?.widened ?? false, fallback: sel?.fallback ?? false, reference: sel?.reference ?? null,
     target: fb?.target ?? null, player: { model: playerId, rating: playerR, applied: playerApplied, stageNote: o.stageNote }, spreadBeforePct: fb?.spreadBeforePct ?? 0, spreadAfterPct: fb?.spreadAfterPct ?? 0,

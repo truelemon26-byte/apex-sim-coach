@@ -63,7 +63,7 @@ describe('v1.5.9 manufacturer clubs', () => {
     for (const c of MAKER_CLUBS) {
       const installed = CATALOG.flatMap((car) => car.sims.filter((m) => m.sim === 'ac').flatMap((m) => m.ids)).map((id) => ({ id: id.toLowerCase(), cls: 'gt3' as never, skins: [] }))
       const pool = classPool(c.id, CATALOG, {}, installed)
-      const brandIds = new Set(CATALOG.filter((car) => (c.cars as readonly string[]).includes(car.id)).flatMap((car) => car.sims.flatMap((m) => m.ids)).map((x) => x.toLowerCase()))
+      const brandIds = new Set(CATALOG.filter((car) => car.manufacturer === c.brand || (c.cars as readonly string[]).includes(car.id)).flatMap((car) => car.sims.flatMap((m) => m.ids)).map((x) => x.toLowerCase()))
       for (const id of pool) expect(brandIds.has(id), c.id + ' ' + id).toBe(true)
     }
   })
@@ -84,7 +84,7 @@ describe('v1.5.9 manufacturer clubs', () => {
   it('awardPrizeCar delivers the flagship, or pays resale when owned / no bay', () => {
     let st = buyGarage(startCareer(emptyCareer(), AT), 'lockup')
     const season = { id: 'season-x', number: 1, series: 'club-alfa-romeo' as SeriesId }
-    const prize = byId('rec-touring-alfa-romeo-155-ti-v6-1993')!
+    const prize = byId('road-alfa-gta')!
     const got = awardPrizeCar(st, season, AT, CATALOG)
     expect(got.cars.some((c) => c.carId === prize.id)).toBe(true)
     expect(got.credits).toBe(st.credits)

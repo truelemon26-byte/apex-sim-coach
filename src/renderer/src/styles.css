@@ -118,6 +118,28 @@ h3 { margin: 0; }
 /* v1.4.3: grid children may shrink below their content width (stops 1280×720 horizontal overflow) */
 .grid > * { min-width: 0; }
 .row { display: flex; gap: 12px; align-items: center; }
+.club-tile { transition: transform 0.18s ease, box-shadow 0.18s ease; }
+.dealer-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-top: 14px; }
+.dealer-filters label { display: grid; gap: 4px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); font-weight: 700; }
+.dealer-filters select { width: 100%; text-transform: none; letter-spacing: 0; font-weight: 600; }
+.dealer-bays { margin-top: 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,0.03); font-size: 13px; color: var(--text-2); }
+.dealer-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+.dealer-actions .btn { flex: 0 1 auto; max-width: 100%; white-space: normal; overflow: visible; }
+.dealer-entry { white-space: normal; max-width: 100%; }
+.club-tile:hover { transform: translateY(-4px); box-shadow: 0 0 0 1px rgba(255,255,255,0.18), 0 14px 28px rgba(0,0,0,0.42); }
+.tourney-hero { animation: tourney-in 0.45s ease both; }
+.tourney-hero:nth-child(2) { animation-delay: 0.06s; }
+.tourney-hero:nth-child(3) { animation-delay: 0.12s; }
+.tourney-hero:nth-child(4) { animation-delay: 0.18s; }
+.tourney-hero:nth-child(5) { animation-delay: 0.24s; }
+.tourney-hero img.ken { animation: ken 18s ease-in-out infinite alternate; }
+.tourney-hero:hover { transform: translateY(-3px); }
+@keyframes tourney-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes ken { from { transform: scale(1.04) translate3d(0, 0, 0); } to { transform: scale(1.1) translate3d(-1.5%, -1%, 0); } }
+@media (prefers-reduced-motion: reduce) {
+  .club-tile, .club-tile:hover, .tourney-hero, .tourney-hero img.ken, .tourney-hero:hover { animation: none; transform: none; transition: none; }
+}
+body.reduced .club-tile, body.reduced .tourney-hero, body.reduced .tourney-hero img.ken { animation: none; transform: none; transition: none; }
 .spread { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .glow-line { height: 1px; background: linear-gradient(90deg, transparent, rgba(255,45,85,0.5), transparent); margin: 14px 0; }
 

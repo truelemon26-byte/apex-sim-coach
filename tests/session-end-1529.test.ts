@@ -144,7 +144,7 @@ describe('jump start hold', () => {
     const w = new JumpStartWatch()
     expect(w.push(grid(1, 0.097))).toBeNull()
     const held = w.push({ time: 2, speed: 0, lap: 1, inPit: true, inPitLane: true, rpm: 0 })
-    expect(held?.message).toBe(JUMP_HELD)
+    expect(held?.message).toBe(`${JUMP_HELD} · 15s`)
     expect(w.note).toBe(JUMP_HELD)
     expect(w.push({ time: 3, speed: 0, lap: 1, inPit: true, rpm: 0 })?.phase).toBe('held')
     expect(w.push({ time: 24, speed: 3, lap: 1, inPit: true, rpm: 4000 })?.message).toBe(JUMP_CLEAR)
@@ -168,7 +168,7 @@ describe('jump start hold', () => {
     const w = new JumpStartWatch()
     w.push(grid(1, 0.05))
     w.push({ time: 2, speed: 0, lap: 1, inPit: true, rpm: 0 })
-    expect(w.push({ time: 10, speed: 0.2, lap: 1, inPit: false, rpm: 0 })?.message).toBe(JUMP_HELD)
+    expect(w.push({ time: 10, speed: 0.2, lap: 1, inPit: false, rpm: 0 })?.message).toBe(`${JUMP_HELD} · 15s`)
     expect(w.push({ time: 24, speed: 0, lap: 1, inPit: true, rpm: 1200 })?.message).toBe(JUMP_CLEAR)
   })
 
@@ -255,6 +255,6 @@ describe('reported version', () => {
   it('matches package.json', () => {
     const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }
     expect(APP_VERSION).toBe(pkg.version)
-    expect(APP_VERSION).toBe('1.0.54')
+    expect(APP_VERSION).toBe('1.0.57')
   })
 })

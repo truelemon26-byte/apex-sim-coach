@@ -12,17 +12,18 @@
 import { TEAMS, fmtCr, type TeamDef } from './catalog'
 import type { CareerState, Season } from './engine'
 import { storyOf } from './storyline'
+import { attitudePayFactor, currentAttitude, teamAttitude } from './driverAttitude'
 
 export interface TeammateDef { name: string; bio: string }
 export const TEAMMATES: Record<string, TeammateDef> = {
-  redline: { name: 'Jamie Corrigan', bio: 'Redline lifer: knows every kerb at Brands and every mechanic by name.' },
-  northern: { name: 'Elsa Lindgren', bio: 'Former karting champion from Gothenburg. Ruthless on the brakes.' },
-  gravelworks: { name: 'Hamish Baird', bio: 'Forestry-stage specialist who would rather be sideways.' },
-  apexworks: { name: 'Leon Achterberg', bio: 'The works team\'s benchmark driver. Beat him and people notice.' },
-  vortexgt: { name: 'Marisol Vega', bio: 'GT4 race winner moving up. Fast over one lap, relentless in traffic.' },
-  kestrel: { name: 'Oscar Pemberton', bio: 'Junior-formula prodigy with a famous surname and plenty to prove.' },
-  halcyon: { name: 'Anouk de Vries', bio: 'Endurance veteran: double stints at night are her speciality.' },
-  apexfactory: { name: 'Rafael Montoya-Reyes', bio: 'Factory star. The team is built around him, for now.' }
+  'rw-dynamics': { name: 'Gordon Shedden', bio: 'Team Dynamics driver. Knows every kerb and every mechanic by name.' },
+  'rw-wsr': { name: 'Colin Turkington', bio: 'West Surrey Racing. Ruthless on the brakes.' },
+  'rw-msport': { name: 'Elfyn Evans', bio: 'M-Sport. Forestry-stage specialist who would rather be sideways.' },
+  'rw-motorbase': { name: 'Ash Sutton', bio: 'Motorbase benchmark. Beat him and people notice.' },
+  'rw-wrt': { name: 'Dries Vanthoor', bio: 'Team WRT. Fast over one lap, relentless in traffic.' },
+  'rw-prema': { name: 'Oliver Bearman', bio: 'PREMA Racing. Junior-formula pace with plenty to prove.' },
+  'rw-manthey': { name: 'Kevin Estre', bio: 'Manthey Racing. Double stints at night are his speciality.' },
+  'rw-mercedes-f1': { name: 'George Russell', bio: 'Mercedes-AMG Petronas. The team is built around the result.' }
 }
 export const teammateFor = (teamId: string | null | undefined): TeammateDef | null => (teamId ? TEAMMATES[teamId] ?? null : null)
 const teamDef = (id: string | null | undefined): TeamDef | undefined => TEAMS.find((t) => t.id === id)
@@ -96,15 +97,17 @@ export function seatOffers(st: CareerState): SeatOffer[] {
     // v1.5.38 audit: the renewal is rated on your current pay but kept within 0.85×–2× the team's standard salary. It used
     // to compound (up to ×1.35 per season, plus +15% per negotiation) with no ceiling, so long careers inflated without limit.
     const prev = st.contract?.teamId === cur.id ? st.contract.salary : cur.salary
-    const base = Math.round(clampSalary(cur, prev * perf) / 50) * 50
+    const fit = attitudePayFactor(currentAttitude(st), teamAttitude(cur.id))
+    const base = Math.round(clampSalary(cur, prev * perf * fit) / 50) * 50
     const tk = talks[cur.id]
-    out.push({ id: cur.id, teamId: cur.id, teamName: cur.name, colour: cur.colour, kind: 'renewal', salary: tk?.salary ?? base, podiumBonus: tk?.podiumBonus ?? Math.round(cur.salary * 0.5 / 50) * 50, status: tk?.status ?? 'open', note: `Renewal after P${pos} in Season ${se.number}` })
+    out.push({ id: cur.id, teamId: cur.id, teamName: cur.name, colour: cur.colour, kind: 'renewal', salary: tk?.salary ?? base, podiumBonus: tk?.podiumBonus ?? Math.round(cur.salary * 0.5 * fit / 50) * 50, status: tk?.status ?? 'open', note: `Renewal after P${pos} in Season ${se.number}` })
   }
   const rate = pos <= 3 ? 3 : pos <= 6 ? 2 : pos <= 9 ? 1 : 0
   const others = TEAMS.filter((t) => t.id !== cur?.id && g >= t.minGrade).sort((a, b) => b.salary - a.salary).slice(0, rate)
   for (const t of others) {
     const tk = talks[t.id]
-    out.push({ id: t.id, teamId: t.id, teamName: t.name, colour: t.colour, kind: 'new', salary: tk?.salary ?? Math.round(t.salary * perf / 50) * 50, podiumBonus: tk?.podiumBonus ?? Math.round(t.salary * 0.4 / 50) * 50, status: tk?.status ?? 'open', note: `${t.name} rate your P${pos} season` })
+    const fit = attitudePayFactor(currentAttitude(st), teamAttitude(t.id))
+    out.push({ id: t.id, teamId: t.id, teamName: t.name, colour: t.colour, kind: 'new', salary: tk?.salary ?? Math.round(t.salary * perf * fit / 50) * 50, podiumBonus: tk?.podiumBonus ?? Math.round(t.salary * 0.4 * fit / 50) * 50, status: tk?.status ?? 'open', note: `${t.name} rate your P${pos} season` })
   }
   return out
 }

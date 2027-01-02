@@ -48,21 +48,22 @@ describe('S-class catalogue matches the real mod files', () => {
 
 describe('S-class pricing', () => {
   const nonS = CAREER_CARS.filter((c) => c.series === 'hothatch' && !c.grade)
-  it('every S-class car costs more than every other hot hatch, but only slightly (< +30% over the dearest)', () => {
-    const top = Math.max(...allCareerCars([]).filter((c) => c.series === 'hothatch' && !c.grade).map((c) => c.price))
-    expect(top).toBe(S_CLASS_PRICE_FLOOR)
+  it('S-class prices are real catalogue prices, not the old fictional ladder', () => {
+    const cars = allCareerCars([])
+    for (const c of S_CLASS_CARS) {
+      const live = cars.find((x) => x.id === c.id)!
+      expect(live.price).toBeGreaterThan(10000)
+      expect(live.manufacturer).toBeTruthy()
+      expect(live.downloadUrl).toMatch(/^https:\/\//)
+    }
     expect(nonS.length).toBeGreaterThan(5)
-    for (const c of S_CLASS_CARS) { expect(c.price).toBeGreaterThan(top); expect(c.price).toBeLessThan(top * 1.3) }
-  })
-  it('prices rise with power', () => {
-    const byPower = [...S_CLASS_CARS].sort((a, b) => a.specs!.bhp - b.specs!.bhp).map((c) => c.price)
-    expect(byPower).toEqual([...byPower].sort((a, b) => a - b))
   })
   it('can be bought like any other car (garage + credits), shows as a mod car in the mapping', () => {
-    let st = tx(startCareer(emptyCareer(), '2027-01-04T10:00:00Z'), 200000, 'prize', 'FIXTURE credits', 'fixture')
-    st = buyCar(buyGarage(st, 'unit'), S_CLASS_CARS[0])
+    let st = tx(startCareer(emptyCareer(), '2027-01-04T10:00:00Z'), 400000, 'prize', 'FIXTURE credits', 'fixture')
+    const scirocco = allCareerCars([]).find((c) => c.id === 'hh-s-scirocco-gts')!
+    st = buyCar(buyGarage(st, 'unit'), scirocco)
     expect(st.cars[0].carId).toBe('hh-s-scirocco-gts')
-    expect(st.cars[0].spent).toBe(29500)
+    expect(st.cars[0].spent).toBe(scirocco.price)
     const rows = mappingRows(S_CLASS_CARS[1], [], ['ac'])
     expect(rows[0].ownership).toBe('listed'); expect(rows[0].status).not.toBe('installed')
     const installed = mappingRows(S_CLASS_CARS[1], [{ sim: 'ac', id: 'as_toyota_yaris_gr', name: 'x', source: 'scanned' } as never], ['ac'])

@@ -36,9 +36,8 @@ import { Rivals } from './career/Rivals'
 import { About } from './career/About'
 import { TutorialButton } from '../components/career/CareerTutorial'
 import { Tryout } from './career/Tryout'
-import { CupPage } from './career/Cup'
+import { Tournaments } from './career/Tournaments'
 import { FreeRoam } from './career/FreeRoam'
-import { CalendarPage } from './career/CalendarPage'
 import { CareerEntry, SavesPanel } from '../components/career/Saves'
 import { useSlots } from '../lib/slots'
 import { tryoutPending, SLOT_COUNT } from '@shared/career'
@@ -53,7 +52,7 @@ const PAGE: Variants = { hidden: { opacity: 0, x: 40, filter: 'blur(6px)' }, sho
 
 const TABS: { id: CareerTab; label: string }[] = [
   { id: 'hub', label: 'Hub' }, { id: 'story', label: 'Storyline' }, { id: 'dealer', label: 'Dealership' }, { id: 'garage', label: 'Garage' }, { id: 'driver', label: 'Driver & kit' }, { id: 'helmets', label: 'Helmets' }, { id: 'licences', label: 'Licence centre' },
-  { id: 'calendar', label: 'Calendar' }, { id: 'season', label: 'Season planner & logistics' }, { id: 'weekend', label: 'Race weekend' }, { id: 'freeroam', label: 'Free Roam' }, { id: 'rivals', label: 'Rivals' }, { id: 'feed', label: 'Paddock Feed' }, { id: 'press', label: 'Press Room' }, { id: 'cup', label: 'Clubman Cup' }, { id: 'trophyroom', label: 'Trophy Room' }, { id: 'collectibles', label: 'Collectibles Room' }, { id: 'trophies', label: 'Trophies & unlocks' }, { id: 'team', label: 'Sponsors & teams' }, { id: 'ledger', label: 'Ledger' }, { id: 'mods', label: 'Mod dependencies' }, { id: 'halloffame', label: 'Hall of Fame' }, { id: 'saves', label: 'Saves' }, { id: 'tryout', label: 'Try-out & benchmark' }, { id: 'about', label: 'About & credits' }
+  { id: 'season', label: 'Season planner & logistics' }, { id: 'weekend', label: 'Race weekend' }, { id: 'freeroam', label: 'Free Roam' }, { id: 'rivals', label: 'Rivals' }, { id: 'feed', label: 'Paddock Feed' }, { id: 'press', label: 'Press Room' }, { id: 'cup', label: 'Tournaments' }, { id: 'trophyroom', label: 'Trophy Room' }, { id: 'collectibles', label: 'Collectibles Room' }, { id: 'trophies', label: 'Trophies & unlocks' }, { id: 'team', label: 'Sponsors & teams' }, { id: 'ledger', label: 'Ledger' }, { id: 'mods', label: 'Mod dependencies' }, { id: 'halloffame', label: 'Hall of Fame' }, { id: 'saves', label: 'Saves' }, { id: 'tryout', label: 'Try-out & benchmark' }, { id: 'about', label: 'About & credits' }
 ]
 
 export default function Career() {
@@ -63,14 +62,14 @@ export default function Career() {
   const ch = useChallenges((s) => s.st)
   // v1.5.2: after a reopen from the tray the Career opens on the saved / results tab
   const [restored] = useState(() => takeInitialCareerTab())
-  const [tab, setTab] = useState<CareerTab>((restored?.tab as CareerTab | null) ?? 'hub')
+  const [tab, setTab] = useState<CareerTab>(((restored?.tab === 'calendar' ? 'season' : restored?.tab) as CareerTab | null) ?? 'hub')
   const [sel, setSel] = useState<string | null>(restored?.sel ?? null)
   useEffect(() => { careerUi.tab = tab; careerUi.sel = sel }, [tab, sel])
   const { ask, modal } = useConfirm()
   useEffect(() => { if (loaded) claim(progress, ch) }, [loaded, progress, ch.passes])
   // v1.4.4: rescan AC content every time Career opens (diffed against what the career last saw)
   const scanContent = useCareer((s) => s.scanContent)
-  useEffect(() => { if (loaded && !api.screenshotMode) scanContent({ reason: 'Career opened' }).catch(() => {}) }, [loaded])
+  useEffect(() => { if (loaded && !api.screenshotMode) scanContent({ rescan: false, reason: 'Career opened' }).catch(() => {}) }, [loaded])
   useEffect(() => { const w = window as unknown as Record<string, unknown>; w.__apexCareerTab = (t: CareerTab, s?: string) => { setTab(t); setSel(s ?? null) } }, [])
   const go = (t: CareerTab, s?: string) => { setTab(t); setSel(s ?? null) }
   // v1.5.1: entry screen (Continue / Load / New career) once per app run when there is anything to continue
@@ -93,7 +92,7 @@ export default function Career() {
     : tab === 'saves' ? <SavesPanel onLoaded={() => setTab('hub')} />
     : tab === 'halloffame' ? <HallOfFame />
     : gated ? (pending || (st.started && tab === 'tryout') ? <Tryout /> : <Start />)
-    : tab === 'tryout' ? <Tryout /> : tab === 'hub' ? <Hub /> : tab === 'mods' ? <ModDependencies /> : tab === 'dealer' ? <Dealer /> : tab === 'garage' ? <GarageTab /> : tab === 'driver' ? <Driver /> : tab === 'helmets' ? <Helmets /> : tab === 'licences' ? <Licences /> : tab === 'season' ? <Season /> : tab === 'calendar' ? <CalendarPage /> : tab === 'weekend' ? <Weekend /> : tab === 'freeroam' ? <FreeRoam /> : tab === 'team' ? <Team /> : tab === 'story' ? <Storyline /> : tab === 'trophies' ? <Trophies /> : tab === 'trophyroom' ? <TrophyRoom /> : tab === 'collectibles' ? <CollectiblesRoom /> : tab === 'cup' ? <CupPage /> : tab === 'rivals' ? <Rivals /> : tab === 'feed' ? <PaddockFeed /> : tab === 'press' ? <PressRoom /> : tab === 'about' ? <About /> : <Ledger />
+    : tab === 'tryout' ? <Tryout /> : tab === 'hub' ? <Hub /> : tab === 'mods' ? <ModDependencies /> : tab === 'dealer' ? <Dealer /> : tab === 'garage' ? <GarageTab /> : tab === 'driver' ? <Driver /> : tab === 'helmets' ? <Helmets /> : tab === 'licences' ? <Licences /> : tab === 'season' || tab === 'calendar' ? <Season /> : tab === 'weekend' ? <Weekend /> : tab === 'freeroam' ? <FreeRoam /> : tab === 'team' ? <Team /> : tab === 'story' ? <Storyline /> : tab === 'trophies' ? <Trophies /> : tab === 'trophyroom' ? <TrophyRoom /> : tab === 'collectibles' ? <CollectiblesRoom /> : tab === 'cup' ? <Tournaments /> : tab === 'rivals' ? <Rivals /> : tab === 'feed' ? <PaddockFeed /> : tab === 'press' ? <PressRoom /> : tab === 'about' ? <About /> : <Ledger />
   return (
     <Ctx.Provider value={{ ask, go, sel }}>
       <MotionConfig reducedMotion={reduce ? 'always' : 'user'}>

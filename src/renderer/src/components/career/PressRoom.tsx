@@ -2,7 +2,9 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { Mic } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { answerInterview, fmtCr, pendingInterviews, scoreAnswer, type Interview } from '@shared/career'
+import { answerInterview, fmtCr, pendingInterviews, psychAnalysis, scoreAnswer, type Interview, type InterviewAnswer, type InterviewFacts } from '@shared/career'
+
+function awaitAnalysis(ans: InterviewAnswer, facts: InterviewFacts) { return psychAnalysis(ans, facts) }
 import { useCareer } from '../../lib/career'
 import { useApp } from '../../lib/store'
 import { announcePressRoom } from '../../lib/careerNarration'
@@ -44,7 +46,8 @@ function Session({ iv, onDone }: { iv: Interview; onDone: () => void }) {
         })}
       </div>
       {revealed[q.id] && sc && <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} style={{ padding: 12, borderRadius: 12, border: `1px solid ${sc.points >= 2 ? 'var(--green)' : sc.points < 0 ? 'var(--red, #ff5d5d)' : 'var(--line)'}`, fontSize: 13 }}>
-        <b>{sc.points >= 2 ? 'Landed' : sc.points >= 0 ? 'Mixed reaction' : 'Backfired'}</b> · {sc.reaction}{sc.credits + sc.sponsorBonus + sc.fanBonus ? <span style={{ color: 'var(--green)' }}> (+{fmtCr(sc.credits + sc.sponsorBonus + sc.fanBonus)})</span> : null}</motion.div>}
+        <b>{sc.points >= 2 ? 'Landed' : sc.points >= 0 ? 'Mixed reaction' : 'Backfired'}</b> · {sc.reaction}{sc.credits + sc.sponsorBonus + sc.fanBonus ? <span style={{ color: 'var(--green)' }}> (+{fmtCr(sc.credits + sc.sponsorBonus + sc.fanBonus)})</span> : null}
+        {ans && <div data-testid="press-analysis" style={{ marginTop: 8, lineHeight: 1.45 }}>{(awaitAnalysis(ans, iv.facts))}</div>}</motion.div>}
       <div className="row" style={{ gap: 8 }}>
         {!revealed[q.id] ? <button className="btn primary sm" disabled={!chosen} onClick={() => { playSfxEvent('press.answer'); setRevealed((x) => ({ ...x, [q.id]: true })) }}>Give this answer</button>
           : !last ? <button className="btn primary sm" onClick={() => setQi(qi + 1)}>Next question</button>

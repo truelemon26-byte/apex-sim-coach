@@ -3,11 +3,11 @@ import { BriefingExtras } from '../../components/career/BriefingExtras'
 import { BriefingBoard } from '../../components/career/BriefingBoard'
 import { AiDifficultyChart } from '../../components/career/AiDifficultyChart'
 import { Skull } from 'lucide-react'
-import { HARDCORE_BANNER, hardcoreRules, roundBadges, CIRCUIT_ONLY_LABEL, restrictionFor, CSP_DAMAGE_NOTE, buildPool, SERIES_GROUP, isCompleteCircuit } from '@shared/career'
+import { HARDCORE_BANNER, hardcoreRules, roundBadges, CIRCUIT_ONLY_LABEL, restrictionFor, CSP_DAMAGE_NOTE, buildPool, SERIES_GROUP, isCompleteCircuit, isRallySeries } from '@shared/career'
 import { isRetiredTrack } from '@shared/tracklib/retired'
 import { Car, Flag, Gamepad2, Headphones, Play, Rocket, Square, Timer, Users, Volume2 } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { BAND_LABEL, ENGINEER, EVENT_TIERS, NO_TWO_REAL, SERIES, TWO_REAL, twoRealPlanFor, acModelFor, briefing, briefingBoard, buildGrid, classify, debrief, ensureRoster, findRound, fmtCr, careerAiLevel, fitToPitboxes, balanceOptionsFrom, stageNoteFor, stageSpecFor, sessionMinutes, fieldSetupFor, DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, EVENT_FORMAT_LABEL, eventFormatFor, raceSessionLabel, stageLabel, type GridPlan, type SessionKind } from '@shared/career'
+import { BAND_LABEL, ENGINEER, EVENT_TIERS, NO_TWO_REAL, SERIES, TWO_REAL, twoRealPlanFor, acModelFor, briefing, briefingBoard, buildGrid, classify, debrief, ensureRoster, findRound, fmtCr, careerAiLevel, fitToPitboxes, balanceForSeries, juniorRoundModel, stageNoteFor, stageSpecFor, sessionMinutes, fieldSetupFor, DEFAULT_PRACTICE_MIN, DEFAULT_QUALIFYING_MIN, EVENT_FORMAT_LABEL, eventFormatFor, raceSessionLabel, stageLabel, type GridPlan, type SessionKind } from '@shared/career'
 import { Card, CardHead } from '../../components/ui'
 import { DriverPhoto } from '../../components/career/photos'
 import { HowLaunching } from '../../components/career/launch'
@@ -20,7 +20,8 @@ import { RaceIntro } from '../../components/career/fx'
 import { PracticeBreakdownPanel, StandingsPanel } from '../../components/career/sessionPanels'
 import { useCareer } from '../../lib/career'
 import { useApp } from '../../lib/store'
-import { speak } from '../../lib/voice'
+import { speak, speakSequence } from '../../lib/voice'
+import { spokenLine } from '@shared/voice/dialogue'
 import { stageSetup, useCtx } from './ctx'
 import { roundConditions } from '@shared/career'
 import { ConditionsCard } from '../../components/career/conditions'
@@ -34,7 +35,9 @@ export function Weekend() {
   const { st, cars, startSession, endSession, lastTable, enter, launchRound, acLaunch, gridPlans } = useCareer()
   const { sel, go } = useCtx()
   const carLib = useApp((s) => s.carLibrary)
-  const { profile, library, settings } = useApp()
+  const profile = useApp((s) => s.profile)
+  const library = useApp((s) => s.library)
+  const settings = useApp((s) => s.settings)
   const season = st.seasons.find((s) => !s.done) ?? st.seasons[st.seasons.length - 1]
   const round = (sel && findRound(st, sel)?.round) || season?.rounds.find((r) => r.status === 'entered') || season?.rounds.find((r) => r.status !== 'done') || season?.rounds[season.rounds.length - 1]
   const f = round ? findRound(st, round.id) : null
@@ -63,7 +66,12 @@ export function Weekend() {
       const sorted = [...f.season.rivals].sort((a, b) => (a.teamId === f.season.playerTeam ? -1 : 0) - (b.teamId === f.season.playerTeam ? -1 : 0) || (Number(a.teamId?.slice(2)) || 0) - (Number(b.teamId?.slice(2)) || 0))
       const paired = sorted.map((r) => ({ p: rs.rivalRoster.find((p) => p.series === f.season.series && p.name === r.name)!, teamId: r.teamId })).filter((x) => !!x.p)
       const rivals = paired.map((x) => x.p)
-      setGridPrev(buildGrid({ series: f.season.series, playerModel: model, playerSkin: own.activeSkin, pool, installed, rivals, size: Math.min(rivals.length, fitToPitboxes(f.season.rivals.length + 1, f.round.track.pitboxes, !!f.season.teams) - 1), suggested: careerAiLevel(st, f.season.tier, f.round.stage ?? own.stage, f.season.region), eventId: `${f.season.id}-${f.round.id}`, trackType: f.round.track.type, balance: balanceOptionsFrom(settings?.careerBalance), teamIds: f.season.teams ? paired.map((x) => x.teamId) : undefined, playerTeam: f.season.playerTeam, stageNote: stageNoteFor(st, f.season, f.round.stage ?? own.stage, model), stageModel: stageSpecFor(st, f.round.stage ?? own.stage, model).stageModel, ...fieldSetupFor(st, f.season, stageSpecFor(st, f.round.stage ?? own.stage, model).stageRestrictorPct) }))
+      const junior = f.season.series === 'f2' || f.season.series === 'f3' || f.season.series === 'transit'
+      const gridModel = junior ? juniorRoundModel(f.season.series, Math.max(0, (f.round.index ?? 1) - 1), model, installed.map((c) => c.id)) : model
+      const mate = f.season.playerTeam ? f.season.rivals.find((r) => r.teamId === f.season.playerTeam) : undefined
+      const teammateStance = mate ? (f.season.points >= mate.points ? 'lead' as const : 'chase' as const) : undefined
+      const suggested = careerAiLevel(st, f.season.tier, f.round.stage ?? own.stage, f.season.region)
+      setGridPrev(buildGrid({ series: f.season.series, playerModel: gridModel, playerSkin: own.activeSkin, pool: junior ? [gridModel] : pool, installed, rivals, size: Math.min(rivals.length, fitToPitboxes(f.season.rivals.length + 1, f.round.track.pitboxes, !!f.season.teams) - 1), suggested: f.season.series === 'f3' ? Math.max(70, suggested - 2) : suggested, eventId: `${f.season.id}-${f.round.id}`, trackType: f.round.track.type, balance: balanceForSeries(f.season.series, settings?.careerBalance), teamIds: f.season.teams ? paired.map((x) => x.teamId) : undefined, playerTeam: f.season.playerTeam, teammateStance, oneMake: junior || undefined, stageNote: stageNoteFor(st, f.season, f.round.stage ?? own.stage, gridModel), stageModel: stageSpecFor(st, f.round.stage ?? own.stage, gridModel).stageModel, ...fieldSetupFor(st, f.season, stageSpecFor(st, f.round.stage ?? own.stage, gridModel).stageRestrictorPct) }))
     }).catch(() => {})
     return () => { live = false }
   }, [round?.id, own?.uid, own?.activeSkin, settings?.careerBalance?.enabled, settings?.careerBalance?.tolerancePct, settings?.careerBalance?.ballast, settings?.careerBalance?.restrictor, settings?.careerBalance?.equalisePlayer])
@@ -91,7 +99,7 @@ export function Weekend() {
       ]}
       actions={<><button className="btn primary" onClick={() => go('season')}><Flag size={14} /> Open the calendar</button><button className="btn" onClick={() => go(st.cars.length ? 'garage' : 'dealer')}>{st.cars.length ? 'Your garage' : 'Dealership'}</button><button className="btn ghost" onClick={() => go('about')}>How launching works</button></>} />
   )
-  const rally = f.season.series === 'rally'
+  const rally = isRallySeries(f.season.series)
   const ev = EVENT_TIERS[f.season.tier - 1]
   const stage = round.stage ?? own.stage
   // v1.5.3: rally cars run timed stages; Clubman cars on street / rally roads run a full-length sprint vs the AI
@@ -140,7 +148,7 @@ export function Weekend() {
 
       <div style={{ display: 'grid', gap: 16, marginTop: 16 }}>
         <Card hover={false} style={{ padding: 18 }}>
-          <CardHead icon={<Headphones size={16} />} title={`Briefing · ${ENGINEER.name}${rally && st.staff.includes('codriver') ? ' & co-driver' : ''}`} right={<button className="btn sm" onClick={() => speak(b.speech, { priority: 'coach' })}><Volume2 size={13} /> Play</button>} />
+          <CardHead icon={<Headphones size={16} />} title={`Briefing · ${ENGINEER.name}${rally && st.staff.includes('codriver') ? ' & co-driver' : ''}`} right={<button className="btn sm" onClick={() => { const seq = spokenLine(rally ? 'brief.practice' : 'brief.race', { name: profile.name || 'Liam', track: round.track.name }); if (seq?.parts.length) speakSequence(seq.parts, 'coach'); else speak(b.speech, { priority: 'coach' }) }}><Volume2 size={13} /> Play</button>} />
           <BriefingBoard board={board} track={round.track} car={def} link={st.links[def.id]} stage={stage} skin={own.activeSkin} yourBest={round.qualifying?.best ?? round.practice?.best ?? null} />
           <div style={{ marginTop: 10, padding: '8px 10px', borderRadius: 12, background: 'rgba(53,242,154,0.06)', border: '1px solid rgba(53,242,154,0.25)' }} data-testid="briefing-csp-damage" title={CSP_DAMAGE_NOTE}>
             <div className="row" style={{ gap: 6, fontWeight: 700, fontSize: 12.5 }}><Gamepad2 size={14} color="var(--green)" /> Damage carries in from the Garage until you repair it</div>
@@ -282,11 +290,23 @@ export function Weekend() {
         </Card>
       )}
 
+      {round.stewards?.length ? (
+        <Card hover={false} style={{ padding: 18, marginTop: 16 }} data-testid="stewards-report">
+          <CardHead icon={<Flag size={16} />} title="Stewards’ report" right={<span className="dim" style={{ fontSize: 11 }}>Judged after the race · league points</span>} />
+          {round.stewards.map((o, i) => (
+            <div key={i} className="row spread" style={{ fontSize: 12.5, padding: '4px 0', borderTop: '1px solid var(--line)' }}>
+              <span>Lap {o.lap} · {o.note} · car {o.offender}{o.victim != null ? ` → car ${o.victim}` : ''}</span>
+              <span className="mono">{o.victim != null ? `−${o.points} / +${o.points}` : `−${o.points}`}</span>
+            </div>
+          ))}
+        </Card>
+      ) : null}
+
       <div style={{ marginTop: 16 }}><HowLaunching compact /></div>
 
       {db && round.result && (
         <Card hover={false} style={{ padding: 18, marginTop: 16 }}>
-          <CardHead icon={<Headphones size={16} />} title={`Engineering debrief · ${ENGINEER.name}`} right={<button className="btn sm" onClick={() => speak(db.speech, { priority: 'coach' })}><Volume2 size={13} /> Play</button>} />
+          <CardHead icon={<Headphones size={16} />} title={`Engineering debrief · ${ENGINEER.name}`} right={<button className="btn sm" onClick={() => { const seq = spokenLine('debrief.race', { name: profile.name || 'Liam', pos: round.result?.position ?? 0, where: 'ac', note: db.speech }); if (seq?.parts.length) speakSequence(seq.parts, 'coach'); else speak(db.speech, { priority: 'coach' }) }}><Volume2 size={13} /> Play</button>} />
           <div className="grid" style={{ gridTemplateColumns: '140px 1fr 260px', gap: 18, alignItems: 'center' }}>
             <DriverPhoto name={profile.name || 'Driver'} photo={st.driverPhoto} size={130} />
             <div>{db.lines.map((l, i) => <div key={i} style={{ fontSize: 13, padding: '4px 0', lineHeight: 1.5 }}>{l}</div>)}</div>

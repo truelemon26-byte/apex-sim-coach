@@ -47,7 +47,7 @@ describe('richer pre-recorded dialogue', () => {
     expect(picks[6]).not.toBe(picks[5])
   })
 
-  it('plays a name, a number and a shell in order, and Kokoro only fills the gaps', () => {
+  it('plays a name, a number and a shell in order, and leaves a missing segment silent', () => {
     resetDialogueMemory()
     const seq = spokenLine('call.pb', { name: 'Liam', time: 83.45 }, () => 0)
     expect(seq).toBeTruthy()
@@ -56,20 +56,20 @@ describe('richer pre-recorded dialogue', () => {
     expect(seq!.text).toContain('point')
     const plan = playbackPlan(seq!.parts, (id) => id === 'name.liam' || id.startsWith('val.n.') || id === 'val.point')
     expect(plan.map((p) => p.kind)).toContain('clip')
-    expect(plan.map((p) => p.kind)).toContain('kokoro')
+    expect(plan.map((p) => p.kind)).toContain('silent')
     const clips = plan.filter((p) => p.kind === 'clip').map((p) => p.id)
     expect(clips[0]).toBe('name.liam')
     expect(joinSpoken(seq!.parts)).toBe(seq!.text)
   })
 
-  it('leaves genuinely open debrief prose to Kokoro and keeps the shell', () => {
+  it('leaves genuinely open debrief prose silent and keeps the recorded shell', () => {
     resetDialogueMemory()
     const seq = spokenLine('debrief.first', { text: 'You braked early at the hairpin because the board moved.' }, () => 0)
     expect(seq).toBeTruthy()
     const plan = playbackPlan(seq!.parts, () => true)
     const open = plan.filter((p) => p.text.includes('hairpin'))
     expect(open).toHaveLength(1)
-    expect(open[0].kind).toBe('kokoro')
+    expect(open[0].kind).toBe('silent')
     expect(plan.some((p) => p.kind === 'clip')).toBe(true)
   })
 

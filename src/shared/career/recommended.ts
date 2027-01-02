@@ -3,7 +3,7 @@
 // acFolderGuess is null for almost every entry, so folder names are never invented — an entry with no
 // confident match stays "not found / unknown".
 import recRaw from './data/career-mods.json'
-import { isEnduranceTopCar, makerClubById, seriesPrizeCar, withClubs } from './makerClubs'
+import { carEligibleFor, isEnduranceTopCar, makerClubById, seriesPrizeCar, withClubs } from './makerClubs'
 import flaggedRaw from './data/career-mods-flagged.json'
 import { classifyCar, drivetrainOf, type CarEntry } from '../cars'
 import type { TrackEntry } from '../tracklib/library'
@@ -38,7 +38,7 @@ function tierFor(seriesId: SeriesId, tier: string, name: string): 1 | 2 | 3 {
 /** Career prices (AC¢) for recommended-list cars, by series and tier. */
 export const REC_PRICE: Record<SeriesId, Record<1 | 2 | 3, number>> = withClubs({
   kart: { 1: 6400, 2: 14500, 3: 30000 }, hothatch: { 1: 6800, 2: 15000, 3: 26000 }, vwclub: { 1: 6600, 2: 13000, 3: 19500 },
-  rally: { 1: 7200, 2: 22000, 3: 42000 }, touring: { 1: 28000, 2: 34000, 3: 42000 }, gt4: { 1: 52000, 2: 60000, 3: 68000 },
+  rally: { 1: 7200, 2: 22000, 3: 42000 }, transit: { 1: 6500, 2: 16500, 3: 22000 }, offroad: { 1: 14500, 2: 31000, 3: 52000 }, pickup: { 1: 18000, 2: 32000, 3: 48000 }, suv: { 1: 28000, 2: 42000, 3: 56000 }, touring: { 1: 28000, 2: 34000, 3: 42000 }, gt4: { 1: 52000, 2: 60000, 3: 68000 },
   gt3: { 1: 125000, 2: 140000, 3: 155000 }, supercar: { 1: 75000, 2: 92000, 3: 115000 }, hypercar: { 1: 175000, 2: 195000, 3: 225000 }, endurance: { 1: 190000, 2: 220000, 3: 250000 }, formula: { 1: 30000, 2: 65000, 3: 160000 }, f3: { 1: 38000, 2: 48000, 3: 58000 }, f2: { 1: 85000, 2: 95000, 3: 110000 }, f1: { 1: 165000, 2: 185000, 3: 210000 }
 })
 
@@ -54,7 +54,8 @@ export function loadRecommended(raw: unknown = recRaw): { recs: Rec[]; excluded:
     if (isFlagged(o)) { excluded++; return }
     // Install-required content with no Assetto World page is not shown. Stock Kunos is kept: it needs no download.
     const stock = /\(stock\)\s*$/i.test(o.name) || /^STOCK Kunos/i.test(o.notes ?? '')
-    if (!stock && !isAssettoWorldPage(o.url)) { excluded++; return }
+    const officialModPage = /(?:overtake\.gg|racedepartment\.com)\/downloads\//i.test(o.url)
+    if (!stock && !isAssettoWorldPage(o.url) && !officialModPage) { excluded++; return }
     const cleanName = o.name.replace(/\s*\(stock\)\s*$/i, '').trim()
     const cc = o.country ? countryCode(o.country) ?? o.country.toUpperCase() : undefined
     const reg: Area | undefined = o.region ?? areaOfCountry(cc)
@@ -112,6 +113,9 @@ export function recCars(recs: Rec[] = RECS, base: CareerCar[] = CAREER_CARS): Ca
     if (!existing) { byCore.set(core, c); continue }
     // Prefer touring over hothatch for Type R style, or higher tier, or first
     const prefer = (a: CareerCar, b: CareerCar) => {
+      const aNew = a.id.startsWith('aw-')
+      const bNew = b.id.startsWith('aw-')
+      if (aNew !== bNew) return aNew ? b : a
       if (a.series === 'touring' && b.series === 'hothatch') return a
       if (b.series === 'touring' && a.series === 'hothatch') return b
       return a.tier >= b.tier ? a : b
@@ -189,6 +193,8 @@ export function recSourceId(seriesId: SeriesId): SeriesId {
   const base = (makerClubById(seriesId)?.parent ?? seriesId) as SeriesId
   if (base === 'supercar' || base === 'hypercar') return 'gt3'
   if (base === 'f3' || base === 'f2' || base === 'f1') return 'formula'
+  if (base === 'transit') return 'hothatch'
+  if (base === 'offroad' || base === 'pickup' || base === 'suv') return 'rally'
   return base
 }
 
@@ -197,8 +203,7 @@ export function eligibleCarsFor(seriesId: SeriesId, catalog: CareerCar[] = recCa
   const club = makerClubById(seriesId)
   // v1.5.46: Endurance lists only top prototypes / hypercars (LMP2 / LMP3 excluded)
   if (!club) return catalog.filter((c) => c.series === seriesId && (seriesId !== 'endurance' || isEnduranceTopCar(c)))
-  const byId = new Map(catalog.map((c) => [c.id, c]))
-  return club.cars.flatMap((id) => { const c = byId.get(id); return c ? [c] : [] })
+  return catalog.filter((c) => !c.dealerHidden && carEligibleFor(seriesId, c))
 }
 
 export interface SeriesBoard {

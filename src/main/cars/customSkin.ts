@@ -23,6 +23,7 @@ export interface CustomSkinSpec {
   tints?: Record<string, string>
   maps?: Record<string, string[]>
   plate?: { text?: string; style?: string; bg?: string; fg?: string }
+  alloy?: string
 }
 
 interface Kn5Part { mesh: string; material: string; shader: string; diffuse: string }
@@ -261,19 +262,21 @@ export async function clearCustomSkin(skinDir: string): Promise<void> {
 export async function applyCustomSkin(carRoot: string, skin: string, spec?: CustomSkinSpec | null): Promise<{ ok: boolean; wrote: string[]; skin: string }> {
   const skinName = skin || 'default'
   const skinDir = join(carRoot, 'skins', skinName)
-  const saved = spec ?? await readCustomSkin(skinDir)
-  if (!saved?.tints) return { ok: false, wrote: [], skin: skinName }
+  let saved = spec ?? await readCustomSkin(skinDir)
+  if (!saved?.tints && !saved?.alloy) return { ok: false, wrote: [], skin: skinName }
+  const tints = saved.tints ?? { ...IDLE }
+  saved = { ...saved, tints }
   const kn5 = await findKn5(carRoot, basename(carRoot))
   if (!kn5) return { ok: false, wrote: [], skin: skinName }
   await backupSkin(skinDir)
   const scanned = scanKn5Parts(await fs.readFile(kn5))
-  const maps = mapsForTints(scanned.parts, saved.tints)
-  if (saved.tints.exterior && saved.tints.exterior.toLowerCase() !== IDLE.exterior && !maps.exterior?.length) {
+  const maps = mapsForTints(scanned.parts, tints)
+  if (tints.exterior && tints.exterior.toLowerCase() !== IDLE.exterior && !maps.exterior?.length) {
     maps.exterior = await fallbackPaintMaps(carRoot, skinDir, scanned.embedded)
   }
   const wrote: string[] = []
   for (const [cat, files] of Object.entries(maps)) {
-    const hex = saved.tints[cat]
+    const hex = tints[cat]
     if (!hex || hex.toLowerCase() === IDLE[cat]) continue
     for (const mapName of files) {
       const file = await findSkinFile(carRoot, skinDir, mapName)
@@ -287,6 +290,8 @@ export async function applyCustomSkin(carRoot: string, skin: string, spec?: Cust
       wrote.push(file)
     }
   }
+  const { fitAlloy } = await import('./alloyFit')
+  wrote.push(...await fitAlloy(carRoot, skinName, saved.alloy))
   await writeCustomSkin(skinDir, { ...saved, skin: skinName, maps })
   return { ok: wrote.length > 0, wrote, skin: skinName }
 }
@@ -296,9 +301,9 @@ export async function applyCustomSkinForLaunch(carRoot: string | null | undefine
   if (!carRoot || !skin) return skin ?? null
   const skinDir = join(carRoot, 'skins', skin)
   const spec = await readCustomSkin(skinDir)
-  if (!spec?.tints) return skin
+  if (!spec?.tints && !spec?.alloy) return skin
   const result = await applyCustomSkin(carRoot, skin, spec)
-  const wantsColour = Object.entries(spec.tints).some(([cat, hex]) => hex && hex.toLowerCase() !== (IDLE[cat] || '#ffffff'))
+  const wantsColour = Object.entries(spec.tints ?? {}).some(([cat, hex]) => hex && hex.toLowerCase() !== (IDLE[cat] || '#ffffff'))
   if (wantsColour && !result.ok) throw new Error('Custom skin bake wrote no textures for ' + skin)
   return skin
 }

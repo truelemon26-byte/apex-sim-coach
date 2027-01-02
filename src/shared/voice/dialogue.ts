@@ -496,8 +496,15 @@ export function spokenLine(event: string, vars: SpeechVars = {}, rnd: () => numb
   return { id: parts.map((p) => p.id ?? 'open').join('+'), parts, text: joinSpoken(parts) }
 }
 
-export function playbackPlan(parts: Spoken[], has: (id: string) => boolean): { kind: 'clip' | 'kokoro' | 'pause'; id?: string; text: string }[] {
-  return parts.filter((p) => p.text.trim()).map((p) => (p.pause || isPauseText(p.text) ? { kind: 'pause' as const, text: p.text } : !p.open && p.id && has(p.id) ? { kind: 'clip' as const, id: p.id, text: p.text } : { kind: 'kokoro' as const, id: p.id, text: p.text }))
+/** Recorded clip id for an exact spoken sentence, or null when that sentence was never recorded. */
+export function recordedIdForText(text: string): string | null {
+  ensure()
+  const t = text.replace(/\s+/g, ' ').trim()
+  return byText.get(t) ?? byText.get(text.trim()) ?? null
+}
+
+export function playbackPlan(parts: Spoken[], has: (id: string) => boolean): { kind: 'clip' | 'silent' | 'pause'; id?: string; text: string }[] {
+  return parts.filter((p) => p.text.trim()).map((p) => (p.pause || isPauseText(p.text) ? { kind: 'pause' as const, text: p.text } : !p.open && p.id && has(p.id) ? { kind: 'clip' as const, id: p.id, text: p.text } : { kind: 'silent' as const, id: p.id, text: p.text }))
 }
 
 export function newVoiceLines(): VoiceLine[] {
