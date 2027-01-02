@@ -68,5 +68,7 @@ describe('1.0.57 sourced prices and catalogue identity', () => {
     expect(updater).toContain('RunAs')
     const builder = readFileSync(join(__dirname, '../scripts/build-delta-update.mjs'), 'utf8')
     expect(builder).toContain('Apex-Career-Sim-Update-')
+    expect(builder).toContain('asarPatch')
+    expect(updater).toContain('Write-AsarPatch')
   })
 })

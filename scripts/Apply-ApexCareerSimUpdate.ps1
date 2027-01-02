@@ -20,6 +20,77 @@ function Get-Sha256([string]$Path) {
   return (Get-FileHash -Algorithm SHA256 -Path $Path).Hash.ToLowerInvariant()
 }
 
+function Read-AsarIndex([string]$Path) {
+  $stream = [IO.File]::OpenRead($Path)
+  try {
+    $sizeBuf = New-Object byte[] 8
+    [void]$stream.Read($sizeBuf, 0, 8)
+    $headerSize = [BitConverter]::ToUInt32($sizeBuf, 4)
+    $headerBuf = New-Object byte[] $headerSize
+    [void]$stream.Read($headerBuf, 0, $headerSize)
+    $stringSize = [BitConverter]::ToUInt32($headerBuf, 4)
+    $json = [Text.Encoding]::UTF8.GetString($headerBuf, 8, $stringSize)
+    $header = $json | ConvertFrom-Json
+    return @{ Header = $header; Base = 8 + $headerSize }
+  } finally {
+    $stream.Close()
+  }
+}
+
+function Get-AsarFiles($Node, [string]$Prefix, $Files) {
+  foreach ($prop in $Node.files.PSObject.Properties) {
+    $rel = if ($Prefix) { "$Prefix/$($prop.Name)" } else { $prop.Name }
+    if ($prop.Value.files) { Get-AsarFiles $prop.Value $rel $Files }
+    elseif (-not $prop.Value.unpacked) { $Files.Add([pscustomobject]@{ Path = $rel; Size = [int64]$prop.Value.size; Offset = [int64]$prop.Value.offset }) }
+  }
+}
+
+function Write-AsarPatch([string]$OldAsar, [string]$HeaderPath, [string]$EntryRoot, [string]$Dest) {
+  $old = Read-AsarIndex $OldAsar
+  $oldFiles = New-Object System.Collections.Generic.List[object]
+  Get-AsarFiles $old.Header '' $oldFiles
+  $oldMap = @{}
+  foreach ($item in $oldFiles) { $oldMap[$item.Path] = $item }
+  $headerBytes = [IO.File]::ReadAllBytes($HeaderPath)
+  $headerSize = [BitConverter]::ToUInt32($headerBytes, 4)
+  $stringSize = [BitConverter]::ToUInt32($headerBytes, 12)
+  $json = [Text.Encoding]::UTF8.GetString($headerBytes, 16, $stringSize)
+  $newHeader = $json | ConvertFrom-Json
+  $newFiles = New-Object System.Collections.Generic.List[object]
+  Get-AsarFiles $newHeader '' $newFiles
+  $out = [IO.File]::Create($Dest)
+  $oldStream = [IO.File]::OpenRead($OldAsar)
+  try {
+    $out.Write($headerBytes, 0, $headerBytes.Length)
+    $buffer = New-Object byte[] 1048576
+    foreach ($item in $newFiles) {
+      $entry = Join-Path $EntryRoot ($item.Path -replace '/', '\')
+      if (Test-Path -LiteralPath $entry) {
+        $in = [IO.File]::OpenRead($entry)
+        try { while (($n = $in.Read($buffer, 0, $buffer.Length)) -gt 0) { $out.Write($buffer, 0, $n) } }
+        finally { $in.Close() }
+      } elseif ($oldMap.ContainsKey($item.Path)) {
+        $src = $oldMap[$item.Path]
+        if ($src.Size -ne $item.Size) { throw "Unchanged asar entry changed size: $($item.Path)" }
+        $oldStream.Position = $old.Base + $src.Offset
+        $left = $src.Size
+        while ($left -gt 0) {
+          $take = [Math]::Min($buffer.Length, $left)
+          $n = $oldStream.Read($buffer, 0, $take)
+          if ($n -le 0) { throw "Could not read $($item.Path) from the installed app.asar" }
+          $out.Write($buffer, 0, $n)
+          $left -= $n
+        }
+      } else {
+        throw "Update package is missing asar entry $($item.Path)"
+      }
+    }
+  } finally {
+    $oldStream.Close()
+    $out.Close()
+  }
+}
+
 function Test-Writable([string]$Dir) {
   try {
     $probe = Join-Path $Dir ('.apex-write-probe-' + [guid]::NewGuid().ToString('n'))
@@ -157,6 +228,17 @@ try {
   Assert-AppClosed -AllowClose:$CloseApp
 
   foreach ($file in $manifest.files) {
+    if ($file.asarPatch) {
+      $headerPath = Join-Path $work 'payload\resources\app.asar.header'
+      if (-not (Test-Path -LiteralPath $headerPath)) { throw 'Package is missing the app.asar header.' }
+      if ((Get-Sha256 $headerPath) -ne ([string]$file.headerSha256).ToLowerInvariant()) { throw 'Hash mismatch before copy: app.asar header' }
+      foreach ($entry in $file.entries) {
+        $entryPath = Join-Path $work ('payload\resources\app.asar.d\' + ($entry.path -replace '/', '\'))
+        if (-not (Test-Path -LiteralPath $entryPath)) { throw "Package file missing: $($entry.path)" }
+        if ((Get-Sha256 $entryPath) -ne ([string]$entry.sha256).ToLowerInvariant()) { throw "Hash mismatch before copy: $($entry.path)" }
+      }
+      continue
+    }
     $payload = Join-Path $work ('payload\' + ($file.path -replace '/', '\'))
     if (-not (Test-Path -LiteralPath $payload)) { throw "Package file missing: $($file.path)" }
     $hash = Get-Sha256 $payload
@@ -202,7 +284,11 @@ try {
     $parent = Split-Path -Parent $target
     if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Path $parent | Out-Null }
     $temp = "$target.apex-tmp"
-    Copy-Item -LiteralPath $payload -Destination $temp -Force
+    if ($file.asarPatch) {
+      Write-AsarPatch $target (Join-Path $work 'payload\resources\app.asar.header') (Join-Path $work 'payload\resources\app.asar.d') $temp
+    } else {
+      Copy-Item -LiteralPath $payload -Destination $temp -Force
+    }
     if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Force }
     Move-Item -LiteralPath $temp -Destination $target -Force
   }

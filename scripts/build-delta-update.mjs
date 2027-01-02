@@ -2,7 +2,7 @@
 // Usage:
 //   node scripts/build-delta-update.mjs --from <dir> --to <dir> --from-version 1.0.56 --to-version 1.0.57 --out <dir>
 import { createHash } from 'node:crypto'
-import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync, copyFileSync } from 'node:fs'
+import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync, copyFileSync, openSync, readSync, closeSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { spawnSync } from 'node:child_process'
 
@@ -38,6 +38,39 @@ async function sha256File(path) {
   return hash.digest('hex')
 }
 
+function readAsar(path) {
+  const fd = openSync(path, 'r')
+  const sizeBuf = Buffer.alloc(8)
+  readSync(fd, sizeBuf, 0, 8, 0)
+  const headerSize = sizeBuf.readUInt32LE(4)
+  const headerBuf = Buffer.alloc(headerSize)
+  readSync(fd, headerBuf, 0, headerSize, 8)
+  closeSync(fd)
+  const strSize = headerBuf.readUInt32LE(4)
+  const header = JSON.parse(headerBuf.subarray(8, 8 + strSize).toString('utf8'))
+  const headerBytes = Buffer.concat([sizeBuf, headerBuf])
+  const base = headerBytes.length
+  const files = new Map()
+  const walkHeader = (node, prefix) => {
+    for (const [name, child] of Object.entries(node.files || {})) {
+      const rel = prefix ? `${prefix}/${name}` : name
+      if (child.files) walkHeader(child, rel)
+      else files.set(rel, child)
+    }
+  }
+  walkHeader(header, '')
+  return { path, header, headerBytes, base, files }
+}
+
+function asarFileBytes(archive, info) {
+  if (info.unpacked) return null
+  const fd = openSync(archive.path, 'r')
+  const bytes = Buffer.alloc(Number(info.size))
+  readSync(fd, bytes, 0, bytes.length, archive.base + Number(info.offset))
+  closeSync(fd)
+  return bytes
+}
+
 const fromFiles = new Set(walk(fromDir))
 const toFiles = walk(toDir)
 const changed = []
@@ -45,6 +78,29 @@ for (const file of toFiles) {
   const next = join(toDir, file)
   const prev = join(fromDir, file)
   const nextHash = await sha256File(next)
+  if (file === 'resources/app.asar' && existsSync(prev) && (await sha256File(prev)) !== nextHash) {
+    const before = readAsar(prev)
+    const after = readAsar(next)
+    const entries = []
+    for (const [rel, info] of after.files) {
+      if (info.unpacked) continue
+      const bytes = asarFileBytes(after, info)
+      const old = before.files.get(rel)
+      const oldBytes = old && !old.unpacked ? asarFileBytes(before, old) : null
+      if (!oldBytes || !oldBytes.equals(bytes)) {
+        entries.push({ path: rel, sha256: createHash('sha256').update(bytes).digest('hex'), bytes: bytes.length })
+      }
+    }
+    changed.push({
+      path: file,
+      sha256: nextHash,
+      bytes: statSync(next).size,
+      asarPatch: true,
+      headerSha256: createHash('sha256').update(after.headerBytes).digest('hex'),
+      entries,
+    })
+    continue
+  }
   if (!fromFiles.has(file) || !existsSync(prev) || (await sha256File(prev)) !== nextHash) {
     changed.push({ path: file, sha256: nextHash, bytes: statSync(next).size })
   }
@@ -54,6 +110,18 @@ mkdirSync(outDir, { recursive: true })
 const stage = join(outDir, 'stage')
 mkdirSync(join(stage, 'payload'), { recursive: true })
 for (const file of changed) {
+  if (file.asarPatch) {
+    const archive = readAsar(join(toDir, file.path))
+    const headerDest = join(stage, 'payload', 'resources', 'app.asar.header')
+    mkdirSync(dirname(headerDest), { recursive: true })
+    writeFileSync(headerDest, archive.headerBytes)
+    for (const entry of file.entries) {
+      const dest = join(stage, 'payload', 'resources', 'app.asar.d', entry.path)
+      mkdirSync(dirname(dest), { recursive: true })
+      writeFileSync(dest, asarFileBytes(archive, archive.files.get(entry.path)))
+    }
+    continue
+  }
   const dest = join(stage, 'payload', file.path)
   mkdirSync(dirname(dest), { recursive: true })
   copyFileSync(join(toDir, file.path), dest)
@@ -81,5 +149,11 @@ copyFileSync('scripts/Apply-ApexCareerSimUpdate.ps1', join(outDir, 'Apply-ApexCa
 const updaterHash = await sha256File(join(outDir, 'Apply-ApexCareerSimUpdate.ps1'))
 writeFileSync(join(outDir, 'Apply-ApexCareerSimUpdate.ps1.sha256'), `${updaterHash}  Apply-ApexCareerSimUpdate.ps1\n`)
 writeFileSync(join(outDir, 'delta-manifest.json'), JSON.stringify({ zipName, digest, updaterHash, fileCount: changed.length, bytes: changed.reduce((n, f) => n + f.bytes, 0) }, null, 2))
-console.log(`[delta] ${changed.length} changed files, package ${zipName}`)
+const packedBytes = changed.reduce((n, file) => n + (file.asarPatch ? file.entries.reduce((m, entry) => m + entry.bytes, 0) : file.bytes), 0)
+console.log(`[delta] ${changed.length} changed files, payload ${packedBytes} bytes, package ${zipName}`)
+for (const file of changed) {
+  if (file.asarPatch) console.log(`[delta] resources/app.asar patch ${file.entries.length} entries, result ${file.bytes} bytes`)
+  else console.log(`[delta] ${file.path} ${file.bytes} bytes`)
+}
 console.log(`[delta] sha256 ${digest}`)
+console.log(`[delta] zip ${statSync(zipPath).size} bytes`)
