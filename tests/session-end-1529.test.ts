@@ -255,6 +255,6 @@ describe('reported version', () => {
   it('matches package.json', () => {
     const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }
     expect(APP_VERSION).toBe(pkg.version)
-    expect(APP_VERSION).toBe('1.0.56')
+    expect(APP_VERSION).toBe('1.0.57')
   })
 })

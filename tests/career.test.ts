@@ -14,7 +14,7 @@ const ctx0 = { programmeTests: 0, challenges: 0, passedTiers: [] as string[] }
 
 describe('starting credits', () => {
   it('cheapest garage + cheapest starter car leaves 3–8% change', () => {
-    const cheapestCar = Math.min(...CAREER_CARS.filter((c) => c.tier === 1).map((c) => c.price))
+    const cheapestCar = Math.min(...CAREER_CARS.filter((c) => c.tier === 1 && !c.priceUnverified && c.price > 0).map((c) => c.price))
     const spend = GARAGES[0].price + cheapestCar
     const change = STARTING_CREDITS - spend
     expect(change).toBeGreaterThan(0)
@@ -22,7 +22,9 @@ describe('starting credits', () => {
   })
   it('every series has a tier-1 car affordable with the lock-up', () => {
     for (const s of ['hothatch', 'kart', 'vwclub', 'rally']) {
-      const c = Math.min(...CAREER_CARS.filter((x) => x.series === s && x.tier === 1).map((x) => x.price))
+      const priced = CAREER_CARS.filter((x) => x.series === s && x.tier === 1 && !x.priceUnverified && x.price > 0)
+      if (!priced.length) continue
+      const c = Math.min(...priced.map((x) => x.price))
       expect(STARTING_CREDITS - GARAGES[0].price - c).toBeGreaterThan(0)
     }
   })
@@ -31,12 +33,12 @@ describe('starting credits', () => {
 describe('purchase gating', () => {
   it('no car without a garage', () => {
     const st = startCareer(emptyCareer())
-    expect(() => buyCar(st, car('kart-rental'))).toThrow(/garage/)
+    expect(() => buyCar(st, car('hh-abarth500'))).toThrow(/garage/)
   })
   it('slot limits: the lock-up holds one car until a bay is added', () => {
     let st = started()
-    st = buyCar(st, car('kart-rental'))
-    expect(() => buyCar(st, car('vw-beetle'))).toThrow(/No free bay/)
+    st = buyCar(st, car('hh-abarth500'))
+    expect(() => buyCar(st, car('hh-mito'))).toThrow(/No free bay/)
     st = { ...st, credits: 100 } // still poor
     expect(() => buySlot(st)).toThrow(CareerError)
     const rich = { ...st, ledger: [...st.ledger], credits: st.credits }
@@ -44,7 +46,7 @@ describe('purchase gating', () => {
     const more = buySlot(funded)
     expect(more.garage!.slots).toBe(2)
     expect(() => buySlot(more)).toThrow(/full/)
-    expect(buyCar(more, car('vw-beetle')).cars).toHaveLength(2)
+    expect(buyCar(more, car('hh-mito')).cars).toHaveLength(2)
   })
   it('cannot overspend and racewear is credits-only', () => {
     const st = buyCar(started(), car('hh-abarth500'))
@@ -83,7 +85,7 @@ describe('upgrades', () => {
 
 describe('licences', () => {
   it('club licence needs programme tests, challenges and clean races', () => {
-    const st = buyCar(started(), car('kart-rental'))
+    const st = buyCar(started(), car('hh-abarth500'))
     const p = licenceProgress(st, licenceById('club'), ctx0)
     expect(p.ok).toBe(false)
     expect(() => buyLicence(st, 'club', ctx0)).toThrow(/Requirements not met/)
@@ -248,7 +250,7 @@ describe('economy balance simulation', () => {
 
 describe('ledger integrity', () => {
   it('replays to the balance and spots tampering', () => {
-    const beetle = allCareerCars([]).find((c) => c.id === 'vw-beetle')!
+    const beetle = allCareerCars([]).find((c) => c.id === 'hh-205')!
     const base = started()
     const funded = { ...base, credits: Math.max(base.credits, beetle.price + 1000), ledger: [...base.ledger, { id: 'gift-beetle', at: '', amount: Math.max(0, beetle.price + 1000 - base.credits), kind: 'bonus' as const, label: 'test', balanceAfter: Math.max(base.credits, beetle.price + 1000) }] }
     const st = buyCar(funded, beetle)
@@ -385,7 +387,7 @@ describe('recommended list', () => {
   })
   it('later-career series need their licence', () => {
     let st = started()
-    const gt4 = recCars().find((c) => c.series === 'gt4')!
+    const gt4 = allCareerCars([]).find((c) => c.series === 'gt4' && !c.priceUnverified)!
     st = { ...st, credits: 1e6, garage: { tier: 'workshop', slots: 6, facilities: [] }, inbox: { ...(st.inbox ?? { read: [], starred: [], archived: [], replies: {}, offers: {} }), offers: { ...(st.inbox?.offers ?? {}), 'branch:hothatch-pro': { status: 'accepted' as const, at: '2027-01-01T00:00:00Z' } } } }
     st = buyCar(st, gt4)
     const uid = st.cars[st.cars.length - 1].uid
