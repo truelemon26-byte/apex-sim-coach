@@ -4,16 +4,18 @@ import { allCareerCars, carBrand, carsForBrand, DEALER_BRANDS, referencedEventCa
 const catalog = allCareerCars([])
 
 describe('dealership catalogue facts', () => {
-  it('every buyable car has a manufacturer, category, positive price and download URL', () => {
+  it('every dealership car has a manufacturer, category, download URL and a positive price with a cited source', () => {
     const buyable = catalog.filter((c) => !c.dealerHidden)
     expect(buyable.length).toBeGreaterThan(150)
     for (const car of buyable) {
       expect(car.manufacturer, car.id).toBeTruthy()
       expect(car.category, car.id).toBeTruthy()
-      expect(car.price, car.id).toBeGreaterThan(0)
       expect(car.downloadUrl, car.id).toMatch(/^https:\/\//)
+      expect(car.price, car.id).toBeGreaterThan(0)
       expect(car.priceSourceUrl, car.id).toMatch(/^https:\/\//)
-      if (car.priceEstimate) expect(car.priceNote, car.id).toMatch(/estimate/i)
+      expect(car.priceUnverified, car.id).toBeFalsy()
+      if (car.priceEstimate) expect(car.priceNote, car.id).toMatch(/Estimate/)
+      if (car.priceEstimate) expect(car.priceNote, car.id).toMatch(/Arithmetic|comparable|Comparable/)
     }
   })
 

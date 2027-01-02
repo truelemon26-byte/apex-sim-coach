@@ -1,0 +1,86 @@
+name: Windows delta update
+
+on:
+  pull_request:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  delta:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Download and install 1.0.56
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/apex-1056
+          base="https://github.com/truelemon26-byte/apex-sim-coach/releases/download/v1.0.56-drive-22"
+          curl -L --fail -o /tmp/apex-1056/part00 "$base/Apex-Career-Sim-Drive-1.0.56-drive-22-Setup.exe.part00"
+          curl -L --fail -o /tmp/apex-1056/part01 "$base/Apex-Career-Sim-Drive-1.0.56-drive-22-Setup.exe.part01"
+          cat /tmp/apex-1056/part00 /tmp/apex-1056/part01 > /tmp/apex-1056/Setup.exe
+          echo "d3071ce39899b58be6132dd3496c63bca0579983d223ff37189eda060aaefb22  /tmp/apex-1056/Setup.exe" | sha256sum -c
+          "/tmp/apex-1056/Setup.exe" /S /D=C:\\ApexCareerSim1056
+          for i in $(seq 1 60); do
+            if [ -f "C:/ApexCareerSim1056/Apex Career Sim.exe" ]; then break; fi
+            sleep 5
+          done
+          test -f "C:/ApexCareerSim1056/resources/app.asar"
+      - name: Build current unpacked app
+        shell: bash
+        run: |
+          node scripts/check-narration.mjs
+          node scripts/ensure-sharp-stub.mjs
+          node scripts/ensure-win-natives.mjs
+          npx electron-vite build
+          npx electron-builder --win dir --x64 --publish never
+      - name: Build delta package
+        shell: bash
+        run: node scripts/build-delta-update.mjs --from "C:/ApexCareerSim1056" --to release-artifacts/win-unpacked --from-version 1.0.56 --to-version "$(node -p "require('./package.json').version")" --out release-artifacts/delta
+      - name: Apply update and check hashes
+        shell: pwsh
+        run: |
+          $pkg = Get-ChildItem release-artifacts/delta/Apex-Career-Sim-Update-*.zip | Select-Object -First 1
+          $hash = (Get-Content "$($pkg.FullName).sha256").Split(' ')[0]
+          powershell -ExecutionPolicy Bypass -File release-artifacts/delta/Apply-ApexCareerSimUpdate.ps1 -PackagePath $pkg.FullName -PackageSha256 $hash -InstallDir "C:\ApexCareerSim1056" -CloseApp -NonInteractive
+          if ($LASTEXITCODE -ne 0) { throw "updater failed" }
+          $manifest = Get-Content release-artifacts/delta/stage/manifest.json -Raw | ConvertFrom-Json
+          foreach ($file in $manifest.files) {
+            $target = Join-Path "C:\ApexCareerSim1056" ($file.path -replace '/', '\')
+            $actual = (Get-FileHash -Algorithm SHA256 -Path $target).Hash.ToLowerInvariant()
+            if ($actual -ne $file.sha256) { throw "hash mismatch $($file.path)" }
+          }
+          $asar = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes("C:\ApexCareerSim1056\resources\app.asar"))
+          if ($asar -notmatch '"version"\s*:\s*"1\.0\.57"') { throw "app.asar version is not 1.0.57" }
+      - name: Roll back and confirm 1.0.56 returns
+        shell: pwsh
+        run: |
+          $backup = Get-ChildItem "C:\ApexCareerSim1056" -Directory -Filter "apex-update-backup-*" | Sort-Object Name | Select-Object -Last 1
+          powershell -ExecutionPolicy Bypass -File (Join-Path $backup.FullName "ROLLBACK.ps1")
+          if ($LASTEXITCODE -ne 0) { throw "rollback failed" }
+          $asar = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes("C:\ApexCareerSim1056\resources\app.asar"))
+          if ($asar -notmatch '"version"\s*:\s*"1\.0\.56"') { throw "rollback did not restore 1.0.56" }
+      - name: Publish update assets
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "Apex Career Sim $tag" --notes "Delta update from 1.0.56. The full installer is not published for this release."
+          gh release upload "$tag" release-artifacts/delta/Apex-Career-Sim-Update-*.zip release-artifacts/delta/*.sha256 release-artifacts/delta/Apply-ApexCareerSimUpdate.ps1 release-artifacts/delta/delta-manifest.json --clobber

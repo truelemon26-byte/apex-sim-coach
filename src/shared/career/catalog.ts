@@ -14,6 +14,7 @@ import { DRIVE_DEALER_CARS } from './driveCars'
 import { EVENT_DEALER_CARS } from './dealerExtras'
 import { ROAD_LINEUP_CARS } from './roadLineup'
 import { ROAD_MOD_CARS } from './roadMods'
+import { AW_PAGE1_CARS } from './awPage1'
 import { applyCatalogueFacts } from './catalogueOverlay'
 import { seriesForFolder } from './fourByFour'
 import { MAKER_CLUBS, makerClubById, withClubs, type MakerClubId } from './makerClubs'
@@ -170,10 +171,12 @@ export interface CareerCar {
   /** Legitimate download or official store page for the Assetto Corsa car. */
   downloadUrl?: string
   priceSourceUrl?: string
-  priceBasis?: 'list' | 'used' | 'auction' | 'published-cap' | 'estimate'
+  priceBasis?: 'list' | 'used' | 'auction' | 'published-cap' | 'estimate' | 'unverified'
   priceNote?: string
   /** True when no published price was found and the figure is a flagged estimate. */
   priceEstimate?: true
+  /** True when no cited price exists. The dealership must not show or charge a made-up number. */
+  priceUnverified?: true
   /** Hidden from the dealership when no legitimate download could be verified. Saves that own the id still resolve. */
   dealerHidden?: true
   /** Decade band used by the dealership era filter, derived from the model year. */
@@ -387,6 +390,18 @@ CAREER_CARS.push(...DRIVE_DEALER_CARS)
     if (have.has(car.id)) continue
     CAREER_CARS.push(car)
     have.add(car.id)
+  }
+}
+// Page-1 highest-rated Assetto World cars for each dealership brand, after the page audit.
+{
+  const have = new Set(CAREER_CARS.map((c) => c.id))
+  const folders = new Set(CAREER_CARS.flatMap((c) => c.sims.flatMap((s) => s.ids.map((id) => id.toLowerCase()))))
+  for (const car of AW_PAGE1_CARS) {
+    const ids = car.sims.flatMap((s) => s.ids.map((id) => id.toLowerCase()))
+    if (have.has(car.id) || ids.some((id) => folders.has(id))) continue
+    CAREER_CARS.push(car)
+    have.add(car.id)
+    for (const id of ids) folders.add(id)
   }
 }
 for (const car of CAREER_CARS) Object.assign(car, applyCatalogueFacts(car))
