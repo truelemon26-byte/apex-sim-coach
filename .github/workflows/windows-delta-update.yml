@@ -55,10 +55,14 @@ jobs:
           curl.exe -L --fail -o "$dir\update-1057.zip" "$base/Apex-Career-Sim-Update-1.0.56-to-1.0.57.zip"
           curl.exe -L --fail -o "$dir\Apply-1057.ps1" "$base/Apply-ApexCareerSimUpdate.ps1"
           $hash = (curl.exe -L --fail "$base/Apex-Career-Sim-Update-1.0.56-to-1.0.57.zip.sha256").Split(' ')[0]
-          Copy-Item 'C:\ApexCareerSim1056' 'C:\ApexCareerSim1057' -Recurse
-          powershell -ExecutionPolicy Bypass -File "$dir\Apply-1057.ps1" -PackagePath "$dir\update-1057.zip" -PackageSha256 $hash -InstallDir 'C:\ApexCareerSim1057' -CloseApp -NonInteractive
+          powershell -ExecutionPolicy Bypass -File "$dir\Apply-1057.ps1" -PackagePath "$dir\update-1057.zip" -PackageSha256 $hash -InstallDir 'C:\ApexCareerSim1056' -CloseApp -NonInteractive
           if ($LASTEXITCODE -ne 0) { throw '1.0.57 baseline update failed' }
-          Copy-Item 'C:\ApexCareerSim1057\resources\app.asar' "$dir\release-1057.asar"
+          Copy-Item 'C:\ApexCareerSim1056\resources\app.asar' "$dir\release-1057.asar"
+          $backup = Get-ChildItem 'C:\ApexCareerSim1056' -Directory -Filter 'apex-update-backup-*' | Sort-Object Name | Select-Object -Last 1
+          powershell -ExecutionPolicy Bypass -File (Join-Path $backup.FullName 'ROLLBACK.ps1')
+          if ($LASTEXITCODE -ne 0) { throw '1.0.57 baseline rollback failed' }
+          Remove-Item "$dir\update-1057.zip" -Force
+          Remove-Item $backup.FullName -Recurse -Force
       - name: Apply the 01k media patch
         shell: pwsh
         run: |
