@@ -109,13 +109,14 @@ for (const file of toFiles) {
       const releaseHash = hashOf(release, rel)
       if (stockHash === releaseHash) continue
       if (!releaseHash) {
-        removals.push({ path: rel, mode: 'remove', ...allowedFor(rel) })
+        if (!after.files.has(rel) || after.files.get(rel).unpacked) {
+          removals.push({ path: rel, mode: 'remove', ...allowedFor(rel) })
+        }
         continue
       }
-      const info = after.files.get(rel) || release.files.get(rel)
+      const info = after.files.get(rel)
       if (!info || info.unpacked) continue
-      const source = after.files.has(rel) ? after : release
-      const bytes = asarFileBytes(source, source.files.get(rel))
+      const bytes = asarFileBytes(after, info)
       entries.push({
         path: rel,
         sha256: createHash('sha256').update(bytes).digest('hex'),
@@ -172,9 +173,14 @@ for (const file of changed) {
     mkdirSync(dirname(headerDest), { recursive: true })
     writeFileSync(headerDest, archive.headerBytes)
     for (const entry of file.entries) {
+      const info = archive.files.get(entry.path)
+      if (!info || info.unpacked) {
+        console.error(`[delta] missing payload entry ${entry.path}`)
+        process.exit(1)
+      }
       const dest = join(stage, 'payload', 'resources', 'app.asar.d', entry.path)
       mkdirSync(dirname(dest), { recursive: true })
-      writeFileSync(dest, asarFileBytes(archive, archive.files.get(entry.path)))
+      writeFileSync(dest, asarFileBytes(archive, info))
     }
     continue
   }
